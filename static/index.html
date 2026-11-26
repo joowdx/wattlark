@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wattlark</title>
+<style>
+  :root {
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: #e1e0d9;
+    --series: #2a78d6;
+    --series-fill: rgba(42, 120, 214, 0.10);
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --chip: #f0efec;
+    --ph-wash: #2a78d6;
+    --ph-spin: #8a5cd6;
+    --ph-rinse: #1f9e9a;
+    --ph-final: #5b3aa8;
+    --ph-end: #a8a69e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: #2c2c2a;
+      --series: #3987e5;
+      --series-fill: rgba(57, 135, 229, 0.14);
+      --chip: #262624;
+      --ph-wash: #3987e5;
+      --ph-spin: #a07ce8;
+      --ph-rinse: #2bb5b0;
+      --ph-final: #7b5bd0;
+      --ph-end: #6d6b66;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .device h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+  .device p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px;
+    background: var(--chip); color: var(--ink-2); font-size: 13px; font-weight: 550;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .pill[data-state="online"] .dot { background: var(--good); }
+  #conn[data-state="online"] .dot { animation: pulse 2s infinite; }
+  .pill[data-state="connecting"] .dot { background: var(--warning); }
+  .pill[data-state="error"] .dot,
+  .pill[data-state="stale"] .dot { background: var(--critical); }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 45%, transparent); }
+    70% { box-shadow: 0 0 0 6px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pill .dot { animation: none !important; } }
+
+  .error {
+    display: none; margin-top: 16px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--critical) 40%, var(--border));
+    background: color-mix(in srgb, var(--critical) 7%, var(--surface));
+    color: var(--ink-2); font-size: 13px;
+  }
+  .error.show { display: block; }
+
+  .top { display: grid; grid-template-columns: 1.35fr 2fr; gap: 16px; margin-top: 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+  .hero { padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; min-height: 172px; }
+  .label { color: var(--ink-2); font-size: 13px; font-weight: 550; }
+  .hero .value { font-size: clamp(56px, 9vw, 84px); font-weight: 650; letter-spacing: -0.035em; line-height: 1; }
+  .hero .value small { font-size: 0.36em; font-weight: 550; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
+  .hero .sub { color: var(--muted); font-size: 13px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .tile { padding: 16px 18px; }
+  .tile .value { font-size: 28px; font-weight: 620; letter-spacing: -0.02em; margin-top: 4px; }
+  .tile .value small { font-size: 14px; font-weight: 550; color: var(--ink-2); margin-left: 3px; letter-spacing: 0; }
+
+  .chart-card { margin-top: 16px; padding: 18px 20px 12px; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .chart-head h2 { margin: 0; font-size: 15px; font-weight: 620; }
+  .seg { display: inline-flex; background: var(--chip); border-radius: 9px; padding: 3px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 550;
+    padding: 4px 12px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .plot { position: relative; height: 300px; margin-top: 10px; touch-action: pan-y; }
+  .plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+  .tip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .08s;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 11px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.10); white-space: nowrap;
+  }
+  .tip .t { color: var(--muted); margin-bottom: 3px; }
+  .tip .w { font-size: 15px; font-weight: 650; }
+  .tip .o { color: var(--ink-2); }
+
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--ink-2); font-size: 13px; font-weight: 550; padding: 4px 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th, td { text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 550; }
+  .table-card { padding: 4px 8px 8px; overflow-x: auto; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; flex: none;
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 14px; border-radius: 9px; cursor: pointer;
+  }
+  .btn:hover { background: var(--chip); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.small { font-size: 12.5px; padding: 4px 10px; border-radius: 7px; }
+  .btn.rec { background: var(--critical); border-color: var(--critical); color: #fff; }
+  .btn.rec:hover { background: color-mix(in srgb, var(--critical) 88%, #000); }
+  .rdot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+  .btn.rec .rdot { background: #fff; }
+  .sq { width: 10px; height: 10px; border-radius: 2px; background: var(--critical); flex: none; }
+
+  .recbar { margin-top: 16px; padding: 12px 14px; }
+  .rec-idle, .rec-live { display: flex; align-items: center; gap: 12px; }
+  .rec-idle[hidden], .rec-live[hidden] { display: none; }
+  .rec-idle input {
+    flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--ink);
+    background: var(--page); border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px;
+  }
+  .rec-idle input:focus { outline: 2px solid var(--series); outline-offset: -1px; }
+  .rec-live .rdot { background: var(--critical); animation: blink 1.2s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { .rec-live .rdot { animation: none; } }
+  .rec-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .rec-info strong { font-size: 14px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .rec-info span { color: var(--ink-2); font-size: 13px; }
+  .rec-tag { color: var(--critical); font-weight: 650; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+
+  .list-card { margin-top: 16px; padding: 18px 20px 14px; }
+  .list-card .table-wrap { overflow-x: auto; margin-top: 6px; }
+  .list-card th, .list-card td { white-space: nowrap; }
+  .list-card td:last-child .btn + .btn { margin-left: 6px; }
+  .list-card tr.viewing td { background: color-mix(in srgb, var(--series) 8%, transparent); }
+  .list-card .lbl { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .empty-note { color: var(--muted); font-size: 13px; margin: 10px 2px 2px; }
+  .chart-tools { display: flex; align-items: center; gap: 10px; }
+  .chart-tools [hidden] { display: none; }
+  #gap-table td.left, #gap-table th.left { text-align: left; }
+  #gap-table td.det { white-space: normal; min-width: 260px; color: var(--ink-2); }
+  .side { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--chip); }
+  .side[data-side="Plug"] { background: color-mix(in srgb, var(--warning) 22%, transparent); }
+
+  .washer { margin-top: 16px; padding: 16px 20px; }
+  .washer-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
+  .washer-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+  .washer-state { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; margin-top: 2px; }
+  .washer-state small { font-size: 14px; font-weight: 500; color: var(--ink-2); margin-left: 8px; }
+  .washer .hint.num { white-space: nowrap; }
+  .strip { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin-top: 10px; background: var(--chip); }
+  .strip[hidden] { display: none; }
+  .strip span { min-width: 2px; color: #fff; font-size: 11px; font-weight: 600; line-height: 22px; padding: 0 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .strip span + span { box-shadow: inset 1px 0 0 var(--surface); }
+  .strip span.now { background-image: linear-gradient(90deg, transparent 70%, rgba(255,255,255,.22)); }
+  .strip.mini { height: 10px; margin-top: 0; width: 180px; border-radius: 3px; }
+  .strip.mini span { padding: 0; font-size: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--chip); margin-right: 4px; }
+  .tag.warn { background: color-mix(in srgb, var(--warning) 22%, transparent); }
+  .tag.hot { background: color-mix(in srgb, var(--critical) 18%, transparent); }
+  #cyc-table td.left, #cyc-table th.left { text-align: left; }
+
+  @media (max-width: 760px) {
+    .strip.mini { width: 90px; }
+    #cyc-table th:nth-child(4), #cyc-table td:nth-child(4) { display: none; }
+    #cyc-table th, #cyc-table td { padding: 7px 6px; }
+    .top { grid-template-columns: 1fr; }
+    .plot { height: 240px; }
+    #readings-table th:nth-child(4), #readings-table td:nth-child(4) { display: none; }
+    #rec-table th:nth-child(2), #rec-table td:nth-child(2),
+    #rec-table th:nth-child(4), #rec-table td:nth-child(4),
+    #rec-table th:nth-child(6), #rec-table td:nth-child(6),
+    #rec-table th:nth-child(7), #rec-table td:nth-child(7) { display: none; }
+    #rec-table th, #rec-table td, #gap-table th, #gap-table td { padding: 7px 6px; }
+    #gap-table th:nth-child(2), #gap-table td:nth-child(2) { display: none; }
+    #gap-table td.det { min-width: 160px; }
+    #rec-table td.lbl { white-space: normal; word-break: break-word; }
+    .list-card { padding: 16px 12px 12px; }
+    .rec-idle { flex-wrap: wrap; }
+    .rec-idle input { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="device">
+      <h1 id="alias">Tapo plug</h1>
+      <p id="meta">Connecting…</p>
+    </div>
+    <div class="pills">
+      <span class="pill" id="relay" data-state="unknown"><span class="dot"></span><span id="relay-text">Relay —</span></span>
+      <span class="pill" id="conn" data-state="connecting"><span class="dot"></span><span id="conn-text">Connecting</span></span>
+    </div>
+  </header>
+
+  <div class="error" id="error" role="alert"></div>
+
+  <section class="card recbar" aria-label="Recording">
+    <form class="rec-idle" id="rec-idle">
+      <input id="rec-label" type="text" maxlength="80" placeholder="Label (optional), e.g. Fan on high" aria-label="Recording label" autocomplete="off">
+      <button class="btn rec" id="rec-start" type="submit"><span class="rdot"></span>Start recording</button>
+    </form>
+    <div class="rec-live" id="rec-live" hidden>
+      <span class="rdot" aria-hidden="true"></span>
+      <div class="rec-info">
+        <span class="rec-tag">Recording</span>
+        <strong id="rec-name"></strong>
+        <span class="num" id="rec-stats"></span>
+      </div>
+      <button class="btn" id="rec-stop" type="button"><span class="sq"></span>Stop</button>
+    </div>
+  </section>
+
+  <section class="top">
+    <div class="card hero">
+      <div class="label">Power now</div>
+      <div class="value num" id="power" aria-live="polite">—<small>W</small></div>
+      <div class="sub num" id="power-sub">Peak in window —</div>
+    </div>
+    <div class="tiles">
+      <div class="card tile"><div class="label">Voltage</div><div class="value num" id="voltage">—<small>V</small></div></div>
+      <div class="card tile"><div class="label">Current</div><div class="value num" id="current">—<small>A</small></div></div>
+      <div class="card tile"><div class="label">Today</div><div class="value num" id="today">—<small>kWh</small></div></div>
+      <div class="card tile"><div class="label">This month</div><div class="value num" id="month">—<small>kWh</small></div></div>
+    </div>
+  </section>
+
+  <section class="card washer" aria-label="Washer">
+    <div class="washer-head">
+      <h2>Washer</h2>
+      <span class="hint num" id="washer-sub"></span>
+    </div>
+    <div class="washer-state" id="washer-state">—</div>
+    <div class="strip" id="washer-strip" hidden></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card chart-card">
+    <div class="chart-head">
+      <h2 id="chart-title">Power (W)</h2>
+      <div class="chart-tools">
+      <a class="btn small" id="view-csv" hidden download>CSV</a>
+      <button class="btn small" id="back-live" type="button" hidden>Back to live</button>
+      <div class="seg" role="group" aria-label="Time window" id="seg">
+        <button data-win="60" aria-pressed="false">1 min</button>
+        <button data-win="300" aria-pressed="true">5 min</button>
+        <button data-win="900" aria-pressed="false">15 min</button>
+      </div>
+      </div>
+    </div>
+    <div class="plot" id="plot">
+      <svg id="svg" role="img" aria-label="Power over time"></svg>
+      <div class="empty" id="empty">Waiting for readings…</div>
+      <div class="tip" id="tip"></div>
+    </div>
+  </section>
+
+  <section class="card list-card">
+    <div class="chart-head"><h2>Cycles</h2><span class="hint">Found automatically from the power pattern</span></div>
+    <div class="table-wrap">
+      <table id="cyc-table">
+        <thead><tr><th class="left">Started</th><th>Duration</th><th class="left">Phases</th><th>Rinses</th><th>Energy</th><th class="left">Notes</th><th></th></tr></thead>
+        <tbody id="cyc-rows"></tbody>
+      </table>
+    </div>
+    <p class="empty-note" id="cyc-empty">No cycles yet. One appears here when the washer starts.</p>
+  </section>
+
+  <section class="card list-card">
+    <div class="chart-head"><h2>Recordings</h2><span class="hint">1 reading per second · stored in data/wattlark.db</span></div>
+    <div class="table-wrap">
+      <table id="rec-table">
+        <thead><tr><th>Label</th><th>Started</th><th>Duration</th><th>Samples</th><th>Energy</th><th>Avg</th><th>Peak</th><th></th></tr></thead>
+        <tbody id="rec-rows"></tbody>
+      </table>
+    </div>
+    <p class="empty-note" id="rec-empty">No recordings yet. Start one above; it keeps running with this tab closed.</p>
+  </section>
+
+  <section class="card list-card">
+    <div class="chart-head"><h2>Gaps</h2><span class="hint">Why readings stopped · Mac side or plug side</span></div>
+    <div class="table-wrap">
+      <table id="gap-table">
+        <thead><tr><th class="left">Started</th><th>Duration</th><th class="left">Side</th><th class="left">Cause</th><th class="left">Detail</th></tr></thead>
+        <tbody id="gap-rows"></tbody>
+      </table>
+    </div>
+    <p class="empty-note" id="gap-empty">No gaps recorded.</p>
+  </section>
+
+  <details>
+    <summary>Recent readings</summary>
+    <div class="card table-card">
+      <table id="readings-table">
+        <thead><tr><th>Time</th><th>Power</th><th>Voltage</th><th>Current</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </details>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  let interval = 1;
+  let windowSec = 300;
+  let data = [];          // {t: ms, power_w, voltage_v, current_a, ...}
+  let lastAt = 0;
+  let hoverX = null;
+  let viewing = null;            // {session, step, pts} when a saved recording is in the chart
+  let rec = { active: false };   // server-side recording state (shared by every tab)
+  let sessions = [];
+  let gaps = [];                 // recent outages, newest first: {id, started_at, ended_at, cause, label, detail}
+  let lastStatus = null;
+  let cycle = { running: false };  // cycle in progress (from the server)
+  let cycleList = [];              // newest first; includes the running one
+  const SIDE = { host_sleep: "Mac", host_offline: "Mac", other_network: "Mac", router_unreachable: "Network",
+                 plug_offline: "Plug", plug_error: "Plug", slow_response: "Plug" };
+  const openGap = () => gaps.find((g) => !g.ended_at);
+
+  const fmt = (v, d) => (v == null || Number.isNaN(v) ? "—" : v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const unit = (el, v, d, u) => { $(el).innerHTML = `${fmt(v, d)}<small>${u}</small>`; };
+  const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  function setConn(state, text) {
+    $("conn").dataset.state = state;
+    $("conn-text").textContent = text;
+  }
+
+  function applyStatus(s) {
+    if (!s) return;
+    lastStatus = s;
+    if (s.alias) $("alias").textContent = s.alias;
+    if (s.alias) document.title = `${s.alias} · Wattlark`;
+    $("meta").textContent = [s.model, s.host].filter(Boolean).join(" · ");
+    const err = $("error");
+    if (s.state === "online") { setConn("online", "Live"); err.classList.remove("show"); return; }
+    // While a gap is open its diagnosed cause is more useful than the raw error.
+    const og = openGap();
+    if (og) setConn("error", og.label);
+    else if (s.state === "connecting") setConn("connecting", "Connecting");
+    else setConn("error", "Offline");
+    if (og) err.textContent = `${og.detail} — since ${clock(og.started_at)}. Retrying every 5 s.`;
+    else if (s.state === "error") err.textContent = `Can't reach the plug: ${s.error}. Retrying every 5 s.`;
+    else return;
+    err.classList.add("show");
+  }
+
+  function addReading(r) {
+    const t = new Date(r.timestamp).getTime();
+    data.push({ ...r, t });
+    const cutoff = Date.now() - 900_000;
+    while (data.length && data[0].t < cutoff) data.shift();
+    lastAt = Date.now();
+  }
+
+  function renderStats() {
+    const r = data[data.length - 1];
+    if (!r) return;
+    unit("power", r.power_w, r.power_w < 100 ? 1 : 0, "W");
+    unit("voltage", r.voltage_v, 1, "V");
+    unit("current", r.current_a, 3, "A");
+    unit("today", r.today_kwh, 3, "kWh");
+    unit("month", r.month_kwh, 2, "kWh");
+    const vis = visible();
+    const peak = vis.reduce((m, d) => Math.max(m, d.power_w ?? 0), 0);
+    const avg = vis.length ? vis.reduce((s, d) => s + (d.power_w ?? 0), 0) / vis.length : null;
+    $("power-sub").textContent = `Avg ${fmt(avg, 1)} W · Peak ${fmt(peak, 1)} W in last ${windowSec / 60} min`;
+    const relay = $("relay");
+    relay.dataset.state = r.is_on ? "online" : "unknown";
+    $("relay-text").textContent = r.is_on ? "Switched on" : "Switched off";
+
+    const rows = data.slice(-12).reverse().map((d) =>
+      `<tr><td class="num">${clock(d.t)}</td><td class="num">${fmt(d.power_w, 1)} W</td><td class="num">${fmt(d.voltage_v, 1)} V</td><td class="num">${fmt(d.current_a, 3)} A</td></tr>`
+    ).join("");
+    $("rows").innerHTML = rows;
+  }
+
+  const visible = () => {
+    const from = Date.now() - windowSec * 1000;
+    return data.filter((d) => d.t >= from);
+  };
+
+  function niceMax(v) {
+    const m = Math.max(v * 1.15, 10);
+    const p = Math.pow(10, Math.floor(Math.log10(m)));
+    for (const s of [1, 1.5, 2, 2.5, 5, 10]) if (s * p >= m) return s * p;
+    return 10 * p;
+  }
+
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function renderChart() {
+    const svg = $("svg");
+    const box = $("plot").getBoundingClientRect();
+    const W = box.width, H = box.height;
+    const phaseBands = chartPhases();
+    const m = { l: 44, r: 8, t: 8, b: phaseBands.length ? 46 : 26 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+
+    const src = chartSource();
+    const { x0, span, pts } = src;
+    const now = x0 + span;
+    $("empty").style.display = pts.length ? "none" : "grid";
+    $("empty").textContent = viewing ? "No readings in this recording" : "Waiting for readings…";
+
+    const ymax = niceMax(pts.reduce((mx, d) => Math.max(mx, d.peak ?? d.power_w ?? 0), 0));
+    const X = (t) => m.l + ((t - x0) / span) * iw;
+    const Y = (v) => m.t + ih - (v / ymax) * ih;
+
+    const g = el("g", {}, svg);
+    const muted = css("--muted");
+    for (let i = 0; i <= 4; i++) {
+      const v = (ymax / 4) * i, y = Y(v);
+      el("line", { x1: m.l, x2: m.l + iw, y1: y, y2: y, stroke: i === 0 ? css("--axis") : css("--grid"), "stroke-width": 1, "shape-rendering": "crispEdges" }, g);
+      const tx = el("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", fill: muted, "font-size": 11, class: "num" }, g);
+      tx.textContent = v.toLocaleString(undefined, { maximumFractionDigits: ymax < 20 ? 1 : 0 });
+    }
+    const maxTicks = Math.max(2, Math.floor(iw / 80));
+    const step = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400]
+      .find((s) => span / (s * 1000) <= maxTicks) ?? 86400;
+    for (let t = Math.ceil(x0 / (step * 1000)) * step * 1000; t <= now; t += step * 1000) {
+      const x = X(t);
+      if (x < m.l + 16 || x > W - 16) continue;
+      const tx = el("text", { x, y: H - 6, "text-anchor": "middle", fill: muted, "font-size": 11, class: "num" }, g);
+      tx.textContent = new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", ...(step < 60 ? { second: "2-digit" } : {}) });
+    }
+
+    // Washer phases as a strip between the plot and the time axis.
+    for (const ph of phaseBands) {
+      const a = Math.max(ph.started_at, x0), b = Math.min(ph.ended_at ?? Date.now(), now);
+      if (b <= a) continue;
+      const w = Math.max(1, X(b) - X(a));
+      el("rect", { x: X(a), y: m.t + ih + 3, width: w, height: 14, rx: 2, fill: phaseColor(ph.name) }, svg);
+      if (w > ph.name.length * 6.5 + 8) {
+        const tx = el("text", { x: X(a) + 5, y: m.t + ih + 14, fill: "#fff", "font-size": 10.5, "font-weight": 600 }, svg);
+        tx.textContent = ph.name;
+      }
+    }
+
+    // Shade gaps: grey when the Mac or network side failed, amber when the plug did.
+    const bands = (viewing ? viewing.gaps : gaps) || [];
+    for (const gp of bands) {
+      const a = Math.max(gp.started_at, x0), b = Math.min(gp.ended_at ?? Date.now(), now);
+      if (b <= a) continue;
+      const w = Math.max(1, X(b) - X(a));
+      el("rect", { x: X(a), y: m.t, width: w, height: ih, fill: SIDE[gp.cause] === "Plug" ? css("--warning") : css("--muted"), "fill-opacity": 0.16 }, svg);
+      if (w > 80) {
+        const tx = el("text", { x: X(a) + w / 2, y: m.t + 16, "text-anchor": "middle", fill: css("--ink-2"), "font-size": 11 }, svg);
+        tx.textContent = gp.label;
+      }
+    }
+    const tip = $("tip");
+    const tHover = hoverX != null && hoverX >= m.l && hoverX <= m.l + iw ? x0 + ((hoverX - m.l) / iw) * span : null;
+    const hph = tHover == null ? null : phaseBands.find((p) => tHover >= p.started_at && tHover <= (p.ended_at ?? Date.now()));
+    const hg = tHover == null ? null : bands.find((gp) => tHover >= gp.started_at && tHover <= (gp.ended_at ?? Date.now()));
+    if (hg) {
+      el("line", { x1: hoverX, x2: hoverX, y1: m.t, y2: m.t + ih, stroke: css("--axis"), "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+      const end = hg.ended_at ?? Date.now();
+      tip.innerHTML = `<div class="t num">${clock(hg.started_at)} – ${hg.ended_at ? clock(hg.ended_at) : "now"} · ${dur(end - hg.started_at)}</div><div class="w">${esc(hg.label)}</div><div class="o">${esc(hg.detail ?? "")}</div>`;
+      const tw = tip.offsetWidth;
+      tip.style.left = `${hoverX + 14 + tw > W ? hoverX - 14 - tw : hoverX + 14}px`;
+      tip.style.top = `${m.t + 24}px`;
+      tip.style.opacity = 1;
+    }
+    if (!pts.length) { if (!hg) tip.style.opacity = 0; return; }
+    // Break the line wherever polling stalled (plug offline) instead of bridging the gap.
+    const gapMs = src.gapMs;
+    const segs = [];
+    let cur = [];
+    pts.forEach((d, i) => {
+      if (i && d.t - pts[i - 1].t > gapMs) { segs.push(cur); cur = []; }
+      if (d.power_w != null) cur.push(d);
+    });
+    segs.push(cur);
+    const series = css("--series");
+    for (const s of segs) {
+      if (!s.length) continue;
+      const line = s.map((d, i) => `${i ? "L" : "M"}${X(d.t).toFixed(1)},${Y(d.power_w).toFixed(1)}`).join("");
+      const area = `${line}L${X(s[s.length - 1].t).toFixed(1)},${Y(0)}L${X(s[0].t).toFixed(1)},${Y(0)}Z`;
+      el("path", { d: area, fill: css("--series-fill"), stroke: "none" }, svg);
+      el("path", { d: line, fill: "none", stroke: series, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    }
+    if (!viewing) {
+      const last = pts[pts.length - 1];
+      el("circle", { cx: X(last.t), cy: Y(last.power_w ?? 0), r: 4, fill: series, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    }
+
+    // Hover crosshair + tooltip.
+    if (hg) return;
+    if (tHover == null) { tip.style.opacity = 0; return; }
+    const tAt = tHover;
+    let best = pts[0];
+    for (const d of pts) if (Math.abs(d.t - tAt) < Math.abs(best.t - tAt)) best = d;
+    const bx = X(best.t), by = Y(best.power_w ?? 0);
+    el("line", { x1: bx, x2: bx, y1: m.t, y2: m.t + ih, stroke: css("--axis"), "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+    el("circle", { cx: bx, cy: by, r: 5, fill: series, stroke: css("--surface"), "stroke-width": 2 }, svg);
+    tip.innerHTML = `<div class="t num">${clock(best.t)}</div><div class="w num">${fmt(best.power_w, 1)} W</div><div class="o num">${fmt(best.voltage_v, 1)} V · ${fmt(best.current_a, 3)} A</div>${
+      viewing && viewing.step > 1 ? `<div class="o num">avg of ${viewing.step} s · peak ${fmt(best.peak, 1)} W</div>` : ""}${
+      hph ? `<div class="o">${esc(hph.name)} · ${dur((hph.ended_at ?? Date.now()) - hph.started_at)}</div>` : ""}`;
+    const tw = tip.offsetWidth;
+    tip.style.left = `${bx + 14 + tw > W ? bx - 14 - tw : bx + 14}px`;
+    tip.style.top = `${Math.max(0, Math.min(by - 30, H - tip.offsetHeight - m.b))}px`;
+    tip.style.opacity = 1;
+  }
+
+  // ---- Recording ---------------------------------------------------------
+
+  function chartSource() {
+    if (viewing) {
+      const s = viewing.session, p = viewing.pts;
+      const t1 = s.stopped_at ?? (p.length ? p[p.length - 1].t : Date.now());
+      return { x0: s.started_at, span: Math.max(t1 - s.started_at, 5000), pts: p, gapMs: Math.max(10, viewing.step * 4) * 1000 };
+    }
+    const now = Date.now();
+    return { x0: now - windowSec * 1000, span: windowSec * 1000, pts: visible(), gapMs: Math.max(interval * 4, 6) * 1000 };
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const dur = (ms) => {
+    const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return `${h ? h + ":" : ""}${String(m).padStart(h ? 2 : 1, "0")}:${String(x).padStart(2, "0")}`;
+  };
+  const energy = (wh) => (wh == null ? "—" : wh >= 1000 ? `${fmt(wh / 1000, 3)} kWh` : `${fmt(wh, wh < 10 ? 3 : 1)} Wh`);
+  const when = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  function renderRec() {
+    $("rec-idle").hidden = !!rec.active;
+    $("rec-live").hidden = !rec.active;
+    if (!rec.active) return;
+    $("rec-name").textContent = rec.label;
+    $("rec-stats").textContent =
+      `${dur(Date.now() - rec.started_at)} · ${rec.samples.toLocaleString()} samples · ${energy(rec.energy_wh)} · avg ${fmt(rec.avg_w, 1)} W`;
+  }
+
+  async function loadSessions() {
+    try { sessions = await (await fetch("/api/recordings")).json(); } catch { return; }
+    renderSessions();
+  }
+
+  function renderSessions() {
+    $("rec-empty").hidden = sessions.length > 0;
+    $("rec-rows").innerHTML = sessions.map((s) => {
+      const live = rec.active && rec.id === s.id;
+      return `<tr data-id="${s.id}" class="${viewing?.session.id === s.id ? "viewing" : ""}">
+        <td class="lbl" title="${esc(s.label)}">${live ? '<span class="rec-tag">● </span>' : ""}${esc(s.label)}</td>
+        <td class="num">${when(s.started_at)}</td>
+        <td class="num">${dur((s.stopped_at ?? Date.now()) - s.started_at)}</td>
+        <td class="num">${(s.samples ?? 0).toLocaleString()}</td>
+        <td class="num">${energy(s.energy_wh)}</td>
+        <td class="num">${fmt(s.avg_w, 1)} W</td>
+        <td class="num">${fmt(s.peak_w, 1)} W</td>
+        <td><button class="btn small" type="button" data-view="${s.id}">View</button><a class="btn small" href="/api/recordings/${s.id}.csv" download>CSV</a></td>
+      </tr>`;
+    }).join("");
+    updateLiveRow();
+  }
+
+  // Update the active row's cells in place so its buttons stay clickable.
+  function updateLiveRow() {
+    if (!rec.active) return;
+    const tr = document.querySelector(`#rec-rows tr[data-id="${rec.id}"]`);
+    if (!tr) return;
+    const c = tr.cells;
+    c[2].textContent = dur(Date.now() - rec.started_at);
+    c[3].textContent = rec.samples.toLocaleString();
+    c[4].textContent = energy(rec.energy_wh);
+    c[5].textContent = `${fmt(rec.avg_w, 1)} W`;
+    c[6].textContent = `${fmt(rec.peak_w, 1)} W`;
+  }
+
+  async function viewSession(id, scroll = true) {
+    const r = await fetch(`/api/recordings/${id}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    viewing = {
+      session: d.session, step: d.step,
+      pts: d.points.map(([t, p, v, a, pk]) => ({ t, power_w: p, voltage_v: v, current_a: a, peak: pk })),
+      gaps: d.gaps || [],
+    };
+    $("chart-title").textContent = `${d.session.label} · Power (W)`;
+    $("seg").hidden = true;
+    $("back-live").hidden = false;
+    $("view-csv").hidden = false;
+    $("view-csv").href = `/api/recordings/${id}.csv`;
+    renderSessions();
+    renderChart();
+    if (scroll) $("chart-title").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function backToLive() {
+    viewing = null;
+    $("chart-title").textContent = "Power (W)";
+    $("seg").hidden = false;
+    $("back-live").hidden = true;
+    $("view-csv").hidden = true;
+    renderSessions();
+    renderCycles();
+    renderChart();
+  }
+
+  // ---- Washer cycles -----------------------------------------------------
+
+  const PHASES = [["wash", "--ph-wash"], ["spin", "--ph-spin"], ["rinse", "--ph-rinse"], ["final spin", "--ph-final"], ["end", "--ph-end"]];
+  function phaseColor(name) {
+    if (name === "final spin") return css("--ph-final");
+    const hit = PHASES.find(([k]) => name.startsWith(k));
+    return css(hit ? hit[1] : "--muted");
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  // Phases to draw in the chart: the viewed cycle, or every cycle overlapping the live window.
+  function chartPhases() {
+    if (viewing) return viewing.phases || [];
+    const t0 = Date.now() - windowSec * 1000;
+    return cycleList.filter((c) => (c.ended_at ?? Date.now()) > t0).flatMap((c) => c.phases);
+  }
+
+  function stripHtml(c, now) {
+    const end = c.ended_at ?? c.last_at ?? now;
+    const total = Math.max(end - c.started_at, 1);
+    return c.phases.map((p, i) => {
+      const live = p.ended_at == null && c.status === "running";
+      const d = (p.ended_at ?? end) - p.started_at;
+      return `<span class="${live ? "now" : ""}" style="flex:${Math.max(d / total, 0.004)};background:${phaseColor(p.name)}" title="${esc(p.name)} · ${dur(d)} · ${energy(p.energy_wh)}">${esc(p.name)}</span>`;
+    }).join("");
+  }
+
+  function renderWasher() {
+    const now = Date.now();
+    const c = cycle.running ? cycle : null;
+    if (c) {
+      const ph = c.phases[c.phases.length - 1];
+      $("washer-state").innerHTML = `${esc(cap(ph.name))}<small class="num">${dur(now - ph.started_at)} in this phase</small>`;
+      $("washer-sub").textContent = `Cycle started ${clock(c.started_at)} · ${dur(now - c.started_at)} · ${energy(c.energy_wh)}${c.hot ? " · hot" : ""}`;
+      $("washer-strip").innerHTML = stripHtml(c, now);
+      $("washer-strip").hidden = false;
+    } else {
+      const last = cycleList.find((x) => x.status !== "running");
+      $("washer-state").innerHTML = `Idle${last ? `<small class="num">last cycle ended ${when(last.ended_at)}</small>` : ""}`;
+      $("washer-sub").textContent = last ? `${dur(last.ended_at - last.started_at)} · ${energy(last.energy_wh)}` : "";
+      $("washer-strip").hidden = true;
+    }
+    $("legend").innerHTML = [["wash", "wash"], ["spin", "spin"], ["rinse", "rinse"], ["final spin", "final spin"], ["end", "end"]]
+      .map(([n, l]) => `<span><i style="background:${phaseColor(n)}"></i>${l}</span>`).join("");
+  }
+
+  async function loadCycles() {
+    try { cycleList = await (await fetch("/api/cycles?limit=50")).json(); } catch { return; }
+    renderCycles();
+    renderWasher();
+  }
+
+  function cycleKey(c) { return c.id == null ? "current" : String(c.id); }
+
+  function renderCycles() {
+    const now = Date.now();
+    $("cyc-empty").hidden = cycleList.length > 0;
+    $("cyc-rows").innerHTML = cycleList.map((c) => {
+      const key = cycleKey(c);
+      const notes = [
+        c.status === "running" ? `<span class="tag">running · ${esc(c.phase ?? "")}</span>` : "",
+        c.status === "incomplete" ? '<span class="tag warn">incomplete</span>' : "",
+        c.hot ? '<span class="tag hot">hot</span>' : "",
+        c.has_gap ? '<span class="tag warn">data gap</span>' : "",
+      ].join("");
+      return `<tr data-cyc="${key}" class="${viewing?.cycleKey === key ? "viewing" : ""}">
+        <td class="num left">${when(c.started_at)}</td>
+        <td class="num">${dur((c.ended_at ?? c.last_at ?? now) - c.started_at)}</td>
+        <td class="left"><div class="strip mini">${stripHtml(c, now)}</div></td>
+        <td class="num">${c.rinses ?? "—"}</td>
+        <td class="num">${energy(c.energy_wh)}</td>
+        <td class="left">${notes}</td>
+        <td><button class="btn small" type="button" data-viewcyc="${key}">View</button></td>
+      </tr>`;
+    }).join("");
+  }
+
+  async function viewCycle(key, scroll = true) {
+    const r = await fetch(`/api/cycles/${key}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    const c = d.cycle;
+    viewing = {
+      cycleKey: key,
+      session: { id: `cycle-${key}`, label: `Cycle ${when(c.started_at)}`, started_at: c.started_at, stopped_at: c.ended_at ?? c.last_at },
+      step: d.step,
+      pts: d.points.map(([t, p, v, a, pk]) => ({ t, power_w: p, voltage_v: v, current_a: a, peak: pk })),
+      gaps: d.gaps || [],
+      phases: c.phases,
+    };
+    $("chart-title").textContent = `Cycle ${when(c.started_at)} · Power (W)`;
+    $("seg").hidden = true;
+    $("back-live").hidden = false;
+    $("view-csv").hidden = true;
+    renderSessions();
+    renderCycles();
+    renderChart();
+    if (scroll) $("chart-title").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  $("cyc-rows").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-viewcyc]");
+    if (b) viewCycle(b.dataset.viewcyc);
+  });
+
+  // ---- Gaps --------------------------------------------------------------
+
+  async function loadGaps() {
+    try { gaps = await (await fetch("/api/gaps?limit=50")).json(); } catch { return; }
+    renderGaps();
+    if (lastStatus) applyStatus(lastStatus);
+  }
+
+  function renderGaps() {
+    $("gap-empty").hidden = gaps.length > 0;
+    $("gap-rows").innerHTML = gaps.slice(0, 50).map((g) => `<tr>
+      <td class="num left">${when(g.started_at)}</td>
+      <td class="num">${g.ended_at ? dur(g.ended_at - g.started_at) : `${dur(Date.now() - g.started_at)} (ongoing)`}</td>
+      <td class="left"><span class="side" data-side="${SIDE[g.cause] ?? ""}">${SIDE[g.cause] ?? "?"}</span></td>
+      <td class="left">${esc(g.label)}</td>
+      <td class="det">${esc(g.detail ?? "")}</td>
+    </tr>`).join("");
+  }
+
+  function upsertGap(g) {
+    const i = gaps.findIndex((x) => x.id === g.id);
+    if (i >= 0) gaps[i] = g; else gaps.unshift(g);
+    if (viewing && rec.active && viewing.session.id === rec.id) {
+      const j = viewing.gaps.findIndex((x) => x.id === g.id);
+      if (j >= 0) viewing.gaps[j] = g; else viewing.gaps.unshift(g);
+    }
+    renderGaps();
+    if (lastStatus) applyStatus(lastStatus);
+    renderChart();
+  }
+
+  $("rec-idle").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("rec-start").disabled = true;
+    try {
+      const r = await fetch("/api/record/start", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: $("rec-label").value }),
+      });
+      if (r.ok) { rec = await r.json(); $("rec-label").value = ""; renderRec(); loadSessions(); }
+    } finally { $("rec-start").disabled = false; }
+  });
+  $("rec-stop").addEventListener("click", async () => {
+    $("rec-stop").disabled = true;
+    try { await fetch("/api/record/stop", { method: "POST" }); } finally { $("rec-stop").disabled = false; }
+  });
+  $("rec-rows").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]");
+    if (b) viewSession(+b.dataset.view);
+  });
+  $("back-live").addEventListener("click", backToLive);
+
+  function render() { renderStats(); renderChart(); }
+
+  const plot = $("plot");
+  plot.addEventListener("pointermove", (e) => { hoverX = e.clientX - plot.getBoundingClientRect().left; renderChart(); });
+  plot.addEventListener("pointerleave", () => { hoverX = null; renderChart(); });
+  new ResizeObserver(() => renderChart()).observe(plot);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderChart);
+
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    windowSec = +b.dataset.win;
+    try { localStorage.setItem("wattlark.window", windowSec); } catch {}
+    document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    render();
+  }));
+  try {
+    const saved = +localStorage.getItem("wattlark.window");
+    const btn = saved && document.querySelector(`.seg button[data-win="${saved}"]`);
+    if (btn) btn.click();
+  } catch {}
+
+  function connect() {
+    const es = new EventSource("/events");
+    es.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "hello") {
+        interval = msg.interval;
+        data = [];
+        msg.history.forEach(addReading);
+        applyStatus(msg.status);
+        rec = msg.recording;
+        renderRec();
+        loadSessions();
+        loadGaps();
+        cycle = msg.cycle || { running: false };
+        loadCycles();
+        render();
+      } else if (msg.type === "status") {
+        applyStatus(msg);
+      } else if (msg.type === "recording") {
+        const started = msg.active && (!rec.active || rec.id !== msg.id);
+        rec = msg;
+        renderRec();
+        if (started) loadSessions(); else updateLiveRow();
+      } else if (msg.type === "cycle") {
+        const restructure = cycle.running !== msg.running || cycle.started_at !== msg.started_at
+          || (cycle.phases?.length ?? 0) !== (msg.phases?.length ?? 0) || cycle.phase !== msg.phase;
+        cycle = msg;
+        if (msg.running) {
+          const i = cycleList.findIndex((x) => x.id == null);
+          const row = { ...msg, status: "running" };
+          if (i >= 0) cycleList[i] = row; else cycleList.unshift(row);
+        } else cycleList = cycleList.filter((x) => x.id != null);
+        renderWasher();
+        if (restructure) renderCycles();
+      } else if (msg.type === "cycles_changed") {
+        loadCycles();
+        if (viewing?.cycleKey === "current") backToLive();
+      } else if (msg.type === "gap") {
+        upsertGap(msg);
+      } else if (msg.type === "recordings_changed") {
+        loadSessions();
+        if (viewing && viewing.session.stopped_at == null) viewSession(viewing.session.id, false);
+      } else if (msg.type === "reading") {
+        addReading(msg);
+        if (viewing && rec.active && viewing.session.id === rec.id && viewing.step === 1) {
+          viewing.pts.push({ t: msg.ts_ms, power_w: msg.power_w, voltage_v: msg.voltage_v, current_a: msg.current_a, peak: msg.power_w });
+        }
+        if ($("conn").dataset.state !== "error") setConn("online", "Live");
+        render();
+      }
+    };
+    es.onerror = () => setConn("error", "Server disconnected");
+  }
+  connect();
+
+  // Keep the time axis sliding and flag stale data even when no reading arrives.
+  setInterval(() => {
+    if (lastAt && Date.now() - lastAt > Math.max(interval * 5, 8) * 1000 && $("conn").dataset.state === "online") setConn("stale", "Stale");
+    renderRec();
+    updateLiveRow();
+    if (openGap()) renderGaps();
+    if (cycle.running) {
+      renderWasher();
+      const tr = document.querySelector('#cyc-rows tr[data-cyc="current"]');
+      if (tr) tr.cells[1].textContent = dur(Date.now() - cycle.started_at);
+    }
+    renderChart();
+  }, 1000);
+})();
+</script>
+</body>
+</html>
