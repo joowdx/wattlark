@@ -1,0 +1,24 @@
+[package]
+name = "wattlark-drivers"
+description = "Metering device adapters (PlugDriver) and the driver registry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["tapo"]
+tapo = ["dep:tapo"]
+fake = []
+
+[dependencies]
+wattlark-core.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+tapo = { workspace = true, optional = true }
+thiserror.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

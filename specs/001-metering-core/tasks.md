@@ -27,11 +27,11 @@ written first and seen failing before its implementation.
 
 **Purpose**: Cargo workspace and crate skeletons
 
-- [ ] T001 Create the workspace `Cargo.toml` (members `crates/*`, edition 2024, shared `[workspace.dependencies]` from plan.md Technical Context, `[workspace.lints]` with `unsafe_code = "forbid"`) and add `target/` to `.gitignore`
-- [ ] T002 [P] Create `crates/wattlark-core/Cargo.toml` and `crates/wattlark-core/src/lib.rs` (no I/O dependencies)
-- [ ] T003 [P] Create `crates/wattlark-drivers/Cargo.toml` (features: `tapo`, `fake`) and `crates/wattlark-drivers/src/lib.rs`
-- [ ] T004 [P] Create `crates/wattlark-server/Cargo.toml`, `crates/wattlark-server/src/lib.rs` (all modules, so `tests/` can use them), a thin `crates/wattlark-server/src/main.rs` and `crates/wattlark-server/tests/` (dev-dependency on `wattlark-drivers` with feature `fake`)
-- [ ] T005 [P] Add `rustfmt.toml` and `clippy.toml` at the root; `cargo fmt --check` and `cargo clippy --workspace -- -D warnings` must pass on the skeleton
+- [X] T001 Create the workspace `Cargo.toml` (members `crates/*`, edition 2024, shared `[workspace.dependencies]` from plan.md Technical Context, `[workspace.lints]` with `unsafe_code = "forbid"`) and add `target/` to `.gitignore`
+- [X] T002 [P] Create `crates/wattlark-core/Cargo.toml` and `crates/wattlark-core/src/lib.rs` (no I/O dependencies)
+- [X] T003 [P] Create `crates/wattlark-drivers/Cargo.toml` (features: `tapo`, `fake`) and `crates/wattlark-drivers/src/lib.rs`
+- [X] T004 [P] Create `crates/wattlark-server/Cargo.toml`, `crates/wattlark-server/src/lib.rs` (all modules, so `tests/` can use them), a thin `crates/wattlark-server/src/main.rs` and `crates/wattlark-server/tests/` (dev-dependency on `wattlark-drivers` with feature `fake`)
+- [X] T005 [P] Add `rustfmt.toml` and `clippy.toml` at the root; `cargo fmt --check` and `cargo clippy --workspace -- -D warnings` must pass on the skeleton
 
 ---
 
