@@ -60,7 +60,7 @@ SQL is portable except the triggers, which are SQLite dialect (plan.md, Complexi
 | mac | text | UNIQUE (whole system), normalised `AA:BB:CC:DD:EE:FF` |
 | driver | text | must be in the driver registry (`tapo.p110m`) |
 | account_id | int FK vendor_accounts | same shop as the device |
-| model | text | as reported at registration |
+| model | text | nullable; from the scan result at registration, else filled from the first successful device-info read (audited as `device/update`) |
 | last_ip | text | nullable; updated on rediscovery |
 | enabled | int | 0/1 |
 | created_ms | int | |
@@ -128,16 +128,18 @@ Index: `(shop_id, started_ms)`, `(device_id, started_ms)`, open events `WHERE en
 |---|---|---|
 | seq | int PK | 1, 2, 3 … no gaps |
 | ts_ms | int | |
-| actor_user_id | int | nullable for system actions (first-run key creation) |
+| actor_user_id | int | NULL for system actions (first-run key creation, account status change, address change, model fill) |
 | shop_id | int | nullable for user-level changes |
 | entity | text | `shop`, `machine`, `account`, `device`, `assignment`, `user` |
 | entity_id | int | |
-| action | text | `create`, `update`, `enable`, `disable`, `set_password`, `assign`, `unassign` |
+| action | text | `create`, `update`, `enable`, `disable`, `set_password`, `assign`, `unassign`, `status_change` (account ok ⇄ needs_password, by the server), `address_change` (device last_ip, by rediscovery) |
 | data | text | canonical JSON of the new values; passwords replaced by `"<set>"` |
 | prev_hash | blob | 32 bytes; zeros for seq 1 |
 | hash | blob | sha256(prev_hash ‖ canonical_json(seq, ts_ms, actor, shop, entity, entity_id, action, data)) |
 
-Triggers: no UPDATE, no DELETE. Every management write and its audit row are in one transaction.
+Triggers: no UPDATE, no DELETE. Every write to users, shops, machines, accounts, devices and
+assignments — by the owner or by the server itself — and its audit row are in one transaction
+(constitution II, FR-029).
 
 ### server_runs
 | column | type | rules |

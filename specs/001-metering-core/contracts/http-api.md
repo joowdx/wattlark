@@ -63,7 +63,7 @@ Base: `http://<server>:8720/api`. JSON bodies, UTF-8. Times are epoch millisecon
 | POST | `/devices/{id}/disable` | — | `200 device` | |
 
 `found = {mac, ip, model, driver|null, registered_device_id|null}`;
-`device = {id, shop_id, mac, driver, model, account_id, last_ip, enabled, machine_id|null}`.
+`device = {id, shop_id, mac, driver, model|null, account_id, last_ip, enabled, machine_id|null}`.
 Registering starts polling within 10 s (US1-AS1); a disabled device is not polled (FR-014).
 
 ## Status, live feed and events

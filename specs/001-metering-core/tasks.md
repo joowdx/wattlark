@@ -19,7 +19,7 @@ written first and seen failing before its implementation.
 - **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
 - **[Story]**: User story from spec.md (US1–US4)
 - Paths are from the repository root; crates live in `crates/` (plan.md, Project Structure)
-- Field constraints are cited as `data-model.md Entity.field` and are canonical there
+- Field constraints are cited as `data-model.md table.column` and are canonical there
 
 ---
 
@@ -47,26 +47,26 @@ written first and seen failing before its implementation.
 
 ### Tests first (must fail before the matching implementation)
 
-- [ ] T007 [P] Unit tests for MAC parsing/normalisation (`aa-bb-…`, `AA:BB:…`, invalid input) per data-model.md Device.mac in `crates/wattlark-core/tests/mac.rs`
-- [ ] T008 [P] Unit tests for the audit chain (append, verify ok, detect a changed `data`, a changed `prev_hash`, a removed entry; genesis prev_hash) per data-model.md AuditLog.seq/AuditLog.prev_hash/AuditLog.hash in `crates/wattlark-core/tests/audit.rs`
+- [ ] T007 [P] Unit tests for MAC parsing/normalisation (`aa-bb-…`, `AA:BB:…`, invalid input) per data-model.md devices.mac in `crates/wattlark-core/tests/mac.rs`
+- [ ] T008 [P] Unit tests for the audit chain (append, verify ok, detect a changed `data`, a changed `prev_hash`, a removed entry; genesis prev_hash) per data-model.md audit_log.seq/audit_log.prev_hash/audit_log.hash in `crates/wattlark-core/tests/audit.rs`
 - [ ] T009 [P] Tests that the database refuses: UPDATE of readings, DELETE of readings younger than 365 days or without a minute summary, DELETE of events, UPDATE of a closed event, UPDATE of any event column other than ended_ms/cause/detail, UPDATE/DELETE of audit_log, UPDATE of server_runs other than heartbeat_ms — in `crates/wattlark-server/tests/append_only.rs`
 - [ ] T010 [P] Tests for secrets: key file created with mode 0600, refusal to start on looser permissions, encrypt/decrypt round trip, decrypt with a different key fails cleanly, `Secret` has no `Debug`/`Serialize` (compile-fail doc test) in `crates/wattlark-server/tests/secrets.rs`
-- [ ] T011 [P] Tests for setup and login per contracts/http-api.md "Setup and sessions": setup only from loopback and only once, login with bad password → 401, rate limit 5/min, session expiry per data-model.md Session.expires_ms, login length per data-model.md User.login, in `crates/wattlark-server/tests/auth.rs`
+- [ ] T011 [P] Tests for setup and login per contracts/http-api.md "Setup and sessions": setup only from loopback and only once, login with bad password → 401, rate limit 5/min, session expiry per data-model.md sessions.expires_ms, login length per data-model.md users.login, setup appends exactly one `user/create` audit entry, in `crates/wattlark-server/tests/auth.rs`
 - [ ] T012 [P] Test that a second server instance on the same data directory exits with an error (FR-019) in `crates/wattlark-server/tests/single_instance.rs`
 
 ### Implementation
 
-- [ ] T013 [P] Implement ids and `Mac` (normalise to `AA:BB:CC:DD:EE:FF`) per data-model.md Device.mac in `crates/wattlark-core/src/ids.rs` and `crates/wattlark-core/src/mac.rs`
-- [ ] T014 [P] Implement canonical JSON encoding, `hash_entry`, `verify_chain` per research.md R10 and data-model.md AuditLog.hash in `crates/wattlark-core/src/audit.rs`
-- [ ] T015 [P] Implement `Reading` (power_w ≥ 0, optional voltage/current, relay_on, optional on_time) per data-model.md Reading.power_w/Reading.voltage_v/Reading.current_a/Reading.relay_on in `crates/wattlark-core/src/reading.rs`
+- [ ] T013 [P] Implement ids and `Mac` (normalise to `AA:BB:CC:DD:EE:FF`) per data-model.md devices.mac in `crates/wattlark-core/src/ids.rs` and `crates/wattlark-core/src/mac.rs`
+- [ ] T014 [P] Implement canonical JSON encoding, `hash_entry`, `verify_chain` per research.md R10 and data-model.md audit_log.hash, audit_log.prev_hash (genesis = 32 zero bytes) in `crates/wattlark-core/src/audit.rs`
+- [ ] T015 [P] Implement `Reading` (power_w ≥ 0, optional voltage/current, relay_on, optional on_time) per data-model.md readings.power_w/readings.voltage_v/readings.current_a/readings.relay_on in `crates/wattlark-core/src/reading.rs`
 - [ ] T016 Implement `PlugDriver`, `Discoverer`, `DeviceInfo`, `Found`, `DriverError` (`Auth`, `Unreachable`, `Timeout`, `Protocol`) with async-trait in `crates/wattlark-drivers/src/lib.rs`
 - [ ] T017 Implement `DriverRegistry` (register factories by driver id, `create(driver, ip, credentials)`, `discoverer(driver)`, `is_supported`) in `crates/wattlark-drivers/src/registry.rs`
 - [ ] T018 [P] Implement scripted `FakeDriver`/`FakeDiscoverer` (per-tick script of readings, errors, MAC, relay, on_time; shared handle to change the script mid-test) behind feature `fake` in `crates/wattlark-drivers/src/fake.rs`
-- [ ] T019 Write migration `crates/wattlark-server/migrations/0001_init.sql`: all tables, indexes and triggers from data-model.md, including User.login, User.role, Shop.name, Shop.time_zone, Shop.gap_threshold_s, Machine.name, Machine.kind, VendorAccount.login, VendorAccount.status, VendorAccount.password_nonce, Device.mac, Device.driver, Device.account_id, MachineDevice.to_ms (partial unique indexes), Reading.device_id+ts_ms PK, ReadingMinute.device_id+minute_ms PK, Event.kind, Event.cause, Event.ended_ms, AuditLog.seq, ServerRun.heartbeat_ms (makes T009 pass)
+- [ ] T019 Write migration `crates/wattlark-server/migrations/0001_init.sql`: all tables, indexes and triggers from data-model.md, including users.login, users.role, shops.name, shops.time_zone, shops.gap_threshold_s, machines.name, machines.kind, vendor_accounts.login, vendor_accounts.status, vendor_accounts.password_nonce, devices.mac, devices.driver, devices.account_id, data-model.md devices.shop_id, devices.model (nullable), sessions.user_id, machine_devices.shop_id, machine_devices.machine_id, machine_devices.device_id, machine_devices.from_ms, machine_devices.to_ms (partial unique indexes), data-model.md readings.shop_id, events.shop_id, events.device_id, audit_log.shop_id, readings.device_id+ts_ms PK, readings_minute.device_id+minute_ms PK, events.kind, events.cause, events.ended_ms, audit_log.seq, server_runs.heartbeat_ms (makes T009 pass)
 - [ ] T020 Implement bootstrap config (`WATTLARK_DB`, `WATTLARK_BIND` default `0.0.0.0:8720`, `WATTLARK_KEY`; nothing else read from env) and the `fs4` instance lock per research.md R12 in `crates/wattlark-server/src/config.rs` (makes T012 pass)
 - [ ] T021 Implement master key handling and `encrypt_password`/`decrypt_password` (XChaCha20-Poly1305, AAD = account id) and a `Secret` wrapper per research.md R8 in `crates/wattlark-server/src/secrets.rs` (makes T010 pass)
-- [ ] T022 Implement the store: pool (WAL, foreign keys on), run migrations, `with_audit(tx, entry)` helper that appends the audit row in the same transaction, chain verification at startup, per data-model.md AuditLog.entity, AuditLog.action, AuditLog.data (passwords as `"<set>"`), AuditLog.actor_user_id in `crates/wattlark-server/src/store/mod.rs` and `crates/wattlark-server/src/store/audit.rs`
-- [ ] T023 Implement owner setup/login/logout/me, argon2id hashing, hashed session tokens, `Owner` axum extractor, login rate limit per research.md R9 and data-model.md User.login, User.password_hash, Session.token_hash, Session.expires_ms in `crates/wattlark-server/src/auth.rs` and `crates/wattlark-server/src/api/auth.rs` (makes T011 pass)
+- [ ] T022 Implement the store: pool (WAL, foreign keys on), run migrations, `with_audit(tx, entry)` helper that appends the audit row in the same transaction, chain verification at startup, per data-model.md audit_log.entity, audit_log.action, audit_log.data (passwords as `"<set>"`), audit_log.actor_user_id (NULL for system actions), data-model.md audit_log.shop_id, audit_log.prev_hash in `crates/wattlark-server/src/store/mod.rs` and `crates/wattlark-server/src/store/audit.rs`
+- [ ] T023 Implement owner setup/login/logout/me, argon2id hashing, hashed session tokens, `Owner` axum extractor, login rate limit, owner creation with a `user/create` audit entry in the same transaction, per research.md R9 and data-model.md users.login, users.password_hash, sessions.token_hash, sessions.expires_ms in `crates/wattlark-server/src/auth.rs` and `crates/wattlark-server/src/api/auth.rs` (makes T011 pass)
 - [ ] T024 Implement the API skeleton: router, JSON error type and codes per contracts/http-api.md Conventions, 405 for unrouted methods, loopback-only listener until an owner exists then also `WATTLARK_BIND`, graceful shutdown in `crates/wattlark-server/src/api/mod.rs` and `crates/wattlark-server/src/main.rs`
 - [ ] T025 Implement the batched writer task (mpsc in, one transaction per second for readings and event inserts/closes) per research.md R11 in `crates/wattlark-server/src/writer.rs`
 - [ ] T026 Build the test harness: temp data dir, app with a registry holding only fake drivers, paused tokio time helpers, logged-in owner client, `FakeNetDiag` in `crates/wattlark-server/tests/common/mod.rs`
@@ -85,16 +85,16 @@ written first and seen failing before its implementation.
 
 - [ ] T027 [P] [US1] Tests `us1_as1_register_starts_recording_within_10s`, `us1_as2_95_percent_of_2s_windows_filled`, `us1_as3_recording_resumes_after_restart`, `us1_as4_duplicate_mac_rejected` in `crates/wattlark-server/tests/us1_register_and_record.rs`
 - [ ] T028 [P] [US1] Test `us1_as5_accounts_never_show_password` plus SC-005: set a known password, then search every API response, captured tracing output and a full SQL dump (text columns) for it — 0 hits — in `crates/wattlark-server/tests/us1_secrets_never_leak.rs`
-- [ ] T029 [P] [US1] Contract tests for shops, machines (incl. PUT device), accounts, devices (POST), scan per contracts/http-api.md: status codes, exact field sets, one audit entry per write, 422 `unsupported_driver`, 409 `mac_taken`, 400 account from another shop, in `crates/wattlark-server/tests/contract_us1.rs`
+- [ ] T029 [P] [US1] Contract tests for shops, machines (incl. PUT device), accounts, devices (POST), scan per contracts/http-api.md: status codes, exact field sets, one audit entry per write, 422 `unsupported_driver`, 409 `mac_taken`, 400 account from another shop, registering a plug not found by any scan → 201 with `model: null` and an open gap, in `crates/wattlark-server/tests/contract_us1.rs`
 
 ### Implementation for User Story 1
 
-- [ ] T030 [P] [US1] Store for shops (create, update, list) validating data-model.md Shop.name, Shop.time_zone (chrono-tz), Shop.gap_threshold_s in `crates/wattlark-server/src/store/shops.rs`
-- [ ] T031 [P] [US1] Store for machines and assignment history (create, rename, activate, assign/unassign closing and opening rows in one transaction) per data-model.md Machine.name, Machine.kind, Machine.active, MachineDevice.to_ms in `crates/wattlark-server/src/store/machines.rs`
-- [ ] T032 [P] [US1] Store for vendor accounts (create with encrypted password, set password, list without selecting ciphertext) per data-model.md VendorAccount.login, VendorAccount.status, VendorAccount.password_ct, VendorAccount.password_nonce in `crates/wattlark-server/src/store/accounts.rs`
-- [ ] T033 [P] [US1] Store for devices (register with MAC uniqueness, driver support check, same-shop account check; list; update last_ip) per data-model.md Device.mac, Device.driver, Device.account_id, Device.last_ip, Device.enabled in `crates/wattlark-server/src/store/devices.rs`
-- [ ] T034 [P] [US1] Store for readings (batch insert with shop_id and the machine assigned at ts_ms) per data-model.md Reading.machine_id in `crates/wattlark-server/src/store/readings.rs`
-- [ ] T035 [US1] Implement the per-device poller: 1 s interval with `MissedTickBehavior::Delay`, 3 s timeout, emeter + device info per tick (or info every 5th tick if T006 says so), MAC check, readings to the writer with server timestamps (FR-017) in `crates/wattlark-server/src/poller.rs`
+- [ ] T030 [P] [US1] Store for shops (create, update, list) validating data-model.md shops.name, shops.time_zone (chrono-tz), shops.gap_threshold_s in `crates/wattlark-server/src/store/shops.rs`
+- [ ] T031 [P] [US1] Store for machines and assignment history (create, rename, activate, assign/unassign closing and opening rows in one transaction) per data-model.md machines.name, machines.kind, machines.active, data-model.md machine_devices.from_ms, machine_devices.to_ms in `crates/wattlark-server/src/store/machines.rs`
+- [ ] T032 [P] [US1] Store for vendor accounts (create with encrypted password, set password, list without selecting ciphertext) per data-model.md vendor_accounts.vendor, vendor_accounts.login, vendor_accounts.status, vendor_accounts.password_ct, vendor_accounts.password_nonce in `crates/wattlark-server/src/store/accounts.rs`
+- [ ] T033 [P] [US1] Store for devices (register with MAC uniqueness, driver support check, same-shop account check; model from the shop's latest scan result else NULL; list; update last_ip; fill a NULL model) per data-model.md devices.shop_id, devices.model, devices.mac, devices.driver, devices.account_id, devices.last_ip, devices.enabled in `crates/wattlark-server/src/store/devices.rs`
+- [ ] T034 [P] [US1] Store for readings (batch insert with shop_id and the machine assigned at ts_ms) per data-model.md readings.shop_id, readings.machine_id in `crates/wattlark-server/src/store/readings.rs`
+- [ ] T035 [US1] Implement the per-device poller: 1 s interval with `MissedTickBehavior::Delay`, 3 s timeout, emeter + device info per tick (or info every 5th tick if T006 says so), MAC check, fill a NULL model from the first device-info read with a `device/update` audit entry (actor NULL) per data-model.md devices.model, readings to the writer with server timestamps (FR-017) in `crates/wattlark-server/src/poller.rs`
 - [ ] T036 [US1] Implement `TapoDriver` and `TapoDiscoverer` (driver id `tapo.p110m`) wrapping the `tapo` crate per research.md R1/R4, mapping crate errors to `DriverError`; register in the default registry in `crates/wattlark-drivers/src/tapo.rs` (depends on T006)
 - [ ] T037 [US1] Implement the supervisor: start a poller per enabled device on startup, start/stop/restart pollers on register, reassign and password change; keep the latest reading per device in shared state in `crates/wattlark-server/src/supervisor.rs`
 - [ ] T038 [US1] Implement API routes for shops, machines (incl. PUT device), accounts and devices (POST, GET) with audit entries per contracts/http-api.md in `crates/wattlark-server/src/api/shops.rs`, `crates/wattlark-server/src/api/machines.rs`, `crates/wattlark-server/src/api/accounts.rs`, `crates/wattlark-server/src/api/devices.rs`
@@ -113,17 +113,17 @@ written first and seen failing before its implementation.
 ### Tests for User Story 2 (write first, see them fail)
 
 - [ ] T040 [P] [US2] Unit tests for `GapTracker`: opens after the shop threshold, single gap per outage, closes on recovery, cause refinement to `plug_restarted` when on_time reset with relay last on, relay toggle → `relay_off` not restart, restart without a gap → instant `plug_restarted` in `crates/wattlark-core/tests/gap_tracker.rs`
-- [ ] T041 [P] [US2] Tests `us2_as1_unplug_records_plug_restarted_gap` … `us2_as8_events_cannot_be_edited_or_deleted` (one test per ID US2-AS1–AS8) in `crates/wattlark-server/tests/us2_witness.rs`
-- [ ] T042 [P] [US2] Tests for clock handling: startup after a 5-minute stop creates `server_stopped` gaps for devices enabled at that time; a 2-minute wall-clock jump creates `clock_adjusted`; a missing master key marks accounts `needs_password` with `auth_failed` gaps and leaves ciphertext unchanged, in `crates/wattlark-server/tests/us2_clock_and_key.rs`
+- [ ] T041 [P] [US2] Tests `us2_as1_unplug_records_plug_restarted_gap` … `us2_as8_events_cannot_be_edited_or_deleted` (one test per ID US2-AS1–AS8; US2-AS5 also asserts one `account/status_change` audit entry each way) in `crates/wattlark-server/tests/us2_witness.rs`
+- [ ] T042 [P] [US2] Tests for clock handling: startup after a 5-minute stop creates `server_stopped` gaps for devices enabled at that time; a 2-minute wall-clock jump creates `clock_adjusted`; a missing master key marks accounts `needs_password` (with an `account/status_change` audit entry) with `auth_failed` gaps and leaves ciphertext unchanged, in `crates/wattlark-server/tests/us2_clock_and_key.rs`
 
 ### Implementation for User Story 2
 
-- [ ] T043 [P] [US2] Implement `EventKind`, `GapCause` and the `GapTracker` state machine (data-model.md State transitions) per data-model.md Event.kind, Event.cause, Event.ended_ms and research.md R2 in `crates/wattlark-core/src/witness.rs`
+- [ ] T043 [P] [US2] Implement `EventKind`, `GapCause` and the `GapTracker` state machine (data-model.md State transitions) per data-model.md events.kind, events.cause, events.ended_ms and research.md R2 in `crates/wattlark-core/src/witness.rs`
 - [ ] T044 [P] [US2] Implement `NetDiag` trait and the OS implementation (route/gateway lookup on macOS and Linux, system `ping`, TCP 80 probe) with the cause order of research.md R6 in `crates/wattlark-server/src/netdiag.rs`
-- [ ] T045 [P] [US2] Store for events (open, close with optional cause refinement, instant events, list open events) per data-model.md Event.ended_ms in `crates/wattlark-server/src/store/events.rs`
-- [ ] T046 [US2] Wire the gap tracker into the poller: diagnose on gap open, close/refine on recovery, relay_off events, auth failure → retry at most once a minute and account `needs_password` per data-model.md VendorAccount.status, back to `ok` on success, in `crates/wattlark-server/src/poller.rs`
-- [ ] T047 [US2] Implement heartbeat, startup `server_stopped` gaps, sleep detection and `clock_adjusted` per research.md R7 and data-model.md ServerRun.heartbeat_ms in `crates/wattlark-server/src/clock.rs`
-- [ ] T048 [US2] Handle master-key/decrypt failure at startup: account `needs_password`, `auth_failed` gaps for its devices, ciphertext untouched, in `crates/wattlark-server/src/supervisor.rs`
+- [ ] T045 [P] [US2] Store for events (open, close with optional cause refinement, instant events, list open events) per data-model.md events.shop_id, events.device_id, events.detail, events.ended_ms in `crates/wattlark-server/src/store/events.rs`
+- [ ] T046 [US2] Wire the gap tracker into the poller: diagnose on gap open, close/refine on recovery, relay_off events, auth failure → retry at most once a minute and account `needs_password` per data-model.md vendor_accounts.status, back to `ok` on success, each status change with an `account/status_change` audit entry (actor NULL) in the same transaction per data-model.md audit_log.action, in `crates/wattlark-server/src/poller.rs`
+- [ ] T047 [US2] Implement heartbeat, startup `server_stopped` gaps, sleep detection and `clock_adjusted` per research.md R7 and data-model.md server_runs.heartbeat_ms in `crates/wattlark-server/src/clock.rs`
+- [ ] T048 [US2] Handle master-key/decrypt failure at startup: account `needs_password` with an `account/status_change` audit entry (actor NULL), `auth_failed` gaps for its devices, ciphertext untouched, in `crates/wattlark-server/src/supervisor.rs`
 
 **Checkpoint**: T040–T042 pass; quickstart §3 causes reproduce on the real plug
 
@@ -146,7 +146,7 @@ written first and seen failing before its implementation.
 - [ ] T052 [US3] Implement `GET /shops/{id}/status` and `GET /shops/{id}/live` (SSE) per contracts/http-api.md in `crates/wattlark-server/src/api/status.rs`
 - [ ] T053 [P] [US3] Implement `GET /events` (shop_id required; machine, device, kind, cause, from/to, limit ≤ 500, before_id) in `crates/wattlark-server/src/api/events.rs`
 - [ ] T054 [P] [US3] Implement `GET /readings` (≤ 24 h span; minute summaries for data older than a year) in `crates/wattlark-server/src/api/readings.rs`
-- [ ] T055 [US3] Implement enable/disable: device update + `device_disabled`/`device_enabled` event with actor + audit entry + supervisor stop/start per data-model.md Device.enabled in `crates/wattlark-server/src/api/devices.rs`
+- [ ] T055 [US3] Implement enable/disable: device update + `device_disabled`/`device_enabled` event with actor + audit entry + supervisor stop/start per data-model.md devices.enabled, events.actor_user_id in `crates/wattlark-server/src/api/devices.rs`
 
 **Checkpoint**: T049–T050 pass
 
@@ -160,12 +160,12 @@ written first and seen failing before its implementation.
 
 ### Tests for User Story 4 (write first, see them fail)
 
-- [ ] T056 [P] [US4] Tests `us4_as1_new_address_found_within_2_minutes`, `us4_as2_wrong_device_at_address_not_recorded`, and the edge case "two plugs swap addresses" in `crates/wattlark-server/tests/us4_rediscovery.rs`
+- [ ] T056 [P] [US4] Tests `us4_as1_new_address_found_within_2_minutes`, `us4_as2_wrong_device_at_address_not_recorded`, and the edge case "two plugs swap addresses"; each address change also appends one `device/address_change` audit entry, in `crates/wattlark-server/tests/us4_rediscovery.rs`
 
 ### Implementation for User Story 4
 
 - [ ] T057 [US4] Implement the shop-wide rediscovery coordinator (triggered after 30 s unreachable, at most one scan per 60 s per shop, shared result for all waiting pollers) per research.md R4 in `crates/wattlark-server/src/rediscovery.rs`
-- [ ] T058 [US4] Wire rediscovery and MAC mismatch into the poller: update `last_ip` per data-model.md Device.last_ip, `address_changed` event with old → new, `wrong_device` event with the MAC seen and no reading stored, in `crates/wattlark-server/src/poller.rs`
+- [ ] T058 [US4] Wire rediscovery and MAC mismatch into the poller: update `last_ip` per data-model.md devices.last_ip with a `device/address_change` audit entry (actor NULL) in the same transaction per data-model.md audit_log.action, `address_changed` event with old → new, `wrong_device` event with the MAC seen and no reading stored, per data-model.md events.detail, in `crates/wattlark-server/src/poller.rs`
 
 **Checkpoint**: T056 passes; quickstart §5 reproduces on the real plug
 
@@ -173,9 +173,9 @@ written first and seen failing before its implementation.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T059 [P] Unit tests for minute summaries (avg/min/max, trapezoidal energy, relay_off_any, missing V/A) per data-model.md ReadingMinute in `crates/wattlark-core/tests/summary.rs`
+- [ ] T059 [P] Unit tests for minute summaries (avg/min/max, trapezoidal energy, relay_off_any, missing V/A) per data-model.md readings_minute in `crates/wattlark-core/tests/summary.rs`
 - [ ] T060 [P] Test retention: readings older than 365 days are summarised then deleted; younger ones untouched; summaries never deleted (FR-020) in `crates/wattlark-server/tests/retention.rs`
-- [ ] T061 Implement `MinuteSummary::summarise` in `crates/wattlark-core/src/reading.rs` and the daily retention task in `crates/wattlark-server/src/retention.rs`
+- [ ] T061 Implement `MinuteSummary::summarise` per data-model.md readings_minute.samples, readings_minute.power_avg_w, readings_minute.power_min_w, readings_minute.power_max_w, readings_minute.voltage_avg_v, readings_minute.current_avg_a, readings_minute.energy_wh, readings_minute.relay_off_any in `crates/wattlark-core/src/reading.rs` and the daily retention task in `crates/wattlark-server/src/retention.rs`
 - [ ] T062 Implement storage estimate and warning (`storage_low` event, `GET /health` per contracts/http-api.md System) per FR-031 in `crates/wattlark-server/src/retention.rs` and `crates/wattlark-server/src/api/system.rs`
 - [ ] T063 [P] Test SC-008: tamper with an audit row via raw SQL (triggers dropped in the test DB) and check `GET /audit/verify` reports the first bad seq, and startup refuses writes, in `crates/wattlark-server/tests/audit_verify.rs`
 - [ ] T064 Implement `GET /audit` and `GET /audit/verify` in `crates/wattlark-server/src/api/system.rs`
