@@ -20,5 +20,9 @@ tapo = { workspace = true, optional = true }
 thiserror.workspace = true
 tokio.workspace = true
 
+[[example]]
+name = "probe"
+required-features = ["tapo"]
+
 [lints]
 workspace = true
