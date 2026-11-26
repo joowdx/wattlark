@@ -1,50 +1,102 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Wattlark Constitution
+
+Wattlark is the main server of a laundry-shop point of sale. Attendants ring up sales; metered
+smart plugs independently count every washer and dryer cycle; the server reconciles the two so
+unrecorded sales become visible to the owner.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Rust in Production, Python in the Lab
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- The production server, the plug recorder and every POS feature MUST be written in Rust.
+- Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
+  labelling machine programs, and deriving detection rules and appliance profiles.
+- Python code MUST NOT run in a shop or be a runtime dependency of the Rust server, and the
+  two MUST NOT share a database.
+- Only one poller may talk to a given plug at a time.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Rationale: one production stack to secure and operate; fast iteration on detection rules
+stays in Python where the analysis happens.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Sales Records Are Append-Only and Tamper-Evident (NON-NEGOTIABLE)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- A recorded sale, shift event or reconciliation result MUST NOT be updated or deleted.
+- A correction MUST be a new reversing entry carrying a reason and the approving owner.
+- Every write to sales, shifts, catalogue prices, devices and users MUST be appended to a
+  hash-chained audit log; the chain MUST be verifiable on demand and on startup.
+- Timestamps MUST come from the server clock, never from the client.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: the product exists because attendants have been known not to record sales; any
+path that lets records change silently defeats it.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Machines Are the Independent Witness
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Every metered machine's cycles MUST be detected and stored without any input from the
+  attendant, and MUST be reconciled against sold service units.
+- Loss of metering (plug offline, relay switched off, plug bypassed) MUST itself be recorded
+  as an event with its diagnosed cause and surfaced to the owner.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Rationale: reconciliation is only as trustworthy as the witness; a silent witness gap is a
+loophole.
+
+### IV. Adapters for Hardware, Profiles for Machines
+
+- Each metering device type MUST be reached through a driver adapter behind one common trait,
+  selected by a factory/registry from stored device data.
+- Each machine's behaviour (thresholds, phase rules, mode classification) MUST live in an
+  appliance profile assigned per device, not in code paths specific to a brand or model.
+- Adding a vendor or a machine model MUST NOT require changes outside its adapter or profile.
+
+Rationale: shops mix washers, gas and electric dryers and meters; none may be hard-coded.
+
+### V. Test-First from Acceptance Criteria
+
+- Every acceptance criterion in a spec MUST have an ID and at least one automated test named
+  after that ID, written before the implementation and seen failing first.
+- Detection changes MUST pass replay tests against recorded fixtures (real cycles plus
+  synthetic edge cases) before they ship.
+
+Rationale: reconciliation results are accusations against staff; they must be provably right.
+
+### VI. Shop-Local, Offline-First, Multi-Shop Data Model
+
+- The server MUST run inside the shop network and keep selling, recording and reconciling with
+  no internet connection.
+- Every record MUST be keyed by shop and, where applicable, device, so that a later central
+  server can aggregate many shops without a schema redesign.
+
+Rationale: plugs are only reachable on the shop LAN, and a POS that stops when the internet
+drops loses sales.
+
+## Security and Data Constraints
+
+- Plug addresses and vendor account passwords MUST NOT be stored in environment files. Devices
+  are identified by MAC address with the IP kept as last-seen; account passwords are stored
+  encrypted at rest (XChaCha20-Poly1305) with a master key kept outside the database.
+- APIs MUST NEVER return stored secrets. Environment configuration is limited to bootstrap
+  values (database path, bind address, master key location, first-run admin).
+- Every user has an individual login and a role (owner, attendant). Write endpoints require
+  authentication; the server listens on localhost only until an owner account exists.
+- Storage is SQLite via sqlx migrations; SQL MUST stay portable to PostgreSQL.
+
+## Development Workflow
+
+- Features follow Spec Kit in order: `/speckit-specify` → `/speckit-clarify` →
+  `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`. The owner of
+  the project approves each spec before planning and implementation begin.
+- Work is committed stage by stage: each finished step is its own commit, and no session ends
+  with a dirty checkout. Secrets and local data (`.env`, `data/`) are never committed.
+- Open business questions (prices, wash-only/dry-only products, business hours) are recorded
+  in the spec as clarifications, never guessed in code.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes other practices in this repository. Specs, plans and reviews
+  MUST check compliance; any deviation MUST be justified in the plan's complexity section.
+- Amendments are made with `/speckit-constitution`, recorded in a commit, and versioned with
+  semantic versioning: MAJOR for removed or redefined principles, MINOR for new principles or
+  materially expanded guidance, PATCH for clarifications.
+- Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
+  this document wins.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
