@@ -156,6 +156,9 @@ recording resumes at the new address with an "address changed" event.
 - The key that protects account passwords is missing or wrong at startup: the server still starts,
   marks affected accounts "password must be re-entered", records an "authentication failed" gap
   for their plugs, and never deletes or overwrites the stored passwords on its own.
+- The relay is switched off and back on while the plug is unreachable: the plug cannot report it,
+  and it looks the same as a power loss, so the gap is closed with cause "plug restarted" and the
+  detail says a relay switch-off during the gap cannot be ruled out.
 - A plug is registered while unreachable: registration succeeds and the plug shows an open gap
   until it is found.
 - A machine's plug is replaced: the owner moves the machine to the new plug; readings before the

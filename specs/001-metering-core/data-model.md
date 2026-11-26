@@ -109,8 +109,8 @@ Triggers: no UPDATE, no DELETE.
 | column | type | rules |
 |---|---|---|
 | id | int PK | |
-| shop_id | int | |
-| device_id | int | nullable only for server-wide events (`clock_adjusted`) |
+| shop_id | int | NOT NULL (server-wide events: one row per shop) |
+| device_id | int | NULL only for server-wide events (`clock_adjusted`, `storage_low`), which are recorded once per shop on the server so `shop_id` is always set |
 | machine_id | int | nullable |
 | kind | text | `gap`, `relay_off`, `plug_restarted`, `address_changed`, `wrong_device`, `device_disabled`, `device_enabled`, `clock_adjusted`, `storage_low` |
 | cause | text | for `gap`: `server_stopped`, `server_offline`, `router_unreachable`, `plug_unreachable`, `plug_error`, `auth_failed`, `plug_restarted`; NULL otherwise |
