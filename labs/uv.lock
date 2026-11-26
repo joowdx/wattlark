@@ -662,9 +662,9 @@ wheels = [
 ]
 
 [[package]]
-name = "wattlark"
+name = "wattlark-labs"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "python-kasa" },
 ]

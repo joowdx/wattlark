@@ -3,8 +3,11 @@
   "configurations": [
     {
       "name": "dashboard",
-      "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "dashboard.py"],
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "lab.py",
+        "dashboard"
+      ],
       "port": 8710
     }
   ]
