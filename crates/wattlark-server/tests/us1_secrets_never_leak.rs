@@ -176,7 +176,11 @@ async fn ui_forms_never_show_password() {
     let p = u
         .post_form(
             &accounts,
-            &[("vendor", "tplink"), ("login", ""), ("password", TAPO_PASSWORD)],
+            &[
+                ("vendor", "tplink"),
+                ("login", ""),
+                ("password", TAPO_PASSWORD),
+            ],
         )
         .await;
     assert_eq!(p.status, StatusCode::BAD_REQUEST, "{}", p.text);
@@ -207,7 +211,9 @@ async fn ui_forms_never_show_password() {
     assert_eq!(p.status, StatusCode::CONFLICT, "{}", p.text);
     keep(&p);
     let account = u
-        .scalar(&format!("SELECT id FROM vendor_accounts WHERE shop_id = {shop}"))
+        .scalar(&format!(
+            "SELECT id FROM vendor_accounts WHERE shop_id = {shop}"
+        ))
         .await;
 
     let p = u
@@ -244,7 +250,9 @@ async fn ui_forms_never_show_password() {
         keep(&p);
         u.run_secs(15).await;
     }
-    for path in ["status", "machines", "plugs", "accounts", "events", "settings"] {
+    for path in [
+        "status", "machines", "plugs", "accounts", "events", "settings",
+    ] {
         let p = u.get(&format!("/shops/{shop}/{path}")).await;
         assert_eq!(p.status, StatusCode::OK, "{path}");
         keep(&p);

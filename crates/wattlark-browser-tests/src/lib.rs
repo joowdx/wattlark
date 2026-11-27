@@ -233,11 +233,15 @@ pub async fn js(page: &Page, expr: &str) -> serde_json::Value {
 }
 
 /// Polls `cond` (a JS expression giving a boolean) every 100 ms; returns how long it took, or
-/// `None` when `within` passed first.
+/// `None` when `within` passed first. A page still navigating counts as not yet.
 pub async fn wait_for(page: &Page, cond: &str, within: Duration) -> Option<Duration> {
     let start = std::time::Instant::now();
     loop {
-        if js(page, cond).await == serde_json::Value::Bool(true) {
+        let v = match page.evaluate(cond).await {
+            Ok(r) => r.into_value().unwrap_or(serde_json::Value::Null),
+            Err(_) => serde_json::Value::Null,
+        };
+        if v == serde_json::Value::Bool(true) {
             return Some(start.elapsed());
         }
         if start.elapsed() > within {
