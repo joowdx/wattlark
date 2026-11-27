@@ -4,6 +4,7 @@
 
 use std::collections::VecDeque;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -108,6 +109,33 @@ impl NetDiag for FakeNetDiag {
     }
 }
 
+/// Free disk space the server sees; [`FakeFree::UNREADABLE`] makes reading it fail.
+#[derive(Clone)]
+pub struct FakeFree(Arc<AtomicU64>);
+
+impl FakeFree {
+    pub const UNREADABLE: u64 = u64::MAX;
+
+    pub fn set(&self, bytes: u64) {
+        self.0.store(bytes, Ordering::SeqCst);
+    }
+}
+
+impl Default for FakeFree {
+    fn default() -> Self {
+        Self(Arc::new(AtomicU64::new(1_000_000_000_000)))
+    }
+}
+
+impl wattlark_server::retention::FreeSpace for FakeFree {
+    fn free_bytes(&self) -> std::io::Result<u64> {
+        match self.0.load(Ordering::SeqCst) {
+            Self::UNREADABLE => Err(std::io::Error::other("fake: unreadable")),
+            b => Ok(b),
+        }
+    }
+}
+
 pub struct TestApp {
     pub dir: TempDir,
     pub app: App,
@@ -115,6 +143,7 @@ pub struct TestApp {
     pub clock: ManualClock,
     pub lan: FakeLan,
     pub diag: FakeNetDiag,
+    pub free: FakeFree,
     pub cookie: Option<String>,
 }
 
@@ -127,6 +156,7 @@ impl TestApp {
             ManualClock::now(),
             FakeLan::new(),
             FakeNetDiag::default(),
+            FakeFree::default(),
         )
         .await
     }
@@ -140,13 +170,20 @@ impl TestApp {
         t
     }
 
-    pub async fn start(dir: TempDir, clock: ManualClock, lan: FakeLan, diag: FakeNetDiag) -> Self {
+    pub async fn start(
+        dir: TempDir,
+        clock: ManualClock,
+        lan: FakeLan,
+        diag: FakeNetDiag,
+        free: FakeFree,
+    ) -> Self {
         let app = App::build(BuildOptions {
             config: config_for(dir.path()),
             clock: Arc::new(clock.clone()),
             registry: lan.registry(),
             netdiag: Arc::new(diag.clone()),
             writer_window: Duration::ZERO,
+            free_space: Arc::new(free.clone()),
         })
         .await
         .expect("app builds");
@@ -158,6 +195,7 @@ impl TestApp {
             clock,
             lan,
             diag,
+            free,
             cookie: None,
         }
     }
@@ -180,13 +218,14 @@ impl TestApp {
             clock,
             lan,
             diag,
+            free,
             cookie,
             ..
         } = self;
         app.shutdown().await;
         clock.advance(ms);
         while_down(dir.path());
-        let mut t = Self::start(dir, clock, lan, diag).await;
+        let mut t = Self::start(dir, clock, lan, diag, free).await;
         t.cookie = cookie;
         t
     }

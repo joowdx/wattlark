@@ -55,6 +55,8 @@ pub struct BuildOptions {
     pub netdiag: Arc<dyn netdiag::NetDiag>,
     /// How long the writer gathers readings per transaction (1 s in production).
     pub writer_window: Duration,
+    /// Free disk space for the storage warning ([`retention::DiskFreeSpace`] in production).
+    pub free_space: Arc<dyn retention::FreeSpace>,
 }
 
 /// A started server core: database open, writer running. Serve it with [`serve`].
@@ -101,6 +103,11 @@ impl App {
         let heartbeat_task = run.spawn_heartbeat(store.clone(), opts.clock.clone(), beat.clone());
         let (writer, writer_task) = writer::spawn(store.clone(), opts.writer_window);
         let retention_task = retention::spawn(store.clone(), opts.clock.clone());
+        let storage_task = retention::spawn_storage_watch(
+            store.clone(),
+            opts.clock.clone(),
+            opts.free_space.clone(),
+        );
         let (owner_ready, _) = watch::channel(owners > 0);
         let supervisor = supervisor::Supervisor::new(poller::Deps {
             store: store.clone(),
@@ -125,11 +132,12 @@ impl App {
             supervisor,
             scans: Default::default(),
             beat,
+            free_space: opts.free_space,
         }));
         Ok(Self {
             state,
             config: opts.config,
-            tasks: vec![writer_task, heartbeat_task, retention_task],
+            tasks: vec![writer_task, heartbeat_task, retention_task, storage_task],
             run,
             _lock: lock,
         })

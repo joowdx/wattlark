@@ -34,6 +34,7 @@ pub mod readings;
 pub mod scan;
 pub mod shops;
 pub mod status;
+pub mod system;
 
 pub struct AppInner {
     pub store: Store,
@@ -50,6 +51,7 @@ pub struct AppInner {
     pub scans: scan::Scans,
     /// The heartbeat's schedule (tests wait on it).
     pub beat: crate::clock::Beat,
+    pub free_space: Arc<dyn crate::retention::FreeSpace>,
 }
 
 #[derive(Clone)]
@@ -111,6 +113,7 @@ pub fn router(state: AppState) -> Router {
         .route("/shops/{id}/live", get(status::live))
         .route("/events", get(events::list))
         .route("/readings", get(readings::list))
+        .route("/health", get(system::health))
         .method_not_allowed_fallback(method_not_allowed)
         .fallback(not_found);
     Router::new()

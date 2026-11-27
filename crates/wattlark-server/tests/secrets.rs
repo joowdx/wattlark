@@ -44,6 +44,7 @@ async fn server_refuses_to_start_with_a_loose_key() {
         registry: wattlark_drivers::DriverRegistry::new(),
         netdiag: std::sync::Arc::new(wattlark_server::netdiag::OsNetDiag::system()),
         writer_window: std::time::Duration::ZERO,
+        free_space: std::sync::Arc::new(common::FakeFree::default()),
     })
     .await;
     assert!(r.is_err());

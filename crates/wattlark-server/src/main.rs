@@ -25,12 +25,14 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
+    let free_space = Arc::new(wattlark_server::retention::DiskFreeSpace(config.data_dir()));
     let app = App::build(BuildOptions {
         config,
         clock: Arc::new(SystemClock::new()),
         registry: wattlark_drivers::DriverRegistry::with_defaults(),
         netdiag: Arc::new(wattlark_server::netdiag::OsNetDiag::system()),
         writer_window: Duration::from_secs(1),
+        free_space,
     })
     .await?;
     serve(&app, async {
