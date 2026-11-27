@@ -184,14 +184,18 @@ async fn sc006_phone_width_no_sideways_scroll_and_axe_clean() {
             if js(&page, "typeof axe").await != "object" {
                 page.evaluate(src.as_str()).await.expect("load axe");
             }
-            let bad = js(
+            let r = js(
                 &page,
-                "axe.run(document, { resultTypes: ['violations'] }).then(r => r.violations
+                "axe.run(document).then(r => ({ checked: r.passes.length, bad: r.violations
                    .filter(v => v.impact === 'serious' || v.impact === 'critical')
-                   .map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')))",
+                   .map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')) }))",
             )
             .await;
-            assert_eq!(bad, serde_json::json!([]), "{path}: axe {bad}");
+            assert!(
+                r["checked"].as_u64().unwrap_or(0) > 0,
+                "{path}: axe ran no rules: {r}"
+            );
+            assert_eq!(r["bad"], serde_json::json!([]), "{path}: axe {r}");
         }
     }
     chrome.close().await;

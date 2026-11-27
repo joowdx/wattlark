@@ -27,7 +27,7 @@ Paths are relative to the repository root. `S` = `crates/wattlark-server`.
 
 - [X] T001 Add `askama = "0.14"` to the root `Cargo.toml` `[workspace.dependencies]` and to `S/Cargo.toml`. Add dev-dependency `scraper`. `cargo build` passes.
 - [X] T002 [P] Create the `S/src/ui/` module skeleton (`mod.rs`, `client.rs`, `labels.rs`, `time.rs`, `assets.rs`, `pages/mod.rs`) and declare `pub mod ui;` in `S/src/lib.rs`.
-- [ ] T003a [P] Create the test-only crate `crates/wattlark-browser-tests/` (research R12):
+- [X] T003a [P] Create the test-only crate `crates/wattlark-browser-tests/` (research R12):
   - `Cargo.toml` with `publish = false` and normal dependencies on `chromiumoxide` and `wattlark-server`.
   - Set `default-members` in the root `Cargo.toml` to every crate except this one.
   - `src/lib.rs` starts the app on a real port and launches headless Chrome, or prints a skip notice when Chrome is missing.
@@ -264,7 +264,7 @@ broken.
 ## Phase 9: Polish & Cross-Cutting
 
 - [X] T040 [P] SC-005 leak test in `S/tests/us1_secrets_never_leak.rs`, extended to UI pages: a known password typed through the add-account and re-enter forms must not appear in any page body, `Location` header or log line.
-- [ ] T041 [P] Browser tests in `crates/wattlark-browser-tests/tests/layout.rs`:
+- [X] T041 [P] Browser tests in `crates/wattlark-browser-tests/tests/layout.rs`:
   - SC-005 in the browser: no `localStorage`, `sessionStorage` or cookie value holds the password.
   - SC-006: every page at 360 px has `scrollWidth ≤ clientWidth`, and axe-core (vendored at `crates/wattlark-browser-tests/fixtures/axe.min.js`) reports zero serious or critical issues.
   - FR-019: a keyboard-only walk through US1.
