@@ -29,6 +29,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         config,
         clock: Arc::new(SystemClock::new()),
         registry: wattlark_drivers::DriverRegistry::with_defaults(),
+        netdiag: Arc::new(wattlark_server::netdiag::OsNetDiag::system()),
         writer_window: Duration::from_secs(1),
     })
     .await?;

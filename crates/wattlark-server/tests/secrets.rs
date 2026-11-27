@@ -42,6 +42,7 @@ async fn server_refuses_to_start_with_a_loose_key() {
         config: common::config_for(dir.path()),
         clock: std::sync::Arc::new(wattlark_server::time::ManualClock::now()),
         registry: wattlark_drivers::DriverRegistry::new(),
+        netdiag: std::sync::Arc::new(wattlark_server::netdiag::OsNetDiag::system()),
         writer_window: std::time::Duration::ZERO,
     })
     .await;

@@ -5,6 +5,7 @@ pub mod ids;
 pub mod mac;
 pub mod reading;
 pub mod secret;
+pub mod witness;
 
 pub use ids::{AccountId, DeviceId, EventId, MachineId, ShopId, UserId};
 pub use mac::{Mac, MacError};

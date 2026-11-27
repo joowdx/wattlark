@@ -2,9 +2,12 @@
 //! clock, and helpers to call the API as the logged-in owner.
 #![allow(dead_code)]
 
+use std::collections::VecDeque;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+use async_trait::async_trait;
 
 use axum::Router;
 use axum::body::Body;
@@ -16,7 +19,9 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 use wattlark_drivers::fake::{FakeLan, FakePlug, PlugState};
 use wattlark_server::config::Config;
+use wattlark_server::netdiag::{Diagnosis, NetDiag};
 use wattlark_server::store::Store;
+use wattlark_server::store::events::EventRow;
 use wattlark_server::time::{Clock, ManualClock};
 use wattlark_server::{App, BuildOptions};
 
@@ -58,12 +63,58 @@ impl Resp {
     }
 }
 
+/// Scripted network diagnosis (T040): answers from a queue, then a default; records each call's
+/// plug address.
+#[derive(Clone, Default)]
+pub struct FakeNetDiag(Arc<Mutex<FakeDiagInner>>);
+
+#[derive(Default)]
+struct FakeDiagInner {
+    script: VecDeque<Diagnosis>,
+    default: Option<Diagnosis>,
+    calls: Vec<Option<String>>,
+}
+
+impl FakeNetDiag {
+    /// The next call answers `d`.
+    pub fn push(&self, d: Diagnosis) {
+        self.lock().script.push_back(d);
+    }
+
+    /// Calls with nothing queued answer `d` (initially: plug unreachable).
+    pub fn set_default(&self, d: Diagnosis) {
+        self.lock().default = Some(d);
+    }
+
+    pub fn calls(&self) -> Vec<Option<String>> {
+        self.lock().calls.clone()
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, FakeDiagInner> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[async_trait]
+impl NetDiag for FakeNetDiag {
+    async fn diagnose(&self, plug_ip: Option<&str>) -> Diagnosis {
+        let mut s = self.lock();
+        s.calls.push(plug_ip.map(str::to_string));
+        s.script.pop_front().unwrap_or_else(|| {
+            s.default.clone().unwrap_or_else(|| {
+                Diagnosis::PlugUnreachable("fake: router answered, plug did not".into())
+            })
+        })
+    }
+}
+
 pub struct TestApp {
     pub dir: TempDir,
     pub app: App,
     pub router: Router,
     pub clock: ManualClock,
     pub lan: FakeLan,
+    pub diag: FakeNetDiag,
     pub cookie: Option<String>,
 }
 
@@ -71,7 +122,13 @@ impl TestApp {
     /// A fresh server with no owner.
     pub async fn new() -> Self {
         let dir = tempfile::tempdir().expect("temp dir");
-        Self::start(dir, ManualClock::now(), FakeLan::new()).await
+        Self::start(
+            dir,
+            ManualClock::now(),
+            FakeLan::new(),
+            FakeNetDiag::default(),
+        )
+        .await
     }
 
     /// A fresh server with the owner set up and logged in.
@@ -83,11 +140,12 @@ impl TestApp {
         t
     }
 
-    pub async fn start(dir: TempDir, clock: ManualClock, lan: FakeLan) -> Self {
+    pub async fn start(dir: TempDir, clock: ManualClock, lan: FakeLan, diag: FakeNetDiag) -> Self {
         let app = App::build(BuildOptions {
             config: config_for(dir.path()),
             clock: Arc::new(clock.clone()),
             registry: lan.registry(),
+            netdiag: Arc::new(diag.clone()),
             writer_window: Duration::ZERO,
         })
         .await
@@ -99,22 +157,36 @@ impl TestApp {
             router,
             clock,
             lan,
+            diag,
             cookie: None,
         }
     }
 
     /// Stops the server (flushing writes) and starts a new one on the same data dir.
     pub async fn restart(self) -> Self {
+        self.restart_with(0, |_| {}).await
+    }
+
+    /// Stops the server, lets `ms` pass while it is down, and starts it again.
+    pub async fn restart_after(self, ms: i64) -> Self {
+        self.restart_with(ms, |_| {}).await
+    }
+
+    /// Like [`TestApp::restart_after`], running `while_down` on the data dir before starting.
+    pub async fn restart_with(self, ms: i64, while_down: impl FnOnce(&std::path::Path)) -> Self {
         let Self {
             dir,
             app,
             clock,
             lan,
+            diag,
             cookie,
             ..
         } = self;
         app.shutdown().await;
-        let mut t = Self::start(dir, clock, lan).await;
+        clock.advance(ms);
+        while_down(dir.path());
+        let mut t = Self::start(dir, clock, lan, diag).await;
         t.cookie = cookie;
         t
     }
@@ -237,22 +309,30 @@ pub struct Fixture {
 
 impl TestApp {
     /// Waits (real time, 5 s cap) until every running poller has finished its tick for the
-    /// current monotonic time, then flushes the writer.
+    /// current monotonic time and the clock watch has run every check due by then, then flushes
+    /// the writer.
     pub async fn settle(&self) {
         let sup = &self.app.state.supervisor;
+        let beat = &self.app.state.beat;
         let target = self.clock.mono_ms();
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         loop {
-            let done = sup
-                .running()
-                .into_iter()
-                .all(|id| sup.live().get(id).is_some_and(|l| l.tick_mono >= target));
+            let done = beat.next_due_mono() > target
+                && sup
+                    .running()
+                    .into_iter()
+                    .all(|id| sup.live().get(id).is_some_and(|l| l.tick_mono >= target));
             if done {
                 break;
             }
             assert!(
                 std::time::Instant::now() < deadline,
-                "pollers did not settle"
+                "pollers did not settle at mono {target}: heartbeat due {}, ticks {:?}",
+                beat.next_due_mono(),
+                sup.running()
+                    .into_iter()
+                    .map(|id| (id, sup.live().get(id).map(|l| l.tick_mono)))
+                    .collect::<Vec<_>>()
             );
             tokio::time::sleep(Duration::from_millis(1)).await;
         }
@@ -350,6 +430,33 @@ impl TestApp {
             device,
             plug,
         }
+    }
+
+    /// Every event of a device, oldest first.
+    pub async fn events_for(&self, device: i64) -> Vec<EventRow> {
+        sqlx::query_as("SELECT * FROM events WHERE device_id = ? ORDER BY id")
+            .bind(device)
+            .fetch_all(self.store().reader())
+            .await
+            .unwrap()
+    }
+
+    /// Events of one kind for a shop, oldest first.
+    pub async fn shop_events(&self, shop: i64, kind: &str) -> Vec<EventRow> {
+        sqlx::query_as("SELECT * FROM events WHERE shop_id = ? AND kind = ? ORDER BY id")
+            .bind(shop)
+            .bind(kind)
+            .fetch_all(self.store().reader())
+            .await
+            .unwrap()
+    }
+
+    /// Newest reading timestamp of a device.
+    pub async fn last_reading_ms(&self, device: i64) -> i64 {
+        self.scalar(&format!(
+            "SELECT max(ts_ms) FROM readings WHERE device_id = {device}"
+        ))
+        .await
     }
 
     pub async fn scalar(&self, sql: &str) -> i64 {

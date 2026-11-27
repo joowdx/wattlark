@@ -16,7 +16,9 @@ use wattlark_drivers::DriverRegistry;
 
 pub mod api;
 pub mod auth;
+pub mod clock;
 pub mod config;
+pub mod netdiag;
 pub mod poller;
 pub mod secrets;
 pub mod state;
@@ -47,6 +49,8 @@ pub struct BuildOptions {
     pub config: Config,
     pub clock: SharedClock,
     pub registry: DriverRegistry,
+    /// Diagnoses network-level poll failures ([`netdiag::OsNetDiag::system`] in production).
+    pub netdiag: Arc<dyn netdiag::NetDiag>,
     /// How long the writer gathers readings per transaction (1 s in production).
     pub writer_window: Duration,
 }
@@ -56,6 +60,7 @@ pub struct App {
     pub state: AppState,
     pub config: Config,
     tasks: Vec<JoinHandle<()>>,
+    run: clock::Run,
     _lock: InstanceLock,
 }
 
@@ -89,6 +94,9 @@ impl App {
             .await?
             .get("n");
 
+        let run = clock::recover(&store, &opts.clock).await?;
+        let beat = clock::Beat::default();
+        let heartbeat_task = run.spawn_heartbeat(store.clone(), opts.clock.clone(), beat.clone());
         let (writer, writer_task) = writer::spawn(store.clone(), opts.writer_window);
         let (owner_ready, _) = watch::channel(owners > 0);
         let supervisor = supervisor::Supervisor::new(poller::Deps {
@@ -98,6 +106,7 @@ impl App {
             registry: opts.registry.clone(),
             writer: writer.clone(),
             live: Default::default(),
+            netdiag: opts.netdiag,
         });
         supervisor.start_all().await?;
         let state = AppState(Arc::new(AppInner {
@@ -111,11 +120,13 @@ impl App {
             audit_ok: AtomicBool::new(audit_ok),
             supervisor,
             scans: Default::default(),
+            beat,
         }));
         Ok(Self {
             state,
             config: opts.config,
-            tasks: vec![writer_task],
+            tasks: vec![writer_task, heartbeat_task],
+            run,
             _lock: lock,
         })
     }
@@ -131,6 +142,7 @@ impl App {
         for t in &self.tasks {
             t.abort();
         }
+        self.run.finish(&self.state.store, &self.state.clock).await;
         self.state.store.close().await;
     }
 }

@@ -1,7 +1,8 @@
 //! Witness events (data-model.md events): gaps and other things the server saw.
 
 use serde::Serialize;
-use sqlx::SqliteConnection;
+use sqlx::{SqliteConnection, SqlitePool};
+use wattlark_core::witness::{EventKind, GapCause};
 use wattlark_core::{DeviceId, EventId, MachineId, ShopId, UserId};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -16,6 +17,30 @@ pub struct NewEvent {
     pub ended_ms: Option<i64>,
     pub detail: String,
     pub actor_user_id: Option<UserId>,
+}
+
+impl NewEvent {
+    /// An open event for one device with no detail yet.
+    pub fn device(
+        shop: ShopId,
+        device: DeviceId,
+        machine: Option<MachineId>,
+        kind: EventKind,
+        cause: Option<GapCause>,
+        started_ms: i64,
+    ) -> Self {
+        Self {
+            shop_id: shop,
+            device_id: Some(device),
+            machine_id: machine,
+            kind: kind.as_str(),
+            cause: cause.map(GapCause::as_str),
+            started_ms,
+            ended_ms: None,
+            detail: String::new(),
+            actor_user_id: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -74,4 +99,35 @@ pub async fn close(conn: &mut SqliteConnection, c: &CloseEvent) -> sqlx::Result<
     .execute(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// Every open event, oldest first.
+pub async fn list_open(pool: &SqlitePool) -> sqlx::Result<Vec<EventRow>> {
+    sqlx::query_as("SELECT * FROM events WHERE ended_ms IS NULL ORDER BY id")
+        .fetch_all(pool)
+        .await
+}
+
+/// Closes every open event at `at` (or at its start, if later), noting why in the detail. Used at
+/// startup for events a stopped server left open. Returns the device ids that had one.
+pub async fn close_all_open(
+    conn: &mut SqliteConnection,
+    at: i64,
+    note: &str,
+) -> sqlx::Result<Vec<DeviceId>> {
+    let devices: Vec<Option<i64>> = sqlx::query_scalar(
+        "SELECT DISTINCT device_id FROM events WHERE ended_ms IS NULL AND kind = 'gap'",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE events SET ended_ms = max(started_ms, ?),
+                detail = CASE detail WHEN '' THEN ?2 ELSE detail || '; ' || ?2 END
+         WHERE ended_ms IS NULL",
+    )
+    .bind(at)
+    .bind(note)
+    .execute(&mut *conn)
+    .await?;
+    Ok(devices.into_iter().flatten().map(DeviceId).collect())
 }

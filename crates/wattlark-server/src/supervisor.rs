@@ -125,7 +125,19 @@ impl Supervisor {
         let credentials = match accounts::credentials(pool, &self.deps.key, account).await? {
             Some((login, Ok(password))) => Some(Credentials { login, password }),
             Some((_, Err(_))) => {
+                // T050: the ciphertext stays as it is; the owner re-enters the password.
                 tracing::warn!(%account, "stored password cannot be decrypted with this master key");
+                let now = self.deps.clock.wall_ms();
+                let mut tx = self.deps.store.begin().await?;
+                accounts::change_status(
+                    &mut tx,
+                    now,
+                    account,
+                    accounts::STATUS_NEEDS_PASSWORD,
+                    "stored password cannot be decrypted with this master key",
+                )
+                .await?;
+                tx.commit().await?;
                 None
             }
             None => None,

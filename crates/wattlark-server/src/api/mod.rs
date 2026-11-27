@@ -45,6 +45,8 @@ pub struct AppInner {
     pub audit_ok: AtomicBool,
     pub supervisor: Supervisor,
     pub scans: scan::Scans,
+    /// The heartbeat's schedule (tests wait on it).
+    pub beat: crate::clock::Beat,
 }
 
 #[derive(Clone)]
