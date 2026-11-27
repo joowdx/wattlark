@@ -226,7 +226,7 @@ edit shop settings.
 
 ### Tests (write first)
 
-- [ ] T036 [P] [US4] Tests in `S/tests/ui_us4_events.rs`:
+- [X] T036 [P] [US4] Tests in `S/tests/ui_us4_events.rs`:
   - `as4_1_newest_first_with_duration_in_shop_zone`
   - `as4_2_filters_round_trip_in_url`
   - `as4_3_older_page_no_duplicates_or_skips`
@@ -234,7 +234,7 @@ edit shop settings.
 
 ### Implementation
 
-- [ ] T037 [US4] Events page in `S/src/ui/pages/events.rs` and `S/templates/events.html`:
+- [X] T037 [US4] Events page in `S/src/ui/pages/events.rs` and `S/templates/events.html`:
   - Rows per `data-model.md` `EventRow` and filter per `data-model.md` `EventFilter`.
   - Uses `local_date_range_ms` from T009.
   - An "Older" link with `before_id`.

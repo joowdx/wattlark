@@ -592,3 +592,25 @@ tr.inactive td,
 tr.inactive th {
   color: var(--muted);
 }
+
+/* Events: the filter sits in a row on wide screens and stacks on a phone (US4). */
+form.filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 1rem;
+  align-items: end;
+}
+
+form.filter .field {
+  margin-bottom: 0.75rem;
+}
+
+form.filter button,
+form.filter > a {
+  margin-bottom: 0.75rem;
+  justify-self: start;
+}
+
+tr.ongoing .end {
+  font-weight: 600;
+}

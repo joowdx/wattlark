@@ -18,6 +18,7 @@ use super::labels;
 
 pub mod accounts;
 pub mod auth;
+pub mod events;
 pub mod machines;
 pub mod plugs;
 pub mod shops;
@@ -62,6 +63,7 @@ pub fn routes() -> axum::Router<Ui> {
             get(shops::settings).post(shops::save_settings),
         )
         .route("/shops/{id}/plugs", get(plugs::page).post(plugs::register))
+        .route("/shops/{id}/events", get(events::page))
         .route("/shops/{id}/scan", post(plugs::scan))
 }
 
