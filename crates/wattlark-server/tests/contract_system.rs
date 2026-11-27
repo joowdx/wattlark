@@ -144,6 +144,93 @@ async fn health_when_free_space_cannot_be_read() {
     assert!(r.body["storage"]["bytes_per_day"].as_u64().unwrap() > 0);
 }
 
+const AUDIT_FIELDS: [&str; 8] = [
+    "seq",
+    "ts_ms",
+    "actor_user_id",
+    "shop_id",
+    "entity",
+    "entity_id",
+    "action",
+    "data",
+];
+
+async fn seqs(t: &TestApp, query: &str) -> Vec<i64> {
+    let r = t.get(&format!("/api/audit{query}")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    r.body
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["seq"].as_i64().unwrap())
+        .collect()
+}
+
+#[tokio::test]
+async fn audit_lists_newest_first_with_limit_and_before_seq() {
+    let t = TestApp::with_owner().await;
+    let shop = t.create_shop("Shop").await;
+    t.create_account(shop, "tapo@example.com", "vendor-secret-pw")
+        .await;
+    t.create_machine(shop, "Washer 1").await;
+    t.create_machine(shop, "Washer 2").await;
+    let n = t.count("audit_log").await;
+    assert!(n >= 4, "{n}");
+
+    let r = t.get("/api/audit").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let all = r.body.as_array().unwrap();
+    assert_eq!(all.len() as i64, n);
+    for e in all {
+        assert_eq!(keys(e), BTreeSet::from(AUDIT_FIELDS), "{e}");
+    }
+    assert!(!r.text.contains("vendor-secret-pw"));
+    let top = seqs(&t, "").await;
+    assert_eq!(top, (1..=n).rev().collect::<Vec<_>>());
+    assert_eq!(all[0]["entity"], "machine");
+    assert_eq!(all[0]["action"], "create");
+    assert_eq!(all[0]["shop_id"], shop);
+    assert_eq!(all[0]["actor_user_id"], t.owner_id().await);
+
+    assert_eq!(seqs(&t, "?limit=2").await, vec![n, n - 1]);
+    assert_eq!(
+        seqs(&t, &format!("?limit=2&before_seq={n}")).await,
+        vec![n - 1, n - 2]
+    );
+    assert_eq!(seqs(&t, "?before_seq=1").await, Vec::<i64>::new());
+    for bad in ["?limit=0", "?limit=501", "?limit=x", "?before_seq=x"] {
+        let r = t.get(&format!("/api/audit{bad}")).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);
+        assert_eq!(r.body["error"], "invalid");
+    }
+}
+
+#[tokio::test]
+async fn audit_verify_on_an_intact_chain() {
+    let t = TestApp::with_owner().await;
+    let shop = t.create_shop("Shop").await;
+    t.create_machine(shop, "Washer 1").await;
+    let r = t.get("/api/audit/verify").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(keys(&r.body), BTreeSet::from(["ok", "entries"]));
+    assert_eq!(r.body["ok"], true);
+    assert_eq!(r.body["entries"], t.count("audit_log").await);
+}
+
+#[tokio::test]
+async fn audit_endpoints_need_the_owner() {
+    let t = TestApp::with_owner().await;
+    for path in ["/api/audit", "/api/audit/verify"] {
+        let r = t.call_from(local(), None, Method::GET, path, None).await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{path}");
+    }
+    // There is no way to change or remove an entry.
+    for m in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
+        let r = t.call(m.clone(), "/api/audit", None).await;
+        assert_eq!(r.status, StatusCode::METHOD_NOT_ALLOWED, "{m}");
+    }
+}
+
 /// Polls (real time, 5 s cap) until `f` holds.
 async fn wait_until<F, Fut>(f: F)
 where

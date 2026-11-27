@@ -114,6 +114,8 @@ pub fn router(state: AppState) -> Router {
         .route("/events", get(events::list))
         .route("/readings", get(readings::list))
         .route("/health", get(system::health))
+        .route("/audit", get(system::audit_list))
+        .route("/audit/verify", get(system::audit_verify))
         .method_not_allowed_fallback(method_not_allowed)
         .fallback(not_found);
     Router::new()
