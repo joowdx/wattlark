@@ -119,6 +119,9 @@ async fn plug_replaced_readings_follow_assignment_history() {
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
     let new = r.body["id"].as_i64().unwrap();
     t.settle().await;
+    // Swap between ticks (a reading taken at the swap instant keeps the assignment it was
+    // stored under; readings are never rewritten).
+    t.clock.advance(500);
     let swap = t.now();
     let r = t
         .put(
@@ -131,19 +134,20 @@ async fn plug_replaced_readings_follow_assignment_history() {
     t.run_secs(3).await;
 
     let (old, m) = (f.device, f.machine);
+    // Assignment rows are half-open [from_ms, to_ms): the swap instant belongs to the new plug.
     // Old plug: on the machine before the swap, unassigned after.
-    assert_eq!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={old} AND ts_ms<={swap} AND machine_id IS NOT {m}")).await, 0);
+    assert_eq!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={old} AND ts_ms<{swap} AND machine_id IS NOT {m}")).await, 0);
     assert!(
         t.scalar(&format!(
-            "SELECT count(*) FROM readings WHERE device_id={old} AND ts_ms<={swap}"
+            "SELECT count(*) FROM readings WHERE device_id={old} AND ts_ms<{swap}"
         ))
         .await
             >= 3
     );
-    assert_eq!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={old} AND ts_ms>{swap} AND machine_id IS NOT NULL")).await, 0);
+    assert_eq!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={old} AND ts_ms>={swap} AND machine_id IS NOT NULL")).await, 0);
     // New plug: unassigned before, on the machine after.
-    assert_eq!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={new} AND ts_ms<={swap} AND machine_id IS NOT NULL")).await, 0);
-    assert!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={new} AND ts_ms>{swap} AND machine_id={m}")).await >= 3);
+    assert_eq!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={new} AND ts_ms<{swap} AND machine_id IS NOT NULL")).await, 0);
+    assert!(t.scalar(&format!("SELECT count(*) FROM readings WHERE device_id={new} AND ts_ms>={swap} AND machine_id={m}")).await >= 3);
     // Both plugs attributed to the machine over time.
     assert_eq!(
         t.scalar(&format!(

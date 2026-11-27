@@ -129,7 +129,8 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<DeviceConf>) {
     let mut next = now_mono;
     loop {
         tokio::select! {
-            _ = deps.clock.sleep_until(next) => {}
+            // A configuration change wins over a due tick, so the tick uses the new one.
+            biased;
             changed = conf_rx.changed() => {
                 if changed.is_err() {
                     return;
@@ -137,6 +138,7 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<DeviceConf>) {
                 p.conf = conf_rx.borrow_and_update().clone();
                 continue;
             }
+            _ = deps.clock.sleep_until(next) => {}
         }
         p.tick().await;
         let now = deps.clock.mono_ms();
@@ -243,7 +245,7 @@ impl Poller {
         if self
             .deps
             .writer
-            .reading(c.device, c.shop, c.machine, reading)
+            .reading(c.device, c.shop, reading)
             .await
             .is_err()
         {

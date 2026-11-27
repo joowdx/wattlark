@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
-use wattlark_core::{DeviceId, EventId, MachineId, Reading, ShopId};
+use wattlark_core::{DeviceId, EventId, Reading, ShopId};
 
 use crate::store::Store;
 use crate::store::events::{self, CloseEvent, NewEvent};
@@ -15,7 +15,6 @@ pub enum WriteOp {
     Reading {
         device: DeviceId,
         shop: ShopId,
-        machine: Option<MachineId>,
         reading: Reading,
     },
     OpenEvent {
@@ -41,14 +40,12 @@ impl WriterHandle {
         &self,
         device: DeviceId,
         shop: ShopId,
-        machine: Option<MachineId>,
         reading: Reading,
     ) -> Result<(), WriterGone> {
         self.tx
             .send(WriteOp::Reading {
                 device,
                 shop,
-                machine,
                 reading,
             })
             .await
@@ -171,10 +168,9 @@ async fn apply_all(
             WriteOp::Reading {
                 device,
                 shop,
-                machine,
                 reading: r,
             } => {
-                readings::insert(&mut tx, *device, *shop, *machine, r).await?;
+                readings::insert(&mut tx, *device, *shop, r).await?;
             }
             WriteOp::OpenEvent { event, .. } => ids.push(Ok(events::insert(&mut tx, event).await?)),
             WriteOp::CloseEvent(c) => events::close(&mut tx, c).await?,

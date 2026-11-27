@@ -23,6 +23,8 @@ struct Running {
 pub struct Supervisor {
     deps: Arc<Deps>,
     running: Arc<Mutex<HashMap<DeviceId, Running>>>,
+    /// Serialises reloads so an older configuration can never overwrite a newer one.
+    reloading: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Supervisor {
@@ -30,6 +32,7 @@ impl Supervisor {
         Self {
             deps: Arc::new(deps),
             running: Default::default(),
+            reloading: Default::default(),
         }
     }
 
@@ -47,6 +50,7 @@ impl Supervisor {
 
     /// Re-reads the device's configuration and starts, updates or stops its poller.
     pub async fn reload(&self, id: DeviceId) -> sqlx::Result<()> {
+        let _serial = self.reloading.lock().await;
         let conf = self.load(id).await?;
         let mut running = self.running.lock().unwrap_or_else(|e| e.into_inner());
         match conf {
