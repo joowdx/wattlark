@@ -351,6 +351,42 @@ async fn scan_and_devices_routes() {
 }
 
 #[tokio::test]
+async fn scan_can_target_one_plug_ip() {
+    // research.md R4: a plug on another subnet is only reached by unicast discovery.
+    let t = TestApp::with_owner().await;
+    let shop = t.create_shop("Main").await;
+    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    t.add_plug(PLUG_IP, PLUG_MAC);
+    t.add_plug("192.168.1.51", "AA:BB:CC:DD:EE:02");
+    let path = format!("/api/shops/{shop}/scan");
+
+    let r = t.post(&path, json!({"account_id": account})).await;
+    assert_eq!(r.body.as_array().map(Vec::len), Some(2), "{}", r.text);
+    let r = t
+        .post(&path, json!({"account_id": account, "target": PLUG_IP}))
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let found = r.body.as_array().unwrap();
+    assert_eq!(found.len(), 1, "{}", r.text);
+    assert_eq!(found[0]["ip"], PLUG_IP);
+    assert_eq!(found[0]["mac"], PLUG_MAC);
+    let r = t
+        .post(
+            &path,
+            json!({"account_id": account, "target": "192.168.1.99"}),
+        )
+        .await;
+    assert_eq!(r.body.as_array().map(Vec::len), Some(0), "{}", r.text);
+    for bad in ["plug.local", "192.168.1.300", ""] {
+        let r = t
+            .post(&path, json!({"account_id": account, "target": bad}))
+            .await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);
+        assert!(r.body["fields"]["target"].is_string(), "{}", r.text);
+    }
+}
+
+#[tokio::test]
 async fn one_scan_at_a_time_per_shop() {
     let t = TestApp::with_owner().await;
     let shop = t.create_shop("Main").await;

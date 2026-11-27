@@ -142,16 +142,25 @@ impl Discoverer for TapoDiscoverer {
             .await
             .map_err(map_error)?;
         let mut found = Vec::new();
+        let mut refused = false;
         while let Some(item) = stream.next().await {
-            if let Ok(DiscoveryResult::PlugEnergyMonitoring { device_info, .. }) = item
-                && let Ok(mac) = device_info.mac.parse::<Mac>()
-            {
-                found.push(Found {
-                    mac,
-                    ip: device_info.ip.clone(),
-                    model: device_info.model.clone(),
-                });
+            match item {
+                Ok(DiscoveryResult::PlugEnergyMonitoring { device_info, .. }) => {
+                    if let Ok(mac) = device_info.mac.parse::<Mac>() {
+                        found.push(Found {
+                            mac,
+                            ip: device_info.ip.clone(),
+                            model: device_info.model.clone(),
+                        });
+                    }
+                }
+                Ok(_) => {}
+                // A plug answered but refused the credentials (seen as HASH_MISMATCH).
+                Err(e) => refused |= matches!(map_error(e.source), DriverError::Auth),
             }
+        }
+        if found.is_empty() && refused {
+            return Err(DriverError::Auth);
         }
         Ok(found)
     }

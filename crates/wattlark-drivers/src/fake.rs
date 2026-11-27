@@ -241,7 +241,7 @@ pub struct FakeDiscoverer {
 impl Discoverer for FakeDiscoverer {
     async fn discover(
         &self,
-        _broadcast: &str,
+        target: &str,
         credentials: &Credentials,
         _timeout: Duration,
     ) -> Result<Vec<Found>, DriverError> {
@@ -257,9 +257,12 @@ impl Discoverer for FakeDiscoverer {
         if !inner.reachable {
             return Ok(vec![]);
         }
+        // A unicast target reaches only the plug at that address.
+        let broadcast = target.ends_with(".255");
         Ok(inner
             .by_ip
             .iter()
+            .filter(|(ip, _)| broadcast || ip.as_str() == target)
             .filter_map(|(ip, p)| {
                 let s = p.state();
                 (s.login == credentials.login && s.password == credentials.password.expose()).then(

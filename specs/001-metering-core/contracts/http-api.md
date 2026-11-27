@@ -56,7 +56,7 @@ Base: `http://<server>:8720/api`. JSON bodies, UTF-8. Times are epoch millisecon
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
-| POST | `/shops/{id}/scan` | `{account_id, timeout_s?=5}` | `200 [found]` | `409 scan_running` |
+| POST | `/shops/{id}/scan` | `{account_id, timeout_s?=5, target?="255.255.255.255"}` (IPv4: a broadcast address, or one plug's IP for a plug on another subnet) | `200 [found]` | `409 scan_running` |
 | GET | `/shops/{id}/devices` | — | `200 [device]` | |
 | POST | `/shops/{id}/devices` | `{mac, driver, account_id, ip?, machine_id?}` | `201 device` | `409 mac_taken`, `422 unsupported_driver`, `400` account in other shop |
 | POST | `/devices/{id}/enable` | — | `200 device` | |

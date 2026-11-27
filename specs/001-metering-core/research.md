@@ -17,6 +17,14 @@ and has LAN discovery. Hiding it behind our own trait keeps the rest of the code
 **Alternatives considered**: our own KLAP v2 client (kept as the fallback; protocol below);
 calling python-kasa (rejected by constitution I).
 
+**Spike outcome (T006, 2026-11-27, P110M at 172.27.50.31)**: the crate works; the fallback client
+is not needed. Handshake 78 ms; every poll returned W, V and A (e.g. 86.2 W, 230.0 V, 0.715 A, from a load that was not a
+washer or dryer),
+`device_on`, `on_time` (counting up 1 s per poll) and the MAC (`3C-78-95-55-50-D6`, dash form,
+which `Mac` parses). Wrong credentials surface as `Unauthorized { kind: "HASH_MISMATCH" }`. After
+a TP-Link password change the plug kept refusing the new password until it had synced with the
+cloud.
+
 **Fallback protocol notes (KLAP v2, python-kasa `transports/klaptransport.py`)**:
 - `auth_hash = sha256(sha1(login) ‖ sha1(password))`.
 - Handshake 1: POST 16 random bytes `ls` to `http://ip/app/handshake1`; reply = `rs` (16 bytes) ‖
@@ -54,6 +62,9 @@ than ~600 ms, device info moves to every 5th tick (relay/on_time/MAC then lag �
 
 **Rationale**: SC-001 needs a reading in ≥ 95% of 2 s windows; the bench prototype ran at 1 s.
 
+**Spike outcome (T006)**: emeter + device info together took a median 54 ms (40–265 ms, the first
+poll slowest) over 10 polls, so both stay on every tick.
+
 **Alternatives considered**: one shared loop over all plugs (rejected: FR-016, one slow plug would
 delay others).
 
@@ -70,6 +81,13 @@ shop and shared by all waiting devices. A device found at a new IP gets `last_ip
 
 **Alternatives considered**: ARP table lookup (only works after traffic to the plug; not portable);
 asking owners to reserve DHCP addresses (does not remove the need, and is outside our control).
+
+**Spike outcome (T006)**: on the bench network the plug (172.27.50.31) sits on another /24 than
+the server (172.27.30.104). Broadcast to 255.255.255.255 and the directed broadcast 172.27.50.255
+got no reply (routers drop both); discovery sent unicast to the plug's IP found it in 369 ms.
+Consequence: `POST /shops/{id}/scan` takes an optional `target` (a plug IP or broadcast address,
+default 255.255.255.255) so such a plug can be registered. Rediscovery still broadcasts, so a plug
+on another subnet that changes address is not re-found; it keeps recording while its address holds.
 
 ## R5. MAC verification
 

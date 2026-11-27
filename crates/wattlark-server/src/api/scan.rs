@@ -62,6 +62,8 @@ impl Drop for RunningScan<'_> {
 pub struct ScanBody {
     account_id: i64,
     timeout_s: Option<u64>,
+    /// Where discovery is sent: a broadcast address, or one plug's IP (research.md R4).
+    target: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -84,6 +86,14 @@ pub async fn scan(
     if !(1..=60).contains(&timeout_s) {
         return Err(ApiError::invalid("timeout_s", "must be 1–60 seconds"));
     }
+    let target = match &b.target {
+        None => BROADCAST.to_string(),
+        Some(t) => t
+            .trim()
+            .parse::<std::net::Ipv4Addr>()
+            .map_err(|_| ApiError::invalid("target", "must be an IPv4 address"))?
+            .to_string(),
+    };
     super::shops::require(&s, shop).await?;
     let account = {
         let mut conn = s.store.reader().acquire().await?;
@@ -118,7 +128,7 @@ pub async fn scan(
     };
     let credentials = Credentials { login, password };
     let found = discoverer
-        .discover(BROADCAST, &credentials, Duration::from_secs(timeout_s))
+        .discover(&target, &credentials, Duration::from_secs(timeout_s))
         .await
         .map_err(|e| ApiError::new(StatusCode::BAD_GATEWAY, "scan_failed", e.to_string()))?;
     let mut out = Vec::with_capacity(found.len());
