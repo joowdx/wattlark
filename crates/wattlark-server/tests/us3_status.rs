@@ -351,3 +351,26 @@ async fn disable_closes_open_gap_and_relay_off() {
     t.run_secs(3).await;
     assert!(open(&t.events_for(f.device).await).is_empty());
 }
+
+#[tokio::test]
+async fn status_lists_plugs_on_no_machine_as_unassigned() {
+    let t = TestApp::with_owner().await;
+    let f = t.register_plug().await;
+    t.add_plug(PLUG2_IP, PLUG2_MAC);
+    t.scan(f.shop, f.account).await;
+    let r = t.register(f.shop, f.account, PLUG2_MAC, None).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let loose = r.body["id"].as_i64().unwrap();
+    t.run_secs(3).await;
+
+    let s = status(&t, f.shop).await;
+    assert_eq!(s["machines"].as_array().unwrap().len(), 1);
+    let u = s["unassigned"].as_array().unwrap();
+    assert_eq!(u.len(), 1, "{s}");
+    assert_eq!(u[0]["device_id"], loose);
+    assert_eq!(u[0]["mac"], PLUG2_MAC);
+    assert_eq!(u[0]["ip"], PLUG2_IP);
+    assert_eq!(u[0]["state"], "recording");
+    assert_eq!(u[0]["last_reading"]["power_w"], 2.0);
+    assert!(u[0].get("password").is_none());
+}

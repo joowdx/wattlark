@@ -163,13 +163,13 @@ with its cause, without reloading.
 
 ### Tests (write first)
 
-- [ ] T027 [P] [US2] Page tests in `S/tests/ui_us2_status.rs`:
+- [X] T027 [P] [US2] Page tests in `S/tests/ui_us2_status.rs`:
   - `as2_1_status_lists_values_and_ages`, server-rendered part with `data-*` attributes.
   - `as2_2_gap_shows_cause_in_words_and_start`
   - `as2_4_unassigned_plugs_grouped`
   - `as2_5_needs_password_banner_links_to_reenter`
   - `unreachable_plug_suggests_scanning_its_ip` (edge case: a plug on another subnet changed IP)
-- [ ] T028 [P] [US2] Browser tests in `crates/wattlark-browser-tests/tests/live.rs`, using the helpers from T003a:
+- [X] T028 [P] [US2] Browser tests in `crates/wattlark-browser-tests/tests/live.rs`, using the helpers from T003a:
   - `as2_1_values_update_within_2s_without_reload`
   - `as2_2_gap_appears_within_threshold_plus_3s`
   - `as2_3_disconnect_banner_then_reconnect_refreshes`
@@ -177,14 +177,14 @@ with its cause, without reloading.
 
 ### Implementation
 
-- [ ] T029 [US2] Full status page in `S/src/ui/pages/status.rs` and `S/templates/status.html`:
+- [X] T029 [US2] Full status page in `S/src/ui/pages/status.rs` and `S/templates/status.html`:
   - Rows per `data-model.md` `StatusRow`.
   - An unassigned group.
   - Gap cause and start in the shop zone.
   - A `needs_password` banner.
   - A gap with cause `plug_unreachable` shows "Scan its IP", linking to the plugs page.
   - A `data-now` server time.
-- [ ] T030 [US2] Live script in `S/assets/ui.js` (research R5): `EventSource` on `/api/shops/{id}/live`, cell updates by `data-device`, ages ticking against the server offset, stale marking at the gap threshold, and a disconnected/reconnecting banner. The banner and state cells are inside an `aria-live="polite"` region (FR-019).
+- [X] T030 [US2] Live script in `S/assets/ui.js` (research R5): `EventSource` on `/api/shops/{id}/live`, cell updates by `data-device`, ages ticking against the server offset, stale marking at the gap threshold, and a disconnected/reconnecting banner. The banner and state cells are inside an `aria-live="polite"` region (FR-019).
 
 ---
 

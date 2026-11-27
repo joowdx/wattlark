@@ -56,52 +56,72 @@ pub async fn status(
             ));
             continue;
         };
-        let l = live.get(&DeviceId(d.id)).filter(|_| d.enabled);
-        let last_reading = match l.and_then(|l| l.last_reading.as_ref()) {
-            Some(r) => json!(r),
-            None => last_reading(&s, d.id).await?,
-        };
-        let ip = l.and_then(|l| l.ip.clone()).or_else(|| d.last_ip.clone());
-        let (state, cause, since) = if !d.enabled {
-            let since: Option<i64> = sqlx::query_scalar(
-                "SELECT max(started_ms) FROM events WHERE device_id = ? AND kind = 'device_disabled'",
-            )
-            .bind(d.id)
-            .fetch_one(pool)
-            .await?;
-            (json!("disabled"), None, since.unwrap_or(now))
-        } else if let Some(l) = l {
-            (json!(l.state), l.gap_cause.map(str::to_string), l.since_ms)
-        } else {
-            // No poller yet (it starts within a tick): report the open gap, if any.
-            let gap: Option<(String, i64)> = sqlx::query_as(
-                "SELECT cause, started_ms FROM events
-                 WHERE device_id = ? AND kind = 'gap' AND ended_ms IS NULL",
-            )
-            .bind(d.id)
-            .fetch_optional(pool)
-            .await?;
-            match gap {
-                Some((cause, started)) => (json!("gap"), Some(cause), started),
-                None => (json!("recording"), None, now),
-            }
-        };
-        out.push(merge(
-            base,
-            json!({
-                "ip": ip,
-                "state": state,
-                "gap_cause": cause,
-                "since_ms": since,
-                "last_reading": last_reading,
-            }),
-        ));
+        out.push(merge(base, device_status(&s, d, &live, now).await?));
+    }
+    // Registered plugs on no machine, so the owner does not lose them (005 AS2-4).
+    let mut loose: Vec<&devices::Device> = devices
+        .values()
+        .filter(|d| d.machine_id.is_none())
+        .collect();
+    loose.sort_by_key(|d| d.id);
+    let mut unassigned = Vec::new();
+    for d in loose {
+        let base = json!({ "device_id": d.id, "mac": d.mac });
+        unassigned.push(merge(base, device_status(&s, d, &live, now).await?));
     }
     Ok(Json(json!({
         "shop_id": shop.0,
         "generated_ms": now,
         "machines": out,
+        "unassigned": unassigned,
     })))
+}
+
+/// `ip`, `state`, `gap_cause`, `since_ms` and `last_reading` of a registered device.
+async fn device_status(
+    s: &AppState,
+    d: &devices::Device,
+    live: &HashMap<DeviceId, DeviceLive>,
+    now: i64,
+) -> Result<Value, ApiError> {
+    let pool = s.store.reader();
+    let l = live.get(&DeviceId(d.id)).filter(|_| d.enabled);
+    let last_reading = match l.and_then(|l| l.last_reading.as_ref()) {
+        Some(r) => json!(r),
+        None => last_reading(s, d.id).await?,
+    };
+    let ip = l.and_then(|l| l.ip.clone()).or_else(|| d.last_ip.clone());
+    let (state, cause, since) = if !d.enabled {
+        let since: Option<i64> = sqlx::query_scalar(
+            "SELECT max(started_ms) FROM events WHERE device_id = ? AND kind = 'device_disabled'",
+        )
+        .bind(d.id)
+        .fetch_one(pool)
+        .await?;
+        (json!("disabled"), None, since.unwrap_or(now))
+    } else if let Some(l) = l {
+        (json!(l.state), l.gap_cause.map(str::to_string), l.since_ms)
+    } else {
+        // No poller yet (it starts within a tick): report the open gap, if any.
+        let gap: Option<(String, i64)> = sqlx::query_as(
+            "SELECT cause, started_ms FROM events
+             WHERE device_id = ? AND kind = 'gap' AND ended_ms IS NULL",
+        )
+        .bind(d.id)
+        .fetch_optional(pool)
+        .await?;
+        match gap {
+            Some((cause, started)) => (json!("gap"), Some(cause), started),
+            None => (json!("recording"), None, now),
+        }
+    };
+    Ok(json!({
+        "ip": ip,
+        "state": state,
+        "gap_cause": cause,
+        "since_ms": since,
+        "last_reading": last_reading,
+    }))
 }
 
 fn merge(mut a: Value, b: Value) -> Value {

@@ -73,7 +73,11 @@ async fn status_route() {
 
     let r = t.get(&format!("/api/shops/{}/status", f.shop)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(keys(&r.body), ["generated_ms", "machines", "shop_id"]);
+    assert_eq!(
+        keys(&r.body),
+        ["generated_ms", "machines", "shop_id", "unassigned"]
+    );
+    assert_eq!(r.body["unassigned"], serde_json::json!([]));
     assert_eq!(r.body["generated_ms"], t.now());
     let machines = r.body["machines"].as_array().unwrap();
     assert_eq!(machines.len(), 2);

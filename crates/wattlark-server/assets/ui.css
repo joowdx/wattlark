@@ -543,3 +543,27 @@ tbody th[data-label]::before {
     padding: 1.5rem;
   }
 }
+
+/* ---- Live status ---- */
+
+tr.stale .num,
+tr.stale .relay {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+tr.stale td.age::after {
+  content: " · not live";
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.scan-ip {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.cause:empty {
+  display: none;
+}

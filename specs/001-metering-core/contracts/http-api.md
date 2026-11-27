@@ -70,7 +70,7 @@ Registering starts polling within 10 s (US1-AS1); a disabled device is not polle
 
 | Method | Path | Query | Success |
 |---|---|---|---|
-| GET | `/shops/{id}/status` | — | `200 {shop_id, generated_ms, machines: [status]}` |
+| GET | `/shops/{id}/status` | — | `200 {shop_id, generated_ms, machines: [status], unassigned: [plug]}` |
 | GET | `/shops/{id}/live` | — | `text/event-stream`: `event: reading` and `event: state` messages |
 | GET | `/events` | `shop_id` (req.), `machine_id`, `device_id`, `kind`, `cause`, `from_ms`, `to_ms`, `limit≤500`, `before_id` | `200 [event]` newest first |
 | GET | `/readings` | `device_id`, `from_ms`, `to_ms` (≤ 24 h span) | `200 [reading]` or minute summaries when older than 1 year |
@@ -78,6 +78,8 @@ Registering starts polling within 10 s (US1-AS1); a disabled device is not polle
 `status = {machine_id, machine_name, kind, device_id|null, ip|null,
 state: "recording"|"gap"|"relay_off"|"disabled"|"unassigned", gap_cause|null, since_ms,
 last_reading: {ts_ms, power_w, voltage_v|null, current_a|null, relay_on}|null}`.
+`plug` is a registered plug on no machine: `{device_id, mac, ip|null, state, gap_cause|null,
+since_ms, last_reading|null}` (added for 005 AS2-4).
 
 `event = {id, shop_id, device_id|null, machine_id|null, kind, cause|null, started_ms,
 ended_ms|null, detail, actor_user_id|null}`.

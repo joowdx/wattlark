@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 wattlark-server.workspace = true
 wattlark-drivers = { workspace = true, features = ["fake"] }
+async-trait.workspace = true
 axum.workspace = true
 chromiumoxide.workspace = true
 futures.workspace = true

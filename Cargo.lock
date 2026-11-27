@@ -4270,6 +4270,7 @@ dependencies = [
 name = "wattlark-browser-tests"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "axum",
  "chromiumoxide",
  "futures",
