@@ -9,7 +9,7 @@ cargo test --workspace --all-features
 Browser tests need Google Chrome installed:
 
 ```bash
-cargo test -p wattlark-server --features browser-tests --test browser
+cargo test -p wattlark-browser-tests
 ```
 
 ## By hand on the bench (validates SC-001, SC-002, SC-007)

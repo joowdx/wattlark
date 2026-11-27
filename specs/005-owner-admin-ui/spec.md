@@ -50,7 +50,7 @@ API completes the steps using only the browser and sees the plug's live power.
    the owner enters that plug's IP address and scans it, **Then** that plug is found and listed.
 8. **AS1-8** **Given** a found plug that is not registered, **When** the owner registers it and
    picks a machine (or none), **Then** the plug is registered, its first readings appear on the
-   live screen within 5 seconds, and the found list marks it as registered.
+   live screen within 5 seconds, and the plugs page lists it as registered.
 9. **AS1-9** **Given** a scan where the plugs refuse the account's password, **When** the scan
    ends, **Then** the owner sees that the password was refused and is offered to re-enter it,
    not an empty result.
@@ -198,8 +198,8 @@ browser back to sign-in.
 - The single-IP field gets something that is not an IPv4 address: refused next to the field.
 - A found plug is already registered (same MAC): shown as registered with its machine, with no
   register button.
-- A scan is started while another is running for the same shop: the owner sees the running one
-  instead of a second.
+- A scan is started while another is running for the same shop: the owner is told a scan is
+  already running, and no second scan starts.
 - The owner registers a plug, but it never answers: it shows as not recording with its cause, not
   as missing.
 - Two browser tabs change the same machine: the later save wins and both show the saved state on
@@ -220,7 +220,7 @@ browser back to sign-in.
   anything from the internet (fonts, scripts, styles, images).
 - **FR-002**: The first-run setup screen MUST be offered only while no owner exists and only to a
   browser on the server machine; others MUST see an explanation instead.
-- **FR-003**: Every screen except sign-in, setup and the health warning MUST require a signed-in
+- **FR-003**: Every screen except sign-in and setup (and the page's static files) MUST require a signed-in
   owner.
 - **FR-004**: The owner MUST be able to create shops (name, time zone from a list) and edit name,
   time zone and gap threshold, and switch between shops when there are several.

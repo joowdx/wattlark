@@ -12,7 +12,7 @@ description: "Task list for 005 owner admin UI"
 `asN_M_*`, written first and seen failing.
 - Page tests run through the full router with `FakeDriver` and the fake clock from
   `crates/wattlark-server/tests/common/`.
-- Browser tests sit behind the `browser-tests` feature (research R12).
+- Browser tests live in the test-only crate `crates/wattlark-browser-tests` (research R12).
 
 **Organization**: Grouped by user story. US6 (sign-in) comes first because every other page
 needs a session.
@@ -25,8 +25,13 @@ Paths are relative to the repository root. `S` = `crates/wattlark-server`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `askama = "0.14"` to the root `Cargo.toml` `[workspace.dependencies]` and to `S/Cargo.toml`. Add dev-dependency `scraper`. Add an optional `chromiumoxide` dev-dependency behind a new `browser-tests` feature in `S/Cargo.toml`. `cargo build` passes.
+- [ ] T001 Add `askama = "0.14"` to the root `Cargo.toml` `[workspace.dependencies]` and to `S/Cargo.toml`. Add dev-dependency `scraper`. `cargo build` passes.
 - [ ] T002 [P] Create the `S/src/ui/` module skeleton (`mod.rs`, `client.rs`, `labels.rs`, `time.rs`, `assets.rs`, `pages/mod.rs`) and declare `pub mod ui;` in `S/src/lib.rs`.
+- [ ] T003a [P] Create the test-only crate `crates/wattlark-browser-tests/` (research R12):
+  - `Cargo.toml` with `publish = false` and normal dependencies on `chromiumoxide` and `wattlark-server`.
+  - Set `default-members` in the root `Cargo.toml` to every crate except this one.
+  - `src/lib.rs` starts the app on a real port and launches headless Chrome, or prints a skip notice when Chrome is missing.
+  - `fixtures/axe.min.js` is vendored (MPL-2.0).
 - [ ] T003 [P] Create `S/templates/layout.html` (header, shop switcher slot, banner slot, sign-out form, `<main>`) and empty `S/assets/ui.css` and `S/assets/ui.js`.
 
 ---
@@ -76,6 +81,7 @@ Paths are relative to the repository root. `S` = `crates/wattlark-server`.
   - Stacked tables or cards under 600 px.
   - No horizontal scroll at 360 px.
   - Visible focus rings; banner, alert and field-error styles.
+- [ ] T014a [P] Submit lock in `S/assets/ui.js` (FR-022, needed by AS1-6): lock a form's submit button and show "Working…" while it is pending.
 
 **Checkpoint**: T004–T006 pass. Pages can be added per story.
 
@@ -115,21 +121,23 @@ power, with no JSON.
   - `as1_1_setup_on_loopback_creates_owner_and_signs_in`
   - `as1_2_setup_from_lan_shows_explanation_no_form`
   - `as1_3_add_shop_with_zone_becomes_current`
+  - `layout_shop_switcher_lists_all_shops` (FR-004)
   - `as1_4_add_machine_listed`
   - `as1_5_add_account_password_never_shown`, which also asserts no `value=` on password inputs after a `409` re-render
 - [ ] T018 [P] [US1] Scan and register tests in `S/tests/ui_us1_plugs.rs`:
   - `as1_6_scan_whole_network_lists_found_plugs`
   - `as1_7_scan_one_ip_finds_plug_on_other_subnet`
-  - `as1_8_register_found_plug_then_status_shows_reading`
+  - `as1_8_register_found_plug_then_status_shows_reading`: the first reading shows within 5 s on the fake clock, and the plugs page lists the plug as registered.
   - `as1_9_refused_password_shows_reenter_form`
-  - Also: register manually by MAC and IP, an invalid IPv4 target shows a field error, a registered plug has no register button, and a second concurrent scan shows "already running".
+  - Also: register manually by MAC and IP, an invalid IPv4 target shows a field error, a registered plug has no register button, a second concurrent scan shows "already running", and `scan_nothing_found_suggests_one_ip`.
 - [ ] T019 [P] [US1] Scan API test in `S/tests/contract_us1.rs`: `scan_refused_password_is_422` (research R13). `FakeDiscoverer` gains a refusing mode in `crates/wattlark-drivers/src/fake.rs`.
 
 ### Implementation
 
 - [ ] T020 [US1] Scan reports a refused password: map `DriverError::Auth` to `422 password_refused` in `S/src/api/scan.rs` (research R13).
 - [ ] T021 [US1] Setup in `S/src/ui/pages/setup.rs` and `S/templates/setup.html`, `setup_remote.html`:
-  - `GET`/`POST /setup`, with a loopback check through the API's answer and a `password2` match check.
+  - `GET /setup` and `/` choose a page from `owner_ready` and the peer address (research R7a).
+  - `POST /setup` checks that `password2` matches; the API still enforces loopback.
   - `/` routing per contracts/ui-routes.md.
 - [ ] T022 [P] [US1] Shops in `S/src/ui/pages/shops.rs` and `S/templates/shop_new.html`: `GET /shops/new` with the zone list from `chrono_tz::TZ_VARIANTS`; `POST /shops`.
 - [ ] T023 [P] [US1] Machines list and add in `S/src/ui/pages/machines.rs` and `S/templates/machines.html`: `GET` and `POST /shops/{id}/machines`.
@@ -160,7 +168,8 @@ with its cause, without reloading.
   - `as2_2_gap_shows_cause_in_words_and_start`
   - `as2_4_unassigned_plugs_grouped`
   - `as2_5_needs_password_banner_links_to_reenter`
-- [ ] T028 [P] [US2] Browser tests in `S/tests/browser/live.rs` (feature `browser-tests`), with shared helpers to start the app on a real port and launch headless Chrome in `S/tests/browser/main.rs`:
+  - `unreachable_plug_suggests_scanning_its_ip` (edge case: a plug on another subnet changed IP)
+- [ ] T028 [P] [US2] Browser tests in `crates/wattlark-browser-tests/tests/live.rs`, using the helpers from T003a:
   - `as2_1_values_update_within_2s_without_reload`
   - `as2_2_gap_appears_within_threshold_plus_3s`
   - `as2_3_disconnect_banner_then_reconnect_refreshes`
@@ -173,8 +182,9 @@ with its cause, without reloading.
   - An unassigned group.
   - Gap cause and start in the shop zone.
   - A `needs_password` banner.
+  - A gap with cause `plug_unreachable` shows "Scan its IP", linking to the plugs page.
   - A `data-now` server time.
-- [ ] T030 [US2] Live script in `S/assets/ui.js` (research R5): `EventSource` on `/api/shops/{id}/live`, cell updates by `data-device`, ages ticking against the server offset, stale marking at the gap threshold, and a disconnected/reconnecting banner.
+- [ ] T030 [US2] Live script in `S/assets/ui.js` (research R5): `EventSource` on `/api/shops/{id}/live`, cell updates by `data-device`, ages ticking against the server offset, stale marking at the gap threshold, and a disconnected/reconnecting banner. The banner and state cells are inside an `aria-live="polite"` region (FR-019).
 
 ---
 
@@ -188,7 +198,7 @@ edit shop settings.
 ### Tests (write first)
 
 - [ ] T031 [P] [US3] Tests in `S/tests/ui_us3_manage.rs`:
-  - `as3_1_rename_and_deactivate_machine`
+  - `as3_1_rename_deactivate_and_reactivate_machine`
   - `as3_2_move_plug_with_confirm_two_audit_entries`
   - `as3_3_assign_held_plug_without_move_names_holder`
   - `as3_4_disable_plug_shows_disabled_not_fault`
@@ -202,9 +212,9 @@ edit shop settings.
   - Rows per `data-model.md` `MachineRow`.
   - `POST /machines/{id}`.
   - `POST /machines/{id}/plug` with `move=1`: two calls with rollback (research R11).
-- [ ] T033 [P] [US3] Enable and disable on the plugs page in `S/src/ui/pages/plugs.rs`: `POST /devices/{id}/enable` and `/disable`.
+- [ ] T033 [P] [US3] Enable and disable on the plugs page in `S/src/ui/pages/plugs.rs`: `POST /plugs/{id}/enable` and `/plugs/{id}/disable`, calling `/api/devices/{id}/enable` and `/disable`.
 - [ ] T034 [P] [US3] Shop settings in `S/src/ui/pages/shops.rs` and `S/templates/shop_settings.html`: `GET`/`POST /shops/{id}/settings`.
-- [ ] T035 [US3] Confirm and submit lock in `S/assets/ui.js`: `data-confirm` → `confirm()`, and lock submit buttons while pending (FR-022).
+- [ ] T035 [US3] Confirm in `S/assets/ui.js`: `data-confirm` → `confirm()` before submitting (disable, move a plug).
 
 ---
 
@@ -243,7 +253,7 @@ broken.
 - [ ] T038 [P] [US5] Tests in `S/tests/ui_us5_system.rs`:
   - `as5_1_low_storage_banner_on_every_page` (uses `common::FakeFree`)
   - `as5_2_verify_intact_and_broken`
-  - `as5_3_history_newest_first_no_passwords`
+  - `as5_3_history_newest_first_paged_no_passwords`: an "Older" link with `before_seq`, with no duplicates or skips
 
 ### Implementation
 
@@ -254,21 +264,23 @@ broken.
 ## Phase 9: Polish & Cross-Cutting
 
 - [ ] T040 [P] SC-005 leak test in `S/tests/us1_secrets_never_leak.rs`, extended to UI pages: a known password typed through the add-account and re-enter forms must not appear in any page body, `Location` header or log line.
-- [ ] T041 [P] Browser tests in `S/tests/browser/layout.rs`:
+- [ ] T041 [P] Browser tests in `crates/wattlark-browser-tests/tests/layout.rs`:
   - SC-005 in the browser: no `localStorage`, `sessionStorage` or cookie value holds the password.
-  - SC-006: every page at 360 px has `scrollWidth ≤ clientWidth`, and axe-core (vendored at `S/tests/browser/fixtures/axe.min.js`) reports zero serious or critical issues.
+  - SC-006: every page at 360 px has `scrollWidth ≤ clientWidth`, and axe-core (vendored at `crates/wattlark-browser-tests/fixtures/axe.min.js`) reports zero serious or critical issues.
   - FR-019: a keyboard-only walk through US1.
   - FR-022: a double-click submits once.
+  - AS1-6: the scan button shows "Working…" while the scan runs.
+  - FR-019: the disconnected banner and gap changes are inside an `aria-live` region.
 - [ ] T042 [P] SC-008 test in `S/tests/ui_us2_status.rs`: the status page for 20 machines renders in under 2 s.
 - [ ] T043 [P] Docs: update `specs/005-owner-admin-ui/quickstart.md` if routes changed, add a "Using the screens" note to the repo `README.md`, and set `## Contract tests` in `specs/001-metering-core/contracts/http-api.md` to cover `password_refused`.
-- [ ] T044 `cargo fmt --all`; `cargo clippy --workspace --all-features --all-targets -- -D warnings`; all tests pass, with `--features browser-tests`, on this Mac.
+- [ ] T044 `cargo fmt --all`; `cargo clippy --workspace --all-features --all-targets -- -D warnings`; `cargo test --workspace --all-features` passes on this Mac. Report whether the browser tests ran or were skipped.
 - [ ] T045 Run quickstart.md by hand against the bench P110M (steps 1–12). SC-001 is timed. The washer-load check stays with 001 T070.
 
 ---
 
 ## Dependencies & Execution Order
 
-- Setup (T001–T003), then Foundational (T004–T014), then the stories.
+- Setup (T001–T003a), then Foundational (T004–T014a), then the stories.
 - US6 (T015–T016) comes before every other story because pages need a session.
 - US1 (T017–T026) is the MVP. US2 builds on T026.
 - US3, US4 and US5 each depend only on Foundational + US6 and can run in parallel once US1's

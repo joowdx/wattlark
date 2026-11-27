@@ -25,7 +25,8 @@ hand-written script adds the live status feed, submit locking and confirmations.
 **Primary Dependencies**:
 - Existing: axum 0.8 (`Form`, SSE), tower (`oneshot`), chrono-tz (zone list and display).
 - New: `askama` 0.14, for compile-time-checked HTML templates with auto-escaping.
-- Dev only: `scraper` (HTML assertions) and `chromiumoxide` behind the `browser-tests` feature.
+- Dev only: `scraper` (HTML assertions). `chromiumoxide` is a normal dependency of a separate
+  test-only crate, `crates/wattlark-browser-tests` (research R12).
 - Browser side: one hand-written `ui.js` with no libraries.
 
 **API change**: scan reports a refused password as `422 password_refused` (R13).
@@ -34,7 +35,7 @@ hand-written script adds the live status feed, submit locking and confirmations.
 
 **Testing**:
 - `cargo test`: page tests through the full router with `FakeDriver`.
-- `cargo test --features browser-tests`: headless Chrome via chromiumoxide, covering the
+- `cargo test -p wattlark-browser-tests`: headless Chrome via chromiumoxide, covering the
   script's behaviour, 360 px layout, keyboard use and axe-core accessibility.
 
 **Target Platform**: The shop server (macOS/Linux). Clients are current mobile and desktop
@@ -108,7 +109,13 @@ crates/wattlark-server/
     ├── ui_common/        # page helpers: get/post forms, follow redirects, parse with scraper
     ├── ui_us1_setup.rs … ui_us6_session.rs   # one file per user story, tests named asN_M_*
     ├── ui_security.rs    # CSRF, open redirect, password never rendered
-    └── browser/          # feature `browser-tests`: live feed, reconnect, 360 px, keyboard, axe
+    └── (no browser tests here)
+
+crates/wattlark-browser-tests/    # publish = false; not in workspace default-members
+├── Cargo.toml                    # chromiumoxide, wattlark-server (normal deps)
+├── src/lib.rs                    # start the app on a real port; launch Chrome or skip with a notice
+├── fixtures/axe.min.js           # vendored, MPL-2.0, test-only
+└── tests/                        # live.rs, layout.rs: live feed, reconnect, 360 px, keyboard, axe
 ```
 
 **Structure Decision**: The UI lives in the existing `wattlark-server` crate as a `ui` module,
@@ -120,4 +127,4 @@ separate install (spec assumption).
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
 | A hand-written JavaScript file runs in the browser (principle I asks for Rust in production) | Live updates (FR-010, FR-012), reconnecting and stale marking need code in the browser. A browser cannot run Rust without WebAssembly. | A Rust/WASM frontend (Leptos, Yew) means a second build target and toolchain and a large bundle for about 200 lines of DOM updates. Meta-refresh polling cannot meet the 2 s freshness target without reloading the page every second. The script holds no rules: deleting it leaves every screen working except live updates. |
-| Test-only `chromiumoxide` and a vendored `axe.min.js` | SC-006 and the live-feed scenarios need a real browser | Without a browser these criteria are only checked by hand, which breaks principle V. Playwright would add a Node toolchain. |
+| A test-only crate, `wattlark-browser-tests`, with `chromiumoxide` and a vendored `axe.min.js` | SC-006 and the live-feed scenarios need a real browser | Without a browser these criteria are only checked by hand, which breaks principle V. Playwright would add a Node toolchain. |

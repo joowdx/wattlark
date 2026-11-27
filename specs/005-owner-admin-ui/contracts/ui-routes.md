@@ -24,8 +24,8 @@ Served on the API's port (8720) at the root. `/api/*` is unchanged
 
 | Method | Path | Form fields | Calls (API) | Success | Notes |
 |---|---|---|---|---|---|
-| GET | `/` | — | `/me`, `/shops` | `303` → first shop status, or `/shops/new` | No owner yet → `303 /setup` |
-| GET | `/setup` | — | — | setup form | Non-loopback → page saying setup must be done on the server machine (AS1-2). Owner exists → `303 /login` |
+| GET | `/` | — | `/me`, `/shops` | `303` → first shop status, or `/shops/new` | No owner yet (`owner_ready`, research R7a) → `303 /setup` |
+| GET | `/setup` | — | — | setup form | Peer not loopback (research R7a) → page saying setup must be done on the server machine (AS1-2). Owner exists → `303 /login`. The POST is still enforced by the API |
 | POST | `/setup` | `login`, `password`, `password2` | `POST /setup` | `303 /shops/new` | Mismatch → `400` re-render |
 | GET | `/login` | `next?` | — | sign-in form | |
 | POST | `/login` | `login`, `password`, `next?` | `POST /login` | `303 next` (safe) or `/` | `401` → "Sign-in failed"; `429` → "Too many attempts — wait a minute" |
@@ -45,7 +45,7 @@ Served on the API's port (8720) at the root. `/api/*` is unchanged
 | GET | `/shops/{id}/plugs` | — | `/devices`, `/machines`, `/accounts` | plugs + scan form + manual register form | |
 | POST | `/shops/{id}/scan` | `account_id`, `target?` (empty = whole network) | `POST /shops/{id}/scan` | `200` results page (not a redirect; results are not stored) | `409 scan_running` → "A scan is already running". `422 password_refused` → refused-password message and re-enter form (AS1-9). `502 scan_failed` → message. Nothing found → hint to scan one IP |
 | POST | `/shops/{id}/plugs` | `mac`, `driver`, `account_id`, `ip?`, `machine_id?` | `POST /shops/{id}/devices` | `303 /shops/{id}/status#device-{id}` | |
-| POST | `/devices/{id}/enable` · `/disable` | — | `POST /devices/{id}/enable` · `/disable` | `303 /shops/{shop}/plugs` | Disable has `data-confirm` |
+| POST | `/plugs/{id}/enable` · `/plugs/{id}/disable` | — | `POST /devices/{id}/enable` · `/disable` | `303 /shops/{shop}/plugs` | Disable has `data-confirm` |
 | GET | `/shops/{id}/events` | `machine_id?`, `kind?`, `cause?`, `from?`, `to?` (dates), `before_id?` | `/events` (limit 100) | events page | "Older" link carries `before_id` |
 | GET | `/system` | — | `/health`, `/audit?limit=50&before_seq?` | system page | |
 | POST | `/system/verify` | — | `GET /audit/verify` | `200` system page with the result | Broken → banner on every page |

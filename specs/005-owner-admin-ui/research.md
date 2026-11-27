@@ -119,6 +119,17 @@ What it does:
   it falls back to `/`.
 - `/` redirects to the first shop's status page, or to "add shop" when there are none.
 
+## R7a. Knowing "no owner yet" and "this is the server machine" on GET pages
+
+**Decision**:
+- `GET /` and `GET /setup` read `AppInner.owner_ready` and the peer address (`ConnectInfo`)
+  directly, to choose which page to show.
+- This is display only. `POST /api/setup` still enforces loopback and no-owner-yet, so FR-020
+  holds.
+
+**Rationale**: no API endpoint answers these without side effects, and adding one for display
+alone adds surface for nothing.
+
 ## R8. Banner data without a heavy query on every page
 
 **Decision**:
@@ -174,14 +185,20 @@ and a rollback on failure keeps a plug from being silently dropped.
 - **Page tests** (`cargo test`) run the full app router through `tower::oneshot` with
   `FakeDriver` and the fake clock from 001's `tests/common`. They parse HTML with `scraper` to
   check status, redirects, content, field errors and that password inputs are empty.
-- **Browser tests** (`--features browser-tests`) use chromiumoxide and headless Chrome against
-  a real listener. They cover:
+- **Browser tests** live in a separate test-only crate, `crates/wattlark-browser-tests`
+  (publish = false). Cargo does not allow optional dev-dependencies, so chromiumoxide is a
+  normal dependency there.
+  - The crate is a workspace member but is left out of `default-members`, so plain
+    `cargo test` stays fast. `--workspace` and the phase checks include it.
+  - When no Chrome is found, each test prints a skip notice and passes. T044 must report whether
+    they ran.
+  - They use headless Chrome against a real listener and cover:
   - live updates and reconnect (AS2-1, AS2-3);
   - double-submit (FR-022);
   - no horizontal scroll at 360 px on every page (SC-006);
   - a keyboard-only walk through US1;
   - axe-core run on every page with zero serious or critical violations. `axe.min.js` is
-    vendored under `tests/browser/fixtures/`, test-only, MPL-2.0.
+    vendored under `crates/wattlark-browser-tests/fixtures/`, test-only, MPL-2.0.
 - **SC-005** extends 001's leak test. A known password typed into the add-account and
   re-enter-password forms must not appear in any page body, `Location` header, log line,
   `localStorage`, `sessionStorage` or cookie.
