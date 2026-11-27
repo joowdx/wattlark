@@ -5,3 +5,4 @@ data/
 target/
 *.rs.bk
 .DS_Store
+cookies.txt
