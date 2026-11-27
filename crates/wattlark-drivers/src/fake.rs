@@ -86,6 +86,8 @@ struct LanInner {
     scans_held: usize,
     /// Scans started so far.
     scans: usize,
+    /// Plugs on another subnet: only a scan aimed at their IP reaches them.
+    beyond_broadcast: std::collections::BTreeSet<String>,
 }
 
 /// A simulated LAN: IP → plug.
@@ -100,6 +102,7 @@ impl Default for FakeLan {
             scan_hold: tokio::sync::watch::channel(false).0,
             scans_held: 0,
             scans: 0,
+            beyond_broadcast: Default::default(),
         })))
     }
 }
@@ -126,6 +129,11 @@ impl FakeLan {
 
     fn inner(&self) -> MutexGuard<'_, LanInner> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Puts the plug at `ip` on another subnet, where broadcast discovery does not reach it.
+    pub fn beyond_broadcast(&self, ip: &str) {
+        self.inner().beyond_broadcast.insert(ip.into());
     }
 
     /// Adds a plug at `ip` and returns its handle.
@@ -257,22 +265,37 @@ impl Discoverer for FakeDiscoverer {
         if !inner.reachable {
             return Ok(vec![]);
         }
-        // A unicast target reaches only the plug at that address.
+        // A unicast target reaches only the plug at that address; broadcast reaches every plug
+        // on this subnet.
         let broadcast = target.ends_with(".255");
-        Ok(inner
+        let reached: Vec<_> = inner
             .by_ip
             .iter()
-            .filter(|(ip, _)| broadcast || ip.as_str() == target)
+            .filter(|(ip, _)| {
+                if broadcast {
+                    !inner.beyond_broadcast.contains(ip.as_str())
+                } else {
+                    ip.as_str() == target
+                }
+            })
+            .collect();
+        let found: Vec<Found> = reached
+            .iter()
             .filter_map(|(ip, p)| {
                 let s = p.state();
                 (s.login == credentials.login && s.password == credentials.password.expose()).then(
                     || Found {
                         mac: s.mac,
-                        ip: ip.clone(),
+                        ip: (*ip).clone(),
                         model: s.model.clone(),
                     },
                 )
             })
-            .collect())
+            .collect();
+        // Like the Tapo discoverer: plugs answered but every one refused the credentials.
+        if found.is_empty() && !reached.is_empty() {
+            return Err(DriverError::Auth);
+        }
+        Ok(found)
     }
 }

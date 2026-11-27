@@ -25,14 +25,14 @@ Paths are relative to the repository root. `S` = `crates/wattlark-server`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `askama = "0.14"` to the root `Cargo.toml` `[workspace.dependencies]` and to `S/Cargo.toml`. Add dev-dependency `scraper`. `cargo build` passes.
-- [ ] T002 [P] Create the `S/src/ui/` module skeleton (`mod.rs`, `client.rs`, `labels.rs`, `time.rs`, `assets.rs`, `pages/mod.rs`) and declare `pub mod ui;` in `S/src/lib.rs`.
+- [X] T001 Add `askama = "0.14"` to the root `Cargo.toml` `[workspace.dependencies]` and to `S/Cargo.toml`. Add dev-dependency `scraper`. `cargo build` passes.
+- [X] T002 [P] Create the `S/src/ui/` module skeleton (`mod.rs`, `client.rs`, `labels.rs`, `time.rs`, `assets.rs`, `pages/mod.rs`) and declare `pub mod ui;` in `S/src/lib.rs`.
 - [ ] T003a [P] Create the test-only crate `crates/wattlark-browser-tests/` (research R12):
   - `Cargo.toml` with `publish = false` and normal dependencies on `chromiumoxide` and `wattlark-server`.
   - Set `default-members` in the root `Cargo.toml` to every crate except this one.
   - `src/lib.rs` starts the app on a real port and launches headless Chrome, or prints a skip notice when Chrome is missing.
   - `fixtures/axe.min.js` is vendored (MPL-2.0).
-- [ ] T003 [P] Create `S/templates/layout.html` (header, shop switcher slot, banner slot, sign-out form, `<main>`) and empty `S/assets/ui.css` and `S/assets/ui.js`.
+- [X] T003 [P] Create `S/templates/layout.html` (header, shop switcher slot, banner slot, sign-out form, `<main>`) and empty `S/assets/ui.css` and `S/assets/ui.js`.
 
 ---
 
@@ -40,48 +40,48 @@ Paths are relative to the repository root. `S` = `crates/wattlark-server`.
 
 ### Tests first
 
-- [ ] T004 [P] Page-test helpers in `S/tests/ui_common/mod.rs`:
+- [X] T004 [P] Page-test helpers in `S/tests/ui_common/mod.rs`:
   - `UiApp` wraps `common::TestApp`.
   - `get`/`post_form` keep cookies, set `Sec-Fetch-Site: same-origin`, and set the peer address (loopback or LAN).
   - `follow` follows redirects; `doc()` parses with scraper; `field_error(name)` and `alert()` read errors.
-- [ ] T005 [P] Security tests in `S/tests/ui_security.rs`:
+- [X] T005 [P] Security tests in `S/tests/ui_security.rs`:
   - `ui_post_cross_site_is_refused`: `Sec-Fetch-Site: cross-site` → 403; mismatched `Origin` → 403.
   - `ui_next_must_be_local`: `//evil`, `/\evil` and `http://x` all fall back to `/`.
   - `ui_pages_send_csp_and_no_store`.
   - `ui_unknown_asset_404`.
   - `ui_assets_are_immutable_and_hashed`.
-- [ ] T006 [P] Unit tests in `S/src/ui/labels.rs` and `S/src/ui/time.rs`:
+- [X] T006 [P] Unit tests in `S/src/ui/labels.rs` and `S/src/ui/time.rs`:
   - Every `state`, event `kind`, gap `cause` and API error code has a non-empty label.
   - Shop-zone formatting and the zone abbreviation.
   - Date-to-ms conversion across a DST change (an ambiguous midnight resolves to the earliest instant).
 
 ### Implementation
 
-- [ ] T007 In-process API client `S/src/ui/client.rs` (research R2):
+- [X] T007 In-process API client `S/src/ui/client.rs` (research R2):
   - `Api::call(method, path, json?)` sends through `api::router(state)` with `oneshot`.
   - It forwards the `wl_session` cookie and `ConnectInfo` and returns `Result<T, ApiErr{status, code, message, fields}>`.
   - It passes back `Set-Cookie` for setup and login.
-- [ ] T008 [P] Labels for all codes (research R9) in `S/src/ui/labels.rs`, with exhaustive matches over `wattlark_core::witness::EventKind` and `GapCause`.
-- [ ] T009 [P] Time helpers in `S/src/ui/time.rs` (research R10): `fmt_in_zone`, `duration_text` and `local_date_range_ms`.
-- [ ] T010 [P] Embedded assets in `S/src/ui/assets.rs` (research R6): `include_bytes!` of `S/assets/*`, a SHA-256 hash8 computed at startup, `GET /assets/{name}.{hash}.{ext}` with immutable caching, and an `asset_url(name)` helper for templates.
-- [ ] T011 UI router in `S/src/ui/mod.rs`, merged in `S/src/lib.rs` `App::router` beside `/api`:
+- [X] T008 [P] Labels for all codes (research R9) in `S/src/ui/labels.rs`, with exhaustive matches over `wattlark_core::witness::EventKind` and `GapCause`.
+- [X] T009 [P] Time helpers in `S/src/ui/time.rs` (research R10): `fmt_in_zone`, `duration_text` and `local_date_range_ms`.
+- [X] T010 [P] Embedded assets in `S/src/ui/assets.rs` (research R6): `include_bytes!` of `S/assets/*`, a SHA-256 hash8 computed at startup, `GET /assets/{name}.{hash}.{ext}` with immutable caching, and an `asset_url(name)` helper for templates.
+- [X] T011 UI router in `S/src/ui/mod.rs`, merged in `S/src/lib.rs` `App::router` beside `/api`:
   - Middleware: owner-session redirect to `/login?next=`.
   - CSRF guard on POST (research R4).
   - Response headers per contracts/ui-routes.md Conventions.
   - Safe `next` validation (research R7).
   - An error page for API `5xx`.
-- [ ] T012 Cached storage per `data-model.md` `AppInner.storage`:
+- [X] T012 Cached storage per `data-model.md` `AppInner.storage`:
   - Add the field in `S/src/api/mod.rs` and set it in `retention::check` (`S/src/retention.rs`).
   - Layout context: shops list, current shop, storage-low and audit-broken banners, built in `S/src/ui/pages/mod.rs`.
-- [ ] T013 Form-state helper `FormState<T>` per data-model.md in `S/src/ui/pages/mod.rs`:
+- [X] T013 Form-state helper `FormState<T>` per data-model.md in `S/src/ui/pages/mod.rs`:
   - Re-render with the API status and field errors.
   - Password fields are never re-filled.
-- [ ] T014 Base styles in `S/assets/ui.css`:
+- [X] T014 Base styles in `S/assets/ui.css`:
   - Mobile-first and system fonts.
   - Stacked tables or cards under 600 px.
   - No horizontal scroll at 360 px.
   - Visible focus rings; banner, alert and field-error styles.
-- [ ] T014a [P] Submit lock in `S/assets/ui.js` (FR-022, needed by AS1-6): lock a form's submit button and show "Working…" while it is pending.
+- [X] T014a [P] Submit lock in `S/assets/ui.js` (FR-022, needed by AS1-6): lock a form's submit button and show "Working…" while it is pending.
 
 **Checkpoint**: T004–T006 pass. Pages can be added per story.
 
@@ -95,14 +95,14 @@ Paths are relative to the repository root. `S` = `crates/wattlark-server`.
 
 ### Tests (write first)
 
-- [ ] T015 [P] [US6] Tests in `S/tests/ui_us6_session.rs`:
+- [X] T015 [P] [US6] Tests in `S/tests/ui_us6_session.rs`:
   - `as6_1_protected_page_redirects_to_login_and_back`
   - `as6_2_bad_credentials_one_generic_message_then_rate_limited`
   - `as6_3_logout_ends_session_and_live_feed`
 
 ### Implementation
 
-- [ ] T016 [US6] Sign-in in `S/src/ui/pages/auth.rs` and `S/templates/login.html`:
+- [X] T016 [US6] Sign-in in `S/src/ui/pages/auth.rs` and `S/templates/login.html`:
   - `GET /login`; `POST /login` (`401` → generic message, `429` → wait message, success → `303` to the safe `next`).
   - `POST /logout`.
 
@@ -117,38 +117,38 @@ power, with no JSON.
 
 ### Tests (write first)
 
-- [ ] T017 [P] [US1] Setup and shop tests in `S/tests/ui_us1_setup.rs`:
+- [X] T017 [P] [US1] Setup and shop tests in `S/tests/ui_us1_setup.rs`:
   - `as1_1_setup_on_loopback_creates_owner_and_signs_in`
   - `as1_2_setup_from_lan_shows_explanation_no_form`
   - `as1_3_add_shop_with_zone_becomes_current`
   - `layout_shop_switcher_lists_all_shops` (FR-004)
   - `as1_4_add_machine_listed`
   - `as1_5_add_account_password_never_shown`, which also asserts no `value=` on password inputs after a `409` re-render
-- [ ] T018 [P] [US1] Scan and register tests in `S/tests/ui_us1_plugs.rs`:
+- [X] T018 [P] [US1] Scan and register tests in `S/tests/ui_us1_plugs.rs`:
   - `as1_6_scan_whole_network_lists_found_plugs`
   - `as1_7_scan_one_ip_finds_plug_on_other_subnet`
   - `as1_8_register_found_plug_then_status_shows_reading`: the first reading shows within 5 s on the fake clock, and the plugs page lists the plug as registered.
   - `as1_9_refused_password_shows_reenter_form`
   - Also: register manually by MAC and IP, an invalid IPv4 target shows a field error, a registered plug has no register button, a second concurrent scan shows "already running", and `scan_nothing_found_suggests_one_ip`.
-- [ ] T019 [P] [US1] Scan API test in `S/tests/contract_us1.rs`: `scan_refused_password_is_422` (research R13). `FakeDiscoverer` gains a refusing mode in `crates/wattlark-drivers/src/fake.rs`.
+- [X] T019 [P] [US1] Scan API test in `S/tests/contract_us1.rs`: `scan_refused_password_is_422` (research R13). `FakeDiscoverer` gains a refusing mode in `crates/wattlark-drivers/src/fake.rs`.
 
 ### Implementation
 
-- [ ] T020 [US1] Scan reports a refused password: map `DriverError::Auth` to `422 password_refused` in `S/src/api/scan.rs` (research R13).
-- [ ] T021 [US1] Setup in `S/src/ui/pages/setup.rs` and `S/templates/setup.html`, `setup_remote.html`:
+- [X] T020 [US1] Scan reports a refused password: map `DriverError::Auth` to `422 password_refused` in `S/src/api/scan.rs` (research R13).
+- [X] T021 [US1] Setup in `S/src/ui/pages/setup.rs` and `S/templates/setup.html`, `setup_remote.html`:
   - `GET /setup` and `/` choose a page from `owner_ready` and the peer address (research R7a).
   - `POST /setup` checks that `password2` matches; the API still enforces loopback.
   - `/` routing per contracts/ui-routes.md.
-- [ ] T022 [P] [US1] Shops in `S/src/ui/pages/shops.rs` and `S/templates/shop_new.html`: `GET /shops/new` with the zone list from `chrono_tz::TZ_VARIANTS`; `POST /shops`.
-- [ ] T023 [P] [US1] Machines list and add in `S/src/ui/pages/machines.rs` and `S/templates/machines.html`: `GET` and `POST /shops/{id}/machines`.
-- [ ] T024 [P] [US1] Accounts in `S/src/ui/pages/accounts.rs` and `S/templates/accounts.html`:
+- [X] T022 [P] [US1] Shops in `S/src/ui/pages/shops.rs` and `S/templates/shop_new.html`: `GET /shops/new` with the zone list from `chrono_tz::TZ_VARIANTS`; `POST /shops`.
+- [X] T023 [P] [US1] Machines list and add in `S/src/ui/pages/machines.rs` and `S/templates/machines.html`: `GET` and `POST /shops/{id}/machines`.
+- [X] T024 [P] [US1] Accounts in `S/src/ui/pages/accounts.rs` and `S/templates/accounts.html`:
   - Build rows per `data-model.md` `AccountRow`, which has no password field.
   - `GET`/`POST /shops/{id}/accounts` and `POST /accounts/{id}/password`.
-- [ ] T025 [US1] Plugs, scan and register in `S/src/ui/pages/plugs.rs` and `S/templates/plugs.html`, `scan_results.html`:
+- [X] T025 [US1] Plugs, scan and register in `S/src/ui/pages/plugs.rs` and `S/templates/plugs.html`, `scan_results.html`:
   - Build rows per `data-model.md` `FoundRow`.
   - `GET /shops/{id}/plugs`, `POST /shops/{id}/scan`, `POST /shops/{id}/plugs`.
   - Validate the IPv4 target first (data-model.md "Validation done in the UI").
-- [ ] T026 [US1] Minimal status page so AS1-8 can be checked: `GET /shops/{id}/status` server-rendered from `/api/shops/{id}/status`, in `S/src/ui/pages/status.rs` and `S/templates/status.html`. Live updates come in US2.
+- [X] T026 [US1] Minimal status page so AS1-8 can be checked: `GET /shops/{id}/status` server-rendered from `/api/shops/{id}/status`, in `S/src/ui/pages/status.rs` and `S/templates/status.html`. Live updates come in US2.
 
 **Checkpoint**: The MVP. A shop can be set up end to end in the browser.
 

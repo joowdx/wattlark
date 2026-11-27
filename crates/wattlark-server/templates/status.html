@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>Status <span class="sub">{{ l.shop_name }}</span></h1>
+{% if rows.is_empty() %}
+<p class="empty">No machines yet. <a href="/shops/{{ l.shop_id }}/machines">Add a machine</a>, then <a href="/shops/{{ l.shop_id }}/plugs">register its plug</a>.</p>
+{% else %}
+<div class="table-wrap">
+<table class="status">
+  <thead><tr><th scope="col">Machine</th><th scope="col">State</th><th scope="col">Power</th><th scope="col">Voltage</th><th scope="col">Current</th><th scope="col">Relay</th><th scope="col">Last reading</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr {% if r.device_id != 0 %}id="device-{{ r.device_id }}" data-device="{{ r.device_id }}"{% else %}id="machine-{{ r.machine_id }}"{% endif %} data-machine="{{ r.machine_id }}" data-ts="{{ r.ts }}" data-state="{{ r.state_code }}">
+      <th scope="row" data-label="Machine">{{ r.name }} <span class="muted">{{ r.kind }}</span></th>
+      <td class="state" data-label="State"><span class="badge {{ r.state_code }}">{{ r.state }}</span>{% if !r.cause.is_empty() %} <span class="cause">{{ r.cause }}</span>{% endif %} <span class="since muted">since {{ r.since }}</span></td>
+      <td class="power num" data-label="Power">{{ r.power }}</td>
+      <td class="voltage num" data-label="Voltage">{{ r.voltage }}</td>
+      <td class="current num" data-label="Current">{{ r.current }}</td>
+      <td class="relay" data-label="Relay">{{ r.relay }}</td>
+      <td class="age" data-label="Last reading">{{ r.age }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

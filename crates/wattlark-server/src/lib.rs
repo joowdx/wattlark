@@ -27,6 +27,7 @@ pub mod state;
 pub mod store;
 pub mod supervisor;
 pub mod time;
+pub mod ui;
 pub mod writer;
 
 use api::{AppInner, AppState};
@@ -103,10 +104,12 @@ impl App {
         let heartbeat_task = run.spawn_heartbeat(store.clone(), opts.clock.clone(), beat.clone());
         let (writer, writer_task) = writer::spawn(store.clone(), opts.writer_window);
         let retention_task = retention::spawn(store.clone(), opts.clock.clone());
+        let storage = retention::StorageCache::default();
         let storage_task = retention::spawn_storage_watch(
             store.clone(),
             opts.clock.clone(),
             opts.free_space.clone(),
+            storage.clone(),
         );
         let (owner_ready, _) = watch::channel(owners > 0);
         let supervisor = supervisor::Supervisor::new(poller::Deps {
@@ -133,6 +136,7 @@ impl App {
             scans: Default::default(),
             beat,
             free_space: opts.free_space,
+            storage,
         }));
         Ok(Self {
             state,
@@ -143,8 +147,9 @@ impl App {
         })
     }
 
+    /// The API under `/api` and the owner screens beside it (005).
     pub fn router(&self) -> Router {
-        api::router(self.state.clone())
+        api::router(self.state.clone()).merge(ui::router(self.state.clone()))
     }
 
     /// Flushes pending writes and stops background tasks.
@@ -198,7 +203,8 @@ pub async fn serve(
             _ = stop.wait_for(|v| *v) => {}
         }
     }
-    if !*stop_rx.borrow() {
+    // `WATTLARK_BIND=127.0.0.1:<port>` is the loopback listener itself: nothing more to bind.
+    if !*stop_rx.borrow() && bind != loopback {
         if wildcard_same_port {
             let _ = lo_stop_tx.send(true);
             // Let the loopback listener release the port.

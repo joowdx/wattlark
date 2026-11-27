@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% import "forms.html" as forms %}
+{% block content %}
+<h1>Machines</h1>
+{% call forms::alert(f.alert) %}
+{% if rows.is_empty() %}
+<p class="empty">No machines yet. Add the first one below.</p>
+{% else %}
+<div class="table-wrap">
+<table class="machines">
+  <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Plug</th><th scope="col">In use</th></tr></thead>
+  <tbody>
+    {% for m in rows %}
+    <tr id="machine-{{ m.id }}"{% if !m.active %} class="inactive"{% endif %}>
+      <td data-label="Name">{{ m.name }}</td>
+      <td data-label="Kind">{{ m.kind }}</td>
+      <td data-label="Plug">{% if m.plug.is_empty() %}<span class="muted">No plug</span>{% else %}<code>{{ m.plug }}</code>{% endif %}</td>
+      <td data-label="In use">{% if m.active %}Yes{% else %}No{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+<h2>Add a machine</h2>
+<form method="post" action="/shops/{{ l.shop_id }}/machines" class="card add">
+  {% call forms::text("machine", "name", "Name", f.values.name, f.err("name"), "required maxlength=\"80\"") %}
+  {% call forms::select("machine", "kind", "Kind", kinds, f.err("kind"), "required") %}
+  <button type="submit">Add machine</button>
+</form>
+{% endblock %}

@@ -52,6 +52,8 @@ pub struct AppInner {
     /// The heartbeat's schedule (tests wait on it).
     pub beat: crate::clock::Beat,
     pub free_space: Arc<dyn crate::retention::FreeSpace>,
+    /// The latest storage estimate; `None` until the first check (005 data-model.md).
+    pub storage: crate::retention::StorageCache,
 }
 
 #[derive(Clone)]

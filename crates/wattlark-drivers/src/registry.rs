@@ -46,6 +46,11 @@ impl DriverRegistry {
         self.discoverers.insert(vendor, d);
     }
 
+    /// Every registered driver, by id.
+    pub fn drivers(&self) -> impl Iterator<Item = &DriverSpec> {
+        self.drivers.values()
+    }
+
     pub fn is_supported(&self, driver: &str) -> bool {
         self.drivers.contains_key(driver)
     }

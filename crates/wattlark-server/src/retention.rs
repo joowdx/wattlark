@@ -310,15 +310,24 @@ pub async fn check(store: &Store, free: &dyn FreeSpace, now_ms: i64) -> sqlx::Re
 }
 
 /// Checks storage now and then every [`STORAGE_CHECK_MS`].
+/// The latest storage estimate, read by the owner screens' banners (005 research R8).
+pub type StorageCache = std::sync::Arc<std::sync::RwLock<Option<Storage>>>;
+
+pub fn remember(cache: &StorageCache, s: Storage) {
+    *cache.write().unwrap_or_else(|e| e.into_inner()) = Some(s);
+}
+
 pub fn spawn_storage_watch(
     store: Store,
     clock: SharedClock,
     free: std::sync::Arc<dyn FreeSpace>,
+    cache: StorageCache,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         loop {
-            if let Err(e) = check(&store, free.as_ref(), clock.wall_ms()).await {
-                tracing::warn!(error = %e, "storage check failed");
+            match check(&store, free.as_ref(), clock.wall_ms()).await {
+                Ok(s) => remember(&cache, s),
+                Err(e) => tracing::warn!(error = %e, "storage check failed"),
             }
             clock.sleep(STORAGE_CHECK_MS).await;
         }

@@ -18,6 +18,7 @@ const DEFAULT_LIMIT: i64 = 100;
 /// Liveness, the storage estimate and whether the audit chain verified. No shop data.
 pub async fn health(State(s): State<AppState>) -> Result<Json<Value>, ApiError> {
     let storage = retention::estimate(&s.store, s.free_space.as_ref(), s.clock.wall_ms()).await?;
+    retention::remember(&s.storage, storage);
     Ok(Json(json!({
         "ok": true,
         "storage": storage,

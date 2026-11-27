@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% import "forms.html" as forms %}
+{% block content %}
+<h1>Add a shop</h1>
+{% call forms::alert(f.alert) %}
+<form method="post" action="/shops" class="card add">
+  {% call forms::text("shop", "name", "Shop name", f.values.name, f.err("name"), "required maxlength=\"80\"") %}
+  {% call forms::select("shop", "time_zone", "Time zone", zones, f.err("time_zone"), "required") %}
+  <p class="hint">Times on every screen are shown in this zone.</p>
+  <button type="submit">Add shop</button>
+</form>
+{% endblock %}

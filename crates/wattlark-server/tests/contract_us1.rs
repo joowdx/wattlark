@@ -429,3 +429,28 @@ async fn unscanned_plug_registers_with_null_model_and_open_gap() {
     assert_eq!(open, 1);
     assert_eq!(t.count("readings").await, 0);
 }
+
+#[tokio::test]
+async fn scan_refused_password_is_422() {
+    // 005 research R13: plugs answered but all refused the password → 422, not an empty list.
+    let t = TestApp::with_owner().await;
+    let shop = t.create_shop("Main").await;
+    let account = t
+        .create_account(shop, TAPO_LOGIN, "not-the-plug-password")
+        .await;
+    t.add_plug(PLUG_IP, PLUG_MAC);
+    let r = t.scan(shop, account).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text);
+    assert_eq!(r.body["error"], "password_refused");
+    assert!(!r.text.contains("not-the-plug-password"));
+
+    // Nothing answering at all is still an empty result.
+    let r = t
+        .post(
+            &format!("/api/shops/{shop}/scan"),
+            json!({"account_id": account, "target": "192.168.1.99"}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.body.as_array().map(Vec::len), Some(0));
+}

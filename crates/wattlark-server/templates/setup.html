@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% import "forms.html" as forms %}
+{% block content %}
+<h1>Set up the owner</h1>
+<p>Create the owner's login. This is done once, on the server machine.</p>
+{% call forms::alert(f.alert) %}
+<form method="post" action="/setup" class="card">
+  {% call forms::text("setup", "login", "Login", f.values.login, f.err("login"), "required minlength=\"3\" maxlength=\"64\" autocomplete=\"username\" autocapitalize=\"none\"") %}
+  {% call forms::password("setup", "password", "Password", f.err("password"), "required autocomplete=\"new-password\"") %}
+  {% call forms::password("setup", "password2", "Password again", f.err("password2"), "required autocomplete=\"new-password\"") %}
+  <button type="submit">Create owner</button>
+</form>
+{% endblock %}

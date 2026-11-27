@@ -9,7 +9,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use wattlark_core::{AccountId, Mac, ShopId};
-use wattlark_drivers::{Credentials, Found};
+use wattlark_drivers::{Credentials, DriverError, Found};
 
 use super::{ApiError, ApiJson, ApiPath, AppState};
 use crate::auth::Owner;
@@ -130,7 +130,15 @@ pub async fn scan(
     let found = discoverer
         .discover(&target, &credentials, Duration::from_secs(timeout_s))
         .await
-        .map_err(|e| ApiError::new(StatusCode::BAD_GATEWAY, "scan_failed", e.to_string()))?;
+        .map_err(|e| match e {
+            // Every plug that answered refused the password (005 research R13).
+            DriverError::Auth => ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "password_refused",
+                "the plugs refused this account's password",
+            ),
+            e => ApiError::new(StatusCode::BAD_GATEWAY, "scan_failed", e.to_string()),
+        })?;
     let mut out = Vec::with_capacity(found.len());
     {
         let mut conn = s.store.reader().acquire().await?;

@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# The browser tests need Chrome and a heavy dependency; run them with --workspace or -p.
+default-members = ["crates/wattlark-core", "crates/wattlark-drivers", "crates/wattlark-server"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +14,10 @@ publish = false
 [workspace.dependencies]
 wattlark-core = { path = "crates/wattlark-core" }
 wattlark-drivers = { path = "crates/wattlark-drivers" }
+wattlark-server = { path = "crates/wattlark-server" }
+askama = "0.14"
+chromiumoxide = "0.9"
+scraper = "0.29"
 async-trait = "0.1"
 axum = "0.8"
 argon2 = "0.5"
