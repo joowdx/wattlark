@@ -96,4 +96,6 @@ ended_ms|null, detail, actor_user_id|null}`.
 
 Each table row above gets a contract test in `crates/wattlark-server/tests/` asserting status
 codes, field sets (including the absence of any password field), and that writes append exactly
-one audit entry.
+one audit entry. The scan row's `422 password_refused` (plugs refusing the account; added for 005)
+is covered by `contract_us1.rs::scan_refused_password_is_422`: the error code, the password
+never echoed, and `200 []` when no plug answers at all.
