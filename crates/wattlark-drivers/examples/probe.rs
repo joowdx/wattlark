@@ -2,10 +2,13 @@
 //! that LAN discovery finds it, and how long one poll takes.
 //!
 //! ```text
-//! cargo run -p wattlark-drivers --example probe -- <plug-ip> [broadcast]
+//! cargo run -p wattlark-drivers --example probe -- <plug-ip> [--env-file labs/.env]
 //! ```
 //!
-//! Prompts for the TP-Link login and password on the terminal (never from env or args).
+//! Prompts for the TP-Link login and password on the terminal, or reads `TAPO_USERNAME` and
+//! `TAPO_PASSWORD` from the given env file. Neither is ever printed or taken from args.
+//! Discovery is tried three ways: global broadcast, the plug's /24 broadcast, and unicast to the
+//! plug itself (for a plug on another subnet).
 
 use std::io::{self, BufRead, Write};
 use std::process::Command;
@@ -29,6 +32,19 @@ fn prompt(label: &str, hidden: bool) -> io::Result<String> {
     Ok(line.trim_end_matches(['\r', '\n']).to_string())
 }
 
+/// `TAPO_USERNAME` and `TAPO_PASSWORD` from a KEY=VALUE file.
+fn from_env_file(path: &str) -> io::Result<(String, String)> {
+    let text = std::fs::read_to_string(path)?;
+    let get = |key: &str| {
+        text.lines()
+            .filter_map(|l| l.trim().strip_prefix(key)?.strip_prefix('='))
+            .map(|v| v.trim().trim_matches(['"', '\'']).to_string())
+            .next_back()
+            .ok_or_else(|| io::Error::other(format!("{key} missing from {path}")))
+    };
+    Ok((get("TAPO_USERNAME")?, get("TAPO_PASSWORD")?))
+}
+
 fn broadcast_for(ip: &str) -> String {
     let mut parts: Vec<&str> = ip.split('.').collect();
     if parts.len() == 4 {
@@ -39,29 +55,57 @@ fn broadcast_for(ip: &str) -> String {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut args = std::env::args().skip(1);
-    let ip = args.next().ok_or("usage: probe <plug-ip> [broadcast]")?;
-    let broadcast = args.next().unwrap_or_else(|| broadcast_for(&ip));
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let usage = "usage: probe <plug-ip> [--env-file PATH]";
+    let ip = args.first().ok_or(usage)?.clone();
+    let env_file = match args.get(1).map(String::as_str) {
+        Some("--env-file") => Some(args.get(2).ok_or(usage)?.clone()),
+        Some(_) => return Err(usage.into()),
+        None => None,
+    };
 
-    let login = prompt("TP-Link login", false)?;
-    let password = prompt("TP-Link password", true)?;
+    let (login, password) = match env_file {
+        Some(path) => {
+            println!("credentials from {path}");
+            from_env_file(&path)?
+        }
+        None => (
+            prompt("TP-Link login", false)?,
+            prompt("TP-Link password", true)?,
+        ),
+    };
     let client = ApiClient::new(login, password).with_timeout(Duration::from_secs(3));
 
-    println!("== discovery on {broadcast} (5 s)");
-    let started = Instant::now();
-    let mut found = client.clone().discover_devices(broadcast, 5).await?;
-    while let Some(item) = found.next().await {
-        match item {
-            Ok(DiscoveryResult::PlugEnergyMonitoring { device_info, .. }) => println!(
-                "found {} ip={} model={} ({} ms)",
-                device_info.mac,
-                device_info.ip,
-                device_info.model,
-                started.elapsed().as_millis()
-            ),
-            Ok(other) => println!("found a non-energy device: {other:?}"),
-            Err(e) => println!("discovery error: {e:?}"),
+    for target in [
+        "255.255.255.255".to_string(),
+        broadcast_for(&ip),
+        ip.clone(),
+    ] {
+        println!("== discovery to {target} (5 s)");
+        let started = Instant::now();
+        let mut found = match client.clone().discover_devices(target, 5).await {
+            Ok(f) => f,
+            Err(e) => {
+                println!("discovery failed: {e}");
+                continue;
+            }
+        };
+        let mut n = 0;
+        while let Some(item) = found.next().await {
+            n += 1;
+            match item {
+                Ok(DiscoveryResult::PlugEnergyMonitoring { device_info, .. }) => println!(
+                    "found {} ip={} model={} ({} ms)",
+                    device_info.mac,
+                    device_info.ip,
+                    device_info.model,
+                    started.elapsed().as_millis()
+                ),
+                Ok(other) => println!("found a non-energy device: {other:?}"),
+                Err(e) => println!("discovery error: {e:?}"),
+            }
         }
+        println!("{n} answered");
     }
 
     println!("== polling {ip} once a second for 10 s");
