@@ -21,6 +21,7 @@ pub mod config;
 pub mod netdiag;
 pub mod poller;
 pub mod rediscovery;
+pub mod retention;
 pub mod secrets;
 pub mod state;
 pub mod store;
@@ -99,6 +100,7 @@ impl App {
         let beat = clock::Beat::default();
         let heartbeat_task = run.spawn_heartbeat(store.clone(), opts.clock.clone(), beat.clone());
         let (writer, writer_task) = writer::spawn(store.clone(), opts.writer_window);
+        let retention_task = retention::spawn(store.clone(), opts.clock.clone());
         let (owner_ready, _) = watch::channel(owners > 0);
         let supervisor = supervisor::Supervisor::new(poller::Deps {
             store: store.clone(),
@@ -127,7 +129,7 @@ impl App {
         Ok(Self {
             state,
             config: opts.config,
-            tasks: vec![writer_task, heartbeat_task],
+            tasks: vec![writer_task, heartbeat_task, retention_task],
             run,
             _lock: lock,
         })
