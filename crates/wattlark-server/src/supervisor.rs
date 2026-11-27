@@ -74,6 +74,22 @@ impl Supervisor {
         Ok(())
     }
 
+    /// Stops a device's poller and waits until it has stopped, so nothing it was doing can
+    /// still reach the database.
+    pub async fn stop(&self, id: DeviceId) {
+        let _serial = self.reloading.lock().await;
+        let r = self
+            .running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&id);
+        if let Some(r) = r {
+            r.task.abort();
+            let _ = r.task.await;
+        }
+        self.deps.live.remove(id);
+    }
+
     pub async fn reload_account(&self, account: AccountId) -> sqlx::Result<()> {
         for id in devices::ids_for_account(self.deps.store.reader(), account).await? {
             self.reload(id).await?;

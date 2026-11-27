@@ -292,6 +292,87 @@ impl TestApp {
     }
 }
 
+/// One server-sent event.
+#[derive(Debug, Clone)]
+pub struct SseEvent {
+    pub event: String,
+    pub data: Value,
+}
+
+/// An open `text/event-stream` response, read event by event.
+pub struct SseStream {
+    pub status: StatusCode,
+    pub content_type: String,
+    body: Body,
+    buf: String,
+}
+
+impl SseStream {
+    /// The next event, or None if none arrives within `ms` of real time.
+    pub async fn next_within(&mut self, ms: u64) -> Option<SseEvent> {
+        let deadline = tokio::time::Instant::now() + Duration::from_millis(ms);
+        loop {
+            if let Some(end) = self.buf.find("\n\n") {
+                let raw: String = self.buf.drain(..end + 2).collect();
+                let mut event = String::from("message");
+                let mut data = String::new();
+                for line in raw.lines() {
+                    if let Some(v) = line.strip_prefix("event:") {
+                        event = v.trim().to_string();
+                    } else if let Some(v) = line.strip_prefix("data:") {
+                        data.push_str(v.trim_start());
+                    }
+                }
+                if data.is_empty() {
+                    continue; // keep-alive comment
+                }
+                let data = serde_json::from_str(&data).expect("event data is JSON");
+                return Some(SseEvent { event, data });
+            }
+            let frame = tokio::time::timeout_at(deadline, self.body.frame())
+                .await
+                .ok()??;
+            if let Ok(bytes) = frame.expect("body frame").into_data() {
+                self.buf.push_str(&String::from_utf8_lossy(&bytes));
+            }
+        }
+    }
+
+    /// The next event that is not a keep-alive, panicking after 2 s.
+    pub async fn next(&mut self) -> SseEvent {
+        self.next_within(2000).await.expect("an event within 2 s")
+    }
+}
+
+impl TestApp {
+    /// Opens an event stream as the logged-in owner.
+    pub async fn stream(&self, path: &str) -> SseStream {
+        let mut req = Request::builder().method(Method::GET).uri(path);
+        if let Some(c) = &self.cookie {
+            req = req.header(header::COOKIE, c);
+        }
+        let mut req = req.body(Body::empty()).unwrap();
+        req.extensions_mut().insert(ConnectInfo(local()));
+        let res = self.router.clone().oneshot(req).await.unwrap();
+        SseStream {
+            status: res.status(),
+            content_type: res
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or_default()
+                .to_string(),
+            body: res.into_body(),
+            buf: String::new(),
+        }
+    }
+
+    /// The owner's user id.
+    pub async fn owner_id(&self) -> i64 {
+        self.scalar("SELECT min(id) FROM users").await
+    }
+}
+
 pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
 pub const PLUG_IP: &str = "192.168.1.50";
 pub const TAPO_LOGIN: &str = "owner@example.com";

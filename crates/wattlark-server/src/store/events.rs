@@ -131,3 +131,25 @@ pub async fn close_all_open(
     .await?;
     Ok(devices.into_iter().flatten().map(DeviceId).collect())
 }
+
+/// Closes every open event of a device at `at` (never before its start), noting why. Returns
+/// how many were closed.
+pub async fn close_open_for_device(
+    conn: &mut SqliteConnection,
+    device: DeviceId,
+    at: i64,
+    note: &str,
+) -> sqlx::Result<u64> {
+    let r = sqlx::query(
+        "UPDATE events SET ended_ms = max(started_ms, ?),
+             detail = CASE WHEN detail = '' THEN ? ELSE detail || '; ' || ? END
+         WHERE device_id = ? AND ended_ms IS NULL",
+    )
+    .bind(at)
+    .bind(note)
+    .bind(note)
+    .bind(device.0)
+    .execute(conn)
+    .await?;
+    Ok(r.rows_affected())
+}

@@ -10,7 +10,9 @@ use wattlark_core::{AccountId, DeviceId, Mac, MachineId, ShopId};
 use super::{ApiError, ApiJson, ApiPath, AppState, audit_entry};
 use crate::auth::Owner;
 use crate::store::devices::{self, Device, NewDevice};
+use crate::store::events::{self, NewEvent};
 use crate::store::{accounts, audit, machines};
+use wattlark_core::witness::EventKind;
 
 pub async fn list(
     State(s): State<AppState>,
@@ -144,4 +146,119 @@ pub async fn create(
 
 fn mac_taken() -> ApiError {
     ApiError::conflict("mac_taken", "a device with this MAC is already registered")
+}
+
+pub async fn enable(
+    State(s): State<AppState>,
+    o: Owner,
+    ApiPath(id): ApiPath<i64>,
+) -> Result<Json<Device>, ApiError> {
+    set_enabled(&s, &o, DeviceId(id), true).await
+}
+
+pub async fn disable(
+    State(s): State<AppState>,
+    o: Owner,
+    ApiPath(id): ApiPath<i64>,
+) -> Result<Json<Device>, ApiError> {
+    set_enabled(&s, &o, DeviceId(id), false).await
+}
+
+/// Enables or disables a device (FR-014): the change, a `device_enabled`/`device_disabled` event
+/// naming the owner, and an audit entry, in one transaction. A disabled device's poller is
+/// stopped first and its open events are closed. Asking for the current state changes nothing.
+async fn set_enabled(
+    s: &AppState,
+    o: &Owner,
+    id: DeviceId,
+    enabled: bool,
+) -> Result<Json<Device>, ApiError> {
+    s.require_audit_ok()?;
+    let current = {
+        let mut conn = s.store.reader().acquire().await?;
+        devices::get(&mut conn, id)
+            .await?
+            .ok_or_else(ApiError::not_found)?
+    };
+    if current.enabled == enabled {
+        return Ok(Json(current));
+    }
+    if !enabled {
+        // Nothing the poller was doing may land after the device is disabled.
+        s.supervisor.stop(id).await;
+        s.writer.flush().await.map_err(|_| {
+            ApiError::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "internal",
+                "internal error",
+            )
+        })?;
+    }
+    let result = write_enabled(s, o, id, enabled).await;
+    // Start the poller again (enabled, or the change failed) or leave it stopped.
+    s.supervisor.reload(id).await?;
+    let device = result?;
+    if !enabled {
+        s.supervisor.live().announce(
+            id,
+            crate::state::DeviceLive {
+                shop: ShopId(device.shop_id),
+                machine: device.machine_id.map(MachineId),
+                state: crate::state::PollState::Disabled,
+                gap_cause: None,
+                since_ms: s.clock.wall_ms(),
+                ip: device.last_ip.clone(),
+                last_reading: None,
+                tick_mono: i64::MIN,
+            },
+        );
+    }
+    Ok(Json(device))
+}
+
+async fn write_enabled(
+    s: &AppState,
+    o: &Owner,
+    id: DeviceId,
+    enabled: bool,
+) -> Result<Device, ApiError> {
+    let now = s.clock.wall_ms();
+    let mut tx = s.store.begin().await?;
+    let d = devices::get(&mut tx, id)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
+    let shop = ShopId(d.shop_id);
+    devices::set_enabled(&mut tx, id, enabled).await?;
+    let (kind, action, detail) = if enabled {
+        (EventKind::DeviceEnabled, "enable", "enabled by the owner")
+    } else {
+        let closed = events::close_open_for_device(&mut tx, id, now, "device disabled").await?;
+        let detail = if closed > 0 {
+            "disabled by the owner; open events closed"
+        } else {
+            "disabled by the owner"
+        };
+        (EventKind::DeviceDisabled, "disable", detail)
+    };
+    let mut e = NewEvent::device(shop, id, d.machine_id.map(MachineId), kind, None, now);
+    e.ended_ms = Some(now);
+    e.detail = detail.into();
+    e.actor_user_id = Some(o.id());
+    events::insert(&mut tx, &e).await?;
+    audit::append(
+        &mut tx,
+        now,
+        audit_entry(
+            o,
+            Some(shop),
+            "device",
+            id.0,
+            action,
+            json!({ "enabled": enabled }),
+        ),
+    )
+    .await?;
+    let device = devices::get(&mut tx, id).await?.expect("exists");
+    tx.commit().await?;
+    Ok(device)
 }

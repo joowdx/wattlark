@@ -28,9 +28,12 @@ use crate::writer::WriterHandle;
 pub mod accounts;
 pub mod auth;
 pub mod devices;
+pub mod events;
 pub mod machines;
+pub mod readings;
 pub mod scan;
 pub mod shops;
+pub mod status;
 
 pub struct AppInner {
     pub store: Store,
@@ -102,6 +105,12 @@ pub fn router(state: AppState) -> Router {
             get(devices::list).post(devices::create),
         )
         .route("/shops/{id}/scan", post(scan::scan))
+        .route("/devices/{id}/enable", post(devices::enable))
+        .route("/devices/{id}/disable", post(devices::disable))
+        .route("/shops/{id}/status", get(status::status))
+        .route("/shops/{id}/live", get(status::live))
+        .route("/events", get(events::list))
+        .route("/readings", get(readings::list))
         .method_not_allowed_fallback(method_not_allowed)
         .fallback(not_found);
     Router::new()

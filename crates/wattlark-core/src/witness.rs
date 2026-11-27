@@ -17,6 +17,22 @@ pub enum EventKind {
 }
 
 impl EventKind {
+    pub const ALL: [Self; 9] = [
+        Self::Gap,
+        Self::RelayOff,
+        Self::PlugRestarted,
+        Self::AddressChanged,
+        Self::WrongDevice,
+        Self::DeviceDisabled,
+        Self::DeviceEnabled,
+        Self::ClockAdjusted,
+        Self::StorageLow,
+    ];
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.as_str() == s)
+    }
+
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Gap => "gap",
@@ -54,6 +70,10 @@ impl GapCause {
         Self::AuthFailed,
         Self::PlugRestarted,
     ];
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.as_str() == s)
+    }
 
     pub const fn as_str(self) -> &'static str {
         match self {

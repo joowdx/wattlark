@@ -139,16 +139,16 @@ written first and seen failing before its implementation.
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T051 [P] [US3] Tests `us3_as1_status_reading_at_most_2s_old`, `us3_as2_status_shows_gap_cause`, `us3_as3_events_filtered_newest_first`, `us3_as4_disable_recorded_with_owner` in `crates/wattlark-server/tests/us3_status.rs`
-- [ ] T052 [P] [US3] Contract tests for `/shops/{id}/status`, `/shops/{id}/live` (first `reading` and `state` messages), `/events` filters and paging, `/readings` span limit, `/devices/{id}/enable|disable` per contracts/http-api.md in `crates/wattlark-server/tests/contract_us3.rs`
+- [X] T051 [P] [US3] Tests `us3_as1_status_reading_at_most_2s_old`, `us3_as2_status_shows_gap_cause`, `us3_as3_events_filtered_newest_first`, `us3_as4_disable_recorded_with_owner` in `crates/wattlark-server/tests/us3_status.rs`
+- [X] T052 [P] [US3] Contract tests for `/shops/{id}/status`, `/shops/{id}/live` (first `reading` and `state` messages), `/events` filters and paging, `/readings` span limit, `/devices/{id}/enable|disable` per contracts/http-api.md in `crates/wattlark-server/tests/contract_us3.rs`
 
 ### Implementation for User Story 3
 
-- [ ] T053 [US3] Add a broadcast channel to the live state registry (from T037) so SSE subscribers get each reading and state change, in `crates/wattlark-server/src/state.rs`
-- [ ] T054 [US3] Implement `GET /shops/{id}/status` and `GET /shops/{id}/live` (SSE) per contracts/http-api.md in `crates/wattlark-server/src/api/status.rs`
-- [ ] T055 [P] [US3] Implement `GET /events` (shop_id required; machine, device, kind, cause, from/to, limit ≤ 500, before_id) in `crates/wattlark-server/src/api/events.rs`
-- [ ] T056 [P] [US3] Implement `GET /readings` (≤ 24 h span; minute summaries for data older than a year) in `crates/wattlark-server/src/api/readings.rs`
-- [ ] T057 [US3] Implement enable/disable: device update + `device_disabled`/`device_enabled` event with actor + audit entry + supervisor stop/start per data-model.md devices.enabled, events.actor_user_id in `crates/wattlark-server/src/api/devices.rs`
+- [X] T053 [US3] Add a broadcast channel to the live state registry (from T037) so SSE subscribers get each reading and state change, in `crates/wattlark-server/src/state.rs`
+- [X] T054 [US3] Implement `GET /shops/{id}/status` and `GET /shops/{id}/live` (SSE) per contracts/http-api.md in `crates/wattlark-server/src/api/status.rs`
+- [X] T055 [P] [US3] Implement `GET /events` (shop_id required; machine, device, kind, cause, from/to, limit ≤ 500, before_id) in `crates/wattlark-server/src/api/events.rs`
+- [X] T056 [P] [US3] Implement `GET /readings` (≤ 24 h span; minute summaries for data older than a year) in `crates/wattlark-server/src/api/readings.rs`
+- [X] T057 [US3] Implement enable/disable: device update + `device_disabled`/`device_enabled` event with actor + audit entry + supervisor stop/start per data-model.md devices.enabled, events.actor_user_id in `crates/wattlark-server/src/api/devices.rs`
 
 **Checkpoint**: T051–T052 pass
 

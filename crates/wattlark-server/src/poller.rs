@@ -174,10 +174,13 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<DeviceConf>) {
 impl Poller {
     fn publish(&self, f: impl FnOnce(&mut DeviceLive)) {
         let ip = self.conf.ip.clone();
+        let (shop, machine) = (self.conf.shop, self.conf.machine);
         let now = self.deps.clock.wall_ms();
         self.deps.live.update(
             self.conf.device,
             || DeviceLive {
+                shop,
+                machine,
                 state: PollState::Recording,
                 gap_cause: None,
                 since_ms: now,
@@ -187,6 +190,7 @@ impl Poller {
             },
             |l| {
                 l.ip = ip;
+                l.machine = machine;
                 f(l);
             },
         );

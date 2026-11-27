@@ -1,5 +1,5 @@
 //! Contract tests (T029) for the shop, machine, account, device and scan routes in
-//! contracts/http-api.md (enable/disable come with US4).
+//! contracts/http-api.md (enable/disable are in contract_us3.rs).
 
 mod common;
 
