@@ -183,7 +183,7 @@ written first and seen failing before its implementation.
 - [X] T066 [P] Test SC-008: tamper with an audit row via raw SQL (triggers dropped in the test DB) and check `GET /audit/verify` reports the first bad seq, and startup refuses writes, in `crates/wattlark-server/tests/audit_verify.rs`
 - [X] T067 Implement `GET /audit` and `GET /audit/verify` in `crates/wattlark-server/src/api/system.rs`
 - [X] T068 [P] Test SC-002: 20 fake plugs, 5 unreachable, each reachable plug ≥ 95% of 2 s windows over 10 minutes of paused time, in `crates/wattlark-server/tests/load_20_plugs.rs`
-- [ ] T069 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace`; fix findings
+- [X] T069 Run `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace`; fix findings
 - [ ] T070 Run quickstart.md §0–5 against the real P110M (Mac on the plug LAN, lab dashboard stopped, internet unplugged for FR-030) and note results in `specs/001-metering-core/quickstart.md`, including: SC-006 time from empty shop to recording plug (< 5 min); SC-007 live power vs the Tapo app at idle, ~500 W and ~2 kW (within 2 W or 2%); SC-001 a 24-hour run with ≥ 95% of 2 s windows filled (SQL count over `readings`)
 
 ---
