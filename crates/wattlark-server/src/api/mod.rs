@@ -5,23 +5,32 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{FromRequest, Request};
+use axum::extract::{FromRequest, FromRequestParts, Path, Request};
 use axum::http::StatusCode;
+use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post, put};
 use axum::{Json, Router};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::sync::watch;
+use wattlark_core::ShopId;
 use wattlark_drivers::DriverRegistry;
 
-use crate::auth::LoginLimiter;
+use crate::auth::{LoginLimiter, Owner};
 use crate::secrets::MasterKey;
 use crate::store::Store;
+use crate::store::audit::AuditWrite;
+use crate::supervisor::Supervisor;
 use crate::time::SharedClock;
 use crate::writer::WriterHandle;
 
+pub mod accounts;
 pub mod auth;
+pub mod devices;
+pub mod machines;
+pub mod scan;
+pub mod shops;
 
 pub struct AppInner {
     pub store: Store,
@@ -34,6 +43,8 @@ pub struct AppInner {
     pub owner_ready: watch::Sender<bool>,
     /// false when the audit chain failed verification; config writes are refused.
     pub audit_ok: AtomicBool,
+    pub supervisor: Supervisor,
+    pub scans: scan::Scans,
 }
 
 #[derive(Clone)]
@@ -71,6 +82,24 @@ pub fn router(state: AppState) -> Router {
         .route("/login", post(auth::login))
         .route("/logout", post(auth::logout))
         .route("/me", get(auth::me))
+        .route("/shops", get(shops::list).post(shops::create))
+        .route("/shops/{id}", patch(shops::update))
+        .route(
+            "/shops/{id}/machines",
+            get(machines::list).post(machines::create),
+        )
+        .route("/machines/{id}", patch(machines::update))
+        .route("/machines/{id}/device", put(machines::set_device))
+        .route(
+            "/shops/{id}/accounts",
+            get(accounts::list).post(accounts::create),
+        )
+        .route("/accounts/{id}/password", put(accounts::set_password))
+        .route(
+            "/shops/{id}/devices",
+            get(devices::list).post(devices::create),
+        )
+        .route("/shops/{id}/scan", post(scan::scan))
         .method_not_allowed_fallback(method_not_allowed)
         .fallback(not_found);
     Router::new()
@@ -171,4 +200,54 @@ impl<T: DeserializeOwned, S: Send + Sync> FromRequest<S> for ApiJson<T> {
 fn rejection(e: JsonRejection) -> ApiError {
     // body_text names the field for missing/mistyped fields; it never echoes values.
     ApiError::new(StatusCode::BAD_REQUEST, "invalid", e.body_text())
+}
+
+/// Path extractor whose rejection is a `404 not_found` (ids that do not parse name nothing).
+pub struct ApiPath<T>(pub T);
+
+impl<T, S> FromRequestParts<S> for ApiPath<T>
+where
+    T: DeserializeOwned + Send,
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        match Path::<T>::from_request_parts(parts, state).await {
+            Ok(Path(v)) => Ok(Self(v)),
+            Err(_) => Err(ApiError::not_found()),
+        }
+    }
+}
+
+/// An audit entry made by the logged-in owner.
+pub fn audit_entry(
+    o: &Owner,
+    shop: Option<ShopId>,
+    entity: &'static str,
+    entity_id: i64,
+    action: &'static str,
+    data: Value,
+) -> AuditWrite {
+    AuditWrite {
+        actor: Some(o.id()),
+        shop,
+        entity,
+        entity_id,
+        action,
+        data,
+    }
+}
+
+pub fn is_unique(e: &sqlx::Error, what: &str) -> bool {
+    crate::store::is_unique_violation(e, what)
+}
+
+/// Maps a UNIQUE violation on `what` to `409 code`; anything else stays an internal error.
+pub fn unique(e: sqlx::Error, what: &str, code: &'static str, message: &str) -> ApiError {
+    if is_unique(&e, what) {
+        ApiError::conflict(code, message)
+    } else {
+        e.into()
+    }
 }

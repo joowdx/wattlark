@@ -25,6 +25,15 @@ pub struct DriverRegistry {
 }
 
 impl DriverRegistry {
+    /// The registry with every built-in driver (Tapo when the `tapo` feature is on).
+    pub fn with_defaults() -> Self {
+        #[allow(unused_mut)]
+        let mut r = Self::new();
+        #[cfg(feature = "tapo")]
+        crate::tapo::register(&mut r);
+        r
+    }
+
     pub fn new() -> Self {
         Self::default()
     }

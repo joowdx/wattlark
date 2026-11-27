@@ -17,8 +17,11 @@ use wattlark_drivers::DriverRegistry;
 pub mod api;
 pub mod auth;
 pub mod config;
+pub mod poller;
 pub mod secrets;
+pub mod state;
 pub mod store;
+pub mod supervisor;
 pub mod time;
 pub mod writer;
 
@@ -88,6 +91,15 @@ impl App {
 
         let (writer, writer_task) = writer::spawn(store.clone(), opts.writer_window);
         let (owner_ready, _) = watch::channel(owners > 0);
+        let supervisor = supervisor::Supervisor::new(poller::Deps {
+            store: store.clone(),
+            clock: opts.clock.clone(),
+            key: key.clone(),
+            registry: opts.registry.clone(),
+            writer: writer.clone(),
+            live: Default::default(),
+        });
+        supervisor.start_all().await?;
         let state = AppState(Arc::new(AppInner {
             store,
             clock: opts.clock,
@@ -97,6 +109,8 @@ impl App {
             limiter: Default::default(),
             owner_ready,
             audit_ok: AtomicBool::new(audit_ok),
+            supervisor,
+            scans: Default::default(),
         }));
         Ok(Self {
             state,
@@ -112,6 +126,7 @@ impl App {
 
     /// Flushes pending writes and stops background tasks.
     pub async fn shutdown(self) {
+        self.state.supervisor.stop_all();
         let _ = self.state.writer.flush().await;
         for t in &self.tasks {
             t.abort();

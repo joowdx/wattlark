@@ -80,6 +80,10 @@ impl FakePlug {
 struct LanInner {
     by_ip: BTreeMap<String, FakePlug>,
     reachable: bool,
+    /// While true, scans wait (tests use it to overlap two scans).
+    scan_hold: tokio::sync::watch::Sender<bool>,
+    /// Scans currently waiting on the hold.
+    scans_held: usize,
 }
 
 /// A simulated LAN: IP → plug.
@@ -91,6 +95,8 @@ impl Default for FakeLan {
         Self(Arc::new(Mutex::new(LanInner {
             by_ip: BTreeMap::new(),
             reachable: true,
+            scan_hold: tokio::sync::watch::channel(false).0,
+            scans_held: 0,
         })))
     }
 }
@@ -98,6 +104,16 @@ impl Default for FakeLan {
 impl FakeLan {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Holds scans until called again with `false`.
+    pub fn hold_scans(&self, hold: bool) {
+        self.inner().scan_hold.send_replace(hold);
+    }
+
+    /// How many scans are waiting on [`FakeLan::hold_scans`].
+    pub fn scans_held(&self) -> usize {
+        self.inner().scans_held
     }
 
     fn inner(&self) -> MutexGuard<'_, LanInner> {
@@ -221,6 +237,13 @@ impl Discoverer for FakeDiscoverer {
         credentials: &Credentials,
         _timeout: Duration,
     ) -> Result<Vec<Found>, DriverError> {
+        let mut hold = {
+            let mut inner = self.lan.inner();
+            inner.scans_held += 1;
+            inner.scan_hold.subscribe()
+        };
+        let _ = hold.wait_for(|h| !*h).await;
+        self.lan.inner().scans_held -= 1;
         let inner = self.lan.inner();
         if !inner.reachable {
             return Ok(vec![]);

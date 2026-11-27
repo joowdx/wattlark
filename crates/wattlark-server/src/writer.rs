@@ -9,6 +9,7 @@ use wattlark_core::{DeviceId, EventId, MachineId, Reading, ShopId};
 
 use crate::store::Store;
 use crate::store::events::{self, CloseEvent, NewEvent};
+use crate::store::readings;
 
 pub enum WriteOp {
     Reading {
@@ -173,21 +174,7 @@ async fn apply_all(
                 machine,
                 reading: r,
             } => {
-                sqlx::query(
-                    "INSERT OR IGNORE INTO readings
-                       (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                )
-                .bind(device.0)
-                .bind(r.ts_ms)
-                .bind(shop.0)
-                .bind(machine.map(|m| m.0))
-                .bind(r.power_w)
-                .bind(r.voltage_v)
-                .bind(r.current_a)
-                .bind(r.relay_on)
-                .execute(&mut *tx)
-                .await?;
+                readings::insert(&mut tx, *device, *shop, *machine, r).await?;
             }
             WriteOp::OpenEvent { event, .. } => ids.push(Ok(events::insert(&mut tx, event).await?)),
             WriteOp::CloseEvent(c) => events::close(&mut tx, c).await?,

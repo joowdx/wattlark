@@ -14,7 +14,7 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
-use wattlark_drivers::fake::FakeLan;
+use wattlark_drivers::fake::{FakeLan, FakePlug, PlugState};
 use wattlark_server::config::Config;
 use wattlark_server::store::Store;
 use wattlark_server::time::{Clock, ManualClock};
@@ -214,6 +214,146 @@ impl TestApp {
     /// Count of rows in `table` (test helper; table names are literals in tests).
     pub async fn count(&self, table: &str) -> i64 {
         sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
+            .fetch_one(self.store().reader())
+            .await
+            .unwrap()
+    }
+}
+
+pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
+pub const PLUG_IP: &str = "192.168.1.50";
+pub const TAPO_LOGIN: &str = "owner@example.com";
+/// A distinctive password so leak tests can search for it.
+pub const TAPO_PASSWORD: &str = "plug-Secret-7f3a9c";
+
+/// Ids from [`TestApp::register_plug`].
+pub struct Fixture {
+    pub shop: i64,
+    pub account: i64,
+    pub machine: i64,
+    pub device: i64,
+    pub plug: FakePlug,
+}
+
+impl TestApp {
+    /// Waits (real time, 5 s cap) until every running poller has finished its tick for the
+    /// current monotonic time, then flushes the writer.
+    pub async fn settle(&self) {
+        let sup = &self.app.state.supervisor;
+        let target = self.clock.mono_ms();
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let done = sup
+                .running()
+                .into_iter()
+                .all(|id| sup.live().get(id).is_some_and(|l| l.tick_mono >= target));
+            if done {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "pollers did not settle"
+            );
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        self.flush().await;
+    }
+
+    /// One poll period: advance 1 s and let every poller tick.
+    pub async fn step(&self) {
+        self.clock.advance(1000);
+        self.settle().await;
+    }
+
+    pub async fn run_secs(&self, secs: u32) {
+        for _ in 0..secs {
+            self.step().await;
+        }
+    }
+
+    pub async fn create_shop(&self, name: &str) -> i64 {
+        let r = self
+            .post(
+                "/api/shops",
+                json!({ "name": name, "time_zone": "Asia/Manila" }),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        r.body["id"].as_i64().unwrap()
+    }
+
+    pub async fn create_account(&self, shop: i64, login: &str, password: &str) -> i64 {
+        let r = self
+            .post(
+                &format!("/api/shops/{shop}/accounts"),
+                json!({ "vendor": "tplink", "login": login, "password": password }),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        r.body["id"].as_i64().unwrap()
+    }
+
+    pub async fn create_machine(&self, shop: i64, name: &str) -> i64 {
+        let r = self
+            .post(
+                &format!("/api/shops/{shop}/machines"),
+                json!({ "name": name, "kind": "washer" }),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        r.body["id"].as_i64().unwrap()
+    }
+
+    /// Puts a fake plug on the LAN and returns it.
+    pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
+        self.lan
+            .add(ip, PlugState::new(mac, TAPO_LOGIN, TAPO_PASSWORD))
+    }
+
+    /// Registers a device after a scan, optionally on a machine. Returns the response.
+    pub async fn register(&self, shop: i64, account: i64, mac: &str, machine: Option<i64>) -> Resp {
+        self.post(
+            &format!("/api/shops/{shop}/devices"),
+            json!({
+                "mac": mac,
+                "driver": wattlark_drivers::fake::FAKE_DRIVER,
+                "account_id": account,
+                "machine_id": machine,
+            }),
+        )
+        .await
+    }
+
+    pub async fn scan(&self, shop: i64, account: i64) -> Resp {
+        self.post(
+            &format!("/api/shops/{shop}/scan"),
+            json!({ "account_id": account }),
+        )
+        .await
+    }
+
+    /// Shop "Main", account, machine "Washer 1", one plug found by a scan and registered to it.
+    pub async fn register_plug(&self) -> Fixture {
+        let shop = self.create_shop("Main").await;
+        let account = self.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+        let machine = self.create_machine(shop, "Washer 1").await;
+        let plug = self.add_plug(PLUG_IP, PLUG_MAC);
+        let r = self.scan(shop, account).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+        let r = self.register(shop, account, PLUG_MAC, Some(machine)).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        let device = r.body["id"].as_i64().unwrap();
+        Fixture {
+            shop,
+            account,
+            machine,
+            device,
+            plug,
+        }
+    }
+
+    pub async fn scalar(&self, sql: &str) -> i64 {
+        sqlx::query_scalar(sql)
             .fetch_one(self.store().reader())
             .await
             .unwrap()

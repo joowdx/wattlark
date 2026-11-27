@@ -10,6 +10,9 @@ pub mod registry;
 #[cfg(feature = "fake")]
 pub mod fake;
 
+#[cfg(feature = "tapo")]
+pub mod tapo;
+
 pub use registry::{DriverRegistry, DriverSpec};
 
 /// What the device says about itself (MAC check, relay, restart detection).

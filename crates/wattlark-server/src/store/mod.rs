@@ -8,8 +8,13 @@ use std::time::Duration;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 use sqlx::{Sqlite, SqlitePool, Transaction};
 
+pub mod accounts;
 pub mod audit;
+pub mod devices;
 pub mod events;
+pub mod machines;
+pub mod readings;
+pub mod shops;
 
 pub type Tx = Transaction<'static, Sqlite>;
 

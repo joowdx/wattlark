@@ -28,7 +28,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let app = App::build(BuildOptions {
         config,
         clock: Arc::new(SystemClock::new()),
-        registry: wattlark_drivers::DriverRegistry::new(),
+        registry: wattlark_drivers::DriverRegistry::with_defaults(),
         writer_window: Duration::from_secs(1),
     })
     .await?;
