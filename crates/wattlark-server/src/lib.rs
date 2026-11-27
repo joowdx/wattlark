@@ -20,6 +20,7 @@ pub mod clock;
 pub mod config;
 pub mod netdiag;
 pub mod poller;
+pub mod rediscovery;
 pub mod secrets;
 pub mod state;
 pub mod store;
@@ -107,6 +108,7 @@ impl App {
             writer: writer.clone(),
             live: Default::default(),
             netdiag: opts.netdiag,
+            rediscovery: Default::default(),
         });
         supervisor.start_all().await?;
         let state = AppState(Arc::new(AppInner {

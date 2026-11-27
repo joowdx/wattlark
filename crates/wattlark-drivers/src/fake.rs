@@ -84,6 +84,8 @@ struct LanInner {
     scan_hold: tokio::sync::watch::Sender<bool>,
     /// Scans currently waiting on the hold.
     scans_held: usize,
+    /// Scans started so far.
+    scans: usize,
 }
 
 /// A simulated LAN: IP → plug.
@@ -97,6 +99,7 @@ impl Default for FakeLan {
             reachable: true,
             scan_hold: tokio::sync::watch::channel(false).0,
             scans_held: 0,
+            scans: 0,
         })))
     }
 }
@@ -109,6 +112,11 @@ impl FakeLan {
     /// Holds scans until called again with `false`.
     pub fn hold_scans(&self, hold: bool) {
         self.inner().scan_hold.send_replace(hold);
+    }
+
+    /// How many scans have been started.
+    pub fn scans(&self) -> usize {
+        self.inner().scans
     }
 
     /// How many scans are waiting on [`FakeLan::hold_scans`].
@@ -239,6 +247,7 @@ impl Discoverer for FakeDiscoverer {
     ) -> Result<Vec<Found>, DriverError> {
         let mut hold = {
             let mut inner = self.lan.inner();
+            inner.scans += 1;
             inner.scans_held += 1;
             inner.scan_hold.subscribe()
         };

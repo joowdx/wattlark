@@ -1,7 +1,8 @@
 //! One task per enabled device (FR-016): polls about once a second, stores readings with server
 //! timestamps (FR-017), checks the MAC (R5), fills a missing model, and witnesses every loss of
 //! metering (US2): gaps with a diagnosed cause, relay switch-offs, plug restarts, host sleep and
-//! the vendor account's status.
+//! the vendor account's status. A plug that stops answering, or whose address answers with another
+//! MAC, is looked for on the LAN and followed to its new address (US4).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,11 +17,12 @@ use wattlark_drivers::{
 
 use crate::clock;
 use crate::netdiag::NetDiag;
+use crate::rediscovery::{REDISCOVER_AFTER_MS, Rediscovery};
 use crate::secrets::MasterKey;
 use crate::state::{DeviceLive, LiveState, PollState};
 use crate::store::Store;
 use crate::store::audit::{self, AuditWrite};
-use crate::store::events::{CloseEvent, NewEvent};
+use crate::store::events::{self, CloseEvent, NewEvent};
 use crate::store::{accounts, devices};
 use crate::time::SharedClock;
 use crate::writer::WriterHandle;
@@ -39,6 +41,7 @@ pub struct Deps {
     pub writer: WriterHandle,
     pub live: LiveState,
     pub netdiag: Arc<dyn NetDiag>,
+    pub rediscovery: Rediscovery,
 }
 
 type ConnKey = (String, Option<String>, Option<(String, [u8; 32])>);
@@ -117,6 +120,10 @@ struct Poller {
     account_ok: Option<bool>,
     /// (mono, boot) at the previous tick, to notice host sleep.
     prev_clock: Option<(i64, i64)>,
+    /// Mono ms of the first failed tick since the last reading.
+    failing_since: Option<i64>,
+    /// The other device answering at this address, already recorded as `wrong_device`.
+    wrong_seen: Option<Mac>,
 }
 
 pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<DeviceConf>) {
@@ -135,6 +142,8 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<DeviceConf>) {
         auth_retry_at: None,
         account_ok: None,
         prev_clock: None,
+        failing_since: None,
+        wrong_seen: None,
     };
     p.publish(|l| {
         l.state = PollState::Recording;
@@ -318,6 +327,8 @@ impl Poller {
         }
         self.last_err = None;
         self.auth_retry_at = None;
+        self.failing_since = None;
+        self.wrong_seen = None;
         if self.account_ok != Some(true) {
             self.set_account_status(true, "plug accepted the credentials", wall)
                 .await;
@@ -347,6 +358,7 @@ impl Poller {
     }
 
     async fn on_error(&mut self, e: TickError, backoff: bool, mono: i64) {
+        let since = *self.failing_since.get_or_insert(mono);
         if !backoff {
             if let TickError::Driver(_) = e {
                 // Reconnect on the next attempt.
@@ -361,10 +373,117 @@ impl Poller {
                         .await;
                 }
             }
-            self.last_err = Some(e);
+            self.last_err = Some(e.clone());
         }
         if let Some(a) = self.tracker.on_fail(mono) {
             self.apply(a).await;
+        }
+        if backoff {
+            return;
+        }
+        let rediscover = match &e {
+            TickError::WrongDevice(mac) => {
+                if self.wrong_seen != Some(*mac) {
+                    self.wrong_device(*mac).await;
+                }
+                true
+            }
+            TickError::NoAddress
+            | TickError::Driver(DriverError::Unreachable(_) | DriverError::Timeout) => {
+                mono - since >= REDISCOVER_AFTER_MS
+            }
+            _ => false,
+        };
+        if rediscover {
+            self.rediscover().await;
+        }
+    }
+
+    /// Another device answers at this address: recorded once per episode; nothing it reports is
+    /// stored (US4-AS2).
+    async fn wrong_device(&mut self, mac: Mac) {
+        let now = self.deps.clock.wall_ms();
+        let mut e = self.event(EventKind::WrongDevice, None, now);
+        e.ended_ms = Some(now);
+        e.detail = format!(
+            "{mac} answered at {}",
+            self.conf.ip.as_deref().unwrap_or("?")
+        );
+        match self.deps.writer.open_event(e).await {
+            Ok(_) => self.wrong_seen = Some(mac),
+            Err(err) => {
+                tracing::warn!(device = %self.conf.device, error = %err, "cannot record wrong device")
+            }
+        }
+    }
+
+    /// Looks for the plug's MAC on the LAN (shared, rate-limited scan) and, when it is at another
+    /// address, moves there: `last_ip`, a `device/address_change` audit entry (actor NULL) and an
+    /// `address_changed` event in one transaction (US4-AS1).
+    async fn rediscover(&mut self) {
+        let Some(credentials) = self.conf.credentials.clone() else {
+            return;
+        };
+        let Some(discoverer) = self.deps.registry.discoverer(&self.conf.driver) else {
+            return;
+        };
+        let found = self
+            .deps
+            .rediscovery
+            .find(
+                &self.deps.clock,
+                self.conf.shop,
+                self.conf.account,
+                discoverer.as_ref(),
+                &credentials,
+            )
+            .await;
+        let Some(new) = found
+            .iter()
+            .find(|f| f.mac == self.conf.mac)
+            .map(|f| f.ip.clone())
+        else {
+            return;
+        };
+        if self.conf.ip.as_deref() == Some(new.as_str()) {
+            return;
+        }
+        let old = self.conf.ip.clone();
+        let now = self.deps.clock.wall_ms();
+        let mut e = self.event(EventKind::AddressChanged, None, now);
+        e.ended_ms = Some(now);
+        e.detail = format!("{} → {new}", old.as_deref().unwrap_or("unknown"));
+        let r: sqlx::Result<()> = async {
+            let mut tx = self.deps.store.begin().await?;
+            devices::set_last_ip(&mut tx, self.conf.device, &new).await?;
+            audit::append(
+                &mut tx,
+                now,
+                AuditWrite {
+                    actor: None,
+                    shop: Some(self.conf.shop),
+                    entity: "device",
+                    entity_id: self.conf.device.0,
+                    action: "address_change",
+                    data: json!({ "old": old, "new": new }),
+                },
+            )
+            .await?;
+            events::insert(&mut tx, &e).await?;
+            tx.commit().await
+        }
+        .await;
+        match r {
+            Ok(()) => {
+                tracing::info!(device = %self.conf.device, old = ?old, new = %new, "plug found at a new address");
+                // The connection key changes with the address, so the next tick reconnects.
+                self.conf.ip = Some(new);
+                self.auth_retry_at = None;
+                self.publish(|_| {});
+            }
+            Err(err) => {
+                tracing::warn!(device = %self.conf.device, error = %err, "cannot store new address")
+            }
         }
     }
 

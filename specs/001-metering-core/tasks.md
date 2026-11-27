@@ -162,12 +162,12 @@ written first and seen failing before its implementation.
 
 ### Tests for User Story 4 (write first, see them fail)
 
-- [ ] T058 [P] [US4] Tests `us4_as1_new_address_found_within_2_minutes`, `us4_as2_wrong_device_at_address_not_recorded`, and the edge case "two plugs swap addresses"; each address change also appends one `device/address_change` audit entry, in `crates/wattlark-server/tests/us4_rediscovery.rs`
+- [X] T058 [P] [US4] Tests `us4_as1_new_address_found_within_2_minutes`, `us4_as2_wrong_device_at_address_not_recorded`, and the edge case "two plugs swap addresses"; each address change also appends one `device/address_change` audit entry, in `crates/wattlark-server/tests/us4_rediscovery.rs`
 
 ### Implementation for User Story 4
 
-- [ ] T059 [US4] Implement the shop-wide rediscovery coordinator (triggered after 30 s unreachable, at most one scan per 60 s per shop, shared result for all waiting pollers) per research.md R4 in `crates/wattlark-server/src/rediscovery.rs`
-- [ ] T060 [US4] Wire rediscovery and MAC mismatch into the poller: update `last_ip` per data-model.md devices.last_ip with a `device/address_change` audit entry (actor NULL) in the same transaction per data-model.md audit_log.action, `address_changed` event with old → new, `wrong_device` event with the MAC seen and no reading stored, per data-model.md events.detail, in `crates/wattlark-server/src/poller.rs`
+- [X] T059 [US4] Implement the shop-wide rediscovery coordinator (triggered after 30 s unreachable, at most one scan per 60 s per shop, shared result for all waiting pollers) per research.md R4 in `crates/wattlark-server/src/rediscovery.rs`
+- [X] T060 [US4] Wire rediscovery and MAC mismatch into the poller: update `last_ip` per data-model.md devices.last_ip with a `device/address_change` audit entry (actor NULL) in the same transaction per data-model.md audit_log.action, `address_changed` event with old → new, `wrong_device` event with the MAC seen and no reading stored, per data-model.md events.detail, in `crates/wattlark-server/src/poller.rs`
 
 **Checkpoint**: T058 passes; quickstart §5 reproduces on the real plug
 
