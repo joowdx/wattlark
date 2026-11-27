@@ -4,11 +4,14 @@
     {
       "name": "dashboard",
       "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "lab.py",
-        "dashboard"
-      ],
+      "runtimeArgs": ["lab.py", "dashboard"],
       "port": 8710
+    },
+    {
+      "name": "wattlark-server",
+      "runtimeExecutable": "cargo",
+      "runtimeArgs": ["run", "-p", "wattlark-server"],
+      "port": 8720
     }
   ]
 }
