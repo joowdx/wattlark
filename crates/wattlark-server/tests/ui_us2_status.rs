@@ -167,3 +167,34 @@ async fn unreachable_plug_suggests_scanning_its_ip() {
     let p = v.get(&format!("/shops/{}/status", g.shop)).await;
     assert!(!p.has(&format!("{} a.scan-ip", row(g.device))));
 }
+
+/// SC-008: the status page of a shop with 20 machines, each with a plug, renders in under 2 s.
+#[tokio::test]
+async fn sc008_status_for_20_machines_under_2s() {
+    let mut u = UiApp::signed_in().await;
+    let shop = u.create_shop("Main").await;
+    let account = u
+        .create_account(shop, TAPO_LOGIN, common::TAPO_PASSWORD)
+        .await;
+    let mut plugs = Vec::new();
+    for i in 1..=20 {
+        let mac = format!("AA:BB:CC:DD:EE:{i:02X}");
+        plugs.push(u.add_plug(&format!("192.168.1.{}", 100 + i), &mac));
+        let machine = u.create_machine(shop, &format!("Washer {i}")).await;
+        let r = u.scan(shop, account).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+        let r = u.register(shop, account, &mac, Some(machine)).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    }
+    u.run_secs(3).await;
+
+    let started = std::time::Instant::now();
+    let p = u.get(&format!("/shops/{shop}/status")).await;
+    let took = started.elapsed();
+    assert_eq!(p.status, StatusCode::OK, "{}", p.text);
+    assert_eq!(p.attrs("tr[data-device]", "data-device").len(), 20);
+    assert!(
+        took < std::time::Duration::from_secs(2),
+        "status page took {took:?}"
+    );
+}

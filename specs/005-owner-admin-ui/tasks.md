@@ -271,7 +271,7 @@ broken.
   - FR-022: a double-click submits once.
   - AS1-6: the scan button shows "Working…" while the scan runs.
   - FR-019: the disconnected banner and gap changes are inside an `aria-live` region.
-- [ ] T042 [P] SC-008 test in `S/tests/ui_us2_status.rs`: the status page for 20 machines renders in under 2 s.
+- [X] T042 [P] SC-008 test in `S/tests/ui_us2_status.rs`: the status page for 20 machines renders in under 2 s.
 - [ ] T043 [P] Docs: update `specs/005-owner-admin-ui/quickstart.md` if routes changed, add a "Using the screens" note to the repo `README.md`, and set `## Contract tests` in `specs/001-metering-core/contracts/http-api.md` to cover `password_refused`.
 - [ ] T044 `cargo fmt --all`; `cargo clippy --workspace --all-features --all-targets -- -D warnings`; `cargo test --workspace --all-features` passes on this Mac. Report whether the browser tests ran or were skipped.
 - [ ] T045 Run quickstart.md by hand against the bench P110M (steps 1–12). SC-001 is timed. The washer-load check stays with 001 T070.
