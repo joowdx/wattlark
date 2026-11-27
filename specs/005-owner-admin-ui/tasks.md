@@ -197,7 +197,7 @@ edit shop settings.
 
 ### Tests (write first)
 
-- [ ] T031 [P] [US3] Tests in `S/tests/ui_us3_manage.rs`:
+- [X] T031 [P] [US3] Tests in `S/tests/ui_us3_manage.rs`:
   - `as3_1_rename_deactivate_and_reactivate_machine`
   - `as3_2_move_plug_with_confirm_two_audit_entries`
   - `as3_3_assign_held_plug_without_move_names_holder`
@@ -208,13 +208,13 @@ edit shop settings.
 
 ### Implementation
 
-- [ ] T032 [US3] Machine edit and plug assignment in `S/src/ui/pages/machines.rs` and `S/templates/machines.html`:
+- [X] T032 [US3] Machine edit and plug assignment in `S/src/ui/pages/machines.rs` and `S/templates/machines.html`:
   - Rows per `data-model.md` `MachineRow`.
   - `POST /machines/{id}`.
   - `POST /machines/{id}/plug` with `move=1`: two calls with rollback (research R11).
-- [ ] T033 [P] [US3] Enable and disable on the plugs page in `S/src/ui/pages/plugs.rs`: `POST /plugs/{id}/enable` and `/plugs/{id}/disable`, calling `/api/devices/{id}/enable` and `/disable`.
-- [ ] T034 [P] [US3] Shop settings in `S/src/ui/pages/shops.rs` and `S/templates/shop_settings.html`: `GET`/`POST /shops/{id}/settings`.
-- [ ] T035 [US3] Confirm in `S/assets/ui.js`: `data-confirm` → `confirm()` before submitting (disable, move a plug).
+- [X] T033 [P] [US3] Enable and disable on the plugs page in `S/src/ui/pages/plugs.rs`: `POST /plugs/{id}/enable` and `/plugs/{id}/disable`, calling `/api/devices/{id}/enable` and `/disable`.
+- [X] T034 [P] [US3] Shop settings in `S/src/ui/pages/shops.rs` and `S/templates/shop_settings.html`: `GET`/`POST /shops/{id}/settings`.
+- [X] T035 [US3] Confirm in `S/assets/ui.js`: `data-confirm` → `confirm()` before submitting (disable, move a plug).
 
 ---
 

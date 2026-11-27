@@ -567,3 +567,28 @@ tr.stale td.age::after {
 .cause:empty {
   display: none;
 }
+
+/* Machines: each row's changes fold away until opened (US3). */
+details.change summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent, inherit);
+  font-weight: 600;
+}
+
+details.change[open] {
+  min-width: min(20rem, 100%);
+}
+
+details.change form {
+  margin: 0.5rem 0 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+tr.inactive td,
+tr.inactive th {
+  color: var(--muted);
+}

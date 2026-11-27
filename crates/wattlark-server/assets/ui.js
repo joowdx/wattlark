@@ -1,6 +1,6 @@
 // wattlark owner screens. Pages work without this file; it only adds:
 // - a submit lock with a busy label (FR-022, T014a);
-// - a confirm step for buttons marked `data-confirm`;
+// - a confirm step for buttons marked `data-confirm`, and before moving a plug between machines;
 // - live values on the status page (research R5, T030);
 // - the browser's time zone preselected on the add-shop form.
 "use strict";
@@ -27,11 +27,32 @@
     return true;
   }
 
+  // A plug held by another machine moves only after the owner confirms it (R11); the server
+  // then takes it off the other machine first.
+  function confirmMove(form) {
+    var sel = form.querySelector("select[name=device_id]");
+    var move = form.querySelector("input[name=move]");
+    var opt = sel && sel.options[sel.selectedIndex];
+    if (!opt || !move) return true;
+    move.value = "0";
+    var holder = opt.dataset.holderId;
+    if (!holder || holder === form.dataset.machineId) return true;
+    var ask = "Move plug " + opt.dataset.mac + " from " + opt.dataset.holder + " to " +
+      form.dataset.machineName + "?";
+    if (!window.confirm(ask)) return false;
+    move.value = "1";
+    return true;
+  }
+
   document.addEventListener("submit", function (ev) {
     var form = ev.target;
     var submitter = ev.submitter || null;
     var ask = (submitter && submitter.dataset.confirm) || form.dataset.confirm;
     if (ask && !window.confirm(ask)) {
+      ev.preventDefault();
+      return;
+    }
+    if (form.classList.contains("assign") && !confirmMove(form)) {
       ev.preventDefault();
       return;
     }

@@ -7,7 +7,7 @@
 {% else %}
 <div class="table-wrap">
 <table class="plugs">
-  <thead><tr><th scope="col">MAC</th><th scope="col">Model</th><th scope="col">IP</th><th scope="col">Machine</th><th scope="col">Polling</th></tr></thead>
+  <thead><tr><th scope="col">MAC</th><th scope="col">Model</th><th scope="col">IP</th><th scope="col">Machine</th><th scope="col">Polling</th><th scope="col">Change</th></tr></thead>
   <tbody>
     {% for p in rows %}
     <tr id="plug-{{ p.id }}"{% if !p.enabled %} class="inactive"{% endif %}>
@@ -16,6 +16,7 @@
       <td data-label="IP">{{ p.ip }}</td>
       <td data-label="Machine">{% if p.machine.is_empty() %}<span class="muted">No machine</span>{% else %}{{ p.machine }}{% endif %}</td>
       <td data-label="Polling">{% if p.enabled %}Enabled{% else %}Disabled{% endif %}</td>
+      <td data-label="Change">{% if p.enabled %}<form method="post" action="/plugs/{{ p.id }}/disable" class="inline"><button type="submit" class="secondary" data-confirm="{{ p.disable_ask }}" data-busy="Disabling…">Disable</button></form>{% else %}<form method="post" action="/plugs/{{ p.id }}/enable" class="inline"><button type="submit" class="secondary" data-busy="Enabling…">Enable</button></form>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -21,6 +21,8 @@ pub struct PlugRow {
     pub ip: String,
     pub machine: String,
     pub enabled: bool,
+    /// The question asked before disabling it (AS3-4).
+    pub disable_ask: String,
 }
 
 /// One plug a scan found (data-model.md `FoundRow`).
@@ -119,6 +121,18 @@ async fn show(ctx: &Ctx, shop: i64, x: Extra) -> Response {
             ip: d.last_ip.clone().unwrap_or_default(),
             machine: machine_name(d.machine_id),
             enabled: d.enabled,
+            disable_ask: {
+                let on = machine_name(d.machine_id);
+                let on = if on.is_empty() {
+                    "no machine".into()
+                } else {
+                    on
+                };
+                format!(
+                    "Disable plug {} ({on})? It stops recording until you enable it again.",
+                    d.mac
+                )
+            },
         })
         .collect();
     let account_opts = |current: &str| -> Vec<Opt> {
@@ -349,6 +363,28 @@ pub async fn register(ctx: Ctx, Path(shop): Path<i64>, Form(form): Form<Register
         }
         Err(e) => fail(e),
     }
+}
+
+async fn set_enabled(ctx: Ctx, id: i64, on: bool) -> Response {
+    let action = if on { "enable" } else { "disable" };
+    match ctx
+        .api
+        .post::<Device>(&format!("/api/devices/{id}/{action}"), json!({}))
+        .await
+    {
+        Ok(d) => see_other(&format!("/shops/{}/plugs", d.shop_id)),
+        Err(e) => fail(e),
+    }
+}
+
+/// `POST /plugs/{id}/enable` (AS3-4).
+pub async fn enable(ctx: Ctx, Path(id): Path<i64>) -> Response {
+    set_enabled(ctx, id, true).await
+}
+
+/// `POST /plugs/{id}/disable`, after the page's confirm step (AS3-4).
+pub async fn disable(ctx: Ctx, Path(id): Path<i64>) -> Response {
+    set_enabled(ctx, id, false).await
 }
 
 #[cfg(test)]

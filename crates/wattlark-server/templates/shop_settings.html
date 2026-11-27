@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+{% import "forms.html" as forms %}
+{% block content %}
+<h1>Settings <span class="sub">{{ l.shop_name }}</span></h1>
+{% call forms::alert(f.alert) %}
+<form method="post" action="/shops/{{ l.shop_id }}/settings" class="card settings">
+  {% call forms::text("settings", "name", "Shop name", f.values.name, f.err("name"), "required maxlength=\"80\"") %}
+  {% call forms::select("settings", "time_zone", "Time zone", zones, f.err("time_zone"), "required") %}
+  <p class="hint">Times on every screen are shown in this zone.</p>
+  <div class="field{% if f.has("gap_threshold_s") %} invalid{% endif %}">
+    <label for="settings-gap_threshold_s">Gap threshold (seconds)</label>
+    <input id="settings-gap_threshold_s" name="gap_threshold_s" type="number" min="5" max="300" step="1" inputmode="numeric" value="{{ f.values.gap_threshold_s }}" required{% if f.has("gap_threshold_s") %} aria-invalid="true" aria-describedby="err-gap_threshold_s"{% endif %}>
+    {% if f.has("gap_threshold_s") %}<p class="field-error" id="err-gap_threshold_s">{{ f.err("gap_threshold_s") }}</p>{% endif %}
+  </div>
+  <p class="hint">How long a plug may stay silent before it counts as not recording, 5–300.</p>
+  <button type="submit" data-busy="Saving…">Save settings</button>
+</form>
+{% endblock %}

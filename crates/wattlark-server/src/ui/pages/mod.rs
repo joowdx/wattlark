@@ -52,7 +52,15 @@ pub fn routes() -> axum::Router<Ui> {
             "/shops/{id}/accounts",
             get(accounts::page).post(accounts::create),
         )
+        .route("/machines/{id}", post(machines::update))
+        .route("/machines/{id}/plug", post(machines::set_plug))
         .route("/accounts/{id}/password", post(accounts::set_password))
+        .route("/plugs/{id}/enable", post(plugs::enable))
+        .route("/plugs/{id}/disable", post(plugs::disable))
+        .route(
+            "/shops/{id}/settings",
+            get(shops::settings).post(shops::save_settings),
+        )
         .route("/shops/{id}/plugs", get(plugs::page).post(plugs::register))
         .route("/shops/{id}/scan", post(plugs::scan))
 }
@@ -163,6 +171,11 @@ pub fn fail(e: ApiErr) -> Response {
     match e.status {
         StatusCode::UNAUTHORIZED => see_other("/login"),
         StatusCode::NOT_FOUND => not_found(),
+        StatusCode::SERVICE_UNAVAILABLE if e.code == "audit_broken" => error_page(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Refused",
+            labels::error(&e.code),
+        ),
         s if s.is_server_error() => {
             if e.code == "internal" {
                 tracing::error!(message = %e.message, "API call failed");
@@ -177,7 +190,7 @@ pub fn fail(e: ApiErr) -> Response {
     }
 }
 
-fn alert_text(e: &ApiErr) -> String {
+pub fn alert_text(e: &ApiErr) -> String {
     if e.code == "invalid" && e.fields.is_empty() && !e.message.is_empty() {
         format!("Not valid: {}.", e.message)
     } else {
@@ -274,6 +287,7 @@ pub struct Machine {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Device {
     pub id: i64,
+    pub shop_id: i64,
     pub mac: String,
     pub driver: String,
     pub model: Option<String>,
@@ -498,12 +512,14 @@ impl<T> FormState<T> {
     }
 }
 
-/// What a write handler does with an API error: `4xx` (other than `401`/`404`) re-renders the
-/// form, everything else goes through [`fail`].
+/// What a write handler does with an API error: `4xx` (other than `401`/`404`) and a refusal
+/// because the change history is broken re-render the form with the reason; everything else
+/// goes through [`fail`].
 pub fn re_render(e: &ApiErr) -> bool {
-    e.status.is_client_error()
+    (e.status.is_client_error()
         && e.status != StatusCode::UNAUTHORIZED
-        && e.status != StatusCode::NOT_FOUND
+        && e.status != StatusCode::NOT_FOUND)
+        || e.code == "audit_broken"
 }
 
 #[cfg(test)]
