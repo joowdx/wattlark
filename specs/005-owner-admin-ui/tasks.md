@@ -263,7 +263,7 @@ broken.
 
 ## Phase 9: Polish & Cross-Cutting
 
-- [ ] T040 [P] SC-005 leak test in `S/tests/us1_secrets_never_leak.rs`, extended to UI pages: a known password typed through the add-account and re-enter forms must not appear in any page body, `Location` header or log line.
+- [X] T040 [P] SC-005 leak test in `S/tests/us1_secrets_never_leak.rs`, extended to UI pages: a known password typed through the add-account and re-enter forms must not appear in any page body, `Location` header or log line.
 - [ ] T041 [P] Browser tests in `crates/wattlark-browser-tests/tests/layout.rs`:
   - SC-005 in the browser: no `localStorage`, `sessionStorage` or cookie value holds the password.
   - SC-006: every page at 360 px has `scrollWidth ≤ clientWidth`, and axe-core (vendored at `crates/wattlark-browser-tests/fixtures/axe.min.js`) reports zero serious or critical issues.

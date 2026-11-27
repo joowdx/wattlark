@@ -2,6 +2,7 @@
 //! database in readable form.
 
 mod common;
+mod ui_common;
 
 use std::io::Write;
 use std::sync::{Arc, Mutex};
@@ -144,4 +145,119 @@ async fn sql_dump(t: &TestApp) -> String {
     }
     assert!(out.contains(TAPO_LOGIN), "dump looks empty");
     out
+}
+
+/// T040 (SC-005 on the screens): a password typed into the add-account and re-enter forms never
+/// comes back in a page, a redirect or a log line, including when the form is refused.
+#[tokio::test]
+async fn ui_forms_never_show_password() {
+    let logs = Capture::default();
+    let writer = logs.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::TRACE)
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+
+    let mut u = ui_common::UiApp::signed_in().await;
+    let shop = u.create_shop("Main").await;
+    let machine = u.create_machine(shop, "Washer 1").await;
+    u.add_plug(PLUG_IP, PLUG_MAC);
+    let wrong = "wrong-Secret-11c0de";
+    let mut seen: Vec<String> = Vec::new();
+    let mut keep = |p: &ui_common::Page| {
+        seen.push(p.text.clone());
+        seen.push(p.location().unwrap_or_default().to_string());
+    };
+
+    // Refused first (no login): the form comes back without the password.
+    let accounts = format!("/shops/{shop}/accounts");
+    let p = u
+        .post_form(
+            &accounts,
+            &[("vendor", "tplink"), ("login", ""), ("password", TAPO_PASSWORD)],
+        )
+        .await;
+    assert_eq!(p.status, StatusCode::BAD_REQUEST, "{}", p.text);
+    keep(&p);
+    let p = u
+        .post_form(
+            &accounts,
+            &[
+                ("vendor", "tplink"),
+                ("login", TAPO_LOGIN),
+                ("password", TAPO_PASSWORD),
+            ],
+        )
+        .await;
+    assert_eq!(p.status, StatusCode::SEE_OTHER, "{}", p.text);
+    keep(&p);
+    // A duplicate is refused without echoing what was typed.
+    let p = u
+        .post_form(
+            &accounts,
+            &[
+                ("vendor", "tplink"),
+                ("login", TAPO_LOGIN),
+                ("password", TAPO_PASSWORD),
+            ],
+        )
+        .await;
+    assert_eq!(p.status, StatusCode::CONFLICT, "{}", p.text);
+    keep(&p);
+    let account = u
+        .scalar(&format!("SELECT id FROM vendor_accounts WHERE shop_id = {shop}"))
+        .await;
+
+    let p = u
+        .post_form(
+            &format!("/shops/{shop}/scan"),
+            &[("account_id", &account.to_string()), ("target", "")],
+        )
+        .await;
+    keep(&p);
+    let p = u
+        .post_form(
+            &format!("/shops/{shop}/plugs"),
+            &[
+                ("mac", PLUG_MAC),
+                ("ip", PLUG_IP),
+                ("driver", "tapo.p110m"),
+                ("account_id", &account.to_string()),
+                ("machine_id", &machine.to_string()),
+            ],
+        )
+        .await;
+    keep(&p);
+    u.run_secs(3).await;
+
+    // Re-entering a wrong password, then the right one.
+    for pw in [wrong, TAPO_PASSWORD] {
+        let p = u
+            .post_form(
+                &format!("/accounts/{account}/password"),
+                &[("password", pw)],
+            )
+            .await;
+        assert_eq!(p.status, StatusCode::SEE_OTHER, "{}", p.text);
+        keep(&p);
+        u.run_secs(15).await;
+    }
+    for path in ["status", "machines", "plugs", "accounts", "events", "settings"] {
+        let p = u.get(&format!("/shops/{shop}/{path}")).await;
+        assert_eq!(p.status, StatusCode::OK, "{path}");
+        keep(&p);
+    }
+    let p = u.get("/system").await;
+    keep(&p);
+
+    let logs = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    assert!(!logs.is_empty(), "tracing captured nothing");
+    for secret in [TAPO_PASSWORD, wrong] {
+        for s in &seen {
+            assert!(!s.contains(secret), "password in a page or redirect: {s}");
+        }
+        assert!(!logs.contains(secret), "password in the logs");
+    }
 }
