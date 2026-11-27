@@ -232,7 +232,7 @@ refused, both through the screens and when requested directly.
 - The attendant on the open shift has gone home without closing it: the next attendant cannot
   open a shift until the owner closes it (AS4-4).
 - A GCash reference number already used on another sale in the shop: refused, saying which sale
-  has it.
+  has it, unless that sale has a pending or approved void.
 - An attendant is disabled while their void request is pending: the owner can still approve or
   reject it.
 - A shift left open over several days: allowed, and shown with its age on the owner's shifts
@@ -278,7 +278,8 @@ refused, both through the screens and when requested directly.
   pending void requests, who closed it and the server's time; a closed shift MUST NOT accept
   sales, and a later void approval MUST be shown as an adjustment, never by changing the close.
 - **FR-013**: A sale MUST be paid by cash or by GCash; a GCash sale MUST carry a reference number
-  unique within the shop. Only cash counts toward expected cash; GCash totals are shown separately
+  not already on another sale of the shop, unless that sale has a pending or approved void (so a
+  mistaken sale can be re-recorded with the same payment). Only cash counts toward expected cash; GCash totals are shown separately
   for the owner to check against their GCash records.
 - **FR-014**: A shop MUST have at most one open shift at a time; only that shift's attendant (or
   the owner) can record sales in it, and only the owner can close a shift opened by someone else.
