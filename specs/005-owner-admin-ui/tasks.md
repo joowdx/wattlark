@@ -250,14 +250,14 @@ broken.
 
 ### Tests (write first)
 
-- [ ] T038 [P] [US5] Tests in `S/tests/ui_us5_system.rs`:
+- [X] T038 [P] [US5] Tests in `S/tests/ui_us5_system.rs`:
   - `as5_1_low_storage_banner_on_every_page` (uses `common::FakeFree`)
   - `as5_2_verify_intact_and_broken`
   - `as5_3_history_newest_first_paged_no_passwords`: an "Older" link with `before_seq`, with no duplicates or skips
 
 ### Implementation
 
-- [ ] T039 [US5] System page in `S/src/ui/pages/system.rs` and `S/templates/system.html`: `GET /system` and `POST /system/verify`, with the result shown and the banner state updated.
+- [X] T039 [US5] System page in `S/src/ui/pages/system.rs` and `S/templates/system.html`: `GET /system` and `POST /system/verify`, with the result shown and the banner state updated.
 
 ---
 

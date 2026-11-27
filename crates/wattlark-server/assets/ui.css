@@ -614,3 +614,44 @@ form.filter > a {
 tr.ongoing .end {
   font-weight: 600;
 }
+
+/* System page (US5). */
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+dl.facts dt {
+  color: var(--muted);
+}
+
+dl.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+dl.facts dd.bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.verify-result {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+}
+
+.verify-result.ok {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.verify-result.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+table.history td.what {
+  overflow-wrap: anywhere;
+}

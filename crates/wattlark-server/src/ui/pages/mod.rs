@@ -23,6 +23,7 @@ pub mod machines;
 pub mod plugs;
 pub mod shops;
 pub mod status;
+pub mod system;
 
 /// A browser with no `ConnectInfo` (never the case behind the real listener) is treated as
 /// remote, so the loopback-only setup rule cannot be bypassed.
@@ -64,6 +65,8 @@ pub fn routes() -> axum::Router<Ui> {
         )
         .route("/shops/{id}/plugs", get(plugs::page).post(plugs::register))
         .route("/shops/{id}/events", get(events::page))
+        .route("/system", get(system::page))
+        .route("/system/verify", post(system::verify))
         .route("/shops/{id}/scan", post(plugs::scan))
 }
 

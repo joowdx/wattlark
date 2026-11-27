@@ -77,6 +77,35 @@ pub fn vendor(v: &str) -> &'static str {
     }
 }
 
+/// What a change-history entry is about (data-model.md audit_log `entity`).
+pub fn audit_entity(e: &str) -> &'static str {
+    match e {
+        "shop" => "Shop",
+        "machine" => "Machine",
+        "account" => "Account",
+        "device" => "Plug",
+        "assignment" => "Plug on machine",
+        "user" => "Owner",
+        _ => "Item",
+    }
+}
+
+/// What happened to it (data-model.md audit_log `action`).
+pub fn audit_action(a: &str) -> &'static str {
+    match a {
+        "create" => "added",
+        "update" => "changed",
+        "enable" => "enabled",
+        "disable" => "disabled",
+        "set_password" => "password re-entered",
+        "assign" => "put on",
+        "unassign" => "taken off",
+        "status_change" => "status changed",
+        "address_change" => "address changed",
+        _ => "changed",
+    }
+}
+
 /// Every error code the API returns (contracts/http-api.md).
 pub const ERROR_CODES: [&str; 18] = [
     "already_set_up",

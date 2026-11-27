@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>System</h1>
+<section class="card storage" aria-labelledby="storage-h">
+  <h2 id="storage-h">Storage</h2>
+  <dl class="facts">
+    <dt>Free space</dt><dd class="free">{{ free }}</dd>
+    <dt>Readings use</dt><dd class="per-day">{{ per_day }}</dd>
+    <dt>Readings that still fit</dt><dd class="days-left{% if low %} bad{% endif %}">{{ days_left }}</dd>
+  </dl>
+  {% if low %}<p class="hint">Free up space on the server's disk or move the data to a larger one; recording stops when the disk is full.</p>{% endif %}
+</section>
+<section class="card verify" aria-labelledby="verify-h">
+  <h2 id="verify-h">Change history check</h2>
+  <p class="hint">Every change to shops, machines, plugs and accounts is chained so that an edit made behind the server's back shows up here.</p>
+  {% match verified %}
+  {% when Some with (v) %}
+  <p class="verify-result{% if v.ok %} ok{% else %} bad{% endif %}" role="status">
+    {% if v.ok %}Intact: {{ v.entries.unwrap_or(0) }} entries checked.{% else %}Broken: the history was changed outside the server, starting at entry {{ v.first_bad_seq.unwrap_or(0) }}. Changes are refused until this is resolved.{% endif %}
+  </p>
+  {% when None %}
+  {% if !audit_ok %}<p class="verify-result bad">Broken: the last check failed. Changes are refused.</p>{% endif %}
+  {% endmatch %}
+  <form method="post" action="/system/verify" class="verify">
+    <button type="submit" class="secondary" data-busy="Checking…">Check the history now</button>
+  </form>
+</section>
+<section aria-labelledby="history-h">
+  <h2 id="history-h">Change history</h2>
+  {% if newest %}<p><a class="newest" href="/system">Newest changes</a></p>{% endif %}
+  {% if rows.is_empty() %}
+  <p class="empty">No changes yet.</p>
+  {% else %}
+  <div class="table-wrap">
+  <table class="history">
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What changed</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr data-seq="{{ r.seq }}">
+        <td class="when" data-label="When">{{ r.when }}</td>
+        <td class="who" data-label="Who">{{ r.who }}</td>
+        <td class="what" data-label="What changed">{{ r.what }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if !older.is_empty() %}<p><a class="older" href="{{ older }}">Older changes</a></p>{% endif %}
+</section>
+{% endblock %}
