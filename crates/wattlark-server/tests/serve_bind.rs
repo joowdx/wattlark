@@ -1,4 +1,5 @@
-//! `serve` keeps running after setup when `WATTLARK_BIND` is the loopback address itself.
+//! `serve` keeps running after setup, whether `WATTLARK_BIND` is the loopback address itself or a
+//! wildcard on the same port, and keeps running when started with an owner already set up.
 
 mod common;
 
@@ -27,16 +28,17 @@ async fn http(port: u16, method: &str, path: &str, body: &str) -> String {
     out
 }
 
-#[tokio::test]
-async fn loopback_bind_keeps_serving_after_setup() {
-    let dir = tempfile::tempdir().unwrap();
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()
         .unwrap()
-        .port();
-    let mut config = config_for(dir.path());
-    config.bind = format!("127.0.0.1:{port}").parse().unwrap();
+        .port()
+}
+
+async fn build(dir: &std::path::Path, bind: &str) -> Arc<App> {
+    let mut config = config_for(dir);
+    config.bind = bind.parse().unwrap();
     let lan = FakeLan::new();
     let app = App::build(BuildOptions {
         config,
@@ -48,7 +50,12 @@ async fn loopback_bind_keeps_serving_after_setup() {
     })
     .await
     .unwrap();
-    let app = Arc::new(app);
+    Arc::new(app)
+}
+
+type Server = tokio::task::JoinHandle<std::io::Result<()>>;
+
+async fn start(app: &Arc<App>, port: u16) -> (Server, tokio::sync::oneshot::Sender<()>) {
     let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
     let server = {
         let app = app.clone();
@@ -59,23 +66,71 @@ async fn loopback_bind_keeps_serving_after_setup() {
             .await
         })
     };
-    // Wait for the loopback listener.
     for _ in 0..100 {
         if TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
             break;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
+    (server, stop_tx)
+}
 
+async fn setup_owner(port: u16) {
     let body = format!(r#"{{"login":"{OWNER_LOGIN}","password":"{OWNER_PASSWORD}"}}"#);
     let r = http(port, "POST", "/api/setup", &body).await;
     assert!(r.starts_with("HTTP/1.1 201"), "{r}");
+}
 
+async fn assert_still_serving(server: &Server, port: u16) {
     tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(!server.is_finished(), "serve exited after setup");
+    assert!(!server.is_finished(), "serve exited");
     let r = http(port, "GET", "/login", "").await;
     assert!(r.starts_with("HTTP/1.1 200"), "{r}");
+}
 
+async fn stop(server: Server, stop_tx: tokio::sync::oneshot::Sender<()>) {
     let _ = stop_tx.send(());
     server.await.unwrap().unwrap();
+}
+
+#[tokio::test]
+async fn loopback_bind_keeps_serving_after_setup() {
+    let dir = tempfile::tempdir().unwrap();
+    let port = free_port();
+    let app = build(dir.path(), &format!("127.0.0.1:{port}")).await;
+    let (server, stop_tx) = start(&app, port).await;
+    setup_owner(port).await;
+    assert_still_serving(&server, port).await;
+    stop(server, stop_tx).await;
+}
+
+#[tokio::test]
+async fn wildcard_bind_keeps_serving_after_setup() {
+    let dir = tempfile::tempdir().unwrap();
+    let port = free_port();
+    let app = build(dir.path(), &format!("0.0.0.0:{port}")).await;
+    let (server, stop_tx) = start(&app, port).await;
+    setup_owner(port).await;
+    assert_still_serving(&server, port).await;
+    stop(server, stop_tx).await;
+}
+
+#[tokio::test]
+async fn wildcard_bind_keeps_serving_when_owner_exists() {
+    let dir = tempfile::tempdir().unwrap();
+    let port = free_port();
+    {
+        let app = build(dir.path(), &format!("127.0.0.1:{port}")).await;
+        let (server, stop_tx) = start(&app, port).await;
+        setup_owner(port).await;
+        stop(server, stop_tx).await;
+        let Ok(app) = Arc::try_unwrap(app) else {
+            panic!("app still shared after serve stopped");
+        };
+        app.shutdown().await;
+    }
+    let app = build(dir.path(), &format!("0.0.0.0:{port}")).await;
+    let (server, stop_tx) = start(&app, port).await;
+    assert_still_serving(&server, port).await;
+    stop(server, stop_tx).await;
 }

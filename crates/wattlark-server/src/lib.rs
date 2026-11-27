@@ -214,8 +214,13 @@ pub async fn serve(
         }
         let l = TcpListener::bind(bind).await?;
         tracing::info!(%bind, "listening");
-        let never = watch::channel(false).1;
-        tasks.push(spawn_listener(l, app.router(), [stop_rx.clone(), never]));
+        // Only the process shutdown stops this listener. (A second receiver whose sender was
+        // dropped would end `wait_for` at once and stop the listener right after binding.)
+        tasks.push(spawn_listener(
+            l,
+            app.router(),
+            [stop_rx.clone(), stop_rx.clone()],
+        ));
     }
     for t in tasks {
         let _ = t.await;
