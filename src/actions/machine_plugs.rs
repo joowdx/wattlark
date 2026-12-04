@@ -1,0 +1,153 @@
+//! Which plug measures a machine (001 FR-004). An assignment is a dated row: changing it closes
+//! the open row and opens a new one, so past readings keep the machine they were taken for.
+
+use laravel::db;
+use laravel::model::{create, update};
+use serde_json::{Map, Value, json};
+
+use super::Refusal;
+use crate::models::{
+    Assignment, AuditAction, AuditEntity, AuditEntry, Machine, NewAuditEntry, Plug,
+};
+use crate::services::recorder::Recorder;
+
+/// Fits `plug` to the machine, or takes its plug off with `None`. A plug fitted to another
+/// machine is refused; the machine's previous plug is replaced.
+pub async fn set(
+    actor: i64,
+    machine: &Machine,
+    plug: Option<i64>,
+    now_ms: i64,
+    recorder: &Recorder,
+) -> laravel::Result<()> {
+    let touched = db::transaction(async |_| match plug {
+        Some(plug) => assign(actor, machine, plug, now_ms).await,
+        None => unassign(actor, machine, now_ms).await,
+    })
+    .await?;
+    for plug in touched {
+        recorder.reload(plug).await?;
+    }
+    Ok(())
+}
+
+/// Opens an assignment inside the caller's transaction; returns the plugs whose machine changed.
+pub async fn assign(
+    actor: i64,
+    machine: &Machine,
+    plug: i64,
+    now_ms: i64,
+) -> laravel::Result<Vec<i64>> {
+    let found = Plug::find(plug).await?;
+    let Some(found) = found else {
+        return Err(Refusal::invalid("device_id", "no such device"));
+    };
+    if found.shop_id != machine.shop_id {
+        return Err(Refusal::invalid(
+            "device_id",
+            "the device belongs to another shop",
+        ));
+    }
+    if let Some(open) = open_for_plug(plug).await? {
+        if open.machine_id == machine.id {
+            return Ok(vec![]);
+        }
+        return Err(Refusal::conflict(
+            "device_assigned_elsewhere",
+            "device_id",
+            "the device is assigned to another machine; unassign it first",
+        ));
+    }
+    let (row, replaced) = fit(machine, plug, now_ms).await?;
+    let mut data = Map::new();
+    let mut touched = vec![plug];
+    if let Some(old) = replaced {
+        touched.push(old);
+        data.insert("replaced_device_id".into(), json!(old));
+    }
+    data.insert("machine_id".into(), json!(machine.id));
+    data.insert("device_id".into(), json!(plug));
+    audit(
+        actor,
+        machine,
+        row,
+        AuditAction::Assign,
+        Value::Object(data),
+    )
+    .await?;
+    Ok(touched)
+}
+
+/// Opens the machine's assignment to `plug`, closing the one it replaces; returns the new row
+/// and the replaced plug. The caller checks the plug and writes the audit entry.
+pub(super) async fn fit(
+    machine: &Machine,
+    plug: i64,
+    now_ms: i64,
+) -> laravel::Result<(i64, Option<i64>)> {
+    let replaced = match open_for_machine(machine.id).await? {
+        Some(old) => {
+            close(old.id, now_ms).await?;
+            Some(old.device_id)
+        }
+        None => None,
+    };
+    let row = create!(Assignment {
+        shop_id: machine.shop_id,
+        machine_id: machine.id,
+        device_id: plug,
+        from_ms: now_ms,
+    })
+    .await?;
+    Ok((row.id, replaced))
+}
+
+async fn unassign(actor: i64, machine: &Machine, now_ms: i64) -> laravel::Result<Vec<i64>> {
+    let Some(open) = open_for_machine(machine.id).await? else {
+        return Ok(vec![]);
+    };
+    close(open.id, now_ms).await?;
+    let data = json!({ "machine_id": machine.id, "device_id": open.device_id });
+    audit(actor, machine, open.id, AuditAction::Unassign, data).await?;
+    Ok(vec![open.device_id])
+}
+
+async fn open_for_plug(plug: i64) -> laravel::Result<Option<Assignment>> {
+    Assignment::query()
+        .filter(Assignment::device_id.eq(plug))
+        .filter(Assignment::to_ms.is_null())
+        .first()
+        .await
+}
+
+async fn open_for_machine(machine: i64) -> laravel::Result<Option<Assignment>> {
+    Assignment::query()
+        .filter(Assignment::machine_id.eq(machine))
+        .filter(Assignment::to_ms.is_null())
+        .first()
+        .await
+}
+
+async fn close(row: i64, now_ms: i64) -> laravel::Result<()> {
+    update!(Assignment::query().filter(Assignment::id.eq(row)) { to_ms: Some(now_ms) }).await?;
+    Ok(())
+}
+
+async fn audit(
+    actor: i64,
+    machine: &Machine,
+    row: i64,
+    action: AuditAction,
+    data: Value,
+) -> laravel::Result<()> {
+    AuditEntry::append(NewAuditEntry {
+        actor: Some(actor),
+        shop: Some(machine.shop_id),
+        entity: AuditEntity::Assignment,
+        entity_id: row,
+        action,
+        data,
+    })
+    .await
+    .map(drop)
+}

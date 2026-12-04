@@ -1,8 +1,115 @@
+//! Vendor accounts: add, change the password, and the server's own status changes (001 FR-020).
+//! The password is sealed with the account id, so it is written once the row exists.
+
 use laravel::db;
-use laravel::model::update;
+use laravel::model::{create, update};
 use serde_json::json;
 
-use crate::models::{Account, AccountStatus, AuditAction, AuditEntity, AuditEntry, NewAuditEntry};
+use super::Refusal;
+use crate::models::{
+    Account, AccountStatus, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Vendor,
+};
+use crate::services::SecretBox;
+use crate::services::recorder::Recorder;
+use crate::services::secret_box::Secret;
+
+pub struct NewAccount {
+    pub vendor: Vendor,
+    pub login: String,
+    pub password: Secret,
+}
+
+pub async fn create(
+    actor: i64,
+    shop: i64,
+    new: NewAccount,
+    secrets: &SecretBox,
+    now_ms: i64,
+) -> laravel::Result<Account> {
+    db::transaction(async |_| {
+        let taken = Account::query()
+            .filter(Account::shop_id.eq(shop))
+            .filter(Account::vendor.eq(new.vendor))
+            .filter(Account::login.eq(new.login.clone()))
+            .exists()
+            .await?;
+        if taken {
+            return Err(Refusal::conflict(
+                "login_taken",
+                "login",
+                "this login is already added to this shop",
+            ));
+        }
+        let account = create!(Account {
+            shop_id: shop,
+            vendor: new.vendor,
+            login: new.login.clone(),
+            password_ct: Vec::new(),
+            password_nonce: vec![0; 24],
+            password_set_ms: now_ms,
+        })
+        .await?;
+        seal(account.id, &new.password, secrets, now_ms).await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor),
+            shop: Some(shop),
+            entity: AuditEntity::Account,
+            entity_id: account.id,
+            action: AuditAction::Create,
+            data: json!({ "vendor": account.vendor, "login": account.login, "password": "<set>" }),
+        })
+        .await?;
+        Ok(Account::find(account.id)
+            .await?
+            .expect("created in this transaction"))
+    })
+    .await
+}
+
+/// Replaces the stored password. The status stays until the next poll succeeds.
+pub async fn set_password(
+    actor: i64,
+    account: &Account,
+    password: Secret,
+    secrets: &SecretBox,
+    recorder: &Recorder,
+    now_ms: i64,
+) -> laravel::Result<Account> {
+    let updated = db::transaction(async |_| {
+        seal(account.id, &password, secrets, now_ms).await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor),
+            shop: Some(account.shop_id),
+            entity: AuditEntity::Account,
+            entity_id: account.id,
+            action: AuditAction::SetPassword,
+            data: json!({ "password": "<set>" }),
+        })
+        .await?;
+        Ok(Account::find(account.id)
+            .await?
+            .expect("updated in this transaction"))
+    })
+    .await?;
+    recorder.reload_account(account.id).await?;
+    Ok(updated)
+}
+
+async fn seal(
+    account: i64,
+    password: &Secret,
+    secrets: &SecretBox,
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let sealed = secrets.seal(account, password);
+    update!(Account::query().filter(Account::id.eq(account)) {
+        password_ct: sealed.ciphertext,
+        password_nonce: sealed.nonce.to_vec(),
+        password_set_ms: now_ms,
+    })
+    .await?;
+    Ok(())
+}
 
 /// Moves a vendor account to `status` (001 FR-020), audited as the server's own change. Returns
 /// false when the account already had that status.

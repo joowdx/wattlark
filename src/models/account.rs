@@ -10,6 +10,15 @@ pub enum Vendor {
     Tplink,
 }
 
+impl Vendor {
+    /// The name drivers and scanners use for this vendor.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Tplink => "tplink",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum AccountStatus {
