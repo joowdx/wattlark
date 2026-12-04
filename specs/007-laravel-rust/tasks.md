@@ -62,13 +62,13 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 ## Phase 4: US2 — the redesigned screens (P1)
 
 - [ ] T028 [US2] `tests/f005_*.rs`: port the 005 scenarios and `tests/Feature/**` (PHP), including `ServerValidationTest.php`, as `#[laravel::test]`s against Inertia responses
-- [ ] T029 [P] [US2] Handlers `setup`, `sessions`, `home` + inputs; pages Setup, Login
-- [ ] T030 [P] [US2] Handlers `shops`, `shop_statuses`, `shop_events` + inputs; pages Shops/*, Status, Events
+- [X] T029 [P] [US2] Handlers `setup`, `sessions`, `home` + inputs; pages Setup, Login (`tests/f005_setup_and_session.rs`, `f005_shared_props_and_errors.rs`; a cross-site POST is the framework's 419, the verify result is flashed)
+- [X] T030 [P] [US2] Handlers `shops`, `shop_statuses`, `shop_events` + inputs; pages Shops/*, Status, Events (`tests/f005_shops_status_events/`)
 - [X] T031 [P] [US2] Handlers `machines`, `machine_plugs`, `accounts`, `account_passwords` + inputs; pages Machines, Accounts (`tests/f005_machines_accounts.rs`; a plug move is one transaction with two audit entries; Inertia forms keep their own input, so no old-input flash)
-- [ ] T032 [P] [US2] Handlers `plugs`, `plug_enablements`, `plug_scans` + inputs; pages Plugs, Scan
-- [ ] T033 [P] [US2] Handlers `system`, `audit_verifications`; page System
+- [X] T032 [P] [US2] Handlers `plugs`, `plug_enablements`, `plug_scans` + inputs; pages Plugs, Scan (`tests/f005_plugs.rs`)
+- [X] T033 [P] [US2] Handlers `system`, `audit_verifications`; page System (`tests/f005_system.rs`)
 - [X] T034 [US2] `resources/js/lib/routes.ts` (typed paths) replacing Wayfinder; `tests/f005_routes.rs` checks it against `route:list --json`
-- [ ] T035 [US2] `useLiveShop.ts` on the SSE endpoint; Error page for 403/404/419/500
+- [X] T035 [US2] `useLiveShop.ts` on the SSE endpoint; Error page for 403/404/419/500 (Wayfinder removed)
 - [ ] T036 [US2] Browser tests `tests/browser_{layout,live,a11y}.rs` with chromiumoxide: 360 px and desktop, 44 px targets, no serious axe findings, live within 2 s, gap within threshold + 3 s, no foreign hosts, no CSP errors
 
 ## Phase 5: US1 follow-up — TP-Link
