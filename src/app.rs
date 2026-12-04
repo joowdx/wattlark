@@ -9,7 +9,7 @@ use laravel::{Application, inertia, model};
 
 use crate::config::Wattlark;
 use crate::http::api_errors;
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, security_headers};
 use crate::models::User;
 use crate::routes;
 use crate::services::recorder::rediscovery::Rediscovery;
@@ -89,6 +89,8 @@ pub fn configure() -> ApplicationBuilder {
             // here stops a second server before it binds or polls.
             if std::env::args().nth(1).as_deref() == Some("serve") {
                 app.resolve::<InstanceLock>().await?;
+                // A broken chain refuses configuration changes until it verifies again.
+                app.resolve::<AuditGate>().await?.verify().await?;
             }
             Ok(())
         })
@@ -105,11 +107,13 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
+                web.prepend(security_headers);
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
             // The 001 API is the owner's, behind the same session as the screens; it takes no
             // CSRF token, as before (compat.md §5).
             middleware.api(|api| {
+                api.prepend(security_headers);
                 api.append(EncryptCookies::default());
                 api.append(StartSession);
             });

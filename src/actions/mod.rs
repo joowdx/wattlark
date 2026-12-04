@@ -2,6 +2,7 @@
 //! the API and the screens call the same action.
 
 pub mod accounts;
+pub mod logins;
 pub mod machine_plugs;
 pub mod machines;
 pub mod plug_enablements;

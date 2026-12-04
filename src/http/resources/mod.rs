@@ -16,4 +16,4 @@ pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
-pub use users::UserResource;
+pub use users::{SessionResource, UserResource};

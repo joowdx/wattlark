@@ -1,0 +1,101 @@
+//! The guards around the 001 API: setup from the server machine only, login throttling, the
+//! audit gate on configuration writes, and the response headers (compat.md §5–6).
+
+mod common;
+
+use app::actions::setup;
+use app::models::User;
+use app::services::{AuditGate, Secret};
+use common::{LOGIN, PASSWORD};
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+const LOOPBACK: [u8; 4] = [127, 0, 0, 1];
+const SHOP_LAN: [u8; 4] = [192, 168, 1, 20];
+
+fn owner_form() -> serde_json::Value {
+    json!({ "login": LOGIN, "password": PASSWORD })
+}
+
+async fn owner() -> User {
+    setup::create_owner(LOGIN.into(), Secret::new(PASSWORD.into()), 0)
+        .await
+        .unwrap()
+}
+
+#[laravel::test]
+async fn setup_is_refused_from_another_machine(app: Application) {
+    let r = app
+        .post("/api/setup")
+        .with_ip(SHOP_LAN)
+        .json(owner_form())
+        .await;
+    r.assert_status(403);
+    assert_eq!(r.json()["error"], "not_local");
+}
+
+#[laravel::test]
+async fn setup_from_the_server_machine_answers_the_user(app: Application) {
+    let r = app
+        .post("/api/setup")
+        .with_ip(LOOPBACK)
+        .json(owner_form())
+        .await;
+    r.assert_status(201);
+    assert_eq!(r.json()["user"]["login"], LOGIN);
+}
+
+#[laravel::test]
+async fn setup_is_refused_while_the_audit_chain_is_broken(app: Application) {
+    app.swap(AuditGate::new(false));
+    let r = app
+        .post("/api/setup")
+        .with_ip(LOOPBACK)
+        .json(owner_form())
+        .await;
+    r.assert_status(503);
+    assert_eq!(r.json()["error"], "audit_broken");
+}
+
+#[laravel::test]
+async fn configuration_writes_are_refused_while_the_audit_chain_is_broken(app: Application) {
+    let user = owner().await;
+    app.swap(AuditGate::new(false));
+    let r = app
+        .post("/api/shops")
+        .acting_as(&user)
+        .json(json!({ "name": "Main" }))
+        .await;
+    r.assert_status(503);
+    app.get("/api/shops").acting_as(&user).await.assert_ok();
+}
+
+#[laravel::test]
+async fn login_answers_the_user(app: Application) {
+    owner().await;
+    let r = app.post("/api/login").json(owner_form()).await;
+    r.assert_ok();
+    assert_eq!(r.json()["user"]["login"], LOGIN);
+}
+
+#[laravel::test]
+async fn a_sixth_wrong_password_within_a_minute_is_throttled(app: Application) {
+    owner().await;
+    let wrong = json!({ "login": LOGIN, "password": "not-the-password" });
+    for _ in 0..5 {
+        let r = app.post("/api/login").json(&wrong).await;
+        r.assert_status(401);
+        assert_eq!(r.json()["error"], "bad_credentials");
+    }
+    let r = app.post("/api/login").json(owner_form()).await;
+    r.assert_status(429);
+    assert_eq!(r.json()["error"], "rate_limited");
+}
+
+#[laravel::test]
+async fn responses_are_not_cached_and_send_no_referrer(app: Application) {
+    let r = app.get("/api/health").await;
+    r.assert_ok();
+    assert_eq!(r.header("cache-control"), Some("no-store"));
+    assert_eq!(r.header("referrer-policy"), Some("no-referrer"));
+}

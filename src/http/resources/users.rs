@@ -19,3 +19,15 @@ impl From<User> for UserResource {
         }
     }
 }
+
+/// `{user}`: what setup, login and `/me` answer.
+#[derive(Debug, Serialize)]
+pub struct SessionResource {
+    pub user: UserResource,
+}
+
+impl From<User> for SessionResource {
+    fn from(user: User) -> Self {
+        Self { user: user.into() }
+    }
+}

@@ -2,11 +2,12 @@
 
 use laravel::auth::Auth;
 use laravel::hash::Password;
-use laravel::http::{NoContent, StatusCode};
+use laravel::http::NoContent;
 use laravel::prelude::*;
+use laravel::validation::ValidRequest;
 
-use crate::actions::Refusal;
-use crate::http::resources::UserResource;
+use crate::actions::logins;
+use crate::http::resources::SessionResource;
 use crate::models::User;
 
 #[laravel::input]
@@ -18,25 +19,16 @@ pub struct StoreSession {
     pub password: Password,
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>) -> Json<UserResource> {
+pub async fn show(Authenticated(user): Authenticated<User>) -> Json<SessionResource> {
     Json(user.into())
 }
 
 pub async fn store(
     auth: Auth<User>,
-    Valid(input): Valid<StoreSession>,
-) -> laravel::Result<Json<UserResource>> {
-    let user = auth
-        .attempt(&input.login, &input.password)
-        .await
-        .map_err(|_| {
-            Refusal::error(
-                StatusCode::UNAUTHORIZED,
-                "bad_credentials",
-                None,
-                "wrong login or password",
-            )
-        })?;
+    input: ValidRequest<StoreSession>,
+) -> laravel::Result<Json<SessionResource>> {
+    let ip = input.request().ip();
+    let user = logins::attempt(&auth, &input.login, &input.password, ip).await?;
     Ok(Json(user.into()))
 }
 

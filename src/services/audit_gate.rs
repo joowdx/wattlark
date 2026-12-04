@@ -11,11 +11,15 @@ pub struct AuditGate(Arc<AtomicBool>);
 
 impl Default for AuditGate {
     fn default() -> Self {
-        Self(Arc::new(AtomicBool::new(true)))
+        Self::new(true)
     }
 }
 
 impl AuditGate {
+    pub fn new(ok: bool) -> Self {
+        Self(Arc::new(AtomicBool::new(ok)))
+    }
+
     pub fn ok(&self) -> bool {
         self.0.load(Ordering::SeqCst)
     }
