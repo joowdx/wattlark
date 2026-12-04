@@ -140,13 +140,13 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 ### Design (gate)
 
 - [X] T064 [US2] Design direction and mock-ups of status, plugs and scan, machines, events and sign-in at 360 px and desktop, using the impeccable skill, published as an artifact for review (R22)
-- [ ] T065 [US2] GATE: the owner approves the mock-ups (FR-003b). No page task (T079 onward) starts before this
-- [ ] T066 [US2] Record the approved direction in DESIGN.md and the theme tokens (light and dark, following the system) in resources/css/app.css (R22)
+- [X] T065 [US2] GATE: the owner approves the mock-ups (FR-003b). No page task (T079 onward) starts before this. Approved 2026-12-04 (mock-ups in specs/006-laravel-rewrite/mockups/)
+- [X] T066 [US2] Record the approved direction in DESIGN.md and the theme tokens (light and dark, following the system) in resources/css/app.css (R22)
 
 ### Front-end foundation
 
 - [X] T067 [US2] Require `inertiajs/inertia-laravel ^3` and `laravel/wayfinder`; add package.json, vite.config.ts, tsconfig.json, eslint.config.js and components.json from the Laravel 13 React starter kit, without Fortify, its auth pages or SSR (R18)
-- [X] T068 [P] [US2] Self-hosted fonts in resources/fonts, `lucide-react`, and build/check-offline.mjs that fails when `public/build` contains any external `http(s)://` URL (R19). REMAINING: the font files themselves (choice open until T066); resources/fonts and the @font-face wiring point in resources/css/app.css are in place
+- [X] T068 [P] [US2] Self-hosted fonts in resources/fonts, `lucide-react`, and build/check-offline.mjs that fails when `public/build` contains any external `http(s)://` URL (R19). Geist variable (OFL) in resources/fonts, declared in resources/css/app.css
 - [X] T069 [P] [US2] build/check-bundle.mjs that fails when the status page's first-load JS exceeds 250 KB gzipped (R24)
 - [X] T070 [US2] Extend the `composer test` script in composer.json to run `npm run types`, `npm run lint`, `npx vitest run`, T068 and T069 after Pest
 - [X] T071 [US2] Root view resources/views/app.blade.php (`@vite`, `<meta name="csp-nonce">`, JSON page script) and app/Http/Middleware/SecurityHeaders.php setting the headers in contracts/ui-pages.md Conventions, with `Vite::useCspNonce()` (R19)
