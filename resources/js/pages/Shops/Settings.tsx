@@ -57,6 +57,7 @@ export default function ShopsSettings({
                             >
                                 <Choice
                                     id="settings-zone"
+                                    searchable
                                     name="time_zone"
                                     defaultValue={
                                         old.time_zone ?? shop.time_zone

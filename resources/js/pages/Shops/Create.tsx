@@ -38,6 +38,7 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
                     >
                         <Choice
                             id="shop-zone"
+                            searchable
                             name="time_zone"
                             defaultValue={initial}
                             aria-invalid={errors.time_zone ? true : undefined}

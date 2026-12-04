@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import SearchList from '@/components/SearchList';
 import {
     Select,
     SelectContent,
@@ -19,6 +20,7 @@ const fromItem = (v: string) => (v === EMPTY ? '' : v);
  * The shadcn Select, sent with its form as `name` like a native select: a hidden input carries
  * the value, '' included. Uncontrolled with `defaultValue` (the first option when none, as a
  * native select), or controlled with `value` and `onValueChange`. A form reset puts it back.
+ * `searchable` swaps the list for one searched by typing, for long lists.
  */
 export default function Choice({
     id,
@@ -29,6 +31,7 @@ export default function Choice({
     onValueChange,
     className,
     disabled,
+    searchable,
     'aria-invalid': invalid,
     'aria-describedby': describedBy,
 }: {
@@ -40,6 +43,7 @@ export default function Choice({
     onValueChange?: (value: string) => void;
     className?: string;
     disabled?: boolean;
+    searchable?: boolean;
     'aria-invalid'?: boolean;
     'aria-describedby'?: string;
 }) {
@@ -61,40 +65,49 @@ export default function Choice({
         return () => form.removeEventListener('reset', reset);
     }, [initial, value]);
 
+    const choose = (next: string) => {
+        if (value === undefined) {
+            setInner(next);
+        }
+
+        onValueChange?.(next);
+    };
+    const field = { id, className, disabled };
+    const aria = { 'aria-invalid': invalid, 'aria-describedby': describedBy };
+
+    const list = searchable ? (
+        <SearchList
+            {...field}
+            {...aria}
+            value={current}
+            options={options}
+            onChange={choose}
+        />
+    ) : (
+        <Select
+            value={toItem(current)}
+            onValueChange={(v) => choose(fromItem(v))}
+            disabled={disabled}
+        >
+            <SelectTrigger id={id} className={className} {...aria}>
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                {options.map((o) => (
+                    <SelectItem
+                        key={String(o.value)}
+                        value={toItem(String(o.value))}
+                    >
+                        {o.label}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
+
     return (
         <>
-            <Select
-                value={toItem(current)}
-                onValueChange={(v) => {
-                    const next = fromItem(v);
-
-                    if (value === undefined) {
-                        setInner(next);
-                    }
-
-                    onValueChange?.(next);
-                }}
-                disabled={disabled}
-            >
-                <SelectTrigger
-                    id={id}
-                    className={className}
-                    aria-invalid={invalid}
-                    aria-describedby={describedBy}
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {options.map((o) => (
-                        <SelectItem
-                            key={String(o.value)}
-                            value={toItem(String(o.value))}
-                        >
-                            {o.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            {list}
             {name && (
                 <input ref={hidden} type="hidden" name={name} value={current} />
             )}
