@@ -126,6 +126,28 @@ impl AuditEntry {
         Ok(ChainStatus::Intact { entries: n })
     }
 
+    /// Newest first, `limit` entries before `before_seq`.
+    pub async fn page(limit: u64, before_seq: Option<i64>) -> laravel::Result<Vec<Self>> {
+        let before = before_seq.unwrap_or(i64::MAX);
+        Self::query()
+            .filter(Self::seq.lt(before))
+            .order_by(Self::seq.desc())
+            .limit(limit)
+            .get()
+            .await
+    }
+
+    /// When the entity's first entry was written (its creation).
+    pub async fn first_ms_of(entity: AuditEntity, id: i64) -> laravel::Result<Option<i64>> {
+        Ok(Self::query()
+            .filter(Self::entity.eq(name(entity)))
+            .filter(Self::entity_id.eq(id))
+            .order_by(Self::seq)
+            .first()
+            .await?
+            .map(|e| e.ts_ms))
+    }
+
     /// The stored data as JSON. Unparseable text stays a string, so it cannot hash to the stored
     /// value and verification fails on it.
     pub fn data_json(&self) -> Value {

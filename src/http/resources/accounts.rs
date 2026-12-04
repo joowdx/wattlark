@@ -1,0 +1,28 @@
+use serde::Serialize;
+
+use crate::models::{Account, AccountStatus, Vendor};
+
+/// `account = {id, shop_id, vendor, login, status, password_set_ms}` and nothing of the
+/// password (001 FR-006).
+#[derive(Debug, Serialize)]
+pub struct AccountResource {
+    pub id: i64,
+    pub shop_id: i64,
+    pub vendor: Vendor,
+    pub login: String,
+    pub status: AccountStatus,
+    pub password_set_ms: i64,
+}
+
+impl From<Account> for AccountResource {
+    fn from(account: Account) -> Self {
+        Self {
+            id: account.id,
+            shop_id: account.shop_id,
+            vendor: account.vendor,
+            login: account.login,
+            status: account.status,
+            password_set_ms: account.password_set_ms,
+        }
+    }
+}

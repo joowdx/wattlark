@@ -48,7 +48,7 @@ pub async fn assign(
             "the device belongs to another shop",
         ));
     }
-    if let Some(open) = open_for_plug(plug).await? {
+    if let Some(open) = Assignment::open_for_plug(plug).await? {
         if open.machine_id == machine.id {
             return Ok(vec![]);
         }
@@ -85,7 +85,7 @@ pub(super) async fn fit(
     plug: i64,
     now_ms: i64,
 ) -> laravel::Result<(i64, Option<i64>)> {
-    let replaced = match open_for_machine(machine.id).await? {
+    let replaced = match Assignment::open_for_machine(machine.id).await? {
         Some(old) => {
             close(old.id, now_ms).await?;
             Some(old.device_id)
@@ -103,29 +103,13 @@ pub(super) async fn fit(
 }
 
 async fn unassign(actor: i64, machine: &Machine, now_ms: i64) -> laravel::Result<Vec<i64>> {
-    let Some(open) = open_for_machine(machine.id).await? else {
+    let Some(open) = Assignment::open_for_machine(machine.id).await? else {
         return Ok(vec![]);
     };
     close(open.id, now_ms).await?;
     let data = json!({ "machine_id": machine.id, "device_id": open.device_id });
     audit(actor, machine, open.id, AuditAction::Unassign, data).await?;
     Ok(vec![open.device_id])
-}
-
-async fn open_for_plug(plug: i64) -> laravel::Result<Option<Assignment>> {
-    Assignment::query()
-        .filter(Assignment::device_id.eq(plug))
-        .filter(Assignment::to_ms.is_null())
-        .first()
-        .await
-}
-
-async fn open_for_machine(machine: i64) -> laravel::Result<Option<Assignment>> {
-    Assignment::query()
-        .filter(Assignment::machine_id.eq(machine))
-        .filter(Assignment::to_ms.is_null())
-        .first()
-        .await
 }
 
 async fn close(row: i64, now_ms: i64) -> laravel::Result<()> {

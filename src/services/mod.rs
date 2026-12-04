@@ -1,3 +1,4 @@
+pub mod audit_gate;
 pub mod clock;
 pub mod drivers;
 pub mod live_feed;
@@ -11,6 +12,7 @@ pub mod secret_box;
 pub mod storage;
 pub mod transport;
 
+pub use audit_gate::AuditGate;
 pub use clock::{Clock, SharedClock, SystemClock};
 pub use drivers::Drivers;
 pub use live_feed::{LiveFeed, LiveKind, LiveMsg, PlugLive, PollState};

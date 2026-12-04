@@ -129,6 +129,73 @@ impl Event {
     }
 }
 
+/// `GET /events` filters (001 http-api.md); `None` matches everything.
+#[derive(Debug, Clone, Default)]
+pub struct EventFilter {
+    pub shop: i64,
+    pub machine: Option<i64>,
+    pub plug: Option<i64>,
+    pub kind: Option<EventKind>,
+    pub cause: Option<GapCause>,
+    pub from_ms: Option<i64>,
+    pub to_ms: Option<i64>,
+    pub before_id: Option<i64>,
+    pub limit: i64,
+}
+
+/// Reads for the status page and the event list.
+impl Event {
+    /// The shop's events that overlap `[from_ms, to_ms)`, newest first, paged by `before_id`.
+    pub async fn page(f: EventFilter) -> laravel::Result<Vec<Self>> {
+        let EventFilter {
+            shop,
+            machine,
+            plug,
+            from_ms,
+            to_ms,
+            before_id,
+            limit,
+            ..
+        } = f;
+        let kind = f.kind.map(name);
+        let cause = f.cause.map(name);
+        db::query!(
+            "SELECT * FROM events WHERE shop_id = {shop}
+               AND ({machine} IS NULL OR machine_id = {machine})
+               AND ({plug} IS NULL OR device_id = {plug})
+               AND ({kind} IS NULL OR kind = {kind})
+               AND ({cause} IS NULL OR cause = {cause})
+               AND ({from_ms} IS NULL OR ended_ms IS NULL OR ended_ms >= {from_ms})
+               AND ({to_ms} IS NULL OR started_ms < {to_ms})
+               AND ({before_id} IS NULL OR (started_ms, id) <
+                    (SELECT started_ms, id FROM events WHERE id = {before_id}))
+             ORDER BY started_ms DESC, id DESC LIMIT {limit}"
+        )
+        .select_as()
+        .await
+    }
+
+    pub async fn open_gap_for_plug(plug: i64) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::device_id.eq(plug))
+            .filter(Self::kind.eq(EventKind::Gap))
+            .filter(Self::ended_ms.is_null())
+            .first()
+            .await
+    }
+
+    /// When the owner last disabled the plug.
+    pub async fn last_disabled_ms(plug: i64) -> laravel::Result<Option<i64>> {
+        Ok(Self::query()
+            .filter(Self::device_id.eq(plug))
+            .filter(Self::kind.eq(EventKind::DeviceDisabled))
+            .order_by(Self::started_ms.desc())
+            .first()
+            .await?
+            .map(|e| e.started_ms))
+    }
+}
+
 /// The stored (serde) name of an enum value.
 fn name(v: impl Serialize) -> String {
     serde_json::to_value(v)

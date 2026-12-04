@@ -71,10 +71,7 @@ async fn write(
 ) -> laravel::Result<(Plug, Option<i64>)> {
     db::transaction(async |_| {
         update!(Plug::query().filter(Plug::id.eq(plug.id)) { enabled }).await?;
-        let machine = Assignment::query()
-            .filter(Assignment::device_id.eq(plug.id))
-            .filter(Assignment::to_ms.is_null())
-            .first()
+        let machine = Assignment::open_for_plug(plug.id)
             .await?
             .map(|a| a.machine_id);
         let (kind, action, detail) = if enabled {

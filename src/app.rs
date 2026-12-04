@@ -1,11 +1,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::Inject;
+use laravel::session::StartSession;
 use laravel::{Application, inertia, model};
 
 use crate::config::Wattlark;
+use crate::http::api_errors;
 use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
@@ -13,7 +16,9 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::retention;
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
-use crate::services::{Clock, Drivers, LiveFeed, NetDiag, Scans, SecretBox, SystemClock};
+use crate::services::{
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, Scans, SecretBox, SystemClock,
+};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::os_net_diag::OsNetDiag;
@@ -34,6 +39,7 @@ pub fn configure() -> ApplicationBuilder {
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
             app.instance(LiveFeed::default());
             app.instance(Scans::default());
+            app.instance(AuditGate::default());
             app.singleton(async |app| {
                 let dir = app.config().section::<Wattlark>().data_dir.clone();
                 let free = Arc::new(DiskFreeSpace(dir.into())) as Arc<dyn FreeSpace>;
@@ -101,6 +107,15 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
+            // The 001 API is the owner's, behind the same session as the screens; it takes no
+            // CSRF token, as before (compat.md §5).
+            middleware.api(|api| {
+                api.append(EncryptCookies::default());
+                api.append(StartSession);
+            });
+        })
+        .with_errors(|errors, _| {
+            errors.respond(api_errors::respond);
         })
 }
 

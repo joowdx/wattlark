@@ -256,13 +256,16 @@ this file is their reference.
   - A refused password: `422 password_refused`.
 - **Events**:
   - Limit defaults to 100, maximum 500.
+  - Optional filters are lenient (`#[laravel::query]`): an unknown `kind` or `cause`, a
+    non-numeric id or a limit outside 1–500 is dropped to its default instead of giving 400.
+    A missing or bad `shop_id` still gives `400 invalid`; an unknown shop gives 404.
   - Filter: `ended_ms >= from` (or still open) and `started_ms < to`.
   - Paging by `(started_ms, id) < before_id`, ordered by `started_ms` then `id`, newest first.
 - **Readings**:
   - device_id, from_ms and to_ms are required, with to > from and a span of at most 24 h.
     Unknown device: 404.
   - If from is more than 365 d ago, the minute-summary shape is returned.
-- **`/audit`**: limit defaults to 100, maximum 500. **`/health`** recomputes the storage
+- **`/audit`**: limit defaults to 100, maximum 500 (lenient, as for events). **`/health`** recomputes the storage
   estimate on every call.
 
 ## 11. Assets and environment

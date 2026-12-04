@@ -55,7 +55,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 ### API
 
 - [X] T024 [US1] Actions in `src/actions/{setup,sessions,shops,machines,accounts,plugs,audit}/`, each in one transaction with its audit entry (flat files per use case; login is the framework's session auth and audit verify is `AuditEntry::verify_chain`, so neither needs an action)
-- [ ] T025 [US1] Inputs and API handlers in `src/http/handlers/api/`, routes in `src/routes/api.rs`
+- [X] T025 [US1] Inputs and API handlers in `src/http/handlers/api/`, routes in `src/routes/api.rs`
 - [ ] T026 [US1] Middleware `src/http/middleware/{loopback_until_owner,audit_ok,security_headers}.rs`; login throttle; CSRF on the web group
 - [ ] T027 [US1] `GET /api/shops/{shop}/live` and `/shops/{shop}/live` as `EventStream` from `LiveFeed`
 

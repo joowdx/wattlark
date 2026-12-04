@@ -1,0 +1,21 @@
+use laravel::prelude::*;
+
+use crate::http::resources::AuditEntryResource;
+use crate::models::{AuditEntry, User};
+
+#[laravel::query]
+pub struct AuditQuery {
+    #[default = 100]
+    #[validate(min_value(1), max_value(500))]
+    pub limit: u64,
+    pub before_seq: Option<i64>,
+}
+
+/// The audit log, newest first.
+pub async fn index(
+    _: Authenticated<User>,
+    Query(q): Query<AuditQuery>,
+) -> laravel::Result<Json<Vec<AuditEntryResource>>> {
+    let entries = AuditEntry::page(q.limit, q.before_seq).await?;
+    Ok(Json(entries.into_iter().map(Into::into).collect()))
+}

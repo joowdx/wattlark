@@ -13,7 +13,7 @@ mod user;
 pub use account::{Account, AccountFactory, AccountStatus, Vendor};
 pub use assignment::Assignment;
 pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry};
-pub use event::{Closing, Event, EventKind, GapCause};
+pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};

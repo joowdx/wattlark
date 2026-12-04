@@ -1,0 +1,19 @@
+//! Models shaped for the 001 JSON API and the Inertia pages.
+
+mod accounts;
+mod audit_entries;
+mod machines;
+mod plugs;
+mod readings;
+mod shop_statuses;
+mod shops;
+mod users;
+
+pub use accounts::AccountResource;
+pub use audit_entries::AuditEntryResource;
+pub use machines::MachineResource;
+pub use plugs::PlugResource;
+pub use readings::{ReadingMinuteResource, ReadingResource};
+pub use shop_statuses::{ShopStatusResource, StatusState};
+pub use shops::ShopResource;
+pub use users::UserResource;
