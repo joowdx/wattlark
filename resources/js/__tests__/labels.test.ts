@@ -9,6 +9,8 @@ const labels: Labels = {
     causes: { plug_unreachable: 'Plug not answering on the network' },
     kinds: { gap: 'Not recording' },
     states: { gap: 'Not recording', recording: 'Recording' },
+    account_status: {},
+    machine_kinds: {},
 };
 
 describe('labels', () => {

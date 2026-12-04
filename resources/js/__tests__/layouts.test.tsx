@@ -53,7 +53,13 @@ function props(over: Partial<SharedProps> = {}): Partial<SharedProps> {
         currentShop: shop,
         banners: [],
         flash: {},
-        labels: { causes: {}, kinds: {}, states: {} },
+        labels: {
+            causes: {},
+            kinds: {},
+            states: {},
+            account_status: {},
+            machine_kinds: {},
+        },
         ...over,
     } as Partial<SharedProps>;
 }

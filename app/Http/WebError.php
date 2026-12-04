@@ -48,12 +48,25 @@ final class WebError
         if (in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
             return self::page(ApiError::status($r->kind), Labels::error($r->error), $request);
         }
+
+        return self::back($r, $request);
+    }
+
+    /**
+     * A refused write: `303` back to the form with `errors` and the old input without secrets.
+     * `$extra` adds or overrides keys of `errors`, such as the row a refusal belongs to.
+     *
+     * @param  array<string, string>  $extra
+     */
+    public static function back(Refusal $r, Request $request, array $extra = []): Response
+    {
         $errors = $r->field === null ? [] : [$r->field => $r->getMessage()];
         if ($r->field === null) {
             // A refusal of the whole form (a conflict, sign-in failed): the plain-word sentence.
             $errors['_form'] = Labels::error($r->error);
         }
         $errors['_code'] = $r->error;
+        $errors = $extra + $errors;
 
         return redirect()->back(303)
             ->withErrors($errors)

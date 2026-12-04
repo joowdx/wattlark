@@ -34,6 +34,8 @@ export type Labels = {
     causes: Record<string, string>;
     kinds: Record<string, string>;
     states: Record<string, string>;
+    account_status: Record<string, string>;
+    machine_kinds: Record<string, string>;
 };
 
 export type SharedProps = {

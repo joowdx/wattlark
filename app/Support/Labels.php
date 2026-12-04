@@ -17,6 +17,12 @@ final class Labels
     /** The device and machine states of the status API. */
     public const array STATES = ['recording', 'gap', 'relay_off', 'disabled', 'unassigned'];
 
+    /** Rust `labels::account_status`. */
+    public const array ACCOUNT_STATUS = ['ok' => 'OK', 'needs_password' => 'Password needs re-entry'];
+
+    /** Rust `labels::machine_kind`. */
+    public const array MACHINE_KINDS = ['washer' => 'Washer', 'dryer' => 'Dryer'];
+
     /** Every error code the API returns (contracts/http-api.md). */
     public const array ERROR_CODES = [
         'already_set_up',
@@ -198,6 +204,9 @@ final class Labels
             $states[$s] = self::state($s);
         }
 
-        return ['causes' => $causes, 'kinds' => $kinds, 'states' => $states];
+        return [
+            'causes' => $causes, 'kinds' => $kinds, 'states' => $states,
+            'account_status' => self::ACCOUNT_STATUS, 'machine_kinds' => self::MACHINE_KINDS,
+        ];
     }
 }
