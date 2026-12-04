@@ -2,7 +2,7 @@ import { Form, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
@@ -28,8 +28,6 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
                         id="shop-name"
                         name="name"
                         label="Shop name"
-                        required
-                        maxLength={64}
                         error={errors.name}
                     />
                     <Field
@@ -38,19 +36,17 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
                         hint="Times on every page of this shop are shown in this zone."
                         error={errors.time_zone}
                     >
-                        <NativeSelect
+                        <Choice
                             id="shop-zone"
                             name="time_zone"
                             defaultValue={initial}
                             aria-invalid={errors.time_zone ? true : undefined}
                             aria-describedby="shop-zone-hint"
-                        >
-                            {time_zones.map((z) => (
-                                <option key={z} value={z}>
-                                    {z}
-                                </option>
-                            ))}
-                        </NativeSelect>
+                            options={time_zones.map((z) => ({
+                                value: z,
+                                label: z,
+                            }))}
+                        />
                     </Field>
                     <Button
                         type="submit"

@@ -5,7 +5,7 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import GapBadge from '@/components/GapBadge';
 import Heading from '@/components/Heading';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import ScanForm from '@/components/ScanForm';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
@@ -229,7 +229,6 @@ function Reenter({ shopId, account }: { shopId: number; account: Account }) {
                         name="password"
                         type="password"
                         autoComplete="off"
-                        required
                         label={`Password for ${account.login}`}
                         hint="The one set in the Tapo app for this account."
                         error={errors.password}
@@ -261,21 +260,18 @@ export function MachineSelect({
 }) {
     return (
         <Field id={id} label="Machine" error={error}>
-            <NativeSelect
+            <Choice
                 id={id}
                 name="machine_id"
                 defaultValue={defaultValue ?? ''}
                 aria-invalid={error ? true : undefined}
-            >
-                <option value="">No machine yet</option>
-                {machines
-                    .filter((m) => m.active && m.device_id === null)
-                    .map((m) => (
-                        <option key={m.id} value={m.id}>
-                            {m.name}
-                        </option>
-                    ))}
-            </NativeSelect>
+                options={[
+                    { value: '', label: 'No machine yet' },
+                    ...machines
+                        .filter((m) => m.active && m.device_id === null)
+                        .map((m) => ({ value: m.id, label: m.name })),
+                ]}
+            />
         </Field>
     );
 }
@@ -320,7 +316,6 @@ function RegisterByHand({
                             id="register-mac"
                             name="mac"
                             label="MAC address"
-                            required
                             autoComplete="off"
                             placeholder="AA:BB:CC:DD:EE:01"
                             defaultValue={old.mac}
@@ -340,34 +335,30 @@ function RegisterByHand({
                             label="Plug type"
                             error={errors.driver}
                         >
-                            <NativeSelect
+                            <Choice
                                 id="register-driver"
                                 name="driver"
                                 defaultValue={old.driver}
-                            >
-                                {drivers.map((d) => (
-                                    <option key={d} value={d}>
-                                        {d}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={drivers.map((d) => ({
+                                    value: d,
+                                    label: d,
+                                }))}
+                            />
                         </Field>
                         <Field
                             id="register-account"
                             label="Account"
                             error={errors.account_id}
                         >
-                            <NativeSelect
+                            <Choice
                                 id="register-account"
                                 name="account_id"
                                 defaultValue={old.account_id}
-                            >
-                                {accounts.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {a.login}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={accounts.map((a) => ({
+                                    value: a.id,
+                                    label: a.login,
+                                }))}
+                            />
                         </Field>
                         <MachineSelect
                             id="register-machine"

@@ -4,7 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import Heading from '@/components/Heading';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
@@ -130,23 +130,20 @@ function AddMachine({
                         name="name"
                         label="Name"
                         hint="As it is labelled on the floor, such as Washer 3."
-                        required
-                        maxLength={100}
                         defaultValue={old.name}
                         error={errors.name}
                     />
                     <Field id="machine-kind" label="Kind" error={errors.kind}>
-                        <NativeSelect
+                        <Choice
                             id="machine-kind"
                             name="kind"
                             defaultValue={old.kind}
-                        >
-                            {kinds.map((k) => (
-                                <option key={k} value={k}>
-                                    {labels.machine_kinds[k] ?? k}
-                                </option>
-                            ))}
-                        </NativeSelect>
+                            aria-invalid={errors.kind ? true : undefined}
+                            options={kinds.map((k) => ({
+                                value: k,
+                                label: labels.machine_kinds[k] ?? k,
+                            }))}
+                        />
                     </Field>
                     <div className="flex gap-3">
                         <Button
@@ -283,8 +280,6 @@ function EditMachine({
                         id={`${id}-name`}
                         name="name"
                         label="Name"
-                        required
-                        maxLength={100}
                         defaultValue={old?.name ?? machine.name}
                         error={errors?.name}
                     />
@@ -293,16 +288,24 @@ function EditMachine({
                         label="In use"
                         error={errors?.active}
                     >
-                        <NativeSelect
+                        <Choice
                             id={`${id}-active`}
                             name="active"
                             defaultValue={
                                 old?.active ?? (machine.active ? '1' : '0')
                             }
-                        >
-                            <option value="1">Yes: on the status page</option>
-                            <option value="0">No: hidden, readings kept</option>
-                        </NativeSelect>
+                            aria-invalid={errors?.active ? true : undefined}
+                            options={[
+                                {
+                                    value: '1',
+                                    label: 'Yes: on the status page',
+                                },
+                                {
+                                    value: '0',
+                                    label: 'No: hidden, readings kept',
+                                },
+                            ]}
+                        />
                     </Field>
                     <Button
                         type="submit"
@@ -370,27 +373,27 @@ function AssignPlug({
         >
             <input type="hidden" name="move" value="0" />
             <Field id={id} label="Plug" error={error}>
-                <NativeSelect
+                <Choice
                     id={id}
                     name="device_id"
                     value={choice}
-                    onChange={(e) => setChoice(e.target.value)}
+                    onValueChange={setChoice}
                     aria-invalid={error ? true : undefined}
-                >
-                    <option value="">No plug</option>
-                    {devices.map((d) => {
-                        const h = holderOf(d);
-                        const on = h ? ` — on ${h.name}` : ' — on no machine';
+                    options={[
+                        { value: '', label: 'No plug' },
+                        ...devices.map((d) => {
+                            const h = holderOf(d);
+                            const on = h
+                                ? ` — on ${h.name}`
+                                : ' — on no machine';
 
-                        return (
-                            <option key={d.id} value={d.id}>
-                                {d.mac}
-                                {h?.id === machine.id ? '' : on}
-                                {d.enabled ? '' : ' (disabled)'}
-                            </option>
-                        );
-                    })}
-                </NativeSelect>
+                            return {
+                                value: d.id,
+                                label: `${d.mac}${h?.id === machine.id ? '' : on}${d.enabled ? '' : ' (disabled)'}`,
+                            };
+                        }),
+                    ]}
+                />
             </Field>
             {holder ? (
                 <ConfirmButton

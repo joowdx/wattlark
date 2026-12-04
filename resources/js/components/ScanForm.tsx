@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import Field from '@/components/Field';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import { Button } from '@/components/ui/button';
 import { scan } from '@/actions/App/Http/Controllers/Web/PlugsController';
 import type { Account, FormErrors } from '@/types';
@@ -44,17 +44,15 @@ export default function ScanForm({
                             label="Account"
                             error={errors?.account_id}
                         >
-                            <NativeSelect
+                            <Choice
                                 id="scan-account"
                                 name="account_id"
                                 defaultValue={old?.account_id}
-                            >
-                                {accounts.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {a.login}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={accounts.map((a) => ({
+                                    value: a.id,
+                                    label: a.login,
+                                }))}
+                            />
                         </Field>
                     )}
                     {accounts.length === 1 && (

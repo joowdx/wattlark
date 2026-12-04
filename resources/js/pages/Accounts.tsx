@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Field from '@/components/Field';
 import Heading from '@/components/Heading';
 import FormError from '@/components/FormError';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
@@ -100,27 +100,23 @@ function AddAccount({
                         label="Plug maker"
                         error={errors.vendor}
                     >
-                        <NativeSelect
+                        <Choice
                             id="account-vendor"
                             name="vendor"
                             defaultValue={old.vendor}
-                        >
-                            {vendors.map((v) => (
-                                <option key={v} value={v}>
-                                    {VENDOR[v] ?? v}
-                                </option>
-                            ))}
-                        </NativeSelect>
+                            options={vendors.map((v) => ({
+                                value: v,
+                                label: VENDOR[v] ?? v,
+                            }))}
+                        />
                     </Field>
                     <Field
                         id="account-login"
                         name="login"
-                        type="email"
+                        inputMode="email"
                         label="Login"
                         hint="The email the Tapo app signs in with."
-                        required
                         autoComplete="off"
-                        maxLength={254}
                         defaultValue={old.login}
                         error={errors.login}
                     />
@@ -129,7 +125,6 @@ function AddAccount({
                         name="password"
                         type="password"
                         label="Password"
-                        required
                         autoComplete="off"
                         error={errors.password}
                     />
@@ -226,7 +221,6 @@ function AccountItem({ account }: { account: Account }) {
                                 name="password"
                                 type="password"
                                 autoComplete="off"
-                                required
                                 label={`Password for ${account.login}`}
                                 hint="The one set in the Tapo app for this account."
                                 error={errors.password}

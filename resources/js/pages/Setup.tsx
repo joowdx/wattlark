@@ -41,9 +41,6 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                             name="login"
                             label="Login"
                             autoComplete="username"
-                            required
-                            minLength={3}
-                            maxLength={64}
                             error={errors.login}
                         />
                         <Field
@@ -52,8 +49,6 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                             type="password"
                             label="Password"
                             autoComplete="new-password"
-                            required
-                            minLength={10}
                             hint="At least 10 characters."
                             error={errors.password}
                         />
@@ -63,7 +58,6 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                             type="password"
                             label="Password again"
                             autoComplete="new-password"
-                            required
                             error={errors.password_confirmation}
                         />
                         <Button

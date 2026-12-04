@@ -2,7 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 import Field from '@/components/Field';
 import Heading from '@/components/Heading';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/useNow';
@@ -168,46 +168,46 @@ function FilterForm({
             className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
         >
             <Field id="filter-machine" label="Machine">
-                <NativeSelect
+                <Choice
                     id="filter-machine"
                     name="machine_id"
                     defaultValue={filters.machine_id}
-                >
-                    <option value="">All machines</option>
-                    {machines.map((m) => (
-                        <option key={m.id} value={m.id}>
-                            {m.name}
-                        </option>
-                    ))}
-                </NativeSelect>
+                    options={[
+                        { value: '', label: 'All machines' },
+                        ...machines.map((m) => ({
+                            value: m.id,
+                            label: m.name,
+                        })),
+                    ]}
+                />
             </Field>
             <Field id="filter-kind" label="Kind">
-                <NativeSelect
+                <Choice
                     id="filter-kind"
                     name="kind"
                     defaultValue={filters.kind}
-                >
-                    <option value="">All kinds</option>
-                    {Object.entries(labels.kinds).map(([k, text]) => (
-                        <option key={k} value={k}>
-                            {text}
-                        </option>
-                    ))}
-                </NativeSelect>
+                    options={[
+                        { value: '', label: 'All kinds' },
+                        ...Object.entries(labels.kinds).map(([k, text]) => ({
+                            value: k,
+                            label: text,
+                        })),
+                    ]}
+                />
             </Field>
             <Field id="filter-cause" label="Cause" className="col-span-2">
-                <NativeSelect
+                <Choice
                     id="filter-cause"
                     name="cause"
                     defaultValue={filters.cause}
-                >
-                    <option value="">All causes</option>
-                    {Object.entries(labels.causes).map(([c, text]) => (
-                        <option key={c} value={c}>
-                            {text}
-                        </option>
-                    ))}
-                </NativeSelect>
+                    options={[
+                        { value: '', label: 'All causes' },
+                        ...Object.entries(labels.causes).map(([c, text]) => ({
+                            value: c,
+                            label: text,
+                        })),
+                    ]}
+                />
             </Field>
             <Field
                 id="filter-from"

@@ -32,7 +32,6 @@ export default function Login({ next }: { next: string | null }) {
                             name="login"
                             label="Login"
                             autoComplete="username"
-                            required
                             error={errors.login}
                         />
                         <Field
@@ -41,7 +40,6 @@ export default function Login({ next }: { next: string | null }) {
                             type="password"
                             label="Password"
                             autoComplete="current-password"
-                            required
                             error={errors.password}
                         />
                         <Button

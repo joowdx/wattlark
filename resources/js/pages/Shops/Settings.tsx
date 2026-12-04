@@ -2,7 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
-import NativeSelect from '@/components/NativeSelect';
+import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
@@ -49,8 +49,6 @@ export default function ShopsSettings({
                                 id="settings-name"
                                 name="name"
                                 label="Shop name"
-                                required
-                                maxLength={100}
                                 defaultValue={old.name ?? shop.name}
                                 error={errors.name}
                             />
@@ -60,7 +58,7 @@ export default function ShopsSettings({
                                 hint="Times on every page of this shop are shown in this zone."
                                 error={errors.time_zone}
                             >
-                                <NativeSelect
+                                <Choice
                                     id="settings-zone"
                                     name="time_zone"
                                     defaultValue={
@@ -70,22 +68,18 @@ export default function ShopsSettings({
                                         errors.time_zone ? true : undefined
                                     }
                                     aria-describedby="settings-zone-hint"
-                                >
-                                    {time_zones.map((z) => (
-                                        <option key={z} value={z}>
-                                            {z}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    options={time_zones.map((z) => ({
+                                        value: z,
+                                        label: z,
+                                    }))}
+                                />
                             </Field>
                             <Field
                                 id="settings-gap"
                                 name="gap_threshold_s"
                                 label="Gap after (seconds)"
                                 hint="A plug silent this long is recorded as a gap. 5 to 300 seconds."
-                                required
                                 inputMode="numeric"
-                                pattern="[0-9]*"
                                 defaultValue={
                                     old.gap_threshold_s ??
                                     String(shop.gap_threshold_s)
