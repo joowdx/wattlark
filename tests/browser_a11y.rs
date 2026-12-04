@@ -1,0 +1,120 @@
+//! Accessibility of the owner screens in a real browser (005 FR-019, 006 R23): no serious or
+//! critical axe finding on any page at phone and desktop width, and live changes announced.
+
+mod browser_common;
+
+use app::services::DriverError;
+use app::support::fake::Behaviour;
+use browser_common::*;
+use laravel::testing::prelude::*;
+
+#[laravel::test(app = browser_common::create)]
+async fn f006_signed_out_pages_phone_and_desktop(app: Application) {
+    let Some(chrome) = chrome("f006_signed_out_pages_phone_and_desktop").await else {
+        return;
+    };
+    let axe = axe_source();
+    let mut t = Api::new(&app).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+
+    for (width, height) in [PHONE, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.open("/setup").await;
+        assert_eq!(tab.js("location.pathname").await, "/setup");
+        tab.fits("/setup", width).await;
+        tab.axe_clean("/setup", &axe).await;
+    }
+
+    t.set_up_owner().await;
+    for (width, height) in [PHONE, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.open("/login").await;
+        tab.fits("/login", width).await;
+        tab.axe_clean("/login", &axe).await;
+
+        // With the generic refusal shown, too.
+        tab.js(format!(
+            "(() => {{ document.getElementById('login-login').value = {OWNER_LOGIN:?};
+              const pw = document.getElementById('login-password');
+              pw.value = 'not-the-password'; pw.form.requestSubmit(); }})()"
+        ))
+        .await;
+        tab.must(
+            "document.querySelector('[role=alert]') !== null",
+            "no refusal shown",
+        )
+        .await;
+        tab.fits("/login", width).await;
+        tab.axe_clean("/login", &axe).await;
+    }
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f006_every_page_phone_and_desktop(app: Application) {
+    let Some(chrome) = chrome("f006_every_page_phone_and_desktop").await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in("/system").await;
+
+    for (width, height) in [PHONE, DESKTOP] {
+        tab.resize(width, height).await;
+        for path in owner_pages(&app, f.shop) {
+            tab.visit(&path).await;
+            tab.fits(&path, width).await;
+            tab.axe_clean(&path, &axe).await;
+        }
+    }
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+/// FR-019: a machine's state changes and the disconnected banner are announced.
+#[laravel::test(app = browser_common::create)]
+async fn f005_fr019_live_regions(app: Application) {
+    let Some(chrome) = chrome("f005_fr019_live_regions").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let mut server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&format!("/shops/{}/status", f.shop)).await;
+
+    let announced =
+        "(el => el !== null && el.closest('[aria-live], [role=status], [role=alert]') !== null)";
+    let state = format!(
+        "document.querySelector('#device-{} [data-state]')",
+        f.device
+    );
+    tab.must(
+        format!("{state}?.textContent === 'Recording'"),
+        "not recording",
+    )
+    .await;
+    assert_eq!(tab.js(format!("{announced}({state})")).await, true);
+
+    f.plug
+        .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("gone".into())));
+    let gap = format!("{state}.textContent.includes('Not recording')");
+    let within = std::time::Duration::from_secs(THRESHOLD_S + 3);
+    assert!(tab.wait_for(&gap, within).await.is_some(), "gap not shown");
+    assert_eq!(tab.js(format!("{announced}({state})")).await, true);
+
+    server.cut();
+    let banner = "[...document.querySelectorAll('[role=status]')].find(e => e.textContent.includes('Disconnected')) ?? null";
+    tab.must(format!("({banner}) !== null"), "no disconnected banner")
+        .await;
+    assert_eq!(tab.js(format!("{announced}({banner})")).await, true);
+    server.resume().await;
+    chrome.close().await;
+}
