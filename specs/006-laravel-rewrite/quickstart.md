@@ -6,7 +6,8 @@ Validation guide for spec 006. Commands run from the repository root.
 
 - PHP 8.5 or later with sodium, sockets, openssl, pdo_sqlite, pcntl and argon2
   (`php -r 'var_dump(defined("PASSWORD_ARGON2ID"));'` prints `true`).
-- Composer, plus Node for Playwright. Install the browser once into a cache that works offline:
+- Composer, plus Node 24 LTS and npm for the front-end build and Playwright. The shop machine
+  needs neither. Install the browser once into a cache that works offline:
 
 ```bash
 PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright npx playwright install chromium
@@ -14,24 +15,52 @@ PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright npx playwright install chrom
 
 - The frozen Rust tree, still present, for fixtures and the side-by-side bench check.
 
-## 1. Install and test
+## 0. Design approval (US2-AS4)
+
+Before any page is built, the owner reviews the mock-ups of the key screens (status, plugs and
+scan, machines, events, sign-in) on a phone and a desktop. Expected: the owner approves, and
+`DESIGN.md` plus the theme tokens in `resources/css/app.css` record the approved direction.
+
+## 1. Install, build and test
 
 ```bash
 composer install
 ```
 
 ```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+Expected: `public/build/manifest.json` exists, and the build check finds no external URL in
+`public/build` (research R19).
+
+```bash
+npm run types && npm run lint && npx vitest run
+```
+
+Expected: no type or lint error, and the `useLiveShop` and component tests pass.
+
+```bash
 php artisan test
 ```
 
-Expected: every test passes. Names follow the acceptance IDs (`us1_as1_…`, `as2_3_…`).
+Expected: every test passes. Names follow the acceptance IDs (`us1_as1_…`, `as2_3_…`), and
+every 005 scenario has a test on the new pages.
 
 ```bash
 php artisan test --group=browser
 ```
 
-Expected: the layout and live browser tests pass at 360 px with no axe-core violations, and no
-network access is needed.
+Expected:
+- The 005 scenarios, layout and live tests pass at 360 px and at desktop width, with no axe-core
+  violations on any page, and no network access is needed.
+- `sc008`: the status page for 20 machines is usable in under 2 s with 4× CPU throttling, and
+  its first-load JS is at most 250 KB gzipped (research R24).
+- An old 005 bookmark, such as `/shops/1/plugs`, opens the matching new page (US2-AS2).
 
 ## 2. Run the server
 
@@ -43,6 +72,8 @@ Expected:
 - Before an owner exists, `http://127.0.0.1:8720/` serves setup, and the server's LAN address
   refuses connections.
 - After setup, the LAN address serves the sign-in screen.
+- With the network unplugged, every page loads with its fonts and icons (no request leaves the
+  machine).
 - Starting a second `wattlark:serve` exits 1 with the lock message ([contracts/cli.md](contracts/cli.md)).
 
 ## 3. Import a bench database (US3)

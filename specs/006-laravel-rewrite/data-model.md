@@ -66,3 +66,10 @@ Approval unlocks removing Rust (US4-AS2).
 | `scan:<shop>` | last scan result list | until next scan |
 | `rediscover:<shop>:<account>` | shared scan result | 60 s |
 | `login:<ip>` | RateLimiter counter | 60 s |
+
+### Flash session (`data/storage/framework/sessions`)
+
+One file per `wl_flash` cookie (research R10). It holds only Inertia's validation errors, the
+last form input without passwords, and one flash message. It never holds identity, lives at most
+12 h, and is swept by Laravel's session lottery. Losing these files loses nothing but a pending
+message.

@@ -267,10 +267,11 @@ this file is their reference.
 
 ## 11. Assets and environment
 
-- Assets are served at `/assets/ui.<first 8 hex of sha256>.css|js`, with
-  `Cache-Control: public, max-age=31536000, immutable` and `nosniff`. Unknown files give a 404
-  "not found" with `no-store`.
-- `ui.css` and `ui.js` are copied byte for byte.
+- Assets: the Rust `ui.css` and `ui.js` are retired with the redesign (spec 006 clarification 2).
+  The front end is the Vite build under `/build/assets/<name>-<hash>.<ext>`, embedded in the
+  binary, served with `Cache-Control: public, max-age=31536000, immutable` and `nosniff`. Unknown
+  files and the old `/assets/ui.<hash>.css|js` addresses give a 404 with `no-store`.
+- Pages and their headers: [ui-pages.md](ui-pages.md).
 - Environment:
   - `WATTLARK_DB` (default `data/wattlark.db`); its directory is the data directory.
   - `WATTLARK_BIND` (default `0.0.0.0:8720`).

@@ -132,7 +132,7 @@ a channel for no gain. Scans are owner-initiated and take at most 60 s.
   2. Polls the file every 250 ms and emits a `state` event on change and a `reading` event on
      each new reading.
   3. Sends a `:` comment every 15 s.
-  4. Ends the stream after 10 minutes; ui.js already reconnects.
+  4. Ends the stream after 10 minutes; the client hook reconnects (R21).
 - Payload keys stay alphabetical, as serde_json emits them.
 - FrankenPHP `num_threads` is 16, sized for page requests plus a few open tabs. `max_wait_time`
   is 5 s.
@@ -145,7 +145,7 @@ a channel for no gain. Scans are owner-initiated and take at most 60 s.
 **Alternatives considered**:
 - Querying `readings` every second: up to 2 s of lag from the 1 s writer batch.
 - FrankenPHP's Mercure hub: changes the endpoint and the event names that the 001 API contract
-  and `ui.js` rely on.
+  and the client hook rely on.
 - A Unix-socket broker: more code than a file swap.
 
 ## R7. Secrets and passwords
@@ -223,21 +223,35 @@ removed.
 - Re-modelling the schema in Laravel's schema builder: drops CHECKs and triggers, and breaks the
   table checksums.
 
-## R10. Sign-in, sessions and CSRF without Laravel sessions
+## R10. Sign-in, sessions and CSRF
 
-**Decision**: custom middleware reproduces the Rust behaviour exactly.
+**Decision**: custom middleware reproduces the Rust sign-in behaviour exactly. Laravel's own
+session is used only to carry Inertia flash data.
 - **Cookie**: `wl_session`, holding 32 random bytes as hex. The `sessions` table stores the
   SHA-256 of that hex. The session lasts a fixed 12 h, and the cookie is `HttpOnly;
   SameSite=Strict; Path=/; Max-Age=43200`.
-- **Kept out of the stack**: `StartSession`, `EncryptCookies` and `VerifyCsrfToken`. No
-  `APP_KEY` is needed, since nothing is encrypted with it.
-- **CSRF on UI POSTs**: the Rust rule, based on `Sec-Fetch-Site` and then `Origin` versus
-  `Host`. A refusal is a 403 HTML page.
+- **Flash session (web routes only)**: `StartSession` with the `file` driver under
+  `data/storage/framework/sessions` and cookie `wl_flash` (`HttpOnly; SameSite=Strict`, 12 h).
+  - It carries only what Inertia needs between a POST and its redirect: validation errors, the
+    owner's last form input and one flash message.
+  - It never holds identity. Sign-in stays `wl_session`, so the 001 API is unchanged.
+- **Kept out of the stack**: `EncryptCookies` (the flash cookie is a random id, not data) and
+  `VerifyCsrfToken`. No `APP_KEY` is needed, since nothing is encrypted with it.
+- **CSRF on UI requests**: the Rust rule, based on `Sec-Fetch-Site` and then `Origin` versus
+  `Host`, applied to every non-GET web route, Inertia visits included. Inertia 3's client sends
+  same-origin fetches, so the rule holds without an XSRF token. A refusal is a 403 Inertia error
+  page.
 - **Login limit**: Laravel `RateLimiter` on the file cache, keyed by IP, 5 failures per 60 s,
   checked before the password. The 6th attempt gets `429 rate_limited`.
 
-**Rationale**: the browser tests from 005 and the API contract of 001 depend on these exact
-cookies and status codes.
+**Rationale**: the API contract of 001 depends on these exact cookies and status codes.
+Inertia's error and old-input flow is built on the Laravel session. A flash-only file session
+keeps that flow standard without moving sign-in into it.
+
+**Alternatives considered**:
+- Rendering validation errors directly on the POST response: fights Inertia's redirect-back
+  model, and the URL ends up as the POST address.
+- Moving sign-in to Laravel's session guard: changes the 001 API cookie and its tests.
 
 ## R11. Loopback only until an owner exists
 
@@ -287,12 +301,20 @@ diagnosis order are unchanged.
   …')` and `test('as2_3_…')`. 001 uses `us<n>_as<m>_*`, 005 uses `as<n>_<m>_*`, success
   criteria use `sc00N_*` and requirements use `fr0NN_*`. All 196 Rust tests are ported, grouped
   by the same file names (e.g. `tests/Feature/Us1RegisterAndRecordTest.php`).
-- **Page and API tests**: go through the HTTP kernel with `App\Drivers\Fake\FakeLan`, a port of
-  `fake.rs`, and a fake `Clock`. HTML assertions use `Symfony\DomCrawler`.
+- **API tests**: go through the HTTP kernel with `App\Drivers\Fake\FakeLan`, a port of
+  `fake.rs`, and a fake `Clock`.
+- **Page tests**: Inertia assertions (`assertInertia`, which checks the component and its props)
+  cover what each screen receives and every refusal reason (005 FR-017).
+- **005 acceptance IDs**: these are rewritten, not ported, because the screens are new. Each
+  becomes a browser test or a page test that checks the scenario's outcome on the new design,
+  named `as<n>_<m>_*`.
 - **Browser tests**: `pestphp/pest-plugin-browser` 5.2 (Playwright). It covers the 360 px layout
   (`resize(360, 800)`), keyboard use, double submit and live regions. Accessibility checks use
   `assertNoAccessibilityIssues()` with the plugin's bundled axe-core. The browser is pre-installed
   with `PLAYWRIGHT_BROWSERS_PATH`, so runs work offline.
+- **Front end**: Vitest with React Testing Library for hooks and components (the live hook's
+  reconnect and staleness logic, time formatting, cause labels). `tsc --noEmit` and ESLint run
+  in the same `composer test` script.
 - **Recorder tests**: step `PlugTracker` and the writer with the fake clock, without the event
   loop. One soak test (`load_20_plugs`) runs the real loop against 20 fake plugs for 60 s.
 - **Test-first**: each ported test is committed and seen failing before its handler
@@ -327,4 +349,129 @@ or living with an extra folder level forever.
 ## R17. 003 POS sales
 
 **Decision**: the 003 plan, tasks and contracts are rewritten for Laravel after parity sign-off.
-They are not implemented in Rust. The 003 spec itself does not change.
+They are not implemented in Rust. The 003 spec itself does not change, and its attendant screens
+use the UI foundation from R18–R24.
+
+## R18. Front-end stack
+
+**Decision**:
+- **Core**: Inertia 3 (`inertiajs/inertia-laravel` 3.x, `@inertiajs/react` 3.x), React 19,
+  TypeScript, Vite with `laravel-vite-plugin`.
+- **Styling and components**: Tailwind CSS 4, plus shadcn/ui components copied into
+  `resources/js/components/ui`.
+- **Typed routes**: `laravel/wayfinder` generates typed route functions.
+- **Starting point**: the layout of Laravel 13's official React starter kit, with its
+  Fortify-based auth, registration, password reset, appearance settings and two-factor auth
+  removed. Wattlark has one owner set up locally and its own sign-in (R10).
+- **No SSR**: pages render in the browser.
+
+**Rationale**:
+- This is the owner's choice of stack, and the official kit is the maintained reference for it.
+- shadcn components are source code in the repository, so nothing is fetched at run time.
+- Inertia 3 has no Axios dependency and ships ESM-only.
+- Wayfinder keeps route names and parameters checked by `tsc`.
+
+**Alternatives considered**:
+- SSR: needs a Node process on the shop machine, which breaks the single binary (R2), and gives
+  nothing on a LAN with no search engines.
+- A separate SPA calling the JSON API: loses Inertia's server-side props and validation flow,
+  and doubles the auth surface.
+
+## R19. Offline assets and the single binary
+
+**Decision**:
+- `npm run build` runs at release time. The output in `public/build` (hashed file names,
+  manifest) is embedded in the static binary, so the shop needs no Node.
+- Fonts are self-hosted from `resources/fonts`. The starter kit's fonts.bunny.net link is
+  removed, and the system font stack is the fallback.
+- No icon CDN: `lucide-react` icons are bundled.
+- Built assets are served by FrankenPHP's file server with
+  `Cache-Control: public, max-age=31536000, immutable`.
+- `/assets/…` URLs of the Rust server answer 404 (FR-003 covers screens, not asset files).
+- A build check fails if any `http(s)://` URL other than the server's own appears in
+  `public/build`.
+- **Content Security Policy**: `script-src 'self'` stays strict, with no inline script. Radix
+  injects `<style>` elements for scroll locking, so `style-src` adds a per-response nonce, set
+  with `Vite::useCspNonce()` and passed to the client in a `<meta name="csp-nonce">` tag
+  (contracts/ui-pages.md).
+
+**Rationale**: 005 FR-001 and constitution VI.
+
+## R20. Pages, props and actions
+
+**Decision**:
+- **Rule layer**: one `App\Actions\*` class per write: CreateShop, AddMachine, AssignPlug,
+  RegisterPlug, Scan, SetPassword and so on. Both the JSON API controllers and the Inertia
+  controllers call them, so validation, audit writes and refusal codes live in one place. The
+  Rust UI also called the API's rules this way.
+- **Shared props** (`HandleInertiaRequests`):
+  - `owner {id, login}` and `shops [{id, name, time_zone}]`.
+  - `currentShop`.
+  - `banners` for storage low, audit broken and accounts needing a password (005 FR-015 and
+    AS2-5).
+  - `flash`.
+  - `labels`, the plain-word cause and kind texts (005 FR-011), ported from `labels.rs`, so the
+    PHP side owns the wording.
+- **Refusals**: an action refusal becomes a field error for Inertia (`withErrors`) or a flash.
+  The error code is kept in `errors._code` for tests.
+- **Page list and props**: [contracts/ui-pages.md](contracts/ui-pages.md).
+- **Old URLs**: the GET addresses of 005 stay as page routes or redirect to the page that now
+  does that job (FR-003).
+
+## R21. Live status in React
+
+**Decision**:
+- A small custom hook, `useLiveShop(shopId)`, on `EventSource('/api/shops/{id}/live')`, reading
+  the `state` and `reading` events (compat §9).
+- Its state is a map per device, updated with `useSyncExternalStore`.
+- **Freshness**: a 1 s ticker recomputes reading ages against a server time offset, taken from
+  `server_now_ms` in the page props. A reading older than the shop threshold is shown as stale.
+- **Connection**: shows a banner when the connection drops (`aria-live="polite"`, 005 FR-012) and
+  reconnects 3 s after a CLOSED state. It closes the connection on unmount.
+
+**Rationale**: `@laravel/stream-react`'s `useEventStream` collects text messages for streamed
+replies. It does not keep per-device state, staleness or reconnect logic, so a 60-line hook is
+simpler than wrapping it. Inertia 3 polling would mean a request every second per tab.
+
+## R22. Design process
+
+**Decision**:
+1. **Direction**: before any page is built, a design direction is drawn up with the
+   `impeccable` and `frontend-design` skills. It covers type, colour, density, navigation, the
+   phone layout first, and how status and gaps look.
+2. **Mock-ups**: mock-ups of the key screens (status, plugs and scan, events, first run) are
+   shown to the owner as an artifact.
+3. **Approval**: the owner approves them (US2-AS4). The approved direction is recorded in
+   `DESIGN.md` at the repository root, and the shadcn theme tokens (`resources/css/app.css`)
+   are set from it.
+4. **Reuse**: later screens, 003 included, reuse those tokens and components.
+
+Light and dark themes follow the system setting. There is no theme switch, since 005 has none.
+
+**Rationale**: the owner asked for a complete redesign. Approving it before building avoids
+rewriting screens.
+
+## R23. Accessibility and phone use
+
+**Decision**:
+- **Primitives**: shadcn components on Radix give focus management, ARIA roles and keyboard
+  support for menus, dialogs and selects.
+- **Confirmations**: done with `AlertDialog` (005 FR-009), replacing `data-confirm`.
+- **Double submit**: Inertia's `<Form>` and `useForm` `processing` flag disables the submit
+  button and labels it busy (005 FR-022).
+- **Browser checks**: every page runs `assertNoAccessibilityIssues()` and a 360 × 800 no
+  horizontal scroll check. The page list comes from the routes, so a new page cannot skip them.
+- **Touch targets**: at least 44 px on phones.
+
+## R24. Performance budget
+
+**Decision**:
+- Pages are code-split: Inertia resolves each page with a lazy `import.meta.glob`.
+- **Budget**: the status page's first load is at most 250 KB of gzipped JS, checked in CI from
+  the Vite manifest.
+- **Data**: the status page ships its 20-machine data as props, so it renders without waiting for
+  the stream.
+- **Measure**: `sc008_status_20_machines_under_2s` runs as a browser test, timing from navigation
+  to the first value painted, on the shop-class machine profile (4× CPU throttle).
+
+**Rationale**: SC-004 of 006 (005 SC-008) now includes JS parsing on a phone.

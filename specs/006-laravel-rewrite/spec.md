@@ -22,6 +22,9 @@ removed."
 - Q: Is any real shop running the Rust server today with data that must be kept? → A: No. Only
   bench and test databases exist, so there is no live switch-over. Migration is a tested tool
   with written steps, for bench data.
+- Q: Should the owner screens be ported as they are, or redesigned? → A: Redesigned and rewritten
+  now, as part of this feature, as an Inertia + React app (owner's decision). Spec 005's
+  capabilities and rules still hold; its page layout and HTML do not.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -53,26 +56,31 @@ bench. Every acceptance scenario of spec 001 (US1-AS1 … US4-ASn) passes agains
 
 ---
 
-### User Story 2 - The owner keeps working on the same screens (Priority: P1)
+### User Story 2 - The owner works on redesigned screens that do everything 005 does (Priority: P1)
 
 The owner signs in, manages shops, machines, accounts and plugs, watches live status, reads
-events and checks the system page exactly as before, on a phone or a desktop, with no internet.
+events and checks the system page on new screens with a new design, on a phone or a desktop,
+with no internet. Every capability and rule of spec 005 is still there.
 
-**Why this priority**: 005 is shipped. The owner has learnt these screens, and phone bookmarks
-point at their addresses.
+**Why this priority**: the screens are how the owner runs the shop. Redesigning them now, before
+POS (003) adds attendant screens, avoids building two generations of UI.
 
-**Independent Test**: every acceptance scenario of spec 005 (US1-AS1 … US6-AS3), including the
-browser checks (360 px width, keyboard use, double submit, live regions, accessibility scan),
-passes against the new server.
+**Independent Test**: every acceptance scenario of spec 005 (AS1-1 … AS6-3), restated against the
+new screens, passes. That includes the browser checks: 360 px width, keyboard use, double submit,
+live regions and the accessibility scan.
 
 **Acceptance Scenarios**:
 
-1. **US2-AS1** — **Given** the new server and the acceptance scenarios of spec 005, **When** each
-   is run against the new server, **Then** each passes under the same ID.
+1. **US2-AS1** — **Given** the new screens and the acceptance scenarios of spec 005, **When**
+   each scenario's outcome is checked on the new screens, **Then** each passes under the same ID.
+   Wording and layout may differ, but the outcome may not.
 2. **US2-AS2** — **Given** a bookmark to any screen of the Rust server, **When** the owner opens
-   it on the new server, **Then** the same screen opens (after sign-in if needed).
+   it on the new server, **Then** the screen that now does that job opens (after sign-in if
+   needed).
 3. **US2-AS3** — **Given** the status page with 20 machines, **When** the owner opens it, **Then**
    it is shown in under 2 seconds, as spec 005 requires.
+4. **US2-AS4** — **Given** the redesign, **When** the owner reviews the proposed screens before
+   they are built, **Then** they approve the design, and the approved design is what ships.
 
 ---
 
@@ -154,7 +162,12 @@ with no Rust crates in it.
   spec 001 (metering core) and spec 005 (owner admin UI).
 - **FR-002**: Every acceptance ID in specs 001 and 005 MUST have an automated test on the new
   server, named after that ID.
-- **FR-003**: The new server MUST serve every screen at the address the Rust server used.
+- **FR-003**: Every screen address of the Rust server MUST open the new screen that does that
+  job, directly or by redirect.
+- **FR-003a**: The screens MUST be redesigned. Spec 005's functional requirements (FR-001 …
+  FR-022: offline assets, 360 px, keyboard and screen-reader use, plain-word causes, shop time
+  zone, double-submit protection, reasons shown next to the refused field) apply to the new
+  design unchanged.
 - **FR-004**: The new server MUST keep the append-only and hash-chained change history rules of
   Principle II. Records that the store refuses to update or delete on the Rust server MUST also be
   refused on the new server, including writes made directly to the store.
@@ -195,6 +208,8 @@ reading, witness event, change history entry) carry over unchanged.
 ### Measurable Outcomes
 
 - **SC-001**: 100% of the acceptance IDs in specs 001 and 005 pass on the new server.
+- **SC-001a**: The owner completes the spec 005 first-run walk-through (setup to a recording
+  plug) on the new screens on a phone in under 10 minutes, without help.
 - **SC-002**: A migrated database has the same number of records in every table as the source,
   with zero differing values, and its change history verifies.
 - **SC-003**: Over one hour on the same plug, the new server records at least as many seconds of
@@ -205,8 +220,10 @@ reading, witness event, change history entry) carry over unchanged.
 
 ## Assumptions
 
-- Screens may be rebuilt, but addresses, labels, behaviour and accessibility stay as spec 005
-  defines them. Visual polish beyond 005 is out of scope.
+- The screens are a full redesign (owner's decision, 2026-12-04). Behaviour, rules and
+  accessibility stay as spec 005 defines them. Layout, navigation, wording and look are new,
+  approved by the owner before they are built (US2-AS4). The same UI foundation will serve the
+  attendant screens of 003.
 - Owners sign in again after a migration. Sessions do not carry over, but passwords do.
 - The master key file carries over as-is, and the new server reads it from the same kind of
   location outside the store.

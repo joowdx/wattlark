@@ -12,10 +12,15 @@ database: the same SQL schema and triggers, the same audit hash chain, the same 
 passwords and owner password hashes, cookies, routes, SSE payloads and error codes
 ([contracts/compat.md](contracts/compat.md)).
 
+The owner screens are redesigned from scratch as an Inertia 3 + React 19 app (TypeScript,
+Tailwind 4, shadcn/ui), built from a design the owner approves first. They have no SSR, and
+their assets are built at release time and embedded, so the shop still needs no Node or
+internet.
+
 It ships as one FrankenPHP static binary. A single `wattlark:serve` command holds the instance
 lock, runs the plug recorder on AMPHP fibers, and supervises the web server as a child process.
 The Tapo KLAP transport and UDP discovery are ported to PHP; TPAP follows as a separate phase.
-All 196 Rust tests are ported to Pest under their acceptance-ID names. A generated parity report
+The 001 and back-end tests are ported to Pest under their acceptance-ID names. The 005 scenarios are rewritten against the new screens under the same IDs. A generated parity report
 gates the removal of Rust.
 
 ## Technical Context
@@ -28,13 +33,16 @@ gates the removal of Rust.
 - PHP extensions: `ext-sodium`, `ext-sockets`, `ext-openssl`, `ext-pdo_sqlite`, `ext-pcntl`,
   `ext-mbstring`.
 - Packaging: FrankenPHP 1.14 static build.
-- Browser side: the existing `ui.css` and `ui.js`, unchanged.
+- Front end: `inertiajs/inertia-laravel` 3 with `@inertiajs/react` 3, React 19, TypeScript,
+  Vite with `laravel-vite-plugin`, Tailwind CSS 4, shadcn/ui on Radix, `lucide-react`,
+  `laravel/wayfinder`. No SSR (R18).
+- Build only: Node 24 LTS and npm. Neither runs on the shop machine (R19).
 
 **Storage**: the same SQLite file (WAL), schema `database/schema/0001_init.sql` applied by one
 baseline migration. The only addition is Laravel's own `migrations` table. Cache, rate limits and
 live snapshots are files under `data/storage`. The master key and lock files are as before.
 
-**Testing**: Pest 5 (`php artisan test`). Fakes: `FakeLan` driver and a fake `Clock`. Browser
+**Testing**: Pest 5 (`php artisan test`) with Inertia assertions; Vitest and React Testing Library for hooks and components; `tsc --noEmit` and ESLint. Fakes: `FakeLan` driver and a fake `Clock`. Browser
 tests use `pest-plugin-browser` 5.2 (Playwright, offline browser cache) with bundled axe-core.
 `wattlark:parity` produces the parity report.
 
@@ -57,9 +65,11 @@ current mobile and desktop browsers on the shop LAN.
 - No schema change to existing tables.
 
 **Scale/Scope**:
-- About 70 PHP classes, 16 Blade templates, 4 artisan commands.
-- 196 ported tests.
+- About 80 PHP classes, about 14 Inertia pages with shared layouts and components, 4 artisan
+  commands.
+- About 150 ported back-end tests, plus the 005 scenarios rewritten for the new screens.
 - 1 owner, at most 20 machines per shop.
+- Status page: at most 250 KB gzipped JS on first load (R24).
 
 ## Constitution Check
 
@@ -72,12 +82,12 @@ constitution v2.0.0.
 | II. Append-only, tamper-evident | The same triggers run unchanged from the same SQL (R9). The chain format is byte-identical and verified at start and on demand. Config writes are refused while it is broken (R8). Server clock only. | ✔ |
 | III. Machines are the witness | Gap tracking, cause diagnosis, restart, relay-off, host sleep and startup recovery are ported rule for rule (R3, R12, R13). The import keeps open gaps open (spec edge case). | ✔ |
 | IV. Adapters and profiles | `PlugDriver` and `Discoverer` interfaces plus a driver registry. Tapo and the fake are adapters (R4, R5). Profiles are not touched. | ✔ |
-| V. Test-first from acceptance IDs | Every Rust test is ported under its ID name and seen failing before its handler. The parity report proves coverage (R14, R15). | ✔ |
-| VI. Offline, multi-shop | A single static binary, no CDN, no runtime downloads (R2). Every record stays keyed by shop. | ✔ |
+| V. Test-first from acceptance IDs | Back-end tests are ported under their ID names. 005 scenarios are rewritten for the new screens under the same IDs. Each is seen failing before its handler or page. The parity report proves coverage (R14, R15). | ✔ |
+| VI. Offline, multi-shop | A single static binary with the built front end embedded. No CDN, no web fonts from outside, no runtime downloads; a build check rejects external URLs (R2, R19). Every record stays keyed by shop. | ✔ |
 | Security constraints | Sealed passwords with the master key outside the database, never returned. Environment limited to `WATTLARK_DB`, `WATTLARK_BIND` and `WATTLARK_KEY`, with no `APP_KEY` needed (R10). Loopback only until an owner exists (R11). SQLite through Laravel migrations, with portable SQL. | ✔ |
 | Workflow | Spec Kit order. Stage-by-stage commits. | ✔ |
 
-Post-design re-check: passes. The design adds no table or principle deviation.
+Post-design re-check: passes. The Inertia redesign adds a flash-only file session (R10), with no table and no principle deviation.
 
 ## Project Structure
 
@@ -91,6 +101,7 @@ specs/006-laravel-rewrite/
 ├── quickstart.md
 ├── contracts/
 │   ├── compat.md        # byte-level compatibility contract with the Rust server
+│   ├── ui-pages.md      # Inertia pages: routes, components, props, actions
 │   └── cli.md           # wattlark:serve, import, parity, bench-compare
 ├── parity.md            # generated by wattlark:parity (implementation phase)
 └── tasks.md             # /speckit-tasks
@@ -100,6 +111,7 @@ specs/006-laravel-rewrite/
 
 ```text
 app/
+├── Actions/             # one class per write, shared by API and Inertia controllers (R20)
 ├── Audit/               # Chain (canonical JSON, hash, append, verify)
 ├── Clock/               # Clock interface, SystemClock, FakeClock
 ├── Console/Commands/    # Serve, Import, Parity, BenchCompare
@@ -111,8 +123,9 @@ app/
 ├── Http/
 │   ├── Controllers/Api/ # shops, machines, accounts, devices, scan, status, events,
 │   │                    # readings, system, auth
-│   ├── Controllers/Ui/  # one per screen group (005)
-│   └── Middleware/      # OwnerSession, LoopbackUntilOwner, OriginCheck, AuditOk, JsonErrors
+│   ├── Controllers/Web/ # Inertia controllers, one per screen group
+│   └── Middleware/      # OwnerSession, LoopbackUntilOwner, OriginCheck, AuditOk, JsonErrors,
+│                        # HandleInertiaRequests
 ├── Recorder/            # Supervisor, Poller, PlugTracker, Writer, Heartbeat, Recovery,
 │                        # Rediscovery, Retention, StorageWatch, NetDiag, LiveSnapshot
 ├── Secrets/             # MasterKey, Sealer, Secret
@@ -122,15 +135,29 @@ bootstrap/  config/  routes/{api.php,web.php}  artisan  composer.json
 database/
 ├── schema/0001_init.sql            # verbatim from the Rust crate
 └── migrations/0001_01_01_000000_baseline.php
-public/assets/                      # served through a hashed-URL route, not Vite
+public/build/                       # Vite output, embedded in the binary (not committed)
 resources/
-├── assets/{ui.css,ui.js}           # copied unchanged
-└── views/                          # Blade ports of the 16 askama templates
+├── css/app.css                     # Tailwind 4 + theme tokens from DESIGN.md
+├── fonts/                          # self-hosted
+├── views/app.blade.php             # the single Inertia root view
+└── js/
+    ├── app.tsx                     # Inertia bootstrap, lazy page resolution
+    ├── pages/                      # Setup, Login, Shops/*, Status, Machines, Accounts, Plugs,
+    │                               # Scan, Events, System, Error (contracts/ui-pages.md)
+    ├── layouts/                    # AppLayout (shop switcher, nav, banners), AuthLayout
+    ├── components/ui/              # shadcn components (source in repo)
+    ├── components/                 # MachineCard, GapBadge, CauseText, ShopTime, ConfirmButton …
+    ├── hooks/                      # useLiveShop, useNow
+    ├── lib/                        # time formatting, labels
+    ├── routes/ actions/            # generated by Wayfinder (not committed)
+    └── __tests__/                  # Vitest
+DESIGN.md                           # approved design direction (R22)
+package.json  vite.config.ts  tsconfig.json  eslint.config.js  components.json
 tests/
 ├── Unit/                           # audit, gap_tracker, mac, summary, secrets, netdiag, ui time
 ├── Feature/                        # us1_* … us4_*, ui_us1_* … ui_us6_*, contract_*, append_only,
 │                                   # auth, retention, single_instance, serve_bind, load_20_plugs
-├── Browser/                        # layout, live
+├── Browser/                        # 005 scenarios, layout, live, accessibility sweep
 └── Fixtures/                       # bench DB copy, audit and crypto vectors from Rust
 build/                              # static-build script, Caddyfile template, launchd/systemd units
 crates/ Cargo.toml …                # frozen Rust reference, removed at US4
@@ -153,12 +180,15 @@ modules, so each Rust test has an obvious PHP home.
    - Recovery, heartbeat, rediscovery, retention and storage watch.
    - 001 tests (US1).
 4. **API**: the 001 JSON contract, auth, the loopback rule and SSE.
-5. **Screens**:
-   - Blade ports, assets and CSRF.
-   - 005 tests, then browser tests (US2).
-6. **Tapo**: KLAP driver and discovery, then the bench comparison with Rust (US1-AS2).
-7. **TPAP** (R4b), or the owner's ruling recorded in the parity report.
-8. **Parity and removal**:
+5. **Design** (R22): direction and mock-ups of the key screens. The owner approves them
+   (US2-AS4) and `DESIGN.md` plus the theme tokens are set.
+6. **Screens**:
+   - Front-end foundation: Inertia, React, Tailwind, shadcn, Wayfinder, layouts, `useLiveShop`.
+   - Pages one screen group at a time, each with its 005 scenarios rewritten first.
+   - Accessibility and 360 px sweep, and the performance budget (US2).
+7. **Tapo**: KLAP driver and discovery, then the bench comparison with Rust (US1-AS2).
+8. **TPAP** (R4b), or the owner's ruling recorded in the parity report.
+9. **Parity and removal**:
    - `wattlark:parity` reaches green and the owner signs off.
    - Delete Rust and update the README (US4).
    - Re-plan 003 (R17).
