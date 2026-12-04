@@ -1,7 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/AppLogoIcon';
-import type { SharedProps } from '@/types';
 
 /** The frame of Setup and Sign in: the starter kit's simple auth layout. */
 export default function AuthLayout({
@@ -13,7 +12,7 @@ export default function AuthLayout({
     description?: ReactNode;
     children: ReactNode;
 }) {
-    const { flash } = usePage<SharedProps>().props;
+    const { flash } = usePage();
 
     return (
         <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">

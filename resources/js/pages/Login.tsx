@@ -3,20 +3,20 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/AuthLayout';
-import { store } from '@/actions/App/Http/Controllers/Web/LoginController';
+import { sessions } from '@/lib/routes';
 
 /**
  * Sign in (005 US6). One message for a wrong login or a wrong password; after five failures in a
- * minute, a wait. `next` returns to the page that asked for sign-in.
+ * minute, a wait. The server returns to the page that asked for sign-in.
  */
-export default function Login({ next }: { next: string | null }) {
+export default function Login() {
     return (
         <AuthLayout
             title="Sign in"
             description="Owner of the shops on this server."
         >
             <Form
-                {...store.form()}
+                {...sessions.store.form()}
                 resetOnError={['password']}
                 disableWhileProcessing
                 className="flex flex-col gap-6"
@@ -24,9 +24,6 @@ export default function Login({ next }: { next: string | null }) {
                 {({ errors, processing }) => (
                     <>
                         <FormError errors={errors} />
-                        {next && (
-                            <input type="hidden" name="next" value={next} />
-                        )}
                         <Field
                             id="login-login"
                             name="login"

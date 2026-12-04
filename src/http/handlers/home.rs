@@ -1,8 +1,25 @@
-//! TODO(T029-T033): web handler stub.
+//! `GET /`: the last shop's status, else the first shop's, else adding a shop.
 
-use laravel::http::StatusCode;
+use laravel::prelude::*;
+
+use crate::http::handlers::{shop_statuses, shops};
+use crate::models::Shop;
+
+/// The session key `HandleInertiaRequests` keeps the last shop opened under.
+const LAST_SHOP: &str = "last_shop";
 
 #[laravel::auth::page(home)]
-pub async fn show() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+pub async fn show(request: Request) -> laravel::Result<Redirect> {
+    let all = Shop::query().order_by(Shop::id).get().await?;
+    let last = request
+        .session()
+        .ok()
+        .and_then(|session| session.get::<i64>(LAST_SHOP));
+    let shop = last
+        .and_then(|id| all.iter().find(|shop| shop.id == id))
+        .or(all.first());
+    Ok(match shop {
+        Some(shop) => Redirect::route(shop_statuses::show, shop.id),
+        None => Redirect::route(shops::create, ()),
+    })
 }

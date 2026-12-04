@@ -1,9 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { index as accounts } from '@/actions/App/Http/Controllers/Web/AccountsController';
-import { index as machines } from '@/actions/App/Http/Controllers/Web/MachinesController';
-import { index as plugs } from '@/actions/App/Http/Controllers/Web/PlugsController';
-import { settings } from '@/actions/App/Http/Controllers/Web/ShopsController';
 import { Button } from '@/components/ui/button';
+import { accounts, machines, plugs, shops } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 export type SetupPage = 'machines' | 'plugs' | 'accounts' | 'shop';
@@ -14,10 +11,10 @@ const PAGES: {
     label: string;
     href: (shop: number) => string;
 }[] = [
-    { page: 'machines', label: 'Machines', href: (shop) => machines.url(shop) },
-    { page: 'plugs', label: 'Plugs', href: (shop) => plugs.url(shop) },
-    { page: 'accounts', label: 'Accounts', href: (shop) => accounts.url(shop) },
-    { page: 'shop', label: 'Shop', href: (shop) => settings.url(shop) },
+    { page: 'machines', label: 'Machines', href: (shop) => machines.index.url(shop) },
+    { page: 'plugs', label: 'Plugs', href: (shop) => plugs.index.url(shop) },
+    { page: 'accounts', label: 'Accounts', href: (shop) => accounts.index.url(shop) },
+    { page: 'shop', label: 'Shop', href: (shop) => shops.edit.url(shop) },
 ];
 
 export default function SetupNav({

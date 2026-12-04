@@ -2,7 +2,7 @@ import { Form } from '@inertiajs/react';
 import Field from '@/components/Field';
 import Choice from '@/components/Choice';
 import { Button } from '@/components/ui/button';
-import { scan } from '@/actions/App/Http/Controllers/Web/PlugsController';
+import { plugScans } from '@/lib/routes';
 import type { Account, FormErrors } from '@/types';
 
 /**
@@ -31,7 +31,7 @@ export default function ScanForm({
 
     return (
         <Form
-            {...scan.form(shopId)}
+            {...plugScans.store.form(shopId)}
             id="scan"
             disableWhileProcessing
             className="flex flex-col gap-6"

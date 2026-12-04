@@ -3,7 +3,7 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/AuthLayout';
-import { store } from '@/actions/App/Http/Controllers/Web/SetupController';
+import { setup } from '@/lib/routes';
 
 /**
  * First run (005 AS1-1, AS1-2): the owner account. Only the server machine itself gets the form;
@@ -28,7 +28,7 @@ export default function Setup({ loopback }: { loopback: boolean }) {
             description="Make the owner account. It signs in to every shop on this server."
         >
             <Form
-                {...store.form()}
+                {...setup.store.form()}
                 resetOnError={['password', 'password_confirmation']}
                 disableWhileProcessing
                 className="flex flex-col gap-6"

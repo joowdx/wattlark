@@ -1,4 +1,4 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import Heading from '@/components/Heading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -11,11 +11,9 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
+import { auditVerifications, system } from '@/lib/routes';
 import { fmtInZone, zone } from '@/lib/time';
-import {
-    show,
-    verify as verifyRoute,
-} from '@/actions/App/Http/Controllers/Web/SystemController';
+import type { VerifyResult } from '@/types';
 
 type HistoryRow = {
     seq: number;
@@ -28,11 +26,6 @@ type HistoryRow = {
 type Props = {
     storage: { free: string; per_day: string; days_left: string; low: boolean };
     audit_ok: boolean;
-    verify: {
-        ok: boolean;
-        entries: number | null;
-        first_bad_seq: number | null;
-    } | null;
     history: HistoryRow[];
     older_before_seq: number | null;
     newest: boolean;
@@ -40,16 +33,17 @@ type Props = {
 
 /**
  * 005 US5: how long the disk lasts, the change-history check and the history itself, newest
- * first. "Older" carries `before_seq`.
+ * first. "Older" carries `before_seq`; a check's result arrives once, as flash.
  */
 export default function System({
     storage,
     audit_ok,
-    verify,
     history,
     older_before_seq,
     newest,
 }: Props) {
+    const { verify } = usePage().flash;
+
     return (
         <AppLayout title="System" section="system">
             <Heading
@@ -59,7 +53,7 @@ export default function System({
 
             <div className="grid max-w-4xl gap-4 md:grid-cols-2">
                 <Storage storage={storage} />
-                <Verify auditOk={audit_ok} result={verify} />
+                <Verify auditOk={audit_ok} result={verify ?? null} />
             </div>
 
             <section aria-labelledby="history" className="space-y-4">
@@ -73,7 +67,7 @@ export default function System({
                 {newest && (
                     <p className="text-sm">
                         <Link
-                            href={show.url()}
+                            href={system.show.url()}
                             className="font-medium underline underline-offset-4"
                         >
                             Newest changes
@@ -96,11 +90,7 @@ export default function System({
                         </span>
                         <Button variant="outline" asChild>
                             <Link
-                                href={show.url({
-                                    query: {
-                                        before_seq: String(older_before_seq),
-                                    },
-                                })}
+                                href={`${system.show.url()}?before_seq=${older_before_seq}`}
                                 preserveScroll={false}
                             >
                                 Older changes
@@ -158,7 +148,7 @@ function Verify({
     result,
 }: {
     auditOk: boolean;
-    result: Props['verify'];
+    result: VerifyResult | null;
 }) {
     return (
         <Card className="gap-4">
@@ -191,7 +181,7 @@ function Verify({
                         </AlertDescription>
                     </Alert>
                 )}
-                <Form {...verifyRoute.form()} disableWhileProcessing>
+                <Form {...auditVerifications.store.form()} disableWhileProcessing>
                     {({ processing }) => (
                         <Button
                             type="submit"

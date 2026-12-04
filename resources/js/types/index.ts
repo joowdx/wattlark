@@ -1,9 +1,10 @@
 // Shared props of every page (contracts/ui-pages.md "Shared props"), set by
-// app/Http/Middleware/HandleInertiaRequests.php.
+// src/http/middleware/handle_inertia_requests.rs.
 
 export type Owner = {
     id: number;
     login: string;
+    role: string;
 };
 
 export type ShopSummary = {
@@ -24,12 +25,21 @@ export type Banner = {
     href?: string;
 };
 
+/** What a redirect flashes for the next page only (`usePage().flash`). */
 export type Flash = {
-    success?: string | null;
-    error?: string | null;
+    success?: string;
+    error?: string;
+    verify?: VerifyResult;
 };
 
-/** Plain-word texts for codes (005 FR-011), from app/Support/Labels.php. */
+/** The result of re-walking the change history (`POST /system/verify`). */
+export type VerifyResult = {
+    ok: boolean;
+    entries: number | null;
+    first_bad_seq: number | null;
+};
+
+/** Plain-word texts for codes (005 FR-011), from src/http/resources/labels.rs. */
 export type Labels = {
     causes: Record<string, string>;
     kinds: Record<string, string>;
@@ -43,11 +53,10 @@ export type SharedProps = {
     shops: ShopSummary[];
     currentShop: CurrentShop | null;
     banners: Banner[];
-    flash: Flash;
     labels: Labels;
 };
 
-// Records as the owner screens get them (app/Http/Present.php).
+// Records as the owner screens get them (src/http/resources).
 
 export type Account = {
     id: number;
