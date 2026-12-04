@@ -3,9 +3,9 @@
 namespace Tests;
 
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
-use Illuminate\Support\Facades\File;
 
 /**
  * Every test gets its own data directory: database, master key, lock and storage
@@ -52,8 +52,9 @@ abstract class TestCase extends BaseTestCase
     protected function tearDown(): void
     {
         parent::tearDown();
+        // The facade root is gone once the app is flushed (browser tests flush it first).
         if (isset($this->dataDir) && is_dir($this->dataDir)) {
-            File::deleteDirectory($this->dataDir);
+            (new Filesystem)->deleteDirectory($this->dataDir);
         }
     }
 }

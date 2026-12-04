@@ -22,3 +22,4 @@ cookies.txt
 .env.production
 /resources/js/wayfinder/
 /.claude/worktrees/
+/tests/Browser/Screenshots
