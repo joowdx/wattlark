@@ -170,8 +170,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T086 [US2] Shops, machines and accounts: app/Http/Controllers/Web/ShopsController.php, MachinesController.php, AccountsController.php, and resources/js/pages/Shops/Create.tsx, Shops/Settings.tsx, Machines.tsx, Accounts.tsx (move-plug confirm on `409 device_assigned_elsewhere`)
 - [X] T087 [P] [US2] Rewrite ui_us4_events.rs (4) as tests/Feature/Ui/As4EventsTest.php
 - [X] T088 [US2] Events: app/Http/Controllers/Web/EventsController.php and resources/js/pages/Events.tsx (GET filter form, "Older" by `before_id`, limit 100)
-- [ ] T089 [P] [US2] Rewrite ui_us5_system.rs (3) as tests/Feature/Ui/As5SystemTest.php
-- [ ] T090 [US2] System: app/Http/Controllers/Web/SystemController.php and resources/js/pages/System.tsx (verify result, broken-chain banner)
+- [X] T089 [P] [US2] Rewrite ui_us5_system.rs (3) as tests/Feature/Ui/As5SystemTest.php
+- [X] T090 [US2] System: app/Http/Controllers/Web/SystemController.php and resources/js/pages/System.tsx (verify result, broken-chain banner)
 - [ ] T091 [P] [US2] Rewrite ui_us6_session.rs (3) and ui_security.rs (5) as tests/Feature/Ui/As6SessionTest.php and tests/Feature/Ui/SecurityTest.php (CSRF rule, headers and CSP, no password in props, flash, old input or URL)
 - [ ] T092 [US2] routes/web.php with every route in contracts/ui-pages.md, the old 005 POST aliases and the `/` redirect, plus tests/Feature/Ui/OldAddressesTest.php (`f006_us2_as2_*`) covering every 005 GET address and alias (US2-AS2, FR-003)
 

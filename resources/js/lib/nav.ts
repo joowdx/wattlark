@@ -7,6 +7,7 @@ import EventsController from '@/actions/App/Http/Controllers/Web/EventsControlle
 import { destroy } from '@/actions/App/Http/Controllers/Web/LoginController';
 import { index as machines } from '@/actions/App/Http/Controllers/Web/MachinesController';
 import StatusController from '@/actions/App/Http/Controllers/Web/StatusController';
+import { show as system } from '@/actions/App/Http/Controllers/Web/SystemController';
 
 export type Section = 'status' | 'events' | 'setup' | 'system';
 
@@ -22,6 +23,7 @@ const ROUTES: Partial<Record<Section, (shopId: number) => string>> = {
     status: (shopId) => StatusController.url(shopId),
     events: (shopId) => EventsController.url(shopId),
     setup: (shopId) => machines.url(shopId),
+    system: () => system.url(),
 };
 
 export function sectionHref(section: Section, shopId: number): string | null {

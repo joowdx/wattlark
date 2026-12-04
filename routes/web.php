@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\PlugsController;
 use App\Http\Controllers\Web\SetupController;
 use App\Http\Controllers\Web\ShopsController;
 use App\Http\Controllers\Web\StatusController;
+use App\Http\Controllers\Web\SystemController;
 use App\Http\Middleware\AuditOk;
 use App\Http\Middleware\LoopbackUntilOwner;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,9 @@ Route::middleware('owner:web')->group(function (): void {
     Route::get('/shops/{shop}/plugs/scan', [PlugsController::class, 'results'])->name('plugs.scan');
     // A scan only reads the plugs: no audit entry, so a broken history does not stop it.
     Route::post('/shops/{shop}/scan', [PlugsController::class, 'scan'])->name('plugs.scan.store');
+    Route::get('/system', [SystemController::class, 'show'])->name('system');
+    // Checking the history writes nothing, and must work while it is broken.
+    Route::post('/system/verify', [SystemController::class, 'verify'])->name('system.verify');
 
     Route::middleware(AuditOk::class)->group(function (): void {
         Route::post('/shops', [ShopsController::class, 'store'])->name('shops.store');
