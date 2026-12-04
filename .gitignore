@@ -20,3 +20,4 @@ cookies.txt
 *.log
 .env.backup
 .env.production
+/resources/js/wayfinder/

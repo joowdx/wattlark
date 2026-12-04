@@ -15,8 +15,10 @@
         "amphp/amp": "^3",
         "amphp/http-client": "^5.3",
         "amphp/process": "^2",
+        "inertiajs/inertia-laravel": "^3",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "laravel/wayfinder": "^0.1.23",
         "revolt/event-loop": "^1.1"
     },
     "require-dev": {
@@ -40,8 +42,16 @@
     },
     "scripts": {
         "test": [
+            "Composer\\Config::disableProcessTimeout",
             "@php artisan config:clear --ansi @no_additional_args",
-            "@php vendor/bin/pest --exclude-group=removal,slow"
+            "@php vendor/bin/pest --exclude-group=removal,slow",
+            "@php artisan wayfinder:generate --with-form --ansi @no_additional_args",
+            "npm run types",
+            "npm run lint",
+            "npx vitest run",
+            "npm run build",
+            "node build/check-offline.mjs",
+            "node build/check-bundle.mjs"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

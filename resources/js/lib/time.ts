@@ -1,0 +1,222 @@
+import abbreviations from './zoneAbbreviations.json';
+
+// Times on screen are in the shop's zone, labelled with it (005 research R10, FR-010, FR-014).
+// Port of crates/wattlark-server/src/ui/time.rs. Props carry UTC milliseconds; dates are
+// `YYYY-MM-DD` strings, as date inputs give them.
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+
+type Parts = {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+};
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(tz: string): Intl.DateTimeFormat {
+    let f = formatters.get(tz);
+
+    if (!f) {
+        f = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23',
+        });
+        formatters.set(tz, f);
+    }
+
+    return f;
+}
+
+function valid(ms: number): boolean {
+    return Number.isFinite(ms) && Math.abs(ms) <= 8.64e15;
+}
+
+/** The wall-clock fields of `ms` in `tz`. */
+function partsIn(ms: number, tz: string): Parts {
+    const p: Record<string, number> = {};
+
+    for (const { type, value } of formatter(tz).formatToParts(ms)) {
+        if (type !== 'literal') {
+            p[type] = Number(value);
+        }
+    }
+
+    return {
+        year: p.year,
+        month: p.month,
+        day: p.day,
+        hour: p.hour,
+        minute: p.minute,
+        second: p.second,
+    };
+}
+
+/** The wall-clock fields read as if they were UTC. */
+function naive(p: Parts): number {
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+/** The zone's UTC offset at `ms`, in minutes east. */
+function offsetMinutes(ms: number, tz: string): number {
+    const whole = ms - (((ms % 1000) + 1000) % 1000);
+
+    return Math.round((naive(partsIn(whole, tz)) - whole) / MINUTE);
+}
+
+/** tzdb's abbreviation: letters when it has them, else the offset (`+04`, `+0545`). */
+function abbreviation(ms: number, tz: string): string {
+    const offset = offsetMinutes(ms, tz);
+    const table = (abbreviations as Record<string, Record<string, string>>)[tz];
+    const letters = table?.[String(offset)];
+
+    if (letters) {
+        return letters;
+    }
+
+    const sign = offset < 0 ? '-' : '+';
+    const h = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+    const m = Math.abs(offset) % 60;
+
+    return m === 0 ? `${sign}${h}` : `${sign}${h}${String(m).padStart(2, '0')}`;
+}
+
+function two(n: number): string {
+    return String(n).padStart(2, '0');
+}
+
+function dateText(p: Parts): string {
+    return `${String(p.year).padStart(4, '0')}-${two(p.month)}-${two(p.day)}`;
+}
+
+/** The shop's zone; an unknown name (never stored by the API) falls back to UTC. */
+export function zone(name: string): string {
+    try {
+        formatter(name);
+
+        return name;
+    } catch {
+        return 'UTC';
+    }
+}
+
+/** `2026-11-27 14:03:05 PST`, or `—` for a value that is not an instant. */
+export function fmtInZone(ms: number, tz: string): string {
+    if (!valid(ms)) {
+        return '—';
+    }
+
+    const p = partsIn(ms, tz);
+
+    return `${dateText(p)} ${two(p.hour)}:${two(p.minute)}:${two(p.second)} ${abbreviation(ms, tz)}`;
+}
+
+/** `45 s`, `12 min 5 s`, `3 h 20 min`, `2 d 4 h`. */
+export function durationText(ms: number): string {
+    const s = Math.floor(Math.max(0, ms) / 1000);
+    const d = Math.floor(s / 86_400);
+    const h = Math.floor(s / 3600) % 24;
+    const m = Math.floor(s / 60) % 60;
+    const sec = s % 60;
+
+    if (d > 0) {
+        return `${d} d ${h} h`;
+    }
+
+    if (h > 0) {
+        return `${h} h ${m} min`;
+    }
+
+    if (m > 0) {
+        return `${m} min ${sec} s`;
+    }
+
+    return `${sec} s`;
+}
+
+function parseDate(date: string): number | null {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+
+    if (!m) {
+        return null;
+    }
+
+    const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+
+    return dateText(partsIn(ms, 'UTC')) === date ? ms : null;
+}
+
+/** The earliest instant whose wall clock in `tz` reads `local` (naive ms), or null in a gap. */
+function earliestAt(local: number, tz: string): number | null {
+    // The offset in force just before and just after `local` covers both sides of a change.
+    const offsets = new Set([
+        offsetMinutes(local - DAY, tz),
+        offsetMinutes(local + DAY, tz),
+        offsetMinutes(local, tz),
+    ]);
+    let best: number | null = null;
+
+    for (const o of offsets) {
+        const t = local - o * MINUTE;
+
+        if (naive(partsIn(t, tz)) === local && (best === null || t < best)) {
+            best = t;
+        }
+    }
+
+    return best;
+}
+
+/**
+ * The first instant of `date` in `tz`. A midnight that falls twice resolves to the earlier
+ * instant; one skipped by a DST change resolves to the first valid local time after it.
+ */
+export function localMidnightMs(date: string, tz: string): number {
+    const midnight = parseDate(date);
+
+    if (midnight === null) {
+        return Number.NaN;
+    }
+
+    for (let i = 0; i < 4 * 60; i++) {
+        const t = earliestAt(midnight + i * MINUTE, tz);
+
+        if (t !== null) {
+            return t;
+        }
+    }
+
+    // No zone skips four hours; fall back to UTC midnight.
+    return midnight;
+}
+
+/** `[from, to]` as local dates (both inclusive) → `[from_ms, to_ms)`. */
+export function localDateRangeMs(
+    from: string | null | undefined,
+    to: string | null | undefined,
+    tz: string,
+): [number | null, number | null] {
+    const next = to ? parseDate(to) : null;
+
+    return [
+        from ? localMidnightMs(from, tz) : null,
+        next === null
+            ? null
+            : localMidnightMs(dateText(partsIn(next + DAY, 'UTC')), tz),
+    ];
+}
+
+/** The local date of an instant, for re-filling date inputs. */
+export function localDate(ms: number, tz: string): string | null {
+    return valid(ms) ? dateText(partsIn(ms, tz)) : null;
+}
