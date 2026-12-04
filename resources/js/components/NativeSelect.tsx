@@ -10,7 +10,7 @@ export default function NativeSelect({
         <select
             {...props}
             className={cn(
-                'min-h-12 w-full rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-foreground aria-invalid:border-2',
+                'min-h-12 w-full rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-2 aria-invalid:border-foreground',
                 className,
             )}
         />

@@ -111,7 +111,7 @@ final class PlugsController extends WebController
             self::optId($request, 'machine_id'),
         );
 
-        return redirect("/shops/{$shop}/status#device-{$device->id}", 303); // to_route('status') with T084
+        return redirect(route('status', ['shop' => $shop], false).'#device-'.$device->id, 303);
     }
 
     public function enable(Request $request, string $id, EnableDevice $enable): RedirectResponse

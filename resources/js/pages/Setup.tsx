@@ -14,9 +14,9 @@ export default function Setup({ loopback }: { loopback: boolean }) {
         return (
             <AuthLayout title="Set up Wattlark">
                 <p className="text-[15px]">
-                    The owner account is made on the server machine itself.
-                    Open this page in a browser on the server machine, then
-                    sign in from here.
+                    The owner account is made on the server machine itself. Open
+                    this page in a browser on the server machine, then sign in
+                    from here.
                 </p>
             </AuthLayout>
         );
@@ -73,7 +73,9 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                             disabled={processing}
                             aria-busy={processing || undefined}
                         >
-                            {processing ? 'Setting up…' : 'Make the owner account'}
+                            {processing
+                                ? 'Setting up…'
+                                : 'Make the owner account'}
                         </Button>
                     </>
                 )}

@@ -79,4 +79,9 @@ test('as1_3_add_shop_with_zone_becomes_current', function () {
     $to = $this->pathOf($r);
     expect($to)->toMatch('#^/shops/\d+/status$#')
         ->and($this->pathOf($this->web('GET', '/')->assertStatus(303)))->toBe($to);
+    // The new shop is the current one on its status page.
+    $page = $this->follow($r);
+    expect($page['component'])->toBe('Status')
+        ->and($page['props']['currentShop']['name'])->toBe('Main')
+        ->and($page['props']['currentShop']['time_zone'])->toBe('Asia/Manila');
 });

@@ -5,7 +5,11 @@ import { cn } from '@/lib/utils';
 export type SetupPage = 'machines' | 'plugs' | 'accounts' | 'shop';
 
 /** The Setup section's tabs (the Plugs mock-up). A tab shows once its page exists. */
-const PAGES: { page: SetupPage; label: string; href?: (shop: number) => string }[] = [
+const PAGES: {
+    page: SetupPage;
+    label: string;
+    href?: (shop: number) => string;
+}[] = [
     { page: 'machines', label: 'Machines' },
     { page: 'plugs', label: 'Plugs', href: (shop) => plugs.url(shop) },
     { page: 'accounts', label: 'Accounts' },

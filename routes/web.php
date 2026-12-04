@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\LoginController;
 use App\Http\Controllers\Web\PlugsController;
 use App\Http\Controllers\Web\SetupController;
 use App\Http\Controllers\Web\ShopsController;
+use App\Http\Controllers\Web\StatusController;
 use App\Http\Middleware\AuditOk;
 use App\Http\Middleware\LoopbackUntilOwner;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,7 @@ Route::middleware('owner:web')->group(function (): void {
     Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/shops/new', [ShopsController::class, 'create'])->name('shops.create');
+    Route::get('/shops/{shop}/status', StatusController::class)->name('status');
     Route::get('/shops/{shop}/plugs', [PlugsController::class, 'index'])->name('plugs');
     Route::get('/shops/{shop}/plugs/scan', [PlugsController::class, 'results'])->name('plugs.scan');
     // A scan only reads the plugs: no audit entry, so a broken history does not stop it.

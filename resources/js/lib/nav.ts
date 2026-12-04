@@ -5,6 +5,7 @@
 
 import { destroy } from '@/actions/App/Http/Controllers/Web/LoginController';
 import { index as plugs } from '@/actions/App/Http/Controllers/Web/PlugsController';
+import StatusController from '@/actions/App/Http/Controllers/Web/StatusController';
 
 export type Section = 'status' | 'events' | 'setup' | 'system';
 
@@ -17,6 +18,7 @@ export const SECTIONS: readonly { section: Section; label: string }[] = [
 
 /** The Wayfinder URL of a section for a shop, once the route exists. */
 const ROUTES: Partial<Record<Section, (shopId: number) => string>> = {
+    status: (shopId) => StatusController.url(shopId),
     // Setup opens on Plugs until Machines exists (T086).
     setup: (shopId) => plugs.url(shopId),
 };

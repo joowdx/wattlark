@@ -29,6 +29,6 @@ final readonly class HomeController
             }
         }
 
-        return redirect("/shops/{$shop->id}/status", 303); // the status route lands with T084
+        return to_route('status', ['shop' => $shop->id], 303);
     }
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import CauseText from '@/components/CauseText';
 import GapBadge from '@/components/GapBadge';
 import { ShopTime } from '@/components/ShopTime';
@@ -29,6 +30,8 @@ export type MachineCardProps = {
     tz: string;
     /** Watts for each of the last 60 seconds, oldest first; `null` is a missed second. */
     strip: readonly (number | null)[];
+    /** A next step under a gap's cause, e.g. the "Scan its IP" link. */
+    hint?: ReactNode;
     id?: string;
     className?: string;
 };
@@ -49,6 +52,7 @@ export default function MachineCard({
     nowMs,
     tz,
     strip,
+    hint,
     id,
     className,
 }: MachineCardProps) {
@@ -72,7 +76,13 @@ export default function MachineCard({
                 <h2 className="truncate text-[15px] font-semibold md:text-[17px]">
                     {name}
                 </h2>
-                <GapBadge state={state} className={cn('text-[13px]', sub)} />
+                {/* State changes are announced; readings ticking every second are not. */}
+                <span aria-live="polite" className="block">
+                    <GapBadge
+                        state={state}
+                        className={cn('text-[13px]', sub)}
+                    />
+                </span>
             </div>
 
             <div className="text-right whitespace-nowrap">
@@ -109,6 +119,7 @@ export default function MachineCard({
                                     , {durationText(nowMs - sinceMs)}
                                 </span>
                             )}
+                            {hint}
                         </>
                     ) : (
                         electrical(volts, amps)

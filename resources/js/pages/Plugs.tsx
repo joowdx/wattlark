@@ -99,8 +99,8 @@ export default function Plugs({
                 </h2>
                 {devices.length === 0 ? (
                     <p className="border-t border-border px-4 py-3 text-muted-foreground md:px-0">
-                        No plugs yet. Scan the network to find them, or add
-                        one by its MAC address below.
+                        No plugs yet. Scan the network to find them, or add one
+                        by its MAC address below.
                     </p>
                 ) : (
                     <ul>
@@ -151,7 +151,9 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
                     {machine ? machine.name : 'Not assigned'}
                 </div>
                 <div className="text-[13px] break-all text-muted-foreground tabular-nums">
-                    {[plug.model, plug.ip, plug.mac].filter(Boolean).join(' · ')}
+                    {[plug.model, plug.ip, plug.mac]
+                        .filter(Boolean)
+                        .join(' · ')}
                 </div>
                 <div
                     className={

@@ -93,6 +93,15 @@ test('as1_8_register_found_plug_then_status_shows_reading', function () {
     expect($to)->toMatch("#/shops/{$s->id}/status\\#device-\\d+$#");
     $device = (int) substr($to, strrpos($to, '-') + 1);
 
+    // The status page shows the plug on its machine, recording.
+    $this->runSecs(3);
+    $status = $this->follow($r);
+    $m = collect($status['props']['machines'])->firstWhere('id', $s->machine);
+    expect($status['component'])->toBe('Status')
+        ->and($m['device']['id'])->toBe($device)
+        ->and($m['device']['state'])->toBe('recording')
+        ->and($m['device']['last_reading']['power_w'])->toEqual(2.0);
+
     $plugs = $this->open("/shops/{$s->id}/plugs");
     $d = collect($plugs['props']['devices'])->firstWhere('id', $device);
     expect($d['mac'])->toBe(Constants::PLUG_MAC)

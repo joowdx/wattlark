@@ -24,7 +24,9 @@ export default function Login({ next }: { next: string | null }) {
                 {({ errors, processing }) => (
                     <>
                         <FormError errors={errors} />
-                        {next && <input type="hidden" name="next" value={next} />}
+                        {next && (
+                            <input type="hidden" name="next" value={next} />
+                        )}
                         <Field
                             id="login-login"
                             name="login"

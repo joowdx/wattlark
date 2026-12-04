@@ -1,0 +1,217 @@
+import { Link, usePage } from '@inertiajs/react';
+import { useMemo } from 'react';
+import ConnectionBanner from '@/components/ConnectionBanner';
+import MachineCard from '@/components/MachineCard';
+import { useLiveShop } from '@/hooks/useLiveShop';
+import type { DeviceLive, LiveReading } from '@/hooks/useLiveShop';
+import { useStrip } from '@/hooks/useStrip';
+import AppLayout from '@/layouts/AppLayout';
+import { index as plugs } from '@/actions/App/Http/Controllers/Web/PlugsController';
+import type { SharedProps } from '@/types';
+
+type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
+
+export type StatusDevice = {
+    id: number;
+    mac: string;
+    model: string | null;
+    ip: string | null;
+    enabled: boolean;
+    state: string;
+    gap_cause: string | null;
+    since_ms: number;
+    last_reading: Reading | null;
+};
+
+type StatusMachine = {
+    id: number;
+    name: string;
+    kind: string;
+    device: StatusDevice | null;
+};
+
+/** Every machine as it is now, then the plugs on no machine (005 AS2-1 to AS2-5). */
+export default function Status({
+    machines,
+    unassigned,
+    server_now_ms,
+    threshold_ms,
+}: {
+    machines: StatusMachine[];
+    unassigned: StatusDevice[];
+    server_now_ms: number;
+    threshold_ms: number;
+}) {
+    const { currentShop } = usePage<SharedProps>().props;
+    const shopId = currentShop!.id;
+    const tz = currentShop!.time_zone;
+
+    const devices = useMemo(
+        () => [
+            ...machines.flatMap((m) => (m.device ? [m.device] : [])),
+            ...unassigned,
+        ],
+        [machines, unassigned],
+    );
+    const initial = useMemo(
+        () =>
+            Object.fromEntries(
+                devices.map((d): [number, DeviceLive] => [
+                    d.id,
+                    {
+                        state: {
+                            state: d.state,
+                            gap_cause: d.gap_cause,
+                            since_ms: d.since_ms,
+                        },
+                        reading: d.last_reading ?? undefined,
+                    },
+                ]),
+            ),
+        [devices],
+    );
+    const live = useLiveShop(shopId, {
+        serverNowMs: server_now_ms,
+        thresholdMs: threshold_ms,
+        initial,
+    });
+
+    /** The live view of a plug: its state, and its reading unless it is old or not recording. */
+    const view = (d: StatusDevice) => {
+        const l = live.device(d.id);
+        const state = d.enabled ? (l.state?.state ?? d.state) : 'disabled';
+        const reading = l.reading;
+        const shown =
+            reading &&
+            state !== 'gap' &&
+            state !== 'disabled' &&
+            !live.isStale(d.id)
+                ? reading
+                : null;
+
+        return {
+            state,
+            cause: l.state?.gap_cause ?? null,
+            since: l.state?.since_ms ?? d.since_ms,
+            reading: shown,
+            ageMs: shown ? live.ageMs(d.id) : null,
+        };
+    };
+    const strip = useStrip(
+        devices.map((d) => d.id),
+        (id) => {
+            const d = devices.find((x) => x.id === id);
+
+            return d ? (view(d).reading?.power_w ?? null) : null;
+        },
+    );
+
+    const states = devices.map((d) => view(d).state);
+    const recording = states.filter((s) => s === 'recording').length;
+    const gaps = states.filter((s) => s === 'gap').length;
+
+    const card = (d: StatusDevice, name: string, key: string) => {
+        const v = view(d);
+
+        return (
+            <MachineCard
+                key={key}
+                id={`device-${d.id}`}
+                name={name}
+                state={v.state}
+                watts={v.reading?.power_w ?? null}
+                volts={v.reading?.voltage_v}
+                amps={v.reading?.current_a}
+                ageMs={v.ageMs}
+                cause={v.cause}
+                sinceMs={v.since}
+                nowMs={live.now}
+                tz={tz}
+                strip={strip(d.id)}
+                hint={
+                    v.state === 'gap' && v.cause === 'plug_unreachable' ? (
+                        <Link
+                            href={`${plugs.url(shopId)}#scan`}
+                            className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                        >
+                            Scan its IP
+                        </Link>
+                    ) : undefined
+                }
+            />
+        );
+    };
+
+    return (
+        <AppLayout title="Status" section="status">
+            <div className="border-b border-rule px-4 pt-5 pb-4 md:px-0">
+                <h1 className="sr-only">Status</h1>
+                <p className="flex items-center gap-2">
+                    <span
+                        aria-hidden="true"
+                        className="size-2 flex-none rounded-full bg-primary"
+                    />
+                    <span>
+                        <strong className="font-semibold">
+                            {recording} recording
+                        </strong>
+                        {gaps > 0 && `, ${gaps} not recording`}
+                    </span>
+                </p>
+                <ConnectionBanner connected={live.connected} className="mt-3" />
+            </div>
+
+            {machines.length === 0 && unassigned.length === 0 ? (
+                <p className="px-4 py-6 text-muted-foreground md:px-0">
+                    No machines yet.{' '}
+                    <Link
+                        href={plugs.url(shopId)}
+                        className="font-semibold text-foreground underline underline-offset-4"
+                    >
+                        Add the shop&rsquo;s plugs
+                    </Link>{' '}
+                    to start recording.
+                </p>
+            ) : (
+                <div className="md:grid md:grid-cols-2 md:gap-x-10 xl:grid-cols-3">
+                    {machines.map((m) =>
+                        m.device ? (
+                            card(m.device, m.name, `m${m.id}`)
+                        ) : (
+                            <MachineCard
+                                key={`m${m.id}`}
+                                id={`machine-${m.id}`}
+                                name={m.name}
+                                state="unassigned"
+                                watts={null}
+                                nowMs={live.now}
+                                tz={tz}
+                                strip={[]}
+                            />
+                        ),
+                    )}
+                </div>
+            )}
+
+            {unassigned.length > 0 && (
+                <section aria-labelledby="unassigned-heading" className="mt-6">
+                    <h2
+                        id="unassigned-heading"
+                        className="border-b border-rule px-4 pb-1.5 text-[15px] font-semibold md:px-0"
+                    >
+                        Unassigned plugs
+                    </h2>
+                    <div className="md:grid md:grid-cols-2 md:gap-x-10 xl:grid-cols-3">
+                        {unassigned.map((d) =>
+                            card(
+                                d,
+                                [d.mac, d.ip].filter(Boolean).join(' · '),
+                                `d${d.id}`,
+                            ),
+                        )}
+                    </div>
+                </section>
+            )}
+        </AppLayout>
+    );
+}

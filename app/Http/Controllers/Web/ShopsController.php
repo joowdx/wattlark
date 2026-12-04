@@ -28,7 +28,7 @@ final readonly class ShopsController
             (string) $request->input('time_zone', ''),
         );
 
-        return redirect("/shops/{$shop->id}/status", 303); // the status route lands with T084
+        return to_route('status', ['shop' => $shop->id], 303);
     }
 
     /** @return list<string> every IANA zone, `UTC` included */

@@ -70,8 +70,8 @@ export default function Scan({
                     <p className="font-semibold">No plugs found.</p>
                     <p className="mt-1 mb-5 text-muted-foreground">
                         A plug on another subnet does not hear a whole-network
-                        scan. Scan it by its IP address, shown in the router
-                        or the Tapo app.
+                        scan. Scan it by its IP address, shown in the router or
+                        the Tapo app.
                     </p>
                     <ScanForm shopId={shop.id} accounts={accounts} />
                 </div>

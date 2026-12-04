@@ -38,7 +38,10 @@ export default function Field({
                 />
             )}
             {hint && (
-                <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
+                <p
+                    id={`${id}-hint`}
+                    className="text-[13px] text-muted-foreground"
+                >
                     {hint}
                 </p>
             )}
