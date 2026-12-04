@@ -72,6 +72,16 @@ requiring `php: ^8.5`. Development may use PHP 8.6 (installed locally). The ship
   - SSE events stream incrementally at the 250 ms poll.
   - No Caddy admin port is opened.
 
+**Open issue (2026-12-04, T040)**: the static binary's `php-cli` never runs `pcntl` signal
+handlers for the parent process. With a SIGTERM handler installed (Revolt `onSignal` or
+`pcntl_signal` with async signals), SIGTERM is ignored and the process spins at 100% CPU. With
+no handler, it exits 143 without recording the clean stop. On the development PHP the handler
+runs and the stop is clean. Startup recovery from the heartbeat already closes an unclean stop
+as a `server_stopped` gap at the next start (R12), so no reading is lost; the gap only starts
+from the last heartbeat instead of the moment of the stop, and the web child is left to its own
+SIGTERM. Needs a runtime fix or another stop path (for example a stop file or a loopback
+control request) before the shop release.
+
 ## R3. Recorder concurrency
 
 **Decision**:

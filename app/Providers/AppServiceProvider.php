@@ -20,12 +20,20 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Like the Rust server, the store is created on first open (Laravel refuses a missing file).
-        $db = config('database.connections.sqlite.database');
-        if ($db !== ':memory:' && ! file_exists($db)) {
-            @mkdir(dirname($db), 0700, true);
-            touch($db);
-            chmod($db, 0600);
-        }
+        // Done when the first sqlite connection is made, not at boot, so `wattlark:serve` takes
+        // the instance lock before the file exists (compat.md §6).
+        $this->app->afterResolving('db', function ($db, $app): void {
+            $db->extend('sqlite', function (array $config, string $name) use ($app) {
+                $path = $config['database'] ?? '';
+                if ($path !== '' && $path !== ':memory:' && ! str_contains($path, 'mode=memory') && ! file_exists($path)) {
+                    @mkdir(dirname($path), 0700, true);
+                    touch($path);
+                    chmod($path, 0600);
+                }
+
+                return $app['db.factory']->make($config, $name);
+            });
+        });
 
         $this->app->singleton(Clock::class, SystemClock::class);
         $this->app->singleton(Registry::class, fn () => Registry::withDefaults());

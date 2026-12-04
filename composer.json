@@ -41,7 +41,7 @@
     "scripts": {
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
-            "@php vendor/bin/pest --exclude-group=removal"
+            "@php vendor/bin/pest --exclude-group=removal,slow"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

@@ -41,7 +41,9 @@ final class Writer
     {
         if ($this->windowMs > 0 && $this->timer === null) {
             $this->timer = EventLoop::unreference(
-                EventLoop::repeat($this->windowMs / 1000, fn () => $this->commitPending()),
+                EventLoop::repeat($this->windowMs / 1000, function (): void {
+                    $this->commitPending();
+                }),
             );
         }
     }

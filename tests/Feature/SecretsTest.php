@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\Serve\WebChild;
+use App\Console\Commands\Serve\WebLauncher;
 use App\Secrets\DecryptError;
 use App\Secrets\KeyError;
 use App\Secrets\MasterKey;
 use App\Secrets\OwnerPassword;
 use App\Secrets\Sealer;
 use App\Secrets\Secret;
+use Illuminate\Support\Facades\Artisan;
 
 // T014: port of crates/wattlark-server/tests/secrets.rs plus the Rust-generated crypto vectors
 // (research.md R8, compat.md sections 3 and 4).
@@ -44,8 +47,21 @@ test('refuses_a_key_readable_by_others', function () {
         ->toThrow(fn (KeyError $e) => expect($e->kind)->toBe(KeyError::PERMISSIONS));
 });
 
-test('server_refuses_to_start_with_a_loose_key')
-    ->todo('needs the app boot path that loads WATTLARK_KEY (App\\Store / server start), not built yet');
+test('server_refuses_to_start_with_a_loose_key', function () {
+    $path = (string) config('wattlark.key');
+    MasterKey::loadOrCreate($path);
+    chmod($path, 0o640);
+    $this->app->instance(WebLauncher::class, new class implements WebLauncher
+    {
+        public function start(array $listen): WebChild
+        {
+            throw new LogicException('the web child must not start');
+        }
+    });
+
+    expect(Artisan::call('wattlark:serve'))->toBe(1)
+        ->and(Artisan::output())->toContain($path)->toContain('0600');
+});
 
 test('round_trip_and_tamper_checks', function () {
     $k = new Sealer(MasterKey::fromBytes(str_repeat("\x07", 32)));

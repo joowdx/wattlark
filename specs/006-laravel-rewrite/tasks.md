@@ -91,9 +91,9 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T037 [P] [US1] Port us4_rediscovery.rs (4) to tests/Feature/Us4RediscoveryTest.php
 - [X] T038 [P] [US1] Port netdiag.rs (9) to tests/Unit/NetdiagTest.php
 - [X] T039 [P] [US1] Port retention.rs (2) to tests/Feature/RetentionTest.php
-- [ ] T040 [P] [US1] Port single_instance.rs (3) to tests/Feature/SingleInstanceTest.php, and add `f006_us1_as3_*`: a lock held on `wattlark.lock` the way the Rust server holds it (compat §6) makes `wattlark:serve` exit 1 (US1-AS3, FR-011)
-- [ ] T041 [P] [US1] Port serve_bind.rs (3) to tests/Feature/ServeBindTest.php
-- [ ] T042 [P] [US1] Port load_20_plugs.rs (1) to tests/Feature/Load20PlugsTest.php in a `slow` group, running the real event loop for 60 s
+- [X] T040 [P] [US1] Port single_instance.rs (3) to tests/Feature/SingleInstanceTest.php, and add `f006_us1_as3_*`: a lock held on `wattlark.lock` the way the Rust server holds it (compat §6) makes `wattlark:serve` exit 1 (US1-AS3, FR-011)
+- [X] T041 [P] [US1] Port serve_bind.rs (3) to tests/Feature/ServeBindTest.php
+- [X] T042 [P] [US1] Port load_20_plugs.rs (1) to tests/Feature/Load20PlugsTest.php in a `slow` group, running the real event loop for 60 s
 - [X] T043 [P] [US1] SSE contract test in tests/Feature/LiveStreamTest.php: opening snapshot sorted by device id, `state` then `reading` events, alphabetical keys, `:` comment every 15 s, end after 10 min (compat §9, R6)
 
 ### Recorder
@@ -115,14 +115,14 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T055 [US1] Login limit in app/Actions/Login.php: `RateLimiter` on data-model.md File cache key `login:<ip>`, 5 failures per 60 s, checked before the password, 6th attempt `429 rate_limited`
 - [X] T056 [US1] Port crates/wattlark-server/src/api/*.rs to app/Http/Controllers/Api/ (Shops, Machines, Accounts, Devices, Scan, Status, Events, Readings, System, Auth) and routes/api.php, calling the T054 actions (compat §10)
 - [X] T057 [US1] `GET /api/shops/{id}/live` with `response()->eventStream()` reading the T051 snapshot every 250 ms in app/Http/Controllers/Api/LiveController.php (R6, compat §9)
-- [ ] T058 [US1] `wattlark:serve` in app/Console/Commands/Serve.php: lock, key, database in Rust order; recorder on the Revolt loop; `php-server` child with build/Caddyfile.tpl (`num_threads` 16, `max_wait_time` 5 s); loopback until an owner exists, then rebind; signals; 512 MB / 7-day planned restart (contracts/cli.md `wattlark:serve`, R2, R11)
+- [X] T058 [US1] `wattlark:serve` in app/Console/Commands/Serve.php: lock, key, database in Rust order; recorder on the Revolt loop; `php-server` child with build/Caddyfile.tpl (`num_threads` 16, `max_wait_time` 5 s); loopback until an owner exists, then rebind; signals; 512 MB / 7-day planned restart (contracts/cli.md `wattlark:serve`, R2, R11)
 
 ### Tapo
 
 - [X] T059 [P] [US1] KLAP handshake and request vectors captured from `tapo` 0.13 in tests/Fixtures/klap_vectors.json, with tests/Unit/Tapo/KlapTransportTest.php and tests/Unit/Tapo/DiscoveryTest.php (probe header, CRC32, reply parsing)
 - [X] T060 [US1] KLAP v2 transport and the P110 driver (`get_device_info`, `get_energy_meter_data`, Rust error mapping to Auth) in app/Drivers/Tapo/KlapTransport.php and app/Drivers/Tapo/TapoP110Driver.php (R4)
 - [X] T061 [US1] UDP discovery on port 20002 in app/Drivers/Tapo/TapoDiscoverer.php (R5); register Tapo in app/Drivers/Registry.php; a plug answering only TPAP becomes `plug_error` with detail "plug needs Third-Party Compatibility on"
-- [ ] T062 [US1] Write tests/Feature/BenchCompareTest.php first (`f006_us1_as2_*`): two generated one-hour databases cover pass, fewer covered seconds, and a missing second outside a gap; then `wattlark:bench-compare` in app/Console/Commands/BenchCompare.php (contracts/cli.md, US1-AS2)
+- [X] T062 [US1] Write tests/Feature/BenchCompareTest.php first (`f006_us1_as2_*`): two generated one-hour databases cover pass, fewer covered seconds, and a missing second outside a gap; then `wattlark:bench-compare` in app/Console/Commands/BenchCompare.php (contracts/cli.md, US1-AS2)
 - [ ] T063 [US1] Bench run on the P110M per quickstart.md §4 (US1-AS2); record the counts under "Decisions" in specs/006-laravel-rewrite/parity.md
 
 **Checkpoint**: T010–T043 pass; `php artisan wattlark:serve` records fake and real plugs. MVP reached.

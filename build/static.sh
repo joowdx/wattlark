@@ -82,8 +82,9 @@ stage_app() {
 	log "staging ${app} -> ${dst}"
 	rm -rf "${dst}" && mkdir -p "${dst}"
 	rsync -a \
+		--include /build/ --include /build/Caddyfile.tpl --exclude '/build/*' \
 		--exclude .git --exclude node_modules --exclude vendor --exclude tests \
-		--exclude build --exclude target --exclude crates --exclude specs --exclude labs \
+		--exclude target --exclude crates --exclude specs --exclude labs \
 		--exclude data --exclude .claude --exclude .specify --exclude '.venv' \
 		--exclude 'database/*.sqlite' --exclude 'storage/logs/*' \
 		--exclude 'storage/framework/cache/data/*' --exclude 'storage/framework/sessions/*' \
