@@ -5984,6 +5984,7 @@ name = "wattlark"
 version = "0.1.0"
 dependencies = [
  "aes",
+ "argon2",
  "async-trait",
  "ccm",
  "chacha20poly1305",

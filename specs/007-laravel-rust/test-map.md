@@ -7,7 +7,7 @@ Every `test(…)` under the PHP `tests/Feature/**` maps to one of:
 - **difference**: intentional, with the research.md decision.
 - **later**: owned by a later task.
 
-Totals: 229 PHP tests; 146 mapped, 26 ported, 28 difference, 29 later.
+Totals: 229 PHP tests; 146 mapped, 42 ported, 28 difference, 13 later.
 
 Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/`, `f005_ma/` for `f005_machines_accounts/`.
 
@@ -101,20 +101,20 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them | later | T041 |
-| f006_us3_as1_without_target_imports_into_wattlark_db | later | T041 |
-| f006_us3_as2_chain_verifies_and_the_first_new_change_extends_it | later | T041 |
-| f006_us3_as3_the_sealed_password_decrypts_and_the_plug_records | later | T041 |
-| f006_us3_as4_the_old_owner_password_signs_in | later | T041 |
-| f006_us3_as5_a_tampered_audit_log_exits_3_and_writes_nothing | later | T041 |
-| import_exits_2_while_the_old_server_holds_its_lock | later | T041 |
-| import_exits_4_when_the_target_exists | later | T041 |
-| import_exits_5_without_twice_the_source_size_free | later | T041 |
-| import_exits_6_when_the_master_key_does_not_match | later | T041 |
-| import_exits_6_when_the_master_key_is_missing | later | T041 |
-| import_exits_7_and_removes_the_temp_copy_when_a_table_differs_after_copy | later | T041 |
-| import_exits_7_when_the_chain_breaks_after_copy | later | T041 |
-| f006_sc002_every_table_same_count_no_differing_value_and_chain_verifies | later | T041 |
+| f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them | ported | us3_import.rs::us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them |
+| f006_us3_as1_without_target_imports_into_wattlark_db | ported | us3_import.rs::us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them (the target is always the app database) |
+| f006_us3_as2_chain_verifies_and_the_first_new_change_extends_it | ported | us3_import.rs::us3_as2_the_chain_verifies_and_the_first_new_change_extends_it |
+| f006_us3_as3_the_sealed_password_decrypts_and_the_plug_records | ported | us3_import.rs::us3_as3_the_sealed_password_opens_and_the_plug_records |
+| f006_us3_as4_the_old_owner_password_signs_in | ported | us3_import.rs::us3_as4_the_old_owner_password_signs_in |
+| f006_us3_as5_a_tampered_audit_log_exits_3_and_writes_nothing | ported | us3_import.rs::us3_as5_a_tampered_change_history_exits_3_and_writes_nothing |
+| import_exits_2_while_the_old_server_holds_its_lock | ported | us3_import/refusals.rs::import_exits_2_while_the_old_server_holds_its_lock |
+| import_exits_4_when_the_target_exists | ported | us3_import/refusals.rs::import_exits_4_when_the_database_already_holds_records |
+| import_exits_5_without_twice_the_source_size_free | ported | us3_import/refusals.rs::import_exits_5_without_twice_the_source_size_free |
+| import_exits_6_when_the_master_key_does_not_match | ported | us3_import/refusals.rs::import_exits_6_when_the_master_key_does_not_match |
+| import_exits_6_when_the_master_key_is_missing | ported | us3_import/refusals.rs::import_exits_6_when_the_master_key_is_missing |
+| import_exits_7_and_removes_the_temp_copy_when_a_table_differs_after_copy | ported | us3_import/refusals.rs::import_exits_7_and_rolls_back_when_a_table_differs_after_copy |
+| import_exits_7_when_the_chain_breaks_after_copy | ported | us3_import/refusals.rs::import_exits_7_when_the_chain_breaks_after_copy |
+| f006_sc002_every_table_same_count_no_differing_value_and_chain_verifies | ported | us3_import.rs::us3_as1_sc002_every_value_comes_across_unchanged |
 
 ## LiveStreamTest.php
 
@@ -161,7 +161,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| builds the same schema as the Rust server | later | T041 (import reads the old schema) |
+| builds the same schema as the Rust server | ported | us3_import.rs::the_migrations_build_the_old_servers_schema_but_for_users_and_sessions |
 
 ## Sc003CausesTest.php
 
@@ -180,7 +180,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | refuses a key file of the wrong length | mapped | f001_secrets.rs::f001_refuses_a_key_of_the_wrong_length |
 | the bench key loads | ported | f001_secrets.rs::f001_the_bench_key_loads |
 | sealed vector decrypts with the known key and account id AAD | ported | f001_secrets.rs::f001_sealed_vectors_decrypt_with_the_known_key_and_account_id_aad |
-| argon2id vector verifies with the right password only | later | T041 (old owner hashes are verified on import) |
+| argon2id vector verifies with the right password only | ported | us3_import.rs::argon2id_vectors_verify_with_the_right_password_only |
 | a PHP-made owner hash uses the Rust parameters and verifies | difference | R6: bcrypt through the framework hasher; no PHP-made hashes |
 | an unknown login still costs one hash | difference | R6: the framework session guard does the sign-in |
 | a Secret never shows its value | mapped | models.rs::sealed_password_never_serialized; compile_fail doctest in src/services/secret_box.rs |

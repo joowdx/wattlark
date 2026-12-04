@@ -111,19 +111,24 @@ impl AuditEntry {
     /// `hash`, and each `hash` matches its content.
     pub async fn verify_chain() -> laravel::Result<ChainStatus> {
         let entries = Self::query().order_by(Self::seq).get().await?;
+        Ok(Self::verify(&entries))
+    }
+
+    /// The same walk over entries read from anywhere, such as an old server's database.
+    pub fn verify(entries: &[Self]) -> ChainStatus {
         let mut prev = GENESIS;
         let mut n = 0;
-        for (expected, e) in (1..).zip(&entries) {
+        for (expected, e) in (1..).zip(entries) {
             if e.seq != expected || to32(&e.prev_hash) != prev || to32(&e.hash) != e.computed_hash()
             {
-                return Ok(ChainStatus::Broken {
+                return ChainStatus::Broken {
                     first_bad_seq: expected.min(e.seq),
-                });
+                };
             }
             prev = to32(&e.hash);
             n += 1;
         }
-        Ok(ChainStatus::Intact { entries: n })
+        ChainStatus::Intact { entries: n }
     }
 
     /// Newest first, `limit` entries before `before_seq`.
