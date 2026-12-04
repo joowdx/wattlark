@@ -26,7 +26,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 - [X] T007 [P] `tests/f001_secrets.rs`: seal/open round trip, wrong key refused, sealed value never in Debug or JSON (port `secrets.rs`, `us1_secrets_never_leak.rs`)
 - [X] T008 [P] `tests/contract_plug_driver.rs`: one suite, run for every `PlugDriver` registered (fake now, TP-Link in Phase 6)
 - [X] T009 [P] `tests/contract_network_scanner.rs`: one suite for every `NetworkScanner`
-- [ ] T010 [P] `tests/contract_transport.rs`: one suite for every `Transport`, against `tests/fixtures/{klap,tpap}_vectors.json`
+- [X] T010 [P] `tests/contract_transport.rs`: one suite for every `Transport`, against `tests/fixtures/{klap,tpap}_vectors.json`
 
 ### Implementation
 
@@ -73,9 +73,9 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ## Phase 5: US1 follow-up — TP-Link
 
-- [ ] T037 [US1] `src/support/tplink/klap.rs` against `klap_vectors.json` (T010)
+- [X] T037 [US1] `src/support/tplink/klap.rs` against `klap_vectors.json` (T010)
 - [ ] T038 [US1] `src/support/tplink/tpap.rs` (SPAKE2+ P-256, AES-128-CCM) against `tpap_vectors.json`
-- [ ] T039 [US1] `src/support/tplink/{driver,discovery}.rs` and `src/support/lan_scanner.rs`; TPAP preferred over KLAP per config; pass T008, T009
+- [X] T039 [US1] `src/support/tplink/{driver,discovery}.rs` and `src/support/lan_scanner.rs`; TPAP preferred over KLAP per config; pass T008, T009
 - [ ] T040 [US1] Owner gate (not automated here): T063 bench run on a real P110M
 
 ## Phase 6: US3 — bench records come across whole (P2)
