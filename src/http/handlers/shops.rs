@@ -4,23 +4,15 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::actions::shops::{self, NewShop, ShopChanges};
+use crate::actions::shops::{self, ShopChanges};
 use crate::http::handlers::shop_statuses;
+use crate::http::requests::shops::StoreShop;
 use crate::models::{Shop, User};
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
 use crate::support::shop_time;
 
 const SETTINGS_OLD: [&str; 3] = ["name", "time_zone", "gap_threshold_s"];
-
-#[laravel::input]
-#[validate(authenticated)]
-pub struct StoreShop {
-    #[validate(required, max_length(100))]
-    pub name: String,
-    #[validate(required, timezone)]
-    pub time_zone: String,
-}
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -47,11 +39,7 @@ pub async fn store(
     clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreShop>,
 ) -> laravel::Result<Redirect> {
-    let new = NewShop {
-        name: input.name,
-        time_zone: input.time_zone,
-    };
-    let shop = shops::create(user.id, new, clock.wall_ms()).await?;
+    let shop = shops::create(user.id, input.into(), clock.wall_ms()).await?;
     Ok(redirect!(shop_statuses::show, &shop))
 }
 

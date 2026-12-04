@@ -11,6 +11,22 @@ use crate::models::{
 };
 use crate::services::recorder::Recorder;
 
+/// Fits `plug` to the machine or takes its plug off with `None`; with `move_it`, a plug held by
+/// another machine is taken off there first instead of being refused.
+pub async fn change(
+    actor: i64,
+    machine: &Machine,
+    plug: Option<i64>,
+    move_it: bool,
+    now_ms: i64,
+    recorder: &Recorder,
+) -> laravel::Result<()> {
+    match plug {
+        Some(plug) if move_it => move_to(actor, machine, plug, now_ms, recorder).await,
+        plug => set(actor, machine, plug, now_ms, recorder).await,
+    }
+}
+
 /// Fits `plug` to the machine, or takes its plug off with `None`. A plug fitted to another
 /// machine is refused; the machine's previous plug is replaced.
 pub async fn set(
@@ -30,7 +46,7 @@ pub async fn set(
 
 /// Fits `plug` to the machine, taking it off the machine that holds it first: two audit
 /// entries, undone together if the fitting is refused.
-pub async fn move_to(
+async fn move_to(
     actor: i64,
     machine: &Machine,
     plug: i64,

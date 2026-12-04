@@ -1,38 +1,27 @@
 //! Signing in and out (005 US6). A failed sign-in says the same for a wrong login or a wrong
-//! password; after five in a minute from one address it says to wait.
+//! password; after five in a minute from one address it says to wait. Until the owner exists the
+//! routes lead to setup (`setup_done`).
 
 use laravel::auth::Auth;
-use laravel::hash::Password;
 use laravel::http::StatusCode;
-use laravel::inertia::{self, props};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
 use crate::actions::{Refusal, logins};
-use crate::http::handlers::{home, setup};
+use crate::http::handlers::home;
+use crate::http::requests::sessions::StoreSession;
 use crate::models::User;
 
-#[laravel::input]
-#[validate(anyone)]
-pub struct NewSession {
-    #[validate(required)]
-    pub login: String,
-    #[validate(required)]
-    pub password: Password,
-}
-
 #[laravel::auth::page(login)]
-pub async fn create() -> laravel::Result<Response> {
-    if !User::query().exists().await? {
-        return Ok(Redirect::route(setup::show, ()).into_response());
-    }
-    Ok(inertia::render("Login", props! {}).into_response())
+pub async fn create() -> Page {
+    inertia::render("Login", props! {})
 }
 
-pub async fn store(auth: Auth<User>, input: ValidRequest<NewSession>) -> laravel::Result<Redirect> {
-    if !User::query().exists().await? {
-        return Ok(Redirect::route(setup::show, ()));
-    }
+pub async fn store(
+    auth: Auth<User>,
+    input: ValidRequest<StoreSession>,
+) -> laravel::Result<Redirect> {
     let ip = input.request().ip();
     logins::attempt(&auth, &input.login, &input.password, ip)
         .await

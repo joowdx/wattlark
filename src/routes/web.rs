@@ -7,15 +7,21 @@ use crate::http::handlers::{
     plug_enablements, plug_scans, plugs, sessions, setup, shop_events, shop_live_feeds,
     shop_statuses, shops, system,
 };
-use crate::http::middleware::{audit_ok, loopback_only, setup_done};
+use crate::http::middleware::{audit_ok, loopback_only, setup_done, setup_pending};
 
 pub fn routes(route: &mut Router) {
-    route.get("/setup", setup::show);
-    route.middleware((loopback_only, audit_ok)).group(|route| {
-        route.post("/setup", setup::store);
+    route.middleware(setup_pending).group(|route| {
+        route.get("/setup", setup::show);
     });
-    route.get("/login", sessions::create);
-    route.post("/login", sessions::store);
+    route
+        .middleware((loopback_only, audit_ok, setup_pending))
+        .group(|route| {
+            route.post("/setup", setup::store);
+        });
+    route.middleware(setup_done).group(|route| {
+        route.get("/login", sessions::create);
+        route.post("/login", sessions::store);
+    });
 
     route.middleware((setup_done, Authenticate)).group(|route| {
         route.get("/", home::show);
