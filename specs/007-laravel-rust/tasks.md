@@ -12,10 +12,10 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ## Phase 1: Setup
 
-- [ ] T001 Copy the `laravel/rust` skeleton (46f2828) into the repo root as package `wattlark`, `[lib] name = "app"`, feature `database-sqlite`, keeping `.agents/`, `AGENTS.md`, `build.rs`, `.cargo/config.toml`; merge `package.json`, `vite.config.ts`, `tsconfig.json`, `components.json` with the existing frontend tooling in `package.json`
-- [ ] T002 Configure SQLite in `src/config/database.rs` and `.env.example` (`data/wattlark.db`, WAL); add `src/config/wattlark.rs` (`#[config::section]`: gap threshold, master key path, bind address, lock path, transport order)
-- [ ] T003 Root view `resources/views/app.html` and `resources/js/app.tsx` booting the existing pages; `npm run build` and `cargo test` pass on the bare app
-- [ ] T004 [P] `tests/structure.rs`: no `db::` in `src/http/handlers/`, no `TplinkDriver`/`FakeDriver` construction outside `src/app.rs` and tests, no file in `src/` over 300 lines
+- [X] T001 Copy the `laravel/rust` skeleton (46f2828) into the repo root as package `wattlark`, `[lib] name = "app"`, feature `database-sqlite`, keeping `.agents/`, `AGENTS.md`, `build.rs`, `.cargo/config.toml`; merge `package.json`, `vite.config.ts`, `tsconfig.json`, `components.json` with the existing frontend tooling in `package.json`
+- [X] T002 Configure SQLite in `src/config/database.rs` and `.env.example` (`data/wattlark.db`, WAL); add `src/config/wattlark.rs` (`#[config::section]`: gap threshold, master key path, bind address, lock path, transport order)
+- [X] T003 Root view `resources/views/app.html` and `resources/js/app.tsx` booting the existing pages; `npm run build` and `cargo test` pass on the bare app
+- [X] T004 [P] `tests/structure.rs`: no `db::` in `src/http/handlers/`, no `TplinkDriver`/`FakeDriver` construction outside `src/app.rs` and tests, no file in `src/` over 300 lines
 
 ## Phase 2: Foundations (blocks every story)
 

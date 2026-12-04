@@ -23,3 +23,9 @@ cookies.txt
 /resources/js/wayfinder/
 /.claude/worktrees/
 /tests/Browser/Screenshots
+
+# Laravel for Rust (007)
+/storage/*.key
+/.cargo/config.local.toml
+/bootstrap/ssr
+/storage/framework
