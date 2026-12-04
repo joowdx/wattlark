@@ -22,16 +22,10 @@
     },
     {
       "name": "laravel-preview",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "sh",
       "runtimeArgs": [
-        "WATTLARK_DB=data/preview/preview.db",
-        "DB_DATABASE=data/preview/preview.db",
-        "WATTLARK_KEY=data/preview/master.key",
-        "php",
-        "artisan",
-        "serve",
-        "--host=127.0.0.1",
-        "--port=8731"
+        "-c",
+        "cd public && WATTLARK_DB=../data/preview/preview.db DB_DATABASE=../data/preview/preview.db WATTLARK_KEY=../data/preview/master.key LARAVEL_STORAGE_PATH=../data/preview/storage exec php -S 127.0.0.1:8731 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
       ],
       "port": 8731
     }

@@ -30,6 +30,51 @@ final class Events
     }
 
     /**
+     * A shop's events, newest first by `(started_ms, id)`, those after `$beforeId` in that order
+     * left out (Rust `api::events::list`). `$fromMs` keeps events still running at or after it;
+     * `$toMs` keeps those that started before it.
+     *
+     * @return list<EventRow>
+     */
+    public static function list(
+        ConnectionInterface $db,
+        int $shop,
+        ?int $machine = null,
+        ?int $device = null,
+        ?string $kind = null,
+        ?string $cause = null,
+        ?int $fromMs = null,
+        ?int $toMs = null,
+        ?int $beforeId = null,
+        int $limit = 100,
+    ): array {
+        $sql = 'SELECT * FROM events WHERE shop_id = ?';
+        $bind = [$shop];
+        foreach (['machine_id' => $machine, 'device_id' => $device, 'kind' => $kind, 'cause' => $cause] as $col => $v) {
+            if ($v !== null) {
+                $sql .= " AND {$col} = ?";
+                $bind[] = $v;
+            }
+        }
+        if ($fromMs !== null) {
+            $sql .= ' AND (ended_ms IS NULL OR ended_ms >= ?)';
+            $bind[] = $fromMs;
+        }
+        if ($toMs !== null) {
+            $sql .= ' AND started_ms < ?';
+            $bind[] = $toMs;
+        }
+        if ($beforeId !== null) {
+            $sql .= ' AND (started_ms, id) < (SELECT started_ms, id FROM events WHERE id = ?)';
+            $bind[] = $beforeId;
+        }
+        $sql .= ' ORDER BY started_ms DESC, id DESC LIMIT ?';
+        $bind[] = $limit;
+
+        return array_map(EventRow::fromRow(...), $db->select($sql, $bind));
+    }
+
+    /**
      * Every open event, oldest first.
      *
      * @return list<EventRow>

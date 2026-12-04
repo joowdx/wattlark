@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Web\AccountsController;
+use App\Http\Controllers\Web\EventsController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\LoginController;
 use App\Http\Controllers\Web\MachinesController;
@@ -27,6 +28,7 @@ Route::middleware('owner:web')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/shops/new', [ShopsController::class, 'create'])->name('shops.create');
     Route::get('/shops/{shop}/status', StatusController::class)->name('status');
+    Route::get('/shops/{shop}/events', EventsController::class)->name('events');
     Route::get('/shops/{shop}/settings', [ShopsController::class, 'settings'])->name('shops.settings');
     Route::get('/shops/{shop}/machines', [MachinesController::class, 'index'])->name('machines');
     Route::get('/shops/{shop}/accounts', [AccountsController::class, 'index'])->name('accounts');

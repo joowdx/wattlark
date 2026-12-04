@@ -11,7 +11,7 @@ use App\Domain\GapCause;
 use App\Http\ApiResponse;
 use App\Http\Present;
 use App\Http\QueryParams;
-use App\Store\EventRow;
+use App\Store\Events;
 use App\Store\Store;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,32 +42,9 @@ final class EventsController extends ApiController
         }
         ShopRules::require($store, $shop);
 
-        $sql = 'SELECT * FROM events WHERE shop_id = ?';
-        $bind = [$shop];
-        foreach (['machine_id' => $machine, 'device_id' => $device, 'kind' => $kind, 'cause' => $cause] as $col => $v) {
-            if ($v !== null) {
-                $sql .= " AND $col = ?";
-                $bind[] = $v;
-            }
-        }
-        if ($from !== null) {
-            $sql .= ' AND (ended_ms IS NULL OR ended_ms >= ?)';
-            $bind[] = $from;
-        }
-        if ($to !== null) {
-            $sql .= ' AND started_ms < ?';
-            $bind[] = $to;
-        }
-        if ($before !== null) {
-            $sql .= ' AND (started_ms, id) < (SELECT started_ms, id FROM events WHERE id = ?)';
-            $bind[] = $before;
-        }
-        $sql .= ' ORDER BY started_ms DESC, id DESC LIMIT ?';
-        $bind[] = $limit;
-
         return ApiResponse::ordered(array_map(
-            static fn (object $r): array => Present::event(EventRow::fromRow($r)),
-            $store->reader()->select($sql, $bind),
+            Present::event(...),
+            Events::list($store->reader(), $shop, $machine, $device, $kind, $cause, $from, $to, $before, $limit),
         ));
     }
 }
