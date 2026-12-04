@@ -57,7 +57,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 - [X] T024 [US1] Actions in `src/actions/{setup,sessions,shops,machines,accounts,plugs,audit}/`, each in one transaction with its audit entry (flat files per use case; login is the framework's session auth and audit verify is `AuditEntry::verify_chain`, so neither needs an action)
 - [X] T025 [US1] Inputs and API handlers in `src/http/handlers/api/`, routes in `src/routes/api.rs`
 - [X] T026 [US1] Middleware `src/http/middleware/{loopback,audit,security}.rs` (`loopback_only` on setup — setup itself refuses once an owner exists; `audit_ok` on configuration writes; security headers, CSP nonce outside debug); login throttle (`actions::logins`, 5/min per IP); `SameSite=Strict` session; CSRF on the web group (framework default); tests `tests/f001_api_guards.rs`
-- [ ] T027 [US1] `GET /api/shops/{shop}/live` and `/shops/{shop}/live` as `EventStream` from `LiveFeed`
+- [X] T027 [US1] `GET /api/shops/{shop}/live` and `/shops/{shop}/live` as `EventStream` from `LiveFeed` (`handlers::shop_live_feeds`, `resources::LiveEvent`; tests `tests/f001_live.rs`, the open stream itself in the browser tests)
 
 ## Phase 4: US2 — the redesigned screens (P1)
 

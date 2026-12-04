@@ -1,5 +1,6 @@
 use laravel::prelude::*;
 
+use crate::http::handlers::shop_live_feeds;
 use crate::http::middleware::{audit_ok, loopback_only};
 
 use crate::http::handlers::api::{
@@ -36,6 +37,7 @@ pub fn routes(route: &mut Router) {
     });
 
     route.get("/shops/{shop}/status", shop_statuses::show);
+    route.get("/shops/{shop}/live", shop_live_feeds::show);
     route.get("/events", events::index);
     route.get("/readings", readings::index);
 

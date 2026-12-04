@@ -1,0 +1,98 @@
+//! The live stream's events (compat.md §9). Fields are declared in alphabetical order, which is
+//! the order the reference sent them in.
+
+use std::collections::HashMap;
+
+use laravel::http::sse::Event;
+use laravel::prelude::*;
+use serde::Serialize;
+
+use crate::models::GapCause;
+use crate::services::{LiveKind, LiveMsg, PlugLive, PollState};
+
+#[derive(Debug, Serialize)]
+pub struct LiveState {
+    pub device_id: i64,
+    pub gap_cause: Option<GapCause>,
+    pub machine_id: Option<i64>,
+    pub since_ms: i64,
+    pub state: PollState,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LiveReading {
+    pub current_a: Option<f64>,
+    pub device_id: i64,
+    pub machine_id: Option<i64>,
+    pub power_w: f64,
+    pub relay_on: bool,
+    pub ts_ms: i64,
+    pub voltage_v: Option<f64>,
+}
+
+#[derive(Debug)]
+pub enum LiveEvent {
+    State(LiveState),
+    Reading(LiveReading),
+}
+
+impl LiveEvent {
+    pub fn state(plug: i64, live: &PlugLive) -> Self {
+        Self::State(LiveState {
+            device_id: plug,
+            gap_cause: live.gap_cause,
+            machine_id: live.machine,
+            since_ms: live.since_ms,
+            state: live.state,
+        })
+    }
+
+    pub fn reading(plug: i64, live: &PlugLive) -> Option<Self> {
+        let r = live.last_reading.as_ref()?;
+        Some(Self::Reading(LiveReading {
+            current_a: r.current_a,
+            device_id: plug,
+            machine_id: live.machine,
+            power_w: r.power_w,
+            relay_on: r.relay_on,
+            ts_ms: r.ts_ms,
+            voltage_v: r.voltage_v,
+        }))
+    }
+
+    /// What a new subscriber is sent first: per plug of the shop, by id, its state and then its
+    /// last reading.
+    pub fn opening(shop: i64, snapshot: HashMap<i64, PlugLive>) -> Vec<Self> {
+        let mut plugs: Vec<_> = snapshot
+            .into_iter()
+            .filter(|(_, live)| live.shop == shop)
+            .collect();
+        plugs.sort_by_key(|(plug, _)| *plug);
+        plugs
+            .iter()
+            .flat_map(|(plug, live)| {
+                std::iter::once(Self::state(*plug, live)).chain(Self::reading(*plug, live))
+            })
+            .collect()
+    }
+
+    /// The event for one change, if it concerns the shop.
+    pub fn change(shop: i64, msg: &LiveMsg) -> Option<Self> {
+        if msg.live.shop != shop {
+            return None;
+        }
+        match msg.kind {
+            LiveKind::State => Some(Self::state(msg.plug, &msg.live)),
+            LiveKind::Reading => Self::reading(msg.plug, &msg.live),
+        }
+    }
+}
+
+impl From<LiveEvent> for Event {
+    fn from(event: LiveEvent) -> Self {
+        match event {
+            LiveEvent::State(body) => Event::new("state", Json(body)),
+            LiveEvent::Reading(body) => Event::new("reading", Json(body)),
+        }
+    }
+}

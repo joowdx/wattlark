@@ -2,6 +2,7 @@
 
 mod accounts;
 mod audit_entries;
+mod live_events;
 mod machines;
 mod plugs;
 mod readings;
@@ -11,6 +12,7 @@ mod users;
 
 pub use accounts::AccountResource;
 pub use audit_entries::AuditEntryResource;
+pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machines::MachineResource;
 pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};
