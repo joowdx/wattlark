@@ -1,0 +1,69 @@
+# wattlark server (FrankenPHP static binary, research.md R2; contracts/cli.md wattlark:serve).
+#
+# Install:
+#   install -m 0755 build/dist/wattlark-linux-<arch> /usr/local/bin/wattlark
+#   useradd --system --home-dir /var/lib/wattlark --shell /usr/sbin/nologin wattlark
+#   install -m 0644 build/systemd/wattlark.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now wattlark
+#
+# Data lives in /var/lib/wattlark (StateDirectory, created and owned by User). The first start
+# creates master.key there (0600); to bring an old key, copy it there first, owned by wattlark
+# and mode 0600. Run other commands as the same user with the same paths, e.g. an import:
+#   cd /var/lib/wattlark && sudo -u wattlark WATTLARK_DB=/var/lib/wattlark/wattlark.db \
+#     WATTLARK_KEY=/var/lib/wattlark/master.key /usr/local/bin/wattlark php-cli artisan wattlark:import ...
+
+[Unit]
+Description=wattlark plug recorder and web server
+Wants=network-online.target
+After=network-online.target
+# Restart=always must never give up on an unattended shop machine (the default start limit
+# stops the unit after 5 starts in 10 s).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=wattlark
+Group=wattlark
+ExecStart=/usr/local/bin/wattlark php-cli artisan wattlark:serve
+
+# The embedded app unpacks to $TMPDIR, so relative paths would not mean the data directory
+# by accident: the working directory is the data directory and every path is absolute anyway.
+StateDirectory=wattlark
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/wattlark
+Environment=WATTLARK_DB=/var/lib/wattlark/wattlark.db
+Environment=WATTLARK_KEY=/var/lib/wattlark/master.key
+Environment=WATTLARK_BIND=0.0.0.0:8720
+Environment=LARAVEL_STORAGE_PATH=/var/lib/wattlark/storage
+Environment=LOG_LEVEL=info
+# Unpack the embedded app (frankenphp_<uid>_<checksum>) once into a persistent cache instead
+# of a fresh /tmp on every start.
+CacheDirectory=wattlark
+Environment=TMPDIR=/var/cache/wattlark
+
+# The server exits 0 on purpose: the planned restart at 512 MB or 7 days of uptime (R3), and a
+# normal stop. Restart it whatever the exit code.
+Restart=always
+RestartSec=2
+
+# Stop signal: SIGTERM, then SIGKILL after 10 s.
+# research.md R2 (T040 open issue): the static binary's php-cli never runs the pcntl handlers
+# wattlark:serve installs, so a handled signal is ignored and the process spins at 100% CPU.
+# Checked 2026-12-04 on build/dist/wattlark-mac-arm64: SIGINT and SIGTERM both spin, so
+# KillSignal=SIGINT gains nothing. SIGTERM is kept because it is the clean stop on a fixed
+# runtime and on development PHP (cli.md), and the web child, which gets it too through the
+# control group, stops on it in under 0.05 s. 10 s covers a clean stop (1 s writer flush, 5 s
+# child grace) and caps the spin; SIGKILL then ends it, and the next start closes the stop as a
+# server_stopped gap from the last heartbeat (R12), so no reading is lost.
+KillMode=control-group
+KillSignal=SIGTERM
+TimeoutStopSec=10
+SendSIGKILL=yes
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

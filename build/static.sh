@@ -3,12 +3,14 @@
 #
 #   build/static.sh [target] [app_dir]
 #
-# target:  mac-arm64     native build on macOS arm64 (needs Xcode CLT, Go, autoconf,
+# target:  darwin-arm64  native build on macOS arm64 (needs Xcode CLT, Go, autoconf,
 #                        automake, libtool, cmake, re2c, bison >= 3, pkg-config;
 #                        `build/static.sh tools` builds the missing ones into WORK_DIR)
 #          linux-arm64   Docker, official static-builder-musl image, musl, fully static
 #          linux-x86_64  same, linux/amd64 (emulated on an arm64 host)
 #          tools         build automake, bison, re2c and cmake into WORK_DIR/tools
+#          stage         only stage the app for the host target and print its path
+#                        (no FrankenPHP download; for checking the staged tree)
 #          (default: host)
 # app_dir: Laravel app to embed (default: repo root)
 #
@@ -17,8 +19,13 @@
 #   PHP_EXTENSIONS      extension list passed to static-php-cli (default below)
 #   WORK_DIR            sources, caches and the staged app (default build/dist/.work)
 #   OUT_DIR             where binaries land (default build/dist)
+#   REQUIRED_EXTENSIONS checked in `<binary> php-cli -m` after the build; the script fails
+#                       if one is missing (default: sodium sockets pdo_sqlite pcntl)
 #
-# Output: $OUT_DIR/wattlark-<target>
+# Needs on the build host: rsync, php and composer (staging), node and npm (public/build).
+#
+# Output: $OUT_DIR/wattlark-<os>-<arch>: darwin-arm64, linux-arm64, linux-x86_64
+# (quickstart.md §5).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,11 +38,12 @@ root="$(cd "${here}/.." && pwd)"
 : "${PHP_EXTENSIONS:=bcmath,ctype,dom,fileinfo,filter,iconv,mbregex,mbstring,opcache,openssl,password-argon2,pcntl,pdo,pdo_sqlite,phar,posix,session,simplexml,sockets,sodium,sqlite3,tokenizer,xml,xmlreader,xmlwriter,zlib}"
 # Libraries not pulled in by an extension; brotli is required by caddy-cbrotli.
 : "${PHP_EXTENSION_LIBS:=brotli,watcher}"
+: "${REQUIRED_EXTENSIONS:=sodium sockets pdo_sqlite pcntl}"
 export FRANKENPHP_VERSION PHP_EXTENSIONS PHP_EXTENSION_LIBS
 
 host_target() {
 	case "$(uname -s)-$(uname -m)" in
-	Darwin-arm64) echo mac-arm64 ;;
+	Darwin-arm64) echo darwin-arm64 ;;
 	Linux-aarch64) echo linux-arm64 ;;
 	Linux-x86_64) echo linux-x86_64 ;;
 	*) echo "unsupported host $(uname -s)-$(uname -m)" >&2; exit 1 ;;
@@ -85,16 +93,48 @@ stage_app() {
 		--include /build/ --include /build/Caddyfile.tpl --exclude '/build/*' \
 		--exclude .git --exclude node_modules --exclude vendor --exclude tests \
 		--exclude target --exclude crates --exclude specs --exclude labs \
-		--exclude data --exclude .claude --exclude .specify --exclude '.venv' \
+		--exclude data --exclude cookies.txt --exclude .claude --exclude .specify --exclude '.venv' \
 		--exclude 'database/*.sqlite' --exclude 'storage/logs/*' \
 		--exclude 'storage/framework/cache/data/*' --exclude 'storage/framework/sessions/*' \
 		--exclude 'storage/framework/views/*' \
+		--exclude /public/build --exclude /public/hot \
+		--exclude /resources/js/routes --exclude /resources/js/actions --exclude /resources/js/wayfinder \
 		"${app}/" "${dst}/"
 	[ -f "${dst}/.env" ] || cp "${dst}/.env.example" "${dst}/.env"
 	sed -i.bak -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' "${dst}/.env" && rm -f "${dst}/.env.bak"
-	(cd "${dst}" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --quiet --ignore-platform-reqs)
-	grep -q '^APP_KEY=base64' "${dst}/.env" || (cd "${dst}" && php artisan key:generate --force --quiet)
+	# composer first: the Wayfinder Vite plugin runs `php artisan wayfinder:generate` during
+	# `npm run build`, which needs vendor/. laravel/wayfinder is a runtime dependency, so the
+	# --no-dev install is enough. All tool output goes to stderr: stdout is the staged path.
+	(cd "${dst}" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --quiet --ignore-platform-reqs) >&2
+	grep -q '^APP_KEY=base64' "${dst}/.env" || (cd "${dst}" && php artisan key:generate --force --quiet) >&2
+	log "npm ci && npm run build -> public/build"
+	(cd "${dst}" && npm ci --no-audit --no-fund && npm run build) >&2
+	[ -f "${dst}/public/build/manifest.json" ] || { echo "npm run build left no public/build/manifest.json" >&2; exit 1; }
+	# Only public/build is embedded from the front end: drop the toolchain. Also drop data/,
+	# which artisan creates (bootstrap/app.php makes data/storage under the working directory).
+	rm -rf "${dst}/node_modules" "${dst}/data"
 	echo "${dst}"
+}
+
+# --- fail unless <binary> php-cli -m lists every REQUIRED_EXTENSIONS entry ---------
+# $2: Docker platform to run a binary the host cannot execute (the musl build is fully
+# static, so the builder image it was made in runs it).
+check_extensions() {
+	local bin="$1" platform="${2:-}" mods ext missing=""
+	log "checking ${bin##*/} php-cli -m for: ${REQUIRED_EXTENSIONS}"
+	if [ -z "${platform}" ]; then
+		mods="$("${bin}" php-cli -m)"
+	else
+		mods="$(docker run --rm --platform "${platform}" -v "$(dirname "${bin}"):/check:ro" \
+			--entrypoint "/check/${bin##*/}" "dunglas/frankenphp:static-builder-musl-${FRANKENPHP_VERSION}" php-cli -m)"
+	fi
+	for ext in ${REQUIRED_EXTENSIONS}; do
+		grep -qix "${ext}" <<<"${mods}" || missing="${missing} ${ext}"
+	done
+	if [ -n "${missing}" ]; then
+		echo "${bin##*/} is missing PHP extensions:${missing}" >&2
+		exit 1
+	fi
 }
 
 fetch_frankenphp() {
@@ -107,17 +147,18 @@ fetch_frankenphp() {
 
 build_mac() {
 	local staged src t0
-	staged="$(stage_app mac-arm64)"
+	staged="$(stage_app darwin-arm64)"
 	src="$(fetch_frankenphp)"
 	log "FrankenPHP ${FRANKENPHP_VERSION} static build (native macOS arm64)"
 	t0=$(date +%s)
-	(cd "${src}" && EMBED="${staged}" OUTPUT_DIR="${WORK_DIR}/out-mac" ./build-static.sh)
-	cp "${WORK_DIR}/out-mac/frankenphp-mac-arm64" "${OUT_DIR}/wattlark-mac-arm64"
-	log "done in $(($(date +%s) - t0)) s: ${OUT_DIR}/wattlark-mac-arm64"
+	(cd "${src}" && EMBED="${staged}" OUTPUT_DIR="${WORK_DIR}/out-darwin" ./build-static.sh)
+	check_extensions "${WORK_DIR}/out-darwin/frankenphp-mac-arm64"
+	cp "${WORK_DIR}/out-darwin/frankenphp-mac-arm64" "${OUT_DIR}/wattlark-darwin-arm64"
+	log "done in $(($(date +%s) - t0)) s: ${OUT_DIR}/wattlark-darwin-arm64"
 }
 
 build_linux() {
-	local arch="$1" platform staged ctx t0
+	local arch="$1" platform staged ctx bin t0
 	case "${arch}" in
 	arm64) platform=linux/arm64 ;;
 	x86_64) platform=linux/amd64 ;;
@@ -143,13 +184,16 @@ EOF
 	t0=$(date +%s)
 	# Export only the binary to the host: no image to store, export or unpack.
 	docker build --platform "${platform}" --progress plain --output "type=local,dest=${ctx}/out" "${ctx}"
-	cp "${ctx}/out/frankenphp-linux-$([ "${arch}" = arm64 ] && echo aarch64 || echo x86_64)" "${OUT_DIR}/wattlark-linux-${arch}"
+	bin="${ctx}/out/frankenphp-linux-$([ "${arch}" = arm64 ] && echo aarch64 || echo x86_64)"
+	if [ "$(host_target)" = "linux-${arch}" ]; then check_extensions "${bin}"; else check_extensions "${bin}" "${platform}"; fi
+	cp "${bin}" "${OUT_DIR}/wattlark-linux-${arch}"
 	log "done in $(($(date +%s) - t0)) s: ${OUT_DIR}/wattlark-linux-${arch}"
 }
 
 case "${target}" in
 tools) build_tools ;;
-mac-arm64) build_mac ;;
+stage) stage_app "$(host_target)" ;;
+darwin-arm64) build_mac ;;
 linux-arm64) build_linux arm64 ;;
 linux-x86_64) build_linux x86_64 ;;
 *) echo "unknown target ${target}" >&2; exit 2 ;;

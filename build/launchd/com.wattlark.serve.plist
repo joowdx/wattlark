@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  wattlark server (FrankenPHP static binary, research.md R2; contracts/cli.md wattlark:serve).
+  A LaunchDaemon: it starts at boot, with no one logged in.
+
+  Install:
+    sudo install -m 0755 build/dist/wattlark-darwin-arm64 /usr/local/bin/wattlark
+    sudo mkdir -p -m 0700 /usr/local/var/wattlark/tmp
+    sudo mkdir -p /usr/local/var/log/wattlark
+    sudo install -m 0644 build/launchd/com.wattlark.serve.plist /Library/LaunchDaemons/
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.wattlark.serve.plist
+  Stop for good:
+    sudo launchctl bootout system/com.wattlark.serve
+
+  launchd creates no directories: the data, tmp and log directories above must exist. The
+  first start creates master.key (0600) in the data directory; to bring an old key, copy it
+  there first with mode 0600.
+
+  Stop signal: launchd sends SIGTERM, then SIGKILL after ExitTimeOut (10 s).
+  research.md R2 (T040 open issue): the static binary's php-cli never runs the pcntl handlers
+  wattlark:serve installs, so a handled signal is ignored and the process spins at 100% CPU.
+  Checked 2026-12-04 on build/dist/wattlark-mac-arm64: SIGINT and SIGTERM both spin, so another
+  signal gains nothing (launchd cannot choose one anyway). 10 s covers a clean stop on a fixed
+  runtime (1 s writer flush, 5 s web-child grace) and caps the spin; SIGKILL then ends it, the
+  web child goes with the process group (AbandonProcessGroup is false), and the next start
+  closes the stop as a server_stopped gap from the last heartbeat (R12), so no reading is lost.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.wattlark.serve</string>
+
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/local/bin/wattlark</string>
+		<string>php-cli</string>
+		<string>artisan</string>
+		<string>wattlark:serve</string>
+	</array>
+
+	<!-- The embedded app unpacks to $TMPDIR, so the working directory is the data directory
+	     and every path is absolute anyway. TMPDIR is a private directory: a daemon would
+	     otherwise unpack to /tmp, which macOS cleans. -->
+	<key>WorkingDirectory</key>
+	<string>/usr/local/var/wattlark</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>WATTLARK_DB</key>
+		<string>/usr/local/var/wattlark/wattlark.db</string>
+		<key>WATTLARK_KEY</key>
+		<string>/usr/local/var/wattlark/master.key</string>
+		<key>WATTLARK_BIND</key>
+		<string>0.0.0.0:8720</string>
+		<key>LARAVEL_STORAGE_PATH</key>
+		<string>/usr/local/var/wattlark/storage</string>
+		<key>LOG_LEVEL</key>
+		<string>info</string>
+		<key>TMPDIR</key>
+		<string>/usr/local/var/wattlark/tmp</string>
+	</dict>
+	<key>Umask</key>
+	<integer>63</integer>
+
+	<!-- The server exits 0 on purpose: the planned restart at 512 MB or 7 days of uptime (R3),
+	     and a normal stop. Restart it whatever the exit code. -->
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>2</integer>
+
+	<key>ExitTimeOut</key>
+	<integer>10</integer>
+
+	<key>StandardOutPath</key>
+	<string>/usr/local/var/log/wattlark/serve.log</string>
+	<key>StandardErrorPath</key>
+	<string>/usr/local/var/log/wattlark/serve.log</string>
+</dict>
+</plist>

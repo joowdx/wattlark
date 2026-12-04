@@ -233,8 +233,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T111 [P] Finish build/static.sh: `npm ci && npm run build`, `composer install --no-dev`, embed, check extensions, output `build/dist/wattlark-<os>-<arch>` (quickstart.md §5)
-- [ ] T112 [P] Service units build/launchd/com.wattlark.serve.plist and build/systemd/wattlark.service running `wattlark php-cli artisan wattlark:serve`
+- [X] T111 [P] Finish build/static.sh: `npm ci && npm run build`, `composer install --no-dev`, embed, check extensions, output `build/dist/wattlark-<os>-<arch>` (quickstart.md §5)
+- [X] T112 [P] Service units build/launchd/com.wattlark.serve.plist and build/systemd/wattlark.service running `wattlark php-cli artisan wattlark:serve`
 - [ ] T113 Run every section of quickstart.md on a machine with no network and no PHP installed, using the static binary
 
 ---
