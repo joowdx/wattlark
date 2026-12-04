@@ -74,7 +74,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 ## Phase 5: US1 follow-up — TP-Link
 
 - [X] T037 [US1] `src/support/tplink/klap.rs` against `klap_vectors.json` (T010)
-- [ ] T038 [US1] `src/support/tplink/tpap.rs` (SPAKE2+ P-256, AES-128-CCM) against `tpap_vectors.json`
+- [X] T038 [US1] `src/support/tplink/tpap.rs` (SPAKE2+ P-256, AES-128-CCM) against `tpap_vectors.json`
 - [X] T039 [US1] `src/support/tplink/{driver,discovery}.rs` and `src/support/lan_scanner.rs`; TPAP preferred over KLAP per config; pass T008, T009
 - [ ] T040 [US1] Owner gate (not automated here): T063 bench run on a real P110M
 
