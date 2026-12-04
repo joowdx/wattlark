@@ -45,11 +45,11 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 ### Fixtures and tests first
 
 - [X] T009 Generate Rust test vectors with test-only examples (the one Rust change R16 allows; they live in `crates/wattlark-server/examples/` because sealing and argon2 are in the server crate): `vectors.rs` writes tests/Fixtures/audit_vectors.json (canonical JSON cases and a chain with control characters and non-ASCII, R8) and tests/Fixtures/crypto_vectors.json (sealed passwords under a known key, argon2id PHC strings); `bench_fixture.rs` records tests/Fixtures/bench.db with its throwaway tests/Fixtures/bench.key on fake plugs (readings, a closed gap, a gap open at shutdown, the audit chain), so the real bench database with the owner's Tapo login is never committed
-- [ ] T010 [P] Port crates/wattlark-core/tests/audit.rs (8) to tests/Unit/AuditTest.php, adding a case per row of audit_vectors.json
+- [X] T010 [P] Port crates/wattlark-core/tests/audit.rs (8) to tests/Unit/AuditTest.php, adding a case per row of audit_vectors.json
 - [X] T011 [P] Port crates/wattlark-core/tests/gap_tracker.rs (13) to tests/Unit/GapTrackerTest.php
 - [X] T012 [P] Port crates/wattlark-core/tests/mac.rs (4) to tests/Unit/MacTest.php
 - [X] T013 [P] Port crates/wattlark-core/tests/summary.rs (10) to tests/Unit/SummaryTest.php
-- [ ] T014 [P] Port crates/wattlark-server/tests/secrets.rs (4) to tests/Feature/SecretsTest.php, adding the crypto_vectors.json cases
+- [X] T014 [P] Port crates/wattlark-server/tests/secrets.rs (4) to tests/Feature/SecretsTest.php, adding the crypto_vectors.json cases
 - [ ] T015 [P] Port crates/wattlark-server/tests/append_only.rs (7) to tests/Feature/AppendOnlyTest.php
 - [ ] T016 [P] Port crates/wattlark-server/tests/audit_verify.rs (6) to tests/Feature/AuditVerifyTest.php
 
@@ -60,9 +60,9 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T019 [P] Port crates/wattlark-core/src/mac.rs and ids.rs to app/Domain/Mac.php and app/Domain/Ids.php
 - [X] T020 [P] Port crates/wattlark-core/src/witness.rs to app/Domain/GapTracker.php and app/Domain/Witness.php
 - [X] T021 [P] Port crates/wattlark-core/src/reading.rs to app/Domain/ReadingSummary.php
-- [ ] T022 Canonical JSON, hash, append and verify in app/Audit/CanonicalJson.php and app/Audit/Chain.php (compat §2)
-- [ ] T023 [P] Master key (mode 0600 check), XChaCha20-Poly1305 sealing with AAD `pack('J', account_id)` and a non-printing `Secret` in app/Secrets/MasterKey.php, app/Secrets/Sealer.php, app/Secrets/Secret.php (compat §3)
-- [ ] T024 [P] Argon2id hash and verify (m=19456, t=2, p=1) in app/Secrets/OwnerPassword.php (compat §4)
+- [X] T022 Canonical JSON, hash, append and verify in app/Audit/CanonicalJson.php and app/Audit/Chain.php (compat §2)
+- [X] T023 [P] Master key (mode 0600 check), XChaCha20-Poly1305 sealing with AAD `pack('J', account_id)` and a non-printing `Secret` in app/Secrets/MasterKey.php, app/Secrets/Sealer.php, app/Secrets/Secret.php (compat §3)
+- [X] T024 [P] Argon2id hash and verify (m=19456, t=2, p=1) in app/Secrets/OwnerPassword.php (compat §4)
 - [ ] T025 Port crates/wattlark-server/src/store/*.rs to one query class per table in app/Store/ (Shops, Machines, Accounts, Devices, Events, Readings, Audit); audited writes append to the chain in the same transaction; no Eloquent mass assignment on append-only tables
 - [X] T026 [P] Driver interfaces in app/Drivers/PlugDriver.php, app/Drivers/Discoverer.php, app/Drivers/DriverError.php, app/Drivers/Registry.php (compat §8)
 - [X] T027 [P] Port crates/wattlark-drivers/src/fake.rs to app/Drivers/Fake/FakeLan.php, FakePlug.php, FakeDriver.php, FakeDiscoverer.php
