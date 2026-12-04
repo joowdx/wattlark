@@ -299,3 +299,21 @@ async fn f005_plugs_are_for_the_owner_only(app: Application) {
         .assert_redirect_to("/login");
     assert!(Plug::find(plug.id).await.unwrap().unwrap().enabled);
 }
+
+#[laravel::test]
+async fn f005_scan_page_shows_the_latest_scan_from_the_api_too(app: Application) {
+    let fx = plugs_shop(&app).await;
+    fx.add_plug(IP, MAC);
+    app.post(format!("/api/shops/{}/scan", fx.k.shop.id))
+        .acting_as(&fx.owner)
+        .json(serde_json::json!({ "account_id": fx.account.id, "target": IP }))
+        .await
+        .assert_ok();
+
+    let page = app.get(&fx.results).acting_as(&fx.owner).await;
+    page.assert_inertia()
+        .component("Scan")
+        .equals("result.target", IP)
+        .equals("result.account_id", fx.account.id);
+    assert_eq!(pluck(&page, "result.found", "mac"), [MAC]);
+}

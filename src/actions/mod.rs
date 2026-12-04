@@ -9,6 +9,7 @@ pub mod machines;
 pub mod plug_enablements;
 pub mod plug_registrations;
 pub mod plug_scans;
+pub mod plug_states;
 pub mod plugs;
 pub mod readings;
 mod refusal;
