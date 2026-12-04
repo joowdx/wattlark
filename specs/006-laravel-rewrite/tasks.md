@@ -123,7 +123,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T060 [US1] KLAP v2 transport and the P110 driver (`get_device_info`, `get_energy_meter_data`, Rust error mapping to Auth) in app/Drivers/Tapo/KlapTransport.php and app/Drivers/Tapo/TapoP110Driver.php (R4)
 - [X] T061 [US1] UDP discovery on port 20002 in app/Drivers/Tapo/TapoDiscoverer.php (R5); register Tapo in app/Drivers/Registry.php; a plug answering only TPAP becomes `plug_error` with detail "plug needs Third-Party Compatibility on"
 - [X] T062 [US1] Write tests/Feature/BenchCompareTest.php first (`f006_us1_as2_*`): two generated one-hour databases cover pass, fewer covered seconds, and a missing second outside a gap; then `wattlark:bench-compare` in app/Console/Commands/BenchCompare.php (contracts/cli.md, US1-AS2)
-- [ ] T063 [US1] Bench run on the P110M per quickstart.md §4 (US1-AS2); record the counts under "Decisions" in specs/006-laravel-rewrite/parity.md
+- [ ] T063 [US1] Bench run on the P110M per quickstart.md §4 (US1-AS2); record the counts under "Decisions" in specs/006-laravel-rewrite/parity.md. Deferred 2026-12-04: the owner has no P110M yet; needs T098 import too
 
 **Checkpoint**: T010–T043 pass; `php artisan wattlark:serve` records fake and real plugs. MVP reached.
 
