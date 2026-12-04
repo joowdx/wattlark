@@ -1,0 +1,109 @@
+use laravel::db;
+use laravel::model::{create, update};
+use serde_json::{Map, Value, json};
+
+use super::Refusal;
+use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Plug, Shop};
+use crate::services::recorder::Recorder;
+
+/// A shop to open; the input rules have already checked the name and time zone.
+#[derive(Debug, Clone)]
+pub struct NewShop {
+    pub name: String,
+    pub time_zone: String,
+}
+
+/// What an owner changes on a shop; `None` keeps the stored value.
+#[derive(Debug, Clone, Default)]
+pub struct ShopChanges {
+    pub name: Option<String>,
+    pub time_zone: Option<String>,
+    pub gap_threshold_s: Option<i64>,
+}
+
+pub async fn create(actor: i64, new: NewShop, now_ms: i64) -> laravel::Result<Shop> {
+    db::transaction(async |_| {
+        refuse_taken_name(&new.name, None).await?;
+        let shop = create!(Shop {
+            name: new.name.clone(),
+            time_zone: new.time_zone.clone(),
+            created_ms: now_ms,
+        })
+        .await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor),
+            shop: Some(shop.id),
+            entity: AuditEntity::Shop,
+            entity_id: shop.id,
+            action: AuditAction::Create,
+            data: json!({ "name": shop.name, "time_zone": shop.time_zone }),
+        })
+        .await?;
+        Ok(shop)
+    })
+    .await
+}
+
+/// Changes the shop; a new gap threshold reaches its plugs' pollers at once.
+pub async fn update(
+    actor: i64,
+    shop: Shop,
+    changes: ShopChanges,
+    recorder: &Recorder,
+) -> laravel::Result<Shop> {
+    let ShopChanges {
+        name,
+        time_zone,
+        gap_threshold_s,
+    } = changes;
+    let shop = db::transaction(async |_| {
+        if let Some(n) = &name {
+            refuse_taken_name(n, Some(shop.id)).await?;
+        }
+        update!(Shop::query().filter(Shop::id.eq(shop.id)) {
+            name: name.clone().unwrap_or_else(|| shop.name.clone()),
+            time_zone: time_zone.clone().unwrap_or_else(|| shop.time_zone.clone()),
+            gap_threshold_s: gap_threshold_s.unwrap_or(shop.gap_threshold_s),
+        })
+        .await?;
+        let mut data = Map::new();
+        for (key, value) in [
+            ("name", name.as_ref().map(|v| json!(v))),
+            ("time_zone", time_zone.as_ref().map(|v| json!(v))),
+            ("gap_threshold_s", gap_threshold_s.map(|v| json!(v))),
+        ] {
+            if let Some(v) = value {
+                data.insert(key.into(), v);
+            }
+        }
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor),
+            shop: Some(shop.id),
+            entity: AuditEntity::Shop,
+            entity_id: shop.id,
+            action: AuditAction::Update,
+            data: Value::Object(data),
+        })
+        .await?;
+        Ok(Shop::find(shop.id).await?.expect("updated in this transaction"))
+    })
+    .await?;
+    if gap_threshold_s.is_some() {
+        for plug in Plug::query().filter(Plug::shop_id.eq(shop.id)).get().await? {
+            recorder.reload(plug.id).await?;
+        }
+    }
+    Ok(shop)
+}
+
+async fn refuse_taken_name(name: &str, except: Option<i64>) -> laravel::Result<()> {
+    let taken = Shop::query()
+        .filter(Shop::name.eq(name.to_owned()))
+        .filter(Shop::id.ne(except.unwrap_or(0)))
+        .exists()
+        .await?;
+    if taken {
+        return Err(Refusal::conflict("name_taken", "name", "a shop with this name exists"));
+    }
+    Ok(())
+}
