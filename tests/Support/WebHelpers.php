@@ -20,6 +20,9 @@ trait WebHelpers
 {
     protected ?string $flashCookie = null;
 
+    /** The last page shown, sent as `Referer` with a form, as a browser does. */
+    protected ?string $lastPage = null;
+
     /**
      * @param  array<string, mixed>  $data  form fields
      * @param  array<string, string>  $headers
@@ -31,6 +34,9 @@ trait WebHelpers
             $server['HTTP_X_INERTIA'] = 'true';
             $server['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
             $server['HTTP_X_INERTIA_VERSION'] = (string) $this->app->make(HandleInertiaRequests::class)->version(Request::create('/'));
+        }
+        if ($method !== 'GET' && $this->lastPage !== null) {
+            $server['HTTP_REFERER'] = $this->lastPage;
         }
         foreach ($headers as $k => $v) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', $k))] = $v;
@@ -48,8 +54,39 @@ trait WebHelpers
         if ($flash !== null) {
             $this->flashCookie = $flash->getValue();
         }
+        if ($method === 'GET' && $r->getStatusCode() === 200) {
+            $this->lastPage = 'http://localhost'.$path;
+        }
+        // Signing in or out sets or clears the owner's cookie, as a browser keeps it.
+        $session = $r->getCookie('wl_session', false);
+        if ($session !== null) {
+            $this->sessionCookie = $session->isCleared() || $session->getValue() === '' ? null : $session->getValue();
+        }
 
         return $r;
+    }
+
+    /** Follows a `303` as an Inertia visit and gives the page object. */
+    public function follow(TestResponse $r): array
+    {
+        $r->assertStatus(303);
+
+        return $this->pageOf($this->web('GET', self::pathOf($r), inertia: true)->assertOk());
+    }
+
+    /** The path and query of a redirect's `Location`. */
+    public static function pathOf(TestResponse $r): string
+    {
+        $to = (string) $r->headers->get('Location');
+        $q = parse_url($to, PHP_URL_QUERY);
+
+        return (parse_url($to, PHP_URL_PATH) ?: '/').($q ? "?$q" : '');
+    }
+
+    /** An Inertia visit to a page, which must answer 200; gives the page object. */
+    public function open(string $path, string $from = Constants::LOCAL_IP): array
+    {
+        return $this->pageOf($this->web('GET', $path, inertia: true, from: $from)->assertOk());
     }
 
     /**

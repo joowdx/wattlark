@@ -1,12 +1,18 @@
 import { cn } from '@/lib/utils';
 
-/** Inertia's `errors` prop: field messages, plus `_code` for a 001 refusal (contracts/ui-pages.md). */
-export type FormErrors = Partial<Record<string, string>> & { _code?: string };
+/**
+ * Inertia's `errors` prop: field messages, plus `_code` for a 001 refusal (contracts/ui-pages.md)
+ * and `_form`, the sentence of a refusal that is not about one field.
+ */
+export type FormErrors = Partial<Record<string, string>> & {
+    _code?: string;
+    _form?: string;
+};
 
 /**
  * A refusal that is not about one field (e.g. `device_assigned_elsewhere`): shown above the form
  * as an ink sentence, never red (DESIGN.md "Inputs / Fields"). Field messages stay by their
- * fields; this shows the first message only when `_code` is set.
+ * fields; this shows `_form`, the sentence app/Http/WebError.php gives such a refusal.
  */
 export default function FormError({
     errors,
@@ -16,14 +22,12 @@ export default function FormError({
     className?: string;
 }) {
     const code = errors._code;
+    const message = errors._form;
 
-    if (!code) {
+    // A field refusal shows by its field only.
+    if (!code || !message) {
         return null;
     }
-
-    const message =
-        Object.entries(errors).find(([k, v]) => k !== '_code' && v)?.[1] ??
-        'The server refused this change.';
 
     return (
         <p

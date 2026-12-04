@@ -3,6 +3,8 @@
 // the bar once its page and route exist (T080 onward fill this in), so the bar never links to a
 // page that is not there.
 
+import { destroy } from '@/actions/App/Http/Controllers/Web/LoginController';
+
 export type Section = 'status' | 'events' | 'setup' | 'system';
 
 export const SECTIONS: readonly { section: Section; label: string }[] = [
@@ -19,7 +21,7 @@ export function sectionHref(section: Section, shopId: number): string | null {
     return ROUTES[section]?.(shopId) ?? null;
 }
 
-/** `POST /logout`, once the route exists (T080). */
+/** `POST /logout`. */
 export function logoutHref(): string | null {
-    return null;
+    return destroy.url();
 }

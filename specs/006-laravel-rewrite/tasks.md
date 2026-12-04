@@ -161,7 +161,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 ### Screens (per group: rewrite the 005 scenarios first, then build)
 
 - [ ] T079 [P] [US2] Rewrite crates/wattlark-server/tests/ui_us1_setup.rs (6) as tests/Feature/Ui/As1SetupTest.php (assertInertia) and tests/Browser/As1SetupTest.php
-- [ ] T080 [US2] Setup and sign-in: app/Http/Controllers/Web/SetupController.php, app/Http/Controllers/Web/LoginController.php, resources/js/pages/Setup.tsx, resources/js/pages/Login.tsx (contracts/ui-pages.md rows `/setup`, `/login`, `/logout`)
+- [X] T080 [US2] Setup and sign-in: app/Http/Controllers/Web/SetupController.php, app/Http/Controllers/Web/LoginController.php, resources/js/pages/Setup.tsx, resources/js/pages/Login.tsx (contracts/ui-pages.md rows `/setup`, `/login`, `/logout`)
 - [ ] T081 [P] [US2] Rewrite ui_us1_plugs.rs (8) as tests/Feature/Ui/As1PlugsTest.php and tests/Browser/As1PlugsTest.php
 - [ ] T082 [US2] Plugs and scan: app/Http/Controllers/Web/PlugsController.php, app/Http/Controllers/Web/ScanController.php, resources/js/pages/Plugs.tsx, resources/js/pages/Scan.tsx; the scan result lives in data-model.md File cache key `scan:<shop>`
 - [ ] T083 [P] [US2] Rewrite ui_us2_status.rs (6) as tests/Feature/Ui/As2StatusTest.php, and port crates/wattlark-browser-tests/tests/live.rs (4) to tests/Browser/LiveTest.php

@@ -167,5 +167,5 @@ test('a_conflict_on_a_patch_gives_its_code_with_303', function () {
     $r->assertStatus(303);
 
     $props = $this->pageOf($this->web('GET', '/_probe/page', inertia: true))['props'];
-    expect($props['errors'])->toBe(['_code' => 'device_assigned_elsewhere']);
+    expect($props['errors'])->toBe(['_form' => 'This plug is assigned to another machine.', '_code' => 'device_assigned_elsewhere']);
 });

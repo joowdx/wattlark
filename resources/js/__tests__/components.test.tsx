@@ -87,22 +87,29 @@ describe('MachineCard', () => {
 });
 
 describe('FormError', () => {
-    it('shows nothing without a refusal code', () => {
-        const { container } = render(<FormError errors={{ name: 'x' }} />);
+    it('shows nothing for a field refusal', () => {
+        const { container } = render(
+            <FormError errors={{ _code: 'invalid', name: 'x' }} />,
+        );
 
         expect(container.innerHTML).toBe('');
     });
 
-    it('shows the first message of a refusal as an alert', () => {
+    it('shows the sentence of a whole-form refusal as an alert', () => {
         render(
             <FormError
-                errors={{ _code: 'plug_taken', plug: 'That plug is in use.' }}
+                errors={{
+                    _code: 'device_assigned_elsewhere',
+                    _form: 'This plug is assigned to another machine.',
+                }}
             />,
         );
         const alert = screen.getByRole('alert');
 
-        expect(alert.dataset.code).toBe('plug_taken');
-        expect(alert.textContent).toBe('That plug is in use.');
+        expect(alert.dataset.code).toBe('device_assigned_elsewhere');
+        expect(alert.textContent).toBe(
+            'This plug is assigned to another machine.',
+        );
     });
 });
 

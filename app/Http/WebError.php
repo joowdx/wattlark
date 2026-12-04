@@ -49,6 +49,10 @@ final class WebError
             return self::page(ApiError::status($r->kind), Labels::error($r->error), $request);
         }
         $errors = $r->field === null ? [] : [$r->field => $r->getMessage()];
+        if ($r->field === null) {
+            // A refusal of the whole form (a conflict, sign-in failed): the plain-word sentence.
+            $errors['_form'] = Labels::error($r->error);
+        }
         $errors['_code'] = $r->error;
 
         return redirect()->back(303)
