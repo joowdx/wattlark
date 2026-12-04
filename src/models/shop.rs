@@ -1,0 +1,24 @@
+use laravel::model::{Faker, IntoCreate, create, factory, model};
+
+#[model]
+pub struct Shop {
+    pub id: i64,
+    pub name: String,
+    pub time_zone: String,
+    #[default]
+    pub gap_threshold_s: i64,
+    pub created_ms: i64,
+}
+
+#[factory(Shop)]
+pub struct ShopFactory;
+
+impl ShopFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Shop> {
+        create!(Shop {
+            name: fake.unique().company(),
+            time_zone: "Asia/Manila",
+            created_ms: crate::support::now_ms(),
+        })
+    }
+}

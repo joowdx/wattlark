@@ -40,12 +40,17 @@ impl<'de> serde::Deserialize<'de> for Secret {
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyError {
-    #[error("master key {path} has permissions {mode:o}; it must be readable only by its owner (0600)")]
+    #[error(
+        "master key {path} has permissions {mode:o}; it must be readable only by its owner (0600)"
+    )]
     Permissions { path: String, mode: u32 },
     #[error("master key {path} must be exactly 32 bytes")]
     Length { path: String },
     #[error("master key {path}: {source}")]
-    Io { path: String, source: std::io::Error },
+    Io {
+        path: String,
+        source: std::io::Error,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -67,15 +72,23 @@ impl SecretBox {
     /// others can read. Returns whether it was just created.
     pub fn load_or_create(path: &Path) -> Result<(Self, bool), KeyError> {
         let shown = || path.display().to_string();
-        let io = |source| KeyError::Io { path: shown(), source };
+        let io = |source| KeyError::Io {
+            path: shown(),
+            source,
+        };
         match fs::metadata(path) {
             Ok(meta) => {
                 let mode = meta.permissions().mode() & 0o777;
                 if mode & 0o077 != 0 {
-                    return Err(KeyError::Permissions { path: shown(), mode });
+                    return Err(KeyError::Permissions {
+                        path: shown(),
+                        mode,
+                    });
                 }
                 let bytes = fs::read(path).map_err(io)?;
-                let key: [u8; 32] = bytes.try_into().map_err(|_| KeyError::Length { path: shown() })?;
+                let key: [u8; 32] = bytes
+                    .try_into()
+                    .map_err(|_| KeyError::Length { path: shown() })?;
                 Ok((Self::from_bytes(key), false))
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -83,7 +96,12 @@ impl SecretBox {
                     fs::create_dir_all(dir).map_err(io)?;
                 }
                 let key = XChaCha20Poly1305::generate_key(&mut OsRng);
-                let mut f = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path).map_err(io)?;
+                let mut f = fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(path)
+                    .map_err(io)?;
                 f.write_all(&key).map_err(io)?;
                 f.sync_all().map_err(io)?;
                 Ok((Self(key), true))
@@ -98,18 +116,32 @@ impl SecretBox {
 
     pub fn seal(&self, account_id: i64, password: &Secret) -> Sealed {
         let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
-        let payload = Payload { msg: password.expose().as_bytes(), aad: &account_id.to_be_bytes() };
+        let payload = Payload {
+            msg: password.expose().as_bytes(),
+            aad: &account_id.to_be_bytes(),
+        };
         let ciphertext = XChaCha20Poly1305::new(&self.0)
             .encrypt(&nonce, payload)
             .expect("XChaCha20-Poly1305 sealing cannot fail for in-memory input");
-        Sealed { ciphertext, nonce: nonce.into() }
+        Sealed {
+            ciphertext,
+            nonce: nonce.into(),
+        }
     }
 
-    pub fn open(&self, account_id: i64, ciphertext: &[u8], nonce: &[u8]) -> Result<Secret, OpenError> {
+    pub fn open(
+        &self,
+        account_id: i64,
+        ciphertext: &[u8],
+        nonce: &[u8],
+    ) -> Result<Secret, OpenError> {
         if nonce.len() != 24 {
             return Err(OpenError);
         }
-        let payload = Payload { msg: ciphertext, aad: &account_id.to_be_bytes() };
+        let payload = Payload {
+            msg: ciphertext,
+            aad: &account_id.to_be_bytes(),
+        };
         let plain = XChaCha20Poly1305::new(&self.0)
             .decrypt(XNonce::from_slice(nonce), payload)
             .map_err(|_| OpenError)?;

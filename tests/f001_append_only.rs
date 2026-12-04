@@ -24,7 +24,10 @@ fn now() -> i64 {
 
 async fn fixture() -> i64 {
     let now = now();
-    ok(&format!("INSERT INTO shops (id, name, time_zone, created_ms) VALUES (1, 'A', 'Asia/Manila', {now})")).await;
+    ok(&format!(
+        "INSERT INTO shops (id, name, time_zone, created_ms) VALUES (1, 'A', 'Asia/Manila', {now})"
+    ))
+    .await;
     ok(&format!("INSERT INTO vendor_accounts (id, shop_id, vendor, login, password_ct, password_nonce, password_set_ms) VALUES (1, 1, 'tplink', 'x@y', x'00', zeroblob(24), {now})")).await;
     ok(&format!("INSERT INTO devices (id, shop_id, mac, driver, account_id, created_ms) VALUES (1, 1, 'AA:BB:CC:DD:EE:FF', 'fake.plug', 1, {now})")).await;
     now
@@ -61,11 +64,18 @@ async fn f001_old_readings_need_a_minute_summary_before_deletion(_app: Applicati
     let old = now - 400 * DAY_MS;
     let old = old - old % 60_000;
     reading(old).await;
-    assert!(exec("DELETE FROM readings").await.is_err(), "deleted unsummarised row");
+    assert!(
+        exec("DELETE FROM readings").await.is_err(),
+        "deleted unsummarised row"
+    );
     minute(old).await;
     assert_eq!(exec("DELETE FROM readings").await.unwrap(), 1);
     assert!(exec("DELETE FROM readings_minute").await.is_err());
-    assert!(exec("UPDATE readings_minute SET samples = 2").await.is_err());
+    assert!(
+        exec("UPDATE readings_minute SET samples = 2")
+            .await
+            .is_err()
+    );
 }
 
 #[laravel::test]
@@ -73,14 +83,31 @@ async fn f001_events_cannot_be_deleted_and_only_open_ones_can_be_closed(_app: Ap
     let now = fixture().await;
     ok(&format!("INSERT INTO events (id, shop_id, device_id, kind, cause, started_ms) VALUES (1, 1, 1, 'gap', 'plug_unreachable', {now})")).await;
     assert!(exec("DELETE FROM events").await.is_err());
-    assert!(exec("UPDATE events SET kind = 'relay_off', cause = NULL").await.is_err());
-    assert!(exec("UPDATE events SET started_ms = started_ms - 1").await.is_err());
+    assert!(
+        exec("UPDATE events SET kind = 'relay_off', cause = NULL")
+            .await
+            .is_err()
+    );
+    assert!(
+        exec("UPDATE events SET started_ms = started_ms - 1")
+            .await
+            .is_err()
+    );
     assert!(exec("UPDATE events SET shop_id = 2").await.is_err());
     let end = now + 5000;
-    let close = format!("UPDATE events SET ended_ms = {end}, cause = 'plug_restarted', detail = 'x' WHERE id = 1");
+    let close = format!(
+        "UPDATE events SET ended_ms = {end}, cause = 'plug_restarted', detail = 'x' WHERE id = 1"
+    );
     assert_eq!(exec(&close).await.unwrap(), 1);
-    assert!(exec("UPDATE events SET detail = 'changed'").await.is_err(), "closed event changed");
-    assert!(exec("UPDATE events SET ended_ms = ended_ms + 1").await.is_err());
+    assert!(
+        exec("UPDATE events SET detail = 'changed'").await.is_err(),
+        "closed event changed"
+    );
+    assert!(
+        exec("UPDATE events SET ended_ms = ended_ms + 1")
+            .await
+            .is_err()
+    );
 }
 
 #[laravel::test]
@@ -100,9 +127,24 @@ async fn f001_server_runs_only_heartbeat_changes(_app: Application) {
     let now = fixture().await;
     ok(&format!("INSERT INTO server_runs (id, started_ms, heartbeat_ms, version) VALUES (100, {now}, {now}, '0.1.0')")).await;
     let beat = now + 5000;
-    assert_eq!(exec(&format!("UPDATE server_runs SET heartbeat_ms = {beat} WHERE id = 100")).await.unwrap(), 1);
-    assert!(exec("UPDATE server_runs SET version = 'x' WHERE id = 100").await.is_err());
-    assert!(exec("UPDATE server_runs SET started_ms = 0 WHERE id = 100").await.is_err());
+    assert_eq!(
+        exec(&format!(
+            "UPDATE server_runs SET heartbeat_ms = {beat} WHERE id = 100"
+        ))
+        .await
+        .unwrap(),
+        1
+    );
+    assert!(
+        exec("UPDATE server_runs SET version = 'x' WHERE id = 100")
+            .await
+            .is_err()
+    );
+    assert!(
+        exec("UPDATE server_runs SET started_ms = 0 WHERE id = 100")
+            .await
+            .is_err()
+    );
     assert!(exec("DELETE FROM server_runs").await.is_err());
 }
 
@@ -113,7 +155,20 @@ async fn f001_assignment_history_can_only_be_closed(_app: Application) {
     ok(&format!("INSERT INTO machine_devices (id, shop_id, machine_id, device_id, from_ms) VALUES (1, 1, 1, 1, {now})")).await;
     assert!(exec("DELETE FROM machine_devices").await.is_err());
     assert!(exec("DELETE FROM machines").await.is_err());
-    assert!(exec("UPDATE machine_devices SET device_id = 2").await.is_err());
-    assert_eq!(exec(&format!("UPDATE machine_devices SET to_ms = {}", now + 1)).await.unwrap(), 1);
-    assert!(exec(&format!("UPDATE machine_devices SET to_ms = {}", now + 2)).await.is_err());
+    assert!(
+        exec("UPDATE machine_devices SET device_id = 2")
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        exec(&format!("UPDATE machine_devices SET to_ms = {}", now + 1))
+            .await
+            .unwrap(),
+        1
+    );
+    assert!(
+        exec(&format!("UPDATE machine_devices SET to_ms = {}", now + 2))
+            .await
+            .is_err()
+    );
 }

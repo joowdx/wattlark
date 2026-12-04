@@ -26,7 +26,10 @@ fn f001_refuses_a_key_readable_by_others() {
     let path = dir.path().join("master.key");
     SecretBox::load_or_create(&path).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-    assert!(matches!(SecretBox::load_or_create(&path), Err(KeyError::Permissions { .. })));
+    assert!(matches!(
+        SecretBox::load_or_create(&path),
+        Err(KeyError::Permissions { .. })
+    ));
 }
 
 #[test]
@@ -35,7 +38,10 @@ fn f001_refuses_a_key_of_the_wrong_length() {
     let path = dir.path().join("master.key");
     std::fs::write(&path, [1; 16]).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    assert!(matches!(SecretBox::load_or_create(&path), Err(KeyError::Length { .. })));
+    assert!(matches!(
+        SecretBox::load_or_create(&path),
+        Err(KeyError::Length { .. })
+    ));
 }
 
 #[test]
@@ -44,9 +50,20 @@ fn f001_round_trip_and_tamper_checks() {
     let pw = Secret::new("plug-password-123".into());
     let sealed = k.seal(5, &pw);
     assert_eq!(sealed.nonce.len(), 24);
-    assert!(!sealed.ciphertext.windows(5).any(|w| w == b"plug-"), "plaintext visible");
-    assert_eq!(k.open(5, &sealed.ciphertext, &sealed.nonce).unwrap().expose(), "plug-password-123");
-    assert!(k.open(6, &sealed.ciphertext, &sealed.nonce).is_err(), "another account (AAD) opened it");
+    assert!(
+        !sealed.ciphertext.windows(5).any(|w| w == b"plug-"),
+        "plaintext visible"
+    );
+    assert_eq!(
+        k.open(5, &sealed.ciphertext, &sealed.nonce)
+            .unwrap()
+            .expose(),
+        "plug-password-123"
+    );
+    assert!(
+        k.open(6, &sealed.ciphertext, &sealed.nonce).is_err(),
+        "another account (AAD) opened it"
+    );
     let other = SecretBox::from_bytes([8; 32]);
     assert!(other.open(5, &sealed.ciphertext, &sealed.nonce).is_err());
     assert!(k.open(5, &sealed.ciphertext, &[0; 3]).is_err());
@@ -60,7 +77,19 @@ fn f001_opens_what_the_old_server_sealed() {
     let key = [9; 32];
     let nonce = [3; 24];
     let ct = XChaCha20Poly1305::new(&key.into())
-        .encrypt(XNonce::from_slice(&nonce), Payload { msg: b"old-pw", aad: &42_i64.to_be_bytes() })
+        .encrypt(
+            XNonce::from_slice(&nonce),
+            Payload {
+                msg: b"old-pw",
+                aad: &42_i64.to_be_bytes(),
+            },
+        )
         .unwrap();
-    assert_eq!(SecretBox::from_bytes(key).open(42, &ct, &nonce).unwrap().expose(), "old-pw");
+    assert_eq!(
+        SecretBox::from_bytes(key)
+            .open(42, &ct, &nonce)
+            .unwrap()
+            .expose(),
+        "old-pw"
+    );
 }

@@ -8,7 +8,9 @@ fn database(env: &Env) -> Database {
     database
         .add_connection(
             "sqlite",
-            ConnectionConfig::new("sqlite://data/wattlark.db?mode=rwc&journal_mode=wal&synchronous=normal"),
+            ConnectionConfig::new(
+                "sqlite://data/wattlark.db?mode=rwc&journal_mode=wal&synchronous=normal",
+            ),
         )
         .apply_env(env);
 

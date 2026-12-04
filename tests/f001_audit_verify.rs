@@ -1,7 +1,9 @@
 //! f001 T066 (SC-008), model level: any change to a stored audit entry is caught and the first
 //! bad entry is named. The API side (`GET /api/audit/verify`, writes refused) is in f001_api.
 
-use app::models::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry, User, audit_entry};
+use app::models::{
+    AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry, User, audit_entry,
+};
 use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -9,10 +11,12 @@ use serde_json::json;
 async fn history() {
     let owner = User::factory().create().await.unwrap();
     for (id, name) in [(1, "A"), (2, "B"), (3, "C"), (4, "D")] {
-        db::query!("INSERT INTO shops (id, name, time_zone, created_ms) VALUES ({id}, {name}, 'UTC', 0)")
-            .insert()
-            .await
-            .unwrap();
+        db::query!(
+            "INSERT INTO shops (id, name, time_zone, created_ms) VALUES ({id}, {name}, 'UTC', 0)"
+        )
+        .insert()
+        .await
+        .unwrap();
         AuditEntry::append(NewAuditEntry {
             actor: Some(owner.id),
             shop: Some(id),
@@ -24,7 +28,10 @@ async fn history() {
         .await
         .unwrap();
     }
-    assert_eq!(AuditEntry::verify_chain().await.unwrap(), ChainStatus::Intact { entries: 4 });
+    assert_eq!(
+        AuditEntry::verify_chain().await.unwrap(),
+        ChainStatus::Intact { entries: 4 }
+    );
 }
 
 /// Runs `sql` with the audit triggers dropped, as someone with raw file access could.
@@ -60,13 +67,20 @@ fn f001_hash_matches_the_reference_chain_byte_for_byte() {
         "create",
         &json!({"time_zone": "UTC", "name": "Shop"}),
     );
-    assert_eq!(hex::encode(hash), "38b95a285c2d4ad6422827597f8de6ce4222b3822abaf1e77f781c82b8c986f3");
+    assert_eq!(
+        hex::encode(hash),
+        "38b95a285c2d4ad6422827597f8de6ce4222b3822abaf1e77f781c82b8c986f3"
+    );
 }
 
 #[laravel::test]
 async fn f001_appended_entries_chain_from_genesis(_app: Application) {
     history().await;
-    let first = AuditEntry::query().order_by(AuditEntry::seq).get().await.unwrap();
+    let first = AuditEntry::query()
+        .order_by(AuditEntry::seq)
+        .get()
+        .await
+        .unwrap();
     assert_eq!(first[0].prev_hash, vec![0; 32]);
     assert_eq!(first[1].prev_hash, first[0].hash);
     assert_eq!(first[0].data, r#"{"name":"A","time_zone":"UTC"}"#);

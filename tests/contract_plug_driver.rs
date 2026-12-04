@@ -1,0 +1,136 @@
+//! T008: one suite every `PlugDriver` must pass (constitution VII: L). Each implementation
+//! supplies a bench that can place a plug on its network and change what the plug reports.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use app::services::{Credentials, DriverError, PlugAddress, PlugDriver, Secret};
+use app::support::fake::{Behaviour, FakeLan, PlugState};
+
+const MAC: &str = "AA:BB:CC:00:00:01";
+const LOGIN: &str = "owner@example.com";
+const PASSWORD: &str = "plug-password";
+
+trait Bench {
+    fn driver(&self) -> Arc<dyn PlugDriver>;
+    /// Places a plug at `ip` that accepts LOGIN / PASSWORD and reports MAC.
+    fn plug(&self, ip: &str);
+    fn set_relay(&self, ip: &str, on: bool, power_w: f64);
+    fn cut_off(&self, ip: &str);
+}
+
+struct Fake(FakeLan);
+
+impl Bench for Fake {
+    fn driver(&self) -> Arc<dyn PlugDriver> {
+        Arc::new(self.0.driver())
+    }
+    fn plug(&self, ip: &str) {
+        self.0.add(ip, PlugState::new(MAC, LOGIN, PASSWORD));
+    }
+    fn set_relay(&self, ip: &str, on: bool, power_w: f64) {
+        self.0.plug_at(ip).unwrap().set(|s| {
+            s.relay_on = on;
+            s.power_w = power_w;
+        });
+    }
+    fn cut_off(&self, ip: &str) {
+        self.0
+            .plug_at(ip)
+            .unwrap()
+            .set(|s| s.behaviour = Behaviour::Fail(DriverError::Unreachable("cable out".into())));
+    }
+}
+
+fn benches() -> Vec<Box<dyn Bench>> {
+    vec![Box::new(Fake(FakeLan::new()))]
+}
+
+fn address(ip: &str, password: &str) -> PlugAddress {
+    PlugAddress {
+        ip: ip.into(),
+        credentials: Credentials {
+            login: LOGIN.into(),
+            password: Secret::new(password.into()),
+        },
+        timeout: Duration::from_secs(2),
+    }
+}
+
+#[tokio::test]
+async fn contract_info_reports_the_plug_it_reached() {
+    for bench in benches() {
+        bench.plug("10.0.0.5");
+        let driver = bench.driver();
+        let info = driver
+            .connect(address("10.0.0.5", PASSWORD))
+            .info()
+            .await
+            .unwrap();
+        assert_eq!(info.mac.to_string(), MAC, "{}", driver.name());
+        assert!(
+            driver
+                .models()
+                .iter()
+                .any(|m| m.eq_ignore_ascii_case(&info.model)),
+            "{}",
+            driver.name()
+        );
+    }
+}
+
+#[tokio::test]
+async fn contract_read_follows_the_relay() {
+    for bench in benches() {
+        bench.plug("10.0.0.5");
+        let mut conn = bench.driver().connect(address("10.0.0.5", PASSWORD));
+        bench.set_relay("10.0.0.5", true, 1500.0);
+        assert_eq!(conn.read().await.unwrap().power_w, 1500.0);
+        assert!(conn.info().await.unwrap().relay_on);
+        bench.set_relay("10.0.0.5", false, 1500.0);
+        assert_eq!(conn.read().await.unwrap().power_w, 0.0);
+        assert!(!conn.info().await.unwrap().relay_on);
+    }
+}
+
+#[tokio::test]
+async fn contract_wrong_password_is_an_auth_error() {
+    for bench in benches() {
+        bench.plug("10.0.0.5");
+        let mut conn = bench
+            .driver()
+            .connect(address("10.0.0.5", "wrong-password"));
+        assert_eq!(conn.read().await.unwrap_err(), DriverError::Auth);
+    }
+}
+
+#[tokio::test]
+async fn contract_nothing_at_the_address_is_unreachable() {
+    for bench in benches() {
+        let err = bench
+            .driver()
+            .connect(address("10.0.0.99", PASSWORD))
+            .read()
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, DriverError::Unreachable(_) | DriverError::Timeout),
+            "{err:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn contract_a_connection_recovers_after_an_error() {
+    for bench in benches() {
+        bench.plug("10.0.0.6");
+        let mut conn = bench.driver().connect(address("10.0.0.6", PASSWORD));
+        conn.read().await.unwrap();
+        bench.cut_off("10.0.0.6");
+        assert!(conn.read().await.is_err());
+        bench.plug("10.0.0.6");
+        conn.read()
+            .await
+            .expect("re-connects once the plug answers again");
+    }
+}

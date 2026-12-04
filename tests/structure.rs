@@ -24,7 +24,11 @@ fn root() -> PathBuf {
 fn handlers_do_not_query_the_database() {
     for file in rust_files(&root().join("src/http/handlers")) {
         let text = fs::read_to_string(&file).unwrap();
-        assert!(!text.contains("db::"), "{} reaches the database; call an action", file.display());
+        assert!(
+            !text.contains("db::"),
+            "{} reaches the database; call an action",
+            file.display()
+        );
     }
 }
 
@@ -36,7 +40,11 @@ fn concrete_drivers_are_built_only_in_the_container() {
         }
         let text = fs::read_to_string(&file).unwrap();
         for concrete in ["TplinkDriver", "FakeDriver", "LanScanner", "FakeScanner"] {
-            assert!(!text.contains(concrete), "{} names {concrete}; inject the contract", file.display());
+            assert!(
+                !text.contains(concrete),
+                "{} names {concrete}; inject the contract",
+                file.display()
+            );
         }
     }
 }
@@ -45,6 +53,10 @@ fn concrete_drivers_are_built_only_in_the_container() {
 fn no_source_file_over_300_lines() {
     for file in rust_files(&root().join("src")) {
         let lines = fs::read_to_string(&file).unwrap().lines().count();
-        assert!(lines <= 300, "{} has {lines} lines; split it", file.display());
+        assert!(
+            lines <= 300,
+            "{} has {lines} lines; split it",
+            file.display()
+        );
     }
 }

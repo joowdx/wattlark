@@ -90,7 +90,7 @@ src/
 ├── actions/                    # plain async fns, one use case each, one transaction, one audit entry
 │   ├── setup/  sessions/  shops/  machines/  accounts/  plugs/  audit/  import/
 ├── services/
-│   ├── plug_driver.rs          trait PlugDriver   (read, info)
+│   ├── plug_driver.rs          trait PlugDriver (connect) → PlugConnection (info, read)
 │   ├── transport.rs            trait Transport    (handshake, request)
 │   ├── network_scanner.rs      trait NetworkScanner (scan)
 │   ├── secret_box.rs           SecretBox (concrete)

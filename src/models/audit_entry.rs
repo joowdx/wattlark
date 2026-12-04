@@ -84,7 +84,17 @@ impl AuditEntry {
         let ts_ms = crate::support::now_ms();
         let entity = name(new.entity);
         let action = name(new.action);
-        let hash = hash(&prev, seq, ts_ms, new.actor, new.shop, &entity, new.entity_id, &action, &new.data);
+        let hash = hash(
+            &prev,
+            seq,
+            ts_ms,
+            new.actor,
+            new.shop,
+            &entity,
+            new.entity_id,
+            &action,
+            &new.data,
+        );
         let data = canonical_json(&new.data);
         let (prev, hash) = (prev.to_vec(), hash.to_vec());
         let (actor, shop, entity_id) = (new.actor, new.shop, new.entity_id);
@@ -104,8 +114,11 @@ impl AuditEntry {
         let mut prev = GENESIS;
         let mut n = 0;
         for (expected, e) in (1..).zip(&entries) {
-            if e.seq != expected || to32(&e.prev_hash) != prev || to32(&e.hash) != e.computed_hash() {
-                return Ok(ChainStatus::Broken { first_bad_seq: expected.min(e.seq) });
+            if e.seq != expected || to32(&e.prev_hash) != prev || to32(&e.hash) != e.computed_hash()
+            {
+                return Ok(ChainStatus::Broken {
+                    first_bad_seq: expected.min(e.seq),
+                });
             }
             prev = to32(&e.hash);
             n += 1;
