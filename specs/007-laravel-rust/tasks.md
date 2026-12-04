@@ -61,7 +61,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ## Phase 4: US2 — the redesigned screens (P1)
 
-- [ ] T028 [US2] `tests/f005_*.rs`: port the 005 scenarios and `tests/Feature/**` (PHP), including `ServerValidationTest.php`, as `#[laravel::test]`s against Inertia responses
+- [X] T028 [US2] `tests/f005_*.rs`: port the 005 scenarios and `tests/Feature/**` (PHP), including `ServerValidationTest.php`, as `#[laravel::test]`s against Inertia responses (`test-map.md`: 229 PHP tests mapped, ported, an R3/R4/R6/R7 difference, or later)
 - [X] T029 [P] [US2] Handlers `setup`, `sessions`, `home` + inputs; pages Setup, Login (`tests/f005_setup_and_session.rs`, `f005_shared_props_and_errors.rs`; a cross-site POST is the framework's 419, the verify result is flashed)
 - [X] T030 [P] [US2] Handlers `shops`, `shop_statuses`, `shop_events` + inputs; pages Shops/*, Status, Events (`tests/f005_shops_status_events/`)
 - [X] T031 [P] [US2] Handlers `machines`, `machine_plugs`, `accounts`, `account_passwords` + inputs; pages Machines, Accounts (`tests/f005_machines_accounts.rs`; a plug move is one transaction with two audit entries; Inertia forms keep their own input, so no old-input flash)
