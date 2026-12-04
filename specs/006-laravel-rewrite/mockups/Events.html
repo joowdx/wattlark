@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events, phone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAF9}
+a{color:#0B0B0C}a:hover{color:#2F4BD8}
+::selection{background:#2F4BD8;color:#FAFAF9}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #2F4BD8;outline-offset:2px}
+</style>
+</head>
+<body>
+<div style="width: 360px; height: 1380px; position: relative; box-sizing: border-box; background: #FAFAF9; color: #0B0B0C; font-family: Geist, system-ui, sans-serif; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow: hidden">
+  <header style="padding: 18px 16px 14px; border-bottom: 1px solid #0B0B0C">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+      <span style="font-size: 15px; font-weight: 600">Corner Wash</span>
+      <span style="font-size: 13px; color: #57534E; white-space: nowrap">14:07 Asia/Manila</span>
+    </div>
+  </header>
+
+  <main style="padding-bottom: 72px">
+    <div style="padding: 20px 16px 16px; border-bottom: 1px solid #E7E5E4">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em">Events</h1>
+      <p style="margin: 4px 0 14px; color: #57534E">Every gap and plug event, with its cause. Times in Asia/Manila.</p>
+      <form style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <label style="display: grid; gap: 4px; font-size: 13px; color: #57534E">Machine
+          <select style="min-height: 44px; padding: 0 10px; border: 1px solid #D6D3D1; border-radius: 6px; background: #FFFFFF; color: #0B0B0C; font: 400 16px Geist, system-ui, sans-serif"><option>All machines</option></select></label>
+        <label style="display: grid; gap: 4px; font-size: 13px; color: #57534E">Kind
+          <select style="min-height: 44px; padding: 0 10px; border: 1px solid #D6D3D1; border-radius: 6px; background: #FFFFFF; color: #0B0B0C; font: 400 16px Geist, system-ui, sans-serif"><option>All kinds</option></select></label>
+        <label style="display: grid; gap: 4px; font-size: 13px; color: #57534E; grid-column: 1 / -1">Day
+          <select style="min-height: 44px; padding: 0 10px; border: 1px solid #D6D3D1; border-radius: 6px; background: #FFFFFF; color: #0B0B0C; font: 400 16px Geist, system-ui, sans-serif"><option>Today and yesterday</option></select></label>
+      </form>
+    </div>
+
+    <h2 style="margin: 0; padding: 16px 16px 6px; font-size: 13px; font-weight: 600; color: #57534E">Today, Thursday 4 December</h2>
+    <article style="padding: 12px 16px; background: #0B0B0C; color: #FAFAF9">
+      <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Gap · Dryer 2</strong><span style="white-space: nowrap">14:02:11 – now</span></div>
+      <p style="margin: 2px 0 0">The plug stopped answering on the shop network.</p>
+      <div style="font-size: 13px; color: #D6D3D1">No reply from 192.168.1.47 for 5 min 21 s. Still open.</div>
+    </article>
+    
+      <article style="padding: 12px 16px; border-bottom: 1px solid #E7E5E4">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Gap · Washer 3</strong><span style="white-space: nowrap">11:45:27 – 11:46:05</span></div>
+        <p style="margin: 2px 0 0">The plug restarted.</p>
+        <div style="font-size: 13px; color: #57534E">Plug uptime went from 41 days to 0 s. 38 s without readings.</div>
+      </article>
+    
+      <article style="padding: 12px 16px; border-bottom: 1px solid #E7E5E4">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Gap · Washer 5</strong><span style="white-space: nowrap">08:31:10 – 08:31:52</span></div>
+        <p style="margin: 2px 0 0">The router did not answer.</p>
+        <div style="font-size: 13px; color: #57534E">Router 192.168.1.1 unreachable, so no plug could be read. 42 s.</div>
+      </article>
+    
+      <article style="padding: 12px 16px; border-bottom: 1px solid #E7E5E4">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Plug error · Dryer 1</strong><span style="white-space: nowrap">07:15:20</span></div>
+        <p style="margin: 2px 0 0">The plug answered with an error and the next reading worked.</p>
+        <div style="font-size: 13px; color: #57534E">Error code -1012. 1 reading missed.</div>
+      </article>
+    
+      <article style="padding: 12px 16px; border-bottom: 1px solid #E7E5E4">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Gap · All machines</strong><span style="white-space: nowrap">02:00:03 – 02:04:40</span></div>
+        <p style="margin: 2px 0 0">The server was stopped.</p>
+        <div style="font-size: 13px; color: #57534E">Clean stop from the server machine. 4 min 37 s.</div>
+      </article>
+    
+
+    <h2 style="margin: 0; padding: 16px 16px 6px; font-size: 13px; font-weight: 600; color: #57534E">Yesterday, Wednesday 3 December</h2>
+    
+      <article style="padding: 12px 16px; border-bottom: 1px solid #E7E5E4">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Gap · All machines</strong><span style="white-space: nowrap">21:58:12 – 22:01:30</span></div>
+        <p style="margin: 2px 0 0">The server was offline.</p>
+        <div style="font-size: 13px; color: #57534E">No clean stop was recorded; counted from the last heartbeat. 3 min 18 s.</div>
+      </article>
+    
+      <article style="padding: 12px 16px; border-bottom: 1px solid #E7E5E4">
+        <div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Gap · Dryer 3</strong><span style="white-space: nowrap">16:20:44 – 16:22:05</span></div>
+        <p style="margin: 2px 0 0">TP-Link sign-in was refused.</p>
+        <div style="font-size: 13px; color: #57534E">The plug refused the account password. Fixed in Accounts at 16:22.</div>
+      </article>
+    
+
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px">
+      <span style="font-size: 13px; color: #57534E">7 of 64 events</span>
+      <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #0B0B0C; border-radius: 6px; background: transparent; color: #0B0B0C; font: 400 15px Geist, system-ui, sans-serif; cursor: pointer">Older events</button>
+    </div>
+    <p style="margin: 0 16px; font-size: 13px; color: #57534E">Synthetic sample data.</p>
+  </main>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #FAFAF9; border-top: 1px solid #0B0B0C">
+    <a href="Main.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 12px; min-height: 44px; font-size: 12px; color: #57534E; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12L17 12h4"/></svg>Status</a>
+    <a href="Events.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 12px; min-height: 44px; font-size: 12px; font-weight: 600; color: #0B0B0C; text-decoration: none; box-shadow: inset 0 2px 0 #0B0B0C">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Events</a>
+    <a href="Machines.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 12px; min-height: 44px; font-size: 12px; color: #57534E; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Setup</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 12px; min-height: 44px; font-size: 12px; color: #57534E; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/><path d="M8 7h.01M8 17h.01"/></svg>System</a>
+  </nav>
+</div>
+</body>
+</html>
