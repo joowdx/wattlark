@@ -58,3 +58,8 @@ test('f006_us2_as3_status_page_20_machines_under_2s', function () {
     $took = timeStatusPage($this, twentyMachineShop($this));
     expect($took)->toBeLessThan(BUDGET_S, sprintf('took %.2f s', $took));
 });
+
+test('f006_sc004_status_page_20_machines_opens_under_2s', function () {
+    $took = timeStatusPage($this, twentyMachineShop($this));
+    expect($took)->toBeLessThan(BUDGET_S, sprintf('took %.2f s', $took));
+});

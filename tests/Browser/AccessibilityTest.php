@@ -99,3 +99,40 @@ test('f006_phone_targets_at_least_44px', function () {
         expect($found)->toBe([], "{$path}: controls under 44 px on a phone: ".json_encode($found));
     }
 });
+
+// 005 SC-007: with no internet every screen loads and works. Nothing a page loads may come from
+// another host, so a shop LAN with no way out serves every screen whole; and a form still sends.
+test('f005_sc007_every_screen_loads_with_no_internet', function () {
+    $s = $this->seedBrowser();
+    $page = $this->signIn("/shops/{$s->shop}/status");
+    $foreign = <<<'JS'
+        [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+          .map(e => e.name)
+          .filter(u => !u.startsWith('data:') && !u.startsWith('blob:') && new URL(u).origin !== location.origin)
+        JS;
+    $failed = "[...performance.getEntriesByType('resource')].filter(e => e.responseStatus >= 400).map(e => e.name + ' ' + e.responseStatus)";
+
+    foreach (['/setup', '/login'] as $path) {
+        // Signed-out pages too (they redirect once the owner exists, which is still a load).
+        $page->navigate($path);
+        expect($page->script($foreign))->toBe([], "{$path} loads from another host");
+    }
+    $page = $this->signIn("/shops/{$s->shop}/status");
+    foreach (routePages($s->shop) as $path) {
+        if (str_ends_with($path, '/plugs/scan')) {
+            $page->navigate("/shops/{$s->shop}/plugs")->click(self::button('Scan the network'));
+            expect($this->until($page, "location.pathname.endsWith('/plugs/scan') && document.querySelector('[data-mac]') !== null", 5))
+                ->not->toBeNull('no scan results');
+        } else {
+            $page->navigate($path);
+        }
+        expect($page->script('location.pathname'))->toBe($path)
+            ->and($page->script($foreign))->toBe([], "{$path} loads from another host")
+            ->and($page->script($failed))->toBe([], "{$path} failed to load a file")
+            ->and($page->script("document.querySelector('main')?.innerText.trim().length > 0"))->toBeTrue("{$path} is empty");
+    }
+
+    $page->navigate("/shops/{$s->shop}/machines")->click(self::button('Add machine'))
+        ->fill('#machine-name', 'Dryer 1')->click(self::button('Add the machine'));
+    expect($this->until($page, "document.body.textContent.includes('Dryer 1 added.')", 5))->not->toBeNull('a form did not send');
+});

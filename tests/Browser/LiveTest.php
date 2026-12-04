@@ -93,3 +93,31 @@ test('stale_values_marked', function () {
     expect($page->script(card($s).'.textContent'))->toContain('No reading')
         ->and($page->script(card($s).".textContent.includes(' s ago')"))->toBeFalse();
 });
+
+// 005 SC-003: a plug unplugged while the owner watches shows as not recording, with its cause,
+// within the gap threshold plus 3 seconds.
+test('f005_sc003_unplugged_plug_shows_not_recording_with_its_cause', function () {
+    $s = $this->seedBrowser(LIVE_THRESHOLD_S);
+    $page = openStatus($this, $s);
+
+    $s->plug->set(fn ($p) => $p->failure = DriverError::unreachable('unplugged'));
+    $took = $this->pump($page, card($s).".dataset.state === 'gap' && ".card($s).".textContent.includes('Plug not answering on the network')", LIVE_THRESHOLD_S + 3);
+    expect($took)->not->toBeNull('no gap with its cause within threshold + 3 s: '.$page->script(card($s).'.textContent'))
+        ->and($page->script(card($s).'.textContent'))->toContain('Not recording');
+});
+
+// 005 SC-004: while connected, live values are never more than 2 s behind the server's latest
+// reading: each of several changes reaches the screen within 2 s.
+test('f005_sc004_live_values_never_more_than_2s_behind', function () {
+    $s = $this->seedBrowser(LIVE_THRESHOLD_S);
+    $page = openStatus($this, $s);
+
+    foreach ([1111.0, 555.0, 2048.0] as $watts) {
+        $s->plug->set(fn ($p) => $p->powerW = $watts);
+        $shown = number_format($watts).' W';
+        $took = $this->pump($page, card($s).'.textContent.includes('.json_encode($shown).')', 2.5);
+        expect($took)->not->toBeNull("{$shown} not on screen within 2 s: ".$page->script(card($s).'.textContent'))
+            ->and($took)->toBeLessThan(2.0, sprintf('%s took %.2f s', $shown, $took));
+    }
+    expect($page->script('window.__same_page'))->toBe(1);
+});

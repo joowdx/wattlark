@@ -331,3 +331,29 @@ test('import_exits_7_when_the_chain_breaks_after_copy', function () {
     $report = impRefused($this, $src, $before, 7, 'audit chain breaks at seq 4', 'refused:mismatch');
     expect((array) $report->chain_after)->toBe(['ok' => false, 'length' => 5, 'first_bad_seq' => 4]);
 });
+
+// 006 SC-002: the same number of records in every table, zero differing values, and the change
+// history verifies.
+test('f006_sc002_every_table_same_count_no_differing_value_and_chain_verifies', function () {
+    $src = impSource($this);
+    $target = impDir().'/laravel.db';
+    [$code, $out] = impRun($src, $target);
+    expect($code)->toBe(0, $out);
+
+    $source = impRo($src);
+    $copy = impRo($target);
+    foreach (IMP_TABLES as $table) {
+        // Every value, blobs as hex, rows sorted (some tables have no rowid).
+        $rows = function (Sqlite $db) use ($table): array {
+            $all = array_map(
+                fn ($r) => json_encode(array_map(fn ($v) => is_string($v) ? bin2hex($v) : $v, $r)),
+                $db->query("SELECT * FROM \"$table\"")->fetchAll(PDO::FETCH_ASSOC),
+            );
+            sort($all);
+
+            return $all;
+        };
+        expect($rows($copy))->toBe($rows($source), $table);
+    }
+    expect((array) impReport(impDir())->chain_after)->toBe(['ok' => true, 'length' => 5, 'first_bad_seq' => null]);
+});
