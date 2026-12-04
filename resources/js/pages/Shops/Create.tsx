@@ -6,7 +6,7 @@ import Choice from '@/components/Choice';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
-import { store } from '@/actions/App/Http/Controllers/Web/ShopsController';
+import { shops as shopRoutes } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
 /** Add a shop (005 AS1-3): its name and the time zone its times are shown in. */
@@ -17,7 +17,7 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
 
     const form = (
         <Form
-            {...store.form()}
+            {...shopRoutes.store.form()}
             disableWhileProcessing
             className="flex max-w-md flex-col gap-6"
         >

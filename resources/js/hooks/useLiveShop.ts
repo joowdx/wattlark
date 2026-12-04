@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import LiveController from '@/actions/App/Http/Controllers/Api/LiveController';
+import { shopLiveFeeds } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';
 
-// Live values on the status page (research R21) from `GET /api/shops/{id}/live` (compat §9).
+// Live values on the status page (research R21) from `GET /shops/{id}/live`.
 // This hook is the only client of that stream.
 
 /** A `state` event: `recording`, `gap`, `relay_off` or `disabled` since `since_ms`. */
@@ -155,7 +155,7 @@ export function useLiveShop(
 ) {
     // A new store only for another shop; `initial` seeds it once.
     const store = useMemo(
-        () => createLiveStore(LiveController.url(shopId), initial ?? {}),
+        () => createLiveStore(shopLiveFeeds.show.url(shopId), initial ?? {}),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [shopId],
     );
