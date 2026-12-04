@@ -10,10 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/AppLayout';
 import { MachineSelect } from '@/pages/Plugs';
-import {
-    index,
-    store,
-} from '@/actions/App/Http/Controllers/Web/PlugsController';
+import { plugs } from '@/lib/routes';
 import type { Account, FormErrors, Machine, SharedProps } from '@/types';
 
 type Found = {
@@ -110,7 +107,7 @@ export default function Scan({
                             </p>
                             <ScanForm shopId={shop.id} accounts={accounts} />
                             <Link
-                                href={index.url(shop.id)}
+                                href={plugs.index.url(shop.id)}
                                 className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
                             >
                                 Back to plugs
@@ -170,7 +167,7 @@ function FoundItem({
                 <p className="mt-2 text-sm">That plug type is not supported.</p>
             ) : (
                 <Form
-                    {...store.form(shopId)}
+                    {...plugs.store.form(shopId)}
                     disableWhileProcessing
                     className="mt-3 flex max-w-md flex-col gap-3"
                 >

@@ -12,13 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/AppLayout';
-import { password } from '@/actions/App/Http/Controllers/Web/AccountsController';
-import {
-    disable,
-    enable,
-    index,
-    store,
-} from '@/actions/App/Http/Controllers/Web/PlugsController';
+import { accountPasswords, plugEnablements, plugs } from '@/lib/routes';
 import type { Account, FormErrors, Machine, SharedProps } from '@/types';
 
 export type PlugRow = {
@@ -132,7 +126,7 @@ export default function Plugs({
                     accounts={accounts}
                     machines={machines}
                     drivers={drivers}
-                    old={errors._code && old.mac !== undefined ? old : {}}
+                    old={old.mac !== undefined ? old : {}}
                     errors={old.mac !== undefined ? errors : {}}
                 />
             )}
@@ -169,7 +163,7 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
                     aria-busy={busy || undefined}
                     onClick={() =>
                         router.post(
-                            enable.url(plug.id),
+                            plugEnablements.store.url(plug.id),
                             {},
                             {
                                 preserveScroll: true,
@@ -190,7 +184,7 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
                     processing={busy}
                     onConfirm={() =>
                         router.post(
-                            disable.url(plug.id),
+                            plugEnablements.destroy.url(plug.id),
                             {},
                             {
                                 preserveScroll: true,
@@ -212,17 +206,20 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
 function Reenter({ shopId, account }: { shopId: number; account: Account }) {
     return (
         <Form
-            {...password.form(account.id)}
+            {...accountPasswords.update.form(account.id)}
             resetOnError={['password']}
             disableWhileProcessing
             className="flex flex-col gap-4 rounded-xl border p-4"
         >
             {({ errors, processing }) => (
                 <>
+                    <p className="text-sm font-medium">
+                        The plugs refused this account&rsquo;s password.
+                    </p>
                     <input
                         type="hidden"
                         name="back"
-                        value={index.url(shopId)}
+                        value={plugs.index.url(shopId)}
                     />
                     <Field
                         id="reenter-password"
@@ -305,7 +302,7 @@ function RegisterByHand({
                 description="The MAC address is printed on the plug and shown in the Tapo app."
             />
             <Form
-                {...store.form(shopId)}
+                {...plugs.store.form(shopId)}
                 id="register"
                 disableWhileProcessing
                 className="flex max-w-md flex-col gap-6"
