@@ -1,7 +1,33 @@
-//! TODO(T029-T033): web handler stub.
+//! Enter an account's password again (005 AS3-5, and AS1-9 from the Plugs page), then back to
+//! the page that asked.
 
-use laravel::http::StatusCode;
+use laravel::inertia;
+use laravel::prelude::*;
 
-pub async fn update() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+use crate::actions::accounts;
+use crate::http::handlers::api::account_passwords::UpdateAccountPassword;
+use crate::models::{Account, User};
+use crate::services::recorder::Recorder;
+use crate::services::{Clock, Secret, SecretBox};
+
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    account: Account,
+    secrets: Inject<SecretBox>,
+    recorder: Inject<Recorder>,
+    clock: Inject<dyn Clock>,
+    Valid(input): Valid<UpdateAccountPassword>,
+) -> laravel::Result<Redirect> {
+    let password = Secret::new(input.password);
+    accounts::set_password(
+        user.id,
+        &account,
+        password,
+        &secrets,
+        &recorder,
+        clock.wall_ms(),
+    )
+    .await?;
+    inertia::flash("success", "Password saved.")?;
+    Ok(Redirect::back())
 }
