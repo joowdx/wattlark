@@ -1,4 +1,4 @@
-//! T010: one suite every `Transport` must pass, driven by tests/Fixtures/{klap,tpap}_vectors.json
+//! T010: one suite every `Transport` must pass, driven by tests/fixtures/{klap,tpap}_vectors.json
 //! against fake plugs on loopback (constitution VII: O). Test credentials only.
 
 #[path = "contract_transport/tpap.rs"]

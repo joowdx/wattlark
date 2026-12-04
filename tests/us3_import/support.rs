@@ -16,8 +16,8 @@ use laravel::testing::prelude::*;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-pub const BENCH_DB: &str = "tests/Fixtures/bench.db";
-pub const BENCH_KEY: &str = "tests/Fixtures/bench.key";
+pub const BENCH_DB: &str = "tests/fixtures/bench.db";
+pub const BENCH_KEY: &str = "tests/fixtures/bench.key";
 
 /// The tables that come across, by name (the old `sessions` stays behind).
 pub const TABLES: [&str; 12] = [

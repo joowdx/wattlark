@@ -121,17 +121,17 @@ fn f001_server_refuses_to_start_with_a_loose_key() {
 fn f001_the_bench_key_loads() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("bench.key");
-    std::fs::copy("tests/Fixtures/bench.key", &path).unwrap();
+    std::fs::copy("tests/fixtures/bench.key", &path).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
     let (_, created) = SecretBox::load_or_create(&path).unwrap();
     assert!(!created);
 }
 
-/// The vectors the old server sealed (`tests/Fixtures/crypto_vectors.json`) open with its key and
+/// The vectors the old server sealed (`tests/fixtures/crypto_vectors.json`) open with its key and
 /// only for their own account id.
 #[test]
 fn f001_sealed_vectors_decrypt_with_the_known_key_and_account_id_aad() {
-    let file = std::fs::read_to_string("tests/Fixtures/crypto_vectors.json").unwrap();
+    let file = std::fs::read_to_string("tests/fixtures/crypto_vectors.json").unwrap();
     let vectors: serde_json::Value = serde_json::from_str(&file).unwrap();
     let bytes = |field: &serde_json::Value| hex::decode(field.as_str().unwrap()).unwrap();
     let key: [u8; 32] = bytes(&vectors["master_key"]).try_into().unwrap();

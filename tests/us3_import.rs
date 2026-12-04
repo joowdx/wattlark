@@ -1,6 +1,6 @@
 //! US3: bench records come across whole (spec 007 US3-AS1…AS5, contracts/cli.md
 //! `wattlark:import`), with the PHP `ImportTest.php` scenarios. Every case imports a copy of
-//! tests/Fixtures/bench.db (recorded by the old server on fake plugs; bench.key is its throwaway
+//! tests/fixtures/bench.db (recorded by the old server on fake plugs; bench.key is its throwaway
 //! master key) from a directory of its own, and checks the source's SHA-256 never changes.
 
 mod f001_api_common;
@@ -217,7 +217,7 @@ async fn us3_as5_a_tampered_change_history_exits_3_and_writes_nothing(app: Appli
 #[test]
 fn argon2id_vectors_verify_with_the_right_password_only() {
     use app::actions::import::owner_passwords::verifies;
-    let file = std::fs::read_to_string("tests/Fixtures/crypto_vectors.json").unwrap();
+    let file = std::fs::read_to_string("tests/fixtures/crypto_vectors.json").unwrap();
     let vectors: serde_json::Value = serde_json::from_str(&file).unwrap();
     let all = vectors["argon2id"].as_array().unwrap();
     assert!(!all.is_empty());

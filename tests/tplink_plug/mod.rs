@@ -1,5 +1,5 @@
 //! Fake TP-Link plugs on 127.0.0.1 for the contract suites: the device side of KLAP and TPAP
-//! as tests/Fixtures/{klap,tpap}_vectors.json describe it, by the scenario names of the
+//! as tests/fixtures/{klap,tpap}_vectors.json describe it, by the scenario names of the
 //! vectors' "errors" ("ok" answers everything). Shared by the three contract suites.
 #![allow(dead_code)]
 
@@ -144,7 +144,7 @@ pub fn hex(v: &Value) -> Vec<u8> {
 }
 
 fn fixture(name: &str) -> Value {
-    let path = format!("{}/tests/Fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

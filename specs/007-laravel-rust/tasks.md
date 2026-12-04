@@ -80,8 +80,8 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ## Phase 6: US3 — bench records come across whole (P2)
 
-- [ ] T041 [US3] `tests/us3_import.rs` (US3-AS1…AS5) with `tests/Fixtures/bench.db`
-- [ ] T042 [US3] `src/console/import.rs` + `src/actions/import/`: verify, copy, verify, continue the chain; source untouched
+- [X] T041 [US3] `tests/us3_import.rs` (US3-AS1…AS5) with `tests/fixtures/bench.db`
+- [X] T042 [US3] `src/console/import.rs` + `src/actions/import/`: verify, copy, verify, continue the chain; source untouched
 
 ## Phase 7: US4 — one production stack (P3)
 
