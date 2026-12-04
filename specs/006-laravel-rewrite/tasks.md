@@ -3,6 +3,9 @@
 description: "Task list for 006 Laravel rewrite"
 ---
 
+
+> **Superseded** by `specs/007-laravel-rust/` (2026-12-04): this targeted PHP on Laravel by
+> mistake; the owner asked for Laravel for Rust. Kept for history and as reference.
 # Tasks: Laravel Rewrite
 
 **Input**: Design documents from `/specs/006-laravel-rewrite/`

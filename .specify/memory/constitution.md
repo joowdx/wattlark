@@ -6,22 +6,23 @@ unrecorded sales become visible to the owner.
 
 ## Core Principles
 
-### I. Laravel in Production, Python in the Lab
+### I. Laravel for Rust in Production, Python in the Lab
 
-- The production server, the plug recorder and every POS feature MUST be written in PHP on
-  Laravel. Browser code served by the Laravel app (for example Inertia pages in TypeScript and
-  React) is allowed; every rule, validation and write stays on the PHP side.
-- The Rust crates are the reference implementation until the Laravel rewrite reaches parity
-  with them, proven by the same acceptance tests passing; they MUST NOT gain new features
-  meanwhile and MUST be removed once parity is reached.
+- The production server, the plug recorder and every POS feature MUST be written in Rust as one
+  application on the Laravel for Rust framework (crate `laravel-rust`). Browser code served by
+  the app (Inertia pages in TypeScript and React) is allowed; every rule, validation and write
+  stays on the Rust side.
+- The earlier Rust crates (`crates/`) and the PHP Laravel app are reference material until the
+  Laravel for Rust app reaches parity, proven by the same acceptance tests passing; they MUST NOT
+  gain features meanwhile and MUST be removed once parity is reached.
 - Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
   labelling machine programs, and deriving detection rules and appliance profiles.
 - Python code MUST NOT run in a shop or be a runtime dependency of the server, and the
   two MUST NOT share a database.
 - Only one poller may talk to a given plug at a time.
 
-Rationale: one production stack to secure and operate; fast iteration on detection rules
-stays in Python where the analysis happens.
+Rationale: one production stack to secure and operate, compiled to one binary for a shop PC;
+fast iteration on detection rules stays in Python where the analysis happens.
 
 ### II. Sales Records Are Append-Only and Tamper-Evident (NON-NEGOTIABLE)
 
@@ -73,6 +74,27 @@ Rationale: reconciliation results are accusations against staff; they must be pr
 Rationale: plugs are only reachable on the shop LAN, and a POS that stops when the internet
 drops loses sales.
 
+### VII. Laravel Structure and SOLID Design
+
+- Code MUST follow the Laravel for Rust application layout and conventions of the installed
+  framework version (`AGENTS.md`, `.agents/skills/`, the bundled docs): routes in
+  `src/routes/`, lean resource handlers in `src/http/handlers/`, validation and authorisation in
+  `#[laravel::input]` structs and policies, models with their factory and policy in
+  `src/models/`, multi-step domain operations as action functions in `src/actions/`, container
+  services and contracts in `src/services/`, custom drivers in `src/support/`.
+- Single responsibility: a handler maps HTTP to one action; an action performs one use case; no
+  business rule lives in a handler or in React.
+- Open/closed and dependency inversion: hardware is reached through trait contracts registered
+  in the container (`Inject<dyn Trait>`); adding a vendor or transport is a new implementation
+  and one registration. No repository traits or wrappers without a second real implementation.
+- Liskov: every implementation of a contract, fakes included, passes the same contract tests.
+- Interface segregation: contracts stay small (reading a plug is separate from finding plugs).
+- The current time is read only through `laravel::now()`, so tests control it with
+  `app.travel`.
+
+Rationale: a predictable layout any Laravel developer can navigate, and seams only where the
+hardware really varies.
+
 ## Security and Data Constraints
 
 - Plug addresses and vendor account passwords MUST NOT be stored in environment files. Devices
@@ -104,4 +126,4 @@ drops loses sales.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 2.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-04
+**Version**: 3.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-04

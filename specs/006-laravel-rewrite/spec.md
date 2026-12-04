@@ -1,5 +1,8 @@
 # Feature Specification: Laravel Rewrite
 
+> **Superseded** by `specs/007-laravel-rust/` (2026-12-04): this targeted PHP on Laravel by
+> mistake; the owner asked for Laravel for Rust. Kept for history and as reference.
+
 **Feature Branch**: `006-laravel-rewrite`
 
 **Created**: 2026-12-04
