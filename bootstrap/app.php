@@ -1,5 +1,10 @@
 <?php
 
+use App\Actions\Refusal;
+use App\Http\ApiError;
+use App\Http\Middleware\JsonErrors;
+use App\Http\Middleware\OriginCheck;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,14 +30,26 @@ foreach (['app', 'framework/cache/data', 'framework/sessions', 'framework/views'
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->prependToGroup('api', JsonErrors::class);
+        $middleware->alias(['origin' => OriginCheck::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // JSON API errors (Rust `ApiError`); a refusal is an answer, not a fault to report.
+        $exceptions->render(fn (Throwable $e, Request $request) => ApiError::render($e, $request));
+        $exceptions->dontReport([Refusal::class]);
+        // A query exception's message carries its bindings (sealed passwords, token hashes):
+        // log only the driver's message, as Rust logs the sqlx error.
+        $exceptions->report(function (QueryException $e): false {
+            logger()->error('database error', ['error' => $e->getPrevious()?->getMessage() ?? 'query failed']);
+
+            return false;
+        });
     })->create()
     ->useStoragePath($storage);

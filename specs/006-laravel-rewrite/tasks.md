@@ -110,11 +110,11 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### API
 
-- [ ] T053 [US1] Middleware in app/Http/Middleware/: OwnerSession (`wl_session`, SHA-256 of the hex token, 12 h, compat §5), LoopbackUntilOwner (`403 not_local`), OriginCheck (Sec-Fetch-Site, then Origin vs Host), AuditOk (reads data-model.md File cache key `audit_ok`), JsonErrors; check order not_local → audit_broken → 400 → 409 (R10, R11)
-- [ ] T054 [US1] One action class per write in app/Actions/ (Setup, Login, Logout, CreateShop, UpdateShop, AddMachine, UpdateMachine, AssignPlug, AddAccount, SetPassword, RegisterPlug, EnableDevice, DisableDevice, Scan, VerifyAudit) carrying the 001 validation, audit writes and refusal codes (R20)
-- [ ] T055 [US1] Login limit in app/Actions/Login.php: `RateLimiter` on data-model.md File cache key `login:<ip>`, 5 failures per 60 s, checked before the password, 6th attempt `429 rate_limited`
-- [ ] T056 [US1] Port crates/wattlark-server/src/api/*.rs to app/Http/Controllers/Api/ (Shops, Machines, Accounts, Devices, Scan, Status, Events, Readings, System, Auth) and routes/api.php, calling the T054 actions (compat §10)
-- [ ] T057 [US1] `GET /api/shops/{id}/live` with `response()->eventStream()` reading the T051 snapshot every 250 ms in app/Http/Controllers/Api/LiveController.php (R6, compat §9)
+- [X] T053 [US1] Middleware in app/Http/Middleware/: OwnerSession (`wl_session`, SHA-256 of the hex token, 12 h, compat §5), LoopbackUntilOwner (`403 not_local`), OriginCheck (Sec-Fetch-Site, then Origin vs Host), AuditOk (reads data-model.md File cache key `audit_ok`), JsonErrors; check order not_local → audit_broken → 400 → 409 (R10, R11)
+- [X] T054 [US1] One action class per write in app/Actions/ (Setup, Login, Logout, CreateShop, UpdateShop, AddMachine, UpdateMachine, AssignPlug, AddAccount, SetPassword, RegisterPlug, EnableDevice, DisableDevice, Scan, VerifyAudit) carrying the 001 validation, audit writes and refusal codes (R20)
+- [X] T055 [US1] Login limit in app/Actions/Login.php: `RateLimiter` on data-model.md File cache key `login:<ip>`, 5 failures per 60 s, checked before the password, 6th attempt `429 rate_limited`
+- [X] T056 [US1] Port crates/wattlark-server/src/api/*.rs to app/Http/Controllers/Api/ (Shops, Machines, Accounts, Devices, Scan, Status, Events, Readings, System, Auth) and routes/api.php, calling the T054 actions (compat §10)
+- [X] T057 [US1] `GET /api/shops/{id}/live` with `response()->eventStream()` reading the T051 snapshot every 250 ms in app/Http/Controllers/Api/LiveController.php (R6, compat §9)
 - [ ] T058 [US1] `wattlark:serve` in app/Console/Commands/Serve.php: lock, key, database in Rust order; recorder on the Revolt loop; `php-server` child with build/Caddyfile.tpl (`num_threads` 16, `max_wait_time` 5 s); loopback until an owner exists, then rebind; signals; 512 MB / 7-day planned restart (contracts/cli.md `wattlark:serve`, R2, R11)
 
 ### Tapo

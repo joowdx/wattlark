@@ -17,8 +17,8 @@ use Tests\Support\StoreHelpers;
 
 // T016: port of crates/wattlark-server/tests/audit_verify.rs (SC-008). Any change to a stored
 // audit entry is caught by verification, which names the first bad entry. Until the HTTP API
-// exists the history is written through the store the way the handlers write it, and
-// `GET /api/audit/verify` is `App\Store\Audit::verify`.
+// existed the history was written through the store the way the handlers write it, and
+// `GET /api/audit/verify` is `App\Store\Audit::verify`; the last test goes through the API.
 
 pest()->use(StoreHelpers::class);
 
@@ -116,5 +116,48 @@ test('forged_hash_is_caught', function () {
     expect(brokenAt($store))->toBe(2);
 });
 
-test('broken_chain_refuses_writes_now_and_after_restart')
-    ->todo('needs the HTTP API: 503 audit_broken from the AuditOk middleware on POST /api/shops and /machines, /api/health audit_ok, /api/audit, and the startup verify (T053, T056, T058)');
+/** with_history through the API (audit_verify.rs `with_history`). */
+function withApiHistory(object $t): int
+{
+    $t->withOwner();
+    $shop = $t->createShop('Shop');
+    $t->createAccount($shop, 'tapo@example.com', 'vendor-pw-123');
+    $t->createMachine($shop, 'Washer 1');
+    $t->createMachine($shop, 'Washer 2');
+    expect($t->countRows('audit_log'))->toBeGreaterThanOrEqual(5)
+        ->and($t->apiGet('/api/audit/verify')->json('ok'))->toBeTrue();
+
+    return $shop;
+}
+
+function writeRefused(object $t): void
+{
+    $r = $t->apiPost('/api/shops', ['name' => 'Another', 'time_zone' => 'UTC']);
+    expect($r->status())->toBe(503, $r->getContent())
+        ->and($r->json('error'))->toBe('audit_broken');
+}
+
+test('broken_chain_refuses_writes_now_and_after_restart', function () {
+    $shop = withApiHistory($this);
+    tamper(app(Store::class), 'UPDATE audit_log SET entity_id = 999 WHERE seq = 2');
+    $before = $this->countRows('audit_log');
+
+    // The verify request itself turns writes off.
+    $r = $this->apiGet('/api/audit/verify');
+    expect($r->status())->toBe(200, $r->getContent())
+        ->and($r->json('ok'))->toBeFalse()
+        ->and($r->json('first_bad_seq'))->toBe(2);
+    writeRefused($this);
+    $r = $this->apiPost("/api/shops/$shop/machines", ['name' => 'Dryer', 'kind' => 'dryer']);
+    expect($r->status())->toBe(503, $r->getContent())
+        ->and($this->apiGet('/api/health')->json('audit_ok'))->toBeFalse();
+
+    // So does startup: the restarted app has no cached result and verifies again.
+    $this->restartApp();
+    $this->bindFakes();
+    expect($this->apiGet('/api/health')->json('audit_ok'))->toBeFalse();
+    writeRefused($this);
+    // Reads still work.
+    expect($this->apiGet('/api/audit')->status())->toBe(200)
+        ->and($this->countRows('audit_log'))->toBe($before);
+});
