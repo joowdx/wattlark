@@ -47,3 +47,27 @@ fn f001_second_server_process_exits_with_an_error() {
     );
     assert!(all.contains("another wattlark server"), "output: {all}");
 }
+
+#[test]
+fn f006_us1_as3_a_lock_held_by_another_process_stops_serve_with_exit_1() {
+    let dir = tempfile::tempdir().unwrap();
+    let lock = dir.path().join("wattlark.lock");
+    let key = dir.path().join("master.key");
+    let held = InstanceLock::acquire(&lock).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_wattlark"))
+        .args(["serve", "--port", "0"])
+        .env(
+            "DATABASE_URL",
+            format!("sqlite://{}?mode=rwc", dir.path().join("w.db").display()),
+        )
+        .env("WATTLARK_KEY", &key)
+        .env("WATTLARK_LOCK", &lock)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("another wattlark server"));
+    assert!(!key.exists(), "the lock comes before the key");
+
+    drop(held);
+    InstanceLock::acquire(&lock).unwrap();
+}

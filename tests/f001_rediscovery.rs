@@ -228,3 +228,25 @@ async fn us4_rediscovery_scans_at_most_once_a_minute_per_shop(_app: Application)
     assert_eq!(last_ip(f.device).await.as_deref(), Some(PLUG_IP));
     t.stop().await;
 }
+
+#[laravel::test]
+async fn sc004_recording_resumes_within_2_minutes_after_each_address_change(app: Application) {
+    let t = Rig::new().await;
+    t.serve(&app);
+    let f = t.register_plug().await;
+    t.run_secs(5).await;
+    let by_owner = "SELECT count(*) FROM audit_log WHERE actor_user_id IS NOT NULL";
+    let owner_changes = scalar(by_owner).await;
+
+    let mut ip = PLUG_IP;
+    for next in ["192.168.1.77", "192.168.1.78", "192.168.1.79"] {
+        t.lan.move_plug(ip, next);
+        let took = resumes_within(&t, f.device, t.now(), 120).await;
+        assert!(took.is_some(), "no recording within 2 minutes at {next}");
+        assert_eq!(last_ip(f.device).await.as_deref(), Some(next));
+        ip = next;
+        t.run_secs(5).await;
+    }
+    assert_eq!(scalar(by_owner).await, owner_changes, "no owner action");
+    t.stop().await;
+}

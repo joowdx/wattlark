@@ -158,3 +158,60 @@ async fn enable_disable_routes(app: Application) {
     app.post(&disable).json(json!({})).await.assert_status(401);
     t.get(&disable).await.assert_status(405);
 }
+
+/// The live events for `shop` sent so far, as (name, body).
+fn drain(
+    feed: &mut tokio::sync::broadcast::Receiver<app::services::LiveMsg>,
+    shop: i64,
+) -> Vec<(&'static str, Value)> {
+    std::iter::from_fn(|| feed.try_recv().ok())
+        .filter_map(|msg| LiveEvent::change(shop, &msg))
+        .map(|e| match e {
+            LiveEvent::State(b) => ("state", serde_json::to_value(b).unwrap()),
+            LiveEvent::Reading(b) => ("reading", serde_json::to_value(b).unwrap()),
+        })
+        .collect()
+}
+
+#[laravel::test]
+async fn a_reading_about_once_a_second_and_a_state_only_on_change(app: Application) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_plug().await;
+    t.run_secs(2).await;
+    let mut feed = t.recorder.live().subscribe();
+
+    let mut ts = vec![];
+    for _ in 0..5 {
+        t.step().await;
+        let events = drain(&mut feed, f.shop);
+        assert_eq!(events.len(), 1, "one event per new reading: {events:?}");
+        assert_eq!(events[0].0, "reading");
+        ts.push(events[0].1["ts_ms"].as_i64().unwrap());
+    }
+    assert!(ts.windows(2).all(|w| w[1] - w[0] == 1000), "{ts:?}");
+}
+
+#[laravel::test]
+async fn disabling_a_device_sends_disabled(app: Application) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_plug().await;
+    t.run_secs(2).await;
+    let mut feed = t.recorder.live().subscribe();
+
+    let at = t.now();
+    let disable = format!("/api/devices/{}/disable", f.device);
+    t.post(&disable, json!({})).await.assert_ok();
+    t.step().await;
+    let states: Vec<Value> = drain(&mut feed, f.shop)
+        .into_iter()
+        .filter(|(name, _)| *name == "state")
+        .map(|(_, body)| body)
+        .collect();
+    assert_eq!(
+        states,
+        [json!({
+            "device_id": f.device, "gap_cause": null, "machine_id": f.machine,
+            "since_ms": at, "state": "disabled",
+        })]
+    );
+}
