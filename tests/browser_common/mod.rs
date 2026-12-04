@@ -1,10 +1,11 @@
 //! What the browser tests share: the app served on a loopback port with the 001 fakes swapped in
 //! (fake LAN, manual clock), a headless Chrome, and page helpers. Without Chrome every browser
 //! test prints a skip notice and passes.
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 
 #[path = "../f001_api_common/mod.rs"]
 mod api;
+mod input;
 mod tab;
 
 use std::net::SocketAddr;
@@ -21,6 +22,7 @@ use tokio::sync::{Mutex, MutexGuard};
 use tokio::task::{JoinHandle, JoinSet};
 
 pub use api::*;
+pub use input::{button, q};
 pub use tab::Tab;
 
 pub const WAIT: Duration = Duration::from_secs(5);
@@ -126,6 +128,19 @@ pub async fn seed(t: &Api) -> Fixture {
         .await
         .assert_ok();
     f
+}
+
+/// Polls `sql` until it gives `want` (the browser's write may still be on its way), then returns
+/// what it last gave.
+pub async fn eventually(sql: &str, want: i64) -> i64 {
+    let start = std::time::Instant::now();
+    loop {
+        let got = scalar(sql).await;
+        if got == want || start.elapsed() > WAIT {
+            return got;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }
 
 /// Every signed-in page of the web routes, `{shop}` filled in, so a new page cannot skip the
