@@ -221,8 +221,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 **Depends on**: US1, US2, US3 and Phase 6.
 
-- [ ] T104 [P] [US4] tests/Feature/ParityCommandTest.php (`f006_us4_as1_*`): a missing or failing ID exits 1 and is listed; the "Decisions" section survives regeneration
-- [ ] T105 [US4] `wattlark:parity` in app/Console/Commands/Parity.php: read every acceptance ID and success criterion from specs 001 and 005, run Pest with `--log-junit`, map names to IDs, write data-model.md Parity report rows (ID, tests, result, missing flag) to specs/006-laravel-rewrite/parity.md (R15)
+- [X] T104 [P] [US4] tests/Feature/ParityCommandTest.php (`f006_us4_as1_*`): a missing or failing ID exits 1 and is listed; the "Decisions" section survives regeneration
+- [X] T105 [US4] `wattlark:parity` in app/Console/Commands/Parity.php: read every acceptance ID and success criterion from specs 001 and 005, run Pest with `--log-junit`, map names to IDs, write data-model.md Parity report rows (ID, tests, result, missing flag) to specs/006-laravel-rewrite/parity.md (R15)
 - [ ] T106 [US4] Generate parity.md until it is all green (US4-AS1, SC-001); check that `git diff c846e7d -- crates/` holds only T009 (FR-013)
 - [ ] T107 [US4] GATE: the owner reviews and approves parity.md (data-model.md Parity report state approved). Nothing below starts before this
 - [ ] T108 [US4] Add tests/Feature/SingleStackTest.php (`f006_us4_as2_*`) in a `removal` group: no crates/, Cargo.* or target/, and README.md names no Rust command; see it fail, then delete crates/, Cargo.toml, Cargo.lock, clippy.toml, rustfmt.toml and target/; move tests/Fixtures/bench.db and the vector files out of any Rust path they depend on; take the `removal` group out of the exclusion list; `composer test` still passes (US4-AS2, SC-005)

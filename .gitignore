@@ -21,3 +21,4 @@ cookies.txt
 .env.backup
 .env.production
 /resources/js/wayfinder/
+/.claude/worktrees/
