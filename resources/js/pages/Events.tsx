@@ -17,7 +17,7 @@ import {
     zone,
 } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import EventsController from '@/actions/App/Http/Controllers/Web/EventsController';
+import { shopEvents } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
 type Event = {
@@ -50,6 +50,11 @@ function query(f: Partial<Filters>): Record<string, string> {
     return Object.fromEntries(
         Object.entries(f).filter(([, v]) => v !== undefined && v !== ''),
     ) as Record<string, string>;
+}
+
+function eventsUrl(shopId: number, q: Record<string, string> = {}): string {
+    const search = new URLSearchParams(q).toString();
+    return shopEvents.index.url(shopId) + (search ? `?${search}` : '');
 }
 
 /**
@@ -89,9 +94,7 @@ export default function Events({
             {newest && (
                 <p className="text-sm">
                     <Link
-                        href={EventsController.url(shopId, {
-                            query: query(filters),
-                        })}
+                        href={eventsUrl(shopId, query(filters))}
                         className="font-medium underline underline-offset-4"
                     >
                         Newest events
@@ -116,11 +119,9 @@ export default function Events({
                     </span>
                     <Button variant="outline" asChild>
                         <Link
-                            href={EventsController.url(shopId, {
-                                query: {
-                                    ...query(filters),
-                                    before_id: String(older_before_id),
-                                },
+                            href={eventsUrl(shopId, {
+                                ...query(filters),
+                                before_id: String(older_before_id),
                             })}
                             preserveScroll={false}
                         >
@@ -146,7 +147,7 @@ function FilterForm({
 }) {
     const labels = useLabels();
     const [processing, setProcessing] = useState(false);
-    const action = EventsController.url(shopId);
+    const action = shopEvents.index.url(shopId);
 
     return (
         // A GET form: without script the browser sends it as is; with script the empty
@@ -235,7 +236,7 @@ function FilterForm({
                     Show
                 </Button>
                 <Link
-                    href={EventsController.url(shopId)}
+                    href={shopEvents.index.url(shopId)}
                     className="inline-flex min-h-9 items-center px-2 text-sm underline underline-offset-4"
                 >
                     Clear

@@ -1,7 +1,20 @@
-//! TODO(T029-T033): web handler stub.
+//! The status page (005 AS2-1 to AS2-5): where each machine and plug stands now; `useLiveShop`
+//! moves the values on from the shop's live stream.
 
-use laravel::http::StatusCode;
+use laravel::inertia::{self, Page};
+use laravel::prelude::*;
 
-pub async fn show() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+use crate::http::resources::StatusPage;
+use crate::models::Shop;
+use crate::services::Clock;
+use crate::services::recorder::Recorder;
+
+pub async fn show(
+    shop: Shop,
+    clock: Inject<dyn Clock>,
+    recorder: Inject<Recorder>,
+) -> laravel::Result<Page> {
+    let live = recorder.live().snapshot();
+    let page = StatusPage::load(&shop, &live, clock.wall_ms()).await?;
+    Ok(inertia::render("Status", page))
 }

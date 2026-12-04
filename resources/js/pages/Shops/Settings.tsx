@@ -6,10 +6,7 @@ import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
-import {
-    create,
-    update,
-} from '@/actions/App/Http/Controllers/Web/ShopsController';
+import { shops } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
 type Old = Partial<Record<'name' | 'time_zone' | 'gap_threshold_s', string>>;
@@ -37,7 +34,7 @@ export default function ShopsSettings({
                 />
                 <Form
                     key={key}
-                    {...update.form(shop.id)}
+                    {...shops.update.form(shop.id)}
                     options={{ preserveScroll: true }}
                     disableWhileProcessing
                     className="flex max-w-md flex-col gap-6"
@@ -100,7 +97,7 @@ export default function ShopsSettings({
                 <p className="text-sm text-muted-foreground">
                     Another shop?{' '}
                     <Link
-                        href={create.url()}
+                        href={shops.create.url()}
                         className="font-medium text-foreground underline underline-offset-4"
                     >
                         Add a shop

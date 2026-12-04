@@ -7,7 +7,7 @@ import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive, LiveReading } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import AppLayout from '@/layouts/AppLayout';
-import { index as plugs } from '@/actions/App/Http/Controllers/Web/PlugsController';
+import { plugs } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
@@ -132,7 +132,7 @@ export default function Status({
                 hint={
                     v.state === 'gap' && v.cause === 'plug_unreachable' ? (
                         <Link
-                            href={`${plugs.url(shopId)}#scan`}
+                            href={`${plugs.index.url(shopId)}#scan`}
                             className="mt-1 inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4"
                         >
                             Scan its IP
@@ -164,7 +164,7 @@ export default function Status({
                 <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                     No machines yet.{' '}
                     <Link
-                        href={plugs.url(shopId)}
+                        href={plugs.index.url(shopId)}
                         className="font-medium text-foreground underline underline-offset-4"
                     >
                         Add the shop&rsquo;s plugs
