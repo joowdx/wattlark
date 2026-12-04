@@ -64,7 +64,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 - [ ] T028 [US2] `tests/f005_*.rs`: port the 005 scenarios and `tests/Feature/**` (PHP), including `ServerValidationTest.php`, as `#[laravel::test]`s against Inertia responses
 - [ ] T029 [P] [US2] Handlers `setup`, `sessions`, `home` + inputs; pages Setup, Login
 - [ ] T030 [P] [US2] Handlers `shops`, `shop_statuses`, `shop_events` + inputs; pages Shops/*, Status, Events
-- [ ] T031 [P] [US2] Handlers `machines`, `machine_plugs`, `accounts`, `account_passwords` + inputs; pages Machines, Accounts
+- [X] T031 [P] [US2] Handlers `machines`, `machine_plugs`, `accounts`, `account_passwords` + inputs; pages Machines, Accounts (`tests/f005_machines_accounts.rs`; a plug move is one transaction with two audit entries; Inertia forms keep their own input, so no old-input flash)
 - [ ] T032 [P] [US2] Handlers `plugs`, `plug_enablements`, `plug_scans` + inputs; pages Plugs, Scan
 - [ ] T033 [P] [US2] Handlers `system`, `audit_verifications`; page System
 - [X] T034 [US2] `resources/js/lib/routes.ts` (typed paths) replacing Wayfinder; `tests/f005_routes.rs` checks it against `route:list --json`
