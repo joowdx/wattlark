@@ -93,3 +93,61 @@ fn f001_opens_what_the_old_server_sealed() {
         "old-pw"
     );
 }
+
+#[test]
+fn f001_server_refuses_to_start_with_a_loose_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let key = dir.path().join("master.key");
+    SecretBox::load_or_create(&key).unwrap();
+    std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let db = dir.path().join("wattlark.db");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_wattlark"))
+        .args(["serve", "--port", "0"])
+        .env(
+            "DATABASE_URL",
+            format!("sqlite://{}?mode=rwc", db.display()),
+        )
+        .env("WATTLARK_KEY", &key)
+        .env("WATTLARK_LOCK", dir.path().join("wattlark.lock"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let all = String::from_utf8_lossy(&out.stderr) + String::from_utf8_lossy(&out.stdout);
+    assert!(all.contains(&key.display().to_string()), "output: {all}");
+    assert!(all.contains("0600"), "output: {all}");
+}
+
+#[test]
+fn f001_the_bench_key_loads() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("bench.key");
+    std::fs::copy("tests/Fixtures/bench.key", &path).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let (_, created) = SecretBox::load_or_create(&path).unwrap();
+    assert!(!created);
+}
+
+/// The vectors the old server sealed (`tests/Fixtures/crypto_vectors.json`) open with its key and
+/// only for their own account id.
+#[test]
+fn f001_sealed_vectors_decrypt_with_the_known_key_and_account_id_aad() {
+    let file = std::fs::read_to_string("tests/Fixtures/crypto_vectors.json").unwrap();
+    let vectors: serde_json::Value = serde_json::from_str(&file).unwrap();
+    let bytes = |field: &serde_json::Value| hex::decode(field.as_str().unwrap()).unwrap();
+    let key: [u8; 32] = bytes(&vectors["master_key"]).try_into().unwrap();
+    let k = SecretBox::from_bytes(key);
+    let sealed = vectors["sealed"].as_array().unwrap();
+    assert!(!sealed.is_empty());
+    for v in sealed {
+        let id = v["account_id"].as_i64().unwrap();
+        let password = v["password"].as_str().unwrap();
+        let (ct, nonce) = (bytes(&v["ciphertext"]), bytes(&v["nonce"]));
+        assert_eq!(k.open(id, &ct, &nonce).unwrap().expose(), password);
+        assert!(k.open(id + 1, &ct, &nonce).is_err(), "account {id}");
+
+        let resealed = k.seal(id, &Secret::new(password.into()));
+        assert_eq!(resealed.ciphertext.len(), password.len() + 16);
+        let opened = k.open(id, &resealed.ciphertext, &resealed.nonce).unwrap();
+        assert_eq!(opened.expose(), password);
+    }
+}

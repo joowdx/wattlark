@@ -30,6 +30,7 @@ tracing = "0.1"
 
 [dev-dependencies]
 tempfile = "3"
+tracing-subscriber.workspace = true
 
 # The old crates stay buildable as reference until parity (spec 007, T044).
 [workspace]

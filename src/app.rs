@@ -89,6 +89,8 @@ pub fn configure() -> ApplicationBuilder {
             // here stops a second server before it binds or polls.
             if std::env::args().nth(1).as_deref() == Some("serve") {
                 app.resolve::<InstanceLock>().await?;
+                // A loose master key stops the server here, not at every recorder tick.
+                app.resolve::<SecretBox>().await?;
                 // A broken chain refuses configuration changes until it verifies again.
                 app.resolve::<AuditGate>().await?.verify().await?;
             }
