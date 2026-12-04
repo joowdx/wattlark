@@ -1,0 +1,161 @@
+//! Ported from `contract_us3.rs` (T052): the events and readings routes in 001
+//! contracts/http-api.md.
+
+mod f001_api_common;
+
+use f001_api_common::*;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+const EVENT: [&str; 10] = [
+    "actor_user_id",
+    "cause",
+    "detail",
+    "device_id",
+    "ended_ms",
+    "id",
+    "kind",
+    "machine_id",
+    "shop_id",
+    "started_ms",
+];
+const MINUTE: [&str; 9] = [
+    "current_avg_a",
+    "energy_wh",
+    "minute_ms",
+    "power_avg_w",
+    "power_max_w",
+    "power_min_w",
+    "relay_off_any",
+    "samples",
+    "voltage_avg_v",
+];
+
+fn ids(r: &TestResponse) -> Vec<i64> {
+    let body = r.json();
+    let rows = body.as_array().expect("array");
+    rows.iter().map(|e| e["id"].as_i64().unwrap()).collect()
+}
+
+#[laravel::test]
+async fn events_route_filters_and_pages(app: Application) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_plug().await;
+    let base = t.now() - 600_000;
+    for i in 0..5 {
+        exec(&format!(
+            "INSERT INTO events (shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
+             VALUES ({}, {}, {}, 'gap', 'plug_error', {}, {})",
+            f.shop,
+            f.device,
+            f.machine,
+            base + i * 1000,
+            base + i * 1000 + 500
+        ))
+        .await;
+    }
+    let mut made = Vec::new();
+    for i in 0..5 {
+        let started = base + i * 1000;
+        made.push(
+            scalar(&format!(
+                "SELECT id FROM events WHERE started_ms = {started}"
+            ))
+            .await,
+        );
+    }
+    made.reverse();
+
+    let q = format!("/api/events?shop_id={}&cause=plug_error", f.shop);
+    let r = t.get(&format!("{q}&limit=2")).await;
+    r.assert_ok();
+    let page = ids(&r);
+    assert_eq!(page, made[..2]);
+    assert_eq!(keys(&r.json()[0]), EVENT);
+    let r = t.get(&format!("{q}&limit=2&before_id={}", page[1])).await;
+    assert_eq!(ids(&r), made[2..4]);
+    let r = t.get(&format!("{q}&before_id={}", made[4])).await;
+    assert_eq!(r.json(), json!([]));
+
+    let r = t.get("/api/events?").await;
+    r.assert_status(400);
+    assert_eq!(r.json()["error"], "invalid");
+    // compat.md §10: optional filters are lenient and fall back to their defaults.
+    for q in [
+        format!("shop_id={}&limit=501", f.shop),
+        format!("shop_id={}&limit=0", f.shop),
+        format!("shop_id={}&kind=nonsense", f.shop),
+        format!("shop_id={}&cause=nonsense", f.shop),
+        format!("shop_id={}&from_ms=x", f.shop),
+    ] {
+        t.get(&format!("/api/events?{q}")).await.assert_ok();
+    }
+    t.get("/api/events?shop_id=999").await.assert_status(404);
+    t.get(&format!("/api/events?shop_id={}&limit=500", f.shop))
+        .await
+        .assert_ok();
+    app.get(format!("/api/events?shop_id={}", f.shop))
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test]
+async fn readings_route(app: Application) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_plug().await;
+    t.run_secs(3).await;
+    let now = t.now();
+
+    let q = |from: i64, to: i64| {
+        format!(
+            "/api/readings?device_id={}&from_ms={from}&to_ms={to}",
+            f.device
+        )
+    };
+    let r = t.get(&q(now - 10_000, now + 1)).await;
+    r.assert_ok();
+    let body = r.json();
+    let rows = body.as_array().unwrap();
+    assert!(rows.len() >= 3, "{body}");
+    for row in rows {
+        assert_eq!(keys(row), READING);
+    }
+    let ts: Vec<i64> = rows.iter().map(|x| x["ts_ms"].as_i64().unwrap()).collect();
+    assert!(ts.windows(2).all(|w| w[0] < w[1]), "oldest first: {ts:?}");
+
+    // Older than a year: minute summaries.
+    let minute = (now - 400 * 86_400_000) / 60_000 * 60_000;
+    exec(&format!(
+        "INSERT INTO readings_minute (device_id, minute_ms, shop_id, machine_id, samples,
+             power_avg_w, power_min_w, power_max_w, voltage_avg_v, current_avg_a, energy_wh,
+             relay_off_any)
+         VALUES ({}, {minute}, {}, {}, 60, 100.0, 90.0, 110.0, 230.0, 0.5, 1.6, 0)",
+        f.device, f.shop, f.machine
+    ))
+    .await;
+    let r = t.get(&q(minute - 60_000, minute + 60_000)).await;
+    r.assert_ok();
+    let body = r.json();
+    let rows = body.as_array().unwrap();
+    assert_eq!(rows.len(), 1, "{body}");
+    assert_eq!(keys(&rows[0]), MINUTE);
+    assert_eq!(rows[0]["minute_ms"], minute);
+
+    for path in [
+        q(now, now),
+        q(now, now - 1),
+        q(now - 86_400_001, now),
+        format!("/api/readings?from_ms={}&to_ms={now}", now - 1000),
+    ] {
+        t.get(&path).await.assert_status(400);
+    }
+    t.get(&q(now - 86_400_000, now)).await.assert_ok();
+    t.get(&format!(
+        "/api/readings?device_id=999&from_ms={}&to_ms={now}",
+        now - 1000
+    ))
+    .await
+    .assert_status(404);
+    app.get(q(now - 1000, now)).await.assert_status(401);
+}

@@ -84,6 +84,11 @@ answer below.
 - Headers: the framework adds `X-Frame-Options` and `nosniff`. The CSP and the remaining headers
   come from `src/http/middleware/security_headers.rs`.
 
+Differences from the 001 compat notes, all framework conventions kept on purpose: request strings are
+trimmed and an empty field counts as absent (so `" owner"` sets up `owner`, and an empty scan `target`
+scans the whole LAN); the session cookie is the framework's encrypted `wattlark_session`, not
+`wl_session=<64 hex>`, still `HttpOnly; SameSite=Strict`; sessions live in the framework's store.
+
 ## R7 Packaging
 
 - `cargo build --release` produces one binary with the migrations built in. Next to it go

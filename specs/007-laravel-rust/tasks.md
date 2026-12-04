@@ -42,7 +42,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 ### Tests first
 
 - [ ] T017 [P] [US1] Port `us1_register_and_record.rs`, `us2_clock_and_key.rs`, `us2_witness.rs`, `us3_status.rs`, `us4_rediscovery.rs`, `retention.rs`, `single_instance.rs`, `load_20_plugs.rs` to `tests/f001_*.rs`, IDs kept (done: `f001_retention.rs`, `f001_single_instance.rs`)
-- [ ] T018 [P] [US1] `tests/f001_api.rs`: the 001 JSON API per `specs/001-metering-core/contracts/http-api.md` (port `contract_us1.rs`, `contract_us3.rs`, `contract_system.rs`, `auth.rs`, `serve_bind.rs`)
+- [X] T018 [P] [US1] `tests/f001_api_{us1,us1_scan,us3,us3_history,system,auth}.rs` + `tests/f001_api_common/`: the 001 JSON API per `specs/001-metering-core/contracts/http-api.md` (ported `contract_us1.rs`, `contract_us3.rs`, `contract_system.rs`, `auth.rs`; `serve_bind.rs` and the startup storage check are the framework's `serve` and ticks, not ported; differences in research.md R6)
 
 ### Recorder
 
