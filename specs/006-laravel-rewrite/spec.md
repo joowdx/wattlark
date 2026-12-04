@@ -15,15 +15,22 @@ audit guarantees, same offline shop-LAN operation and security constraints. Exis
 POS sales is then planned against Laravel, not Rust. Once parity is shown, the Rust crates are
 removed."
 
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: Is any real shop running the Rust server today with data that must be kept? → A: No. Only
+  bench and test databases exist, so there is no live switch-over. Migration is a tested tool
+  with written steps, for bench data.
+
 ## User Scenarios & Testing *(mandatory)*
 
-The owner should notice nothing except a short, recorded pause in metering while the server is
-switched. Everything specs 001 and 005 promise keeps holding, and the shop's records come across
-whole.
+The owner should notice no difference in what the server does. Everything specs 001 and 005
+promise keeps holding, and bench databases come across whole.
 
 ### User Story 1 - The plugs keep recording (Priority: P1)
 
-After the switch, every enabled plug is polled and recorded as before. Every gap is recorded with
+On the new server, every enabled plug is polled and recorded as before. Every gap is recorded with
 its cause. A plug that moves address is found again, and only one poller ever talks to a plug.
 
 **Why this priority**: the readings are the independent witness (Principle III). A rewrite that
@@ -69,15 +76,17 @@ passes against the new server.
 
 ---
 
-### User Story 3 - The shop's records come across whole (Priority: P1)
+### User Story 3 - Bench records come across whole (Priority: P2)
 
-The owner moves the shop's existing data to the new server with one documented step. Nothing is
+The owner moves a bench database recorded by the Rust server to the new server with one
+documented step. Nothing is
 lost: shops, machines, plugs, accounts, readings, events, owner logins and the change history all
 come across. The change history still verifies, and stored vendor passwords still work without
 being typed again.
 
-**Why this priority**: the records are evidence against staff (Principle II). A migration that
-drops or rewrites them destroys what the product exists for.
+**Why this priority**: no shop runs the Rust server, so only bench recordings are at stake. It
+still proves the new server reads the same records and continues the same change history
+(Principle II), which a shop going live later depends on.
 
 **Independent Test**: take a copy of a database recorded by the Rust server, migrate it, and
 compare record counts, a checksum of every record, and the change-history verification result.
@@ -101,49 +110,25 @@ compare record counts, a checksum of every record, and the change-history verifi
 
 ---
 
-### User Story 4 - The switch-over is short, recorded and reversible (Priority: P2)
-
-The owner stops the old server, migrates, and starts the new one. The pause in metering is a
-recorded gap with its cause. If the new server misbehaves, the owner can go back to the old one.
-
-**Why this priority**: an unrecorded pause would itself be a witness gap (Principle III).
-Being able to go back makes the switch safe to try in a live shop.
-
-**Independent Test**: switch a running bench server over and back, then read the events list.
-
-**Acceptance Scenarios**:
-
-1. **US4-AS1** — **Given** the old server is recording, **When** the owner switches to the new
-   one, **Then** each plug's events list shows one gap covering the pause, with cause
-   "server switch-over".
-2. **US4-AS2** — **Given** the switch is complete, **When** the owner compares the pause with
-   the clock, **Then** metering resumed within 10 minutes of the old server stopping.
-3. **US4-AS3** — **Given** the new server has run for a while, **When** the owner goes back to
-   the old server, **Then** the old server starts on its untouched original database, and the
-   switch-back instructions say that records made by the new server in between stay only in the
-   new server's database.
-
----
-
-### User Story 5 - One production stack again (Priority: P3)
+### User Story 4 - One production stack again (Priority: P3)
 
 Once parity is shown, the Rust server is removed and 003 POS sales is planned for the new server.
 
 **Why this priority**: two stacks double the security and upkeep surface (Principle I
-rationale). This only matters once the first four stories hold.
+rationale). This only matters once the first three stories hold.
 
 **Independent Test**: read the parity report, then check that the repository builds and tests
 with no Rust crates in it.
 
 **Acceptance Scenarios**:
 
-1. **US5-AS1** — **Given** the rewrite, **When** the parity report is produced, **Then** it lists
+1. **US4-AS1** — **Given** the rewrite, **When** the parity report is produced, **Then** it lists
    every acceptance ID of specs 001 and 005 with a passing test on the new server, and none
    missing.
-2. **US5-AS2** — **Given** a complete parity report approved by the owner, **When** the Rust
+2. **US4-AS2** — **Given** a complete parity report approved by the owner, **When** the Rust
    crates are removed, **Then** the full test suite still passes, and the README describes only
    the new server.
-3. **US5-AS3** — **Given** the Rust crates are removed, **When** the 003 plan is reviewed,
+3. **US4-AS3** — **Given** the Rust crates are removed, **When** the 003 plan is reviewed,
    **Then** it targets the new server and passes the v2.0.0 constitution check.
 
 ### Edge Cases
@@ -186,15 +171,13 @@ with no Rust crates in it.
   across entries written by both servers.
 - **FR-010**: Vendor passwords and owner passwords from the Rust server MUST keep working without
   being re-entered.
-- **FR-011**: The pause between the old server stopping and the new server recording MUST be
-  recorded as a gap per plug with cause "server switch-over".
-- **FR-012**: The new server MUST refuse to poll when another server (old or new) already polls
+- **FR-011**: The new server MUST refuse to poll when another server (old or new) already polls
   the same data.
-- **FR-013**: A parity report MUST list every acceptance ID of specs 001 and 005 with its test
+- **FR-012**: A parity report MUST list every acceptance ID of specs 001 and 005 with its test
   result on the new server, plus every undescribed behaviour found and the owner's decision on it.
-- **FR-014**: The Rust crates MUST NOT gain new features during the rewrite, and MUST be removed
+- **FR-013**: The Rust crates MUST NOT gain new features during the rewrite, and MUST be removed
   once the owner approves the parity report.
-- **FR-015**: Spec 003 POS sales MUST be re-planned against the new server before any of it is
+- **FR-014**: Spec 003 POS sales MUST be re-planned against the new server before any of it is
   implemented.
 
 ### Key Entities
@@ -203,8 +186,6 @@ with no Rust crates in it.
   result, plus undescribed behaviours with the owner's decision.
 - **Migration run**: source database, time, record counts per table before and after, change
   history verification before and after, result.
-- **Switch-over gap**: a witness event per plug, cause "server switch-over", from the old server's
-  last reading to the new server's first.
 
 All entities of specs 001 and 005 (shop, owner, machine, vendor account, plug, assignment,
 reading, witness event, change history entry) carry over unchanged.
@@ -216,27 +197,23 @@ reading, witness event, change history entry) carry over unchanged.
 - **SC-001**: 100% of the acceptance IDs in specs 001 and 005 pass on the new server.
 - **SC-002**: A migrated database has the same number of records in every table as the source,
   with zero differing values, and its change history verifies.
-- **SC-003**: Metering resumes within 10 minutes of the old server stopping.
-- **SC-004**: Over one hour on the same plug, the new server records at least as many seconds of
+- **SC-003**: Over one hour on the same plug, the new server records at least as many seconds of
   readings as the old one did.
-- **SC-005**: The status page for 20 machines opens in under 2 seconds on the shop server.
-- **SC-006**: The owner completes the switch-over from the written instructions alone, without
-  help.
-- **SC-007**: After removal, the repository contains one production stack, and its full test suite
+- **SC-004**: The status page for 20 machines opens in under 2 seconds on the shop server.
+- **SC-005**: After removal, the repository contains one production stack, and its full test suite
   passes.
 
 ## Assumptions
 
 - Screens may be rebuilt, but addresses, labels, behaviour and accessibility stay as spec 005
   defines them. Visual polish beyond 005 is out of scope.
-- Owners sign in again after the switch. Sessions do not carry over, but passwords do.
+- Owners sign in again after a migration. Sessions do not carry over, but passwords do.
 - The master key file carries over as-is, and the new server reads it from the same kind of
   location outside the store.
 - Only the Tapo P110M device type is in scope, as in spec 001.
 - Cycle detection (002), POS sales (003) and reconciliation (004) are out of scope. 003 is only
-  re-planned (FR-015).
+  re-planned (FR-014).
 - The shop server machine can run the new server's runtime offline. Choosing and packaging that
   runtime is decided in the plan.
-- [NEEDS CLARIFICATION: Is any real shop running the Rust server today with data that must be
-  kept, or only bench/test databases? If none, US3 and US4 shrink to a tested tool and
-  instructions, with no live switch-over.]
+- No shop runs the Rust server today; the first shop goes live on the new server. There is no
+  live switch-over and no switch-back.

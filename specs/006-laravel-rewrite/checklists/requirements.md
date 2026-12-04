@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -34,4 +34,4 @@
 - The feature is itself a change of stack, so the old and new servers are named in the title and
   input. Requirements and success criteria say "new server" and "Rust server" only to tell the two
   apart; no framework choice is made in the spec.
-- One open question (live shop data) blocks `/speckit-clarify` or `/speckit-plan`.
+- Live shop data clarified 2026-12-04 (none); switch-over story dropped. Ready for `/speckit-plan`.
