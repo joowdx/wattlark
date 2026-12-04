@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use laravel::prelude::*;
 
-use crate::actions::plug_scans::{self, BROADCAST, ScanRequest, ScannedPlug, Scanning};
+use crate::actions::plug_scans::{self, ScanRequest, ScannedPlug, Scanning};
 use crate::models::{Shop, User};
 use crate::services::{Drivers, Scans, SecretBox};
 
@@ -25,11 +25,8 @@ pub async fn store(
     secrets: Inject<SecretBox>,
     Valid(input): Valid<StorePlugScan>,
 ) -> laravel::Result<Json<Vec<ScannedPlug>>> {
-    let request = ScanRequest {
-        account_id: input.account_id,
-        target: input.target.unwrap_or_else(|| BROADCAST.to_owned()),
-        timeout: Duration::from_secs(input.timeout_s.unwrap_or(5)),
-    };
+    let timeout = input.timeout_s.map(Duration::from_secs);
+    let request = ScanRequest::new(input.account_id, input.target, timeout);
     let with = Scanning {
         drivers: &drivers,
         scans: &scans,

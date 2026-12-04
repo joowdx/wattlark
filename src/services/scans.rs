@@ -1,5 +1,5 @@
 //! The latest LAN scan of each shop, and which shops are scanning now (001 FR-011). Registering a
-//! plug takes its model and address from the shop's latest scan.
+//! plug takes its model and address from the shop's latest scan; the Scan page shows it.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -7,9 +7,19 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use crate::services::network_scanner::Found;
 use crate::support::Mac;
 
+/// One scan: when, with which account and vendor, of which address (none: the whole network).
+#[derive(Debug, Clone)]
+pub struct Scan {
+    pub at_ms: i64,
+    pub account_id: i64,
+    pub vendor: String,
+    pub target: Option<String>,
+    pub found: Vec<Found>,
+}
+
 #[derive(Clone, Default)]
 pub struct Scans {
-    results: Arc<Mutex<HashMap<i64, Vec<Found>>>>,
+    results: Arc<Mutex<HashMap<i64, Scan>>>,
     running: Arc<Mutex<HashSet<i64>>>,
 }
 
@@ -18,6 +28,7 @@ impl Scans {
     pub fn found(&self, shop: i64, mac: &Mac) -> Option<Found> {
         lock(&self.results)
             .get(&shop)?
+            .found
             .iter()
             .find(|f| &f.mac == mac)
             .cloned()
@@ -31,8 +42,12 @@ impl Scans {
         })
     }
 
-    pub fn remember(&self, shop: i64, found: Vec<Found>) {
-        lock(&self.results).insert(shop, found);
+    pub fn latest(&self, shop: i64) -> Option<Scan> {
+        lock(&self.results).get(&shop).cloned()
+    }
+
+    pub fn remember(&self, shop: i64, scan: Scan) {
+        lock(&self.results).insert(shop, scan);
     }
 }
 

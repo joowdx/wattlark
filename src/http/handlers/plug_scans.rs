@@ -1,19 +1,15 @@
-//! Scanning the shop network from the Plugs page (005 AS1-6, AS1-7): `store` runs the scan and keeps
-//! its result; `show` is the results page, each plug found marked registered or not as of now.
+//! Scanning the shop network from the Plugs page (005 AS1-6, AS1-7): `store` runs the scan;
+//! `show` is the results page for the shop's latest scan, each plug found marked registered or not
+//! as of now.
 
-use std::time::Duration;
-
-use laravel::cache;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
-use crate::actions::plug_scans::{self, BROADCAST, ScanRequest, Scanning};
+use crate::actions::plug_scans::{self, ScanRequest, Scanning};
 use crate::http::handlers::plugs;
 use crate::http::resources::ScanResult;
 use crate::models::{Shop, User};
-use crate::services::{Clock, Drivers, Scans, SecretBox};
-
-const TIMEOUT: Duration = Duration::from_secs(5);
+use crate::services::{Drivers, Scans, SecretBox};
 
 /// `target` is one plug's address on another subnet; none scans the whole network.
 #[laravel::input]
@@ -24,11 +20,16 @@ pub struct StorePlugScan {
     pub target: Option<String>,
 }
 
-pub async fn show(_: Authenticated<User>, shop: Shop) -> laravel::Result<Response> {
-    let Some(result) = cache::get::<ScanResult>(&key(shop.id)).await? else {
+pub async fn show(
+    _: Authenticated<User>,
+    shop: Shop,
+    drivers: Inject<Drivers>,
+    scans: Inject<Scans>,
+) -> laravel::Result<Response> {
+    let Some(latest) = plug_scans::latest(shop.id, &drivers, &scans).await? else {
         return Ok(redirect!(plugs::index, &shop).into_response());
     };
-    let result = result.refreshed(shop.id).await?;
+    let result = ScanResult::from(latest);
     let (accounts, machines) = plugs::choices(shop.id).await?;
     Ok(inertia::render("Scan", props! { result, accounts, machines }).into_response())
 }
@@ -39,25 +40,14 @@ pub async fn store(
     drivers: Inject<Drivers>,
     scans: Inject<Scans>,
     secrets: Inject<SecretBox>,
-    clock: Inject<dyn Clock>,
     Valid(input): Valid<StorePlugScan>,
 ) -> laravel::Result<Redirect> {
-    let request = ScanRequest {
-        account_id: input.account_id,
-        target: input.target.clone().unwrap_or_else(|| BROADCAST.to_owned()),
-        timeout: TIMEOUT,
-    };
+    let request = ScanRequest::new(input.account_id, input.target, None);
     let with = Scanning {
         drivers: &drivers,
         scans: &scans,
         secrets: &secrets,
     };
-    let found = plug_scans::scan(shop.id, request, with).await?;
-    let result = ScanResult::new(clock.wall_ms(), input.account_id, input.target, found);
-    cache::put(&key(shop.id), &result, 30.days()).await?;
+    plug_scans::scan(shop.id, request, with).await?;
     Ok(redirect!(show, &shop))
-}
-
-fn key(shop: i64) -> String {
-    format!("scan_result:{shop}")
 }

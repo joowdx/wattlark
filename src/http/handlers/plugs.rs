@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::actions::Refusal;
 use crate::actions::plug_registrations::{self, NewPlug, Registry};
+use crate::actions::plug_states;
 use crate::http::handlers::shop_statuses;
 use crate::http::resources::{AccountResource, MachineResource, PlugRow};
 use crate::models::{Account, Assignment, Machine, Shop, User};
@@ -39,7 +40,7 @@ pub async fn index(
     request: Request,
 ) -> laravel::Result<Page> {
     let live = recorder.live().snapshot();
-    let devices = PlugRow::for_shop(&shop, &live, clock.wall_ms()).await?;
+    let devices = PlugRow::all(plug_states::of_plugs(&shop, &live, clock.wall_ms()).await?);
     let drivers: Vec<&str> = drivers.all().map(|d| d.name()).collect();
     let old: Map<String, Value> = OLD
         .iter()
