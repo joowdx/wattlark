@@ -223,7 +223,7 @@ pub fn axe_source() -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     [
         "node_modules/axe-core/axe.min.js",
-        "crates/wattlark-browser-tests/fixtures/axe.min.js",
+        "tests/fixtures/axe.min.js",
     ]
     .iter()
     .find_map(|p| std::fs::read_to_string(root.join(p)).ok())
