@@ -9,6 +9,7 @@ pub mod plug_registrations;
 pub mod plug_scans;
 pub mod plugs;
 mod refusal;
+pub mod setup;
 pub mod shops;
 
 pub use refusal::Refusal;
