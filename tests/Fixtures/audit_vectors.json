@@ -1,0 +1,139 @@
+{
+  "canonical": [
+    {
+      "canonical": "{\"a\":2,\"b\":1}",
+      "input": {
+        "a": 2,
+        "b": 1
+      }
+    },
+    {
+      "canonical": "{\"s\":\"tab\\there\\nnew\\rret\\bbs\\fff\\u0001\\u001f\"}",
+      "input": {
+        "s": "tab\there\nnew\rret\bbs\fff\u0001\u001f"
+      }
+    },
+    {
+      "canonical": "{\"s\":\"quote\\\" back\\\\ slash/ ünïcödé 日本 🙂\"}",
+      "input": {
+        "s": "quote\" back\\ slash/ ünïcödé 日本 🙂"
+      }
+    },
+    {
+      "canonical": "{\"a\":{\"c\":-42,\"d\":false},\"z\":[3,{\"x\":true,\"y\":null}]}",
+      "input": {
+        "a": {
+          "c": -42,
+          "d": false
+        },
+        "z": [
+          3,
+          {
+            "x": true,
+            "y": null
+          }
+        ]
+      }
+    },
+    {
+      "canonical": "{\"Z\":1,\"_\":3,\"a\":2,\"e\":5,\"é\":4}",
+      "input": {
+        "Z": 1,
+        "_": 3,
+        "a": 2,
+        "e": 5,
+        "é": 4
+      }
+    },
+    {
+      "canonical": "[]",
+      "input": []
+    },
+    {
+      "canonical": "{}",
+      "input": {}
+    },
+    {
+      "canonical": "\"plain string\"",
+      "input": "plain string"
+    },
+    {
+      "canonical": "9007199254740993",
+      "input": 9007199254740993
+    }
+  ],
+  "chain": [
+    {
+      "action": "create",
+      "actor_user_id": null,
+      "data": "{\"login\":\"owner\",\"password\":\"<set>\",\"role\":\"owner\"}",
+      "entity": "user",
+      "entity_id": 10,
+      "hash": "d72d5dcc28a751ca8fa60736fc8bfd703684cced08c78bca7f7d33bedd038787",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seq": 1,
+      "shop_id": null,
+      "ts_ms": 1764806401000
+    },
+    {
+      "action": "create",
+      "actor_user_id": 1,
+      "data": "{\"name\":\"Ünïcode Laundry 🧺\",\"time_zone\":\"Asia/Manila\"}",
+      "entity": "shop",
+      "entity_id": 20,
+      "hash": "15da5d01863aaa0cab56e8bf2787254852eae77393f7047bcf46d37793952425",
+      "prev_hash": "d72d5dcc28a751ca8fa60736fc8bfd703684cced08c78bca7f7d33bedd038787",
+      "seq": 2,
+      "shop_id": null,
+      "ts_ms": 1764806402000
+    },
+    {
+      "action": "create",
+      "actor_user_id": 1,
+      "data": "{\"kind\":\"washer\",\"name\":\"Washer\\t#1\\n\\\"big\\\"\"}",
+      "entity": "machine",
+      "entity_id": 30,
+      "hash": "45cd5f0e8a86c2821a490ce8eb88838acb621f9eb3794b4af98df604a96d2894",
+      "prev_hash": "15da5d01863aaa0cab56e8bf2787254852eae77393f7047bcf46d37793952425",
+      "seq": 3,
+      "shop_id": 1,
+      "ts_ms": 1764806403000
+    },
+    {
+      "action": "update",
+      "actor_user_id": 1,
+      "data": "{}",
+      "entity": "shop",
+      "entity_id": 40,
+      "hash": "348f54861258f548d93ba9197e2ffb5674754225b8b252b41b6f722a88004d00",
+      "prev_hash": "45cd5f0e8a86c2821a490ce8eb88838acb621f9eb3794b4af98df604a96d2894",
+      "seq": 4,
+      "shop_id": 1,
+      "ts_ms": 1764806404000
+    },
+    {
+      "action": "address_change",
+      "actor_user_id": null,
+      "data": "{\"new\":\"192.168.1.51\",\"old\":\"192.168.1.50\"}",
+      "entity": "device",
+      "entity_id": 50,
+      "hash": "a99d1706a56b982a01c95b137b2d1766a808ec3ae8c72793e2a232f83a59d61e",
+      "prev_hash": "348f54861258f548d93ba9197e2ffb5674754225b8b252b41b6f722a88004d00",
+      "seq": 5,
+      "shop_id": 1,
+      "ts_ms": 1764806405000
+    },
+    {
+      "action": "update",
+      "actor_user_id": 1,
+      "data": "{\"active\":false,\"name\":\"ctl\\u0001\\u001f/slash\"}",
+      "entity": "machine",
+      "entity_id": 60,
+      "hash": "e31dc30b7823b1e49facbec7871a2c5ca5e15cebe1389100c95afbd20d6ef1b9",
+      "prev_hash": "a99d1706a56b982a01c95b137b2d1766a808ec3ae8c72793e2a232f83a59d61e",
+      "seq": 6,
+      "shop_id": 1,
+      "ts_ms": 1764806406000
+    }
+  ]
+}

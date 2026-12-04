@@ -44,7 +44,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Fixtures and tests first
 
-- [ ] T009 Generate Rust test vectors with a test-only example `crates/wattlark-core/examples/vectors.rs` (the one Rust change R16 allows): tests/Fixtures/audit_vectors.json (every bench `audit_log` row plus generated rows with control characters and non-ASCII, R8), tests/Fixtures/crypto_vectors.json (sealed passwords under a known key, argon2id PHC strings), and a copy of the bench database at tests/Fixtures/bench.db
+- [X] T009 Generate Rust test vectors with test-only examples (the one Rust change R16 allows; they live in `crates/wattlark-server/examples/` because sealing and argon2 are in the server crate): `vectors.rs` writes tests/Fixtures/audit_vectors.json (canonical JSON cases and a chain with control characters and non-ASCII, R8) and tests/Fixtures/crypto_vectors.json (sealed passwords under a known key, argon2id PHC strings); `bench_fixture.rs` records tests/Fixtures/bench.db with its throwaway tests/Fixtures/bench.key on fake plugs (readings, a closed gap, a gap open at shutdown, the audit chain), so the real bench database with the owner's Tapo login is never committed
 - [ ] T010 [P] Port crates/wattlark-core/tests/audit.rs (8) to tests/Unit/AuditTest.php, adding a case per row of audit_vectors.json
 - [ ] T011 [P] Port crates/wattlark-core/tests/gap_tracker.rs (13) to tests/Unit/GapTrackerTest.php
 - [ ] T012 [P] Port crates/wattlark-core/tests/mac.rs (4) to tests/Unit/MacTest.php
