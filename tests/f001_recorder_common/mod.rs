@@ -1,0 +1,254 @@
+//! What the f001 recorder scenario tests share (the old server's `tests/common`): an owner, fake
+//! plugs on a fake LAN, a scripted network diagnosis, a manual clock and a started recorder,
+//! stepped one poll period at a time.
+#![allow(dead_code)]
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use app::actions::accounts::{self, NewAccount};
+use app::actions::plug_registrations::{self, NewPlug, Registry};
+use app::actions::plug_scans::{self, BROADCAST, ScanRequest, ScannedPlug, Scanning};
+use app::models::{Machine, Plug, Shop, User, Vendor};
+use app::services::recorder::rediscovery::Rediscovery;
+use app::services::recorder::{Deps, Recorder};
+use app::services::{Clock, Drivers, LiveFeed, Scans, Secret, SecretBox};
+use app::support::fake::{FAKE_DRIVER, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState};
+
+mod queries;
+#[allow(unused_imports)]
+pub use queries::*;
+
+pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
+pub const PLUG_IP: &str = "192.168.1.50";
+pub const TAPO_LOGIN: &str = "owner@example.test";
+pub const TAPO_PASSWORD: &str = "fake-plug-password-1";
+
+pub struct Rig {
+    pub owner: User,
+    pub lan: FakeLan,
+    pub diag: FakeNetDiag,
+    pub drivers: Drivers,
+    pub scans: Scans,
+    pub secrets: SecretBox,
+    pub clock: Arc<ManualClock>,
+    pub recorder: Recorder,
+}
+
+/// A shop with an account and a machine, and one plug found by a scan and registered to it.
+pub struct Fixture {
+    pub shop: Shop,
+    pub account: i64,
+    pub machine: i64,
+    pub device: i64,
+    pub plug: FakePlug,
+}
+
+impl Rig {
+    /// A started server (heartbeat running) with an owner and nothing registered.
+    pub async fn new() -> Self {
+        let lan = FakeLan::new();
+        let drivers = Drivers::new()
+            .with_driver(Arc::new(lan.driver()))
+            .with_scanner(Arc::new(lan.scanner()));
+        let clock = Arc::new(ManualClock::now());
+        let diag = FakeNetDiag::default();
+        let secrets = SecretBox::from_bytes([7; 32]);
+        let recorder = recorder(&clock, &drivers, &diag, &secrets);
+        recorder.start().await.unwrap();
+        Self {
+            owner: User::factory().create().await.unwrap(),
+            lan,
+            diag,
+            drivers,
+            scans: Scans::default(),
+            secrets,
+            clock,
+            recorder,
+        }
+    }
+
+    /// Lets the test's HTTP requests see this rig's recorder and clock.
+    pub fn serve(&self, app: &laravel::Application) {
+        app.swap(self.recorder.clone());
+        app.swap_as(self.clock.clone() as Arc<dyn Clock>);
+    }
+
+    pub fn now(&self) -> i64 {
+        self.clock.wall_ms()
+    }
+
+    /// Stops the server, lets `ms` pass while it is down, and starts it again.
+    pub async fn restart_after(&mut self, ms: i64) {
+        self.stop().await;
+        self.clock.advance(ms);
+        self.recorder = recorder(&self.clock, &self.drivers, &self.diag, &self.secrets);
+        self.recorder.start().await.unwrap();
+    }
+
+    pub async fn restart(&mut self) {
+        self.restart_after(0).await;
+    }
+
+    /// Restarts with another master key (the old one was lost and a new one made).
+    pub async fn restart_with_key(&mut self, key: [u8; 32]) {
+        self.secrets = SecretBox::from_bytes(key);
+        self.restart().await;
+    }
+
+    /// Shutdown, once every task is idle: aborting one inside a transaction would undo
+    /// writes of the test's own transaction.
+    pub async fn stop(&self) {
+        self.settle().await;
+        self.recorder.stop_all().await;
+    }
+
+    /// Waits (real time, 5 s cap) until the heartbeat and every running poller have done what
+    /// was due by the current monotonic time.
+    pub async fn settle(&self) {
+        let r = &self.recorder;
+        let target = self.clock.mono_ms();
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let done = r.beat().next_due_mono() > target
+                && r.running()
+                    .into_iter()
+                    .all(|id| r.live().get(id).is_some_and(|l| l.tick_mono >= target));
+            if done {
+                return;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "pollers did not settle at mono {target}: heartbeat due {}, ticks {:?}",
+                r.beat().next_due_mono(),
+                r.running()
+                    .into_iter()
+                    .map(|id| (id, r.live().get(id).map(|l| l.tick_mono)))
+                    .collect::<Vec<_>>()
+            );
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    }
+
+    /// One poll period: advance 1 s and let every poller tick.
+    pub async fn step(&self) {
+        self.clock.advance(1000);
+        self.settle().await;
+    }
+
+    pub async fn run_secs(&self, secs: u32) {
+        for _ in 0..secs {
+            self.step().await;
+        }
+    }
+
+    pub async fn shop(&self) -> Shop {
+        Shop::factory().create().await.unwrap()
+    }
+
+    pub async fn account(&self, shop: i64, login: &str, password: &str) -> i64 {
+        let new = NewAccount {
+            vendor: Vendor::Tplink,
+            login: login.into(),
+            password: Secret::new(password.into()),
+        };
+        accounts::create(self.owner.id, shop, new, &self.secrets, self.now())
+            .await
+            .unwrap()
+            .id
+    }
+
+    pub async fn machine(&self, shop: &Shop) -> i64 {
+        Machine::factory().recycle(shop).create().await.unwrap().id
+    }
+
+    pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
+        self.lan
+            .add(ip, PlugState::new(mac, TAPO_LOGIN, TAPO_PASSWORD))
+    }
+
+    pub async fn scan(&self, shop: i64, account: i64) -> laravel::Result<Vec<ScannedPlug>> {
+        let request = ScanRequest {
+            account_id: account,
+            target: BROADCAST.into(),
+            timeout: Duration::from_secs(1),
+        };
+        let with = Scanning {
+            drivers: &self.drivers,
+            scans: &self.scans,
+            secrets: &self.secrets,
+        };
+        plug_scans::scan(shop, request, with).await
+    }
+
+    pub async fn register(
+        &self,
+        shop: i64,
+        account: i64,
+        mac: &str,
+        machine: Option<i64>,
+    ) -> laravel::Result<Plug> {
+        let new = NewPlug {
+            mac: mac.parse().unwrap(),
+            driver: FAKE_DRIVER.into(),
+            account_id: account,
+            ip: None,
+            machine_id: machine,
+        };
+        let with = Registry {
+            drivers: &self.drivers,
+            scans: &self.scans,
+            recorder: &self.recorder,
+        };
+        plug_registrations::register(self.owner.id, shop, new, with, self.now()).await
+    }
+
+    /// Scans the shop's LAN, then registers the plug with `mac`.
+    pub async fn scan_and_register(
+        &self,
+        shop: i64,
+        account: i64,
+        mac: &str,
+        machine: Option<i64>,
+    ) -> i64 {
+        self.scan(shop, account).await.unwrap();
+        self.register(shop, account, mac, machine).await.unwrap().id
+    }
+
+    pub async fn register_plug(&self) -> Fixture {
+        self.register_plug_at(PLUG_IP, PLUG_MAC).await
+    }
+
+    pub async fn register_plug_at(&self, ip: &str, mac: &str) -> Fixture {
+        let shop = self.shop().await;
+        let account = self.account(shop.id, TAPO_LOGIN, TAPO_PASSWORD).await;
+        let machine = self.machine(&shop).await;
+        let plug = self.add_plug(ip, mac);
+        let device = self
+            .scan_and_register(shop.id, account, mac, Some(machine))
+            .await;
+        Fixture {
+            shop,
+            account,
+            machine,
+            device,
+            plug,
+        }
+    }
+}
+
+fn recorder(
+    clock: &Arc<ManualClock>,
+    drivers: &Drivers,
+    diag: &FakeNetDiag,
+    secrets: &SecretBox,
+) -> Recorder {
+    let deps = Deps {
+        clock: clock.clone(),
+        drivers: drivers.clone(),
+        live: LiveFeed::default(),
+        net_diag: Arc::new(diag.clone()),
+        rediscovery: Rediscovery::default(),
+    };
+    Recorder::new(deps, secrets.clone())
+}
