@@ -6,3 +6,17 @@ target/
 *.rs.bk
 .DS_Store
 cookies.txt
+
+# Laravel app (006)
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/data/storage/
+/resources/js/routes/
+/resources/js/actions/
+/.phpunit.cache
+.phpunit.result.cache
+*.log
+.env.backup
+.env.production
