@@ -69,7 +69,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 - [X] T033 [P] [US2] Handlers `system`, `audit_verifications`; page System (`tests/f005_system.rs`)
 - [X] T034 [US2] `resources/js/lib/routes.ts` (typed paths) replacing Wayfinder; `tests/f005_routes.rs` checks it against `route:list --json`
 - [X] T035 [US2] `useLiveShop.ts` on the SSE endpoint; Error page for 403/404/419/500 (Wayfinder removed)
-- [ ] T036 [US2] Browser tests `tests/browser_{layout,live,a11y}.rs` with chromiumoxide: 360 px and desktop, 44 px targets, no serious axe findings, live within 2 s, gap within threshold + 3 s, no foreign hosts, no CSP errors
+- [X] T036 [US2] Browser tests `tests/browser_{layout,live,a11y,forms,setup}.rs` with chromiumoxide: 360 px and desktop, 44 px targets, no serious axe findings, live within 2 s, gap within threshold + 3 s, no foreign hosts, no CSP errors (need `npm run build` first; skip without Chrome; axe-core in `tests/fixtures/`)
 
 ## Phase 5: US1 follow-up — TP-Link
 
