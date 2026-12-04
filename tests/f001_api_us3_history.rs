@@ -150,6 +150,16 @@ async fn readings_route(app: Application) {
     ] {
         t.get(&path).await.assert_status(400);
     }
+    for (path, reason) in [
+        (q(now, now), "must be after from_ms"),
+        (q(now - 86_400_001, now), "the span is limited to 24 hours"),
+    ] {
+        let body = t.get(&path).await.json();
+        assert_eq!(
+            body,
+            json!({ "error": "invalid", "message": reason, "fields": { "to_ms": reason } })
+        );
+    }
     t.get(&q(now - 86_400_000, now)).await.assert_ok();
     t.get(&format!(
         "/api/readings?device_id=999&from_ms={}&to_ms={now}",
