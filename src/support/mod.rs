@@ -1,0 +1,4 @@
+/// Wall time in epoch milliseconds, the unit every stored time uses (data-model.md).
+pub fn now_ms() -> i64 {
+    laravel::now().timestamp().as_millisecond()
+}

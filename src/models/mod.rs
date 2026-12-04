@@ -1,3 +1,5 @@
+pub mod audit_entry;
 mod user;
 
-pub use user::{User, UserFactory};
+pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry};
+pub use user::{Role, User, UserFactory};

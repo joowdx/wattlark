@@ -6,6 +6,9 @@ rust-version = "1.99"
 license = "UNLICENSED"
 publish = false
 
+[lints]
+workspace = true
+
 # The skeleton's convention: the library is `app` whatever the package is called.
 [lib]
 name = "app"
@@ -13,6 +16,7 @@ name = "app"
 [dependencies]
 laravel-rust = { version = "0.2", features = ["database-sqlite"] }
 async-trait = "0.1"
+chacha20poly1305 = "0.10"
 hex = "0.4"
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
@@ -21,6 +25,9 @@ sha2 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros", "sync", "net", "time"] }
 tracing = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
 
 # The old crates stay buildable as reference until parity (spec 007, T044).
 [workspace]

@@ -5984,12 +5984,14 @@ name = "wattlark"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chacha20poly1305",
  "hex",
  "laravel-rust",
  "mimalloc",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",

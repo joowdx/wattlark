@@ -1,21 +1,27 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
-use laravel::time::Timestamp;
+use laravel::prelude::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Owner,
+}
 
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
-    pub id: u64,
-    pub name: String,
-    pub email: String,
-    pub email_verified_at: Option<Timestamp>,
+    pub id: i64,
+    #[auth(username)]
+    pub login: String,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub role: Role,
+    pub created_ms: i64,
 }
 
 #[factory(User)]
@@ -24,14 +30,10 @@ pub struct UserFactory;
 impl UserFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
         create!(User {
-            name: fake.name(),
-            email: fake.unique().email(),
-            email_verified_at: laravel::now(),
+            login: fake.unique().user_name(),
             password: "password",
+            role: Role::Owner,
+            created_ms: crate::support::now_ms(),
         })
-    }
-
-    pub fn unverified(self) -> Self {
-        self.state(|user, _| user.email_verified_at(None::<Timestamp>))
     }
 }

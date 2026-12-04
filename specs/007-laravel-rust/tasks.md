@@ -21,19 +21,19 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ### Tests first
 
-- [ ] T005 [P] `tests/f001_append_only.rs`: UPDATE and DELETE on readings, events and audit entries are refused by the database (port `crates/wattlark-server/tests/append_only.rs`)
-- [ ] T006 [P] `tests/f001_audit_verify.rs`: chain verifies; a tampered row reports its id (port `audit_verify.rs`)
-- [ ] T007 [P] `tests/f001_secrets.rs`: seal/open round trip, wrong key refused, sealed value never in Debug or JSON (port `secrets.rs`, `us1_secrets_never_leak.rs`)
+- [X] T005 [P] `tests/f001_append_only.rs`: UPDATE and DELETE on readings, events and audit entries are refused by the database (port `crates/wattlark-server/tests/append_only.rs`)
+- [X] T006 [P] `tests/f001_audit_verify.rs`: chain verifies; a tampered row reports its id (port `audit_verify.rs`)
+- [X] T007 [P] `tests/f001_secrets.rs`: seal/open round trip, wrong key refused, sealed value never in Debug or JSON (port `secrets.rs`, `us1_secrets_never_leak.rs`)
 - [ ] T008 [P] `tests/contract_plug_driver.rs`: one suite, run for every `PlugDriver` registered (fake now, TP-Link in Phase 6)
 - [ ] T009 [P] `tests/contract_network_scanner.rs`: one suite for every `NetworkScanner`
 - [ ] T010 [P] `tests/contract_transport.rs`: one suite for every `Transport`, against `tests/fixtures/{klap,tpap}_vectors.json`
 
 ### Implementation
 
-- [ ] T011 Migrations in `database/migrations/` from `crates/wattlark-server/migrations/0001_init.sql`, entities per `data-model.md`; triggers via `db::query!(…).unprepared()`
+- [X] T011 Migrations in `database/migrations/` from `crates/wattlark-server/migrations/0001_init.sql`, entities per `data-model.md`; triggers via `db::query!(…).unprepared()`
 - [ ] T012 [P] Models with factories and enums: `src/models/{user,shop,machine,account,plug,reading,event,audit_entry}.rs`; readings, events and audit entries expose create only
-- [ ] T013 `src/models/audit_entry.rs`: `append` (canonical JSON, SHA-256 over previous hash) and `verify_chain`, matching the reference chain byte for byte (`crates/wattlark-server/src/store/audit.rs`)
-- [ ] T014 [P] `src/services/secret_box.rs`: same cipher and envelope as `crates/wattlark-server/src/secrets.rs`, key from the configured file
+- [X] T013 `src/models/audit_entry.rs`: `append` (canonical JSON, SHA-256 over previous hash) and `verify_chain`, matching the reference chain byte for byte (`crates/wattlark-server/src/store/audit.rs`)
+- [X] T014 [P] `src/services/secret_box.rs`: same cipher and envelope as `crates/wattlark-server/src/secrets.rs`, key from the configured file
 - [ ] T015 [P] Contracts `src/services/{plug_driver,transport,network_scanner}.rs` with `async_trait`; driver registry keyed by driver name, registered in `src/app.rs`
 - [ ] T016 [P] `src/support/fake/{driver,scanner}.rs` scripted from tests; passes T008 and T009
 
