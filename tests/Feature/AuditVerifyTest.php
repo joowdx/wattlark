@@ -74,13 +74,13 @@ function brokenAt(Store $store): int
     return $v->firstBadSeq;
 }
 
-test('edited_data_is_caught', function () {
+test('sc008_edited_data_is_caught', function () {
     [$store] = withHistory($this);
     tamper($store, 'UPDATE audit_log SET data = \'{"name":"Forged"}\' WHERE seq = 3');
     expect(brokenAt($store))->toBe(3);
 });
 
-test('edited_actor_or_time_is_caught', function () {
+test('sc008_edited_actor_or_time_is_caught', function () {
     [$store] = withHistory($this);
     tamper($store, 'UPDATE audit_log SET actor_user_id = NULL WHERE seq = 4');
     expect(brokenAt($store))->toBe(4);
@@ -95,13 +95,13 @@ test('edited_actor_or_time_is_caught', function () {
     expect(brokenAt($store))->toBe(2);
 });
 
-test('deleted_entry_is_caught', function () {
+test('sc008_deleted_entry_is_caught', function () {
     [$store] = withHistory($this);
     tamper($store, 'DELETE FROM audit_log WHERE seq = 3');
     expect(brokenAt($store))->toBe(3);
 });
 
-test('swapped_entries_are_caught', function () {
+test('sc008_swapped_entries_are_caught', function () {
     [$store] = withHistory($this);
     tamper($store, 'UPDATE audit_log SET data = CASE seq
              WHEN 2 THEN (SELECT data FROM audit_log WHERE seq = 3)
@@ -110,7 +110,7 @@ test('swapped_entries_are_caught', function () {
     expect(brokenAt($store))->toBe(2);
 });
 
-test('forged_hash_is_caught', function () {
+test('sc008_forged_hash_is_caught', function () {
     [$store] = withHistory($this);
     tamper($store, 'UPDATE audit_log SET hash = zeroblob(32) WHERE seq = 2');
     expect(brokenAt($store))->toBe(2);

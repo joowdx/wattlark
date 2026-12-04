@@ -146,7 +146,7 @@ final class Parity extends Command
     }
 
     /** @return list<string> the spec's IDs in order of appearance, each once */
-    private static function specIds(string $markdown): array
+    public static function specIds(string $markdown): array
     {
         preg_match_all('/^[ \t]*(?:\d+\.|-)[ \t]+\*\*('.self::ID.')\*\*/m', $markdown, $m);
 
@@ -154,7 +154,7 @@ final class Parity extends Command
     }
 
     /** The spec-prefixed ID a test name starts with, or null. */
-    private static function idOf(string $name): ?string
+    public static function idOf(string $name): ?string
     {
         if (! preg_match('/^(?:it )?(?:f(\d{3})_)?(?:us(\d+)_as(\d+)|as(\d+)_(\d+)|sc(\d{3}[a-z]?))_/', $name, $m)) {
             return null;

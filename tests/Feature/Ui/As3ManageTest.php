@@ -209,7 +209,7 @@ test('changes_refused_when_history_broken_shows_reason', function () {
     expect($this->countRows('audit_log'))->toBe($before);
 });
 
-test('machines_add_one_and_refuse_a_taken_name', function () {
+test('as1_4_machines_add_one_and_refuse_a_taken_name', function () {
     $this->withOwner();
     $shop = $this->createShop('Main');
     $path = "/shops/{$shop}/machines";
@@ -226,7 +226,7 @@ test('machines_add_one_and_refuse_a_taken_name', function () {
         ->and($page['props']['machines'])->toHaveCount(1);
 });
 
-test('accounts_add_one_and_never_show_its_password', function () {
+test('as1_5_accounts_add_one_and_never_show_its_password', function () {
     $this->withOwner();
     $shop = $this->createShop('Main');
     $path = "/shops/{$shop}/accounts";

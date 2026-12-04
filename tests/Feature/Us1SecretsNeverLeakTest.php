@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\Support\Constants;
@@ -62,7 +63,46 @@ test('us1_as5_accounts_never_show_password', function () {
     }
 });
 
-test('ui_forms_never_show_password')->todo('needs the owner screens (Inertia UI, later phase)');
+// T040 / SC-005 on the screens: a password typed into the add-account and re-enter forms,
+// accepted or refused, is never sent back in any page, redirect, session or the database.
+test('sc005_ui_forms_never_show_password', function () {
+    $this->withOwner();
+    $shop = $this->createShop('Main');
+    $typed = ['typed-on-a-screen-1', 'typed-on-a-screen-2', 'typed-on-a-screen-3'];
+    $seen = '';
+    $keep = function ($r) use (&$seen) {
+        $seen .= $r->headers->__toString().$r->getContent().json_encode(session()->all(), JSON_PARTIAL_OUTPUT_ON_ERROR)."\n";
+
+        return $r;
+    };
+
+    $this->open("/shops/{$shop}/accounts");
+    // Refused (no login): the form comes back with an error, without the password.
+    $r = $keep($this->web('POST', "/shops/{$shop}/accounts", ['vendor' => 'tplink', 'login' => '', 'password' => $typed[0]]))->assertStatus(303);
+    $keep($this->web('GET', $r->headers->get('Location')));
+    // Accepted.
+    $keep($this->web('POST', "/shops/{$shop}/accounts", ['vendor' => 'tplink', 'login' => Constants::TAPO_LOGIN, 'password' => $typed[1]]))->assertStatus(303);
+    $account = $this->scalar('SELECT id FROM vendor_accounts');
+    // Re-entered, then refused (empty) and re-entered through the 005 form address.
+    $keep($this->web('PUT', "/accounts/{$account}/password", ['password' => $typed[2]]))->assertStatus(303);
+    $keep($this->web('PUT', "/accounts/{$account}/password", ['password' => '']));
+    $keep($this->web('POST', "/accounts/{$account}/password", ['password' => $typed[2]]));
+
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if (in_array('GET', $route->methods(), true) && in_array('owner:web', $route->gatherMiddleware(), true) && ! str_contains($route->uri(), '{id}')) {
+            $path = '/'.ltrim(str_replace('{shop}', (string) $shop, $route->uri()), '/');
+            $keep($this->web('GET', $path));
+            $keep($this->web('GET', $path, inertia: true));
+        }
+    }
+
+    expect($seen)->toContain(Constants::TAPO_LOGIN);
+    $db = sqlDump();
+    foreach ($typed as $pw) {
+        expect($seen)->not->toContain($pw)
+            ->and($db)->not->toContain($pw);
+    }
+});
 
 /** Every column of every table, as text (`sql_dump`). */
 function sqlDump(): string
@@ -80,7 +120,7 @@ function sqlDump(): string
     return $out;
 }
 
-test('api_responses_and_database_never_show_password', function () {
+test('sc005_api_responses_logs_and_database_never_show_password', function () {
     $this->withOwner();
     $f = $this->registerPlug();
     $wrong = 'wrong-Secret-11c0de';

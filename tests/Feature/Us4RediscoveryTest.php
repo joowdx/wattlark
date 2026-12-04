@@ -233,3 +233,23 @@ test('us4_rediscovery_scans_at_most_once_a_minute_per_shop', function () {
     expect($this->lan()->scans())->toBe($scans, 'no scan before 30 s unreachable');
     expect(us4LastIp($f->device))->toBe(Constants::PLUG_IP);
 });
+
+// 001 SC-004: after each address change, recording resumes within 2 minutes with no owner action.
+test('sc004_recording_resumes_within_2_minutes_after_each_address_change', function () {
+    $this->withOwner();
+    $f = $this->registerPlug();
+    $this->runSecs(5);
+    $byOwner = "SELECT count(*) FROM audit_log WHERE actor_user_id IS NOT NULL";
+    $ownerChanges = $this->scalar($byOwner);
+
+    $ip = Constants::PLUG_IP;
+    foreach (['192.168.1.77', '192.168.1.78', '192.168.1.79'] as $next) {
+        $this->lan()->movePlug($ip, $next);
+        $took = us4ResumesWithin($f->device, $this->now(), 120);
+        expect($took)->not->toBeNull("recording did not resume within 2 minutes at {$next}");
+        expect(us4LastIp($f->device))->toBe($next);
+        $ip = $next;
+        $this->runSecs(5);
+    }
+    expect($this->scalar($byOwner))->toBe($ownerChanges, 'no owner action');
+});
