@@ -6,6 +6,27 @@ declare(strict_types=1);
 
 use Tests\Support\Constants;
 
+test('as6_1_protected_page_redirects_to_login_and_back', function () {
+    $this->withOwner();
+    $shop = $this->createShop('Main');
+    $this->sessionCookie = null;
+
+    $asked = "/shops/{$shop}/status?from=a%20b";
+    $r = $this->web('GET', $asked)->assertStatus(303);
+    $to = $this->pathOf($r);
+    expect($to)->toStartWith('/login?next=');
+
+    $page = $this->open($to);
+    expect($page['component'])->toBe('Login')
+        ->and($page['props']['next'])->toBe($asked);
+
+    $r = $this->web('POST', '/login', ['login' => Constants::OWNER_LOGIN, 'password' => Constants::OWNER_PASSWORD, 'next' => $page['props']['next']])->assertStatus(303);
+    expect($this->pathOf($r))->toBe($asked);
+    $page = $this->open($asked);
+    expect($page['component'])->toBe('Status')
+        ->and($page['props']['currentShop']['name'])->toBe('Main');
+});
+
 test('as6_2_bad_credentials_one_generic_message_then_rate_limited', function () {
     $this->setupOwner();
     $this->sessionCookie = null;
@@ -54,14 +75,20 @@ test('signing_in_goes_to_next_and_an_unsafe_next_goes_home', function () {
     }
 });
 
-test('logout_clears_the_cookie_and_ends_the_session', function () {
+test('as6_3_logout_ends_session_and_live_feed', function () {
     $this->withOwner();
+    $shop = $this->createShop('Main');
+    $status = "/shops/{$shop}/status";
+    expect($this->open($status)['component'])->toBe('Status');
     $old = $this->sessionCookie;
-    $this->open('/shops/new');
+
     $r = $this->web('POST', '/logout')->assertStatus(303);
     expect($this->pathOf($r))->toBe('/login')
-        ->and($this->sessionCookie)->toBeNull();
+        ->and($this->sessionCookie)->toBeNull('cookie cleared');
+    expect($this->pathOf($this->web('GET', $status)->assertStatus(303)))->toStartWith('/login?next=');
 
+    // The old cookie is dead on the server too: pages and the live feed refuse it.
     $this->sessionCookie = $old;
-    expect($this->pathOf($this->web('GET', '/shops/new')->assertStatus(303)))->toStartWith('/login?next=');
+    expect($this->pathOf($this->web('GET', $status)->assertStatus(303)))->toStartWith('/login?next=');
+    $this->api('GET', "/api/shops/{$shop}/live", cookie: $old)->assertStatus(401);
 });

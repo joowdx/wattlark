@@ -22,6 +22,10 @@
 
 http://:{{port}} {
 	bind {{bind}}
+	# Vite's hashed files never change under a name (compat §11).
+	@assets path /build/assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	header @assets X-Content-Type-Options nosniff
 	php_server {
 		root {{root}}
 	}
