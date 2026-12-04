@@ -1,3 +1,4 @@
+pub mod disk_free_space;
 pub mod fake;
 pub mod instance_lock;
 pub mod mac;

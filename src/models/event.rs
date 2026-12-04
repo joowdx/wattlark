@@ -91,6 +91,33 @@ impl Event {
     }
 }
 
+/// Shop-wide notices (no plug), such as `storage_low`: at most one open per shop and kind.
+impl Event {
+    /// Shops with no open event of `kind`.
+    pub async fn shops_without_open(kind: EventKind) -> laravel::Result<Vec<i64>> {
+        let kind = name(kind);
+        let rows: Vec<(i64,)> = db::query!(
+            "SELECT id FROM shops s WHERE NOT EXISTS (
+                 SELECT 1 FROM events e
+                 WHERE e.shop_id = s.id AND e.kind = {kind} AND e.ended_ms IS NULL)"
+        )
+        .select_as()
+        .await?;
+        Ok(rows.into_iter().map(|(id,)| id).collect())
+    }
+
+    /// Closes every open event of `kind` at `at`; returns how many were open.
+    pub async fn close_open_of_kind(kind: EventKind, at: i64) -> laravel::Result<u64> {
+        let kind = name(kind);
+        db::query!(
+            "UPDATE events SET ended_ms = max(started_ms, {at})
+             WHERE kind = {kind} AND ended_ms IS NULL"
+        )
+        .update()
+        .await
+    }
+}
+
 /// The stored (serde) name of an enum value.
 fn name(v: impl Serialize) -> String {
     serde_json::to_value(v)

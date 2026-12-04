@@ -11,7 +11,10 @@ use crate::models::User;
 use crate::routes;
 use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
+use crate::services::retention;
+use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{Clock, Drivers, LiveFeed, NetDiag, SecretBox, SystemClock};
+use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::os_net_diag::OsNetDiag;
 
@@ -30,6 +33,11 @@ pub fn configure() -> ApplicationBuilder {
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
             app.instance(LiveFeed::default());
+            app.singleton(async |app| {
+                let dir = app.config().section::<Wattlark>().data_dir.clone();
+                let free = Arc::new(DiskFreeSpace(dir.into())) as Arc<dyn FreeSpace>;
+                Ok(StorageMonitor::new(free))
+            });
             app.singleton(async |app| {
                 let path = app.config().section::<Wattlark>().lock_path.clone();
                 Ok(InstanceLock::acquire(std::path::Path::new(&path))?)
@@ -50,6 +58,16 @@ pub fn configure() -> ApplicationBuilder {
             ticks
                 .every(Duration::from_secs(1), recorder_tick)
                 .name("recorder")
+                .immediately()
+                .when(|host| host.is_server());
+            ticks
+                .every(ms(retention::RETENTION_EVERY_MS), retention_tick)
+                .name("retention")
+                .immediately()
+                .when(|host| host.is_server());
+            ticks
+                .every(ms(STORAGE_CHECK_MS), storage_tick)
+                .name("storage")
                 .immediately()
                 .when(|host| host.is_server());
             // Never due in practice; it exists to stop the pollers once, at shutdown.
@@ -87,6 +105,25 @@ pub fn configure() -> ApplicationBuilder {
 
 async fn recorder_tick(recorder: Inject<Recorder>) -> laravel::Result<()> {
     recorder.tick().await
+}
+
+async fn retention_tick(clock: Inject<dyn Clock>) -> laravel::Result<()> {
+    let r = retention::run(clock.wall_ms()).await?;
+    if r.deleted > 0 {
+        tracing::info!(minutes = r.minutes, deleted = r.deleted, "retention");
+    }
+    Ok(())
+}
+
+async fn storage_tick(
+    storage: Inject<StorageMonitor>,
+    clock: Inject<dyn Clock>,
+) -> laravel::Result<()> {
+    storage.check(clock.wall_ms()).await.map(drop)
+}
+
+fn ms(v: i64) -> Duration {
+    Duration::from_millis(v as u64)
 }
 
 async fn recorder_shutdown(recorder: Inject<Recorder>) {

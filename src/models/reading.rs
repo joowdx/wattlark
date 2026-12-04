@@ -58,3 +58,68 @@ impl Reading {
         .await
     }
 }
+
+/// Raw readings are kept this long, then replaced by minute summaries (001 FR-020).
+pub const RAW_KEPT_MS: i64 = 365 * 86_400_000;
+
+/// Retention's reads and its one delete. The database refuses the delete for any reading that is
+/// younger than [`RAW_KEPT_MS`] or whose minute has no summary.
+impl Reading {
+    /// How many readings are stored from `ts_ms` on, and the time of the first.
+    pub async fn count_since(ts_ms: i64) -> laravel::Result<(i64, Option<i64>)> {
+        let row: Option<(i64, Option<i64>)> =
+            db::query!("SELECT count(*), min(ts_ms) FROM readings WHERE ts_ms >= {ts_ms}")
+                .select_one_as()
+                .await?;
+        Ok(row.unwrap_or((0, None)))
+    }
+
+    /// Plugs with readings before `ts_ms`.
+    pub async fn devices_before(ts_ms: i64) -> laravel::Result<Vec<i64>> {
+        let rows: Vec<(i64,)> =
+            db::query!("SELECT DISTINCT device_id FROM readings WHERE ts_ms < {ts_ms}")
+                .select_as()
+                .await?;
+        Ok(rows.into_iter().map(|(id,)| id).collect())
+    }
+
+    /// The plug's last reading before `ts_ms`.
+    pub async fn last_before(device_id: i64, ts_ms: i64) -> laravel::Result<Option<Self>> {
+        db::query!(
+            "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms < {ts_ms}
+             ORDER BY ts_ms DESC LIMIT 1"
+        )
+        .select_one_as()
+        .await
+    }
+
+    /// The plug's first reading at or after `ts_ms`.
+    pub async fn first_from(device_id: i64, ts_ms: i64) -> laravel::Result<Option<Self>> {
+        db::query!(
+            "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms >= {ts_ms}
+             ORDER BY ts_ms LIMIT 1"
+        )
+        .select_one_as()
+        .await
+    }
+
+    /// The plug's first reading before `ts_ms`.
+    pub async fn first_before(device_id: i64, ts_ms: i64) -> laravel::Result<Option<Self>> {
+        db::query!(
+            "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms < {ts_ms}
+             ORDER BY ts_ms LIMIT 1"
+        )
+        .select_one_as()
+        .await
+    }
+
+    /// Deletes the plug's summarised readings in `[from_ms, to_ms)`.
+    pub async fn prune(device_id: i64, from_ms: i64, to_ms: i64) -> laravel::Result<u64> {
+        db::query!(
+            "DELETE FROM readings
+             WHERE device_id = {device_id} AND ts_ms >= {from_ms} AND ts_ms < {to_ms}"
+        )
+        .delete()
+        .await
+    }
+}

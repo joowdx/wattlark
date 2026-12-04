@@ -5,7 +5,9 @@ pub mod net_diag;
 pub mod network_scanner;
 pub mod plug_driver;
 pub mod recorder;
+pub mod retention;
 pub mod secret_box;
+pub mod storage;
 pub mod transport;
 
 pub use clock::{Clock, SharedClock, SystemClock};

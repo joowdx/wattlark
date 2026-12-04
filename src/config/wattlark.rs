@@ -3,6 +3,10 @@ use laravel::config::Section;
 /// Settings of the shop server itself...
 #[derive(Debug, Clone, Section)]
 pub struct Wattlark {
+    /// Directory holding the database; free space is measured on its file system (FR-031)...
+    #[env("WATTLARK_DATA", default = "data")]
+    pub data_dir: String,
+
     /// The master key that seals vendor passwords, kept outside the database...
     #[env("WATTLARK_KEY", default = "data/master.key")]
     pub key_path: String,

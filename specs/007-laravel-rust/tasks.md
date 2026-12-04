@@ -41,7 +41,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ### Tests first
 
-- [ ] T017 [P] [US1] Port `us1_register_and_record.rs`, `us2_clock_and_key.rs`, `us2_witness.rs`, `us3_status.rs`, `us4_rediscovery.rs`, `retention.rs`, `single_instance.rs`, `load_20_plugs.rs` to `tests/f001_*.rs`, IDs kept
+- [ ] T017 [P] [US1] Port `us1_register_and_record.rs`, `us2_clock_and_key.rs`, `us2_witness.rs`, `us3_status.rs`, `us4_rediscovery.rs`, `retention.rs`, `single_instance.rs`, `load_20_plugs.rs` to `tests/f001_*.rs`, IDs kept (done: `f001_retention.rs`, `f001_single_instance.rs`)
 - [ ] T018 [P] [US1] `tests/f001_api.rs`: the 001 JSON API per `specs/001-metering-core/contracts/http-api.md` (port `contract_us1.rs`, `contract_us3.rs`, `contract_system.rs`, `auth.rs`, `serve_bind.rs`)
 
 ### Recorder
@@ -50,7 +50,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 - [X] T020 [US1] `src/services/recorder.rs` + `recorder/{conf,poller,witness,heartbeat,rediscovery}.rs`: one spawned task per enabled plug, `recorder` tick every second in `src/app.rs` (server only), restart on failure, heartbeat, stop at shutdown; side effects in `src/actions/{accounts,plugs}.rs`
 - [X] T021 [US1] `src/support/instance_lock.rs`: lock file refusing a second server at boot of `serve` (FR-011)
 - [X] T022 [P] [US1] `src/services/live_feed.rs`: broadcast of `LiveKind::{State,Reading}` messages (no `src/events` until a listener needs them)
-- [ ] T023 [P] [US1] Rediscovery and retention ticks (from `rediscovery.rs`, `retention.rs`)
+- [X] T023 [P] [US1] `retention` and `storage` ticks in `src/app.rs` with `src/services/{retention,storage}.rs` and `ReadingMinute`; rediscovery runs inside the poller (`recorder/rediscovery.rs`)
 
 ### API
 

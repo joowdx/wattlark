@@ -5,6 +5,7 @@ mod event;
 mod machine;
 mod plug;
 mod reading;
+mod reading_minute;
 mod server_run;
 mod shop;
 mod user;
@@ -15,7 +16,8 @@ pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAudi
 pub use event::{Closing, Event, EventKind, GapCause};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use plug::{Plug, PlugFactory};
-pub use reading::Reading;
+pub use reading::{RAW_KEPT_MS, Reading};
+pub use reading_minute::ReadingMinute;
 pub use server_run::ServerRun;
 pub use shop::{Shop, ShopFactory};
 pub use user::{Role, User, UserFactory};
