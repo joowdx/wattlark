@@ -2,6 +2,7 @@
 //! timestamps (FR-017), checks the MAC (R5), fills a missing model and witnesses every loss of
 //! metering (US2). The witnessing itself is in `witness.rs`.
 
+use laravel::str::Uuid;
 use std::sync::Arc;
 
 use tokio::sync::watch;
@@ -19,7 +20,7 @@ use crate::services::plug_driver::{DeviceInfo, DriverError, Meter, PlugAddress, 
 use crate::support::Mac;
 
 pub(super) struct OpenGap {
-    pub id: i64,
+    pub id: Uuid,
     pub cause: crate::models::GapCause,
     pub detail: String,
 }
@@ -31,7 +32,7 @@ pub(super) struct Poller {
     conn_key: Option<ConnKey>,
     pub tracker: GapTracker,
     pub gap: Option<OpenGap>,
-    pub relay_off: Option<i64>,
+    pub relay_off: Option<Uuid>,
     pub last_err: Option<TickError>,
     /// No login attempt before this (mono ms) after the plug rejected the credentials.
     pub auth_retry_at: Option<i64>,
@@ -193,7 +194,7 @@ impl Poller {
             match plugs::fill_model(self.conf.at, &info.model).await {
                 Ok(_) => self.conf.model_known = true,
                 Err(e) => {
-                    tracing::warn!(plug = self.conf.at.plug, error = %e, "cannot store model")
+                    tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store model")
                 }
             }
         }
@@ -208,7 +209,7 @@ impl Poller {
             relay_on: info.relay_on,
         };
         if let Err(e) = reading.record().await {
-            tracing::warn!(plug = self.conf.at.plug, error = %e, "cannot store reading");
+            tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store reading");
             return;
         }
         self.last_err = None;
@@ -248,7 +249,7 @@ impl Poller {
                 // Reconnect on the next attempt.
                 self.conn = None;
             }
-            tracing::debug!(plug = self.conf.at.plug, error = %e.detail(), "poll failed");
+            tracing::debug!(plug = %self.conf.at.plug, error = %e.detail(), "poll failed");
             if let TickError::Driver(DriverError::Auth) = e {
                 self.auth_retry_at = Some(mono + AUTH_RETRY_MS);
                 self.set_account_status(false, "plug rejected the stored password")

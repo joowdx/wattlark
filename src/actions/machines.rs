@@ -3,6 +3,7 @@
 
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::Refusal;
@@ -21,7 +22,7 @@ pub struct MachineChanges {
     pub active: Option<bool>,
 }
 
-pub async fn create(actor: i64, shop: i64, new: NewMachine) -> laravel::Result<Machine> {
+pub async fn create(actor: Uuid, shop: Uuid, new: NewMachine) -> laravel::Result<Machine> {
     db::transaction(async |_| {
         refuse_taken_name(shop, &new.name, None).await?;
         let machine = create!(Machine {
@@ -45,7 +46,7 @@ pub async fn create(actor: i64, shop: i64, new: NewMachine) -> laravel::Result<M
 }
 
 pub async fn update(
-    actor: i64,
+    actor: Uuid,
     machine: Machine,
     changes: MachineChanges,
 ) -> laravel::Result<Machine> {
@@ -82,13 +83,13 @@ pub async fn update(
     .await
 }
 
-async fn refuse_taken_name(shop: i64, name: &str, except: Option<i64>) -> laravel::Result<()> {
+async fn refuse_taken_name(shop: Uuid, name: &str, except: Option<Uuid>) -> laravel::Result<()> {
     let taken = Machine::query()
         .filter(Machine::shop_id.eq(shop))
         .filter(Machine::name.eq(name.to_owned()))
-        .filter(Machine::id.ne(except.unwrap_or(0)))
-        .exists()
-        .await?;
+        .first()
+        .await?
+        .is_some_and(|other| Some(other.id) != except);
     if taken {
         return Err(Refusal::conflict(
             "name_taken",

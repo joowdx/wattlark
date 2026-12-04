@@ -13,7 +13,7 @@ import type { SharedProps } from '@/types';
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
 
 export type StatusDevice = {
-    id: number;
+    id: string;
     mac: string;
     model: string | null;
     ip: string | null;
@@ -25,7 +25,7 @@ export type StatusDevice = {
 };
 
 type StatusMachine = {
-    id: number;
+    id: string;
     name: string;
     kind: string;
     device: StatusDevice | null;
@@ -57,7 +57,7 @@ export default function Status({
     const initial = useMemo(
         () =>
             Object.fromEntries(
-                devices.map((d): [number, DeviceLive] => [
+                devices.map((d): [string, DeviceLive] => [
                     d.id,
                     {
                         state: {

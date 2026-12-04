@@ -1,5 +1,6 @@
 //! The System page's storage card and change-history rows (005 US5), in the owner's words.
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 
 use serde::Serialize;
@@ -41,7 +42,7 @@ impl From<Storage> for StorageSummary {
 pub struct VerifyResult {
     pub ok: bool,
     pub entries: Option<u64>,
-    pub first_bad_seq: Option<i64>,
+    pub first_bad_id: Option<Uuid>,
 }
 
 impl From<ChainStatus> for VerifyResult {
@@ -50,21 +51,21 @@ impl From<ChainStatus> for VerifyResult {
             ChainStatus::Intact { entries } => Self {
                 ok: true,
                 entries: Some(entries),
-                first_bad_seq: None,
+                first_bad_id: None,
             },
-            ChainStatus::Broken { first_bad_seq } => Self {
+            ChainStatus::Broken { first_bad_id } => Self {
                 ok: false,
                 entries: None,
-                first_bad_seq: Some(first_bad_seq),
+                first_bad_id: Some(first_bad_id),
             },
         }
     }
 }
 
-/// "Machine #5 added — kind: washer, name: Washer 60", in its shop's time zone.
+/// "Machine #3f9a0c1e added — kind: washer, name: Washer 60", in its shop's time zone.
 #[derive(Debug, Serialize)]
 pub struct HistoryRow {
-    pub seq: i64,
+    pub id: Uuid,
     pub ts_ms: i64,
     pub time_zone: String,
     pub who: String,
@@ -74,13 +75,13 @@ pub struct HistoryRow {
 impl HistoryRow {
     /// `shops` gives each entry its zone; an entry of no shop takes the first shop's, else UTC.
     pub fn list(entries: Vec<AuditEntry>, shops: &[Shop], me: &User) -> Vec<Self> {
-        let zones: HashMap<i64, &str> =
+        let zones: HashMap<Uuid, &str> =
             shops.iter().map(|s| (s.id, s.time_zone.as_str())).collect();
         let fallback = shops.first().map_or("UTC", |s| s.time_zone.as_str());
         entries
             .into_iter()
             .map(|e| Self {
-                seq: e.seq,
+                id: e.id,
                 ts_ms: e.ts_ms,
                 time_zone: e
                     .shop_id
@@ -90,7 +91,7 @@ impl HistoryRow {
                 who: match e.actor_user_id {
                     None => "Server".to_owned(),
                     Some(id) if id == me.id => me.username.clone(),
-                    Some(id) => format!("User #{id}"),
+                    Some(id) => format!("User #{}", short(id)),
                 },
                 what: what(&e),
             })
@@ -102,7 +103,7 @@ fn what(e: &AuditEntry) -> String {
     let mut s = format!(
         "{} #{} {}",
         labels::audit_entity(&e.entity),
-        e.entity_id,
+        short(e.entity_id),
         labels::audit_action(&e.action)
     );
     if let Value::Object(data) = e.data_json() {
@@ -121,6 +122,12 @@ fn what(e: &AuditEntry) -> String {
         }
     }
     s
+}
+
+/// The random tail of a UUIDv7; its head is a timestamp shared by records made together.
+fn short(id: Uuid) -> String {
+    let s = id.to_string();
+    s[s.len() - 8..].to_owned()
 }
 
 fn value_text(v: &Value) -> String {

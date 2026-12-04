@@ -1,6 +1,7 @@
 //! 001 US3 (old `us3_status.rs`): the owner sees live readings, plug status and the event log
 //! (US3-AS1, AS2, AS4). The status answers are checked over HTTP, against the rig's recorder;
 //! the event log (AS3) is in `f001_status_events.rs`.
+use laravel::str::Uuid;
 
 mod f001_recorder_common;
 
@@ -10,12 +11,12 @@ use app::services::DriverError;
 use app::support::fake::Behaviour;
 use f001_recorder_common::*;
 use laravel::testing::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 const PLUG2_IP: &str = "192.168.1.51";
 const PLUG2_MAC: &str = "AA:BB:CC:00:00:02";
 
-async fn status(app: &Application, t: &Rig, shop: i64) -> Value {
+async fn status(app: &Application, t: &Rig, shop: Uuid) -> Value {
     let r = app
         .get(format!("/api/shops/{shop}/status"))
         .acting_as(&t.owner)
@@ -24,12 +25,12 @@ async fn status(app: &Application, t: &Rig, shop: i64) -> Value {
     r.json()
 }
 
-fn machine(status: &Value, id: i64) -> Value {
+fn machine(status: &Value, id: Uuid) -> Value {
     status["machines"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|m| m["machine_id"] == id)
+        .find(|m| m["machine_id"] == json!(id))
         .unwrap_or_else(|| panic!("machine {id} in {status}"))
         .clone()
 }
@@ -38,7 +39,7 @@ fn unreachable_plug() -> Behaviour {
     Behaviour::Fail(DriverError::Unreachable("no answer".into()))
 }
 
-async fn plug(id: i64) -> Plug {
+async fn plug(id: Uuid) -> Plug {
     Plug::find(id).await.unwrap().unwrap()
 }
 
@@ -50,10 +51,10 @@ async fn us3_as1_status_reading_at_most_2s_old(app: Application) {
     t.run_secs(3).await;
 
     let s = status(&app, &t, f.shop.id).await;
-    assert_eq!(s["shop_id"], f.shop.id);
+    assert_eq!(s["shop_id"], json!(f.shop.id));
     let m = machine(&s, f.machine);
     assert_eq!(m["state"], "recording", "{m}");
-    assert_eq!(m["device_id"], f.device);
+    assert_eq!(m["device_id"], json!(f.device));
     assert_eq!(m["ip"], PLUG_IP);
     let ts = m["last_reading"]["ts_ms"].as_i64().unwrap();
     assert!(t.now() - ts <= 2000, "reading {} ms old", t.now() - ts);
@@ -206,7 +207,7 @@ async fn status_lists_plugs_on_no_machine_as_unassigned(app: Application) {
     assert_eq!(s["machines"].as_array().unwrap().len(), 1);
     let u = s["unassigned"].as_array().unwrap();
     assert_eq!(u.len(), 1, "{s}");
-    assert_eq!(u[0]["device_id"], loose);
+    assert_eq!(u[0]["device_id"], json!(loose));
     assert_eq!(u[0]["mac"], PLUG2_MAC);
     assert_eq!(u[0]["ip"], PLUG2_IP);
     assert_eq!(u[0]["state"], "recording");

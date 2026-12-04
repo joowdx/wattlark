@@ -1,5 +1,6 @@
 //! Ported from `contract_us3.rs` (T052): status, the live feed and plug enable/disable in 001
 //! contracts/http-api.md (events and readings are in f001_api_us3_history.rs).
+use laravel::str::Uuid;
 
 mod f001_api_common;
 
@@ -44,13 +45,16 @@ async fn status_route(app: Application) {
     }
     let m = machines
         .iter()
-        .find(|m| m["machine_id"] == f.machine)
+        .find(|m| m["machine_id"] == json!(f.machine))
         .unwrap();
     assert_eq!(m["machine_name"], "Washer 1");
     assert_eq!(m["kind"], "washer");
     assert_eq!(keys(&m["last_reading"]), READING);
 
-    let u = machines.iter().find(|m| m["machine_id"] == idle).unwrap();
+    let u = machines
+        .iter()
+        .find(|m| m["machine_id"] == json!(idle))
+        .unwrap();
     assert_eq!(u["state"], "unassigned");
     assert_eq!(u["device_id"], Value::Null);
     assert_eq!(u["ip"], Value::Null);
@@ -78,7 +82,7 @@ async fn live_route_sends_state_then_readings(app: Application) {
         keys(&first),
         ["device_id", "gap_cause", "machine_id", "since_ms", "state"]
     );
-    assert_eq!(first["device_id"], f.device);
+    assert_eq!(first["device_id"], json!(f.device));
     assert_eq!(first["state"], "recording");
     let LiveEvent::Reading(second) = &opening[1] else {
         panic!("then a reading")
@@ -105,7 +109,7 @@ async fn live_route_sends_state_then_readings(app: Application) {
     };
     t.step().await;
     let next = next_event("reading").await;
-    assert_eq!(next["machine_id"], f.machine);
+    assert_eq!(next["machine_id"], json!(f.machine));
     assert!(next["ts_ms"].as_i64().unwrap() > ts);
 
     // A state change is pushed too.
@@ -162,7 +166,7 @@ async fn enable_disable_routes(app: Application) {
 /// The live events for `shop` sent so far, as (name, body).
 fn drain(
     feed: &mut tokio::sync::broadcast::Receiver<app::services::LiveMsg>,
-    shop: i64,
+    shop: Uuid,
 ) -> Vec<(&'static str, Value)> {
     std::iter::from_fn(|| feed.try_recv().ok())
         .filter_map(|msg| LiveEvent::change(shop, &msg))

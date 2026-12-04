@@ -32,10 +32,12 @@ const MINUTE: [&str; 9] = [
     "voltage_avg_v",
 ];
 
-fn ids(r: &TestResponse) -> Vec<i64> {
+fn ids(r: &TestResponse) -> Vec<String> {
     let body = r.json();
     let rows = body.as_array().expect("array");
-    rows.iter().map(|e| e["id"].as_i64().unwrap()).collect()
+    rows.iter()
+        .map(|e| e["id"].as_str().unwrap().to_owned())
+        .collect()
 }
 
 #[laravel::test]
@@ -43,10 +45,12 @@ async fn events_route_filters_and_pages(app: Application) {
     let t = Api::with_owner(&app).await;
     let f = t.register_plug().await;
     let base = t.now() - 600_000;
+    let mut made = Vec::new();
     for i in 0..5 {
+        let id = laravel::str::uuid7();
         exec(&format!(
-            "INSERT INTO events (shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
-             VALUES ({}, {}, {}, 'gap', 'plug_error', {}, {})",
+            "INSERT INTO events (id, shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
+             VALUES ('{id}', '{}', '{}', '{}', 'gap', 'plug_error', {}, {})",
             f.shop,
             f.device,
             f.machine,
@@ -54,16 +58,7 @@ async fn events_route_filters_and_pages(app: Application) {
             base + i * 1000 + 500
         ))
         .await;
-    }
-    let mut made = Vec::new();
-    for i in 0..5 {
-        let started = base + i * 1000;
-        made.push(
-            scalar(&format!(
-                "SELECT id FROM events WHERE started_ms = {started}"
-            ))
-            .await,
-        );
+        made.push(id.to_string());
     }
     made.reverse();
 
@@ -91,7 +86,12 @@ async fn events_route_filters_and_pages(app: Application) {
     ] {
         t.get(&format!("/api/events?{q}")).await.assert_ok();
     }
-    t.get("/api/events?shop_id=999").await.assert_status(404);
+    t.get(&format!(
+        "/api/events?shop_id={}",
+        laravel::str::Uuid::nil()
+    ))
+    .await
+    .assert_status(404);
     t.get(&format!("/api/events?shop_id={}&limit=500", f.shop))
         .await
         .assert_ok();
@@ -130,7 +130,7 @@ async fn readings_route(app: Application) {
         "INSERT INTO readings_minute (device_id, minute_ms, shop_id, machine_id, samples,
              power_avg_w, power_min_w, power_max_w, voltage_avg_v, current_avg_a, energy_wh,
              relay_off_any)
-         VALUES ({}, {minute}, {}, {}, 60, 100.0, 90.0, 110.0, 230.0, 0.5, 1.6, 0)",
+         VALUES ('{}', {minute}, '{}', '{}', 60, 100.0, 90.0, 110.0, 230.0, 0.5, 1.6, 0)",
         f.device, f.shop, f.machine
     ))
     .await;
@@ -162,7 +162,8 @@ async fn readings_route(app: Application) {
     }
     t.get(&q(now - 86_400_000, now)).await.assert_ok();
     t.get(&format!(
-        "/api/readings?device_id=999&from_ms={}&to_ms={now}",
+        "/api/readings?device_id={}&from_ms={}&to_ms={now}",
+        laravel::str::Uuid::nil(),
         now - 1000
     ))
     .await

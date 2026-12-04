@@ -71,11 +71,11 @@ async fn f001_fr004_a_machine_has_one_plug_at_a_time(_app: Application) {
         .unwrap();
     assert_eq!(last_audit_of("assignment").await.action, "assign");
     // The same plug again changes nothing.
-    let seq = last_audit_of("assignment").await.seq;
+    let last = last_audit_of("assignment").await.id;
     machine_plugs::set(k.owner, &m, Some(a.id), t, &k.recorder)
         .await
         .unwrap();
-    assert_eq!(last_audit_of("assignment").await.seq, seq);
+    assert_eq!(last_audit_of("assignment").await.id, last);
 
     assert_eq!(
         refused(machine_plugs::set(k.owner, &m2, Some(a.id), t, &k.recorder).await),
@@ -87,10 +87,13 @@ async fn f001_fr004_a_machine_has_one_plug_at_a_time(_app: Application) {
         .unwrap();
     let d = data(&last_audit_of("assignment").await);
     assert_eq!(
-        (d["device_id"].as_i64(), d["replaced_device_id"].as_i64()),
-        (Some(b.id), Some(a.id))
+        (d["device_id"].as_str(), d["replaced_device_id"].as_str()),
+        (
+            Some(b.id.to_string().as_str()),
+            Some(a.id.to_string().as_str())
+        )
     );
-    let open: Vec<i64> = Assignment::query()
+    let open: Vec<_> = Assignment::query()
         .filter(Assignment::to_ms.is_null())
         .get()
         .await

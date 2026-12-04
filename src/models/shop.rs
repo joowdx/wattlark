@@ -1,8 +1,9 @@
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 
 #[model]
 pub struct Shop {
-    pub id: i64,
+    pub id: Uuid,
     pub name: String,
     pub time_zone: String,
     #[default]

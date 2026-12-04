@@ -1,4 +1,5 @@
 //! Reads the recorder tests assert on.
+use laravel::str::Uuid;
 
 use app::actions::Refusal;
 use app::models::{Event, EventKind};
@@ -12,7 +13,7 @@ pub fn refused<T: std::fmt::Debug>(r: laravel::Result<T>) -> (u16, &'static str)
 }
 
 /// Every event of a plug, oldest first.
-pub async fn events_for(device: i64) -> Vec<Event> {
+pub async fn events_for(device: Uuid) -> Vec<Event> {
     Event::query()
         .filter(Event::device_id.eq(device))
         .order_by(Event::id)
@@ -22,7 +23,7 @@ pub async fn events_for(device: i64) -> Vec<Event> {
 }
 
 /// Events of one kind for a shop, oldest first.
-pub async fn shop_events(shop: i64, kind: EventKind) -> Vec<Event> {
+pub async fn shop_events(shop: Uuid, kind: EventKind) -> Vec<Event> {
     Event::query()
         .filter(Event::shop_id.eq(shop))
         .filter(Event::kind.eq(kind))
@@ -58,33 +59,33 @@ pub async fn count(table: &str) -> i64 {
 }
 
 /// Newest reading time of a plug.
-pub async fn last_reading_ms(device: i64) -> i64 {
+pub async fn last_reading_ms(device: Uuid) -> i64 {
     scalar(&format!(
-        "SELECT max(ts_ms) FROM readings WHERE device_id = {device}"
+        "SELECT max(ts_ms) FROM readings WHERE device_id = '{device}'"
     ))
     .await
 }
 
 /// First reading time of a plug at or after `ms`.
-pub async fn first_reading_from(device: i64, ms: i64) -> i64 {
+pub async fn first_reading_from(device: Uuid, ms: i64) -> i64 {
     scalar(&format!(
-        "SELECT min(ts_ms) FROM readings WHERE device_id = {device} AND ts_ms >= {ms}"
+        "SELECT min(ts_ms) FROM readings WHERE device_id = '{device}' AND ts_ms >= {ms}"
     ))
     .await
 }
 
-pub async fn readings_since(device: i64, ms: i64) -> i64 {
+pub async fn readings_since(device: Uuid, ms: i64) -> i64 {
     scalar(&format!(
-        "SELECT count(*) FROM readings WHERE device_id = {device} AND ts_ms > {ms}"
+        "SELECT count(*) FROM readings WHERE device_id = '{device}' AND ts_ms > {ms}"
     ))
     .await
 }
 
 /// `account/status_change` entries the server wrote for an account.
-pub async fn status_changes(account: i64) -> i64 {
+pub async fn status_changes(account: Uuid) -> i64 {
     scalar(&format!(
         "SELECT count(*) FROM audit_log WHERE entity = 'account' AND action = 'status_change'
-         AND entity_id = {account} AND actor_user_id IS NULL"
+         AND entity_id = '{account}' AND actor_user_id IS NULL"
     ))
     .await
 }

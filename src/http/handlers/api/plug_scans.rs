@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use std::time::Duration;
 
 use laravel::prelude::*;
@@ -10,7 +11,7 @@ use crate::services::{Drivers, Scans, SecretBox};
 #[laravel::input]
 #[validate(authenticated)]
 pub struct StorePlugScan {
-    pub account_id: i64,
+    pub account_id: Uuid,
     #[validate(min_value(1), max_value(60))]
     pub timeout_s: Option<u64>,
     #[validate(ipv4)]

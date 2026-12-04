@@ -3,6 +3,7 @@
 
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::models::{
@@ -12,7 +13,7 @@ use crate::services::recorder::Recorder;
 use crate::services::{PlugLive, PollState};
 
 pub async fn enable(
-    actor: i64,
+    actor: Uuid,
     plug: Plug,
     recorder: &Recorder,
     now_ms: i64,
@@ -21,7 +22,7 @@ pub async fn enable(
 }
 
 pub async fn disable(
-    actor: i64,
+    actor: Uuid,
     plug: Plug,
     recorder: &Recorder,
     now_ms: i64,
@@ -30,7 +31,7 @@ pub async fn disable(
 }
 
 async fn set(
-    actor: i64,
+    actor: Uuid,
     plug: Plug,
     enabled: bool,
     recorder: &Recorder,
@@ -64,11 +65,11 @@ async fn set(
 }
 
 async fn write(
-    actor: i64,
+    actor: Uuid,
     plug: &Plug,
     enabled: bool,
     now_ms: i64,
-) -> laravel::Result<(Plug, Option<i64>)> {
+) -> laravel::Result<(Plug, Option<Uuid>)> {
     db::transaction(async |_| {
         update!(Plug::query().filter(Plug::id.eq(plug.id)) { enabled }).await?;
         let machine = Assignment::open_for_plug(plug.id)

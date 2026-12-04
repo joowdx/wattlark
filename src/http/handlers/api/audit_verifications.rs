@@ -8,8 +8,8 @@ use crate::services::AuditGate;
 pub async fn show(_: Authenticated<User>, gate: Inject<AuditGate>) -> laravel::Result<Json<Value>> {
     let body = match gate.verify().await? {
         ChainStatus::Intact { entries } => json!({ "ok": true, "entries": entries }),
-        ChainStatus::Broken { first_bad_seq } => {
-            json!({ "ok": false, "first_bad_seq": first_bad_seq })
+        ChainStatus::Broken { first_bad_id } => {
+            json!({ "ok": false, "first_bad_id": first_bad_id })
         }
     };
     Ok(Json(body))

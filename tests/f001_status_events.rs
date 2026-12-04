@@ -6,6 +6,7 @@ use app::models::{Event, EventKind, GapCause};
 use app::support::fake::PlugState;
 use f001_recorder_common::*;
 use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
@@ -13,12 +14,12 @@ const PLUG2_IP: &str = "192.168.1.51";
 const PLUG2_MAC: &str = "AA:BB:CC:00:00:02";
 
 async fn insert_event(
-    (shop, device, machine): (i64, i64, i64),
+    (shop, device, machine): (Uuid, Uuid, Uuid),
     kind: EventKind,
     cause: Option<GapCause>,
     started_ms: i64,
     ended_ms: Option<i64>,
-) -> i64 {
+) -> Uuid {
     create!(Event {
         shop_id: shop,
         device_id: Some(device),
@@ -35,11 +36,11 @@ async fn insert_event(
     .id
 }
 
-fn ids(v: &Value) -> Vec<i64> {
+fn ids(v: &Value) -> Vec<Uuid> {
     v.as_array()
         .unwrap()
         .iter()
-        .map(|e| e["id"].as_i64().unwrap())
+        .map(|e| e["id"].as_str().unwrap().parse().unwrap())
         .collect()
 }
 
@@ -91,7 +92,7 @@ async fn us3_as3_events_filtered_newest_first(app: Application) {
     let all = get(format!("shop_id={shop}")).await;
     let all_ids = ids(&all);
     assert!(!all_ids.contains(&e5), "other shop's event listed");
-    let mine: Vec<i64> = all_ids
+    let mine: Vec<Uuid> = all_ids
         .iter()
         .copied()
         .filter(|i| [e1, e2, e3, e4].contains(i))

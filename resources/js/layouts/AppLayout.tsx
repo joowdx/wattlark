@@ -199,7 +199,7 @@ function ShopSwitcher({
     section,
 }: {
     shops: SharedProps['shops'];
-    currentId: number | null;
+    currentId: string | null;
     section: Section;
 }) {
     const current = shops.find((s) => s.id === currentId);

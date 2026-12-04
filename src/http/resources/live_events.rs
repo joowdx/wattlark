@@ -1,6 +1,7 @@
 //! The live stream's events (compat.md §9). Fields are declared in alphabetical order, which is
 //! the order the reference sent them in.
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 
 use laravel::http::sse::Event;
@@ -12,9 +13,9 @@ use crate::services::{LiveKind, LiveMsg, PlugLive, PollState};
 
 #[derive(Debug, Serialize)]
 pub struct LiveState {
-    pub device_id: i64,
+    pub device_id: Uuid,
     pub gap_cause: Option<GapCause>,
-    pub machine_id: Option<i64>,
+    pub machine_id: Option<Uuid>,
     pub since_ms: i64,
     pub state: PollState,
 }
@@ -22,8 +23,8 @@ pub struct LiveState {
 #[derive(Debug, Serialize)]
 pub struct LiveReading {
     pub current_a: Option<f64>,
-    pub device_id: i64,
-    pub machine_id: Option<i64>,
+    pub device_id: Uuid,
+    pub machine_id: Option<Uuid>,
     pub power_w: f64,
     pub relay_on: bool,
     pub ts_ms: i64,
@@ -37,7 +38,7 @@ pub enum LiveEvent {
 }
 
 impl LiveEvent {
-    pub fn state(plug: i64, live: &PlugLive) -> Self {
+    pub fn state(plug: Uuid, live: &PlugLive) -> Self {
         Self::State(LiveState {
             device_id: plug,
             gap_cause: live.gap_cause,
@@ -47,7 +48,7 @@ impl LiveEvent {
         })
     }
 
-    pub fn reading(plug: i64, live: &PlugLive) -> Option<Self> {
+    pub fn reading(plug: Uuid, live: &PlugLive) -> Option<Self> {
         let r = live.last_reading.as_ref()?;
         Some(Self::Reading(LiveReading {
             current_a: r.current_a,
@@ -62,7 +63,7 @@ impl LiveEvent {
 
     /// What a new subscriber is sent first: per plug of the shop, by id, its state and then its
     /// last reading.
-    pub fn opening(shop: i64, snapshot: HashMap<i64, PlugLive>) -> Vec<Self> {
+    pub fn opening(shop: Uuid, snapshot: HashMap<Uuid, PlugLive>) -> Vec<Self> {
         let mut plugs: Vec<_> = snapshot
             .into_iter()
             .filter(|(_, live)| live.shop == shop)
@@ -77,7 +78,7 @@ impl LiveEvent {
     }
 
     /// The event for one change, if it concerns the shop.
-    pub fn change(shop: i64, msg: &LiveMsg) -> Option<Self> {
+    pub fn change(shop: Uuid, msg: &LiveMsg) -> Option<Self> {
         if msg.live.shop != shop {
             return None;
         }

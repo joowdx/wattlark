@@ -1,6 +1,7 @@
 //! The latest LAN scan of each shop, and which shops are scanning now (001 FR-011). Registering a
 //! plug takes its model and address from the shop's latest scan; the Scan page shows it.
 
+use laravel::str::Uuid;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -11,7 +12,7 @@ use crate::support::Mac;
 #[derive(Debug, Clone)]
 pub struct Scan {
     pub at_ms: i64,
-    pub account_id: i64,
+    pub account_id: Uuid,
     pub vendor: String,
     pub target: Option<String>,
     pub found: Vec<Found>,
@@ -19,13 +20,13 @@ pub struct Scan {
 
 #[derive(Clone, Default)]
 pub struct Scans {
-    results: Arc<Mutex<HashMap<i64, Scan>>>,
-    running: Arc<Mutex<HashSet<i64>>>,
+    results: Arc<Mutex<HashMap<Uuid, Scan>>>,
+    running: Arc<Mutex<HashSet<Uuid>>>,
 }
 
 impl Scans {
     /// The plug with this MAC in the shop's latest scan, if any.
-    pub fn found(&self, shop: i64, mac: &Mac) -> Option<Found> {
+    pub fn found(&self, shop: Uuid, mac: &Mac) -> Option<Found> {
         lock(&self.results)
             .get(&shop)?
             .found
@@ -35,25 +36,25 @@ impl Scans {
     }
 
     /// Marks the shop as scanning until the guard drops; None while another scan runs.
-    pub fn begin(&self, shop: i64) -> Option<RunningScan> {
+    pub fn begin(&self, shop: Uuid) -> Option<RunningScan> {
         lock(&self.running).insert(shop).then(|| RunningScan {
             running: self.running.clone(),
             shop,
         })
     }
 
-    pub fn latest(&self, shop: i64) -> Option<Scan> {
+    pub fn latest(&self, shop: Uuid) -> Option<Scan> {
         lock(&self.results).get(&shop).cloned()
     }
 
-    pub fn remember(&self, shop: i64, scan: Scan) {
+    pub fn remember(&self, shop: Uuid, scan: Scan) {
         lock(&self.results).insert(shop, scan);
     }
 }
 
 pub struct RunningScan {
-    running: Arc<Mutex<HashSet<i64>>>,
-    shop: i64,
+    running: Arc<Mutex<HashSet<Uuid>>>,
+    shop: Uuid,
 }
 
 impl Drop for RunningScan {

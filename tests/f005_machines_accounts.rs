@@ -1,6 +1,7 @@
 //! The Machines and Accounts screens (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
 //! validated on the server. A refused form is a redirect back with field errors, or `_form` and
 //! `_code`; each form on the page shows its own.
+use laravel::str::Uuid;
 
 mod common;
 
@@ -72,10 +73,7 @@ impl Scene {
 
 /// The last `n` audit entries, newest first, as `entity/action`.
 async fn last_audit(n: u64) -> Vec<String> {
-    AuditEntry::query()
-        .order_by(AuditEntry::seq.desc())
-        .limit(n)
-        .get()
+    AuditEntry::page(n, None)
         .await
         .unwrap()
         .into_iter()
@@ -87,10 +85,10 @@ async fn audit_count() -> usize {
     AuditEntry::query().get().await.unwrap().len()
 }
 
-fn row(page: &AssertablePage, list: &str, id: i64) -> Value {
+fn row(page: &AssertablePage, list: &str, id: Uuid) -> Value {
     page.prop(list)
         .and_then(Value::as_array)
-        .and_then(|rows| rows.iter().find(|r| r["id"] == id))
+        .and_then(|rows| rows.iter().find(|r| r["id"] == json!(id)))
         .cloned()
         .unwrap_or_else(|| panic!("no {list} row {id}"))
 }
@@ -227,7 +225,7 @@ async fn f005_as3_2_move_plug_with_confirm_two_audit_entries(app: Application) {
         .assert_inertia();
     assert_eq!(errors(&page), json!({}));
     page.flash("success", "Plug assigned.");
-    assert_eq!(row(&page, "machines", b.id)["device_id"], p.id);
+    assert_eq!(row(&page, "machines", b.id)["device_id"], json!(p.id));
     assert_eq!(row(&page, "machines", a.id)["device_id"], Value::Null);
     assert_eq!(audit_count().await, before + 2);
     assert_eq!(
@@ -255,7 +253,7 @@ async fn f005_as3_3_assign_held_plug_without_move_names_holder(app: Application)
         .assert_inertia();
     page.equals("errors._code", "device_assigned_elsewhere")
         .satisfies("errors.device_id", |m: String| m.contains("Washer 1"));
-    assert_eq!(row(&page, "machines", a.id)["device_id"], p.id);
+    assert_eq!(row(&page, "machines", a.id)["device_id"], json!(p.id));
     assert_eq!(audit_count().await, before);
 
     // Taking a plug off: the empty choice.

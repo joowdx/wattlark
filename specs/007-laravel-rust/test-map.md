@@ -67,7 +67,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | health_reports_low_storage_and_one_event_per_shop | mapped | f001_api_system.rs::health_reports_low_storage_and_one_event_per_shop; f001_retention.rs::f001_fr031_low_storage_opens_one_event_per_shop |
 | storage_is_checked_at_startup_and_hourly | difference | R3: a recorder tick, not a startup hook (T018 note); the check is f001_retention.rs::f001_fr031_* |
 | health_when_free_space_cannot_be_read | mapped | f001_api_system.rs::health_when_free_space_cannot_be_read |
-| audit_lists_newest_first_with_limit_and_before_seq | mapped | f001_api_system.rs::audit_lists_newest_first_with_limit_and_before_seq |
+| audit_lists_newest_first_with_limit_and_before_seq | mapped | f001_api_system.rs::audit_lists_newest_first_with_limit_and_before |
 | audit_verify_on_an_intact_chain | mapped | f001_api_system.rs::audit_verify_on_an_intact_chain |
 | audit_endpoints_need_the_owner | mapped | f001_api_system.rs::audit_endpoints_need_the_owner |
 
@@ -179,7 +179,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | round_trip_and_tamper_checks | mapped | f001_secrets.rs::f001_round_trip_and_tamper_checks |
 | refuses a key file of the wrong length | mapped | f001_secrets.rs::f001_refuses_a_key_of_the_wrong_length |
 | the bench key loads | ported | f001_secrets.rs::f001_the_bench_key_loads |
-| sealed vector decrypts with the known key and account id AAD | ported | f001_secrets.rs::f001_sealed_vectors_decrypt_with_the_known_key_and_account_id_aad |
+| sealed vector decrypts with the known key and account id AAD | removed | old-server vectors; ids are UUIDs and nothing carries over (f001_secrets.rs::f001_opens_an_envelope_sealed_with_the_account_uuid_as_aad covers the envelope) |
 | argon2id vector verifies with the right password only | removed | US3 dropped: nothing deployed (2026-12-05) |
 | a PHP-made owner hash uses the Rust parameters and verifies | difference | R6: bcrypt through the framework hasher; no PHP-made hashes |
 | an unknown username still costs one hash | difference | R6: the framework session guard does the sign-in |
@@ -340,7 +340,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | as5_2_verify_intact_and_broken | mapped | f005_system.rs::f005_as5_2_checking_the_history_intact_then_broken |
 | as5_3_history_newest_first_paged_no_passwords | mapped | f005_system.rs::f005_as5_3_history_newest_first_paged_and_without_secrets |
 | a_secret_field_is_never_shown | mapped | f005_system.rs::f005_as5_3_history_newest_first_paged_and_without_secrets |
-| a_bad_before_seq_is_the_newest_page | mapped | f005_system.rs::f005_as5_3_a_bad_before_seq_is_the_newest_page |
+| a_bad_before_seq_is_the_newest_page | mapped | f005_system.rs::f005_as5_3_a_bad_before_is_the_newest_page |
 
 ## Ui/As6SessionTest.php
 

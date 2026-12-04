@@ -36,12 +36,12 @@ vi.mock('@inertiajs/react', () => ({
 
 vi.mock('@/lib/nav', async (original) => ({
     ...(await original<typeof Nav>()),
-    sectionHref: (section: string, shopId: number) =>
+    sectionHref: (section: string, shopId: string) =>
         state.routes ? `/shops/${shopId}/${section}` : null,
 }));
 
 const shop = {
-    id: 1,
+    id: '1',
     name: 'Main St',
     time_zone: 'Europe/London',
     gap_threshold_s: 10,
@@ -112,7 +112,7 @@ describe('AppLayout', () => {
     it('offers a shop switcher when there is more than one shop', () => {
         state.routes = true;
         state.props = props({
-            shops: [shop, { ...shop, id: 2, name: 'Harbour Rd' }],
+            shops: [shop, { ...shop, id: '2', name: 'Harbour Rd' }],
         });
         render(
             <AppLayout title="Status" section="status">

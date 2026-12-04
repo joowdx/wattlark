@@ -1,5 +1,6 @@
 //! The shop live stream (compat.md §9). The stream never ends, so the events it sends are checked
 //! on the resource and the HTTP side only on the refusals answered before streaming.
+use laravel::str::Uuid;
 
 use std::collections::HashMap;
 
@@ -8,13 +9,18 @@ use app::models::{GapCause, Reading, Shop, User};
 use app::services::{LiveKind, LiveMsg, PlugLive, PollState};
 use laravel::testing::prelude::*;
 
-const SHOP: i64 = 1;
-const OTHER: i64 = 2;
+const SHOP: Uuid = id(1);
+const OTHER: Uuid = id(2);
+const MACHINE: Uuid = id(9);
 
-fn live(shop: i64, state: PollState, reading: Option<Reading>) -> PlugLive {
+const fn id(n: u8) -> Uuid {
+    Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0000 | n as u128)
+}
+
+fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> PlugLive {
     PlugLive {
         shop,
-        machine: Some(9),
+        machine: Some(MACHINE),
         state,
         gap_cause: (state == PollState::Gap).then_some(GapCause::PlugUnreachable),
         since_ms: 1_000,
@@ -24,12 +30,12 @@ fn live(shop: i64, state: PollState, reading: Option<Reading>) -> PlugLive {
     }
 }
 
-fn reading(plug: i64) -> Reading {
+fn reading(plug: Uuid) -> Reading {
     Reading {
         device_id: plug,
         ts_ms: 2_000,
         shop_id: SHOP,
-        machine_id: Some(9),
+        machine_id: Some(MACHINE),
         power_w: 512.5,
         voltage_v: Some(230.1),
         current_a: Some(2.2),
@@ -47,28 +53,41 @@ fn wire(event: &LiveEvent) -> (&'static str, String) {
 #[test]
 fn the_stream_opens_with_each_plug_of_the_shop_by_id_state_then_reading() {
     let snapshot = HashMap::from([
-        (5, live(SHOP, PollState::Gap, None)),
-        (2, live(SHOP, PollState::Recording, Some(reading(2)))),
-        (3, live(OTHER, PollState::Recording, Some(reading(3)))),
+        (id(5), live(SHOP, PollState::Gap, None)),
+        (
+            id(2),
+            live(SHOP, PollState::Recording, Some(reading(id(2)))),
+        ),
+        (
+            id(3),
+            live(OTHER, PollState::Recording, Some(reading(id(3)))),
+        ),
     ]);
     let events: Vec<_> = LiveEvent::opening(SHOP, snapshot)
         .iter()
         .map(wire)
         .collect();
+    let (two, five, m) = (id(2), id(5), MACHINE);
     assert_eq!(
         events,
         vec![
             (
                 "state",
-                r#"{"device_id":2,"gap_cause":null,"machine_id":9,"since_ms":1000,"state":"recording"}"#.into()
+                format!(
+                    r#"{{"device_id":"{two}","gap_cause":null,"machine_id":"{m}","since_ms":1000,"state":"recording"}}"#
+                )
             ),
             (
                 "reading",
-                r#"{"current_a":2.2,"device_id":2,"machine_id":9,"power_w":512.5,"relay_on":true,"ts_ms":2000,"voltage_v":230.1}"#.into()
+                format!(
+                    r#"{{"current_a":2.2,"device_id":"{two}","machine_id":"{m}","power_w":512.5,"relay_on":true,"ts_ms":2000,"voltage_v":230.1}}"#
+                )
             ),
             (
                 "state",
-                r#"{"device_id":5,"gap_cause":"plug_unreachable","machine_id":9,"since_ms":1000,"state":"gap"}"#.into()
+                format!(
+                    r#"{{"device_id":"{five}","gap_cause":"plug_unreachable","machine_id":"{m}","since_ms":1000,"state":"gap"}}"#
+                )
             ),
         ]
     );
@@ -78,7 +97,7 @@ fn the_stream_opens_with_each_plug_of_the_shop_by_id_state_then_reading() {
 fn changes_of_other_shops_are_not_sent() {
     let msg = LiveMsg {
         kind: LiveKind::State,
-        plug: 3,
+        plug: id(3),
         live: live(OTHER, PollState::Disabled, None),
     };
     assert!(LiveEvent::change(SHOP, &msg).is_none());
@@ -88,7 +107,7 @@ fn changes_of_other_shops_are_not_sent() {
 fn a_disabled_plug_sends_its_state() {
     let msg = LiveMsg {
         kind: LiveKind::State,
-        plug: 4,
+        plug: id(4),
         live: live(SHOP, PollState::Disabled, None),
     };
     let event = LiveEvent::change(SHOP, &msg).expect("an event");
@@ -108,7 +127,7 @@ async fn the_stream_is_for_the_owner_only(app: Application) {
 #[laravel::test]
 async fn an_unknown_shop_has_no_stream(app: Application) {
     let user = User::factory().create().await.unwrap();
-    app.get("/api/shops/999/live")
+    app.get(format!("/api/shops/{}/live", Uuid::nil()))
         .acting_as(&user)
         .await
         .assert_status(404);

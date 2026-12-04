@@ -1,5 +1,6 @@
 //! 001 US2 (old `us2_clock_and_key.rs`, research R7): server stops, host sleep, wall-clock jumps
 //! and a lost master key.
+use laravel::str::Uuid;
 
 mod f001_recorder_common;
 
@@ -152,12 +153,12 @@ async fn small_wall_clock_corrections_are_ignored(_app: Application) {
     t.stop().await;
 }
 
-async fn sealed(account: i64) -> (Vec<u8>, Vec<u8>) {
+async fn sealed(account: Uuid) -> (Vec<u8>, Vec<u8>) {
     let a = Account::find(account).await.unwrap().unwrap();
     (a.password_ct, a.password_nonce)
 }
 
-async fn status(account: i64) -> AccountStatus {
+async fn status(account: Uuid) -> AccountStatus {
     Account::find(account).await.unwrap().unwrap().status
 }
 

@@ -21,11 +21,11 @@ import { shopEvents } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
 type Event = {
-    id: number;
+    id: string;
     kind: string;
     cause: string | null;
-    machine_id: number | null;
-    device_id: number | null;
+    machine_id: string | null;
+    device_id: string | null;
     place: string;
     started_ms: number;
     ended_ms: number | null;
@@ -38,7 +38,7 @@ type Props = {
     events: Event[];
     filters: Filters;
     fields: Partial<Record<keyof Filters, string>>;
-    machines: { id: number; name: string }[];
+    machines: { id: string; name: string }[];
     older_before_id: number | null;
     newest: boolean;
     time_zone: string;
@@ -52,7 +52,7 @@ function query(f: Partial<Filters>): Record<string, string> {
     ) as Record<string, string>;
 }
 
-function eventsUrl(shopId: number, q: Record<string, string> = {}): string {
+function eventsUrl(shopId: string, q: Record<string, string> = {}): string {
     const search = new URLSearchParams(q).toString();
 
     return shopEvents.index.url(shopId) + (search ? `?${search}` : '');
@@ -141,7 +141,7 @@ function FilterForm({
     fields,
     machines,
 }: {
-    shopId: number;
+    shopId: string;
     filters: Filters;
     fields: Props['fields'];
     machines: Props['machines'];

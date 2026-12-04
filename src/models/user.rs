@@ -2,6 +2,7 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -13,7 +14,7 @@ pub enum Role {
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
-    pub id: i64,
+    pub id: Uuid,
     #[auth(username)]
     pub username: String,
     #[serde(skip)]

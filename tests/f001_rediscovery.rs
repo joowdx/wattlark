@@ -1,5 +1,6 @@
 //! 001 US4 (old `us4_rediscovery.rs`): a plug that changes address is found again by its MAC
 //! (US4-AS1, US4-AS2, and the "two plugs swap addresses" edge case).
+use laravel::str::Uuid;
 
 mod f001_recorder_common;
 
@@ -13,28 +14,24 @@ const NEW_IP: &str = "192.168.1.77";
 const OTHER_IP: &str = "192.168.1.51";
 const OTHER_MAC: &str = "AA:BB:CC:DD:EE:02";
 
-async fn last_ip(device: i64) -> Option<String> {
+async fn last_ip(device: Uuid) -> Option<String> {
     Plug::find(device).await.unwrap().unwrap().last_ip
 }
 
 /// `device/address_change` audit entries for a plug, oldest first.
-async fn address_audits(device: i64) -> Vec<(Option<i64>, Value)> {
-    AuditEntry::query()
-        .filter(AuditEntry::entity.eq("device".to_owned()))
-        .filter(AuditEntry::entity_id.eq(device))
-        .filter(AuditEntry::action.eq("address_change".to_owned()))
-        .order_by(AuditEntry::seq)
-        .get()
-        .await
-        .unwrap()
+async fn address_audits(device: Uuid) -> Vec<(Option<Uuid>, Value)> {
+    let mut chain = AuditEntry::page(u64::MAX, None).await.unwrap();
+    chain.reverse();
+    chain
         .into_iter()
+        .filter(|e| e.entity == "device" && e.entity_id == device && e.action == "address_change")
         .map(|e| (e.actor_user_id, serde_json::from_str(&e.data).unwrap()))
         .collect()
 }
 
 /// Steps until `device` has a reading after `ms`; returns the seconds it took, or None after
 /// `limit` seconds.
-async fn resumes_within(t: &Rig, device: i64, ms: i64, limit: u32) -> Option<u32> {
+async fn resumes_within(t: &Rig, device: Uuid, ms: i64, limit: u32) -> Option<u32> {
     for s in 1..=limit {
         t.step().await;
         if readings_since(device, ms).await > 0 {
@@ -45,7 +42,7 @@ async fn resumes_within(t: &Rig, device: i64, ms: i64, limit: u32) -> Option<u32
 }
 
 /// A second plug on the same shop and account, registered to a new machine.
-async fn second_plug(t: &Rig, f: &Fixture, ip: &str, mac: &str) -> (i64, i64) {
+async fn second_plug(t: &Rig, f: &Fixture, ip: &str, mac: &str) -> (Uuid, Uuid) {
     let machine = t.machine(&f.shop).await;
     t.add_plug(ip, mac);
     let device = t
@@ -167,15 +164,15 @@ async fn us4_two_plugs_swap_addresses(_app: Application) {
     // Each plug's readings come from its own plug, under its own machine.
     let wrong = scalar(&format!(
         "SELECT count(*) FROM readings WHERE ts_ms > {set_at}
-            AND ((device_id = {} AND power_w != 500.0)
-                 OR (device_id = {device2} AND power_w != 7.0))",
+            AND ((device_id = '{}' AND power_w != 500.0)
+                 OR (device_id = '{device2}' AND power_w != 7.0))",
         f.device
     ))
     .await;
     assert_eq!(wrong, 0, "a reading was stored under the wrong device");
     let off_machine = scalar(&format!(
-        "SELECT count(*) FROM readings WHERE (device_id = {} AND machine_id != {})
-            OR (device_id = {device2} AND machine_id != {machine2})",
+        "SELECT count(*) FROM readings WHERE (device_id = '{}' AND machine_id != '{}')
+            OR (device_id = '{device2}' AND machine_id != '{machine2}')",
         f.device, f.machine
     ))
     .await;
@@ -183,7 +180,7 @@ async fn us4_two_plugs_swap_addresses(_app: Application) {
 
     let ev = shop_events(f.shop.id, EventKind::AddressChanged).await;
     assert_eq!(ev.len(), 2, "{ev:?}");
-    let detail = |d: i64| {
+    let detail = |d: Uuid| {
         ev.iter()
             .find(|e| e.device_id == Some(d))
             .map(|e| e.detail.clone())

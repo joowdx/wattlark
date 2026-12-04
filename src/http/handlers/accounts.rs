@@ -13,7 +13,7 @@ use crate::services::{Clock, Secret, SecretBox};
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
     let accounts: Vec<AccountResource> = Account::query()
         .filter(Account::shop_id.eq(shop.id))
-        .order_by(Account::id)
+        .order_by(Account::username)
         .get()
         .await?
         .into_iter()

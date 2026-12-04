@@ -1,15 +1,16 @@
 //! The events list (005 AS4-1 to AS4-3).
+use laravel::str::Uuid;
 
 use super::*;
 
 async fn add_event(
     f: &Fixture,
-    machine: i64,
+    machine: Uuid,
     kind: EventKind,
     cause: Option<GapCause>,
     started: i64,
     ended: Option<i64>,
-) -> i64 {
+) -> Uuid {
     create!(Event {
         shop_id: f.shop.id,
         device_id: Some(f.plug.id),
@@ -26,21 +27,21 @@ async fn add_event(
     .id
 }
 
-fn listed(page: &AssertablePage) -> Vec<i64> {
+fn listed(page: &AssertablePage) -> Vec<Uuid> {
     page.prop("events")
         .unwrap()
         .as_array()
         .unwrap()
         .iter()
-        .map(|e| e["id"].as_i64().unwrap())
+        .map(|e| e["id"].as_str().unwrap().parse().unwrap())
         .collect()
 }
 
-fn event_row(page: &AssertablePage, id: i64) -> Value {
+fn event_row(page: &AssertablePage, id: Uuid) -> Value {
     let events = page.prop("events").unwrap().as_array().unwrap();
     events
         .iter()
-        .find(|e| e["id"] == id)
+        .find(|e| e["id"] == json!(id))
         .cloned()
         .expect("listed")
 }
@@ -153,8 +154,8 @@ async fn f005_as4_2_filters_round_trip_in_url(app: Application) {
         "filters",
         json!({ "machine_id": m.to_string(), "kind": "gap", "cause": "plug_unreachable", "from": day, "to": day }),
     )
-    .equals("machines.0.name", "Washer 1")
-    .equals("machines.1.name", "Dryer 1")
+    .equals("machines.0.name", "Dryer 1")
+    .equals("machines.1.name", "Washer 1")
     .has_count("machines", 2);
 
     // Nothing matches: the page says so.
@@ -189,14 +190,18 @@ async fn f005_as4_3_older_page_no_duplicates_or_skips(app: Application) {
     }
 
     let mut path = format!("/shops/{}/events?kind=relay_off", f.shop.id);
-    let mut seen: Vec<i64> = Vec::new();
+    let mut seen: Vec<Uuid> = Vec::new();
     let mut pages = 0;
     let last = loop {
         let page = open(&app, &f.owner, &path).await;
         let ids = listed(&page);
         seen.extend(&ids);
         pages += 1;
-        let older = page.prop("older_before_id").unwrap().as_i64();
+        let older = page
+            .prop("older_before_id")
+            .unwrap()
+            .as_str()
+            .map(|s| s.parse::<Uuid>().unwrap());
         let Some(older) = older else { break page };
         assert_eq!(ids.len(), 100);
         assert_eq!(Some(&older), ids.last());

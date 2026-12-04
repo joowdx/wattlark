@@ -221,7 +221,12 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
     // Refused (no login), then accepted.
     seen += &post("", typed[0]).await;
     seen += &post(TAPO_USERNAME, typed[1]).await;
-    let account = scalar("SELECT max(id) FROM vendor_accounts").await;
+    let account = app::models::Account::query()
+        .first()
+        .await
+        .unwrap()
+        .expect("the account")
+        .id;
     // Entered again, then refused (empty).
     let path = format!("/accounts/{account}/password");
     for password in [typed[2], ""] {

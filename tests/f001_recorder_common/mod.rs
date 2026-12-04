@@ -2,6 +2,7 @@
 //! plugs on a fake LAN, a scripted network diagnosis, a manual clock and a started recorder,
 //! stepped one poll period at a time.
 #![allow(dead_code)]
+use laravel::str::Uuid;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -38,9 +39,9 @@ pub struct Rig {
 /// A shop with an account and a machine, and one plug found by a scan and registered to it.
 pub struct Fixture {
     pub shop: Shop,
-    pub account: i64,
-    pub machine: i64,
-    pub device: i64,
+    pub account: Uuid,
+    pub machine: Uuid,
+    pub device: Uuid,
     pub plug: FakePlug,
 }
 
@@ -146,7 +147,7 @@ impl Rig {
         Shop::factory().create().await.unwrap()
     }
 
-    pub async fn account(&self, shop: i64, username: &str, password: &str) -> i64 {
+    pub async fn account(&self, shop: Uuid, username: &str, password: &str) -> Uuid {
         let new = NewAccount {
             vendor: Vendor::Tplink,
             username: username.into(),
@@ -158,7 +159,7 @@ impl Rig {
             .id
     }
 
-    pub async fn machine(&self, shop: &Shop) -> i64 {
+    pub async fn machine(&self, shop: &Shop) -> Uuid {
         Machine::factory().recycle(shop).create().await.unwrap().id
     }
 
@@ -167,7 +168,7 @@ impl Rig {
             .add(ip, PlugState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
-    pub async fn scan(&self, shop: i64, account: i64) -> laravel::Result<Vec<ScannedPlug>> {
+    pub async fn scan(&self, shop: Uuid, account: Uuid) -> laravel::Result<Vec<ScannedPlug>> {
         let request = ScanRequest {
             account_id: account,
             target: BROADCAST.into(),
@@ -183,10 +184,10 @@ impl Rig {
 
     pub async fn register(
         &self,
-        shop: i64,
-        account: i64,
+        shop: Uuid,
+        account: Uuid,
         mac: &str,
-        machine: Option<i64>,
+        machine: Option<Uuid>,
     ) -> laravel::Result<Plug> {
         let new = NewPlug {
             mac: mac.parse().unwrap(),
@@ -206,11 +207,11 @@ impl Rig {
     /// Scans the shop's LAN, then registers the plug with `mac`.
     pub async fn scan_and_register(
         &self,
-        shop: i64,
-        account: i64,
+        shop: Uuid,
+        account: Uuid,
         mac: &str,
-        machine: Option<i64>,
-    ) -> i64 {
+        machine: Option<Uuid>,
+    ) -> Uuid {
         self.scan(shop, account).await.unwrap();
         self.register(shop, account, mac, machine).await.unwrap().id
     }

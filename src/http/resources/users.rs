@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::{Role, User};
@@ -5,7 +6,7 @@ use crate::models::{Role, User};
 /// `user = {id, login, role}` (001 http-api.md).
 #[derive(Debug, Serialize)]
 pub struct UserResource {
-    pub id: i64,
+    pub id: Uuid,
     pub username: String,
     pub role: Role,
 }

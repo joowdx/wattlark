@@ -1,6 +1,7 @@
 //! Ported from `contract_us1.rs` (T029): the shop, machine, account and machine-plug routes in
 //! 001 contracts/http-api.md (plugs and scans are in f001_api_us1_scan.rs, enable/disable in
 //! f001_api_us3.rs).
+use laravel::str::Uuid;
 
 mod f001_api_common;
 
@@ -103,7 +104,7 @@ async fn machine_device_assignment(app: Application) {
     let f = t.register_plug().await;
     let other = t.create_machine(f.shop, "Washer 2").await;
     let dev = f.device;
-    let fit = async |machine: i64, device: Option<i64>| {
+    let fit = async |machine: Uuid, device: Option<Uuid>| {
         let path = format!("/api/machines/{machine}/device");
         t.put(&path, json!({ "device_id": device })).await
     };
@@ -120,13 +121,13 @@ async fn machine_device_assignment(app: Application) {
     assert_eq!(r.json()["device_id"], Value::Null);
     let r = audited(fit(other, Some(dev))).await;
     r.assert_ok();
-    assert_eq!(r.json()["device_id"], dev);
+    assert_eq!(r.json()["device_id"], json!(dev));
 
     // A device from another shop.
     let shop2 = t.create_shop("Second").await;
     let m2 = t.create_machine(shop2, "Washer 1").await;
     audited(fit(m2, Some(dev))).await.assert_status(400);
-    fit(9999, Some(dev)).await.assert_status(404);
+    fit(Uuid::nil(), Some(dev)).await.assert_status(404);
 }
 
 #[laravel::test]

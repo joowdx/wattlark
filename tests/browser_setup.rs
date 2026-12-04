@@ -4,10 +4,11 @@
 
 mod browser_common;
 
+use app::models::{Machine, Plug};
 use browser_common::*;
 use laravel::testing::prelude::*;
 
-const SHOP_STATUS: &str = "/^\\/shops\\/\\d+\\/status$/.test(location.pathname)";
+const SHOP_STATUS: &str = "/^\\/shops\\/[0-9a-f-]{36}\\/status$/.test(location.pathname)";
 
 #[laravel::test(app = browser_common::create)]
 async fn f005_as1_1_setup_form_in_the_browser_refuses_a_mismatch_then_makes_the_owner(
@@ -114,7 +115,8 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     tab.fill("#shop-name", "Main").await;
     tab.click(&button("main", "Add the shop")).await;
     tab.must(SHOP_STATUS, "shop not created").await;
-    let shop = tab.js("Number(location.pathname.split('/')[2])").await;
+    let shop = tab.js("location.pathname.split('/')[2]").await;
+    let shop = shop.as_str().expect("the shop id in the address");
 
     tab.open(&format!("/shops/{shop}/machines")).await;
     tab.click(&button("main", "Add machine")).await;
@@ -125,7 +127,13 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
         "machine not added",
     )
     .await;
-    let machine = scalar("SELECT id FROM machines WHERE name = 'Washer 1'").await;
+    let machine = Machine::query()
+        .filter(Machine::name.eq("Washer 1".to_owned()))
+        .first()
+        .await
+        .unwrap()
+        .expect("the machine")
+        .id;
 
     tab.open(&format!("/shops/{shop}/accounts")).await;
     tab.fill("#account-username", TAPO_USERNAME).await;
@@ -143,7 +151,13 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     tab.click(&q(&add)).await;
     let device_sql = format!("SELECT count(*) FROM devices WHERE mac = '{PLUG_MAC}'");
     assert_eq!(eventually(&device_sql, 1).await, 1, "plug not registered");
-    let device = scalar(&device_sql.replace("count(*)", "id")).await;
+    let device = Plug::query()
+        .filter(Plug::mac.eq(PLUG_MAC.to_owned()))
+        .first()
+        .await
+        .unwrap()
+        .expect("the plug")
+        .id;
 
     tab.open(&format!("/shops/{shop}/machines")).await;
     tab.click(&button("main", "Edit Washer 1")).await;
@@ -197,7 +211,8 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     tab.type_keys("Main").await;
     tab.enter().await;
     tab.must(SHOP_STATUS, "shop not created").await;
-    let shop = tab.js("Number(location.pathname.split('/')[2])").await;
+    let shop = tab.js("location.pathname.split('/')[2]").await;
+    let shop = shop.as_str().expect("the shop id in the address");
 
     let section = |nav: &str, page: &str| {
         q(&format!(

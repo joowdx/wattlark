@@ -136,7 +136,7 @@ async fn me_requires_a_session_and_returns_the_user(app: Application) {
     assert_eq!(keys, ["id", "role", "username"]);
     assert_eq!(user["role"], "owner");
     let owner = User::query().first().await.unwrap().unwrap();
-    assert_eq!(user["id"], owner.id);
+    assert_eq!(user["id"], json!(owner.id));
 
     app.get("/api/me").await.assert_status(401);
     let cookies = set_cookies(&setup);

@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::{Assignment, Plug};
@@ -6,15 +7,15 @@ use crate::models::{Assignment, Plug};
 /// machine_id|null}` (001 http-api.md).
 #[derive(Debug, Serialize)]
 pub struct PlugResource {
-    pub id: i64,
-    pub shop_id: i64,
+    pub id: Uuid,
+    pub shop_id: Uuid,
     pub mac: String,
     pub driver: String,
     pub model: Option<String>,
-    pub account_id: i64,
+    pub account_id: Uuid,
     pub last_ip: Option<String>,
     pub enabled: bool,
-    pub machine_id: Option<i64>,
+    pub machine_id: Option<Uuid>,
 }
 
 impl PlugResource {

@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::{Assignment, Machine, MachineKind};
@@ -5,12 +6,12 @@ use crate::models::{Assignment, Machine, MachineKind};
 /// `machine = {id, shop_id, name, kind, active, device_id|null}` (001 http-api.md).
 #[derive(Debug, Serialize)]
 pub struct MachineResource {
-    pub id: i64,
-    pub shop_id: i64,
+    pub id: Uuid,
+    pub shop_id: Uuid,
     pub name: String,
     pub kind: MachineKind,
     pub active: bool,
-    pub device_id: Option<i64>,
+    pub device_id: Option<Uuid>,
 }
 
 impl MachineResource {

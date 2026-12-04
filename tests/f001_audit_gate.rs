@@ -3,6 +3,7 @@
 
 mod f001_api_common;
 
+use app::models::AuditEntry;
 use app::services::AuditGate;
 use f001_api_common::*;
 use laravel::testing::prelude::*;
@@ -40,13 +41,20 @@ async fn broken_chain_refuses_writes_now_and_after_restart(app: Application) {
     assert!(count("audit_log").await >= 5);
     assert_eq!(t.get("/api/audit/verify").await.json()["ok"], true);
 
-    tamper("UPDATE audit_log SET entity_id = 999 WHERE seq = 2").await;
+    let mut chain = AuditEntry::page(u64::MAX, None).await.unwrap();
+    chain.reverse();
+    let second = chain[1].id;
+    tamper(&format!(
+        "UPDATE audit_log SET entity_id = '{}' WHERE id = '{second}'",
+        laravel::str::uuid7()
+    ))
+    .await;
     let before = count("audit_log").await;
 
     let r = t.get("/api/audit/verify").await;
     r.assert_ok();
     assert_eq!(r.json()["ok"], false);
-    assert_eq!(r.json()["first_bad_seq"], 2);
+    assert_eq!(r.json()["first_bad_id"], second.to_string());
     assert_write_refused(&t).await;
     let machine = json!({ "name": "Dryer", "kind": "dryer" });
     t.post(&format!("/api/shops/{shop}/machines"), machine)

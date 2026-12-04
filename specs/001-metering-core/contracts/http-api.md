@@ -89,8 +89,8 @@ ended_ms|null, detail, actor_user_id|null}`.
 | Method | Path | Success |
 |---|---|---|
 | GET | `/health` | `200 {ok: true, storage: {free_bytes, bytes_per_day, days_left, low: bool}, audit_ok: bool}` (no auth; no shop data) |
-| GET | `/audit/verify` | `200 {ok: true, entries}` or `200 {ok: false, first_bad_seq}` |
-| GET | `/audit` | `200 [entry]` newest first, `limit`, `before_seq` |
+| GET | `/audit/verify` | `200 {ok: true, entries}` or `200 {ok: false, first_bad_id}` |
+| GET | `/audit` | `200 [entry]` newest first in chain order, `limit`, `before` (an entry id) |
 
 ## Contract tests
 

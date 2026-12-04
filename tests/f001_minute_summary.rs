@@ -2,14 +2,15 @@
 
 use app::models::Reading;
 use app::services::recorder::minutes::{MAX_SEGMENT_MS, MINUTE_MS, MinuteSummary};
+use laravel::str::Uuid;
 
 const M: i64 = 1_700_000_040_000; // a minute boundary
 
 fn r(ts: i64, w: f64) -> Reading {
     Reading {
-        device_id: 1,
+        device_id: Uuid::nil(),
         ts_ms: ts,
-        shop_id: 1,
+        shop_id: Uuid::nil(),
         machine_id: None,
         power_w: w,
         voltage_v: Some(230.0),

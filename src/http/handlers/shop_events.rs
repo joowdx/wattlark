@@ -2,6 +2,7 @@
 //! first, 100 a page, "Older" carrying `before_id`. A bad date is a 400 with the reason beside
 //! its field and the typed values kept.
 
+use laravel::str::Uuid;
 use std::collections::BTreeMap;
 
 use laravel::inertia::{self, Page, props};
@@ -36,8 +37,7 @@ pub struct EventFilters {
     #[default]
     pub to: String,
     #[serde(skip_serializing)]
-    #[validate(min_value(1))]
-    pub before_id: Option<i64>,
+    pub before_id: Option<Uuid>,
 }
 
 /// The typed dates and their rules.
@@ -75,7 +75,7 @@ impl EventFilters {
             Err(ValidationError::Failed(e)) => return Err(e),
         }
         Ok(Ok(ShopEventFilter {
-            machine: self.machine_id.trim().parse().ok().filter(|id| *id > 0),
+            machine: self.machine_id.trim().parse().ok(),
             kind: code(&self.kind),
             cause: code(&self.cause),
             from: shop_time::date(&days.from),
@@ -97,7 +97,7 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     let machines = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
-        .order_by(Machine::id)
+        .order_by(Machine::name)
         .get()
         .await?;
     let (events, fields) = match filters.filter().await? {

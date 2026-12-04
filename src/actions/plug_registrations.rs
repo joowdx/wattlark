@@ -4,6 +4,7 @@
 use laravel::db;
 use laravel::http::StatusCode;
 use laravel::model::create;
+use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::{Refusal, machine_plugs};
@@ -16,9 +17,9 @@ use crate::support::Mac;
 pub struct NewPlug {
     pub mac: Mac,
     pub driver: String,
-    pub account_id: i64,
+    pub account_id: Uuid,
     pub ip: Option<String>,
-    pub machine_id: Option<i64>,
+    pub machine_id: Option<Uuid>,
 }
 
 /// The services registration reads; the recorder starts the new plug's poller.
@@ -29,8 +30,8 @@ pub struct Registry<'a> {
 }
 
 pub async fn register(
-    actor: i64,
-    shop: i64,
+    actor: Uuid,
+    shop: Uuid,
     new: NewPlug,
     with: Registry<'_>,
     now_ms: i64,

@@ -1,6 +1,7 @@
 //! `GET /`: the last shop's status, else the first shop's, else adding a shop.
 
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::http::handlers::{shop_statuses, shops};
 use crate::models::Shop;
@@ -10,11 +11,15 @@ const LAST_SHOP: &str = "last_shop";
 
 #[laravel::auth::page(home)]
 pub async fn show(request: Request) -> laravel::Result<Redirect> {
-    let all = Shop::query().order_by(Shop::id).get().await?;
+    let all = Shop::query()
+        .order_by(Shop::created_ms)
+        .order_by(Shop::name)
+        .get()
+        .await?;
     let last = request
         .session()
         .ok()
-        .and_then(|session| session.get::<i64>(LAST_SHOP));
+        .and_then(|session| session.get::<Uuid>(LAST_SHOP));
     let shop = last
         .and_then(|id| all.iter().find(|shop| shop.id == id))
         .or(all.first());

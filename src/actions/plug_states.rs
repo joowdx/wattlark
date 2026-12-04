@@ -1,6 +1,7 @@
 //! Where each plug and machine of a shop stands now (001 http-api.md status, 005 AS2-4). A plug's
 //! state has one rule, used by the status board and the Plugs page alike.
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 
 use serde::Serialize;
@@ -61,23 +62,23 @@ pub struct ShopPlugs {
 
 pub async fn of_shop(
     shop: &Shop,
-    live: &HashMap<i64, PlugLive>,
+    live: &HashMap<Uuid, PlugLive>,
     now_ms: i64,
 ) -> laravel::Result<ShopState> {
     let machines = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
         .filter(Machine::active.eq(true))
-        .order_by(Machine::id)
+        .order_by(Machine::name)
         .get()
         .await?;
-    let mut plugs: HashMap<i64, Plug> = Plug::query()
+    let mut plugs: HashMap<Uuid, Plug> = Plug::query()
         .filter(Plug::shop_id.eq(shop.id))
         .get()
         .await?
         .into_iter()
         .map(|p| (p.id, p))
         .collect();
-    let fitted: HashMap<i64, i64> = Assignment::open_in_shop(shop.id)
+    let fitted: HashMap<Uuid, Uuid> = Assignment::open_in_shop(shop.id)
         .await?
         .into_iter()
         .map(|a| (a.machine_id, a.device_id))
@@ -114,12 +115,13 @@ pub async fn of_shop(
 
 pub async fn of_plugs(
     shop: &Shop,
-    live: &HashMap<i64, PlugLive>,
+    live: &HashMap<Uuid, PlugLive>,
     now_ms: i64,
 ) -> laravel::Result<ShopPlugs> {
     let all = Plug::query()
         .filter(Plug::shop_id.eq(shop.id))
-        .order_by(Plug::id)
+        .order_by(Plug::created_ms)
+        .order_by(Plug::mac)
         .get()
         .await?;
     let mut plugs = Vec::with_capacity(all.len());
@@ -135,7 +137,7 @@ pub async fn of_plugs(
 /// first tick, the open gap if there is one.
 pub async fn of_plug(
     plug: &Plug,
-    live: &HashMap<i64, PlugLive>,
+    live: &HashMap<Uuid, PlugLive>,
     now_ms: i64,
 ) -> laravel::Result<PlugState> {
     let l = live.get(&plug.id).filter(|_| plug.enabled);
@@ -167,7 +169,7 @@ pub async fn of_plug(
 }
 
 /// A machine with no plug: since its last plug came off, or else since it was created.
-async fn of_bare_machine(machine: i64) -> laravel::Result<PlugState> {
+async fn of_bare_machine(machine: Uuid) -> laravel::Result<PlugState> {
     let since = match Assignment::last_closed_for_machine(machine).await? {
         Some(ms) => Some(ms),
         None => AuditEntry::first_ms_of(AuditEntity::Machine, machine).await?,

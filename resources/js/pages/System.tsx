@@ -16,7 +16,7 @@ import { fmtInZone, zone } from '@/lib/time';
 import type { VerifyResult } from '@/types';
 
 type HistoryRow = {
-    seq: number;
+    id: string;
     ts_ms: number;
     time_zone: string;
     who: string;
@@ -27,19 +27,19 @@ type Props = {
     storage: { free: string; per_day: string; days_left: string; low: boolean };
     audit_ok: boolean;
     history: HistoryRow[];
-    older_before_seq: number | null;
+    older_before: string | null;
     newest: boolean;
 };
 
 /**
  * 005 US5: how long the disk lasts, the change-history check and the history itself, newest
- * first. "Older" carries `before_seq`; a check's result arrives once, as flash.
+ * first. "Older" carries `before`, the oldest shown entry's id; a check's result arrives once, as flash.
  */
 export default function System({
     storage,
     audit_ok,
     history,
-    older_before_seq,
+    older_before,
     newest,
 }: Props) {
     const { verify } = usePage().flash;
@@ -83,14 +83,14 @@ export default function System({
                     <History rows={history} />
                 )}
 
-                {older_before_seq !== null && (
+                {older_before !== null && (
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-sm text-muted-foreground">
                             {history.length} changes on this page
                         </span>
                         <Button variant="outline" asChild>
                             <Link
-                                href={`${system.show.url()}?before_seq=${older_before_seq}`}
+                                href={`${system.show.url()}?before=${older_before}`}
                                 preserveScroll={false}
                             >
                                 Older changes
@@ -177,7 +177,7 @@ function Verify({
                         <AlertDescription>
                             {result.ok
                                 ? `All ${result.entries} entries check out.`
-                                : `The chain breaks at entry ${result.first_bad_seq}. Changes are refused until it is repaired.`}
+                                : `The chain breaks at entry ${result.first_bad_id?.slice(-8)}. Changes are refused until it is repaired.`}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -206,7 +206,7 @@ function History({ rows }: { rows: HistoryRow[] }) {
         <>
             <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs md:hidden">
                 {rows.map((r) => (
-                    <li key={r.seq} data-seq={r.seq} className="space-y-1 p-4">
+                    <li key={r.id} data-id={r.id} className="space-y-1 p-4">
                         <p className="text-sm">{r.what}</p>
                         <p className="text-xs text-muted-foreground">
                             {fmtInZone(r.ts_ms, zone(r.time_zone))} · {r.who}
@@ -233,8 +233,8 @@ function History({ rows }: { rows: HistoryRow[] }) {
                     <tbody className="[&_tr:last-child]:border-0">
                         {rows.map((r) => (
                             <tr
-                                key={r.seq}
-                                data-seq={r.seq}
+                                key={r.id}
+                                data-id={r.id}
                                 className="border-b align-top transition-colors hover:bg-muted/50"
                             >
                                 <td className="p-4 whitespace-nowrap tabular-nums">

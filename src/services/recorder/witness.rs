@@ -3,6 +3,7 @@
 //! a new address found by a LAN scan (US4).
 
 use laravel::model::create;
+use laravel::str::Uuid;
 
 use super::conf::TickError;
 use super::poller::{OpenGap, Poller};
@@ -23,7 +24,7 @@ impl Poller {
         started_ms: i64,
         ended_ms: Option<i64>,
         detail: String,
-    ) -> Option<i64> {
+    ) -> Option<Uuid> {
         let at = self.conf.at;
         let event = create!(Event {
             shop_id: at.shop,
@@ -40,15 +41,15 @@ impl Poller {
         match event {
             Ok(e) => Some(e.id),
             Err(e) => {
-                tracing::warn!(plug = at.plug, ?kind, error = %e, "cannot record event");
+                tracing::warn!(plug = %at.plug, ?kind, error = %e, "cannot record event");
                 None
             }
         }
     }
 
-    async fn close(&self, id: i64, ended_ms: i64, with: Closing) {
+    async fn close(&self, id: Uuid, ended_ms: i64, with: Closing) {
         if let Err(e) = Event::close(id, ended_ms, with).await {
-            tracing::warn!(plug = self.conf.at.plug, error = %e, "cannot close event");
+            tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot close event");
         }
     }
 
@@ -120,7 +121,7 @@ impl Poller {
         match plugs::move_address(self.conf.at, old.as_deref(), &new, now).await {
             Ok(()) => {
                 tracing::info!(
-                    plug = self.conf.at.plug,
+                    plug = %self.conf.at.plug,
                     ?old,
                     new,
                     "plug found at a new address"
@@ -131,7 +132,7 @@ impl Poller {
                 self.publish(|_| {});
             }
             Err(e) => {
-                tracing::warn!(plug = self.conf.at.plug, error = %e, "cannot store new address")
+                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store new address")
             }
         }
     }
@@ -229,7 +230,7 @@ impl Poller {
             Ok(changed) => {
                 if changed {
                     tracing::info!(
-                        account = self.conf.account,
+                        account = %self.conf.account,
                         ?status,
                         "account status changed"
                     );
@@ -237,7 +238,7 @@ impl Poller {
                 self.account_ok = Some(ok);
             }
             Err(e) => {
-                tracing::warn!(account = self.conf.account, error = %e, "cannot store account status")
+                tracing::warn!(account = %self.conf.account, error = %e, "cannot store account status")
             }
         }
     }

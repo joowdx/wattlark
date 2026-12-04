@@ -1,5 +1,6 @@
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::Refusal;
@@ -21,7 +22,7 @@ pub struct ShopChanges {
     pub gap_threshold_s: Option<i64>,
 }
 
-pub async fn create(actor: i64, new: NewShop, now_ms: i64) -> laravel::Result<Shop> {
+pub async fn create(actor: Uuid, new: NewShop, now_ms: i64) -> laravel::Result<Shop> {
     db::transaction(async |_| {
         refuse_taken_name(&new.name, None).await?;
         let shop = create!(Shop {
@@ -46,7 +47,7 @@ pub async fn create(actor: i64, new: NewShop, now_ms: i64) -> laravel::Result<Sh
 
 /// Changes the shop; a new gap threshold reaches its plugs' pollers at once.
 pub async fn update(
-    actor: i64,
+    actor: Uuid,
     shop: Shop,
     changes: ShopChanges,
     recorder: &Recorder,
@@ -102,12 +103,12 @@ pub async fn update(
     Ok(shop)
 }
 
-async fn refuse_taken_name(name: &str, except: Option<i64>) -> laravel::Result<()> {
+async fn refuse_taken_name(name: &str, except: Option<Uuid>) -> laravel::Result<()> {
     let taken = Shop::query()
         .filter(Shop::name.eq(name.to_owned()))
-        .filter(Shop::id.ne(except.unwrap_or(0)))
-        .exists()
-        .await?;
+        .first()
+        .await?
+        .is_some_and(|other| Some(other.id) != except);
     if taken {
         return Err(Refusal::conflict(
             "name_taken",

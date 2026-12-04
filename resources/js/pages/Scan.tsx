@@ -24,7 +24,7 @@ type Found = {
 
 type Result = {
     at_ms: number;
-    account_id: number;
+    account_id: string;
     target: string | null;
     found: Found[];
 };
@@ -128,8 +128,8 @@ function FoundItem({
     errors,
 }: {
     found: Found;
-    shopId: number;
-    accountId: number;
+    shopId: string;
+    accountId: string;
     machines: Machine[];
     errors: FormErrors;
 }) {

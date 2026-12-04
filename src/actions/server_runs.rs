@@ -3,6 +3,7 @@
 
 use laravel::db;
 use laravel::model::create;
+use laravel::str::Uuid;
 
 use crate::models::{Assignment, Event, EventKind, GapCause, Plug, Reading, ServerRun, Shop};
 use crate::services::recorder::STOPPED_MIN_MS;
@@ -25,10 +26,11 @@ pub async fn start(now: i64) -> laravel::Result<ServerRun> {
     .await
 }
 
-async fn stopped_gaps(beat: i64, now: i64, in_gap: &[i64]) -> laravel::Result<()> {
+async fn stopped_gaps(beat: i64, now: i64, in_gap: &[Uuid]) -> laravel::Result<()> {
     let plugs = Plug::query()
         .filter(Plug::enabled.eq(true))
-        .order_by(Plug::id)
+        .order_by(Plug::created_ms)
+        .order_by(Plug::mac)
         .get()
         .await?;
     for plug in plugs {
@@ -65,14 +67,19 @@ async fn stopped_gaps(beat: i64, now: i64, in_gap: &[i64]) -> laravel::Result<()
 }
 
 /// Writes `run`'s heartbeat and, after a wall-clock jump, a `clock_adjusted` event for every shop.
-pub async fn beat(run: i64, wall: i64, jump: i64) -> laravel::Result<()> {
+pub async fn beat(run: Uuid, wall: i64, jump: i64) -> laravel::Result<()> {
     db::transaction(async |_| {
         ServerRun::beat(run, wall).await?;
         if jump.abs() <= CLOCK_JUMP_MS {
             return Ok(());
         }
         tracing::warn!(jump_ms = jump, "wall clock changed");
-        for shop in Shop::query().order_by(Shop::id).get().await? {
+        for shop in Shop::query()
+            .order_by(Shop::created_ms)
+            .order_by(Shop::name)
+            .get()
+            .await?
+        {
             create!(Event {
                 shop_id: shop.id,
                 device_id: None,

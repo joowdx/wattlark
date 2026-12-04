@@ -2,6 +2,7 @@
 //! (fake LAN, manual clock), a headless Chrome, and page helpers. Without Chrome every browser
 //! test prints a skip notice and passes.
 #![allow(dead_code, unused_imports)]
+use laravel::str::Uuid;
 
 #[path = "../f001_api_common/mod.rs"]
 mod api;
@@ -145,7 +146,7 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
 
 /// Every signed-in page of the web routes, `{shop}` filled in, so a new page cannot skip the
 /// checks. The live stream is not a page.
-pub fn owner_pages(app: &Application, shop: i64) -> Vec<String> {
+pub fn owner_pages(app: &Application, shop: Uuid) -> Vec<String> {
     let mut pages: Vec<String> = app
         .routes()
         .iter()

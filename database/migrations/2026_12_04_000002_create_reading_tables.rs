@@ -1,12 +1,12 @@
 use laravel::db::AnyTransaction;
 
-// The 001 schema, unchanged.
+// The 001 schema, keyed by UUIDv7 (TEXT on SQLite).
 const SQL: &str = r#"
 CREATE TABLE readings (
-    device_id  INTEGER NOT NULL,
+    device_id  TEXT    NOT NULL,
     ts_ms      INTEGER NOT NULL,
-    shop_id    INTEGER NOT NULL,
-    machine_id INTEGER,
+    shop_id    TEXT    NOT NULL,
+    machine_id TEXT,
     power_w    REAL    NOT NULL CHECK (power_w >= 0),
     voltage_v  REAL,
     current_a  REAL,
@@ -18,10 +18,10 @@ CREATE TABLE readings (
 CREATE INDEX readings_shop_ts ON readings (shop_id, ts_ms);
 
 CREATE TABLE readings_minute (
-    device_id     INTEGER NOT NULL,
+    device_id     TEXT    NOT NULL,
     minute_ms     INTEGER NOT NULL CHECK (minute_ms % 60000 = 0),
-    shop_id       INTEGER NOT NULL,
-    machine_id    INTEGER,
+    shop_id       TEXT    NOT NULL,
+    machine_id    TEXT,
     samples       INTEGER NOT NULL CHECK (samples > 0),
     power_avg_w   REAL    NOT NULL,
     power_min_w   REAL    NOT NULL,

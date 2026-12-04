@@ -1,9 +1,9 @@
 use laravel::db::AnyTransaction;
 
-// The 001 schema, unchanged.
+// The 001 schema, keyed by UUIDv7 (TEXT on SQLite).
 const SQL: &str = r#"
 CREATE TABLE server_runs (
-    id           INTEGER PRIMARY KEY,
+    id           TEXT    NOT NULL PRIMARY KEY,
     started_ms   INTEGER NOT NULL,
     heartbeat_ms INTEGER NOT NULL,
     version      TEXT    NOT NULL

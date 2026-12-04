@@ -9,7 +9,7 @@ export type SetupPage = 'machines' | 'plugs' | 'accounts' | 'shop';
 const PAGES: {
     page: SetupPage;
     label: string;
-    href: (shop: number) => string;
+    href: (shop: string) => string;
 }[] = [
     {
         page: 'machines',
@@ -29,7 +29,7 @@ export default function SetupNav({
     shopId,
     current,
 }: {
-    shopId: number;
+    shopId: string;
     current: SetupPage;
 }) {
     return (

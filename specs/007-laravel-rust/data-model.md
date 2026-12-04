@@ -1,24 +1,31 @@
 # Data Model: Laravel Rewrite
 
-The data model is unchanged. Every table, column, CHECK, index and trigger of
-`crates/wattlark-server/migrations/0001_init.sql` carries over byte for byte as
-`database/schema/0001_init.sql`. See the 001 and 005 data models for meaning, and
-[contracts/compat.md](contracts/compat.md) §1 for the constraints those documents leave out.
+The tables and their meaning follow the 001 and 005 data models; the schema is written fresh in
+`database/migrations/` and nothing is imported. [contracts/compat.md](contracts/compat.md) §1
+lists the constraints those documents leave out.
+
+## Keys
+
+- Every table's `id` is a UUIDv7 stored as `TEXT NOT NULL PRIMARY KEY` (NOT NULL because SQLite
+  otherwise allows NULL in a non-integer key). Foreign keys are UUID text too. No table has an
+  integer or autoincrement key.
+- Nothing is ordered by `id` for meaning: machines are listed by name, shops and plugs by
+  `created_ms`, events by `started_ms` with `id` only as a tie-breaker for paging.
+- `readings` and `readings_minute` keep their natural keys (`device_id`, `ts_ms` / `minute_ms`).
+
+## Audit log
+
+`audit_log` has no sequence column. Each entry's `prev_hash` is the hash of the entry before it
+(`zeroblob(32)` for the first), and `prev_hash` is `UNIQUE`, so the chain cannot fork. The
+`audit_log_chain` trigger accepts a new entry only when its `prev_hash` is the tail's hash, the
+tail being the one entry no other entry links to. Order is the chain order, not `ts_ms` or `id`.
 
 ## Tables in the database
 
-| Table | Source | Notes |
-|-------|--------|-------|
-| users, sessions, shops, machines, vendor_accounts, devices, machine_devices, readings, readings_minute, events, audit_log, server_runs | 001/005 | same triggers; `users.login` and `vendor_accounts.login` are `username` (import renames them; audit entries keep the data they were hashed with) |
-| `_sqlx_migrations` | Rust | kept read-only in imported databases as history; absent in new installs |
-| `migrations` | Laravel | one row, `0001_01_01_000000_baseline`, batch 1 |
-
-There are no Laravel `cache`, `jobs`, `sessions` or `password_reset_tokens` tables. The default
-Laravel migrations that create them are deleted, because `sessions` would collide with
-wattlark's table.
-
-`server_runs.version` holds the new server's version (`config('wattlark.version')`, starting at
-`0.2.0`) so runs of the two servers can be told apart.
+| Table | Notes |
+|-------|-------|
+| users, shops, machines, vendor_accounts, devices, machine_devices, readings, readings_minute, events, audit_log, server_runs | append-only triggers as in compat.md §1; logins are `username` |
+| sessions, cache | framework tables |
 
 ## New records outside the database
 
@@ -28,7 +35,7 @@ The recorder writes it each tick by write-then-rename, and the SSE endpoint read
 neither audited nor authoritative.
 
 ```json
-{ "written_ms": 0, "devices": [ { "device_id": 1, "machine_id": 2,
+{ "written_ms": 0, "devices": [ { "device_id": "0190…", "machine_id": "0190…",
   "state": "recording|gap|relay_off|disabled", "gap_cause": null, "since_ms": 0,
   "reading_no": 42, "reading": { "ts_ms": 0, "power_w": 0.0, "voltage_v": 230.0,
   "current_a": 0.01, "relay_on": true } } ] }

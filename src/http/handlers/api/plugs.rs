@@ -11,7 +11,8 @@ use crate::services::{Clock, Drivers, Scans};
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Json<Vec<PlugResource>>> {
     let plugs = Plug::query()
         .filter(Plug::shop_id.eq(shop.id))
-        .order_by(Plug::id)
+        .order_by(Plug::created_ms)
+        .order_by(Plug::mac)
         .get()
         .await?;
     let open = Assignment::open_in_shop(shop.id).await?;

@@ -7,11 +7,11 @@ import { STRIP_SECONDS } from '@/components/MachineCard';
  * the last 60. The page has no history when it opens, so the strip fills from the right.
  */
 export function useStrip(
-    ids: readonly number[],
-    watts: (id: number) => number | null,
-): (id: number) => readonly (number | null)[] {
+    ids: readonly string[],
+    watts: (id: string) => number | null,
+): (id: string) => readonly (number | null)[] {
     const [strips, setStrips] = useState<
-        Readonly<Record<number, readonly (number | null)[]>>
+        Readonly<Record<string, readonly (number | null)[]>>
     >({});
     // The sampler reads the latest values without restarting its timer.
     const latest = useRef({ ids, watts });
@@ -24,7 +24,7 @@ export function useStrip(
         const sample = () =>
             setStrips((prev) => {
                 const { ids: now, watts: w } = latest.current;
-                const next: Record<number, readonly (number | null)[]> = {};
+                const next: Record<string, readonly (number | null)[]> = {};
 
                 for (const id of now) {
                     next[id] = [...(prev[id] ?? []), w(id)].slice(

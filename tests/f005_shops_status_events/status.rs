@@ -1,15 +1,16 @@
 //! The status page (005 AS2-1 to AS2-5).
+use laravel::str::Uuid;
 
 use super::*;
 
 /// The plug's row among the page's machines and unassigned plugs.
-fn status_device(page: &AssertablePage, plug: i64) -> Value {
+fn status_device(page: &AssertablePage, plug: Uuid) -> Value {
     let machines = page.prop("machines").unwrap().as_array().unwrap();
     let fitted = machines.iter().map(|m| &m["device"]);
     let loose = page.prop("unassigned").unwrap().as_array().unwrap().iter();
     fitted
         .chain(loose)
-        .find(|d| d["id"] == plug)
+        .find(|d| d["id"] == json!(plug))
         .cloned()
         .unwrap_or_else(|| panic!("plug {plug} not on the page"))
 }
@@ -108,9 +109,10 @@ async fn f005_as2_4_unassigned_plugs_grouped(app: Application) {
     .unwrap();
 
     let page = open(&app, &f.owner, &format!("/shops/{}/status", f.shop.id)).await;
-    // The machine has no plug; the plug has no machine and sits in its own group.
-    page.equals("machines.1.id", bare.id)
-        .equals("machines.1.device", Value::Null)
+    // The machine has no plug; the plug has no machine and sits in its own group. Machines
+    // are listed by name.
+    page.equals("machines.0.id", bare.id)
+        .equals("machines.0.device", Value::Null)
         .has_count("unassigned", 1)
         .equals("unassigned.0.id", loose.id)
         .equals("unassigned.0.mac", loose.mac.as_str())

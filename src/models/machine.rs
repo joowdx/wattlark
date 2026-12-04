@@ -1,5 +1,6 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::Shop;
@@ -13,8 +14,8 @@ pub enum MachineKind {
 
 #[model]
 pub struct Machine {
-    pub id: i64,
-    pub shop_id: i64,
+    pub id: Uuid,
+    pub shop_id: Uuid,
     pub name: String,
     pub kind: MachineKind,
     #[default]

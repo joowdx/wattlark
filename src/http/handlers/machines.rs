@@ -12,7 +12,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
     let open = Assignment::open_in_shop(shop.id).await?;
     let machines: Vec<_> = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
-        .order_by(Machine::id)
+        .order_by(Machine::name)
         .get()
         .await?
         .into_iter()
@@ -20,7 +20,8 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .collect();
     let devices: Vec<_> = Plug::query()
         .filter(Plug::shop_id.eq(shop.id))
-        .order_by(Plug::id)
+        .order_by(Plug::created_ms)
+        .order_by(Plug::mac)
         .get()
         .await?
         .into_iter()

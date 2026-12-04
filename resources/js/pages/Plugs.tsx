@@ -16,13 +16,13 @@ import { accountPasswords, plugEnablements, plugs } from '@/lib/routes';
 import type { Account, FormErrors, Machine, SharedProps } from '@/types';
 
 export type PlugRow = {
-    id: number;
+    id: string;
     mac: string;
     ip: string | null;
     driver: string;
     model: string | null;
-    account_id: number;
-    machine_id: number | null;
+    account_id: string;
+    machine_id: string | null;
     enabled: boolean;
     state: string;
 };
@@ -203,7 +203,7 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
 }
 
 /** AS1-9: the plugs refused the account's password; enter it again and come back here. */
-function Reenter({ shopId, account }: { shopId: number; account: Account }) {
+function Reenter({ shopId, account }: { shopId: string; account: Account }) {
     return (
         <Form
             {...accountPasswords.update.form(account.id)}
@@ -282,7 +282,7 @@ function RegisterByHand({
     old,
     errors,
 }: {
-    shopId: number;
+    shopId: string;
     accounts: Account[];
     machines: Machine[];
     drivers: string[];

@@ -2,13 +2,13 @@
 // src/http/middleware/handle_inertia_requests.rs.
 
 export type Owner = {
-    id: number;
+    id: string;
     username: string;
     role: string;
 };
 
 export type ShopSummary = {
-    id: number;
+    id: string;
     name: string;
     time_zone: string;
 };
@@ -36,7 +36,7 @@ export type Flash = {
 export type VerifyResult = {
     ok: boolean;
     entries: number | null;
-    first_bad_seq: number | null;
+    first_bad_id: string | null;
 };
 
 /** Plain-word texts for codes (005 FR-011), from src/http/resources/labels.rs. */
@@ -59,8 +59,8 @@ export type SharedProps = {
 // Records as the owner screens get them (src/http/resources).
 
 export type Account = {
-    id: number;
-    shop_id: number;
+    id: string;
+    shop_id: string;
     vendor: string;
     username: string;
     status: string;
@@ -68,12 +68,12 @@ export type Account = {
 };
 
 export type Machine = {
-    id: number;
-    shop_id: number;
+    id: string;
+    shop_id: string;
     name: string;
     kind: string;
     active: boolean;
-    device_id: number | null;
+    device_id: string | null;
 };
 
 /** `Error` keys of a refused form: field messages, `_form` and `_code` (WebError). */

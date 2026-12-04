@@ -7,9 +7,9 @@ import { useNow } from '@/hooks/useNow';
 
 /** A `state` event: `recording`, `gap`, `relay_off` or `disabled` since `since_ms`. */
 export type LiveState = {
-    device_id?: number;
+    device_id?: string;
     gap_cause: string | null;
-    machine_id?: number | null;
+    machine_id?: string | null;
     since_ms: number;
     state: string;
 };
@@ -17,8 +17,8 @@ export type LiveState = {
 /** A `reading` event; the page props seed only `ts_ms` and `power_w`. */
 export type LiveReading = {
     current_a?: number | null;
-    device_id?: number;
-    machine_id?: number | null;
+    device_id?: string;
+    machine_id?: string | null;
     power_w: number;
     relay_on?: boolean | null;
     ts_ms: number;
@@ -32,7 +32,7 @@ export type DeviceLive = {
 
 type Snapshot = {
     connected: boolean;
-    devices: Readonly<Record<number, DeviceLive>>;
+    devices: Readonly<Record<string, DeviceLive>>;
 };
 
 /** A browser that gave up on the stream (CLOSED) is reconnected after this long. */
@@ -40,7 +40,7 @@ export const RECONNECT_MS = 3000;
 
 const NOTHING: DeviceLive = Object.freeze({});
 
-function createLiveStore(url: string, initial: Record<number, DeviceLive>) {
+function createLiveStore(url: string, initial: Record<string, DeviceLive>) {
     let snapshot: Snapshot = { connected: true, devices: { ...initial } };
     const listeners = new Set<() => void>();
     let source: EventSource | null = null;
@@ -67,7 +67,7 @@ function createLiveStore(url: string, initial: Record<number, DeviceLive>) {
             return;
         }
 
-        if (!data || typeof data.device_id !== 'number') {
+        if (!data || typeof data.device_id !== 'string') {
             return;
         }
 
@@ -146,11 +146,11 @@ export type LiveShopOptions = {
     /** The shop's gap threshold in ms: an older reading is stale, never shown as live. */
     thresholdMs: number;
     /** Per-device values from the page props, shown before the stream says anything. */
-    initial?: Record<number, DeviceLive>;
+    initial?: Record<string, DeviceLive>;
 };
 
 export function useLiveShop(
-    shopId: number,
+    shopId: string,
     { serverNowMs, thresholdMs, initial }: LiveShopOptions,
 ) {
     // A new store only for another shop; `initial` seeds it once.
@@ -174,11 +174,11 @@ export function useLiveShop(
     const now = useNow(serverNowMs);
 
     const device = useCallback(
-        (id: number): DeviceLive => snapshot.devices[id] ?? NOTHING,
+        (id: string): DeviceLive => snapshot.devices[id] ?? NOTHING,
         [snapshot],
     );
     const ageMs = useCallback(
-        (id: number): number | null => {
+        (id: string): number | null => {
             const ts = snapshot.devices[id]?.reading?.ts_ms;
 
             return ts === undefined ? null : Math.max(0, now - ts);
@@ -186,7 +186,7 @@ export function useLiveShop(
         [snapshot, now],
     );
     const isStale = useCallback(
-        (id: number): boolean => {
+        (id: string): boolean => {
             const age = ageMs(id);
 
             return age !== null && age > thresholdMs;

@@ -21,7 +21,11 @@ pub struct UpdateShop {
 }
 
 pub async fn index(_: Authenticated<User>) -> laravel::Result<Json<Vec<ShopResource>>> {
-    let shops = Shop::query().order_by(Shop::id).get().await?;
+    let shops = Shop::query()
+        .order_by(Shop::created_ms)
+        .order_by(Shop::name)
+        .get()
+        .await?;
     Ok(Json(shops.into_iter().map(Into::into).collect()))
 }
 

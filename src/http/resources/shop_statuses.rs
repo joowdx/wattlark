@@ -1,6 +1,7 @@
 //! `GET /shops/{shop}/status` (001 http-api.md): each active machine with its plug's state, and
 //! the registered plugs on no machine (005 AS2-4).
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 
 use serde::Serialize;
@@ -22,17 +23,17 @@ pub struct PlugStatus {
 
 #[derive(Debug, Serialize)]
 pub struct MachineStatus {
-    pub machine_id: i64,
+    pub machine_id: Uuid,
     pub machine_name: String,
     pub kind: MachineKind,
-    pub device_id: Option<i64>,
+    pub device_id: Option<Uuid>,
     #[serde(flatten)]
     pub status: PlugStatus,
 }
 
 #[derive(Debug, Serialize)]
 pub struct LoosePlugStatus {
-    pub device_id: i64,
+    pub device_id: Uuid,
     pub mac: String,
     #[serde(flatten)]
     pub status: PlugStatus,
@@ -40,7 +41,7 @@ pub struct LoosePlugStatus {
 
 #[derive(Debug, Serialize)]
 pub struct ShopStatusResource {
-    pub shop_id: i64,
+    pub shop_id: Uuid,
     pub generated_ms: i64,
     pub machines: Vec<MachineStatus>,
     pub unassigned: Vec<LoosePlugStatus>,
@@ -79,7 +80,7 @@ impl ShopStatusResource {
     /// For the status page's props, which build on this resource.
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<i64, PlugLive>,
+        live: &HashMap<Uuid, PlugLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let state = plug_states::of_shop(shop, live, now_ms).await?;

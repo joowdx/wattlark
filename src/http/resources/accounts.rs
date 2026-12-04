@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::{Account, AccountStatus, Vendor};
@@ -6,8 +7,8 @@ use crate::models::{Account, AccountStatus, Vendor};
 /// password (001 FR-006).
 #[derive(Debug, Serialize)]
 pub struct AccountResource {
-    pub id: i64,
-    pub shop_id: i64,
+    pub id: Uuid,
+    pub shop_id: Uuid,
     pub vendor: Vendor,
     pub username: String,
     pub status: AccountStatus,

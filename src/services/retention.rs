@@ -1,6 +1,7 @@
 //! Daily retention (001 FR-020): raw readings older than [`RAW_KEPT_MS`] are replaced by minute
 //! summaries, which are kept forever.
 
+use laravel::str::Uuid;
 use std::collections::BTreeMap;
 
 use laravel::db;
@@ -38,7 +39,7 @@ pub async fn run(now_ms: i64) -> laravel::Result<Report> {
 }
 
 /// One plug's readings in `[from, to)`, both minute boundaries.
-async fn chunk(device: i64, from: i64, to: i64) -> laravel::Result<Report> {
+async fn chunk(device: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
     let rows = Reading::between(device, from, to).await?;
     let prev = Reading::last_before(device, from).await?;
     let next = Reading::first_from(device, to).await?;
@@ -77,7 +78,7 @@ async fn chunk(device: i64, from: i64, to: i64) -> laravel::Result<Report> {
     .await
 }
 
-fn stored(device_id: i64, head: &Reading, s: MinuteSummary) -> ReadingMinute {
+fn stored(device_id: Uuid, head: &Reading, s: MinuteSummary) -> ReadingMinute {
     ReadingMinute {
         device_id,
         minute_ms: s.minute_ms,

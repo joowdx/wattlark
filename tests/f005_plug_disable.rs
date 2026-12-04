@@ -1,5 +1,6 @@
 //! 005 AS3-4: a plug disabled from the Plugs page stops recording, and the status page says
 //! disabled, not a fault; enabled again it records again.
+use laravel::str::Uuid;
 
 mod f001_api_common;
 
@@ -7,9 +8,9 @@ use app::models::AuditEntry;
 use f001_api_common::*;
 use laravel::testing::prelude::*;
 
-async fn last_reading_ms(device: i64) -> i64 {
+async fn last_reading_ms(device: Uuid) -> i64 {
     scalar(&format!(
-        "SELECT max(ts_ms) FROM readings WHERE device_id = {device}"
+        "SELECT max(ts_ms) FROM readings WHERE device_id = '{device}'"
     ))
     .await
 }
@@ -54,9 +55,7 @@ async fn f005_as3_4_disable_plug_shows_disabled_not_fault(app: Application) {
         .equals("devices.0.enabled", true);
     t.run_secs(3).await;
     assert!(last_reading_ms(f.device).await > last);
-    let audits: Vec<String> = AuditEntry::query()
-        .order_by(AuditEntry::seq.desc())
-        .get()
+    let audits: Vec<String> = AuditEntry::page(2, None)
         .await
         .unwrap()
         .into_iter()

@@ -1,5 +1,6 @@
 //! The Plugs and Scan pages (005 AS1-6 to AS1-9). A scan redirects to its results; a refused
 //! scan or registration goes back to Plugs with the refusal under its field or `_form`, and `_code`.
+use laravel::str::Uuid;
 
 mod common;
 
@@ -10,7 +11,7 @@ use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, PlugState};
 use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 const MAC: &str = "AA:BB:CC:DD:EE:01";
 const MAC2: &str = "AA:BB:CC:DD:EE:02";
@@ -102,7 +103,7 @@ async fn f005_as1_6_scan_whole_network_lists_found_plugs(app: Application) {
 
     let plugs = fx.plugs_page(&app).await;
     plugs.assert_inertia().has_count("devices", 0);
-    assert_eq!(pluck(&plugs, "accounts", "id"), [fx.account.id]);
+    assert_eq!(pluck(&plugs, "accounts", "id"), [json!(fx.account.id)]);
 
     let page = fx.scanned(&app, "").await;
     page.assert_inertia()
@@ -128,7 +129,7 @@ async fn f005_as1_7_nothing_found_then_one_ip_finds_plug_on_other_subnet(app: Ap
     let nothing = fx.scanned(&app, "").await;
     nothing.assert_inertia().component("Scan");
     assert!(pluck(&nothing, "result.found", "mac").is_empty());
-    assert_eq!(pluck(&nothing, "accounts", "id"), [fx.account.id]);
+    assert_eq!(pluck(&nothing, "accounts", "id"), [json!(fx.account.id)]);
     let page = fx.scanned(&app, " 192.168.5.20 ").await;
     assert_eq!(pluck(&page, "result.found", "mac"), [MAC]);
     page.assert_inertia()
@@ -142,14 +143,14 @@ async fn f005_as1_8_register_found_plug_then_plugs_shows_it(app: Application) {
     fx.add_plug(IP, MAC);
     let found = fx.scanned(&app, "").await;
     assert_eq!(pluck(&found, "result.found", "driver"), [FAKE_DRIVER]);
-    assert!(pluck(&found, "machines", "id").contains(&fx.machine.id.into()));
+    assert!(pluck(&found, "machines", "id").contains(&json!(fx.machine.id)));
 
     let r = fx.register(&app, MAC, &fx.machine.id.to_string()).await;
     let to = r.header("location").unwrap().to_owned();
     let (path, device) = to.split_once("#device-").expect("a device anchor");
     let status = format!("/shops/{}/status", fx.k.shop.id);
     assert!(path.ends_with(&status), "{to}");
-    let device: i64 = device.parse().unwrap();
+    let device: Uuid = device.parse().unwrap();
 
     fx.plugs_page(&app)
         .await
@@ -263,7 +264,11 @@ async fn f005_disable_and_enable_a_plug_from_plugs(app: Application) {
     fx.register(&app, MAC, "").await.assert_redirect();
     let plugs = fx.plugs_page(&app).await;
     plugs.assert_inertia().equals("devices.0.enabled", true);
-    let device = pluck(&plugs, "devices", "id")[0].as_i64().unwrap();
+    let device = pluck(&plugs, "devices", "id")[0]
+        .as_str()
+        .unwrap()
+        .parse::<Uuid>()
+        .unwrap();
 
     app.post(format!("/plugs/{device}/disable"))
         .acting_as(&fx.owner)

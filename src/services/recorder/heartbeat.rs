@@ -2,6 +2,7 @@
 //! `server_runs.heartbeat_ms` current and notices wall-clock jumps. The records it leaves are
 //! written by [`crate::actions::server_runs`].
 
+use laravel::str::Uuid;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -34,7 +35,7 @@ pub async fn recover(clock: &SharedClock) -> laravel::Result<ServerRun> {
 }
 
 /// Starts the heartbeat task for `run`.
-pub fn spawn(run: i64, clock: SharedClock, beat: Beat) -> JoinHandle<()> {
+pub fn spawn(run: Uuid, clock: SharedClock, beat: Beat) -> JoinHandle<()> {
     let mut prev = (clock.wall_ms(), clock.boot_ms());
     let mut next = clock.mono_ms() + HEARTBEAT_MS;
     beat.set(next);
@@ -59,6 +60,6 @@ pub fn spawn(run: i64, clock: SharedClock, beat: Beat) -> JoinHandle<()> {
 }
 
 /// Writes the heartbeat; `jump` is how far the wall clock moved beyond the time that passed.
-pub async fn heartbeat(run: i64, wall: i64, jump: i64) -> laravel::Result<()> {
+pub async fn heartbeat(run: Uuid, wall: i64, jump: i64) -> laravel::Result<()> {
     server_runs::beat(run, wall, jump).await
 }

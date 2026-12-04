@@ -1,15 +1,16 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 
 use crate::models::{Account, Shop};
 
 /// A metering plug (`devices` in the store). `driver` names the `PlugDriver` that reads it.
 #[model(table = "devices")]
 pub struct Plug {
-    pub id: i64,
-    pub shop_id: i64,
+    pub id: Uuid,
+    pub shop_id: Uuid,
     pub mac: String,
     pub driver: String,
-    pub account_id: i64,
+    pub account_id: Uuid,
     pub model: Option<String>,
     pub last_ip: Option<String>,
     #[default]

@@ -1,6 +1,7 @@
 //! The warnings shown above every owner screen: a broken audit chain, low storage, and accounts
 //! whose password the plugs refused.
 
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::{Account, AccountStatus, Shop};
@@ -15,7 +16,7 @@ pub struct Banner {
 }
 
 impl Banner {
-    pub async fn current(shop: Option<i64>) -> laravel::Result<Vec<Banner>> {
+    pub async fn current(shop: Option<Uuid>) -> laravel::Result<Vec<Banner>> {
         let mut banners = Vec::new();
         if !laravel::resolve::<AuditGate>().await?.ok() {
             banners.push(Banner {
@@ -47,7 +48,7 @@ impl Banner {
             let refused = Account::query()
                 .filter(Account::shop_id.eq(shop))
                 .filter(Account::status.eq(AccountStatus::NeedsPassword))
-                .order_by(Account::id)
+                .order_by(Account::username)
                 .get()
                 .await?;
             banners.extend(refused.into_iter().map(|account| Banner {
@@ -66,7 +67,7 @@ impl Banner {
 /// `currentShop` and the shop switcher's `shops`.
 #[derive(Debug, Serialize)]
 pub struct ShopChoice {
-    pub id: i64,
+    pub id: Uuid,
     pub name: String,
     pub time_zone: String,
 }

@@ -1,4 +1,5 @@
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::actions::readings::{self, History};
@@ -11,7 +12,7 @@ const DAY_MS: i64 = 86_400_000;
 
 #[laravel::query]
 pub struct ReadingQuery {
-    pub device_id: i64,
+    pub device_id: Uuid,
     pub from_ms: i64,
     #[validate(
         bail,

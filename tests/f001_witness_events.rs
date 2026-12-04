@@ -74,15 +74,14 @@ async fn us2_as5_changed_password_records_auth_failed_and_retries_once_a_minute(
     let account = Account::find(f.account).await.unwrap().unwrap();
     assert_eq!(account.status, AccountStatus::Ok);
     assert_eq!(status_changes(f.account).await, 2, "one entry each way");
-    let data: Vec<String> = AuditEntry::query()
-        .filter(AuditEntry::action.eq("status_change".to_owned()))
-        .order_by(AuditEntry::seq)
-        .get()
+    let mut data: Vec<String> = AuditEntry::page(u64::MAX, None)
         .await
         .unwrap()
         .into_iter()
+        .filter(|e| e.action == "status_change")
         .map(|e| e.data)
         .collect();
+    data.reverse();
     assert!(
         data[0].contains("needs_password") && data[1].contains("\"ok\""),
         "{data:?}"
@@ -211,18 +210,21 @@ async fn us2_as8_events_cannot_be_edited_or_deleted(app: Application) {
 
     // Straight at the database: refused too.
     for sql in [
-        format!("DELETE FROM events WHERE id = {}", g.id),
-        format!("UPDATE events SET cause = 'plug_error' WHERE id = {}", g.id),
+        format!("DELETE FROM events WHERE id = '{}'", g.id),
         format!(
-            "UPDATE events SET ended_ms = ended_ms + 1 WHERE id = {}",
+            "UPDATE events SET cause = 'plug_error' WHERE id = '{}'",
             g.id
         ),
         format!(
-            "UPDATE events SET started_ms = started_ms + 1 WHERE id = {}",
+            "UPDATE events SET ended_ms = ended_ms + 1 WHERE id = '{}'",
             g.id
         ),
         format!(
-            "UPDATE events SET detail = 'nothing happened' WHERE id = {}",
+            "UPDATE events SET started_ms = started_ms + 1 WHERE id = '{}'",
+            g.id
+        ),
+        format!(
+            "UPDATE events SET detail = 'nothing happened' WHERE id = '{}'",
             g.id
         ),
     ] {

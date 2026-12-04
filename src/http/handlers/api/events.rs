@@ -1,17 +1,18 @@
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::models::{Event, EventFilter, EventKind, GapCause, Shop, User};
 
 #[laravel::query]
 pub struct EventQuery {
-    pub shop_id: i64,
-    pub machine_id: Option<i64>,
-    pub device_id: Option<i64>,
+    pub shop_id: Uuid,
+    pub machine_id: Option<Uuid>,
+    pub device_id: Option<Uuid>,
     pub kind: Option<EventKind>,
     pub cause: Option<GapCause>,
     pub from_ms: Option<i64>,
     pub to_ms: Option<i64>,
-    pub before_id: Option<i64>,
+    pub before_id: Option<Uuid>,
     #[default = 100]
     #[validate(min_value(1), max_value(500))]
     pub limit: i64,

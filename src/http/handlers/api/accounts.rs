@@ -22,7 +22,7 @@ pub async fn index(
 ) -> laravel::Result<Json<Vec<AccountResource>>> {
     let accounts = Account::query()
         .filter(Account::shop_id.eq(shop.id))
-        .order_by(Account::id)
+        .order_by(Account::username)
         .get()
         .await?;
     Ok(Json(accounts.into_iter().map(Into::into).collect()))

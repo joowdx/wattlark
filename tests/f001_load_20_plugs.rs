@@ -52,7 +52,7 @@ async fn sc002_twenty_plugs_five_unreachable(_app: Application) {
     for (i, device) in devices.iter().enumerate() {
         let filled = scalar(&format!(
             "SELECT count(DISTINCT (ts_ms - {start}) / {WINDOW_MS}) FROM readings
-             WHERE device_id = {device} AND ts_ms >= {start} AND ts_ms < {end}"
+             WHERE device_id = '{device}' AND ts_ms >= {start} AND ts_ms < {end}"
         ))
         .await;
         if i < UNREACHABLE {

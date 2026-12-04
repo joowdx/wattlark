@@ -149,7 +149,7 @@ async fn f005_as1_3_home_is_adding_a_shop_then_the_shop_status(app: Application)
 #[laravel::test]
 async fn f005_as6_1_a_guest_signs_in_and_returns_to_the_page_asked_for(app: Application) {
     owner().await;
-    let asked = app.get("/system?before_seq=7").await;
+    let asked = app.get("/system?before=7").await;
     asked.assert_redirect_to("/login");
     app.get("/login")
         .with_cookies_from(&asked)
@@ -161,7 +161,7 @@ async fn f005_as6_1_a_guest_signs_in_and_returns_to_the_page_asked_for(app: Appl
         .with_cookies_from(&asked)
         .form(credentials(PASSWORD))
         .await
-        .assert_redirect_contains("/system?before_seq=7")
+        .assert_redirect_contains("/system?before=7")
         .assert_authenticated();
 }
 

@@ -4,6 +4,7 @@
 //! needs the account's credentials); pollers that ask meanwhile wait for, and share, the latest
 //! result.
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -21,7 +22,7 @@ pub const SCAN_TIMEOUT: Duration = Duration::from_secs(5);
 pub const BROADCAST: &str = "255.255.255.255";
 
 /// (shop id, vendor account id).
-type Key = (i64, i64);
+type Key = (Uuid, Uuid);
 
 #[derive(Default)]
 struct Slot {
@@ -40,8 +41,8 @@ impl Rediscovery {
     pub async fn find(
         &self,
         clock: &SharedClock,
-        shop: i64,
-        account: i64,
+        shop: Uuid,
+        account: Uuid,
         scanner: &dyn NetworkScanner,
         credentials: &Credentials,
     ) -> Arc<Vec<Found>> {
@@ -61,11 +62,11 @@ impl Rediscovery {
         let found = match scanner.scan(BROADCAST, credentials, SCAN_TIMEOUT).await {
             Ok(f) => f,
             Err(e) => {
-                tracing::warn!(shop, error = %e, "rediscovery scan failed");
+                tracing::warn!(shop = %shop, error = %e, "rediscovery scan failed");
                 Vec::new()
             }
         };
-        tracing::info!(shop, found = found.len(), "rediscovery scan");
+        tracing::info!(shop = %shop, found = found.len(), "rediscovery scan");
         let found = Arc::new(found);
         slot.last = Some((clock.mono_ms(), found.clone()));
         found

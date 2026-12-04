@@ -1,6 +1,7 @@
 use crate::actions::Refusal;
 use crate::actions::plug_registrations::NewPlug;
 use crate::support::mac::MacError;
+use laravel::str::Uuid;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -9,10 +10,10 @@ pub struct StorePlug {
     pub mac: String,
     #[validate(required)]
     pub driver: String,
-    pub account_id: i64,
+    pub account_id: Uuid,
     #[validate(ipv4)]
     pub ip: Option<String>,
-    pub machine_id: Option<i64>,
+    pub machine_id: Option<Uuid>,
 }
 
 /// `mac_address` accepts spellings the stored form does not; those are refused under `mac`.

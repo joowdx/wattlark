@@ -61,9 +61,20 @@ async fn plug_with_open_gap_and_no_poller_shows_gap_on_plugs_and_status_pages(ap
         .await;
     let page = plugs.assert_inertia();
     let devices = page.prop("devices").and_then(Value::as_array).unwrap();
-    let states: Vec<(i64, &str)> = devices
+    let states: Vec<(String, &str)> = devices
         .iter()
-        .map(|d| (d["id"].as_i64().unwrap(), d["state"].as_str().unwrap()))
+        .map(|d| {
+            (
+                d["id"].as_str().unwrap().to_owned(),
+                d["state"].as_str().unwrap(),
+            )
+        })
         .collect();
-    assert_eq!(states, [(on_board.id, "gap"), (off_board.id, "gap")]);
+    assert_eq!(
+        states,
+        [
+            (on_board.id.to_string(), "gap"),
+            (off_board.id.to_string(), "gap")
+        ]
+    );
 }

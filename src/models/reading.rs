@@ -1,14 +1,15 @@
 use laravel::db;
+use laravel::str::Uuid;
 use serde::Serialize;
 
 /// One sample from one plug. The store keys readings by (plug, ms) and refuses UPDATE and DELETE,
 /// so this type offers `record` and reads only.
 #[derive(Clone, Debug, PartialEq, Serialize, db::FromRow)]
 pub struct Reading {
-    pub device_id: i64,
+    pub device_id: Uuid,
     pub ts_ms: i64,
-    pub shop_id: i64,
-    pub machine_id: Option<i64>,
+    pub shop_id: Uuid,
+    pub machine_id: Option<Uuid>,
     pub power_w: f64,
     pub voltage_v: Option<f64>,
     pub current_a: Option<f64>,
@@ -39,7 +40,7 @@ impl Reading {
         Ok(rows.rows_affected() > 0)
     }
 
-    pub async fn latest(device_id: i64) -> laravel::Result<Option<Self>> {
+    pub async fn latest(device_id: Uuid) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} ORDER BY ts_ms DESC LIMIT 1"
         )
@@ -48,7 +49,7 @@ impl Reading {
     }
 
     /// Samples of one plug in `[from_ms, to_ms)`, oldest first.
-    pub async fn between(device_id: i64, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
+    pub async fn between(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
         db::query!(
             "SELECT * FROM readings
              WHERE device_id = {device_id} AND ts_ms >= {from_ms} AND ts_ms < {to_ms}
@@ -75,8 +76,8 @@ impl Reading {
     }
 
     /// Plugs with readings before `ts_ms`.
-    pub async fn devices_before(ts_ms: i64) -> laravel::Result<Vec<i64>> {
-        let rows: Vec<(i64,)> =
+    pub async fn devices_before(ts_ms: i64) -> laravel::Result<Vec<Uuid>> {
+        let rows: Vec<(Uuid,)> =
             db::query!("SELECT DISTINCT device_id FROM readings WHERE ts_ms < {ts_ms}")
                 .select_as()
                 .await?;
@@ -84,7 +85,7 @@ impl Reading {
     }
 
     /// The plug's last reading before `ts_ms`.
-    pub async fn last_before(device_id: i64, ts_ms: i64) -> laravel::Result<Option<Self>> {
+    pub async fn last_before(device_id: Uuid, ts_ms: i64) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms < {ts_ms}
              ORDER BY ts_ms DESC LIMIT 1"
@@ -94,7 +95,7 @@ impl Reading {
     }
 
     /// The plug's first reading at or after `ts_ms`.
-    pub async fn first_from(device_id: i64, ts_ms: i64) -> laravel::Result<Option<Self>> {
+    pub async fn first_from(device_id: Uuid, ts_ms: i64) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms >= {ts_ms}
              ORDER BY ts_ms LIMIT 1"
@@ -104,7 +105,7 @@ impl Reading {
     }
 
     /// The plug's first reading before `ts_ms`.
-    pub async fn first_before(device_id: i64, ts_ms: i64) -> laravel::Result<Option<Self>> {
+    pub async fn first_before(device_id: Uuid, ts_ms: i64) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms < {ts_ms}
              ORDER BY ts_ms LIMIT 1"
@@ -114,7 +115,7 @@ impl Reading {
     }
 
     /// Deletes the plug's summarised readings in `[from_ms, to_ms)`.
-    pub async fn prune(device_id: i64, from_ms: i64, to_ms: i64) -> laravel::Result<u64> {
+    pub async fn prune(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<u64> {
         db::query!(
             "DELETE FROM readings
              WHERE device_id = {device_id} AND ts_ms >= {from_ms} AND ts_ms < {to_ms}"

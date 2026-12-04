@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::model::model;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -34,17 +35,17 @@ pub enum GapCause {
 /// (`ended_ms`, `cause`, `detail`).
 #[model]
 pub struct Event {
-    pub id: i64,
-    pub shop_id: i64,
-    pub device_id: Option<i64>,
-    pub machine_id: Option<i64>,
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub device_id: Option<Uuid>,
+    pub machine_id: Option<Uuid>,
     pub kind: EventKind,
     pub cause: Option<GapCause>,
     pub started_ms: i64,
     pub ended_ms: Option<i64>,
     #[default]
     pub detail: String,
-    pub actor_user_id: Option<i64>,
+    pub actor_user_id: Option<Uuid>,
 }
 
 /// What a closing event adds; `None` keeps the stored value.
@@ -56,7 +57,7 @@ pub struct Closing {
 
 impl Event {
     /// Closes the event at `ended_ms` if it is still open.
-    pub async fn close(id: i64, ended_ms: i64, with: Closing) -> laravel::Result<()> {
+    pub async fn close(id: Uuid, ended_ms: i64, with: Closing) -> laravel::Result<()> {
         let cause = with.cause.map(name);
         let detail = with.detail;
         db::query!(
@@ -71,7 +72,7 @@ impl Event {
 
     /// Closes every open event at `at` (never before its start), noting why. Returns the plugs
     /// that were in a gap. Used at startup for what a stopped server left open.
-    pub async fn close_all_open(at: i64, note: &str) -> laravel::Result<Vec<i64>> {
+    pub async fn close_all_open(at: i64, note: &str) -> laravel::Result<Vec<Uuid>> {
         let open_gaps = Self::query()
             .filter(Self::ended_ms.is_null())
             .filter(Self::kind.eq(EventKind::Gap))
@@ -84,14 +85,14 @@ impl Event {
         )
         .update()
         .await?;
-        let mut plugs: Vec<i64> = open_gaps.into_iter().filter_map(|e| e.device_id).collect();
+        let mut plugs: Vec<Uuid> = open_gaps.into_iter().filter_map(|e| e.device_id).collect();
         plugs.sort_unstable();
         plugs.dedup();
         Ok(plugs)
     }
 
     /// Closes the plug's open events at `at`, noting why; returns how many were open.
-    pub async fn close_open_for_plug(plug: i64, at: i64, note: &str) -> laravel::Result<u64> {
+    pub async fn close_open_for_plug(plug: Uuid, at: i64, note: &str) -> laravel::Result<u64> {
         db::query!(
             "UPDATE events SET ended_ms = max(started_ms, {at}),
                     detail = CASE detail WHEN '' THEN {note} ELSE detail || '; ' || {note} END
@@ -105,9 +106,9 @@ impl Event {
 /// Shop-wide notices (no plug), such as `storage_low`: at most one open per shop and kind.
 impl Event {
     /// Shops with no open event of `kind`.
-    pub async fn shops_without_open(kind: EventKind) -> laravel::Result<Vec<i64>> {
+    pub async fn shops_without_open(kind: EventKind) -> laravel::Result<Vec<Uuid>> {
         let kind = name(kind);
-        let rows: Vec<(i64,)> = db::query!(
+        let rows: Vec<(Uuid,)> = db::query!(
             "SELECT id FROM shops s WHERE NOT EXISTS (
                  SELECT 1 FROM events e
                  WHERE e.shop_id = s.id AND e.kind = {kind} AND e.ended_ms IS NULL)"
@@ -132,14 +133,14 @@ impl Event {
 /// `GET /events` filters (001 http-api.md); `None` matches everything.
 #[derive(Debug, Clone, Default)]
 pub struct EventFilter {
-    pub shop: i64,
-    pub machine: Option<i64>,
-    pub plug: Option<i64>,
+    pub shop: Uuid,
+    pub machine: Option<Uuid>,
+    pub plug: Option<Uuid>,
     pub kind: Option<EventKind>,
     pub cause: Option<GapCause>,
     pub from_ms: Option<i64>,
     pub to_ms: Option<i64>,
-    pub before_id: Option<i64>,
+    pub before_id: Option<Uuid>,
     pub limit: i64,
 }
 
@@ -175,7 +176,7 @@ impl Event {
         .await
     }
 
-    pub async fn open_gap_for_plug(plug: i64) -> laravel::Result<Option<Self>> {
+    pub async fn open_gap_for_plug(plug: Uuid) -> laravel::Result<Option<Self>> {
         Self::query()
             .filter(Self::device_id.eq(plug))
             .filter(Self::kind.eq(EventKind::Gap))
@@ -185,7 +186,7 @@ impl Event {
     }
 
     /// When the owner last disabled the plug.
-    pub async fn last_disabled_ms(plug: i64) -> laravel::Result<Option<i64>> {
+    pub async fn last_disabled_ms(plug: Uuid) -> laravel::Result<Option<i64>> {
         Ok(Self::query()
             .filter(Self::device_id.eq(plug))
             .filter(Self::kind.eq(EventKind::DeviceDisabled))

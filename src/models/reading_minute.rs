@@ -1,14 +1,15 @@
 use laravel::db;
+use laravel::str::Uuid;
 use serde::Serialize;
 
 /// One plug's summary of one minute, kept forever once its raw readings are pruned (001 FR-020).
 /// The store refuses UPDATE and DELETE, so this type offers `store` and reads only.
 #[derive(Clone, Debug, PartialEq, Serialize, db::FromRow)]
 pub struct ReadingMinute {
-    pub device_id: i64,
+    pub device_id: Uuid,
     pub minute_ms: i64,
-    pub shop_id: i64,
-    pub machine_id: Option<i64>,
+    pub shop_id: Uuid,
+    pub machine_id: Option<Uuid>,
     pub samples: i64,
     pub power_avg_w: f64,
     pub power_min_w: f64,
@@ -50,7 +51,7 @@ impl ReadingMinute {
     }
 
     /// A plug's summaries in `[from_ms, to_ms)`, oldest first.
-    pub async fn between(device_id: i64, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
+    pub async fn between(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
         db::query!(
             "SELECT * FROM readings_minute
              WHERE device_id = {device_id} AND minute_ms >= {from_ms} AND minute_ms < {to_ms}

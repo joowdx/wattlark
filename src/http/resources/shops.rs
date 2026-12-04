@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::Shop;
@@ -5,7 +6,7 @@ use crate::models::Shop;
 /// `shop = {id, name, time_zone, gap_threshold_s}` (001 http-api.md).
 #[derive(Debug, Serialize)]
 pub struct ShopResource {
-    pub id: i64,
+    pub id: Uuid,
     pub name: String,
     pub time_zone: String,
     pub gap_threshold_s: i64,

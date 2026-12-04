@@ -1,5 +1,6 @@
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::models::{AuditAction, AuditEntity, AuditEntry, Event, EventKind, NewAuditEntry, Plug};
@@ -7,9 +8,9 @@ use crate::models::{AuditAction, AuditEntity, AuditEntry, Event, EventKind, NewA
 /// Where a plug is and what it belongs to, for the changes the recorder makes on its own.
 #[derive(Debug, Clone, Copy)]
 pub struct PlugRef {
-    pub plug: i64,
-    pub shop: i64,
-    pub machine: Option<i64>,
+    pub plug: Uuid,
+    pub shop: Uuid,
+    pub machine: Option<Uuid>,
 }
 
 /// Fills a plug's unknown model from its own report, audited as the server's `device/update`.

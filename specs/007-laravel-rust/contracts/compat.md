@@ -34,8 +34,8 @@ this file is their reference.
   - `events_close_only`: only while open, and identity columns are fixed.
   - `readings_delete_guard`: refuses rows newer than 365 d, or rows without a minute summary.
     Needs SQLite 3.42 or later for `unixepoch('subsec')`.
-  - `audit_log_chain`: seq = max + 1, and prev_hash = the last hash, or `zeroblob(32)` for the
-    first row.
+  - `audit_log_chain`: prev_hash = the tail's hash (the entry nothing links to), or
+    `zeroblob(32)` for the first row. `prev_hash` is UNIQUE, so the chain cannot fork.
   - `server_runs_heartbeat_only`: only `heartbeat_ms` changes.
 - **Connection pragmas**: `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`,
   `busy_timeout=5000` (`store/mod.rs:35-41`).
@@ -44,7 +44,7 @@ this file is their reference.
 
 - `hash = SHA-256(prev_hash[32 raw bytes] ‖ canonical_json(obj))`, stored as a 32-byte BLOB.
   Genesis is 32 zero bytes (`core/src/audit.rs:8,67-82`).
-- **(doc gap)** `obj` uses the keys `action, actor, data, entity, entity_id, seq, shop, ts_ms`.
+- **(doc gap)** `obj` uses the keys `action, actor, data, entity, entity_id, id, shop, ts_ms`.
   `actor` and `shop` may be `null`.
 - **Canonical JSON**:
   - Object keys sorted bytewise, recursively. No whitespace.
@@ -53,8 +53,13 @@ this file is their reference.
   - The `data` column stores `canonical_json(data)`.
   - Verification re-parses and re-canonicalises. Data that does not parse is hashed as a JSON
     string.
-- **Verification**: seq must run 1, 2, 3 …, prev_hash must link, and the hash must recompute.
-  `first_bad_seq = min(expected, actual)`. A hash that is not 32 bytes reads as `0xff × 32`.
+- **Verification**: walk the links from genesis; every hash must recompute and every entry must
+  be reached. `first_bad_id` is the first linked entry whose hash does not recompute, else the
+  oldest entry the walk did not reach. A hash that is not 32 bytes reads as `0xff × 32`.
+  `GET /api/audit/verify` returns `{ok, entries, first_bad_id}`.
+- **Listing**: `GET /api/audit?limit=&before=<id>` returns chain order, newest first. An id
+  query parameter that is not a UUID is `400`; an unknown id is `404` (path) or the newest page
+  (`before`).
 - **When it runs**: at start, on `GET /api/audit/verify` and on `POST /system/verify`. While the
   chain is broken, every config write, including setup, returns `503 audit_broken`. Readings and
   events are still written.

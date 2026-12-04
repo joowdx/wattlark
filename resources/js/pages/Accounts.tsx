@@ -66,7 +66,7 @@ function AddAccount({
     onDone,
     onCancel,
 }: {
-    shopId: number;
+    shopId: string;
     vendors: string[];
     onDone: () => void;
     onCancel?: () => void;

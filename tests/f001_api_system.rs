@@ -4,11 +4,13 @@ mod f001_api_common;
 
 use std::collections::BTreeSet;
 
+use app::models::{Event, EventKind};
 use app::services::storage::{LOW_DAYS, READING_BYTES};
 use f001_api_common::*;
+use laravel::str::Uuid;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 fn key_set(v: &Value) -> BTreeSet<String> {
     v.as_object()
@@ -26,24 +28,23 @@ async fn health(app: &Application) -> TestResponse {
 }
 
 /// `storage_low` events: (shop, device_id, ended_ms), by shop.
-async fn storage_low() -> Vec<(i64, Option<i64>, Option<i64>)> {
-    let shops = scalar("SELECT count(*) FROM events WHERE kind = 'storage_low'").await;
-    let mut rows = Vec::new();
-    for i in 0..shops {
-        let at = |col: &str| {
-            format!(
-                "SELECT {col} FROM events WHERE kind = 'storage_low' ORDER BY shop_id, id LIMIT 1 OFFSET {i}"
-            )
-        };
-        let shop = scalar(&at("shop_id")).await;
-        let device = scalar(&at("coalesce(device_id, -1)")).await;
-        let ended = scalar(&at("coalesce(ended_ms, -1)")).await;
-        rows.push((
-            shop,
-            (device >= 0).then_some(device),
-            (ended >= 0).then_some(ended),
-        ));
-    }
+/// The storage-low events as (shop, device, ended), sorted.
+async fn storage_low() -> Vec<(Uuid, Option<Uuid>, Option<i64>)> {
+    let mut rows: Vec<_> = Event::query()
+        .filter(Event::kind.eq(EventKind::StorageLow))
+        .get()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|e| (e.shop_id, e.device_id, e.ended_ms))
+        .collect();
+    rows.sort();
+    rows
+}
+
+/// The expected storage-low rows, sorted like [`storage_low`].
+fn sorted<T: Ord>(mut rows: Vec<T>) -> Vec<T> {
+    rows.sort();
     rows
 }
 
@@ -106,7 +107,7 @@ async fn health_reports_low_storage_and_one_event_per_shop(app: Application) {
     t.storage.check(t.now()).await.unwrap();
     assert_eq!(
         storage_low().await,
-        vec![(f.shop, None, None), (other, None, None)]
+        sorted(vec![(f.shop, None, None), (other, None, None)])
     );
     let detail = scalar(
         "SELECT count(*) FROM events WHERE kind = 'storage_low' AND detail LIKE '%days of readings left%'",
@@ -120,7 +121,7 @@ async fn health_reports_low_storage_and_one_event_per_shop(app: Application) {
     assert!(!t.storage.check(now).await.unwrap().low);
     assert_eq!(
         storage_low().await,
-        vec![(f.shop, None, Some(now)), (other, None, Some(now))]
+        sorted(vec![(f.shop, None, Some(now)), (other, None, Some(now))])
     );
 
     // Low again: a new episode.
@@ -145,7 +146,7 @@ async fn health_when_free_space_cannot_be_read(app: Application) {
 }
 
 const AUDIT_FIELDS: [&str; 8] = [
-    "seq",
+    "id",
     "ts_ms",
     "actor_user_id",
     "shop_id",
@@ -155,16 +156,18 @@ const AUDIT_FIELDS: [&str; 8] = [
     "data",
 ];
 
-async fn seqs(t: &Api, query: &str) -> Vec<i64> {
+async fn ids(t: &Api, query: &str) -> Vec<String> {
     let r = t.get(&format!("/api/audit{query}")).await;
     r.assert_ok();
     let body = r.json();
     let rows = body.as_array().unwrap();
-    rows.iter().map(|e| e["seq"].as_i64().unwrap()).collect()
+    rows.iter()
+        .map(|e| e["id"].as_str().unwrap().to_owned())
+        .collect()
 }
 
 #[laravel::test]
-async fn audit_lists_newest_first_with_limit_and_before_seq(app: Application) {
+async fn audit_lists_newest_first_with_limit_and_before(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Shop").await;
     t.create_account(shop, "tapo@example.com", "vendor-secret-pw")
@@ -183,21 +186,26 @@ async fn audit_lists_newest_first_with_limit_and_before_seq(app: Application) {
         assert_eq!(key_set(e), set(&AUDIT_FIELDS), "{e}");
     }
     assert!(!r.text().contains("vendor-secret-pw"));
-    assert_eq!(seqs(&t, "").await, (1..=n).rev().collect::<Vec<_>>());
+    let newest = ids(&t, "").await;
+    assert_eq!(newest.len() as i64, n);
     assert_eq!(all[0]["entity"], "machine");
     assert_eq!(all[0]["action"], "create");
-    assert_eq!(all[0]["shop_id"], shop);
-    assert_eq!(all[0]["actor_user_id"], t.owner().id);
+    assert_eq!(all[0]["shop_id"], json!(shop));
+    assert_eq!(all[0]["actor_user_id"], json!(t.owner().id));
 
-    assert_eq!(seqs(&t, "?limit=2").await, vec![n, n - 1]);
+    assert_eq!(ids(&t, "?limit=2").await, newest[..2]);
     assert_eq!(
-        seqs(&t, &format!("?limit=2&before_seq={n}")).await,
-        vec![n - 1, n - 2]
+        ids(&t, &format!("?limit=2&before={}", newest[0])).await,
+        newest[1..3]
     );
-    assert_eq!(seqs(&t, "?before_seq=1").await, Vec::<i64>::new());
+    let oldest = newest.last().unwrap();
+    assert_eq!(
+        ids(&t, &format!("?before={oldest}")).await,
+        Vec::<String>::new()
+    );
     // compat.md §10: the limit and paging are lenient and fall back to their defaults.
-    for lenient in ["?limit=0", "?limit=501", "?limit=x", "?before_seq=x"] {
-        assert_eq!(seqs(&t, lenient).await.len() as i64, n, "{lenient}");
+    for lenient in ["?limit=0", "?limit=501", "?limit=x", "?before=x"] {
+        assert_eq!(ids(&t, lenient).await.len() as i64, n, "{lenient}");
     }
 }
 

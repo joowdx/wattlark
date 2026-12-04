@@ -28,7 +28,7 @@ pub async fn index(
 ) -> laravel::Result<Json<Vec<MachineResource>>> {
     let machines = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
-        .order_by(Machine::id)
+        .order_by(Machine::name)
         .get()
         .await?;
     let open = Assignment::open_in_shop(shop.id).await?;

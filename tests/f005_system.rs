@@ -7,13 +7,14 @@ use std::sync::Arc;
 use app::actions::accounts::{self, NewAccount};
 use app::actions::machines::{self, NewMachine};
 use app::actions::{setup, shops};
-use app::models::{Account, MachineKind, Shop, User, Vendor};
+use app::models::{Account, AuditEntry, MachineKind, Shop, User, Vendor};
 use app::services::storage::StorageMonitor;
 use app::services::{Secret, SecretBox};
 use app::support::fake::FakeFreeSpace;
 use common::{PASSWORD, USERNAME};
 use laravel::db;
 use laravel::inertia::AssertablePage;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -65,7 +66,7 @@ fn banner(page: &AssertablePage, kind: &str) -> Option<Value> {
         .cloned()
 }
 
-async fn tamper(sql: &'static str) {
+async fn tamper(sql: String) {
     let conn = db::default_connection().unwrap();
     for drop in [
         "DROP TRIGGER audit_log_no_update",
@@ -74,7 +75,20 @@ async fn tamper(sql: &'static str) {
     ] {
         conn.query(drop).statement().await.unwrap();
     }
-    conn.query(sql).statement().await.unwrap();
+    conn.query(db::sqlx::AssertSqlSafe(sql))
+        .statement()
+        .await
+        .unwrap();
+}
+
+/// The audit chain's ids, newest first.
+async fn chain() -> Vec<Uuid> {
+    AuditEntry::page(u64::MAX, None)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|e| e.id)
+        .collect()
 }
 
 /// 120 readings over the last two minutes of one plug of `shop`.
@@ -82,8 +96,9 @@ async fn readings(shop: &Shop, account: &Account) {
     let conn = db::default_connection().unwrap();
     let (shop, account, now) = (shop.id, account.id, now());
     let device = format!(
-        "INSERT INTO devices (shop_id, mac, driver, account_id, created_ms) \
-         VALUES ({shop}, 'AA:BB:CC:DD:EE:FF', 'fake.plug', {account}, {now})"
+        "INSERT INTO devices (id, shop_id, mac, driver, account_id, created_ms) \
+         VALUES ('{}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'fake.plug', '{account}', {now})",
+        laravel::str::uuid7()
     );
     conn.query(db::sqlx::AssertSqlSafe(device))
         .statement()
@@ -93,7 +108,7 @@ async fn readings(shop: &Shop, account: &Account) {
         let ts = now - i * 1000;
         let sql = format!(
             "INSERT INTO readings (device_id, ts_ms, shop_id, power_w, relay_on) \
-             SELECT id, {ts}, {shop}, 1.5, 1 FROM devices WHERE shop_id = {shop}"
+             SELECT id, {ts}, '{shop}', 1.5, 1 FROM devices WHERE shop_id = '{shop}'"
         );
         conn.query(db::sqlx::AssertSqlSafe(sql))
             .statement()
@@ -153,10 +168,15 @@ async fn f005_as5_2_checking_the_history_intact_then_broken(app: Application) {
         .component("System")
         .flash(
             "verify",
-            json!({ "ok": true, "entries": 4, "first_bad_seq": null }),
+            json!({ "ok": true, "entries": 4, "first_bad_id": null }),
         );
 
-    tamper("UPDATE audit_log SET entity_id = 999 WHERE seq = 2").await;
+    let second = chain().await[2];
+    tamper(format!(
+        "UPDATE audit_log SET entity_id = '{}' WHERE id = '{second}'",
+        Uuid::nil()
+    ))
+    .await;
     let page = app
         .post("/system/verify")
         .acting_as(&owner)
@@ -165,7 +185,7 @@ async fn f005_as5_2_checking_the_history_intact_then_broken(app: Application) {
     page.assert_inertia()
         .flash(
             "verify",
-            json!({ "ok": false, "entries": null, "first_bad_seq": 2 }),
+            json!({ "ok": false, "entries": null, "first_bad_id": second }),
         )
         .equals("audit_ok", false);
     let b = banner(&page.assert_inertia(), "audit_broken").expect("a broken-history banner");
@@ -182,7 +202,7 @@ async fn f005_as5_3_history_newest_first_paged_and_without_secrets(app: Applicat
     }
 
     let mut path = "/system".to_owned();
-    let mut seen: Vec<i64> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
     let mut pages = 0;
     loop {
         let r = app.get(&path).acting_as(&owner).await;
@@ -193,8 +213,10 @@ async fn f005_as5_3_history_newest_first_paged_and_without_secrets(app: Applicat
         pages += 1;
         let history = prop("history");
         let rows = history.as_array().unwrap();
-        let seqs: Vec<i64> = rows.iter().map(|r| r["seq"].as_i64().unwrap()).collect();
-        assert!(seqs.windows(2).all(|w| w[0] > w[1]), "newest first");
+        let ids: Vec<String> = rows
+            .iter()
+            .map(|r| r["id"].as_str().unwrap().to_owned())
+            .collect();
         for row in rows {
             let what = row["what"].as_str().unwrap();
             for hidden in ["password_hash", "ciphertext", "nonce"] {
@@ -211,27 +233,30 @@ async fn f005_as5_3_history_newest_first_paged_and_without_secrets(app: Applicat
         } else {
             assert_eq!(prop("newest"), true);
         }
-        seen.extend(&seqs);
-        match prop("older_before_seq").as_i64() {
+        seen.extend(ids.iter().cloned());
+        match prop("older_before").as_str() {
             Some(older) => {
-                assert_eq!(seqs.len(), 50);
-                assert_eq!(Some(&older), seqs.last());
-                path = format!("/system?before_seq={older}");
+                assert_eq!(ids.len(), 50);
+                assert_eq!(Some(older), ids.last().map(String::as_str));
+                path = format!("/system?before={older}");
             }
             None => break,
         }
     }
     assert_eq!(pages, 2);
-    assert_eq!(seen.first(), Some(&(seen.len() as i64)));
-    assert_eq!(*seen.last().unwrap(), 1);
+    let want: Vec<String> = chain().await.iter().map(Uuid::to_string).collect();
+    assert_eq!(
+        seen, want,
+        "the whole chain, newest first, no repeats or gaps"
+    );
 }
 
 #[laravel::test]
-async fn f005_as5_3_a_bad_before_seq_is_the_newest_page(app: Application) {
+async fn f005_as5_3_a_bad_before_is_the_newest_page(app: Application) {
     let owner = owner().await;
     shop(&owner, "Main St").await;
     for bad in ["abc", "0", "-3"] {
-        app.get(format!("/system?before_seq={bad}"))
+        app.get(format!("/system?before={bad}"))
             .acting_as(&owner)
             .await
             .assert_inertia()

@@ -2,6 +2,7 @@
 //! switching one off and moving one through their confirms, a double-click sent once, a busy
 //! scan button, and no password left in the browser.
 
+use laravel::str::Uuid;
 mod browser_common;
 
 use app::support::fake::FAKE_DRIVER;
@@ -13,7 +14,7 @@ const SECOND_IP: &str = "192.168.1.51";
 const TYPED_PASSWORD: &str = "typed-in-the-browser-1";
 
 /// Owner, shop "Main" with an account and machine "Washer 1", no plug yet; two plugs on the LAN.
-async fn two_plugs_on_the_lan(t: &Api) -> (i64, i64) {
+async fn two_plugs_on_the_lan(t: &Api) -> (Uuid, Uuid) {
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.create_machine(shop, "Washer 1").await;
@@ -206,7 +207,7 @@ async fn f005_disable_a_plug_through_its_confirm_in_the_browser(app: Application
         "confirm stayed open",
     )
     .await;
-    let enabled = format!("SELECT enabled FROM devices WHERE id = {}", f.device);
+    let enabled = format!("SELECT enabled FROM devices WHERE id = '{}'", f.device);
     assert_eq!(eventually(&enabled, 0).await, 0);
     chrome.close().await;
 }
@@ -238,10 +239,10 @@ async fn f005_as3_2_move_plug_through_the_confirm_in_the_browser(app: Applicatio
         .await;
 
     let holder = format!(
-        "SELECT COALESCE((SELECT machine_id FROM machine_devices WHERE device_id = {} AND to_ms IS NULL), 0)",
+        "SELECT count(*) FROM machine_devices WHERE device_id = '{}' AND machine_id = '{b}' AND to_ms IS NULL",
         f.device
     );
-    assert_eq!(eventually(&holder, b).await, b);
+    assert_eq!(eventually(&holder, 1).await, 1);
     tab.must(
         "document.querySelector('[role=alertdialog]') === null",
         "confirm stayed open",

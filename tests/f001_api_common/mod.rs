@@ -2,6 +2,7 @@
 //! a fake LAN, clock, network diagnosis and free space swapped into the app, a recorder polling
 //! the fake LAN, and helpers that call the API as the owner.
 #![allow(dead_code)]
+use laravel::str::Uuid;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -56,10 +57,10 @@ pub struct Api {
 
 /// Ids from [`Api::register_plug`].
 pub struct Fixture {
-    pub shop: i64,
-    pub account: i64,
-    pub machine: i64,
-    pub device: i64,
+    pub shop: Uuid,
+    pub account: Uuid,
+    pub machine: Uuid,
+    pub device: Uuid,
     pub plug: FakePlug,
 }
 
@@ -199,24 +200,24 @@ impl Api {
         }
     }
 
-    async fn created(&self, path: &str, body: Value) -> i64 {
+    async fn created(&self, path: &str, body: Value) -> Uuid {
         let r = self.post(path, body).await;
         r.assert_status(201);
         id(&r)
     }
 
-    pub async fn create_shop(&self, name: &str) -> i64 {
+    pub async fn create_shop(&self, name: &str) -> Uuid {
         let body = json!({ "name": name, "time_zone": "Asia/Manila" });
         self.created("/api/shops", body).await
     }
 
-    pub async fn create_account(&self, shop: i64, username: &str, password: &str) -> i64 {
+    pub async fn create_account(&self, shop: Uuid, username: &str, password: &str) -> Uuid {
         let body = json!({ "vendor": "tplink", "username": username, "password": password });
         self.created(&format!("/api/shops/{shop}/accounts"), body)
             .await
     }
 
-    pub async fn create_machine(&self, shop: i64, name: &str) -> i64 {
+    pub async fn create_machine(&self, shop: Uuid, name: &str) -> Uuid {
         let body = json!({ "name": name, "kind": "washer" });
         self.created(&format!("/api/shops/{shop}/machines"), body)
             .await
@@ -229,13 +230,19 @@ impl Api {
     }
 
     /// Registers a plug after a scan, optionally on a machine.
-    pub async fn register(&self, shop: i64, acct: i64, mac: &str, m: Option<i64>) -> TestResponse {
+    pub async fn register(
+        &self,
+        shop: Uuid,
+        acct: Uuid,
+        mac: &str,
+        m: Option<Uuid>,
+    ) -> TestResponse {
         let body =
             json!({ "mac": mac, "driver": FAKE_DRIVER, "account_id": acct, "machine_id": m });
         self.post(&format!("/api/shops/{shop}/devices"), body).await
     }
 
-    pub async fn scan(&self, shop: i64, account: i64) -> TestResponse {
+    pub async fn scan(&self, shop: Uuid, account: Uuid) -> TestResponse {
         let body = json!({ "account_id": account });
         self.post(&format!("/api/shops/{shop}/scan"), body).await
     }
@@ -296,6 +303,6 @@ pub async fn audited(r: impl Future<Output = TestResponse>) -> TestResponse {
     r
 }
 
-pub fn id(r: &TestResponse) -> i64 {
-    r.json()["id"].as_i64().unwrap()
+pub fn id(r: &TestResponse) -> Uuid {
+    r.json()["id"].as_str().unwrap().parse().unwrap()
 }

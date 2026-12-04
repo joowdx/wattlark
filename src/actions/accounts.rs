@@ -3,6 +3,7 @@
 
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 use serde_json::json;
 
 use super::Refusal;
@@ -20,8 +21,8 @@ pub struct NewAccount {
 }
 
 pub async fn create(
-    actor: i64,
-    shop: i64,
+    actor: Uuid,
+    shop: Uuid,
     new: NewAccount,
     secrets: &SecretBox,
     now_ms: i64,
@@ -68,7 +69,7 @@ pub async fn create(
 
 /// Replaces the stored password. The status stays until the next poll succeeds.
 pub async fn set_password(
-    actor: i64,
+    actor: Uuid,
     account: &Account,
     password: Secret,
     secrets: &SecretBox,
@@ -96,7 +97,7 @@ pub async fn set_password(
 }
 
 async fn seal(
-    account: i64,
+    account: Uuid,
     password: &Secret,
     secrets: &SecretBox,
     now_ms: i64,
@@ -114,7 +115,7 @@ async fn seal(
 /// Moves a vendor account to `status` (001 FR-020), audited as the server's own change. Returns
 /// false when the account already had that status.
 pub async fn change_status(
-    account: i64,
+    account: Uuid,
     status: AccountStatus,
     reason: &str,
 ) -> laravel::Result<bool> {

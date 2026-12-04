@@ -1,9 +1,9 @@
 use laravel::db::AnyTransaction;
 
-// The 001 schema, unchanged.
+// The 001 schema, keyed by UUIDv7 (TEXT on SQLite).
 const SQL: &str = r#"
 CREATE TABLE shops (
-    id              INTEGER PRIMARY KEY,
+    id              TEXT    NOT NULL PRIMARY KEY,
     name            TEXT    NOT NULL UNIQUE CHECK (length(trim(name)) > 0),
     time_zone       TEXT    NOT NULL CHECK (length(time_zone) > 0),
     gap_threshold_s INTEGER NOT NULL DEFAULT 10 CHECK (gap_threshold_s BETWEEN 5 AND 300),
@@ -11,8 +11,8 @@ CREATE TABLE shops (
 );
 
 CREATE TABLE machines (
-    id      INTEGER PRIMARY KEY,
-    shop_id INTEGER NOT NULL REFERENCES shops (id),
+    id      TEXT    NOT NULL PRIMARY KEY,
+    shop_id TEXT    NOT NULL REFERENCES shops (id),
     name    TEXT    NOT NULL CHECK (length(trim(name)) > 0),
     kind    TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer')),
     active  INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
@@ -21,8 +21,8 @@ CREATE TABLE machines (
 );
 
 CREATE TABLE vendor_accounts (
-    id              INTEGER PRIMARY KEY,
-    shop_id         INTEGER NOT NULL REFERENCES shops (id),
+    id              TEXT    NOT NULL PRIMARY KEY,
+    shop_id         TEXT    NOT NULL REFERENCES shops (id),
     vendor          TEXT    NOT NULL CHECK (vendor IN ('tplink')),
     username        TEXT    NOT NULL CHECK (length(username) > 0),
     password_ct     BLOB    NOT NULL,
@@ -34,11 +34,11 @@ CREATE TABLE vendor_accounts (
 );
 
 CREATE TABLE devices (
-    id         INTEGER PRIMARY KEY,
-    shop_id    INTEGER NOT NULL REFERENCES shops (id),
+    id         TEXT    NOT NULL PRIMARY KEY,
+    shop_id    TEXT    NOT NULL REFERENCES shops (id),
     mac        TEXT    NOT NULL UNIQUE CHECK (length(mac) = 17 AND mac = upper(mac)),
     driver     TEXT    NOT NULL,
-    account_id INTEGER NOT NULL,
+    account_id TEXT    NOT NULL,
     model      TEXT,
     last_ip    TEXT,
     enabled    INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
@@ -49,10 +49,10 @@ CREATE TABLE devices (
 );
 
 CREATE TABLE machine_devices (
-    id         INTEGER PRIMARY KEY,
-    shop_id    INTEGER NOT NULL,
-    machine_id INTEGER NOT NULL,
-    device_id  INTEGER NOT NULL,
+    id         TEXT    NOT NULL PRIMARY KEY,
+    shop_id    TEXT    NOT NULL,
+    machine_id TEXT    NOT NULL,
+    device_id  TEXT    NOT NULL,
     from_ms    INTEGER NOT NULL,
     to_ms      INTEGER CHECK (to_ms IS NULL OR to_ms >= from_ms),
     FOREIGN KEY (machine_id, shop_id) REFERENCES machines (id, shop_id),

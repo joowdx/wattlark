@@ -33,12 +33,12 @@ async fn scan_and_devices_routes(app: Application) {
     assert_eq!(keys(&body), DEVICE);
     assert_eq!(body["model"], "P110M");
     assert_eq!(body["last_ip"], PLUG_IP);
-    assert_eq!(body["machine_id"], machine);
+    assert_eq!(body["machine_id"], json!(machine));
     assert_eq!(body["enabled"], true);
     let dev = id(&r);
 
     let r = t.scan(shop, account).await;
-    assert_eq!(r.json()[0]["registered_device_id"], dev);
+    assert_eq!(r.json()[0]["registered_device_id"], json!(dev));
     let r = t.get(&format!("/api/shops/{shop}/devices")).await;
     r.assert_ok();
     assert_eq!(keys(&r.json()[0]), DEVICE);
@@ -145,7 +145,7 @@ async fn unscanned_plug_registers_with_null_model_and_open_gap(app: Application)
     t.settle().await;
     t.run_secs(12).await;
     let open = scalar(&format!(
-        "SELECT count(*) FROM events WHERE device_id = {dev} AND kind = 'gap' AND ended_ms IS NULL"
+        "SELECT count(*) FROM events WHERE device_id = '{dev}' AND kind = 'gap' AND ended_ms IS NULL"
     ))
     .await;
     assert_eq!(open, 1);

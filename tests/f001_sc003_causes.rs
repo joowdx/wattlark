@@ -1,6 +1,7 @@
 //! 001 SC-003: a scripted run of each cause in FR-022 (gaps) and FR-023 (other events) records
 //! that cause, and an interruption longer than 10 seconds appears as one gap. One run per cause on
 //! a fresh shop; the US2 tests check each cause's details.
+use laravel::str::Uuid;
 
 mod f001_recorder_common;
 
@@ -48,7 +49,7 @@ async fn fail_for(t: &Rig, f: &Fixture, behaviour: Behaviour, secs: u32) {
     t.run_secs(2).await;
 }
 
-async fn plug(id: i64) -> Plug {
+async fn plug(id: Uuid) -> Plug {
     Plug::find(id).await.unwrap().unwrap()
 }
 

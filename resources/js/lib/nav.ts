@@ -18,14 +18,14 @@ export const SECTIONS: readonly { section: Section; label: string }[] = [
     { section: 'system', label: 'System' },
 ];
 
-const ROUTES: Partial<Record<Section, (shopId: number) => string>> = {
+const ROUTES: Partial<Record<Section, (shopId: string) => string>> = {
     status: (shopId) => shopStatuses.show.url(shopId),
     events: (shopId) => shopEvents.index.url(shopId),
     setup: (shopId) => machines.index.url(shopId),
     system: () => system.show.url(),
 };
 
-export function sectionHref(section: Section, shopId: number): string | null {
+export function sectionHref(section: Section, shopId: string): string | null {
     return ROUTES[section]?.(shopId) ?? null;
 }
 

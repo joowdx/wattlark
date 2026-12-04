@@ -4,6 +4,7 @@
 
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::actions::plug_scans::{self, ScanRequest, Scanning};
 use crate::http::handlers::plugs;
@@ -15,7 +16,7 @@ use crate::services::{Drivers, Scans, SecretBox};
 #[laravel::input]
 #[validate(authenticated)]
 pub struct StorePlugScan {
-    pub account_id: i64,
+    pub account_id: Uuid,
     #[validate(ipv4)]
     pub target: Option<String>,
 }

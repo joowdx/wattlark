@@ -1,5 +1,6 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::Shop;
@@ -29,8 +30,8 @@ pub enum AccountStatus {
 /// A vendor cloud login. The password is sealed by `SecretBox` and never serialized.
 #[model(table = "vendor_accounts")]
 pub struct Account {
-    pub id: i64,
-    pub shop_id: i64,
+    pub id: Uuid,
+    pub shop_id: Uuid,
     pub vendor: Vendor,
     pub username: String,
     #[serde(skip)]

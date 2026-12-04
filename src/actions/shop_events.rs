@@ -1,6 +1,7 @@
 //! The events list of the owner screens (005 AS4-1 to AS4-3): filtered by the shop's local
 //! dates, newest first, a page at a time.
 
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 
 use crate::models::{Event, EventFilter, EventKind, GapCause, Shop};
@@ -12,13 +13,13 @@ pub const PAGE: i64 = 100;
 /// What the owner filters by; `None` matches everything.
 #[derive(Debug, Clone, Default)]
 pub struct ShopEventFilter {
-    pub machine: Option<i64>,
+    pub machine: Option<Uuid>,
     pub kind: Option<EventKind>,
     pub cause: Option<GapCause>,
     /// First and last shop-local day, both included.
     pub from: Option<Date>,
     pub to: Option<Date>,
-    pub before_id: Option<i64>,
+    pub before_id: Option<Uuid>,
 }
 
 /// One page of `shop`'s events that overlap the filter's days in the shop's time zone.

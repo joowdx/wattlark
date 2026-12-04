@@ -13,11 +13,11 @@ import { machinePlugs, machines as machineRoutes } from '@/lib/routes';
 import type { FormErrors, Machine, SharedProps } from '@/types';
 
 type MachinePlug = {
-    id: number;
+    id: string;
     mac: string;
     model: string | null;
     enabled: boolean;
-    machine_id: number | null;
+    machine_id: string | null;
 };
 
 /** Machines of the shop in floor order: add, rename, take out of use, put a plug on (005 AS3-1 to AS3-3). */
@@ -87,7 +87,7 @@ function AddMachine({
     kinds,
     onDone,
 }: {
-    shopId: number;
+    shopId: string;
     kinds: string[];
     onDone: () => void;
 }) {
@@ -310,7 +310,7 @@ function AssignPlug({
     const send = (move: boolean) =>
         router.put(
             machinePlugs.update.url(machine.id),
-            { device_id: choice === '' ? null : Number(choice), move },
+            { device_id: choice === '' ? null : choice, move },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),

@@ -1,5 +1,6 @@
 //! f001 T062: retention (FR-020) and the storage warning (FR-031). Raw readings older than 365
 //! days are replaced by minute summaries; younger readings stay; summaries are never deleted.
+use laravel::str::Uuid;
 
 use std::sync::Arc;
 
@@ -14,9 +15,9 @@ use laravel::testing::prelude::*;
 const DAY_MS: i64 = 86_400_000;
 
 struct Fixture {
-    shop: i64,
-    machine: i64,
-    device: i64,
+    shop: Uuid,
+    machine: Uuid,
+    device: Uuid,
 }
 
 async fn fixture() -> Fixture {
@@ -49,7 +50,7 @@ async fn series(f: &Fixture, from: i64, secs: i64, w: f64) {
     }
 }
 
-async fn raw(device: i64, from: i64, to: i64) -> usize {
+async fn raw(device: Uuid, from: i64, to: i64) -> usize {
     Reading::between(device, from, to).await.unwrap().len()
 }
 
@@ -172,13 +173,11 @@ async fn f001_fr031_low_storage_opens_one_event_per_shop(_app: Application) {
     let s = monitor.check(now).await.unwrap();
     assert!(s.low);
     monitor.check(now).await.unwrap();
-    let mut shops: Vec<i64> = open_storage_low().await.iter().map(|e| e.shop_id).collect();
+    let mut shops: Vec<_> = open_storage_low().await.iter().map(|e| e.shop_id).collect();
     shops.sort_unstable();
-    assert_eq!(
-        shops,
-        vec![f.shop, other.id],
-        "one open event per shop, never two"
-    );
+    let mut want = vec![f.shop, other.id];
+    want.sort_unstable();
+    assert_eq!(shops, want, "one open event per shop, never two");
     assert!(
         open_storage_low().await[0]
             .detail

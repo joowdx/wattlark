@@ -1,5 +1,6 @@
 //! The Plugs and Scan pages' rows (005 contracts/ui-pages.md, AS1-6 to AS1-9).
 
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{PlugResource, StatusState};
@@ -32,7 +33,7 @@ impl PlugRow {
 #[derive(Debug, Serialize)]
 pub struct ScanResult {
     pub at_ms: i64,
-    pub account_id: i64,
+    pub account_id: Uuid,
     pub target: Option<String>,
     pub found: Vec<FoundRow>,
 }
@@ -43,7 +44,7 @@ pub struct FoundRow {
     pub ip: String,
     pub model: String,
     pub driver: Option<String>,
-    pub registered_device_id: Option<i64>,
+    pub registered_device_id: Option<Uuid>,
     pub machine_name: Option<String>,
 }
 

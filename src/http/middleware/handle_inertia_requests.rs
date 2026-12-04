@@ -1,5 +1,6 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::http::resources::{Banner, Labels, ShopChoice, UserResource};
@@ -13,7 +14,13 @@ impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let owner = request.user::<User>().await?;
         let shops = match owner {
-            Some(_) => Shop::query().order_by(Shop::id).get().await?,
+            Some(_) => {
+                Shop::query()
+                    .order_by(Shop::created_ms)
+                    .order_by(Shop::name)
+                    .get()
+                    .await?
+            }
             None => Vec::new(),
         };
         // A guest has no shops; leave the 404 to after Authenticate has sent them to sign in.
@@ -50,7 +57,7 @@ fn current_shop<'a>(request: &Request, shops: &'a [Shop]) -> laravel::Result<Opt
     let session = request.session().ok();
     if let Some(param) = request.route("shop") {
         let shop = param
-            .parse::<i64>()
+            .parse::<Uuid>()
             .ok()
             .and_then(|id| shops.iter().find(|shop| shop.id == id));
         let Some(shop) = shop else {
@@ -61,7 +68,7 @@ fn current_shop<'a>(request: &Request, shops: &'a [Shop]) -> laravel::Result<Opt
         }
         return Ok(Some(shop));
     }
-    let last = session.and_then(|session| session.get::<i64>(LAST_SHOP));
+    let last = session.and_then(|session| session.get::<Uuid>(LAST_SHOP));
     Ok(last
         .and_then(|id| shops.iter().find(|shop| shop.id == id))
         .or(shops.first()))

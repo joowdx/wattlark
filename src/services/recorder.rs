@@ -10,6 +10,7 @@ pub mod rediscovery;
 pub mod rules;
 mod witness;
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -32,13 +33,13 @@ struct Running {
 }
 
 /// The current server run id and its heartbeat task.
-type ServerRunTask = (i64, JoinHandle<()>);
+type ServerRunTask = (Uuid, JoinHandle<()>);
 
 #[derive(Clone)]
 pub struct Recorder {
     deps: Arc<Deps>,
     secrets: SecretBox,
-    running: Arc<Mutex<HashMap<i64, Running>>>,
+    running: Arc<Mutex<HashMap<Uuid, Running>>>,
     /// Serialises reloads so an older configuration can never overwrite a newer one.
     reloading: Arc<tokio::sync::Mutex<()>>,
     beat: Beat,
@@ -92,14 +93,14 @@ impl Recorder {
     /// Starts a poller for each enabled plug that has none (or whose poller ended) and stops the
     /// pollers of plugs that are no longer enabled.
     pub async fn reconcile(&self) -> laravel::Result<()> {
-        let enabled: Vec<i64> = Plug::query()
+        let enabled: Vec<Uuid> = Plug::query()
             .filter(Plug::enabled.eq(true))
             .get()
             .await?
             .into_iter()
             .map(|p| p.id)
             .collect();
-        let (dead, gone): (Vec<i64>, Vec<i64>) = {
+        let (dead, gone): (Vec<Uuid>, Vec<Uuid>) = {
             let running = self.lock();
             let dead = enabled
                 .iter()
@@ -123,7 +124,7 @@ impl Recorder {
     }
 
     /// Re-reads the plug's configuration and starts, updates or stops its poller.
-    pub async fn reload(&self, plug: i64) -> laravel::Result<()> {
+    pub async fn reload(&self, plug: Uuid) -> laravel::Result<()> {
         let _serial = self.reloading.lock().await;
         let conf = self.load(plug).await?;
         let mut running = self.lock();
@@ -148,7 +149,7 @@ impl Recorder {
         Ok(())
     }
 
-    pub async fn reload_account(&self, account: i64) -> laravel::Result<()> {
+    pub async fn reload_account(&self, account: Uuid) -> laravel::Result<()> {
         for plug in Plug::query()
             .filter(Plug::account_id.eq(account))
             .get()
@@ -161,7 +162,7 @@ impl Recorder {
 
     /// Stops a plug's poller and waits until it has stopped, so nothing it was doing can still
     /// reach the database.
-    pub async fn stop(&self, plug: i64) {
+    pub async fn stop(&self, plug: Uuid) {
         let _serial = self.reloading.lock().await;
         let r = self.lock().remove(&plug);
         if let Some(r) = r {
@@ -172,7 +173,7 @@ impl Recorder {
     }
 
     /// Plugs with a running poller.
-    pub fn running(&self) -> Vec<i64> {
+    pub fn running(&self) -> Vec<Uuid> {
         self.lock().keys().copied().collect()
     }
 
@@ -195,7 +196,7 @@ impl Recorder {
     }
 
     /// The poller configuration, or None when the plug is disabled or unknown.
-    async fn load(&self, id: i64) -> laravel::Result<Option<PlugConf>> {
+    async fn load(&self, id: Uuid) -> laravel::Result<Option<PlugConf>> {
         let Some(plug) = Plug::find(id).await? else {
             return Ok(None);
         };
@@ -241,14 +242,14 @@ impl Recorder {
             })),
             Err(_) => {
                 let reason = "stored password cannot be decrypted with this master key";
-                tracing::warn!(account = a.id, reason);
+                tracing::warn!(account = %a.id, reason);
                 accounts::change_status(a.id, AccountStatus::NeedsPassword, reason).await?;
                 Ok(None)
             }
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<i64, Running>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, Running>> {
         self.running.lock().unwrap_or_else(|e| e.into_inner())
     }
 

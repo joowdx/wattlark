@@ -2,6 +2,7 @@
 //! a time; the result is kept so registering a found plug fills its model and address, and the
 //! Scan page shows the latest scan whether it came from the API or the screens.
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -24,7 +25,7 @@ pub const TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone)]
 pub struct ScanRequest {
-    pub account_id: i64,
+    pub account_id: Uuid,
     /// An IPv4 address, or [`BROADCAST`].
     pub target: String,
     pub timeout: Duration,
@@ -32,7 +33,7 @@ pub struct ScanRequest {
 
 impl ScanRequest {
     /// The whole subnet unless `target` names one plug, for [`TIMEOUT`] unless `timeout` says.
-    pub fn new(account_id: i64, target: Option<String>, timeout: Option<Duration>) -> Self {
+    pub fn new(account_id: Uuid, target: Option<String>, timeout: Option<Duration>) -> Self {
         Self {
             account_id,
             target: target.unwrap_or_else(|| BROADCAST.to_owned()),
@@ -48,7 +49,7 @@ pub struct ScannedPlug {
     pub ip: String,
     pub model: String,
     pub driver: Option<&'static str>,
-    pub registered_device_id: Option<i64>,
+    pub registered_device_id: Option<Uuid>,
 }
 
 /// The shop's latest scan, each plug marked registered or not as of now, not as of the scan.
@@ -56,10 +57,10 @@ pub struct ScannedPlug {
 #[derive(Debug)]
 pub struct LatestScan {
     pub at_ms: i64,
-    pub account_id: i64,
+    pub account_id: Uuid,
     pub target: Option<String>,
     pub found: Vec<ScannedPlug>,
-    pub machine_names: HashMap<i64, String>,
+    pub machine_names: HashMap<Uuid, String>,
 }
 
 pub struct Scanning<'a> {
@@ -69,7 +70,7 @@ pub struct Scanning<'a> {
 }
 
 pub async fn scan(
-    shop: i64,
+    shop: Uuid,
     request: ScanRequest,
     with: Scanning<'_>,
 ) -> laravel::Result<Vec<ScannedPlug>> {
@@ -135,7 +136,7 @@ pub async fn scan(
 }
 
 pub async fn latest(
-    shop: i64,
+    shop: Uuid,
     drivers: &Drivers,
     scans: &Scans,
 ) -> laravel::Result<Option<LatestScan>> {
@@ -143,7 +144,7 @@ pub async fn latest(
         return Ok(None);
     };
     let found = marked(drivers, &scan.vendor, &scan.found).await?;
-    let names: HashMap<i64, String> = Machine::query()
+    let names: HashMap<Uuid, String> = Machine::query()
         .filter(Machine::shop_id.eq(shop))
         .get()
         .await?

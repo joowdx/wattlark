@@ -2,6 +2,7 @@
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::{Map, Value};
 
 use crate::actions::plug_registrations::{self, Registry};
@@ -59,16 +60,16 @@ pub async fn store(
 
 /// The shop's accounts and machines, for the scan and registration forms.
 pub(super) async fn choices(
-    shop: i64,
+    shop: Uuid,
 ) -> laravel::Result<(Vec<AccountResource>, Vec<MachineResource>)> {
     let accounts = Account::query()
         .filter(Account::shop_id.eq(shop))
-        .order_by(Account::id)
+        .order_by(Account::username)
         .get()
         .await?;
     let machines = Machine::query()
         .filter(Machine::shop_id.eq(shop))
-        .order_by(Machine::id)
+        .order_by(Machine::name)
         .get()
         .await?;
     let open = Assignment::open_in_shop(shop).await?;

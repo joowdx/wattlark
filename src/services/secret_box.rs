@@ -3,6 +3,7 @@
 //! XChaCha20-Poly1305 with a random 24-byte nonce per seal and the account id as AAD, so a
 //! ciphertext copied to another account row does not open. Same envelope as the old server.
 
+use laravel::str::Uuid;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -114,11 +115,11 @@ impl SecretBox {
         Self(bytes.into())
     }
 
-    pub fn seal(&self, account_id: i64, password: &Secret) -> Sealed {
+    pub fn seal(&self, account_id: Uuid, password: &Secret) -> Sealed {
         let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
         let payload = Payload {
             msg: password.expose().as_bytes(),
-            aad: &account_id.to_be_bytes(),
+            aad: account_id.as_bytes(),
         };
         let ciphertext = XChaCha20Poly1305::new(&self.0)
             .encrypt(&nonce, payload)
@@ -131,7 +132,7 @@ impl SecretBox {
 
     pub fn open(
         &self,
-        account_id: i64,
+        account_id: Uuid,
         ciphertext: &[u8],
         nonce: &[u8],
     ) -> Result<Secret, OpenError> {
@@ -140,7 +141,7 @@ impl SecretBox {
         }
         let payload = Payload {
             msg: ciphertext,
-            aad: &account_id.to_be_bytes(),
+            aad: account_id.as_bytes(),
         };
         let plain = XChaCha20Poly1305::new(&self.0)
             .decrypt(XNonce::from_slice(nonce), payload)

@@ -1,6 +1,7 @@
 //! Live state per plug, published by the pollers and read by the status pages. Every new reading
 //! and every state change is also broadcast to live-feed subscribers (the SSE streams).
 
+use laravel::str::Uuid;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -24,8 +25,8 @@ pub enum PollState {
 
 #[derive(Debug, Clone)]
 pub struct PlugLive {
-    pub shop: i64,
-    pub machine: Option<i64>,
+    pub shop: Uuid,
+    pub machine: Option<Uuid>,
     pub state: PollState,
     pub gap_cause: Option<GapCause>,
     pub since_ms: i64,
@@ -35,7 +36,7 @@ pub struct PlugLive {
     pub tick_mono: i64,
 }
 
-type StateKey = (PollState, Option<GapCause>, i64, Option<i64>);
+type StateKey = (PollState, Option<GapCause>, i64, Option<Uuid>);
 
 impl PlugLive {
     fn state_key(&self) -> StateKey {
@@ -59,13 +60,13 @@ pub enum LiveKind {
 #[derive(Debug, Clone)]
 pub struct LiveMsg {
     pub kind: LiveKind,
-    pub plug: i64,
+    pub plug: Uuid,
     pub live: PlugLive,
 }
 
 #[derive(Clone)]
 pub struct LiveFeed {
-    map: Arc<Mutex<HashMap<i64, PlugLive>>>,
+    map: Arc<Mutex<HashMap<Uuid, PlugLive>>>,
     feed: broadcast::Sender<LiveMsg>,
 }
 
@@ -79,14 +80,14 @@ impl Default for LiveFeed {
 }
 
 impl LiveFeed {
-    pub fn get(&self, plug: i64) -> Option<PlugLive> {
+    pub fn get(&self, plug: Uuid) -> Option<PlugLive> {
         self.lock().get(&plug).cloned()
     }
 
     /// Changes a plug's live state (creating it with `init` first) and broadcasts what changed.
     pub fn update(
         &self,
-        plug: i64,
+        plug: Uuid,
         init: impl FnOnce() -> PlugLive,
         f: impl FnOnce(&mut PlugLive),
     ) {
@@ -118,12 +119,12 @@ impl LiveFeed {
     }
 
     /// Forgets a plug whose poller stopped.
-    pub fn remove(&self, plug: i64) {
+    pub fn remove(&self, plug: Uuid) {
         self.lock().remove(&plug);
     }
 
     /// Broadcasts a state that is not kept here, such as a plug being disabled.
-    pub fn announce(&self, plug: i64, live: PlugLive) {
+    pub fn announce(&self, plug: Uuid, live: PlugLive) {
         let _ = self.feed.send(LiveMsg {
             kind: LiveKind::State,
             plug,
@@ -131,7 +132,7 @@ impl LiveFeed {
         });
     }
 
-    pub fn snapshot(&self) -> HashMap<i64, PlugLive> {
+    pub fn snapshot(&self) -> HashMap<Uuid, PlugLive> {
         self.lock().clone()
     }
 
@@ -140,7 +141,7 @@ impl LiveFeed {
         self.feed.subscribe()
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<i64, PlugLive>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, PlugLive>> {
         self.map.lock().unwrap_or_else(|e| e.into_inner())
     }
 }

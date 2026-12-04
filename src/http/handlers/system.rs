@@ -1,8 +1,10 @@
 //! The System page (005 AS5-1 to AS5-3): storage and its estimate, the change-history check, and
-//! the history itself, newest first, a page at a time; "Older" carries `before_seq`.
+//! the history itself, newest first, a page at a time; "Older" carries `before`, the
+//! id of the oldest entry shown.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::http::resources::{HistoryRow, StorageSummary};
 use crate::models::{AuditEntry, Shop, User};
@@ -11,10 +13,10 @@ use crate::services::{AuditGate, Clock};
 
 const PAGE: u64 = 50;
 
-/// `before_seq` is text so that a bad value shows the newest page instead of an error.
+/// `before` is text so that a bad value shows the newest page instead of an error.
 #[laravel::query]
 pub struct HistoryQuery {
-    pub before_seq: Option<String>,
+    pub before: Option<String>,
 }
 
 pub async fn show(
@@ -24,14 +26,21 @@ pub async fn show(
     clock: Inject<dyn Clock>,
     Query(query): Query<HistoryQuery>,
 ) -> laravel::Result<Page> {
-    let before = query.before_seq.as_deref().and_then(positive);
+    let before = query
+        .before
+        .as_deref()
+        .and_then(|raw| raw.trim().parse::<Uuid>().ok());
     let storage = StorageSummary::from(storage.estimate(clock.wall_ms()).await?);
-    let shops = Shop::query().order_by(Shop::id).get().await?;
+    let shops = Shop::query()
+        .order_by(Shop::created_ms)
+        .order_by(Shop::name)
+        .get()
+        .await?;
     let entries = AuditEntry::page(PAGE, before).await?;
-    let older_before_seq = entries
+    let older_before = entries
         .last()
-        .filter(|last| entries.len() as u64 == PAGE && last.seq > 1)
-        .map(|last| last.seq);
+        .filter(|_| entries.len() as u64 == PAGE)
+        .map(|last| last.id);
     let history = HistoryRow::list(entries, &shops, &me);
     Ok(inertia::render(
         "System",
@@ -39,12 +48,8 @@ pub async fn show(
             storage,
             audit_ok => gate.ok(),
             history,
-            older_before_seq,
+            older_before,
             newest => before.is_some(),
         },
     ))
-}
-
-fn positive(raw: &str) -> Option<i64> {
-    raw.trim().parse::<i64>().ok().filter(|seq| *seq > 0)
 }

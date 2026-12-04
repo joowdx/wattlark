@@ -1,5 +1,6 @@
 //! What the action tests share: an owner, a shop, a fake LAN and a recorder polling it.
 #![allow(dead_code)]
+use laravel::str::Uuid;
 
 use std::sync::Arc;
 
@@ -15,7 +16,7 @@ pub const USERNAME: &str = "owner@example.test";
 pub const PASSWORD: &str = "fake-password";
 
 pub struct Kit {
-    pub owner: i64,
+    pub owner: Uuid,
     pub shop: Shop,
     pub lan: FakeLan,
     pub drivers: Drivers,
@@ -59,7 +60,7 @@ impl Kit {
         app::services::Clock::wall_ms(&*self.clock)
     }
 
-    pub async fn account(&self, shop: i64, username: &str) -> Account {
+    pub async fn account(&self, shop: Uuid, username: &str) -> Account {
         let new = NewAccount {
             vendor: Vendor::Tplink,
             username: username.into(),
@@ -80,12 +81,7 @@ pub fn refused<T: std::fmt::Debug>(r: laravel::Result<T>) -> (u16, &'static str)
 
 /// The newest audit entry.
 pub async fn last_audit() -> AuditEntry {
-    AuditEntry::query()
-        .order_by(AuditEntry::seq.desc())
-        .first()
-        .await
-        .unwrap()
-        .unwrap()
+    AuditEntry::page(1, None).await.unwrap().remove(0)
 }
 
 pub fn data(e: &AuditEntry) -> serde_json::Value {
@@ -94,11 +90,10 @@ pub fn data(e: &AuditEntry) -> serde_json::Value {
 
 /// The newest audit entry about `entity` (the recorder audits its own changes alongside).
 pub async fn last_audit_of(entity: &str) -> AuditEntry {
-    AuditEntry::query()
-        .filter(AuditEntry::entity.eq(entity.to_owned()))
-        .order_by(AuditEntry::seq.desc())
-        .first()
+    AuditEntry::page(u64::MAX, None)
         .await
         .unwrap()
+        .into_iter()
+        .find(|e| e.entity == entity)
         .unwrap()
 }

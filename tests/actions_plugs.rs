@@ -1,5 +1,6 @@
 //! Plug actions (001 FR-003, FR-011, FR-012): registering from a scan, scanning, and enabling or
 //! disabling, with the refusal codes of the 001 API.
+use laravel::str::Uuid;
 
 mod common;
 
@@ -33,7 +34,7 @@ fn scanning(k: &Kit) -> Scanning<'_> {
     }
 }
 
-fn request(account_id: i64) -> ScanRequest {
+fn request(account_id: Uuid) -> ScanRequest {
     ScanRequest {
         account_id,
         target: BROADCAST.into(),
@@ -41,7 +42,7 @@ fn request(account_id: i64) -> ScanRequest {
     }
 }
 
-fn new_plug(account_id: i64, machine_id: Option<i64>) -> NewPlug {
+fn new_plug(account_id: Uuid, machine_id: Option<Uuid>) -> NewPlug {
     NewPlug {
         mac: MAC.parse().unwrap(),
         driver: FAKE_DRIVER.into(),
@@ -90,8 +91,8 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
     );
     let d = data(&last_audit_of("device").await);
     assert_eq!(
-        (d["mac"].as_str(), d["machine_id"].as_i64()),
-        (Some(MAC), Some(m.id))
+        (d["mac"].as_str(), d["machine_id"].as_str()),
+        (Some(MAC), Some(m.id.to_string().as_str()))
     );
 
     let found = plug_scans::scan(k.shop.id, request(account.id), scanning(&k))
@@ -241,11 +242,11 @@ async fn f001_fr012_disabling_stops_polling_and_closes_open_events(_app: Applica
         ("disable", serde_json::json!({ "enabled": false }))
     );
 
-    let seq = e.seq;
+    let last = e.id;
     let plug = plug_enablements::disable(k.owner, plug, &k.recorder, t)
         .await
         .unwrap();
-    assert_eq!(last_audit_of("device").await.seq, seq, "already disabled");
+    assert_eq!(last_audit_of("device").await.id, last, "already disabled");
 
     let plug = plug_enablements::enable(k.owner, plug, &k.recorder, t + 1)
         .await

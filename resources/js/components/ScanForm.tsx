@@ -15,7 +15,7 @@ export default function ScanForm({
     errors,
     old,
 }: {
-    shopId: number;
+    shopId: string;
     accounts: Account[];
     errors?: FormErrors;
     old?: { account_id?: string; target?: string };

@@ -43,9 +43,11 @@ WHEN OLD.ended_ms IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'only an open event can be closed (ended_ms, cause, detail)'); END;
 
 CREATE TRIGGER audit_log_chain BEFORE INSERT ON audit_log
-WHEN NEW.seq IS NOT (SELECT coalesce(max(seq), 0) + 1 FROM audit_log)
-  OR NEW.prev_hash IS NOT coalesce((SELECT hash FROM audit_log ORDER BY seq DESC LIMIT 1),
-                                   zeroblob(32))
+-- the tail is the one entry no other entry links to
+WHEN NEW.prev_hash IS NOT coalesce(
+       (SELECT a.hash FROM audit_log a
+        WHERE NOT EXISTS (SELECT 1 FROM audit_log b WHERE b.prev_hash = a.hash)),
+       zeroblob(32))
 BEGIN SELECT RAISE(ABORT, 'audit entries must extend the chain'); END;
 
 CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log

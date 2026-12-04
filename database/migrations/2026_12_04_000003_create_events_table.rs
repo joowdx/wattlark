@@ -1,12 +1,12 @@
 use laravel::db::AnyTransaction;
 
-// The 001 schema, unchanged.
+// The 001 schema, keyed by UUIDv7 (TEXT on SQLite).
 const SQL: &str = r#"
 CREATE TABLE events (
-    id            INTEGER PRIMARY KEY,
-    shop_id       INTEGER NOT NULL REFERENCES shops (id),
-    device_id     INTEGER REFERENCES devices (id),
-    machine_id    INTEGER REFERENCES machines (id),
+    id            TEXT    NOT NULL PRIMARY KEY,
+    shop_id       TEXT    NOT NULL REFERENCES shops (id),
+    device_id     TEXT    REFERENCES devices (id),
+    machine_id    TEXT    REFERENCES machines (id),
     kind          TEXT    NOT NULL CHECK (kind IN ('gap', 'relay_off', 'plug_restarted',
                       'address_changed', 'wrong_device', 'device_disabled', 'device_enabled',
                       'clock_adjusted', 'storage_low')),
@@ -16,7 +16,7 @@ CREATE TABLE events (
     started_ms    INTEGER NOT NULL,
     ended_ms      INTEGER CHECK (ended_ms IS NULL OR ended_ms >= started_ms),
     detail        TEXT    NOT NULL DEFAULT '',
-    actor_user_id INTEGER REFERENCES users (id),
+    actor_user_id TEXT    REFERENCES users (id),
     CHECK ((kind = 'gap') = (cause IS NOT NULL)),
     CHECK ((device_id IS NULL) = (kind IN ('clock_adjusted', 'storage_low')))
 );

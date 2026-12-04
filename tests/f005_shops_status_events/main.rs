@@ -1,5 +1,6 @@
 //! The shop screens (005 AS1-3, AS2, AS3-6, AS4 and 006 US2-AS2): adding a shop, its settings,
 //! the status page and the events list.
+use laravel::str::Uuid;
 
 use std::sync::Arc;
 
@@ -80,7 +81,7 @@ fn reading(f: &Fixture, ts_ms: i64) -> Reading {
 }
 
 /// What the plug's poller would publish.
-async fn publish(app: &Application, plug: i64, live: PlugLive) {
+async fn publish(app: &Application, plug: Uuid, live: PlugLive) {
     let feed = app.resolve::<LiveFeed>().await;
     feed.update(plug, || live, |_| {});
 }

@@ -1,5 +1,6 @@
 //! What a poller is given: shared services, the plug's configuration and the recorder's timings.
 
+use laravel::str::Uuid;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -36,7 +37,7 @@ pub struct PlugConf {
     pub at: PlugRef,
     pub mac: Mac,
     pub driver: String,
-    pub account: i64,
+    pub account: Uuid,
     pub model_known: bool,
     pub ip: Option<String>,
     /// None when the stored password cannot be opened.
