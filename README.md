@@ -3,16 +3,24 @@
 Meters laundromat washers and dryers through smart plugs on the shop LAN, keeps an append-only
 record of readings and gaps, and serves the owner's screens. No internet and no cloud service.
 
-Specs live in `specs/` (001 metering core, 005 owner admin UI). The Python in `labs/` is lab
-tooling only; the server is Rust.
+One Rust application on Laravel for Rust (crate `laravel-rust`), with Inertia + React screens.
+Specs live in `specs/` (001 metering core, 005 owner screens, 007 this stack). The Python in
+`labs/` is bench tooling only and never runs in a shop.
 
 ## Running
 
 ```bash
-cargo run -p wattlark-server
+cp .env.example .env
+cargo run -- key:generate
+npm ci && npm run build
+cargo run -- migrate
+cargo run -- serve
 ```
 
-The server listens on port 8720. Environment: `WATTLARK_DB`, `WATTLARK_BIND`, `WATTLARK_KEY`.
+The server listens on `SERVER_HOST:SERVER_PORT` (`0.0.0.0:8720` in `.env.example`). The database
+is `DATABASE_URL` (`data/wattlark.db`); the master key that seals plug passwords is created at
+`WATTLARK_KEY` (`data/master.key`, mode 0600) on first start. Only one server may run per data
+directory (`WATTLARK_LOCK`). A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
 
 ## Using the screens
 
@@ -30,14 +38,23 @@ The server listens on port 8720. Environment: `WATTLARK_DB`, `WATTLARK_BIND`, `W
    changed what.
 
 From other devices on the LAN (a phone at the shop works), open `http://<server-ip>:8720/` after
-setup. See `specs/005-owner-admin-ui/quickstart.md` for the full walk-through and the list of
-screens.
+setup.
+
+## Commands
+
+- `wattlark:import <source>` copies a bench database recorded by the old server into this one,
+  verified, leaving the source untouched.
+- `wattlark:parity` lists every acceptance ID of specs 001, 005 and 007 with its tests.
+
+See `specs/007-laravel-rust/contracts/cli.md`.
 
 ## Tests
 
 ```bash
-cargo test --workspace --all-features
+npm run build
+cargo test
+npm run types && npm run lint && npm run format:check && npm test
 ```
 
-Browser tests (`crates/wattlark-browser-tests`) need Google Chrome and run with
-`cargo test -p wattlark-browser-tests`.
+The browser tests (`tests/browser_*.rs`) need Google Chrome and the built assets; without Chrome
+they skip.

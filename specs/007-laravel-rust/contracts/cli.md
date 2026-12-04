@@ -1,47 +1,36 @@
 # CLI Contract
 
 All commands run as `wattlark <command>` from the release binary, or as
-`cargo run -- <command>` in development. Environment: `WATTLARK_DB` (default `data/wattlark.db`),
-`WATTLARK_BIND` (default `0.0.0.0:8720`), `WATTLARK_KEY` (default `data/master.key`),
-`LOG_LEVEL` (default `info`).
+`cargo run -- <command>` in development. Environment (`.env.example`): `DATABASE_URL` (default
+`data/wattlark.db`), `SERVER_HOST`/`SERVER_PORT` (`0.0.0.0:8720`), `WATTLARK_DATA` (`data`),
+`WATTLARK_KEY` (`data/master.key`), `WATTLARK_LOCK` (`data/wattlark.lock`),
+`WATTLARK_TRANSPORTS` (`tpap,klap`), `LOG_LEVEL` (`info`).
 
-## `wattlark:serve`
+## `serve [--host=] [--port=]`
 
-Runs the server, in the Rust start order:
-1. Lock.
-2. Key.
-3. Database and migrate.
-4. Audit verify.
-5. Owner count.
-6. Clock recovery.
-7. Heartbeat.
-8. Writer.
-9. Retention.
-10. Storage watch.
-11. Pollers.
-12. Web child.
+The framework's server. Run `migrate` first. Before it binds, the app takes the instance lock and
+loads the master key (creating it, mode 0600, on first start). While it serves, ticks run the
+recorder (every second: one poller per enabled plug), retention and the storage check.
 
 | Situation | Behaviour | Exit |
 |-----------|-----------|------|
-| lock held | stderr `wattlark-server: another wattlark server is using {dir} (lock {path} is held); only one server may poll the plugs` | 1 |
-| key file has group/other bits | stderr names the file and the required mode 0600 | 1 |
-| `WATTLARK_BIND` not `host:port` | stderr names the value | 1 |
-| no owner yet | web child on `127.0.0.1:<port>` only | — |
-| owner appears | web child restarted on `WATTLARK_BIND` (+ loopback if specific address) | — |
-| web child exits | restarted after 1 s; logged | — |
-| SIGTERM/SIGINT | stop pollers, flush writer, close child, release lock | 0 |
-| memory > 512 MB or uptime > 7 d | same as SIGTERM, logged as planned restart | 0 |
+| lock held | stderr `another wattlark server holds {path}; only one server may poll the plugs` | 1 |
+| key file has group/other bits | stderr names the file, its mode and the required 0600 | 1 |
+| no owner yet | every screen redirects to `/setup`; `/setup` answers loopback only | — |
+| a poller fails | restarted on the next recorder tick; the gap is recorded | — |
+| SIGTERM/SIGINT | pollers stop, work in progress gets `SERVER_SHUTDOWN_TIMEOUT` (20 s), lock released | 0 |
 
-## `wattlark:import {source} [--target=]`
+## `wattlark:import {source}`
 
-Copies a Rust-server database into the new server's store (data model: Migration run).
+Copies an old server's database file into this server's database, which must hold no shop data
+yet (data model: Migration run). `WATTLARK_KEY` must be the old server's master key.
 
 | Situation | Output | Exit |
 |-----------|--------|------|
 | success | per-table counts, chain lengths, report path | 0 |
 | source lock held (`<dir>/wattlark.lock`) | `stop the old server first` | 2 |
 | source chain broken | `audit chain breaks at seq N`; nothing written | 3 |
-| target exists | `target exists; pass --target= or move it` | 4 |
+| this server's database already holds shop data | `target exists; … nothing is copied over it` | 4 |
 | free space < 2 × source size | needed and free MB | 5 |
 | a stored password cannot be decrypted with `WATTLARK_KEY` | `master key does not match`; nothing written | 6 |
 | any count/checksum/chain mismatch after copy | the table or seq; temp copy removed | 7 |
