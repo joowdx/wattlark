@@ -5,7 +5,7 @@ import { ShopTime } from '@/components/ShopTime';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
-/** Seconds in the strip under each machine (DESIGN.md "Machine Row"). */
+/** Seconds in the strip under each machine. */
 export const STRIP_SECONDS = 60;
 
 /** Watts at the top of the strip; a laundry heater draws about 2 kW. */
@@ -37,8 +37,8 @@ export type MachineCardProps = {
 };
 
 /**
- * The machine row (DESIGN.md signature): the state word beside the reading that proves it, and a
- * 60-second strip where a blank is a missed second. A machine in a gap inverts to the plate.
+ * A machine as a card: the state badge beside the reading that proves it, and a 60-second strip
+ * where a blank is a missed second. A machine in a gap gets a destructive border.
  */
 export default function MachineCard({
     name,
@@ -56,8 +56,7 @@ export default function MachineCard({
     id,
     className,
 }: MachineCardProps) {
-    const plate = state === 'gap';
-    const sub = plate ? 'text-plate-muted' : 'text-muted-foreground';
+    const gap = state === 'gap';
 
     return (
         <article
@@ -65,47 +64,40 @@ export default function MachineCard({
             aria-label={name}
             data-state={state}
             className={cn(
-                'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-b px-4 py-2.5 md:px-0 md:py-4',
-                plate
-                    ? 'border-plate bg-plate text-plate-foreground md:px-4'
-                    : 'border-border',
+                'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 rounded-xl border bg-card p-4 text-card-foreground shadow-xs',
+                gap && 'border-destructive/60 dark:border-destructive',
                 className,
             )}
         >
             <div className="min-w-0">
-                <h2 className="truncate text-[15px] font-semibold md:text-[17px]">
-                    {name}
-                </h2>
+                <h2 className="truncate leading-none font-semibold">{name}</h2>
                 {/* State changes are announced; readings ticking every second are not. */}
-                <span aria-live="polite" className="block">
-                    <GapBadge
-                        state={state}
-                        className={cn('text-[13px]', sub)}
-                    />
+                <span aria-live="polite" className="mt-2 block">
+                    <GapBadge state={state} />
                 </span>
             </div>
 
             <div className="text-right whitespace-nowrap">
                 {watts === null ? (
-                    <span className={cn('text-[15px]', sub)}>No reading</span>
+                    <span className="text-sm text-muted-foreground">
+                        No reading
+                    </span>
                 ) : (
                     <>
-                        <span className="text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] tabular-nums md:text-[32px]">
+                        <span className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
                             {Math.round(watts).toLocaleString('en-US')}
                         </span>
-                        <span className={cn('text-[13px]', sub)}> W</span>
+                        <span className="text-sm text-muted-foreground">
+                            {' '}
+                            W
+                        </span>
                     </>
                 )}
             </div>
 
-            <div
-                className={cn(
-                    'col-span-2 flex justify-between gap-4 text-[13px]',
-                    sub,
-                )}
-            >
+            <div className="col-span-2 flex justify-between gap-4 text-sm text-muted-foreground">
                 <span className="min-w-0">
-                    {plate && cause ? (
+                    {gap && cause ? (
                         <>
                             <CauseText code={cause} />
                             {sinceMs != null && (
@@ -125,14 +117,14 @@ export default function MachineCard({
                         electrical(volts, amps)
                     )}
                 </span>
-                {!plate && ageMs != null && (
+                {!gap && ageMs != null && (
                     <span className="whitespace-nowrap">
                         {(ageMs / 1000).toFixed(1)} s ago
                     </span>
                 )}
             </div>
 
-            <Strip values={strip} plate={plate} />
+            <Strip values={strip} gap={gap} />
         </article>
     );
 }
@@ -154,10 +146,10 @@ function electrical(volts?: number | null, amps?: number | null): string {
 /** 60 bottom-aligned bars scaled to power; a missed second has no bar. */
 function Strip({
     values,
-    plate,
+    gap,
 }: {
     values: readonly (number | null)[];
-    plate: boolean;
+    gap: boolean;
 }) {
     const last = values.slice(-STRIP_SECONDS);
     const padded: (number | null)[] = [
@@ -170,15 +162,17 @@ function Strip({
             aria-hidden="true"
             data-strip
             className={cn(
-                'col-span-2 mt-1.5 grid h-[18px] grid-cols-[repeat(60,minmax(0,1fr))] items-end gap-x-0.5 border-b md:h-7 md:gap-x-[3px]',
-                plate ? 'border-plate-muted' : 'border-border',
+                'col-span-2 mt-2 grid h-6 grid-cols-[repeat(60,minmax(0,1fr))] items-end gap-x-0.5 border-b border-border md:h-8 md:gap-x-[3px]',
             )}
         >
             {padded.map((w, i) => (
                 <span
                     key={i}
                     data-missed={w === null ? '' : undefined}
-                    className={plate ? 'bg-plate-foreground' : 'bg-foreground'}
+                    className={cn(
+                        'rounded-t-[1px]',
+                        gap ? 'bg-destructive' : 'bg-primary',
+                    )}
                     style={{ height: barHeight(w) }}
                 />
             ))}

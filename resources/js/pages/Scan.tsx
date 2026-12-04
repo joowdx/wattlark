@@ -1,9 +1,13 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import FormError from '@/components/FormError';
+import Heading from '@/components/Heading';
 import ScanForm from '@/components/ScanForm';
 import SetupNav from '@/components/SetupNav';
 import { ShopTime } from '@/components/ShopTime';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/AppLayout';
 import { MachineSelect } from '@/pages/Plugs';
 import {
@@ -48,64 +52,73 @@ export default function Scan({
         <AppLayout title="Scan results" section="setup">
             <SetupNav shopId={shop.id} current="plugs" />
 
-            <div className="px-4 pt-5 pb-4 md:px-0">
-                <h1 className="text-2xl font-semibold tracking-[-0.01em]">
-                    Scan results
-                </h1>
-                <p role="status" className="mt-1 text-muted-foreground">
-                    {result.target ?? 'Whole network'} at{' '}
-                    <ShopTime ms={result.at_ms} tz={shop.time_zone} />:{' '}
-                    {result.found.length === 1
-                        ? '1 plug found'
-                        : `${result.found.length} plugs found`}
-                    .
-                </p>
-                <div className="mt-4 empty:hidden">
-                    <FormError errors={errors} />
-                </div>
-            </div>
+            <div className="max-w-2xl space-y-6">
+                <Heading
+                    title="Scan results"
+                    description={
+                        <span role="status">
+                            {result.target ?? 'Whole network'} at{' '}
+                            <ShopTime ms={result.at_ms} tz={shop.time_zone} />:{' '}
+                            {result.found.length === 1
+                                ? '1 plug found'
+                                : `${result.found.length} plugs found`}
+                            .
+                        </span>
+                    }
+                />
+                <FormError errors={errors} />
 
-            {result.found.length === 0 ? (
-                <div className="border-t border-rule px-4 pt-4 pb-8 md:px-0">
-                    <p className="font-semibold">No plugs found.</p>
-                    <p className="mt-1 mb-5 text-muted-foreground">
-                        A plug on another subnet does not hear a whole-network
-                        scan. Scan it by its IP address, shown in the router or
-                        the Tapo app.
-                    </p>
-                    <ScanForm shopId={shop.id} accounts={accounts} />
-                </div>
-            ) : (
-                <>
-                    <ul className="border-b border-rule">
-                        {result.found.map((f) => (
-                            <FoundItem
-                                key={f.mac}
-                                found={f}
-                                shopId={shop.id}
-                                accountId={result.account_id}
-                                machines={machines}
-                                errors={errors}
-                            />
-                        ))}
-                    </ul>
-                    <div className="px-4 pt-5 pb-8 md:px-0">
-                        <p className="mb-4 text-[13px] text-muted-foreground">
-                            {fresh.length === 0
-                                ? 'Every plug found is registered. '
-                                : ''}
-                            Missing a plug? Scan it by its IP address.
-                        </p>
+                {result.found.length === 0 ? (
+                    <div className="space-y-6">
+                        <div className="rounded-xl border border-dashed p-6">
+                            <p className="text-sm font-medium">
+                                No plugs found.
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                A plug on another subnet does not hear a
+                                whole-network scan. Scan it by its IP address,
+                                shown in the router or the Tapo app.
+                            </p>
+                        </div>
                         <ScanForm shopId={shop.id} accounts={accounts} />
-                        <Link
-                            href={index.url(shop.id)}
-                            className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4"
-                        >
-                            Back to plugs
-                        </Link>
                     </div>
-                </>
-            )}
+                ) : (
+                    <>
+                        <Card className="py-0">
+                            <CardContent className="px-0">
+                                <ul className="divide-y">
+                                    {result.found.map((f) => (
+                                        <FoundItem
+                                            key={f.mac}
+                                            found={f}
+                                            shopId={shop.id}
+                                            accountId={result.account_id}
+                                            machines={machines}
+                                            errors={errors}
+                                        />
+                                    ))}
+                                </ul>
+                            </CardContent>
+                        </Card>
+                        <Separator />
+                        <div className="space-y-4">
+                            <p className="text-sm text-muted-foreground">
+                                {fresh.length === 0
+                                    ? 'Every plug found is registered. '
+                                    : ''}
+                                Missing a plug? Scan it by its IP address.
+                            </p>
+                            <ScanForm shopId={shop.id} accounts={accounts} />
+                            <Link
+                                href={index.url(shop.id)}
+                                className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                            >
+                                Back to plugs
+                            </Link>
+                        </div>
+                    </>
+                )}
+            </div>
         </AppLayout>
     );
 }
@@ -129,36 +142,32 @@ function FoundItem({
         return (
             <li
                 data-mac={found.mac}
-                className="flex items-baseline justify-between gap-3 border-t border-border px-4 py-2.5 md:px-0"
+                className="flex items-center justify-between gap-3 px-4 py-3"
             >
-                <div className="min-w-0">
-                    <div className="font-semibold">
+                <div className="min-w-0 space-y-1">
+                    <div className="text-sm font-medium">
                         {found.machine_name ?? 'Not assigned'}
                     </div>
-                    <div className="text-[13px] break-all text-muted-foreground tabular-nums">
+                    <div className="text-sm break-all text-muted-foreground tabular-nums">
                         {meta}
                     </div>
                 </div>
-                <span className="text-[13px] whitespace-nowrap">
-                    Registered
-                </span>
+                <Badge variant="secondary">Registered</Badge>
             </li>
         );
     }
 
     return (
-        <li
-            data-mac={found.mac}
-            className="border-t border-border px-4 pt-2.5 pb-4 md:px-0"
-        >
-            <div className="font-semibold">Not registered</div>
-            <div className="text-[13px] break-all text-muted-foreground tabular-nums">
+        <li data-mac={found.mac} className="space-y-1 px-4 py-3">
+            <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Not registered</span>
+                <Badge variant="outline">New</Badge>
+            </div>
+            <div className="text-sm break-all text-muted-foreground tabular-nums">
                 {meta}
             </div>
             {found.driver === null ? (
-                <p className="mt-2 text-[13px]">
-                    That plug type is not supported.
-                </p>
+                <p className="mt-2 text-sm">That plug type is not supported.</p>
             ) : (
                 <Form
                     {...store.form(shopId)}
@@ -186,7 +195,7 @@ function FoundItem({
                             />
                             <Button
                                 type="submit"
-                                variant="strong"
+                                className="self-start"
                                 disabled={processing}
                                 aria-busy={processing || undefined}
                             >

@@ -1,3 +1,5 @@
+import { AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 
 /**
@@ -10,9 +12,9 @@ export type FormErrors = Partial<Record<string, string>> & {
 };
 
 /**
- * A refusal that is not about one field (e.g. `device_assigned_elsewhere`): shown above the form
- * as an ink sentence, never red (DESIGN.md "Inputs / Fields"). Field messages stay by their
- * fields; this shows `_form`, the sentence app/Http/WebError.php gives such a refusal.
+ * A refusal that is not about one field (e.g. `device_assigned_elsewhere`): a destructive alert
+ * above the form. Field messages stay by their fields; this shows `_form`, the sentence
+ * app/Http/WebError.php gives such a refusal.
  */
 export default function FormError({
     errors,
@@ -30,15 +32,9 @@ export default function FormError({
     }
 
     return (
-        <p
-            role="alert"
-            data-code={code}
-            className={cn(
-                'border-l-2 border-rule py-1 pl-3 text-[15px] text-foreground',
-                className,
-            )}
-        >
-            {message}
-        </p>
+        <Alert variant="destructive" data-code={code} className={cn(className)}>
+            <AlertCircle />
+            <AlertDescription>{message}</AlertDescription>
+        </Alert>
     );
 }

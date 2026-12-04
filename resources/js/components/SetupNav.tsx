@@ -3,11 +3,12 @@ import { index as accounts } from '@/actions/App/Http/Controllers/Web/AccountsCo
 import { index as machines } from '@/actions/App/Http/Controllers/Web/MachinesController';
 import { index as plugs } from '@/actions/App/Http/Controllers/Web/PlugsController';
 import { settings } from '@/actions/App/Http/Controllers/Web/ShopsController';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export type SetupPage = 'machines' | 'plugs' | 'accounts' | 'shop';
 
-/** The Setup section's tabs (the Machines and Plugs mock-ups). */
+/** The Setup section's pages, as the starter kit's settings nav. */
 const PAGES: {
     page: SetupPage;
     label: string;
@@ -27,24 +28,22 @@ export default function SetupNav({
     current: SetupPage;
 }) {
     return (
-        <nav
-            aria-label="Setup"
-            className="flex gap-5 border-b border-rule px-4 text-[15px] md:px-0"
-        >
+        <nav aria-label="Setup" className="flex flex-wrap gap-1">
             {PAGES.map((p) => (
-                <Link
+                <Button
                     key={p.page}
-                    href={p.href(shopId)}
-                    aria-current={p.page === current ? 'page' : undefined}
-                    className={cn(
-                        'flex min-h-11 items-center no-underline',
-                        p.page === current
-                            ? 'font-semibold text-foreground shadow-[inset_0_-2px_0_var(--color-foreground)]'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    size="sm"
+                    variant="ghost"
+                    asChild
+                    className={cn(p.page === current && 'bg-muted')}
                 >
-                    {p.label}
-                </Link>
+                    <Link
+                        href={p.href(shopId)}
+                        aria-current={p.page === current ? 'page' : undefined}
+                    >
+                        {p.label}
+                    </Link>
+                </Button>
             ))}
         </nav>
     );

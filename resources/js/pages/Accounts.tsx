@@ -1,6 +1,7 @@
 import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Field from '@/components/Field';
+import Heading from '@/components/Heading';
 import FormError from '@/components/FormError';
 import NativeSelect from '@/components/NativeSelect';
 import SetupNav from '@/components/SetupNav';
@@ -40,14 +41,11 @@ export default function Accounts({
         <AppLayout title="Accounts" section="setup">
             <SetupNav shopId={shopId} current="accounts" />
 
-            <div className="border-b border-border px-4 pt-5 pb-4 md:px-0">
-                <h1 className="text-2xl font-semibold tracking-[-0.01em]">
-                    Accounts
-                </h1>
-                <p className="mt-1 mb-3.5 text-muted-foreground">
-                    The plugs sign in with these. Passwords are kept sealed and
-                    never shown.
-                </p>
+            <div className="max-w-2xl space-y-4">
+                <Heading
+                    title="Accounts"
+                    description="The plugs sign in with these. Passwords are kept sealed and never shown."
+                />
                 {adding ? (
                     <AddAccount
                         shopId={shopId}
@@ -61,16 +59,11 @@ export default function Accounts({
                         }
                     />
                 ) : (
-                    <Button
-                        className="w-full md:w-auto"
-                        onClick={() => setAdding(true)}
-                    >
-                        Add account
-                    </Button>
+                    <Button onClick={() => setAdding(true)}>Add account</Button>
                 )}
             </div>
 
-            <ul className="pb-8">
+            <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs empty:hidden">
                 {accounts.map((a) => (
                     <AccountItem key={a.id} account={a} />
                 ))}
@@ -97,7 +90,7 @@ function AddAccount({
             {...store.form(shopId)}
             resetOnError={['password']}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-[18px]"
+            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
         >
             {({ processing }) => (
                 <>
@@ -175,14 +168,14 @@ function AccountItem({ account }: { account: Account }) {
         <li
             id={`account-${account.id}`}
             data-account={account.id}
-            className="border-b border-border px-4 py-3 md:px-0"
+            className="px-4 py-3"
         >
             <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                    <h2 className="truncate text-[15px] font-semibold">
+                <div className="min-w-0 space-y-1">
+                    <h2 className="truncate text-sm font-medium">
                         {account.login}
                     </h2>
-                    <div className="text-[13px] text-muted-foreground">
+                    <div className="text-sm text-muted-foreground">
                         {VENDOR[account.vendor] ?? account.vendor}
                         {account.password_set_ms !== null && (
                             <>
@@ -197,8 +190,8 @@ function AccountItem({ account }: { account: Account }) {
                     </div>
                     <div
                         className={cn(
-                            'text-[13px]',
-                            refused && 'font-semibold',
+                            'text-sm',
+                            refused && 'font-medium text-destructive',
                         )}
                     >
                         {labels.account_status[account.status] ??
@@ -207,6 +200,7 @@ function AccountItem({ account }: { account: Account }) {
                 </div>
                 <Button
                     variant={refused ? 'default' : 'outline'}
+                    size="sm"
                     className="flex-none"
                     aria-expanded={open}
                     aria-controls={`${field}-form`}
@@ -223,7 +217,7 @@ function AccountItem({ account }: { account: Account }) {
                     resetOnError={['password']}
                     resetOnSuccess
                     disableWhileProcessing
-                    className="mt-4 flex max-w-md flex-col gap-[18px] pb-2"
+                    className="mt-4 flex max-w-md flex-col gap-6 pb-2"
                 >
                     {({ errors, processing }) => (
                         <>
@@ -239,7 +233,7 @@ function AccountItem({ account }: { account: Account }) {
                             />
                             <Button
                                 type="submit"
-                                variant="strong"
+                                className="self-start"
                                 disabled={processing}
                                 aria-busy={processing || undefined}
                             >

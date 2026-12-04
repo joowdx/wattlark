@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 import Field from '@/components/Field';
+import Heading from '@/components/Heading';
 import NativeSelect from '@/components/NativeSelect';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/useNow';
 import AppLayout from '@/layouts/AppLayout';
@@ -71,16 +73,11 @@ export default function Events({
 
     return (
         <AppLayout title="Events" section="events">
-            <div className="border-b border-border px-4 pt-5 pb-4 md:flex md:items-end md:justify-between md:gap-8 md:px-0">
-                <div className="md:max-w-sm">
-                    <h1 className="text-2xl font-semibold tracking-[-0.01em]">
-                        Events
-                    </h1>
-                    <p className="mt-1 mb-3.5 text-muted-foreground">
-                        Every gap and plug event, with its cause. Times in{' '}
-                        {time_zone}.
-                    </p>
-                </div>
+            <div className="space-y-4">
+                <Heading
+                    title="Events"
+                    description={`Every gap and plug event, with its cause. Times in ${time_zone}.`}
+                />
                 <FilterForm
                     shopId={shopId}
                     filters={filters}
@@ -90,12 +87,12 @@ export default function Events({
             </div>
 
             {newest && (
-                <p className="px-4 pt-3 md:px-0">
+                <p className="text-sm">
                     <Link
                         href={EventsController.url(shopId, {
                             query: query(filters),
                         })}
-                        className="font-semibold underline underline-offset-4"
+                        className="font-medium underline underline-offset-4"
                     >
                         Newest events
                     </Link>
@@ -104,7 +101,7 @@ export default function Events({
 
             {events.length === 0 ? (
                 !refused && (
-                    <p className="px-4 py-6 text-muted-foreground md:px-0">
+                    <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                         No events match.
                     </p>
                 )
@@ -113,8 +110,8 @@ export default function Events({
             )}
 
             {older_before_id !== null && (
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 md:px-0">
-                    <span className="text-[13px] text-muted-foreground">
+                <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-muted-foreground">
                         {events.length} events on this page
                     </span>
                     <Button variant="outline" asChild>
@@ -168,7 +165,7 @@ function FilterForm({
                     onFinish: () => setProcessing(false),
                 });
             }}
-            className="grid grid-cols-2 items-start gap-2.5 md:flex md:flex-wrap md:items-end"
+            className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
         >
             <Field id="filter-machine" label="Machine">
                 <NativeSelect
@@ -239,7 +236,7 @@ function FilterForm({
                 </Button>
                 <Link
                     href={EventsController.url(shopId)}
-                    className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+                    className="inline-flex min-h-9 items-center px-2 text-sm underline underline-offset-4"
                 >
                     Clear
                 </Link>
@@ -315,136 +312,132 @@ function EventList({
 
     return (
         <>
-            <div className="md:hidden">
+            <div className="space-y-4 md:hidden">
                 {days.map((d) => (
                     <Fragment key={d.label}>
-                        <h2 className="px-4 pt-4 pb-1.5 text-[13px] font-semibold text-muted-foreground">
-                            {d.label}
-                        </h2>
-                        <ul>
-                            {d.events.map((e) => (
-                                <li
-                                    key={e.id}
-                                    data-event={e.id}
-                                    className={cn(
-                                        'px-4 py-3',
-                                        e.ended_ms === null
-                                            ? 'bg-foreground text-background'
-                                            : 'border-b border-border',
-                                    )}
-                                >
-                                    <div className="flex justify-between gap-3">
-                                        <strong className="font-semibold">
-                                            {kindText(labels, e.kind)} ·{' '}
-                                            {e.place}
-                                        </strong>
-                                        <span className="whitespace-nowrap tabular-nums">
-                                            {span(e, tz)}
-                                        </span>
-                                    </div>
-                                    {e.cause && (
-                                        <p className="mt-0.5">
-                                            {causeText(labels, e.cause)}
-                                        </p>
-                                    )}
-                                    <div
+                        <section className="space-y-2">
+                            <h2 className="text-sm font-medium text-muted-foreground">
+                                {d.label}
+                            </h2>
+                            <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+                                {d.events.map((e) => (
+                                    <li
+                                        key={e.id}
+                                        data-event={e.id}
                                         className={cn(
-                                            'text-[13px]',
-                                            e.ended_ms === null
-                                                ? 'text-background/80'
-                                                : 'text-muted-foreground',
+                                            'space-y-1 px-4 py-3 text-sm',
+                                            e.ended_ms === null &&
+                                                'border-l-2 border-l-destructive',
                                         )}
                                     >
-                                        {[
-                                            e.detail,
-                                            length(e, now),
-                                            e.ended_ms === null &&
-                                                'Still open.',
-                                        ]
-                                            .filter(Boolean)
-                                            .join('. ')}
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
+                                        <div className="flex justify-between gap-3">
+                                            <strong className="font-medium">
+                                                {kindText(labels, e.kind)} ·{' '}
+                                                {e.place}
+                                            </strong>
+                                            <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                                                {span(e, tz)}
+                                            </span>
+                                        </div>
+                                        {e.cause && (
+                                            <p>{causeText(labels, e.cause)}</p>
+                                        )}
+                                        {e.ended_ms === null && (
+                                            <Badge variant="destructive">
+                                                Ongoing
+                                            </Badge>
+                                        )}
+                                        <div className="text-muted-foreground">
+                                            {[e.detail, length(e, now)]
+                                                .filter(Boolean)
+                                                .join('. ')}
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     </Fragment>
                 ))}
             </div>
 
-            <table className="hidden w-full border-collapse text-left md:table">
-                <thead>
-                    <tr className="border-b border-foreground text-[13px] text-muted-foreground">
-                        <th scope="col" className="py-2.5 pr-4 font-semibold">
-                            When
-                        </th>
-                        <th scope="col" className="py-2.5 pr-4 font-semibold">
-                            Machine
-                        </th>
-                        <th scope="col" className="py-2.5 pr-4 font-semibold">
-                            Event
-                        </th>
-                        <th scope="col" className="py-2.5 pr-4 font-semibold">
-                            Cause and detail
-                        </th>
-                        <th
-                            scope="col"
-                            className="py-2.5 text-right font-semibold"
-                        >
-                            Length
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {events.map((e) => (
-                        <tr
-                            key={e.id}
-                            id={`event-${e.id}`}
-                            data-event={e.id}
-                            className={cn(
-                                'border-b border-border align-top',
-                                e.ended_ms === null &&
-                                    'bg-foreground text-background',
-                            )}
-                        >
-                            <td className="py-3 pr-4">
-                                <span title={fmtInZone(e.started_ms, tz)}>
-                                    {
-                                        dayLabel(e.started_ms, tz, now).split(
-                                            ',',
-                                        )[0]
-                                    }
-                                </span>
-                                <br />
-                                <span className="text-[13px] whitespace-nowrap tabular-nums">
-                                    {span(e, tz)}
-                                </span>
-                            </td>
-                            <td className="py-3 pr-4">{e.place}</td>
-                            <td className="py-3 pr-4">
-                                {kindText(labels, e.kind)}
-                            </td>
-                            <td className="py-3 pr-4">
-                                {e.cause && causeText(labels, e.cause)}
-                                {e.cause && e.detail && <br />}
-                                <span
-                                    className={cn(
-                                        'text-[13px]',
-                                        e.ended_ms === null
-                                            ? 'text-background/80'
-                                            : 'text-muted-foreground',
-                                    )}
-                                >
-                                    {e.detail}
-                                    {e.ended_ms === null && ' Still open.'}
-                                </span>
-                            </td>
-                            <td className="py-3 text-right whitespace-nowrap tabular-nums">
-                                {length(e, now) ?? '—'}
-                            </td>
+            <div className="hidden overflow-hidden rounded-xl border bg-card shadow-xs md:block">
+                <table className="w-full caption-bottom text-left text-sm">
+                    <thead className="[&_tr]:border-b">
+                        <tr className="text-muted-foreground">
+                            <th scope="col" className="h-10 px-4 font-medium">
+                                When
+                            </th>
+                            <th scope="col" className="h-10 px-4 font-medium">
+                                Machine
+                            </th>
+                            <th scope="col" className="h-10 px-4 font-medium">
+                                Event
+                            </th>
+                            <th scope="col" className="h-10 px-4 font-medium">
+                                Cause and detail
+                            </th>
+                            <th
+                                scope="col"
+                                className="h-10 px-4 text-right font-medium"
+                            >
+                                Length
+                            </th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody className="[&_tr:last-child]:border-0">
+                        {events.map((e) => (
+                            <tr
+                                key={e.id}
+                                id={`event-${e.id}`}
+                                data-event={e.id}
+                                className={cn(
+                                    'border-b align-top transition-colors hover:bg-muted/50',
+                                    e.ended_ms === null &&
+                                        'bg-destructive/5 dark:bg-destructive/10',
+                                )}
+                            >
+                                <td className="p-4">
+                                    <span title={fmtInZone(e.started_ms, tz)}>
+                                        {
+                                            dayLabel(
+                                                e.started_ms,
+                                                tz,
+                                                now,
+                                            ).split(',')[0]
+                                        }
+                                    </span>
+                                    <br />
+                                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                                        {span(e, tz)}
+                                    </span>
+                                </td>
+                                <td className="p-4 font-medium">{e.place}</td>
+                                <td className="p-4">
+                                    {kindText(labels, e.kind)}
+                                    {e.ended_ms === null && (
+                                        <Badge
+                                            variant="destructive"
+                                            className="ml-2"
+                                        >
+                                            Ongoing
+                                        </Badge>
+                                    )}
+                                </td>
+                                <td className="p-4">
+                                    {e.cause && causeText(labels, e.cause)}
+                                    {e.cause && e.detail && <br />}
+                                    <span className="text-muted-foreground">
+                                        {e.detail}
+                                    </span>
+                                </td>
+                                <td className="p-4 text-right whitespace-nowrap tabular-nums">
+                                    {length(e, now) ?? '—'}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </>
     );
 }

@@ -139,20 +139,20 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Design (gate)
 
-- [X] T064 [US2] Design direction and mock-ups of status, plugs and scan, machines, events and sign-in at 360 px and desktop, using the impeccable skill, published as an artifact for review (R22)
-- [X] T065 [US2] GATE: the owner approves the mock-ups (FR-003b). No page task (T079 onward) starts before this. Approved 2026-12-04 (mock-ups in specs/006-laravel-rewrite/mockups/)
-- [X] T066 [US2] Record the approved direction in DESIGN.md and the theme tokens (light and dark, following the system) in resources/css/app.css (R22)
+- [X] T064 [US2] Design direction and mock-ups of status, plugs and scan, machines, events and sign-in at 360 px and desktop, using the impeccable skill, reviewed locally (R22). Superseded 2026-12-04: the owner chose the Laravel React starter kit instead
+- [X] T065 [US2] GATE: the owner approves the mock-ups (FR-003b). No page task (T079 onward) starts before this. Approved 2026-12-04; then replaced the same day by the starter kit's look (R22 revision)
+- [X] T066 [US2] Record the approved direction in the theme tokens (light and dark, following the system) in resources/css/app.css (R22). Now the starter kit's tokens; DESIGN.md removed
 
 ### Front-end foundation
 
 - [X] T067 [US2] Require `inertiajs/inertia-laravel ^3` and `laravel/wayfinder`; add package.json, vite.config.ts, tsconfig.json, eslint.config.js and components.json from the Laravel 13 React starter kit, without Fortify, its auth pages or SSR (R18)
-- [X] T068 [P] [US2] Self-hosted fonts in resources/fonts, `lucide-react`, and build/check-offline.mjs that fails when `public/build` contains any external `http(s)://` URL (R19). Geist variable (OFL) in resources/fonts, declared in resources/css/app.css
+- [X] T068 [P] [US2] Self-hosted fonts in resources/fonts, `lucide-react`, and build/check-offline.mjs that fails when `public/build` contains any external `http(s)://` URL (R19). Since the starter kit switch, the system font stack: nothing to self-host
 - [X] T069 [P] [US2] build/check-bundle.mjs that fails when the status page's first-load JS exceeds 250 KB gzipped (R24)
 - [X] T070 [US2] Extend the `composer test` script in composer.json to run `npm run types`, `npm run lint`, `npx vitest run`, T068 and T069 after Pest
 - [X] T071 [US2] Root view resources/views/app.blade.php (`@vite`, `<meta name="csp-nonce">`, JSON page script) and app/Http/Middleware/SecurityHeaders.php setting the headers in contracts/ui-pages.md Conventions, with `Vite::useCspNonce()` (R19)
 - [X] T072 [US2] Web middleware group in bootstrap/app.php: StartSession with the file driver and cookie `wl_flash` (data-model.md Flash session), ShareErrorsFromSession, OwnerSession web variant (303 to `/login?next=` with a safe path), OriginCheck rendering the `Error` page with 403; no EncryptCookies or VerifyCsrfToken; passwords never kept in old input (R10)
 - [X] T073 [US2] app/Http/Middleware/HandleInertiaRequests.php with the shared props of contracts/ui-pages.md (`owner`, `shops`, `currentShop`, `banners`, `flash`, `errors._code`, `labels` via `Inertia::once`), and crates/wattlark-server/src/ui/labels.rs ported to app/Support/Labels.php
-- [X] T074 [US2] resources/js/app.tsx (lazy `import.meta.glob`), resources/js/layouts/AppLayout.tsx (shop switcher, nav, banners, logout) and resources/js/layouts/AuthLayout.tsx, with the shadcn components the mock-ups need in resources/js/components/ui/. The bar shows a section once its route is in resources/js/lib/nav.ts (T080 onward)
+- [X] T074 [US2] resources/js/app.tsx (lazy `import.meta.glob`), resources/js/layouts/AppLayout.tsx (shop switcher, nav, banners, logout) and resources/js/layouts/AuthLayout.tsx, with the starter kit's shadcn components (sidebar, sheet, card, badge, alert, breadcrumb…) in resources/js/components/ui/. The bar shows a section once its route is in resources/js/lib/nav.ts (T080 onward)
 - [X] T075 [P] [US2] Vitest first in resources/js/__tests__/useLiveShop.test.ts (per-device state, staleness against `server_now_ms`, reconnect 3 s after CLOSED, aria-live banner), then resources/js/hooks/useLiveShop.ts and resources/js/hooks/useNow.ts (R21)
 - [X] T076 [P] [US2] Port the tests of crates/wattlark-server/src/ui/time.rs to resources/js/__tests__/time.test.ts, then resources/js/lib/time.ts (shop time zone, 005 FR-010) and resources/js/lib/labels.ts
 - [X] T077 [P] [US2] Shared components in resources/js/components/: MachineCard, GapBadge, CauseText, ShopTime, ConfirmButton (AlertDialog, disabled while processing), FormError (shows `errors._code` refusals) (R23)

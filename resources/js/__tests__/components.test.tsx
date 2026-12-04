@@ -6,7 +6,7 @@ import FormError from '@/components/FormError';
 import MachineCard, { STRIP_SECONDS } from '@/components/MachineCard';
 import { ShopTime } from '@/components/ShopTime';
 
-// The shared pieces of the owner screens (T077): the machine card and its plate, the
+// The shared pieces of the owner screens (T077): the machine card and its gap border, the
 // confirm step, the form's refusal line and shop time.
 
 vi.mock('@inertiajs/react', () => ({
@@ -39,7 +39,7 @@ function strip(missed: number[]): (number | null)[] {
 }
 
 describe('MachineCard', () => {
-    it('shows a recording machine in ink with its 60-second strip', () => {
+    it('shows a recording machine with its 60-second strip', () => {
         render(
             <MachineCard
                 name="Washer 1"
@@ -56,14 +56,14 @@ describe('MachineCard', () => {
         const card = screen.getByRole('article', { name: 'Washer 1' });
 
         expect(card.dataset.state).toBe('recording');
-        expect(card.className).not.toContain('bg-plate');
+        expect(card.className).not.toContain('border-destructive');
         expect(card.textContent).toContain('Recording');
         expect(card.textContent).toContain('1.5 s ago');
         expect(card.querySelectorAll('[data-strip] > span')).toHaveLength(60);
         expect(card.querySelectorAll('[data-missed]')).toHaveLength(2);
     });
 
-    it('inverts a gap to the plate with its cause and since', () => {
+    it('marks a gap with its cause and since', () => {
         render(
             <MachineCard
                 name="Dryer"
@@ -78,7 +78,7 @@ describe('MachineCard', () => {
         );
         const card = screen.getByRole('article', { name: 'Dryer' });
 
-        expect(card.className).toContain('bg-plate');
+        expect(card.className).toContain('border-destructive');
         expect(card.textContent).toContain('Not recording');
         expect(card.textContent).toContain('No reading');
         expect(card.textContent).toContain('Plug not answering on the network');

@@ -18,7 +18,7 @@ export default function ConnectionBanner({
             className={cn(
                 connected
                     ? 'sr-only'
-                    : 'rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground',
+                    : 'rounded-lg border bg-muted px-4 py-3 text-sm text-foreground',
                 className,
             )}
         >

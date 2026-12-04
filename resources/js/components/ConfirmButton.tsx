@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -28,6 +28,7 @@ export default function ConfirmButton({
     destructive = true,
     processing = false,
     onConfirm,
+    variant = 'default',
     className,
 }: {
     children: ReactNode;
@@ -39,6 +40,7 @@ export default function ConfirmButton({
     destructive?: boolean;
     processing?: boolean;
     onConfirm: () => void;
+    variant?: ComponentProps<typeof Button>['variant'];
     className?: string;
 }) {
     const [open, setOpen] = useState(false);
@@ -48,6 +50,7 @@ export default function ConfirmButton({
             <AlertDialogTrigger asChild>
                 <Button
                     type="button"
+                    variant={variant}
                     disabled={processing}
                     className={className}
                 >
@@ -66,7 +69,7 @@ export default function ConfirmButton({
                         {cancelLabel}
                     </AlertDialogCancel>
                     <AlertDialogAction
-                        variant={destructive ? 'destructive' : 'strong'}
+                        variant={destructive ? 'destructive' : 'default'}
                         disabled={processing}
                         aria-busy={processing || undefined}
                         onClick={(e) => {

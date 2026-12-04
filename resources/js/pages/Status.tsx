@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
 import ConnectionBanner from '@/components/ConnectionBanner';
+import Heading from '@/components/Heading';
 import MachineCard from '@/components/MachineCard';
 import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive, LiveReading } from '@/hooks/useLiveShop';
@@ -132,7 +133,7 @@ export default function Status({
                     v.state === 'gap' && v.cause === 'plug_unreachable' ? (
                         <Link
                             href={`${plugs.url(shopId)}#scan`}
-                            className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                            className="mt-1 inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4"
                         >
                             Scan its IP
                         </Link>
@@ -144,36 +145,34 @@ export default function Status({
 
     return (
         <AppLayout title="Status" section="status">
-            <div className="border-b border-rule px-4 pt-5 pb-4 md:px-0">
-                <h1 className="sr-only">Status</h1>
-                <p className="flex items-center gap-2">
-                    <span
-                        aria-hidden="true"
-                        className="size-2 flex-none rounded-full bg-primary"
-                    />
-                    <span>
-                        <strong className="font-semibold">
-                            {recording} recording
-                        </strong>
-                        {gaps > 0 && `, ${gaps} not recording`}
-                    </span>
-                </p>
-                <ConnectionBanner connected={live.connected} className="mt-3" />
+            <div className="space-y-3">
+                <Heading
+                    title="Status"
+                    description={
+                        <>
+                            <strong className="font-medium text-foreground">
+                                {recording} recording
+                            </strong>
+                            {gaps > 0 && `, ${gaps} not recording`}
+                        </>
+                    }
+                />
+                <ConnectionBanner connected={live.connected} />
             </div>
 
             {machines.length === 0 && unassigned.length === 0 ? (
-                <p className="px-4 py-6 text-muted-foreground md:px-0">
+                <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                     No machines yet.{' '}
                     <Link
                         href={plugs.url(shopId)}
-                        className="font-semibold text-foreground underline underline-offset-4"
+                        className="font-medium text-foreground underline underline-offset-4"
                     >
                         Add the shop&rsquo;s plugs
                     </Link>{' '}
                     to start recording.
                 </p>
             ) : (
-                <div className="md:grid md:grid-cols-2 md:gap-x-10 xl:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {machines.map((m) =>
                         m.device ? (
                             card(m.device, m.name, `m${m.id}`)
@@ -194,14 +193,17 @@ export default function Status({
             )}
 
             {unassigned.length > 0 && (
-                <section aria-labelledby="unassigned-heading" className="mt-6">
-                    <h2
+                <section
+                    aria-labelledby="unassigned-heading"
+                    className="mt-4 space-y-4"
+                >
+                    <Heading
+                        variant="small"
                         id="unassigned-heading"
-                        className="border-b border-rule px-4 pb-1.5 text-[15px] font-semibold md:px-0"
-                    >
-                        Unassigned plugs
-                    </h2>
-                    <div className="md:grid md:grid-cols-2 md:gap-x-10 xl:grid-cols-3">
+                        title="Unassigned plugs"
+                        description="Plugs on no machine."
+                    />
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {unassigned.map((d) =>
                             card(
                                 d,

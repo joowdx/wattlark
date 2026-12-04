@@ -1,9 +1,9 @@
+import { Badge } from '@/components/ui/badge';
 import { stateText, useLabels } from '@/lib/labels';
-import { cn } from '@/lib/utils';
 
 /**
- * A machine or plug state in words ("Recording", "Gap", "Relay off"). States are never coloured
- * (DESIGN.md "Don't colour a state"): anything but recording is set in 600 so it reads first.
+ * A machine or plug state in words ("Recording", "Not recording", "Relay off") as a badge: a gap
+ * is destructive, recording is quiet, anything else is secondary.
  */
 export default function GapBadge({
     state,
@@ -15,11 +15,18 @@ export default function GapBadge({
     const labels = useLabels();
 
     return (
-        <span
+        <Badge
             data-state={state}
-            className={cn(state !== 'recording' && 'font-semibold', className)}
+            variant={
+                state === 'gap'
+                    ? 'destructive'
+                    : state === 'recording'
+                      ? 'outline'
+                      : 'secondary'
+            }
+            className={className}
         >
             {stateText(labels, state)}
-        </span>
+        </Badge>
     );
 }

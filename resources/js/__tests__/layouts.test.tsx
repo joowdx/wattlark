@@ -6,8 +6,8 @@ import AuthLayout from '@/layouts/AuthLayout';
 import type * as Nav from '@/lib/nav';
 import type { SharedProps } from '@/types';
 
-// The two frames (T074): the bar shows only sections whose route exists, banners and flash
-// show above the page, and a broken change history is the one red notice.
+// The two frames (T074), on the starter kit: the sidebar shows only sections whose route exists,
+// banners and flash show above the page, and a broken change history is the one red notice.
 
 const state = vi.hoisted(() => ({
     props: {} as Partial<SharedProps>,
@@ -72,20 +72,20 @@ beforeEach(() => {
 });
 
 describe('AppLayout', () => {
-    it('shows no bar until the section routes exist', () => {
+    it('shows no sections until their routes exist', () => {
         render(
             <AppLayout title="Status" section="status">
                 <p>page</p>
             </AppLayout>,
         );
 
-        expect(screen.queryByRole('navigation')).toBeNull();
-        expect(screen.getByText('Main St')).toBeTruthy();
+        expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+        expect(screen.getAllByText('Main St').length).toBeGreaterThan(0);
         expect(screen.getByText('page')).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Account' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /owner/ })).toBeTruthy();
     });
 
-    it('marks the current section in both bars', () => {
+    it('marks the current section in the sidebar', () => {
         state.routes = true;
         render(
             <AppLayout title="Events" section="events">
@@ -95,15 +95,17 @@ describe('AppLayout', () => {
 
         expect(
             screen.getAllByRole('navigation', { name: 'Main' }),
-        ).toHaveLength(2);
+        ).toHaveLength(1);
         const current = screen
             .getAllByRole('link')
-            .filter((a) => a.getAttribute('aria-current') === 'page');
+            .filter(
+                (a) =>
+                    a.tagName === 'A' &&
+                    a.getAttribute('aria-current') === 'page',
+            );
 
-        expect(current).toHaveLength(2);
-        expect(
-            current.every((a) => a.getAttribute('href') === '/shops/1/events'),
-        ).toBe(true);
+        expect(current).toHaveLength(1);
+        expect(current[0].getAttribute('href')).toBe('/shops/1/events');
     });
 
     it('offers a shop switcher when there is more than one shop', () => {
@@ -117,7 +119,9 @@ describe('AppLayout', () => {
             </AppLayout>,
         );
 
-        expect(screen.getByRole('combobox', { name: 'Shop' })).toBeTruthy();
+        expect(
+            screen.getByRole('button', { name: 'Shop: Main St' }),
+        ).toBeTruthy();
     });
 
     it('shows banners and flash, a broken history as an alert', () => {

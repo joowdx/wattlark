@@ -19,7 +19,7 @@ export default function Login({ next }: { next: string | null }) {
                 {...store.form()}
                 resetOnError={['password']}
                 disableWhileProcessing
-                className="flex flex-col gap-[18px]"
+                className="flex flex-col gap-6"
             >
                 {({ errors, processing }) => (
                     <>
@@ -46,8 +46,7 @@ export default function Login({ next }: { next: string | null }) {
                         />
                         <Button
                             type="submit"
-                            size="lg"
-                            variant="default"
+                            className="mt-2 w-full"
                             disabled={processing}
                             aria-busy={processing || undefined}
                         >

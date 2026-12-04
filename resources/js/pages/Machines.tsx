@@ -1,6 +1,7 @@
 import { Form, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
+import Heading from '@/components/Heading';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import NativeSelect from '@/components/NativeSelect';
@@ -54,15 +55,15 @@ export default function Machines({
         <AppLayout title="Machines" section="setup">
             <SetupNav shopId={shopId} current="machines" />
 
-            <div className="border-b border-border px-4 pt-5 pb-4 md:px-0">
-                <h1 className="text-2xl font-semibold tracking-[-0.01em]">
-                    Machines
-                </h1>
-                <p className="mt-1 mb-3.5 text-muted-foreground">
-                    {machines.length === 0
-                        ? 'No machines yet. Add each washer and dryer, then put its plug on it.'
-                        : `${inUse.length} in use${noPlug > 0 ? `, ${noPlug} without a plug` : ''}.`}
-                </p>
+            <div className="max-w-2xl space-y-4">
+                <Heading
+                    title="Machines"
+                    description={
+                        machines.length === 0
+                            ? 'No machines yet. Add each washer and dryer, then put its plug on it.'
+                            : `${inUse.length} in use${noPlug > 0 ? `, ${noPlug} without a plug` : ''}.`
+                    }
+                />
                 {adding ? (
                     <AddMachine
                         shopId={shopId}
@@ -72,29 +73,26 @@ export default function Machines({
                         onCancel={() => setAdding(false)}
                     />
                 ) : (
-                    <Button
-                        className="w-full md:w-auto"
-                        onClick={() => setAdding(true)}
-                    >
-                        Add machine
-                    </Button>
+                    <Button onClick={() => setAdding(true)}>Add machine</Button>
                 )}
             </div>
 
-            <ul>
-                {machines.map((m) => (
-                    <MachineItem
-                        key={m.id}
-                        machine={m}
-                        machines={machines}
-                        devices={devices}
-                        errors={rowId === m.id ? errors : undefined}
-                        old={rowId === m.id ? old : undefined}
-                    />
-                ))}
-            </ul>
             {machines.length > 0 && (
-                <p className="mx-4 mt-3 mb-8 text-[13px] text-muted-foreground md:mx-0">
+                <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+                    {machines.map((m) => (
+                        <MachineItem
+                            key={m.id}
+                            machine={m}
+                            machines={machines}
+                            devices={devices}
+                            errors={rowId === m.id ? errors : undefined}
+                            old={rowId === m.id ? old : undefined}
+                        />
+                    ))}
+                </ul>
+            )}
+            {machines.length > 0 && (
+                <p className="text-sm text-muted-foreground">
                     A machine taken out of use keeps its recorded readings and
                     events.
                 </p>
@@ -122,7 +120,7 @@ function AddMachine({
         <Form
             {...store.form(shopId)}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-[18px]"
+            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
         >
             {({ processing }) => (
                 <>
@@ -202,28 +200,27 @@ function MachineItem({
         <li
             id={`machine-${machine.id}`}
             data-machine={machine.id}
-            className={cn(
-                'border-b border-border px-4 py-3 md:px-0',
-                !machine.active && 'bg-muted md:-mx-3 md:px-3',
-            )}
+            className={cn('px-4 py-3', !machine.active && 'bg-muted/50')}
         >
             <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                    <h2 className="text-[15px] font-semibold">
+                <div className="min-w-0 space-y-1">
+                    <h2 className="text-sm font-medium">
                         {machine.name}{' '}
                         <span className="font-normal text-muted-foreground">
                             {labels.machine_kinds[machine.kind] ?? machine.kind}
                         </span>
                     </h2>
-                    <div className="truncate text-[13px] text-muted-foreground tabular-nums">
+                    <div className="truncate text-sm text-muted-foreground tabular-nums">
                         {plug
                             ? [plug.model, plug.mac].filter(Boolean).join(' · ')
                             : 'No plug'}
                     </div>
                     <div
                         className={cn(
-                            'text-[13px]',
-                            (!plug || !machine.active) && 'font-semibold',
+                            'text-sm',
+                            !machine.active
+                                ? 'font-medium'
+                                : !plug && 'font-medium text-destructive',
                         )}
                     >
                         {state}
@@ -231,6 +228,7 @@ function MachineItem({
                 </div>
                 <Button
                     variant="outline"
+                    size="sm"
                     className="min-w-16 flex-none"
                     aria-expanded={open}
                     aria-controls={editor}
@@ -277,7 +275,7 @@ function EditMachine({
             {...update.form(machine.id)}
             options={{ preserveScroll: true }}
             disableWhileProcessing
-            className="flex flex-col gap-[18px]"
+            className="flex flex-col gap-6"
         >
             {({ processing }) => (
                 <>
@@ -368,7 +366,7 @@ function AssignPlug({
                 e.preventDefault();
                 send(false);
             }}
-            className="flex flex-col gap-[18px]"
+            className="flex flex-col gap-6"
         >
             <input type="hidden" name="move" value="0" />
             <Field id={id} label="Plug" error={error}>

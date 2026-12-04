@@ -2,7 +2,7 @@
 
 Replaces the HTML contract of [005 ui-routes](../../005-owner-admin-ui/contracts/ui-routes.md).
 The capabilities, rules and acceptance IDs of spec 005 still hold. The layout, markup and
-component structure are new and follow the approved `DESIGN.md` (research R22).
+component structure are new and follow the Laravel React starter kit (research R22).
 
 ## Conventions
 

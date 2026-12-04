@@ -17,9 +17,9 @@ PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright npx playwright install chrom
 
 ## 0. Design approval (FR-003b)
 
-Before any page is built, the owner reviews the mock-ups of the key screens (status, plugs and
-scan, machines, events, sign-in) on a phone and a desktop. Expected: the owner approves, and
-`DESIGN.md` plus the theme tokens in `resources/css/app.css` record the approved direction.
+The owner chose the Laravel React starter kit's look (shadcn) on 2026-12-04, in place of the
+earlier mock-ups (research R22). Expected: every page uses the kit's theme tokens in
+`resources/css/app.css`, its sidebar app layout, its auth layout and its ui components.
 
 ## 1. Install, build and test
 

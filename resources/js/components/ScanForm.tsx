@@ -22,7 +22,7 @@ export default function ScanForm({
 }) {
     if (accounts.length === 0) {
         return (
-            <p id="scan" className="text-muted-foreground">
+            <p id="scan" className="text-sm text-muted-foreground">
                 Add the shop&rsquo;s TP-Link account first: the plugs answer a
                 scan only when it signs in with that account.
             </p>
@@ -34,7 +34,7 @@ export default function ScanForm({
             {...scan.form(shopId)}
             id="scan"
             disableWhileProcessing
-            className="flex flex-col gap-[18px]"
+            className="flex flex-col gap-6"
         >
             {({ processing }) => (
                 <>
@@ -77,8 +77,7 @@ export default function ScanForm({
                     />
                     <Button
                         type="submit"
-                        size="lg"
-                        variant="default"
+                        className="self-start"
                         disabled={processing}
                         aria-busy={processing || undefined}
                     >

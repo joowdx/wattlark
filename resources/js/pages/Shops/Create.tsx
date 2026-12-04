@@ -1,6 +1,8 @@
 import { Form, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
+import Heading from '@/components/Heading';
+import NativeSelect from '@/components/NativeSelect';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
@@ -17,7 +19,7 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
         <Form
             {...store.form()}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-[18px]"
+            className="flex max-w-md flex-col gap-6"
         >
             {({ errors, processing }) => (
                 <>
@@ -36,25 +38,23 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
                         hint="Times on every page of this shop are shown in this zone."
                         error={errors.time_zone}
                     >
-                        <select
+                        <NativeSelect
                             id="shop-zone"
                             name="time_zone"
                             defaultValue={initial}
                             aria-invalid={errors.time_zone ? true : undefined}
                             aria-describedby="shop-zone-hint"
-                            className="min-h-12 rounded-md border border-input bg-card px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                             {time_zones.map((z) => (
                                 <option key={z} value={z}>
                                     {z}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelect>
                     </Field>
                     <Button
                         type="submit"
-                        size="lg"
-                        variant="default"
+                        className="self-start"
                         disabled={processing}
                         aria-busy={processing || undefined}
                     >
@@ -79,10 +79,13 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
 
     return (
         <AppLayout title="Add a shop" section="setup">
-            <h1 className="mb-6 text-[32px] leading-[1.1] font-semibold tracking-[-0.02em]">
-                Add a shop
-            </h1>
-            {form}
+            <div className="max-w-2xl space-y-6">
+                <Heading
+                    title="Add a shop"
+                    description="Plugs, machines and accounts all belong to a shop."
+                />
+                {form}
+            </div>
         </AppLayout>
     );
 }

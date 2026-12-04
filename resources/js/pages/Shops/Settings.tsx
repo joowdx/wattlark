@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
+import Heading from '@/components/Heading';
 import NativeSelect from '@/components/NativeSelect';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
@@ -29,19 +30,17 @@ export default function ShopsSettings({
         <AppLayout title="Shop settings" section="setup">
             <SetupNav shopId={shop.id} current="shop" />
 
-            <div className="px-4 pt-5 pb-8 md:px-0">
-                <h1 className="text-2xl font-semibold tracking-[-0.01em]">
-                    {shop.name}
-                </h1>
-                <p className="mt-1 mb-5 text-muted-foreground">
-                    Shop settings. Changes are kept in the change history.
-                </p>
+            <div className="max-w-2xl space-y-6">
+                <Heading
+                    title={shop.name}
+                    description="Shop settings. Changes are kept in the change history."
+                />
                 <Form
                     key={key}
                     {...update.form(shop.id)}
                     options={{ preserveScroll: true }}
                     disableWhileProcessing
-                    className="flex max-w-md flex-col gap-[18px]"
+                    className="flex max-w-md flex-col gap-6"
                 >
                     {({ errors, processing }) => (
                         <>
@@ -95,6 +94,7 @@ export default function ShopsSettings({
                             />
                             <Button
                                 type="submit"
+                                className="self-start"
                                 disabled={processing}
                                 aria-busy={processing || undefined}
                             >
@@ -103,11 +103,11 @@ export default function ShopsSettings({
                         </>
                     )}
                 </Form>
-                <p className="mt-8 text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     Another shop?{' '}
                     <Link
                         href={create.url()}
-                        className="font-semibold text-foreground underline underline-offset-4"
+                        className="font-medium text-foreground underline underline-offset-4"
                     >
                         Add a shop
                     </Link>

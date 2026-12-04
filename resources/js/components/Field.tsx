@@ -4,8 +4,8 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 /**
- * A labelled field with its message underneath (DESIGN.md "Inputs / Fields"): the label above,
- * the error in ink below and tied to the input with `aria-describedby`, never red.
+ * A labelled field with its message underneath, as in the starter kit's forms: the label above,
+ * the error below and tied to the input with `aria-describedby`.
  */
 export default function Field({
     id,
@@ -38,15 +38,15 @@ export default function Field({
                 />
             )}
             {hint && (
-                <p
-                    id={`${id}-hint`}
-                    className="text-[13px] text-muted-foreground"
-                >
+                <p id={`${id}-hint`} className="text-sm text-muted-foreground">
                     {hint}
                 </p>
             )}
             {error && (
-                <p id={`${id}-error`} className="text-[13px] text-foreground">
+                <p
+                    id={`${id}-error`}
+                    className="text-sm text-red-600 dark:text-red-400"
+                >
                     {error}
                 </p>
             )}

@@ -487,6 +487,13 @@ Light and dark themes follow the system setting. There is no theme switch, since
 **Rationale**: the owner asked for a complete redesign. Approving it before building avoids
 rewriting screens.
 
+**Revised 2026-12-04**: the owner discarded the approved "Monochrome" direction (its
+`DESIGN.md`, Geist font, cobalt tokens and mock-ups) and chose the Laravel React starter kit's
+shadcn look instead: its theme tokens, sidebar app layout, simple auth layout and ui
+components. Two changes from the kit keep R19 and the CSP: the font is the system stack (no
+font is fetched), and dark mode follows `prefers-color-scheme` (no inline script to set a
+`.dark` class). Phone targets stay at least 44 px (R23) through one rule in `app.css`.
+
 ## R23. Accessibility and phone use
 
 **Decision**:

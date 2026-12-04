@@ -1,7 +1,9 @@
 import { Head } from '@inertiajs/react';
+import AppLogoIcon from '@/components/AppLogoIcon';
+import { Button } from '@/components/ui/button';
 
-// The Inertia error page for 403, 404 and 500 (contracts/ui-pages.md). Kept plain until the
-// approved design (DESIGN.md) gives it a layout; it uses only theme tokens.
+// The Inertia error page for 403, 404 and 500 (contracts/ui-pages.md), in the starter kit's
+// simple auth layout.
 
 const TITLES: Record<number, string> = {
     403: 'Refused',
@@ -19,20 +21,27 @@ export default function ErrorPage({
     const title = TITLES[status] ?? 'Error';
 
     return (
-        <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-4 p-6">
+        <div className="flex min-h-svh flex-col items-center justify-center bg-background p-6 md:p-10">
             <Head title={title} />
-            <p className="font-mono text-sm text-muted-foreground">{status}</p>
-            <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-            <p className="text-foreground">{message}</p>
-            <div>
-                <button
+            <main className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
+                <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                    <AppLogoIcon className="size-5" />
+                </div>
+                <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                        {status}
+                    </p>
+                    <h1 className="text-xl font-medium">{title}</h1>
+                    <p className="text-sm text-muted-foreground">{message}</p>
+                </div>
+                <Button
                     type="button"
+                    variant="outline"
                     onClick={() => window.history.back()}
-                    className="min-h-11 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     Go back
-                </button>
-            </div>
-        </main>
+                </Button>
+            </main>
+        </div>
     );
 }

@@ -1,4 +1,4 @@
-// The four sections of the owner screens (DESIGN.md "Navigation") and where each leads for a
+// The four sections of the owner screens (the sidebar) and where each leads for a
 // shop. URLs come from Wayfinder (contracts/ui-pages.md "Client contract"); a section appears in
 // the bar once its page and route exist (T080 onward fill this in), so the bar never links to a
 // page that is not there.
