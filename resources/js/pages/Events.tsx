@@ -237,7 +237,7 @@ function FilterForm({
                 </Button>
                 <Link
                     href={shopEvents.index.url(shopId)}
-                    className="inline-flex min-h-9 items-center px-2 text-sm underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
                 >
                     Clear
                 </Link>

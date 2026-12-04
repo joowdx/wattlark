@@ -5987,6 +5987,7 @@ dependencies = [
  "async-trait",
  "ccm",
  "chacha20poly1305",
+ "chromiumoxide",
  "futures",
  "hex",
  "hmac 0.12.1",

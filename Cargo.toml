@@ -35,6 +35,7 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process"
 tracing = "0.1"
 
 [dev-dependencies]
+chromiumoxide.workspace = true
 tempfile = "3"
 
 # The old crates stay buildable as reference until parity (spec 007, T044).
