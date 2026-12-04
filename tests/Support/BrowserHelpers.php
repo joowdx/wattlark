@@ -10,6 +10,7 @@ use App\Recorder\LiveSnapshot;
 use Illuminate\Http\Request;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Api\PendingAwaitablePage;
+use Pest\Browser\Playwright\Client;
 
 /**
  * Browser tests (port of crates/wattlark-browser-tests/src/lib.rs). The pages are served by
@@ -154,5 +155,106 @@ trait BrowserHelpers
                 $this->pumpOwed -= 1.0;
             }
         }
+    }
+
+    /**
+     * Holds every write request the page sends for `$ms` before it leaves, as on a slow shop
+     * network, and counts them in `window.__writes` as "METHOD path".
+     */
+    public function holdWrites(AwaitableWebpage|PendingAwaitablePage $page, int $ms): void
+    {
+        $page->script(<<<JS
+            (() => {
+              if (window.__writes) return;
+              window.__writes = [];
+              const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+              XMLHttpRequest.prototype.open = function (method, url) {
+                this.__write = method.toUpperCase() !== 'GET' ? method.toUpperCase() + ' ' + new URL(url, location.href).pathname : null;
+                return open.apply(this, arguments);
+              };
+              XMLHttpRequest.prototype.send = function () {
+                if (!this.__write) return send.apply(this, arguments);
+                window.__writes.push(this.__write);
+                const args = arguments;
+                setTimeout(() => send.apply(this, args), {$ms});
+              };
+            })()
+            JS);
+    }
+
+    /**
+     * Tabs (or Shift+Tabs, when the target comes earlier) until the focus is on the first element
+     * matching `$selector` for which the JS predicate `$where` (on `el`) holds.
+     */
+    public function tabTo(AwaitableWebpage|PendingAwaitablePage $page, string $selector, string $where = 'true', int $max = 80): void
+    {
+        $target = '[...document.querySelectorAll('.json_encode($selector).')].find(el => '.$where.')';
+        $match = "(t => t !== undefined && document.activeElement === t)({$target})";
+        $before = "(t => Boolean(t && document.activeElement && t.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING))({$target})";
+        for ($i = 0; $i < $max; $i++) {
+            if ($page->script($match) === true) {
+                return;
+            }
+            $this->keyboard($page, 'keyboardPress', ['key' => $page->script($before) === true ? 'Shift+Tab' : 'Tab']);
+        }
+        expect($page->script($match))->toBeTrue("could not Tab to {$selector} ({$where}); at ".$page->script('document.activeElement?.outerHTML.slice(0, 200)').' on '.$page->script('location.pathname'));
+    }
+
+    /** Types into the focused element, key by key. */
+    public function typeKeys(AwaitableWebpage|PendingAwaitablePage $page, string $text): void
+    {
+        $this->keyboard($page, 'keyboardType', ['text' => $text]);
+    }
+
+    public function enter(AwaitableWebpage|PendingAwaitablePage $page): void
+    {
+        $this->keyboard($page, 'keyboardPress', ['key' => 'Enter']);
+    }
+
+    /** A key on the page's keyboard, wherever the focus is (Playwright `Page.keyboard*`). */
+    private function keyboard(AwaitableWebpage|PendingAwaitablePage $page, string $method, array $params): void
+    {
+        foreach (Client::instance()->execute(self::guidOf($page->page()), $method, $params) as $message) {
+            expect($message['error'] ?? null)->toBeNull(json_encode($message));
+        }
+    }
+
+    /**
+     * The browser's cookies for this page, HttpOnly ones included.
+     *
+     * @return list<array{name: string, value: string}>
+     */
+    public function cookies(AwaitableWebpage|PendingAwaitablePage $page): array
+    {
+        $guid = self::guidOf($page->page()->context());
+        foreach (Client::instance()->execute($guid, 'cookies', ['urls' => []]) as $message) {
+            if (isset($message['result']['cookies'])) {
+                return $message['result']['cookies'];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * Slows the page's CPU by `$rate` through the Chrome DevTools protocol (Emulation
+     * `setCPUThrottlingRate`), as on the shop-class machine of R24.
+     */
+    public function throttleCpu(AwaitableWebpage|PendingAwaitablePage $page, int $rate): void
+    {
+        $context = self::guidOf($page->page()->context());
+        $session = null;
+        foreach (Client::instance()->execute($context, 'newCDPSession', ['page' => ['guid' => self::guidOf($page->page())]]) as $message) {
+            $session = $message['result']['session']['guid'] ?? $session;
+        }
+        expect($session)->not->toBeNull('no CDP session');
+        foreach (Client::instance()->execute($session, 'send', ['method' => 'Emulation.setCPUThrottlingRate', 'params' => ['rate' => $rate]]) as $message) {
+            expect($message['error'] ?? null)->toBeNull(json_encode($message));
+        }
+    }
+
+    private static function guidOf(object $o): string
+    {
+        return (fn () => $this->guid)->call($o);
     }
 }

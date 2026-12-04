@@ -19,7 +19,6 @@ function card(object $s): string
 /** Opens the status page signed in, and waits for the plug's first reading on it. */
 function openStatus(object $t, object $s)
 {
-    $t->shortFeed();
     $t->runSecs(2);
     $page = $t->signIn("/shops/{$s->shop}/status", live: true);
     expect($t->pump($page, card($s).'?.dataset.state === \'recording\' && /\d W/.test('.card($s).'.textContent)', 5))
