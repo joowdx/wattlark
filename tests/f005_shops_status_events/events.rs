@@ -238,6 +238,19 @@ async fn f005_as4_from_after_to_refused(app: Application) {
         .await;
     r.assert_status(400);
     r.assert_inertia().has("fields.from");
+
+    // A refused start is not compared with the end; an open start is no refusal.
+    let r = app
+        .get(format!("{base}?from=2026-13-01&to=2026-11-10"))
+        .acting_as(&f.owner)
+        .await;
+    r.assert_status(400);
+    r.assert_inertia()
+        .equals("fields", json!({ "from": "Enter a date as YYYY-MM-DD." }));
+    app.get(format!("{base}?to=2026-11-10"))
+        .acting_as(&f.owner)
+        .await
+        .assert_ok();
 }
 
 #[laravel::test]

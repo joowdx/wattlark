@@ -1,0 +1,92 @@
+//! The server witnessing itself (001 research R7): a run per start, `server_stopped` gaps for
+//! the time it was down and `clock_adjusted` events when the wall clock jumps.
+
+use laravel::db;
+use laravel::model::create;
+
+use crate::models::{Assignment, Event, EventKind, GapCause, Plug, Reading, ServerRun, Shop};
+use crate::services::recorder::STOPPED_MIN_MS;
+
+/// A wall-clock change larger than this (either way) is recorded as `clock_adjusted`.
+pub const CLOCK_JUMP_MS: i64 = 60_000;
+
+/// Closes the events a stopped server left open at its last heartbeat, gives every enabled plug
+/// a `server_stopped` gap when the stop lasted [`STOPPED_MIN_MS`] or more, and starts a new run.
+pub async fn start(now: i64) -> laravel::Result<ServerRun> {
+    db::transaction(async |_| {
+        if let Some(beat) = ServerRun::last_heartbeat().await? {
+            let in_gap = Event::close_all_open(beat, "closed when the server stopped").await?;
+            if now - beat >= STOPPED_MIN_MS {
+                stopped_gaps(beat, now, &in_gap).await?;
+            }
+        }
+        ServerRun::start(now).await
+    })
+    .await
+}
+
+async fn stopped_gaps(beat: i64, now: i64, in_gap: &[i64]) -> laravel::Result<()> {
+    let plugs = Plug::query()
+        .filter(Plug::enabled.eq(true))
+        .order_by(Plug::id)
+        .get()
+        .await?;
+    for plug in plugs {
+        let machine = Assignment::query()
+            .filter(Assignment::device_id.eq(plug.id))
+            .filter(Assignment::to_ms.is_null())
+            .first()
+            .await?
+            .map(|a| a.machine_id);
+        // A plug already in a gap was last witnessed when that gap was closed (the heartbeat).
+        let last = Reading::latest(plug.id).await?.map(|r| r.ts_ms);
+        let started = if in_gap.contains(&plug.id) {
+            beat
+        } else {
+            last.unwrap_or(beat)
+        };
+        create!(Event {
+            shop_id: plug.shop_id,
+            device_id: Some(plug.id),
+            machine_id: machine,
+            kind: EventKind::Gap,
+            cause: Some(GapCause::ServerStopped),
+            started_ms: started.min(now),
+            ended_ms: Some(now),
+            detail: format!(
+                "server was not running for {} s",
+                (now - beat).max(0) / 1000
+            ),
+            actor_user_id: None,
+        })
+        .await?;
+    }
+    Ok(())
+}
+
+/// Writes `run`'s heartbeat and, after a wall-clock jump, a `clock_adjusted` event for every shop.
+pub async fn beat(run: i64, wall: i64, jump: i64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        ServerRun::beat(run, wall).await?;
+        if jump.abs() <= CLOCK_JUMP_MS {
+            return Ok(());
+        }
+        tracing::warn!(jump_ms = jump, "wall clock changed");
+        for shop in Shop::query().order_by(Shop::id).get().await? {
+            create!(Event {
+                shop_id: shop.id,
+                device_id: None,
+                machine_id: None,
+                kind: EventKind::ClockAdjusted,
+                cause: None,
+                started_ms: wall,
+                ended_ms: Some(wall),
+                detail: format!("wall clock moved by {:+} s", jump / 1000),
+                actor_user_id: None,
+            })
+            .await?;
+        }
+        Ok(())
+    })
+    .await
+}

@@ -10,8 +10,12 @@ pub mod plug_enablements;
 pub mod plug_registrations;
 pub mod plug_scans;
 pub mod plugs;
+pub mod readings;
 mod refusal;
+pub mod server_runs;
 pub mod setup;
+pub mod shop_events;
 pub mod shops;
+pub mod storage_warnings;
 
 pub use refusal::Refusal;

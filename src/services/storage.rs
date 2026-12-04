@@ -4,11 +4,10 @@
 
 use std::sync::{Arc, RwLock};
 
-use laravel::db;
-use laravel::model::create;
 use serde::Serialize;
 
-use crate::models::{Event, EventKind, Reading};
+use crate::actions::storage_warnings;
+use crate::models::Reading;
 
 /// Where free disk space is read from.
 pub trait FreeSpace: Send + Sync + 'static {
@@ -83,8 +82,8 @@ impl StorageMonitor {
         })
     }
 
-    /// Estimates storage, opens a `storage_low` event for each shop without one while it is
-    /// low, and closes them once it is not.
+    /// Estimates storage, raises the `storage_low` warning while it is low, and clears it once
+    /// it is not.
     pub async fn check(&self, now_ms: i64) -> laravel::Result<Storage> {
         let s = self.estimate(now_ms).await?;
         if s.low {
@@ -93,29 +92,10 @@ impl StorageMonitor {
                 s.free_bytes.unwrap_or(0) / 1_000_000,
                 s.days_left.unwrap_or(0.0)
             );
-            let shops = Event::shops_without_open(EventKind::StorageLow).await?;
-            if !shops.is_empty() {
+            if storage_warnings::raise(now_ms, &detail).await? > 0 {
                 tracing::warn!(%detail, "storage low");
-                db::transaction(async |_| {
-                    for shop_id in &shops {
-                        create!(Event {
-                            shop_id: *shop_id,
-                            device_id: None,
-                            machine_id: None,
-                            kind: EventKind::StorageLow,
-                            cause: None,
-                            started_ms: now_ms,
-                            ended_ms: None,
-                            detail: detail.clone(),
-                            actor_user_id: None,
-                        })
-                        .await?;
-                    }
-                    Ok(())
-                })
-                .await?;
             }
-        } else if Event::close_open_of_kind(EventKind::StorageLow, now_ms).await? > 0 {
+        } else if storage_warnings::clear(now_ms).await? > 0 {
             tracing::info!("storage no longer low");
         }
         *self.latest.write().unwrap_or_else(|e| e.into_inner()) = Some(s);
