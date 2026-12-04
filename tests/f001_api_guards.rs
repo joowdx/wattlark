@@ -99,3 +99,21 @@ async fn responses_are_not_cached_and_send_no_referrer(app: Application) {
     assert_eq!(r.header("cache-control"), Some("no-store"));
     assert_eq!(r.header("referrer-policy"), Some("no-referrer"));
 }
+
+#[laravel::test]
+async fn a_phone_on_the_shop_lan_reaches_the_server_by_its_address(app: Application) {
+    let r = app
+        .get("/login")
+        .header("host", "192.168.1.20:8720")
+        .await;
+    r.assert_status(302);
+    assert_eq!(r.header("location"), Some("http://192.168.1.20:8720/setup"));
+}
+
+#[laravel::test]
+async fn a_request_for_another_host_name_is_refused(app: Application) {
+    app.get("/login")
+        .header("host", "evil.example")
+        .await
+        .assert_status(400);
+}

@@ -11,6 +11,7 @@ cookies.txt
 /node_modules/
 /public/build/
 /public/hot
+/build/dist/
 *.log
 .env.backup
 .env.production

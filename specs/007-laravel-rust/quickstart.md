@@ -53,9 +53,14 @@ exit codes are in [contracts/cli.md](contracts/cli.md).
 ## 5. Release build (US4, T046)
 
 ```bash
-npm run build && cargo build --release
+build/package.sh
 ```
 
-The shop package is a folder: `target/release/wattlark`, `public/`, `resources/views/`,
-`storage/` and `.env` (research R7). No Node, PHP or Python runs at run time. The service units
-are in `build/launchd/` and `build/systemd/`.
+The script builds the assets, checks they load nothing from the internet, builds the release
+binary and assembles `build/dist/wattlark-<os>-<arch>/`: `wattlark`, `public/`, `resources/views/`,
+`storage/framework/`, `data/` (0700) and `.env` (0600, from `.env.example`). Run it on each target
+OS; there is no cross build. No Node, PHP or Python runs at run time. The service units are in
+`build/launchd/` and `build/systemd/`; both run `migrate --force` before `serve`.
+
+Expected: with `APP_ENV=production`, a request for `Host: 192.168.1.20:8720` is answered and one
+for `Host: evil.example` gets 400.

@@ -3,12 +3,13 @@ use std::time::Duration;
 
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TrustHosts;
 use laravel::prelude::Inject;
 use laravel::session::StartSession;
 use laravel::{Application, inertia, model};
 
 use crate::config::Wattlark;
-use crate::http::middleware::{HandleInertiaRequests, security_headers};
+use crate::http::middleware::{HandleInertiaRequests, security_headers, shop_hosts};
 use crate::http::{api_errors, web_errors};
 use crate::models::User;
 use crate::routes;
@@ -116,6 +117,7 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            middleware.remove::<TrustHosts>().prepend(shop_hosts);
             middleware.web(|web| {
                 web.prepend(security_headers);
                 web.append(inertia::middleware(HandleInertiaRequests));
