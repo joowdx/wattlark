@@ -66,6 +66,11 @@ pub struct Fixture {
 impl Api {
     /// The app with its fakes swapped in and no owner yet.
     pub async fn new(app: &Application) -> Self {
+        Self::with_secrets(app, SecretBox::from_bytes([7; 32])).await
+    }
+
+    /// The same, sealing and opening vendor passwords with `secrets`.
+    pub async fn with_secrets(app: &Application, secrets: SecretBox) -> Self {
         let lan = FakeLan::new();
         let clock = ManualClock::now();
         let diag = Arc::new(FakeNetDiag::default()) as Arc<dyn NetDiag>;
@@ -74,7 +79,6 @@ impl Api {
             .with_driver(Arc::new(lan.driver()))
             .with_scanner(Arc::new(lan.scanner()));
         let live = LiveFeed::default();
-        let secrets = SecretBox::from_bytes([7; 32]);
         let deps = Deps {
             clock: Arc::new(clock.clone()),
             drivers: drivers.clone(),

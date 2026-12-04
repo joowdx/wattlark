@@ -49,6 +49,10 @@ impl StorageMonitor {
         }
     }
 
+    pub fn free_bytes(&self) -> std::io::Result<u64> {
+        self.free.free_bytes()
+    }
+
     pub fn latest(&self) -> Option<Storage> {
         *self.latest.read().unwrap_or_else(|e| e.into_inner())
     }

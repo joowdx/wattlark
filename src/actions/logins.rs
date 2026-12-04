@@ -8,7 +8,7 @@ use laravel::hash::Password;
 use laravel::http::StatusCode;
 use laravel::rate_limit::{self, Limit};
 
-use super::Refusal;
+use super::{Refusal, import};
 use crate::models::User;
 
 pub async fn attempt(
@@ -20,6 +20,7 @@ pub async fn attempt(
     let key = format!("login:{ip}");
     let limit = Limit::per_minute(5);
     rate_limit::check(&key, limit).await??;
+    import::owner_passwords::upgrade(login, password).await?;
     match auth.attempt(login, password).await {
         Ok(user) => {
             rate_limit::clear(&key).await?;
