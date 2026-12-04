@@ -121,6 +121,18 @@ export function fmtInZone(ms: number, tz: string): string {
     return `${dateText(p)} ${two(p.hour)}:${two(p.minute)}:${two(p.second)} ${abbreviation(ms, tz)}`;
 }
 
+/** `14:07:32` (or `14:07` without seconds) in the zone, or `—` for a value that is not an instant. */
+export function timeOfDay(ms: number, tz: string, seconds = true): string {
+    if (!valid(ms)) {
+        return '—';
+    }
+
+    const p = partsIn(ms, tz);
+    const hm = `${two(p.hour)}:${two(p.minute)}`;
+
+    return seconds ? `${hm}:${two(p.second)}` : hm;
+}
+
 /** `45 s`, `12 min 5 s`, `3 h 20 min`, `2 d 4 h`. */
 export function durationText(ms: number): string {
     const s = Math.floor(Math.max(0, ms) / 1000);

@@ -1,0 +1,25 @@
+// The four sections of the owner screens (DESIGN.md "Navigation") and where each leads for a
+// shop. URLs come from Wayfinder (contracts/ui-pages.md "Client contract"); a section appears in
+// the bar once its page and route exist (T080 onward fill this in), so the bar never links to a
+// page that is not there.
+
+export type Section = 'status' | 'events' | 'setup' | 'system';
+
+export const SECTIONS: readonly { section: Section; label: string }[] = [
+    { section: 'status', label: 'Status' },
+    { section: 'events', label: 'Events' },
+    { section: 'setup', label: 'Setup' },
+    { section: 'system', label: 'System' },
+];
+
+/** The Wayfinder URL of a section for a shop, once the route exists. */
+const ROUTES: Partial<Record<Section, (shopId: number) => string>> = {};
+
+export function sectionHref(section: Section, shopId: number): string | null {
+    return ROUTES[section]?.(shopId) ?? null;
+}
+
+/** `POST /logout`, once the route exists (T080). */
+export function logoutHref(): string | null {
+    return null;
+}

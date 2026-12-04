@@ -1,0 +1,168 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import ConfirmButton from '@/components/ConfirmButton';
+import FormError from '@/components/FormError';
+import MachineCard, { STRIP_SECONDS } from '@/components/MachineCard';
+import { ShopTime } from '@/components/ShopTime';
+
+// The shared pieces of the owner screens (T077): the machine card and its plate, the
+// confirm step, the form's refusal line and shop time.
+
+vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({
+        props: {
+            labels: {
+                causes: {
+                    plug_unreachable: 'Plug not answering on the network',
+                },
+                kinds: {},
+                states: { gap: 'Not recording', recording: 'Recording' },
+            },
+        },
+    }),
+    Head: () => null,
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
+}));
+
+afterEach(cleanup);
+
+const NOW = Date.UTC(2026, 11, 4, 14, 7, 32);
+const TZ = 'Europe/London';
+
+function strip(missed: number[]): (number | null)[] {
+    return Array.from({ length: STRIP_SECONDS }, (_, i) =>
+        missed.includes(i) ? null : 1200,
+    );
+}
+
+describe('MachineCard', () => {
+    it('shows a recording machine in ink with its 60-second strip', () => {
+        render(
+            <MachineCard
+                name="Washer 1"
+                state="recording"
+                watts={1234}
+                volts={230.4}
+                amps={5.4}
+                ageMs={1500}
+                nowMs={NOW}
+                tz={TZ}
+                strip={strip([10, 11])}
+            />,
+        );
+        const card = screen.getByRole('article', { name: 'Washer 1' });
+
+        expect(card.dataset.state).toBe('recording');
+        expect(card.className).not.toContain('bg-plate');
+        expect(card.textContent).toContain('Recording');
+        expect(card.textContent).toContain('1.5 s ago');
+        expect(card.querySelectorAll('[data-strip] > span')).toHaveLength(60);
+        expect(card.querySelectorAll('[data-missed]')).toHaveLength(2);
+    });
+
+    it('inverts a gap to the plate with its cause and since', () => {
+        render(
+            <MachineCard
+                name="Dryer"
+                state="gap"
+                watts={null}
+                cause="plug_unreachable"
+                sinceMs={NOW - 125_000}
+                nowMs={NOW}
+                tz={TZ}
+                strip={strip([])}
+            />,
+        );
+        const card = screen.getByRole('article', { name: 'Dryer' });
+
+        expect(card.className).toContain('bg-plate');
+        expect(card.textContent).toContain('Not recording');
+        expect(card.textContent).toContain('No reading');
+        expect(card.textContent).toContain('Plug not answering on the network');
+        expect(card.textContent).toContain('Since');
+    });
+});
+
+describe('FormError', () => {
+    it('shows nothing without a refusal code', () => {
+        const { container } = render(<FormError errors={{ name: 'x' }} />);
+
+        expect(container.innerHTML).toBe('');
+    });
+
+    it('shows the first message of a refusal as an alert', () => {
+        render(
+            <FormError
+                errors={{ _code: 'plug_taken', plug: 'That plug is in use.' }}
+            />,
+        );
+        const alert = screen.getByRole('alert');
+
+        expect(alert.dataset.code).toBe('plug_taken');
+        expect(alert.textContent).toBe('That plug is in use.');
+    });
+});
+
+describe('ConfirmButton', () => {
+    it('asks first, then confirms', () => {
+        const onConfirm = vi.fn();
+        render(
+            <ConfirmButton
+                title="Disable this plug?"
+                description="Recording stops."
+                confirmLabel="Disable"
+                onConfirm={onConfirm}
+            >
+                Disable plug
+            </ConfirmButton>,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Disable plug' }));
+        expect(screen.getByRole('alertdialog')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Disable' }));
+        expect(onConfirm).toHaveBeenCalledOnce();
+    });
+
+    it('stays open with disabled buttons while processing', () => {
+        render(
+            <ConfirmButton
+                title="Disable this plug?"
+                description="Recording stops."
+                confirmLabel="Disable"
+                processing
+                onConfirm={() => {}}
+            >
+                Disable plug
+            </ConfirmButton>,
+        );
+        const busy = screen.getByRole('button', { name: 'Working…' });
+
+        expect(busy.hasAttribute('disabled')).toBe(true);
+        expect(busy.getAttribute('aria-busy')).toBe('true');
+        expect(
+            screen
+                .getByRole('button', { name: 'Cancel' })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+        expect(
+            screen
+                .getByRole('button', { name: 'Disable plug', hidden: true })
+                .hasAttribute('disabled'),
+        ).toBe(true);
+    });
+});
+
+describe('ShopTime', () => {
+    it('shows the time of day in the shop zone', () => {
+        render(<ShopTime ms={NOW} tz={TZ} />);
+        const time = document.querySelector('time');
+
+        expect(time?.textContent).toContain('14:07:32');
+        expect(time?.getAttribute('datetime')).toBe(
+            new Date(NOW).toISOString(),
+        );
+    });
+});
