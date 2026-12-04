@@ -299,7 +299,9 @@ diagnosis order are unchanged.
 - **Framework**: Pest 5 on PHPUnit.
 - **Names**: kept from Rust, as the test description, e.g. `test('us1_as1_register_and_record
   …')` and `test('as2_3_…')`. 001 uses `us<n>_as<m>_*`, 005 uses `as<n>_<m>_*`, success
-  criteria use `sc00N_*` and requirements use `fr0NN_*`. All 196 Rust tests are ported, grouped
+  criteria use `sc00N_*` and requirements use `fr0NN_*`. 006's own scenarios use `f006_us<n>_as<m>_*`,
+  so they cannot collide with 001's `us<n>_as<m>_*`. 006 US1-AS1 and US2-AS1 are proven by
+  `wattlark:parity` (every 001 and 005 ID passing); every other 006 scenario has its own test. All 196 Rust tests are ported, grouped
   by the same file names (e.g. `tests/Feature/Us1RegisterAndRecordTest.php`).
 - **API tests**: go through the HTTP kernel with `App\Drivers\Fake\FakeLan`, a port of
   `fake.rs`, and a fake `Clock`.
@@ -326,7 +328,8 @@ package.
 ## R15. Parity report
 
 **Decision**: `php artisan wattlark:parity` does three things:
-1. Reads every acceptance ID from specs 001 and 005, and the success criteria they name.
+1. Reads every acceptance ID from specs 001, 005 and 006, and the success criteria they name.
+   006 IDs map to `f006_` test names.
 2. Runs Pest with `--log-junit`, then maps test names to IDs.
 3. Writes `specs/006-laravel-rewrite/parity.md` with one row per ID: test, result, and a
    "missing" flag.
@@ -441,7 +444,7 @@ simpler than wrapping it. Inertia 3 polling would mean a request every second pe
    phone layout first, and how status and gaps look.
 2. **Mock-ups**: mock-ups of the key screens (status, plugs and scan, events, first run) are
    shown to the owner as an artifact.
-3. **Approval**: the owner approves them (US2-AS4). The approved direction is recorded in
+3. **Approval**: the owner approves them (FR-003b). The approved direction is recorded in
    `DESIGN.md` at the repository root, and the shadcn theme tokens (`resources/css/app.css`)
    are set from it.
 4. **Reuse**: later screens, 003 included, reuse those tokens and components.

@@ -25,6 +25,9 @@ removed."
 - Q: Should the owner screens be ported as they are, or redesigned? → A: Redesigned and rewritten
   now, as part of this feature, as an Inertia + React app (owner's decision). Spec 005's
   capabilities and rules still hold; its page layout and HTML do not.
+- Q: Are the design approval and the 003 re-plan acceptance scenarios? → A: No. They are owner
+  gates (FR-003b, FR-014), because Principle V needs an automated test for every acceptance
+  scenario and neither can have one.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -79,8 +82,6 @@ live regions and the accessibility scan.
    needed).
 3. **US2-AS3** — **Given** the status page with 20 machines, **When** the owner opens it, **Then**
    it is shown in under 2 seconds, as spec 005 requires.
-4. **US2-AS4** — **Given** the redesign, **When** the owner reviews the proposed screens before
-   they are built, **Then** they approve the design, and the approved design is what ships.
 
 ---
 
@@ -136,8 +137,6 @@ with no Rust crates in it.
 2. **US4-AS2** — **Given** a complete parity report approved by the owner, **When** the Rust
    crates are removed, **Then** the full test suite still passes, and the README describes only
    the new server.
-3. **US4-AS3** — **Given** the Rust crates are removed, **When** the 003 plan is reviewed,
-   **Then** it targets the new server and passes the v2.0.0 constitution check.
 
 ### Edge Cases
 
@@ -168,6 +167,8 @@ with no Rust crates in it.
   FR-022: offline assets, 360 px, keyboard and screen-reader use, plain-word causes, shop time
   zone, double-submit protection, reasons shown next to the refused field) apply to the new
   design unchanged.
+- **FR-003b**: The owner MUST approve the redesigned screens before they are built, and the
+  approved design MUST be what ships.
 - **FR-004**: The new server MUST keep the append-only and hash-chained change history rules of
   Principle II. Records that the store refuses to update or delete on the Rust server MUST also be
   refused on the new server, including writes made directly to the store.
@@ -191,7 +192,7 @@ with no Rust crates in it.
 - **FR-013**: The Rust crates MUST NOT gain new features during the rewrite, and MUST be removed
   once the owner approves the parity report.
 - **FR-014**: Spec 003 POS sales MUST be re-planned against the new server before any of it is
-  implemented.
+  implemented, and that plan MUST pass the constitution check.
 
 ### Key Entities
 
@@ -222,7 +223,7 @@ reading, witness event, change history entry) carry over unchanged.
 
 - The screens are a full redesign (owner's decision, 2026-12-04). Behaviour, rules and
   accessibility stay as spec 005 defines them. Layout, navigation, wording and look are new,
-  approved by the owner before they are built (US2-AS4). The same UI foundation will serve the
+  approved by the owner before they are built (FR-003b). The same UI foundation will serve the
   attendant screens of 003.
 - Owners sign in again after a migration. Sessions do not carry over, but passwords do.
 - The master key file carries over as-is, and the new server reads it from the same kind of

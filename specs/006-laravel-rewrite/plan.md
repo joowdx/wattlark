@@ -74,11 +74,11 @@ current mobile and desktop browsers on the shop LAN.
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.* Checked against
-constitution v2.0.0.
+constitution v2.0.1.
 
 | Principle | How this plan complies | ✔ |
 |-----------|------------------------|---|
-| I. Laravel in production | Server, recorder and screens are PHP on Laravel. The Rust crates are frozen as the reference and removed after the parity report is approved (US4, R16). Python stays in `labs/`. One poller per plug: the `wattlark.lock` flock is held by `wattlark:serve` (R2). | ✔ |
+| I. Laravel in production | Server and recorder are PHP on Laravel. The screens are Inertia pages in TypeScript and React, served by the Laravel app, with every rule, validation and write in PHP `App\Actions` (R20). The Rust crates are frozen as the reference and removed after the parity report is approved (US4, R16). Python stays in `labs/`. One poller per plug: the `wattlark.lock` flock is held by `wattlark:serve` (R2). | ✔ |
 | II. Append-only, tamper-evident | The same triggers run unchanged from the same SQL (R9). The chain format is byte-identical and verified at start and on demand. Config writes are refused while it is broken (R8). Server clock only. | ✔ |
 | III. Machines are the witness | Gap tracking, cause diagnosis, restart, relay-off, host sleep and startup recovery are ported rule for rule (R3, R12, R13). The import keeps open gaps open (spec edge case). | ✔ |
 | IV. Adapters and profiles | `PlugDriver` and `Discoverer` interfaces plus a driver registry. Tapo and the fake are adapters (R4, R5). Profiles are not touched. | ✔ |
@@ -181,7 +181,7 @@ modules, so each Rust test has an obvious PHP home.
    - 001 tests (US1).
 4. **API**: the 001 JSON contract, auth, the loopback rule and SSE.
 5. **Design** (R22): direction and mock-ups of the key screens. The owner approves them
-   (US2-AS4) and `DESIGN.md` plus the theme tokens are set.
+   (FR-003b) and `DESIGN.md` plus the theme tokens are set.
 6. **Screens**:
    - Front-end foundation: Inertia, React, Tailwind, shadcn, Wayfinder, layouts, `useLiveShop`.
    - Pages one screen group at a time, each with its 005 scenarios rewritten first.

@@ -15,7 +15,7 @@ PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright npx playwright install chrom
 
 - The frozen Rust tree, still present, for fixtures and the side-by-side bench check.
 
-## 0. Design approval (US2-AS4)
+## 0. Design approval (FR-003b)
 
 Before any page is built, the owner reviews the mock-ups of the key screens (status, plugs and
 scan, machines, events, sign-in) on a phone and a desktop. Expected: the owner approves, and

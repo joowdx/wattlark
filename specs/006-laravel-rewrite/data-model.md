@@ -53,7 +53,8 @@ neither audited nor authoritative.
 
 ### Parity report (`specs/006-laravel-rewrite/parity.md`)
 
-One row per acceptance ID (001 US1-AS1 … US4-AS2; 005 AS1-1 … AS6-3) and per success criterion:
+One row per acceptance ID (001 US1-AS1 … US4-AS2; 005 AS1-1 … AS6-3; 006 US1-AS1 … US4-AS2 as
+`f006_*`) and per success criterion:
 ID, Pest test name(s), result, missing flag. A hand-kept "Decisions" section lists undescribed
 behaviours with the owner's ruling. Its states are generated → reviewed → approved by the owner.
 Approval unlocks removing Rust (US4-AS2).

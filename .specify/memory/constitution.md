@@ -9,7 +9,8 @@ unrecorded sales become visible to the owner.
 ### I. Laravel in Production, Python in the Lab
 
 - The production server, the plug recorder and every POS feature MUST be written in PHP on
-  Laravel.
+  Laravel. Browser code served by the Laravel app (for example Inertia pages in TypeScript and
+  React) is allowed; every rule, validation and write stays on the PHP side.
 - The Rust crates are the reference implementation until the Laravel rewrite reaches parity
   with them, proven by the same acceptance tests passing; they MUST NOT gain new features
   meanwhile and MUST be removed once parity is reached.
@@ -103,4 +104,4 @@ drops loses sales.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-04
+**Version**: 2.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-04

@@ -34,7 +34,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [ ] T005 [P] Create config/wattlark.php (`version` 0.2.0, `db`, `bind`, `key` from `WATTLARK_DB`, `WATTLARK_BIND`, `WATTLARK_KEY` with the compat §11 defaults) and the sqlite connection in config/database.php (WAL, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, `transaction_mode=IMMEDIATE`, R9)
 - [ ] T006 [P] Require `revolt/event-loop ^1.1`, `amphp/amp ^3`, `amphp/http-client ^5.3`, `amphp/process ^2`; require-dev `pestphp/pest ^5`, `pestphp/pest-plugin-laravel`, `pestphp/pest-plugin-browser ^5.2` in composer.json
 - [ ] T007 [P] Port crates/wattlark-server/tests/common to tests/Pest.php and tests/Support/ (temp database per test, `FakeClock` binding, owner sign-in helper, `FakeLan` binding)
-- [ ] T008 Add a `composer test` script in composer.json that runs Pest (front-end checks are added in T070)
+- [ ] T008 Add a `composer test` script in composer.json that runs Pest and excludes the `removal` group until T108 (front-end checks are added in T070)
 
 ---
 
@@ -91,7 +91,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [ ] T037 [P] [US1] Port us4_rediscovery.rs (4) to tests/Feature/Us4RediscoveryTest.php
 - [ ] T038 [P] [US1] Port netdiag.rs (9) to tests/Unit/NetdiagTest.php
 - [ ] T039 [P] [US1] Port retention.rs (2) to tests/Feature/RetentionTest.php
-- [ ] T040 [P] [US1] Port single_instance.rs (3) to tests/Feature/SingleInstanceTest.php (US1-AS3)
+- [ ] T040 [P] [US1] Port single_instance.rs (3) to tests/Feature/SingleInstanceTest.php, and add `f006_us1_as3_*`: a lock held on `wattlark.lock` the way the Rust server holds it (compat §6) makes `wattlark:serve` exit 1 (US1-AS3, FR-011)
 - [ ] T041 [P] [US1] Port serve_bind.rs (3) to tests/Feature/ServeBindTest.php
 - [ ] T042 [P] [US1] Port load_20_plugs.rs (1) to tests/Feature/Load20PlugsTest.php in a `slow` group, running the real event loop for 60 s
 - [ ] T043 [P] [US1] SSE contract test in tests/Feature/LiveStreamTest.php: opening snapshot sorted by device id, `state` then `reading` events, alphabetical keys, `:` comment every 15 s, end after 10 min (compat §9, R6)
@@ -122,7 +122,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [ ] T059 [P] [US1] KLAP handshake and request vectors captured from `tapo` 0.13 in tests/Fixtures/klap_vectors.json, with tests/Unit/Tapo/KlapTransportTest.php and tests/Unit/Tapo/DiscoveryTest.php (probe header, CRC32, reply parsing)
 - [ ] T060 [US1] KLAP v2 transport and the P110 driver (`get_device_info`, `get_energy_meter_data`, Rust error mapping to Auth) in app/Drivers/Tapo/KlapTransport.php and app/Drivers/Tapo/TapoP110Driver.php (R4)
 - [ ] T061 [US1] UDP discovery on port 20002 in app/Drivers/Tapo/TapoDiscoverer.php (R5); register Tapo in app/Drivers/Registry.php; a plug answering only TPAP becomes `plug_error` with detail "plug needs Third-Party Compatibility on"
-- [ ] T062 [US1] `wattlark:bench-compare` in app/Console/Commands/BenchCompare.php (contracts/cli.md)
+- [ ] T062 [US1] Write tests/Feature/BenchCompareTest.php first (`f006_us1_as2_*`): two generated one-hour databases cover pass, fewer covered seconds, and a missing second outside a gap; then `wattlark:bench-compare` in app/Console/Commands/BenchCompare.php (contracts/cli.md, US1-AS2)
 - [ ] T063 [US1] Bench run on the P110M per quickstart.md §4 (US1-AS2); record the counts under "Decisions" in specs/006-laravel-rewrite/parity.md
 
 **Checkpoint**: T010–T043 pass; `php artisan wattlark:serve` records fake and real plugs. MVP reached.
@@ -140,7 +140,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 ### Design (gate)
 
 - [ ] T064 [US2] Design direction and mock-ups of status, plugs and scan, machines, events and sign-in at 360 px and desktop, using the impeccable skill, published as an artifact for review (R22)
-- [ ] T065 [US2] GATE: the owner approves the mock-ups (US2-AS4). No page task (T079 onward) starts before this
+- [ ] T065 [US2] GATE: the owner approves the mock-ups (FR-003b). No page task (T079 onward) starts before this
 - [ ] T066 [US2] Record the approved direction in DESIGN.md and the theme tokens (light and dark, following the system) in resources/css/app.css (R22)
 
 ### Front-end foundation
@@ -173,12 +173,12 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [ ] T089 [P] [US2] Rewrite ui_us5_system.rs (3) as tests/Feature/Ui/As5SystemTest.php
 - [ ] T090 [US2] System: app/Http/Controllers/Web/SystemController.php and resources/js/pages/System.tsx (verify result, broken-chain banner)
 - [ ] T091 [P] [US2] Rewrite ui_us6_session.rs (3) and ui_security.rs (5) as tests/Feature/Ui/As6SessionTest.php and tests/Feature/Ui/SecurityTest.php (CSRF rule, headers and CSP, no password in props, flash, old input or URL)
-- [ ] T092 [US2] routes/web.php with every route in contracts/ui-pages.md, the old 005 POST aliases and the `/` redirect, plus tests/Feature/Ui/OldAddressesTest.php covering every 005 GET address and alias (US2-AS2, FR-003)
+- [ ] T092 [US2] routes/web.php with every route in contracts/ui-pages.md, the old 005 POST aliases and the `/` redirect, plus tests/Feature/Ui/OldAddressesTest.php (`f006_us2_as2_*`) covering every 005 GET address and alias (US2-AS2, FR-003)
 
 ### Cross-cutting checks
 
 - [ ] T093 [P] [US2] Port crates/wattlark-browser-tests/tests/layout.rs (6) to tests/Browser/LayoutTest.php and add tests/Browser/AccessibilityTest.php: every page at 360 px and desktop, `assertNoAccessibilityIssues()`, keyboard use, 44 px targets, double submit (R23)
-- [ ] T094 [US2] tests/Browser/Sc008StatusBudgetTest.php: 20 machines with 4× CPU throttling, usable in under 2 s (US2-AS3, SC-004, R24)
+- [ ] T094 [US2] tests/Browser/Sc008StatusBudgetTest.php (`sc008_*` and `f006_us2_as3_*`): 20 machines with 4× CPU throttling, usable in under 2 s (US2-AS3, SC-004, R24)
 - [ ] T095 [US2] Owner walk-through of 005 on a phone, setup to a recording plug, in under 10 minutes (SC-001a); record the time under "Decisions" in specs/006-laravel-rewrite/parity.md
 
 **Checkpoint**: every 005 ID has a passing test on the new pages; `composer test` is green.
@@ -193,7 +193,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 **Depends on**: Phase 2 only. It can run in parallel with US1 and US2.
 
-- [ ] T096 [P] [US3] tests/Feature/ImportTest.php: US3-AS1 (counts and checksums), US3-AS2 (chain verifies and the next config change extends it), US3-AS3 (sealed password decrypts and the plug records), US3-AS4 (old owner password signs in), US3-AS5 (tampered `audit_log` exits 3), plus exits 2, 4, 5, 6, 7 from contracts/cli.md and an unchanged source SHA-256 in every case
+- [ ] T096 [P] [US3] tests/Feature/ImportTest.php, named `f006_us3_as1_*` … `f006_us3_as5_*`: US3-AS1 (counts and checksums), US3-AS2 (chain verifies and the next config change extends it), US3-AS3 (sealed password decrypts and the plug records), US3-AS4 (old owner password signs in), US3-AS5 (tampered `audit_log` exits 3), plus exits 2, 4, 5, 6, 7 from contracts/cli.md and an unchanged source SHA-256 in every case
 - [ ] T097 [US3] Per-table checksum in app/Import/TableChecksum.php, following the data-model.md Migration run rules (`tables` checksum: primary-key order, schema column order, type tag plus bytes)
 - [ ] T098 [US3] `wattlark:import` in app/Console/Commands/Import.php following the R9 steps and the contracts/cli.md exit codes; it writes `data/import-<ts>.json` with data-model.md Migration run fields `source`, `target`, `started_ms`, `finished_ms`, `chain_before`, `chain_after`, `tables` and `result` (`ok` only when both chains verify and every count and checksum matches; refusal reasons from that field's list)
 - [ ] T099 [US3] Before copying, decrypt every sealed vendor password with `WATTLARK_KEY` in app/Console/Commands/Import.php; failure exits 6 with data-model.md Migration run `result` `refused:key_mismatch`
@@ -221,13 +221,13 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 **Depends on**: US1, US2, US3 and Phase 6.
 
-- [ ] T104 [P] [US4] tests/Feature/ParityCommandTest.php: a missing or failing ID exits 1 and is listed; the "Decisions" section survives regeneration
+- [ ] T104 [P] [US4] tests/Feature/ParityCommandTest.php (`f006_us4_as1_*`): a missing or failing ID exits 1 and is listed; the "Decisions" section survives regeneration
 - [ ] T105 [US4] `wattlark:parity` in app/Console/Commands/Parity.php: read every acceptance ID and success criterion from specs 001 and 005, run Pest with `--log-junit`, map names to IDs, write data-model.md Parity report rows (ID, tests, result, missing flag) to specs/006-laravel-rewrite/parity.md (R15)
 - [ ] T106 [US4] Generate parity.md until it is all green (US4-AS1, SC-001); check that `git diff c846e7d -- crates/` holds only T009 (FR-013)
 - [ ] T107 [US4] GATE: the owner reviews and approves parity.md (data-model.md Parity report state approved). Nothing below starts before this
-- [ ] T108 [US4] Delete crates/, Cargo.toml, Cargo.lock, clippy.toml, rustfmt.toml and target/; move tests/Fixtures/bench.db and the vector files out of any Rust path they depend on; `composer test` still passes (US4-AS2, SC-005)
+- [ ] T108 [US4] Add tests/Feature/SingleStackTest.php (`f006_us4_as2_*`) in a `removal` group: no crates/, Cargo.* or target/, and README.md names no Rust command; see it fail, then delete crates/, Cargo.toml, Cargo.lock, clippy.toml, rustfmt.toml and target/; move tests/Fixtures/bench.db and the vector files out of any Rust path they depend on; take the `removal` group out of the exclusion list; `composer test` still passes (US4-AS2, SC-005)
 - [ ] T109 [US4] Rewrite README.md for the Laravel server only: build, install, `wattlark:serve`, `wattlark:import`
-- [ ] T110 [US4] Re-plan spec 003 POS sales against Laravel with `/speckit-plan`, using the R18–R24 front-end foundation (US4-AS3, FR-014, R17)
+- [ ] T110 [US4] Re-plan spec 003 POS sales against Laravel with `/speckit-plan`, using the R18–R24 front-end foundation (FR-014, R17)
 
 ---
 
