@@ -89,8 +89,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [ ] T035 [P] [US1] Port us2_witness.rs (8) to tests/Feature/Us2WitnessTest.php
 - [ ] T036 [P] [US1] Port us3_status.rs (6) to tests/Feature/Us3StatusTest.php
 - [ ] T037 [P] [US1] Port us4_rediscovery.rs (4) to tests/Feature/Us4RediscoveryTest.php
-- [ ] T038 [P] [US1] Port netdiag.rs (9) to tests/Unit/NetdiagTest.php
-- [ ] T039 [P] [US1] Port retention.rs (2) to tests/Feature/RetentionTest.php
+- [X] T038 [P] [US1] Port netdiag.rs (9) to tests/Unit/NetdiagTest.php
+- [X] T039 [P] [US1] Port retention.rs (2) to tests/Feature/RetentionTest.php
 - [ ] T040 [P] [US1] Port single_instance.rs (3) to tests/Feature/SingleInstanceTest.php, and add `f006_us1_as3_*`: a lock held on `wattlark.lock` the way the Rust server holds it (compat §6) makes `wattlark:serve` exit 1 (US1-AS3, FR-011)
 - [ ] T041 [P] [US1] Port serve_bind.rs (3) to tests/Feature/ServeBindTest.php
 - [ ] T042 [P] [US1] Port load_20_plugs.rs (1) to tests/Feature/Load20PlugsTest.php in a `slow` group, running the real event loop for 60 s
@@ -98,15 +98,15 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Recorder
 
-- [ ] T044 [US1] Port the per-plug state machine of crates/wattlark-server/src/poller.rs to app/Recorder/PlugTracker.php, steppable with `FakeClock` and no event loop
-- [ ] T045 [US1] Port writer.rs to app/Recorder/Writer.php: 1 s batches in one `BEGIN IMMEDIATE`, row-by-row retry of a failed batch, event opens committed at once (R3)
-- [ ] T046 [US1] One fiber per enabled device with a 1000 ms tick and 3 s `info()`/`read()` timeouts in app/Recorder/Poller.php (R3)
-- [ ] T047 [P] [US1] Heartbeat (5 s), `clock_adjusted` (> 60 s), host sleep (≥ 10 s) and startup recovery in app/Recorder/Heartbeat.php and app/Recorder/Recovery.php, writing data-model.md `server_runs.version` from `config('wattlark.version')`
-- [ ] T048 [P] [US1] Port netdiag.rs to app/Recorder/NetDiag.php (route check, gateway, ping and reach via amphp/process; seven causes in Rust order, R13)
-- [ ] T049 [P] [US1] Port rediscovery.rs to app/Recorder/Rediscovery.php, sharing one scan per (shop, account) per 60 s through data-model.md File cache key `rediscover:<shop>:<account>`
-- [ ] T050 [P] [US1] Port retention.rs and the storage watch to app/Recorder/Retention.php and app/Recorder/StorageWatch.php
-- [ ] T051 [US1] Write the per-shop snapshot each tick by write-then-rename in app/Recorder/LiveSnapshot.php (data-model.md Live snapshot: `written_ms`, `devices[].device_id`, `machine_id`, `state`, `gap_cause`, `since_ms`, `reading_no`, `reading`)
-- [ ] T052 [US1] Port supervisor.rs to app/Recorder/Supervisor.php: start and stop pollers as devices are enabled, disabled or reassigned
+- [X] T044 [US1] Port the per-plug state machine of crates/wattlark-server/src/poller.rs to app/Recorder/PlugTracker.php, steppable with `FakeClock` and no event loop
+- [X] T045 [US1] Port writer.rs to app/Recorder/Writer.php: 1 s batches in one `BEGIN IMMEDIATE`, row-by-row retry of a failed batch, event opens committed at once (R3)
+- [X] T046 [US1] One fiber per enabled device with a 1000 ms tick and 3 s `info()`/`read()` timeouts in app/Recorder/Poller.php (R3)
+- [X] T047 [P] [US1] Heartbeat (5 s), `clock_adjusted` (> 60 s), host sleep (≥ 10 s) and startup recovery in app/Recorder/Heartbeat.php and app/Recorder/Recovery.php, writing data-model.md `server_runs.version` from `config('wattlark.version')`
+- [X] T048 [P] [US1] Port netdiag.rs to app/Recorder/NetDiag.php (route check, gateway, ping and reach via amphp/process; seven causes in Rust order, R13)
+- [X] T049 [P] [US1] Port rediscovery.rs to app/Recorder/Rediscovery.php, sharing one scan per (shop, account) per 60 s through data-model.md File cache key `rediscover:<shop>:<account>`
+- [X] T050 [P] [US1] Port retention.rs and the storage watch to app/Recorder/Retention.php and app/Recorder/StorageWatch.php
+- [X] T051 [US1] Write the per-shop snapshot each tick by write-then-rename in app/Recorder/LiveSnapshot.php (data-model.md Live snapshot: `written_ms`, `devices[].device_id`, `machine_id`, `state`, `gap_cause`, `since_ms`, `reading_no`, `reading`)
+- [X] T052 [US1] Port supervisor.rs to app/Recorder/Supervisor.php: start and stop pollers as devices are enabled, disabled or reassigned
 
 ### API
 
