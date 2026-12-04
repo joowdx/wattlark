@@ -13,7 +13,7 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::retention;
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
-use crate::services::{Clock, Drivers, LiveFeed, NetDiag, SecretBox, SystemClock};
+use crate::services::{Clock, Drivers, LiveFeed, NetDiag, Scans, SecretBox, SystemClock};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::os_net_diag::OsNetDiag;
@@ -33,6 +33,7 @@ pub fn configure() -> ApplicationBuilder {
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
             app.instance(LiveFeed::default());
+            app.instance(Scans::default());
             app.singleton(async |app| {
                 let dir = app.config().section::<Wattlark>().data_dir.clone();
                 let free = Arc::new(DiskFreeSpace(dir.into())) as Arc<dyn FreeSpace>;

@@ -89,6 +89,17 @@ impl Event {
         plugs.dedup();
         Ok(plugs)
     }
+
+    /// Closes the plug's open events at `at`, noting why; returns how many were open.
+    pub async fn close_open_for_plug(plug: i64, at: i64, note: &str) -> laravel::Result<u64> {
+        db::query!(
+            "UPDATE events SET ended_ms = max(started_ms, {at}),
+                    detail = CASE detail WHEN '' THEN {note} ELSE detail || '; ' || {note} END
+             WHERE device_id = {plug} AND ended_ms IS NULL"
+        )
+        .update()
+        .await
+    }
 }
 
 /// Shop-wide notices (no plug), such as `storage_low`: at most one open per shop and kind.

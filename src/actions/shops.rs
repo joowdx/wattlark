@@ -85,11 +85,17 @@ pub async fn update(
             data: Value::Object(data),
         })
         .await?;
-        Ok(Shop::find(shop.id).await?.expect("updated in this transaction"))
+        Ok(Shop::find(shop.id)
+            .await?
+            .expect("updated in this transaction"))
     })
     .await?;
     if gap_threshold_s.is_some() {
-        for plug in Plug::query().filter(Plug::shop_id.eq(shop.id)).get().await? {
+        for plug in Plug::query()
+            .filter(Plug::shop_id.eq(shop.id))
+            .get()
+            .await?
+        {
             recorder.reload(plug.id).await?;
         }
     }
@@ -103,7 +109,11 @@ async fn refuse_taken_name(name: &str, except: Option<i64>) -> laravel::Result<(
         .exists()
         .await?;
     if taken {
-        return Err(Refusal::conflict("name_taken", "name", "a shop with this name exists"));
+        return Err(Refusal::conflict(
+            "name_taken",
+            "name",
+            "a shop with this name exists",
+        ));
     }
     Ok(())
 }

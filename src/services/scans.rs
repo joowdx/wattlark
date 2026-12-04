@@ -1,0 +1,52 @@
+//! The latest LAN scan of each shop, and which shops are scanning now (001 FR-011). Registering a
+//! plug takes its model and address from the shop's latest scan.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use crate::services::network_scanner::Found;
+use crate::support::Mac;
+
+#[derive(Clone, Default)]
+pub struct Scans {
+    results: Arc<Mutex<HashMap<i64, Vec<Found>>>>,
+    running: Arc<Mutex<HashSet<i64>>>,
+}
+
+impl Scans {
+    /// The plug with this MAC in the shop's latest scan, if any.
+    pub fn found(&self, shop: i64, mac: &Mac) -> Option<Found> {
+        lock(&self.results)
+            .get(&shop)?
+            .iter()
+            .find(|f| &f.mac == mac)
+            .cloned()
+    }
+
+    /// Marks the shop as scanning until the guard drops; None while another scan runs.
+    pub fn begin(&self, shop: i64) -> Option<RunningScan> {
+        lock(&self.running).insert(shop).then(|| RunningScan {
+            running: self.running.clone(),
+            shop,
+        })
+    }
+
+    pub fn remember(&self, shop: i64, found: Vec<Found>) {
+        lock(&self.results).insert(shop, found);
+    }
+}
+
+pub struct RunningScan {
+    running: Arc<Mutex<HashSet<i64>>>,
+    shop: i64,
+}
+
+impl Drop for RunningScan {
+    fn drop(&mut self) {
+        lock(&self.running).remove(&self.shop);
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}

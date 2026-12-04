@@ -1,0 +1,254 @@
+//! Plug actions (001 FR-003, FR-011, FR-012): registering from a scan, scanning, and enabling or
+//! disabling, with the refusal codes of the 001 API.
+
+mod common;
+
+use std::time::Duration;
+
+use app::actions::plug_enablements;
+use app::actions::plug_registrations::{self, NewPlug, Registry};
+use app::actions::plug_scans::{self, BROADCAST, ScanRequest, Scanning};
+use app::models::{Event, EventKind, GapCause, Machine, Plug};
+use app::services::PollState;
+use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, PlugState};
+use common::{Kit, LOGIN, PASSWORD, data, kit, last_audit_of, refused};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+const MAC: &str = "AA:BB:CC:00:00:01";
+
+fn registry(k: &Kit) -> Registry<'_> {
+    Registry {
+        drivers: &k.drivers,
+        scans: &k.scans,
+        recorder: &k.recorder,
+    }
+}
+
+fn scanning(k: &Kit) -> Scanning<'_> {
+    Scanning {
+        drivers: &k.drivers,
+        scans: &k.scans,
+        secrets: &k.secrets,
+    }
+}
+
+fn request(account_id: i64) -> ScanRequest {
+    ScanRequest {
+        account_id,
+        target: BROADCAST.into(),
+        timeout: Duration::from_secs(1),
+    }
+}
+
+fn new_plug(account_id: i64, machine_id: Option<i64>) -> NewPlug {
+    NewPlug {
+        mac: MAC.parse().unwrap(),
+        driver: FAKE_DRIVER.into(),
+        account_id,
+        ip: None,
+        machine_id,
+    }
+}
+
+#[laravel::test]
+async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application) {
+    let k = kit().await;
+    let account = k.account(k.shop.id, LOGIN).await;
+    k.lan.add("10.0.0.5", PlugState::new(MAC, LOGIN, PASSWORD));
+
+    let found = plug_scans::scan(k.shop.id, request(account.id), scanning(&k))
+        .await
+        .unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(
+        (found[0].mac.as_str(), found[0].ip.as_str()),
+        (MAC, "10.0.0.5")
+    );
+    assert_eq!(found[0].driver, Some(FAKE_DRIVER));
+    assert_eq!(found[0].registered_device_id, None);
+
+    let m = Machine::factory().recycle(&k.shop).create().await.unwrap();
+    let plug = plug_registrations::register(
+        k.owner,
+        k.shop.id,
+        new_plug(account.id, Some(m.id)),
+        registry(&k),
+        k.now(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        (plug.model.as_deref(), plug.last_ip.as_deref()),
+        (Some(FAKE_MODEL), Some("10.0.0.5"))
+    );
+    assert!(plug.enabled);
+    assert!(
+        k.recorder.running().contains(&plug.id),
+        "polling starts at once"
+    );
+    let d = data(&last_audit_of("device").await);
+    assert_eq!(
+        (d["mac"].as_str(), d["machine_id"].as_i64()),
+        (Some(MAC), Some(m.id))
+    );
+
+    let found = plug_scans::scan(k.shop.id, request(account.id), scanning(&k))
+        .await
+        .unwrap();
+    assert_eq!(found[0].registered_device_id, Some(plug.id));
+
+    assert_eq!(
+        refused(
+            plug_registrations::register(
+                k.owner,
+                k.shop.id,
+                new_plug(account.id, None),
+                registry(&k),
+                k.now()
+            )
+            .await
+        ),
+        (409, "mac_taken")
+    );
+    k.recorder.stop_all().await;
+}
+
+#[laravel::test]
+async fn f001_fr003_registration_refusals(_app: Application) {
+    let k = kit().await;
+    let account = k.account(k.shop.id, LOGIN).await;
+    let mut bad = new_plug(account.id, None);
+    bad.driver = "nope".into();
+    assert_eq!(
+        refused(plug_registrations::register(k.owner, k.shop.id, bad, registry(&k), k.now()).await),
+        (422, "unsupported_driver")
+    );
+    let other = app::models::Shop::factory().create().await.unwrap();
+    let foreign = k.account(other.id, LOGIN).await;
+    assert_eq!(
+        refused(
+            plug_registrations::register(
+                k.owner,
+                k.shop.id,
+                new_plug(foreign.id, None),
+                registry(&k),
+                k.now()
+            )
+            .await
+        ),
+        (400, "invalid")
+    );
+    let m = Machine::factory().recycle(&other).create().await.unwrap();
+    assert_eq!(
+        refused(
+            plug_registrations::register(
+                k.owner,
+                k.shop.id,
+                new_plug(account.id, Some(m.id)),
+                registry(&k),
+                k.now()
+            )
+            .await
+        ),
+        (400, "invalid")
+    );
+}
+
+#[laravel::test]
+async fn f001_fr011_scan_refusals(_app: Application) {
+    let k = kit().await;
+    let account = k.account(k.shop.id, LOGIN).await;
+    k.lan
+        .add("10.0.0.5", PlugState::new(MAC, LOGIN, "another-password"));
+    assert_eq!(
+        refused(plug_scans::scan(k.shop.id, request(account.id), scanning(&k)).await),
+        (422, "password_refused")
+    );
+
+    k.lan.hold_scans(true);
+    let first = plug_scans::scan(k.shop.id, request(account.id), scanning(&k));
+    let second = async {
+        while k.lan.scans_held() == 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let r = plug_scans::scan(k.shop.id, request(account.id), scanning(&k)).await;
+        k.lan.hold_scans(false);
+        r
+    };
+    let (_, second) = tokio::join!(first, second);
+    assert_eq!(refused(second), (409, "scan_running"));
+}
+
+#[laravel::test]
+async fn f001_fr012_disabling_stops_polling_and_closes_open_events(_app: Application) {
+    let k = kit().await;
+    let plug = Plug::factory().recycle(&k.shop).create().await.unwrap();
+    k.recorder.reload(plug.id).await.unwrap();
+    let t = k.now();
+    create!(Event {
+        shop_id: k.shop.id,
+        device_id: Some(plug.id),
+        machine_id: None,
+        kind: EventKind::Gap,
+        cause: Some(GapCause::PlugUnreachable),
+        started_ms: t - 5000,
+        ended_ms: None,
+        detail: String::new(),
+        actor_user_id: None,
+    })
+    .await
+    .unwrap();
+
+    let mut feed = k.recorder.live().subscribe();
+    let plug = plug_enablements::disable(k.owner, plug, &k.recorder, t)
+        .await
+        .unwrap();
+    assert!(!plug.enabled);
+    assert!(!k.recorder.running().contains(&plug.id));
+    let mut announced = None;
+    while let Ok(msg) = feed.try_recv() {
+        if msg.plug == plug.id {
+            announced = Some(msg.live.state);
+        }
+    }
+    assert_eq!(
+        announced,
+        Some(PollState::Disabled),
+        "the screens hear it at once"
+    );
+    let events = Event::query()
+        .filter(Event::device_id.eq(plug.id))
+        .get()
+        .await
+        .unwrap();
+    for gap in events.iter().filter(|e| e.kind == EventKind::Gap) {
+        assert_eq!(gap.ended_ms, Some(t));
+        assert!(gap.detail.ends_with("device disabled"), "{}", gap.detail);
+    }
+    let off = events
+        .iter()
+        .find(|e| e.kind == EventKind::DeviceDisabled)
+        .unwrap();
+    assert_eq!(off.detail, "disabled by the owner; open events closed");
+    assert_eq!(off.actor_user_id, Some(k.owner));
+    let e = last_audit_of("device").await;
+    assert_eq!(
+        (e.action.as_str(), data(&e)),
+        ("disable", serde_json::json!({ "enabled": false }))
+    );
+
+    let seq = e.seq;
+    let plug = plug_enablements::disable(k.owner, plug, &k.recorder, t)
+        .await
+        .unwrap();
+    assert_eq!(last_audit_of("device").await.seq, seq, "already disabled");
+
+    let plug = plug_enablements::enable(k.owner, plug, &k.recorder, t + 1)
+        .await
+        .unwrap();
+    assert!(plug.enabled);
+    assert!(k.recorder.running().contains(&plug.id));
+    assert_eq!(last_audit_of("device").await.action, "enable");
+    k.recorder.stop_all().await;
+}

@@ -6,6 +6,7 @@ pub mod network_scanner;
 pub mod plug_driver;
 pub mod recorder;
 pub mod retention;
+pub mod scans;
 pub mod secret_box;
 pub mod storage;
 pub mod transport;
@@ -18,5 +19,6 @@ pub use network_scanner::{Found, NetworkScanner};
 pub use plug_driver::{
     Credentials, DeviceInfo, DriverError, Meter, PlugAddress, PlugConnection, PlugDriver,
 };
+pub use scans::Scans;
 pub use secret_box::{Secret, SecretBox};
 pub use transport::Transport;

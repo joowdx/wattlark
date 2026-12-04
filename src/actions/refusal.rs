@@ -12,7 +12,11 @@ pub struct Refusal {
 
 impl Refusal {
     /// `409 code`, shown under `field` on a form.
-    pub fn conflict(code: &'static str, field: &'static str, message: impl Into<String>) -> laravel::Error {
+    pub fn conflict(
+        code: &'static str,
+        field: &'static str,
+        message: impl Into<String>,
+    ) -> laravel::Error {
         Self::error(StatusCode::CONFLICT, code, Some(field), message)
     }
 
