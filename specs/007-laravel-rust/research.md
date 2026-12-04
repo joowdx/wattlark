@@ -64,8 +64,9 @@ answer below.
 
   The vendor password box (`SecretBox`) has a single implementation and stays a concrete
   service.
-- **Time**: always `laravel::now()`, controlled in tests with `app.travel` / `freeze_time`. There
-  is no clock trait.
+- **Time**: a small `Clock` contract (`wall_ms`, `mono_ms`, `boot_ms`, `sleep_until`) with
+  `SystemClock` and the test `ManualClock`. `laravel::now()` cannot tell host sleep from a wall
+  clock jump, and the recorder tests step time a second at a time without waiting.
 
 ## R6 HTTP, validation, auth
 

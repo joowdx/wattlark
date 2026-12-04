@@ -93,6 +93,7 @@ src/
 │   ├── plug_driver.rs          trait PlugDriver (connect) → PlugConnection (info, read)
 │   ├── transport.rs            trait Transport    (handshake, request)
 │   ├── network_scanner.rs      trait NetworkScanner (scan)
+│   ├── clock.rs                trait Clock → SystemClock (tests: ManualClock)
 │   ├── secret_box.rs           SecretBox (concrete)
 │   ├── recorder.rs             Recorder: per-plug tasks, reconcile, gap tracking
 │   └── live_feed.rs            LiveFeed: broadcast of ReadingRecorded / GapOpened
@@ -123,9 +124,8 @@ tests/
 - **Actions**: `pub async fn register_plug(input, driver: &dyn PlugDriver) -> Result<Plug>`, and so
   on. Each runs in one transaction and appends its audit entry inside it.
 - **Recorder**: depends on `Arc<dyn PlugDriver>` and `LiveFeed` only. The witness and gap rules
-  are pure functions in `src/services/recorder/` with unit tests. Wall time from
-  `laravel::now()`; elapsed time from `std::time::Instant` (tests use the fake driver's scripted
-  samples).
+  are pure functions in `src/services/recorder/` with unit tests. Time comes from the `Clock`
+  contract (`SystemClock`; tests use `ManualClock`).
 - **Contracts**: registered with `singleton_as` in `app.rs`; the driver is picked by plug row
   (`tplink` or `fake`) through a registry keyed by driver name, so a new vendor is one new
   implementation plus one registration (O). Transport order (TPAP, then KLAP) comes from

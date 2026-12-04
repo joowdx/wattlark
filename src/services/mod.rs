@@ -1,9 +1,12 @@
+pub mod clock;
 pub mod drivers;
 pub mod network_scanner;
 pub mod plug_driver;
+pub mod recorder;
 pub mod secret_box;
 pub mod transport;
 
+pub use clock::{Clock, SharedClock, SystemClock};
 pub use drivers::Drivers;
 pub use network_scanner::{Found, NetworkScanner};
 pub use plug_driver::{

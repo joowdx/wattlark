@@ -46,7 +46,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ### Recorder
 
-- [ ] T019 [US1] Witness, gap and sample rules as pure functions in `src/services/recorder/rules.rs` (from `crates/wattlark-core`)
+- [X] T019 [US1] Witness, gap and sample rules as pure functions in `src/services/recorder/rules.rs` (from `crates/wattlark-core`)
 - [ ] T020 [US1] `src/services/recorder.rs`: one `task::background` loop per enabled plug, `reconcile` tick every second in `src/app.rs` (server only), restart on failure, heartbeat
 - [ ] T021 [US1] Poll lock in `src/models/poll_lock.rs` / storage lock file refusing a second server (FR-011)
 - [ ] T022 [P] [US1] `src/services/live_feed.rs` and `src/events/{reading_recorded,gap_opened}.rs`
