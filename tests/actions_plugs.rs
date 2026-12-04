@@ -11,7 +11,7 @@ use app::actions::plug_scans::{self, BROADCAST, ScanRequest, Scanning};
 use app::models::{Event, EventKind, GapCause, Machine, Plug};
 use app::services::PollState;
 use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, PlugState};
-use common::{Kit, LOGIN, PASSWORD, data, kit, last_audit_of, refused};
+use common::{Kit, PASSWORD, USERNAME, data, kit, last_audit_of, refused};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -54,8 +54,9 @@ fn new_plug(account_id: i64, machine_id: Option<i64>) -> NewPlug {
 #[laravel::test]
 async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application) {
     let k = kit().await;
-    let account = k.account(k.shop.id, LOGIN).await;
-    k.lan.add("10.0.0.5", PlugState::new(MAC, LOGIN, PASSWORD));
+    let account = k.account(k.shop.id, USERNAME).await;
+    k.lan
+        .add("10.0.0.5", PlugState::new(MAC, USERNAME, PASSWORD));
 
     let found = plug_scans::scan(k.shop.id, request(account.id), scanning(&k))
         .await
@@ -117,7 +118,7 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
 #[laravel::test]
 async fn f001_fr003_registration_refusals(_app: Application) {
     let k = kit().await;
-    let account = k.account(k.shop.id, LOGIN).await;
+    let account = k.account(k.shop.id, USERNAME).await;
     let mut bad = new_plug(account.id, None);
     bad.driver = "nope".into();
     assert_eq!(
@@ -125,7 +126,7 @@ async fn f001_fr003_registration_refusals(_app: Application) {
         (422, "unsupported_driver")
     );
     let other = app::models::Shop::factory().create().await.unwrap();
-    let foreign = k.account(other.id, LOGIN).await;
+    let foreign = k.account(other.id, USERNAME).await;
     assert_eq!(
         refused(
             plug_registrations::register(
@@ -158,9 +159,11 @@ async fn f001_fr003_registration_refusals(_app: Application) {
 #[laravel::test]
 async fn f001_fr011_scan_refusals(_app: Application) {
     let k = kit().await;
-    let account = k.account(k.shop.id, LOGIN).await;
-    k.lan
-        .add("10.0.0.5", PlugState::new(MAC, LOGIN, "another-password"));
+    let account = k.account(k.shop.id, USERNAME).await;
+    k.lan.add(
+        "10.0.0.5",
+        PlugState::new(MAC, USERNAME, "another-password"),
+    );
     assert_eq!(
         refused(plug_scans::scan(k.shop.id, request(account.id), scanning(&k)).await),
         (422, "password_refused")

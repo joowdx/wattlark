@@ -83,7 +83,7 @@ async fn us1_as4_duplicate_mac_rejected(_app: Application) {
     );
     // Same MAC in another format and another shop.
     let shop2 = t.shop().await;
-    let acc2 = t.account(shop2.id, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let acc2 = t.account(shop2.id, TAPO_USERNAME, TAPO_PASSWORD).await;
     let other_format = PLUG_MAC.to_lowercase().replace(':', "-");
     assert_eq!(
         refused(t.register(shop2.id, acc2, &other_format, None).await),

@@ -9,7 +9,7 @@ pub struct AccountResource {
     pub id: i64,
     pub shop_id: i64,
     pub vendor: Vendor,
-    pub login: String,
+    pub username: String,
     pub status: AccountStatus,
     pub password_set_ms: i64,
 }
@@ -20,7 +20,7 @@ impl From<Account> for AccountResource {
             id: account.id,
             shop_id: account.shop_id,
             vendor: account.vendor,
-            login: account.login,
+            username: account.username,
             status: account.status,
             password_set_ms: account.password_set_ms,
         }

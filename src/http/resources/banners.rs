@@ -54,7 +54,7 @@ impl Banner {
                 kind: "needs_password",
                 text: format!(
                     "The plugs refused the password of account {}, so its plugs are not recording.",
-                    account.login
+                    account.username
                 ),
                 href: format!("/shops/{shop}/accounts#account-{}", account.id),
             }));

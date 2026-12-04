@@ -38,7 +38,7 @@ component structure are new and follow the Laravel React starter kit (research R
 
 | Prop | Shape | Notes |
 |------|-------|-------|
-| `owner` | `{id, login}` or `null` | `null` only on Setup and Login |
+| `owner` | `{id, username}` or `null` | `null` only on Setup and Login |
 | `shops` | `[{id, name, time_zone}]` | for the shop switcher |
 | `currentShop` | `{id, name, time_zone, gap_threshold_s}` or `null` | from the route, else the last shop opened |
 | `banners` | `[{kind, text, href?}]` | `kind`: `audit_broken`, `storage_low`, `needs_password` (005 FR-015, AS2-5) |
@@ -58,7 +58,7 @@ component structure are new and follow the Laravel React starter kit (research R
 | `GET /shops/{shop}/settings` | `Shops/Settings` | `time_zones` | `PATCH /shops/{shop}` `{name, time_zone, gap_threshold_s}` → same page |
 | `GET /shops/{shop}/status` | `Status` | `machines [{id, name, kind, active, device?: {id, mac, state, enabled, last_reading?: {at_ms, watts}}, open_gap?: {since_ms, cause}}]`, `server_now_ms` | none. Live values come from `useLiveShop` (R21); a plug's anchor is `#device-{id}` |
 | `GET /shops/{shop}/machines` | `Machines` | `machines [...]`, `devices [{id, mac, label, machine_id?}]`, `kinds [string]` | `POST /shops/{shop}/machines` `{name, kind}`; `PATCH /machines/{id}` `{name?, active?}`; `PUT /machines/{id}/plug` `{device_id?, move?}` (`409 device_assigned_elsewhere` names the holding machine and offers the move) |
-| `GET /shops/{shop}/accounts` | `Accounts` | `accounts [{id, vendor, login, needs_password}]`, `vendors [string]` | `POST /shops/{shop}/accounts` `{vendor, login, password}`; `PUT /accounts/{id}/password` `{password}` |
+| `GET /shops/{shop}/accounts` | `Accounts` | `accounts [{id, vendor, username, needs_password}]`, `vendors [string]` | `POST /shops/{shop}/accounts` `{vendor, login, password}`; `PUT /accounts/{id}/password` `{password}` |
 | `GET /shops/{shop}/plugs` | `Plugs` | `devices [{id, mac, ip?, driver, account_id, machine_id?, enabled, state}]`, `accounts`, `machines` | `POST /shops/{shop}/scan` `{account_id, target?}` → `/shops/{shop}/plugs/scan`; `POST /shops/{shop}/plugs` `{mac, driver, account_id, ip?, machine_id?}` → `/shops/{shop}/status#device-{id}`; `POST /plugs/{id}/enable` and `/plugs/{id}/disable` → same page |
 | `GET /shops/{shop}/plugs/scan` | `Scan` | `result?: {at_ms, account_id, target?, found [{mac, ip, model, registered_device_id?}]}`, `accounts`, `machines` | the register form, as on `Plugs`. No stored result → `303` to `Plugs`. Refusals arrive on `Plugs`: `409 scan_running`, `422 password_refused` (with the re-enter form, AS1-9), `502 scan_failed`; nothing found → hint to scan one address |
 | `GET /shops/{shop}/events` | `Events` | `events [{id, at_ms, kind, cause?, machine_id?, device_id?, detail}]`, `filters {machine_id?, kind?, cause?, from?, to?}`, `older_before_id?` | none. Filters are a `GET` form; "Older" is a link carrying `before_id` (limit 100) |

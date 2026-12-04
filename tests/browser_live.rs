@@ -202,7 +202,7 @@ async fn status_page_of_20_machines(app: &Application, test: &str) -> Option<Dur
     let chrome = chrome(test).await?;
     let t = Api::with_owner(app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     let macs: Vec<String> = (1..=20)
         .map(|i| format!("AA:BB:CC:DD:EF:{i:02X}"))
         .collect();

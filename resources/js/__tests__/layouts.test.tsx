@@ -49,7 +49,7 @@ const shop = {
 
 function props(over: Partial<SharedProps> = {}): Partial<SharedProps> {
     return {
-        owner: { login: 'owner' },
+        owner: { username: 'owner' },
         shops: [shop],
         currentShop: shop,
         banners: [],
@@ -156,7 +156,7 @@ describe('AppLayout', () => {
 describe('AuthLayout', () => {
     it('frames a sign-in form', () => {
         state.props = props();
-        state.flash = { error: 'Wrong login or password.' };
+        state.flash = { error: 'Wrong username or password.' };
         render(
             <AuthLayout title="Sign in" description="Owner account">
                 <form aria-label="Sign in" />
@@ -167,7 +167,7 @@ describe('AuthLayout', () => {
             'Sign in',
         );
         expect(screen.getByRole('alert').textContent).toBe(
-            'Wrong login or password.',
+            'Wrong username or password.',
         );
         expect(screen.getByText('On the shop network only.')).toBeTruthy();
     });

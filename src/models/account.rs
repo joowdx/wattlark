@@ -32,7 +32,7 @@ pub struct Account {
     pub id: i64,
     pub shop_id: i64,
     pub vendor: Vendor,
-    pub login: String,
+    pub username: String,
     #[serde(skip)]
     pub password_ct: Vec<u8>,
     #[serde(skip)]
@@ -54,7 +54,7 @@ impl AccountFactory {
         create!(Account {
             shop: Shop::factory(),
             vendor: Vendor::Tplink,
-            login: fake.unique().email(),
+            username: fake.unique().email(),
             password_ct: vec![0u8; 32],
             password_nonce: vec![0u8; 24],
             password_set_ms: crate::support::now_ms(),

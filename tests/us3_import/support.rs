@@ -172,10 +172,12 @@ pub async fn columns_of(conn: &AnyConnection, table: &str) -> Vec<String> {
         .collect()
 }
 
-/// The old server's `users.password_hash` is the owner's `password` here.
+/// The old server's `users.password_hash` is the owner's `password` here, and its `login`s are
+/// `username`s.
 pub fn renamed(table: &str, column: &str) -> String {
     match (table, column) {
         ("users", "password_hash") => "password".into(),
+        ("users" | "vendor_accounts", "login") => "username".into(),
         _ => column.into(),
     }
 }

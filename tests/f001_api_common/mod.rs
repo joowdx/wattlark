@@ -20,11 +20,11 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-pub const OWNER_LOGIN: &str = "owner";
+pub const OWNER_USERNAME: &str = "owner";
 pub const OWNER_PASSWORD: &str = "test-owner-password-1";
 pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
 pub const PLUG_IP: &str = "192.168.1.50";
-pub const TAPO_LOGIN: &str = "owner@example.com";
+pub const TAPO_USERNAME: &str = "owner@example.com";
 /// A distinctive fake password so leak checks can search for it.
 pub const TAPO_PASSWORD: &str = "plug-Secret-7f3a9c";
 pub const LOOPBACK: [u8; 4] = [127, 0, 0, 1];
@@ -114,7 +114,7 @@ impl Api {
 
     pub async fn set_up_owner(&mut self) {
         let password = Secret::new(OWNER_PASSWORD.into());
-        let owner = setup::create_owner(OWNER_LOGIN.into(), password, self.now())
+        let owner = setup::create_owner(OWNER_USERNAME.into(), password, self.now())
             .await
             .unwrap();
         self.owner = Some(owner);
@@ -148,18 +148,18 @@ impl Api {
         self.app.put(path).acting_as(self.owner()).json(body).await
     }
 
-    pub async fn setup(&self, login: &str, password: &str) -> TestResponse {
+    pub async fn setup(&self, username: &str, password: &str) -> TestResponse {
         self.app
             .post("/api/setup")
             .with_ip(LOOPBACK)
-            .json(json!({ "login": login, "password": password }))
+            .json(json!({ "username": username, "password": password }))
             .await
     }
 
-    pub async fn login(&self, login: &str, password: &str) -> TestResponse {
+    pub async fn login(&self, username: &str, password: &str) -> TestResponse {
         self.app
             .post("/api/login")
-            .json(json!({ "login": login, "password": password }))
+            .json(json!({ "username": username, "password": password }))
             .await
     }
 
@@ -210,8 +210,8 @@ impl Api {
         self.created("/api/shops", body).await
     }
 
-    pub async fn create_account(&self, shop: i64, login: &str, password: &str) -> i64 {
-        let body = json!({ "vendor": "tplink", "login": login, "password": password });
+    pub async fn create_account(&self, shop: i64, username: &str, password: &str) -> i64 {
+        let body = json!({ "vendor": "tplink", "username": username, "password": password });
         self.created(&format!("/api/shops/{shop}/accounts"), body)
             .await
     }
@@ -225,7 +225,7 @@ impl Api {
     /// Puts a fake plug on the LAN.
     pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
         self.lan
-            .add(ip, PlugState::new(mac, TAPO_LOGIN, TAPO_PASSWORD))
+            .add(ip, PlugState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
     /// Registers a plug after a scan, optionally on a machine.
@@ -244,7 +244,9 @@ impl Api {
     /// to it.
     pub async fn register_plug(&self) -> Fixture {
         let shop = self.create_shop("Main").await;
-        let account = self.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+        let account = self
+            .create_account(shop, TAPO_USERNAME, TAPO_PASSWORD)
+            .await;
         let machine = self.create_machine(shop, "Washer 1").await;
         let plug = self.add_plug(PLUG_IP, PLUG_MAC);
         self.scan(shop, account).await.assert_ok();

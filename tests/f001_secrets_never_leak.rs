@@ -15,10 +15,10 @@ use serde_json::json;
 const WRONG: &str = "wrong-Secret-11c0de";
 const ACCOUNT: [&str; 6] = [
     "id",
-    "login",
     "password_set_ms",
     "shop_id",
     "status",
+    "username",
     "vendor",
 ];
 
@@ -80,7 +80,7 @@ async fn sql_dump_hex() -> String {
         }
     }
     assert!(
-        out.contains(&hex::encode_upper(TAPO_LOGIN)),
+        out.contains(&hex::encode_upper(TAPO_USERNAME)),
         "the dump is empty"
     );
     out
@@ -112,7 +112,7 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     let r = t.get(&format!("/api/shops/{}/accounts", f.shop)).await;
     r.assert_ok();
     assert_eq!(keys(&r.json()[0]), ACCOUNT);
-    assert_eq!(r.json()[0]["login"], TAPO_LOGIN);
+    assert_eq!(r.json()[0]["username"], TAPO_USERNAME);
     assert!(r.json()[0]["password_set_ms"].is_i64());
     seen += &shown(&r);
 
@@ -130,7 +130,7 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     seen += &shown(&t.get("/api/shops").await);
     seen += &shown(&t.scan(f.shop, f.account).await);
     // A duplicate account is refused without echoing the body.
-    let again = json!({ "vendor": "tplink", "login": TAPO_LOGIN, "password": TAPO_PASSWORD });
+    let again = json!({ "vendor": "tplink", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
     let accounts = format!("/api/shops/{}/accounts", f.shop);
     seen += &shown(&t.post(&accounts, again).await);
 
@@ -171,9 +171,9 @@ async fn sc005_api_responses_logs_and_database_never_show_password(app: Applicat
     seen += &shown(&t.get("/api/shops").await);
     seen += &shown(&t.get("/api/audit").await);
     seen += &shown(&t.scan(f.shop, f.account).await);
-    let again = json!({ "vendor": "tplink", "login": TAPO_LOGIN, "password": TAPO_PASSWORD });
+    let again = json!({ "vendor": "tplink", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
     seen += &shown(&t.post(&accounts, again).await);
-    let malformed = json!({ "vendor": "nope", "login": "x", "password": WRONG });
+    let malformed = json!({ "vendor": "nope", "username": "x", "password": WRONG });
     seen += &shown(&t.post(&accounts, malformed).await);
 
     seen += &logs.text();
@@ -204,7 +204,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
     let post = async |login: &str, password: &str| {
         let form = [
             ("vendor", "tplink"),
-            ("login", login),
+            ("username", login),
             ("password", password),
         ];
         let r = app
@@ -220,7 +220,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
 
     // Refused (no login), then accepted.
     seen += &post("", typed[0]).await;
-    seen += &post(TAPO_LOGIN, typed[1]).await;
+    seen += &post(TAPO_USERNAME, typed[1]).await;
     let account = scalar("SELECT max(id) FROM vendor_accounts").await;
     // Entered again, then refused (empty).
     let path = format!("/accounts/{account}/password");
@@ -256,7 +256,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         seen += &kept(&visit);
     }
 
-    assert!(seen.contains(TAPO_LOGIN));
+    assert!(seen.contains(TAPO_USERNAME));
     assert_nowhere(&typed, &seen, &sql_dump_hex().await);
     t.recorder.stop_all().await;
 }
@@ -270,7 +270,7 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
     let post = async |login: &str| {
         let form = [
             ("vendor", "tplink"),
-            ("login", login),
+            ("username", login),
             ("password", TAPO_PASSWORD),
         ];
         let r = app
@@ -289,10 +289,10 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
     };
 
     // A refused form keeps the login, never the password.
-    post("").await.assert_inertia().has("errors.login");
-    post(TAPO_LOGIN)
+    post("").await.assert_inertia().has("errors.username");
+    post(TAPO_USERNAME)
         .await
         .assert_inertia()
-        .flash("success", format!("Account {TAPO_LOGIN} added."));
+        .flash("success", format!("Account {TAPO_USERNAME} added."));
     t.recorder.stop_all().await;
 }

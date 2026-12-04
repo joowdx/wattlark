@@ -39,8 +39,8 @@ async fn import_exits_4_when_the_database_already_holds_records(app: Application
     b.assert_untouched();
     assert_eq!(super::f001_api_common::count("users").await, 1);
     assert_eq!(
-        User::find(owner.id).await.unwrap().unwrap().login,
-        owner.login
+        User::find(owner.id).await.unwrap().unwrap().username,
+        owner.username
     );
     assert_eq!(b.report()["result"], "refused:target_exists");
 }

@@ -19,12 +19,12 @@ Base: `http://<server>:8720/api`. JSON bodies, UTF-8. Times are epoch millisecon
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
-| POST | `/setup` | `{login, password}` | `201 {user}` + session cookie | `403 not_local` (non-loopback), `409 already_set_up` |
-| POST | `/login` | `{login, password}` | `200 {user}` + cookie | `401 bad_credentials` (rate-limited: 5/min per IP) |
+| POST | `/setup` | `{username, password}` | `201 {user}` + session cookie | `403 not_local` (non-loopback), `409 already_set_up` |
+| POST | `/login` | `{username, password}` | `200 {user}` + cookie | `401 bad_credentials` (rate-limited: 5/min per IP) |
 | POST | `/logout` | — | `204` | |
 | GET | `/me` | — | `200 {user}` | |
 
-`user = {id, login, role}`. Password minimum 10 characters.
+`user = {id, username, role}`. Password minimum 10 characters.
 
 ## Shops and machines
 
@@ -46,10 +46,10 @@ Base: `http://<server>:8720/api`. JSON bodies, UTF-8. Times are epoch millisecon
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
 | GET | `/shops/{id}/accounts` | — | `200 [account]` | |
-| POST | `/shops/{id}/accounts` | `{vendor, login, password}` | `201 account` | `409 login_taken` |
+| POST | `/shops/{id}/accounts` | `{vendor, username, password}` | `201 account` | `409 username_taken` |
 | PUT | `/accounts/{id}/password` | `{password}` | `200 account` | |
 
-`account = {id, shop_id, vendor, login, status, password_set_ms}` — `status` is `ok` or
+`account = {id, shop_id, vendor, username, status, password_set_ms}` — `status` is `ok` or
 `needs_password`.
 
 ## Devices and discovery

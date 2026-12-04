@@ -6,7 +6,7 @@ mod common;
 use app::actions::setup;
 use app::models::User;
 use app::services::{AuditGate, Secret};
-use common::{LOGIN, PASSWORD};
+use common::{PASSWORD, USERNAME};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -14,11 +14,11 @@ const LOOPBACK: [u8; 4] = [127, 0, 0, 1];
 const SHOP_LAN: [u8; 4] = [192, 168, 1, 20];
 
 fn owner_form() -> serde_json::Value {
-    json!({ "login": LOGIN, "password": PASSWORD })
+    json!({ "username": USERNAME, "password": PASSWORD })
 }
 
 async fn owner() -> User {
-    setup::create_owner(LOGIN.into(), Secret::new(PASSWORD.into()), 0)
+    setup::create_owner(USERNAME.into(), Secret::new(PASSWORD.into()), 0)
         .await
         .unwrap()
 }
@@ -42,7 +42,7 @@ async fn setup_from_the_server_machine_answers_the_user(app: Application) {
         .json(owner_form())
         .await;
     r.assert_status(201);
-    assert_eq!(r.json()["user"]["login"], LOGIN);
+    assert_eq!(r.json()["user"]["username"], USERNAME);
 }
 
 #[laravel::test]
@@ -75,13 +75,13 @@ async fn login_answers_the_user(app: Application) {
     owner().await;
     let r = app.post("/api/login").json(owner_form()).await;
     r.assert_ok();
-    assert_eq!(r.json()["user"]["login"], LOGIN);
+    assert_eq!(r.json()["user"]["username"], USERNAME);
 }
 
 #[laravel::test]
 async fn a_sixth_wrong_password_within_a_minute_is_throttled(app: Application) {
     owner().await;
-    let wrong = json!({ "login": LOGIN, "password": "not-the-password" });
+    let wrong = json!({ "username": USERNAME, "password": "not-the-password" });
     for _ in 0..5 {
         let r = app.post("/api/login").json(&wrong).await;
         r.assert_status(401);

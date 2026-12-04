@@ -24,12 +24,12 @@ CREATE TABLE vendor_accounts (
     id              INTEGER PRIMARY KEY,
     shop_id         INTEGER NOT NULL REFERENCES shops (id),
     vendor          TEXT    NOT NULL CHECK (vendor IN ('tplink')),
-    login           TEXT    NOT NULL CHECK (length(login) > 0),
+    username        TEXT    NOT NULL CHECK (length(username) > 0),
     password_ct     BLOB    NOT NULL,
     password_nonce  BLOB    NOT NULL CHECK (length(password_nonce) = 24),
     password_set_ms INTEGER NOT NULL,
     status          TEXT    NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'needs_password')),
-    UNIQUE (shop_id, vendor, login),
+    UNIQUE (shop_id, vendor, username),
     UNIQUE (id, shop_id)
 );
 

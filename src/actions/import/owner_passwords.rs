@@ -23,8 +23,12 @@ pub fn verifies(phc: &str, password: &str) -> bool {
 
 /// Rehashes the login's imported argon2 hash when `password` matches it. Anything else is left
 /// for the guard to check and refuse.
-pub async fn upgrade(login: &str, password: &Password) -> laravel::Result<()> {
-    let Some(user) = User::query().filter(User::login.eq(login)).first().await? else {
+pub async fn upgrade(username: &str, password: &Password) -> laravel::Result<()> {
+    let Some(user) = User::query()
+        .filter(User::username.eq(username))
+        .first()
+        .await?
+    else {
         return Ok(());
     };
     if !user.password.as_str().starts_with(ARGON2) {

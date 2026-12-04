@@ -182,7 +182,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | sealed vector decrypts with the known key and account id AAD | ported | f001_secrets.rs::f001_sealed_vectors_decrypt_with_the_known_key_and_account_id_aad |
 | argon2id vector verifies with the right password only | ported | us3_import.rs::argon2id_vectors_verify_with_the_right_password_only |
 | a PHP-made owner hash uses the Rust parameters and verifies | difference | R6: bcrypt through the framework hasher; no PHP-made hashes |
-| an unknown login still costs one hash | difference | R6: the framework session guard does the sign-in |
+| an unknown username still costs one hash | difference | R6: the framework session guard does the sign-in |
 | a Secret never shows its value | mapped | models.rs::sealed_password_never_serialized; compile_fail doctest in src/services/secret_box.rs |
 
 ## ServeBindTest.php

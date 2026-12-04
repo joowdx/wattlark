@@ -10,7 +10,11 @@ use super::Refusal;
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Role, User};
 use crate::services::Secret;
 
-pub async fn create_owner(login: String, password: Secret, now_ms: i64) -> laravel::Result<User> {
+pub async fn create_owner(
+    username: String,
+    password: Secret,
+    now_ms: i64,
+) -> laravel::Result<User> {
     // Hashed before the transaction so the slow part holds no lock.
     let hash = laravel::hash::make(password.expose()).await?;
     db::transaction(async |_| {
@@ -23,7 +27,7 @@ pub async fn create_owner(login: String, password: Secret, now_ms: i64) -> larav
             ));
         }
         let user = create!(User {
-            login: login.clone(),
+            username: username.clone(),
             password: hash.clone(),
             role: Role::Owner,
             created_ms: now_ms,
@@ -35,7 +39,7 @@ pub async fn create_owner(login: String, password: Secret, now_ms: i64) -> larav
             entity: AuditEntity::User,
             entity_id: user.id,
             action: AuditAction::Create,
-            data: json!({ "login": user.login, "role": "owner", "password": "<set>" }),
+            data: json!({ "username": user.username, "role": "owner", "password": "<set>" }),
         })
         .await?;
         Ok(user)

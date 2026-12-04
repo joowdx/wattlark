@@ -37,11 +37,11 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                     <>
                         <FormError errors={errors} />
                         <Field
-                            id="setup-login"
-                            name="login"
-                            label="Login"
+                            id="setup-username"
+                            name="username"
+                            label="Username"
                             autoComplete="username"
-                            error={errors.login}
+                            error={errors.username}
                         />
                         <Field
                             id="setup-password"

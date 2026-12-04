@@ -16,7 +16,7 @@ pub async fn store(
     Valid(input): Valid<StoreOwner>,
 ) -> laravel::Result<Created<SessionResource>> {
     let user =
-        setup::create_owner(input.login, Secret::new(input.password), clock.wall_ms()).await?;
+        setup::create_owner(input.username, Secret::new(input.password), clock.wall_ms()).await?;
     auth.login(&user).await?;
     Ok(Created(user.into()))
 }

@@ -27,7 +27,7 @@ directory (`WATTLARK_LOCK`). A release is the `wattlark` binary next to `public/
 1. On the server machine, open `http://127.0.0.1:8720/` and create the owner. Setup works only
    from the server machine and only once.
 2. Add a shop, then its machines (washer or dryer).
-3. Under Accounts, add the TP-Link login and password. The password is typed in, stored
+3. Under Accounts, add the TP-Link username and password. The password is typed in, stored
    encrypted and never shown again.
 4. Under Plugs, scan the whole network, or enter one plug's IP when it sits on another subnet.
    Register each plug found and put it on a machine.

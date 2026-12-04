@@ -13,12 +13,12 @@ use app::support::tplink::{self, TplinkDriver};
 use tplink_plug::{FakePlug, Kind};
 
 const MAC: &str = "AA:BB:CC:00:00:01";
-const LOGIN: &str = "owner@example.com";
+const USERNAME: &str = "owner@example.com";
 const PASSWORD: &str = "plug-password";
 
 trait Bench {
     fn driver(&self) -> Arc<dyn PlugDriver>;
-    /// Places a plug at `ip` that accepts LOGIN / PASSWORD and reports MAC.
+    /// Places a plug at `ip` that accepts USERNAME / PASSWORD and reports MAC.
     fn plug(&self, ip: &str);
     fn set_relay(&self, ip: &str, on: bool, power_w: f64);
     fn cut_off(&self, ip: &str);
@@ -35,7 +35,7 @@ impl Bench for Fake {
         Arc::new(self.0.driver())
     }
     fn plug(&self, ip: &str) {
-        self.0.add(ip, PlugState::new(MAC, LOGIN, PASSWORD));
+        self.0.add(ip, PlugState::new(MAC, USERNAME, PASSWORD));
     }
     fn set_relay(&self, ip: &str, on: bool, power_w: f64) {
         self.0.plug_at(ip).unwrap().set(|s| {
@@ -115,7 +115,7 @@ fn address(ip: &str, password: &str) -> PlugAddress {
     PlugAddress {
         ip: ip.into(),
         credentials: Credentials {
-            login: LOGIN.into(),
+            username: USERNAME.into(),
             password: Secret::new(password.into()),
         },
         timeout: Duration::from_secs(2),

@@ -13,10 +13,10 @@ const SHOP: [&str; 4] = ["gap_threshold_s", "id", "name", "time_zone"];
 const MACHINE: [&str; 6] = ["active", "device_id", "id", "kind", "name", "shop_id"];
 const ACCOUNT: [&str; 6] = [
     "id",
-    "login",
     "password_set_ms",
     "shop_id",
     "status",
+    "username",
     "vendor",
 ];
 
@@ -134,7 +134,7 @@ async fn accounts_routes(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let path = format!("/api/shops/{shop}/accounts");
-    let body = json!({ "vendor": "tplink", "login": TAPO_LOGIN, "password": TAPO_PASSWORD });
+    let body = json!({ "vendor": "tplink", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
     let r = audited(t.post(&path, body.clone())).await;
     r.assert_status(201);
     assert_eq!(keys(&r.json()), ACCOUNT);
@@ -144,8 +144,8 @@ async fn accounts_routes(app: Application) {
 
     let r = audited(t.post(&path, body)).await;
     r.assert_status(409);
-    assert_eq!(r.json()["error"], "login_taken");
-    let acme = json!({ "vendor": "acme", "login": "a", "password": "b" });
+    assert_eq!(r.json()["error"], "username_taken");
+    let acme = json!({ "vendor": "acme", "username": "a", "password": "b" });
     audited(t.post(&path, acme)).await.assert_status(400);
 
     let r = t.get(&path).await;

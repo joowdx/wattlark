@@ -1,11 +1,11 @@
 use laravel::db::AnyTransaction;
 
-// Owners sign in by login (001 data model). Sessions are the framework's own table; the old
+// Owners sign in by username (001 data model). Sessions are the framework's own table; the old
 // server's session tokens do not carry over (spec 007, Assumptions)...
 const SQL: &str = r#"
 CREATE TABLE users (
     id             INTEGER PRIMARY KEY,
-    login          TEXT    NOT NULL UNIQUE CHECK (length(login) BETWEEN 3 AND 64),
+    username       TEXT    NOT NULL UNIQUE CHECK (length(username) BETWEEN 3 AND 64),
     password       TEXT    NOT NULL,
     remember_token TEXT,
     role           TEXT    NOT NULL CHECK (role IN ('owner')),

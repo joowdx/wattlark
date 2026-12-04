@@ -104,7 +104,7 @@ pub async fn scan(
         ));
     };
     let credentials = Credentials {
-        login: account.login,
+        username: account.username,
         password,
     };
     let found = scanner

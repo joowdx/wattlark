@@ -16,7 +16,7 @@ const WINDOW_MS: i64 = 2_000;
 async fn sc002_twenty_plugs_five_unreachable(_app: Application) {
     let t = Rig::new().await;
     let shop = t.shop().await;
-    let account = t.account(shop.id, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.account(shop.id, TAPO_USERNAME, TAPO_PASSWORD).await;
     let plugs: Vec<(String, String)> = (0..PLUGS)
         .map(|i| {
             (

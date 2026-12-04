@@ -21,7 +21,7 @@ async fn f005_as1_1_setup_form_in_the_browser_refuses_a_mismatch_then_makes_the_
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.open("/setup").await;
 
-    tab.fill("#setup-login", OWNER_LOGIN).await;
+    tab.fill("#setup-username", OWNER_USERNAME).await;
     tab.fill("#setup-password", OWNER_PASSWORD).await;
     tab.fill("#setup-password2", "not-the-same-password").await;
     tab.click(&button("main", "Make the owner account")).await;
@@ -70,11 +70,11 @@ async fn f005_as6_wrong_password_in_the_browser_gets_the_generic_message_then_ne
     tab.must("location.pathname === '/login'", "not sent to sign in")
         .await;
 
-    tab.fill("#login-login", OWNER_LOGIN).await;
+    tab.fill("#login-username", OWNER_USERNAME).await;
     tab.fill("#login-password", "not-the-password").await;
     tab.click(&button("main", "Sign in")).await;
     tab.must(
-        "document.body.textContent.includes('Sign-in failed. Check the login and password.')",
+        "document.body.textContent.includes('Sign-in failed. Check the username and password.')",
         "no generic refusal",
     )
     .await;
@@ -105,7 +105,7 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.open("/setup").await;
 
-    tab.fill("#setup-login", OWNER_LOGIN).await;
+    tab.fill("#setup-username", OWNER_USERNAME).await;
     tab.fill("#setup-password", OWNER_PASSWORD).await;
     tab.fill("#setup-password2", OWNER_PASSWORD).await;
     tab.click(&button("main", "Make the owner account")).await;
@@ -128,7 +128,7 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     let machine = scalar("SELECT id FROM machines WHERE name = 'Washer 1'").await;
 
     tab.open(&format!("/shops/{shop}/accounts")).await;
-    tab.fill("#account-login", TAPO_LOGIN).await;
+    tab.fill("#account-username", TAPO_USERNAME).await;
     tab.fill("#account-password", TAPO_PASSWORD).await;
     tab.click(&button("main", "Add the account")).await;
     tab.must(
@@ -182,7 +182,7 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     tab.open("/setup").await;
 
     for (field, text) in [
-        ("#setup-login", OWNER_LOGIN),
+        ("#setup-username", OWNER_USERNAME),
         ("#setup-password", OWNER_PASSWORD),
         ("#setup-password2", OWNER_PASSWORD),
     ] {
@@ -229,8 +229,8 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
         "no accounts page",
     )
     .await;
-    tab.tab_to(&q("#account-login")).await;
-    tab.type_keys(TAPO_LOGIN).await;
+    tab.tab_to(&q("#account-username")).await;
+    tab.type_keys(TAPO_USERNAME).await;
     tab.tab_to(&q("#account-password")).await;
     tab.type_keys(TAPO_PASSWORD).await;
     tab.enter().await;

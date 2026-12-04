@@ -9,7 +9,7 @@ use chromiumoxide::cdp::browser_protocol::log::{self, EventEntryAdded, LogEntryS
 use futures::StreamExt;
 use serde_json::Value;
 
-use super::{OWNER_LOGIN, OWNER_PASSWORD, Task, WAIT};
+use super::{OWNER_PASSWORD, OWNER_USERNAME, Task, WAIT};
 
 pub struct Tab {
     pub page: Page,
@@ -115,7 +115,7 @@ impl Tab {
     pub async fn sign_in(&self, next: &str) {
         self.open("/login").await;
         self.js(format!(
-            "(() => {{ document.getElementById('login-login').value = {OWNER_LOGIN:?};
+            "(() => {{ document.getElementById('login-username').value = {OWNER_USERNAME:?};
               const pw = document.getElementById('login-password');
               pw.value = {OWNER_PASSWORD:?}; pw.form.requestSubmit(); }})()"
         ))

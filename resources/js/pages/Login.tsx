@@ -6,7 +6,7 @@ import AuthLayout from '@/layouts/AuthLayout';
 import { sessions } from '@/lib/routes';
 
 /**
- * Sign in (005 US6). One message for a wrong login or a wrong password; after five failures in a
+ * Sign in (005 US6). One message for a wrong username or a wrong password; after five failures in a
  * minute, a wait. The server returns to the page that asked for sign-in.
  */
 export default function Login() {
@@ -25,11 +25,11 @@ export default function Login() {
                     <>
                         <FormError errors={errors} />
                         <Field
-                            id="login-login"
-                            name="login"
-                            label="Login"
+                            id="login-username"
+                            name="username"
+                            label="Username"
                             autoComplete="username"
-                            error={errors.login}
+                            error={errors.username}
                         />
                         <Field
                             id="login-password"

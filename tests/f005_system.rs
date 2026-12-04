@@ -11,7 +11,7 @@ use app::models::{Account, MachineKind, Shop, User, Vendor};
 use app::services::storage::StorageMonitor;
 use app::services::{Secret, SecretBox};
 use app::support::fake::FakeFreeSpace;
-use common::{LOGIN, PASSWORD};
+use common::{PASSWORD, USERNAME};
 use laravel::db;
 use laravel::inertia::AssertablePage;
 use laravel::testing::prelude::*;
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 const TAPO_PASSWORD: &str = "tapo-Secret-42";
 
 async fn owner() -> User {
-    setup::create_owner(LOGIN.into(), Secret::new(PASSWORD.into()), 0)
+    setup::create_owner(USERNAME.into(), Secret::new(PASSWORD.into()), 0)
         .await
         .unwrap()
 }
@@ -44,7 +44,7 @@ async fn machine(owner: &User, shop: &Shop, name: &str) {
 async fn account(owner: &User, shop: &Shop) -> Account {
     let new = NewAccount {
         vendor: Vendor::Tplink,
-        login: "tapo@example.test".into(),
+        username: "tapo@example.test".into(),
         password: Secret::new(TAPO_PASSWORD.into()),
     };
     let secrets = SecretBox::from_bytes([7; 32]);
@@ -203,7 +203,7 @@ async fn f005_as5_3_history_newest_first_paged_and_without_secrets(app: Applicat
         }
         if pages == 1 {
             assert_eq!(prop("newest"), false);
-            assert_eq!(rows[0]["who"], LOGIN);
+            assert_eq!(rows[0]["who"], USERNAME);
             let what = rows[0]["what"].as_str().unwrap();
             assert!(what.starts_with("Machine #") && what.contains("added"));
             assert!(what.contains("Washer 60"), "{what}");

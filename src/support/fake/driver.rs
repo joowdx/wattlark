@@ -22,7 +22,7 @@ pub enum Behaviour {
 pub struct PlugState {
     pub mac: Mac,
     pub model: String,
-    pub login: String,
+    pub username: String,
     pub password: String,
     pub relay_on: bool,
     pub on_time_s: u64,
@@ -35,11 +35,11 @@ pub struct PlugState {
 }
 
 impl PlugState {
-    pub fn new(mac: &str, login: &str, password: &str) -> Self {
+    pub fn new(mac: &str, username: &str, password: &str) -> Self {
         Self {
             mac: mac.parse().expect("valid MAC"),
             model: FAKE_MODEL.into(),
-            login: login.into(),
+            username: username.into(),
             password: password.into(),
             relay_on: true,
             on_time_s: 1000,
@@ -207,7 +207,7 @@ impl FakeConnection {
             return Err(e.clone());
         }
         let creds = &self.address.credentials;
-        if s.login != creds.login || s.password != creds.password.expose() {
+        if s.username != creds.username || s.password != creds.password.expose() {
             return Err(DriverError::Auth);
         }
         drop(s);

@@ -83,7 +83,7 @@ async fn f005_manage_pages_of_an_unknown_shop_or_machine_are_not_found(app: Appl
 async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
     let s = scene(&app).await;
     let (m, _) = s.plugged().await;
-    let account = s.k.account(s.k.shop.id, LOGIN).await;
+    let account = s.k.account(s.k.shop.id, USERNAME).await;
     let long = "a".repeat(101);
     let too_long_login = "a".repeat(255);
     let (machines, accounts) = (s.machines(), s.accounts());
@@ -119,8 +119,8 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             &accounts,
             "post",
             &add_account,
-            vec![("vendor", "tplink"), ("login", ""), ("password", "pw")],
-            "login",
+            vec![("vendor", "tplink"), ("username", ""), ("password", "pw")],
+            "username",
         ),
         (
             &accounts,
@@ -128,10 +128,10 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             &add_account,
             vec![
                 ("vendor", "tplink"),
-                ("login", &too_long_login),
+                ("username", &too_long_login),
                 ("password", "pw"),
             ],
-            "login",
+            "username",
         ),
         (
             &accounts,
@@ -139,7 +139,7 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             &add_account,
             vec![
                 ("vendor", "tplink"),
-                ("login", "other@example.test"),
+                ("username", "other@example.test"),
                 ("password", ""),
             ],
             "password",

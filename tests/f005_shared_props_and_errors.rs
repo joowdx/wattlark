@@ -7,7 +7,7 @@ use app::actions::accounts::{self, NewAccount};
 use app::actions::{setup, shops};
 use app::models::{Account, AccountStatus, Shop, User, Vendor};
 use app::services::{AuditGate, Secret, SecretBox};
-use common::{LOGIN, PASSWORD};
+use common::{PASSWORD, USERNAME};
 use laravel::model::update;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -15,7 +15,7 @@ use serde_json::json;
 const TAPO_PASSWORD: &str = "tapo-Secret-42";
 
 async fn owner() -> User {
-    setup::create_owner(LOGIN.into(), Secret::new(PASSWORD.into()), 0)
+    setup::create_owner(USERNAME.into(), Secret::new(PASSWORD.into()), 0)
         .await
         .unwrap()
 }
@@ -31,7 +31,7 @@ async fn shop(owner: &User, name: &str) -> Shop {
 async fn account(owner: &User, shop: &Shop) -> Account {
     let new = NewAccount {
         vendor: Vendor::Tplink,
-        login: "tapo@example.test".into(),
+        username: "tapo@example.test".into(),
         password: Secret::new(TAPO_PASSWORD.into()),
     };
     let secrets = SecretBox::from_bytes([7; 32]);
@@ -53,7 +53,7 @@ async fn f005_every_page_gets_owner_shops_current_shop_banners_and_labels(app: A
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("owner.login", LOGIN)
+        .equals("owner.username", USERNAME)
         .equals(
             "shops",
             json!([

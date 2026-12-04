@@ -121,8 +121,10 @@ async fn us4_as2_wrong_device_at_address_not_recorded(_app: Application) {
     assert_eq!(last_ip(f.device).await.as_deref(), Some(PLUG_IP));
 
     // The registered plug turns up elsewhere: the next scan finds it.
-    t.lan
-        .add(NEW_IP, PlugState::new(PLUG_MAC, TAPO_LOGIN, TAPO_PASSWORD));
+    t.lan.add(
+        NEW_IP,
+        PlugState::new(PLUG_MAC, TAPO_USERNAME, TAPO_PASSWORD),
+    );
     let back = t.now();
     assert!(resumes_within(&t, f.device, back, 120).await.is_some());
     assert_eq!(last_ip(f.device).await.as_deref(), Some(NEW_IP));

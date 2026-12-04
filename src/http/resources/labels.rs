@@ -157,11 +157,11 @@ pub fn error(code: &str) -> &'static str {
         "audit_broken" => {
             "Changes are refused: the change history failed verification. See the system page."
         }
-        "bad_credentials" => "Sign-in failed. Check the login and password.",
+        "bad_credentials" => "Sign-in failed. Check the username and password.",
         "device_assigned_elsewhere" => "This plug is assigned to another machine.",
         "internal" => "Something went wrong on the server.",
         "invalid" => "Some values are not valid. See the marked fields.",
-        "login_taken" => "An account with this login already exists in this shop.",
+        "username_taken" => "An account with this username already exists in this shop.",
         "mac_taken" => "A plug with this MAC address is already registered.",
         "method_not_allowed" => "That action is not allowed.",
         "name_taken" => "That name is already used.",

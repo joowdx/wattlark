@@ -15,7 +15,7 @@ pub enum Role {
 pub struct User {
     pub id: i64,
     #[auth(username)]
-    pub login: String,
+    pub username: String,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]
@@ -30,7 +30,7 @@ pub struct UserFactory;
 impl UserFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
         create!(User {
-            login: fake.unique().user_name(),
+            username: fake.unique().user_name(),
             password: "password",
             role: Role::Owner,
             created_ms: crate::support::now_ms(),

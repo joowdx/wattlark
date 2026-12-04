@@ -49,13 +49,12 @@ impl NetworkScanner for FakeScanner {
             .iter()
             .filter_map(|(ip, p)| {
                 let s = p.state();
-                (s.login == credentials.login && s.password == credentials.password.expose()).then(
-                    || Found {
+                (s.username == credentials.username && s.password == credentials.password.expose())
+                    .then(|| Found {
                         mac: s.mac,
                         ip: (*ip).clone(),
                         model: s.model.clone(),
-                    },
-                )
+                    })
             })
             .collect();
         if found.is_empty() && !reached.is_empty() {

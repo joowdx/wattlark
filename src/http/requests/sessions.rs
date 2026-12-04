@@ -4,7 +4,7 @@ use laravel::hash::Password;
 #[validate(anyone)]
 pub struct StoreSession {
     #[validate(required)]
-    pub login: String,
+    pub username: String,
     #[validate(required)]
     pub password: Password,
 }

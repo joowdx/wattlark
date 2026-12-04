@@ -23,7 +23,7 @@ pub async fn store(
     input: ValidRequest<StoreSession>,
 ) -> laravel::Result<Redirect> {
     let ip = input.request().ip();
-    logins::attempt(&auth, &input.login, &input.password, ip)
+    logins::attempt(&auth, &input.username, &input.password, ip)
         .await
         .map_err(throttled_as_refusal)?;
     Ok(Redirect::intended(home::show, ()))

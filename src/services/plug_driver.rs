@@ -45,7 +45,7 @@ pub enum DriverError {
 /// Vendor login. The password stays a [`Secret`].
 #[derive(Clone)]
 pub struct Credentials {
-    pub login: String,
+    pub username: String,
     pub password: Secret,
 }
 

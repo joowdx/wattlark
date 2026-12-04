@@ -21,7 +21,7 @@ pub use queries::*;
 
 pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
 pub const PLUG_IP: &str = "192.168.1.50";
-pub const TAPO_LOGIN: &str = "owner@example.test";
+pub const TAPO_USERNAME: &str = "owner@example.test";
 pub const TAPO_PASSWORD: &str = "fake-plug-password-1";
 
 pub struct Rig {
@@ -146,10 +146,10 @@ impl Rig {
         Shop::factory().create().await.unwrap()
     }
 
-    pub async fn account(&self, shop: i64, login: &str, password: &str) -> i64 {
+    pub async fn account(&self, shop: i64, username: &str, password: &str) -> i64 {
         let new = NewAccount {
             vendor: Vendor::Tplink,
-            login: login.into(),
+            username: username.into(),
             password: Secret::new(password.into()),
         };
         accounts::create(self.owner.id, shop, new, &self.secrets, self.now())
@@ -164,7 +164,7 @@ impl Rig {
 
     pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
         self.lan
-            .add(ip, PlugState::new(mac, TAPO_LOGIN, TAPO_PASSWORD))
+            .add(ip, PlugState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
     pub async fn scan(&self, shop: i64, account: i64) -> laravel::Result<Vec<ScannedPlug>> {
@@ -221,7 +221,7 @@ impl Rig {
 
     pub async fn register_plug_at(&self, ip: &str, mac: &str) -> Fixture {
         let shop = self.shop().await;
-        let account = self.account(shop.id, TAPO_LOGIN, TAPO_PASSWORD).await;
+        let account = self.account(shop.id, TAPO_USERNAME, TAPO_PASSWORD).await;
         let machine = self.machine(&shop).await;
         let plug = self.add_plug(ip, mac);
         let device = self

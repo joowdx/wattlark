@@ -3,7 +3,7 @@
 
 export type Owner = {
     id: number;
-    login: string;
+    username: string;
     role: string;
 };
 
@@ -62,7 +62,7 @@ export type Account = {
     id: number;
     shop_id: number;
     vendor: string;
-    login: string;
+    username: string;
     status: string;
     password_set_ms: number | null;
 };

@@ -15,7 +15,7 @@ const TYPED_PASSWORD: &str = "typed-in-the-browser-1";
 /// Owner, shop "Main" with an account and machine "Washer 1", no plug yet; two plugs on the LAN.
 async fn two_plugs_on_the_lan(t: &Api) -> (i64, i64) {
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.create_machine(shop, "Washer 1").await;
     t.add_plug(PLUG_IP, PLUG_MAC);
     t.add_plug(SECOND_IP, SECOND_MAC);
@@ -171,7 +171,7 @@ async fn f005_register_by_hand_in_the_browser(app: Application) {
     tab.fill("#register-mac", &SECOND_MAC.to_lowercase()).await;
     tab.fill("#register-ip", SECOND_IP).await;
     tab.choose("register-driver", FAKE_DRIVER).await;
-    tab.choose("register-account", TAPO_LOGIN).await;
+    tab.choose("register-account", TAPO_USERNAME).await;
     tab.click(&button("#register", "Add the plug")).await;
     assert_eq!(eventually(&registered(SECOND_MAC), 1).await, 1);
     assert_eq!(count("devices").await, 1);

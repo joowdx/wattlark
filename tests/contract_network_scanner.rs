@@ -14,7 +14,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 use tplink_plug::{FakeTplinkLan, Kind, hex, klap_vectors};
 
-const LOGIN: &str = "owner@example.com";
+const USERNAME: &str = "owner@example.com";
 const PASSWORD: &str = "plug-password";
 
 #[async_trait]
@@ -36,7 +36,7 @@ impl Bench for Fake {
         Arc::new(self.0.scanner())
     }
     async fn plug(&self, ip: &str, mac: &str) {
-        self.0.add(ip, PlugState::new(mac, LOGIN, PASSWORD));
+        self.0.add(ip, PlugState::new(mac, USERNAME, PASSWORD));
     }
     fn offline(&self) {
         self.0.set_reachable(false);
@@ -73,7 +73,7 @@ async fn benches() -> Vec<Box<dyn Bench>> {
 
 fn creds(password: &str) -> Credentials {
     Credentials {
-        login: LOGIN.into(),
+        username: USERNAME.into(),
         password: Secret::new(password.into()),
     }
 }

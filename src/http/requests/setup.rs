@@ -4,12 +4,12 @@ use laravel::validation::{Rules, ValidatesRequest};
 use crate::actions::Refusal;
 use crate::http::api_errors;
 
-/// Login 3–64 characters, password at least 10 (compat.md §4). The screen asks for the password
+/// Username (`login`) 3–64 characters, password at least 10 (compat.md §4). The screen asks for the password
 /// twice; the 001 API takes it once and checks a confirmation only when one is sent.
 #[laravel::input]
 pub struct StoreOwner {
     #[validate(required, min_length(3), max_length(64))]
-    pub login: String,
+    pub username: String,
     #[validate(required, min_length(10))]
     pub password: String,
     pub password_confirmation: Option<String>,

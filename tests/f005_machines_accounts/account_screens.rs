@@ -16,7 +16,7 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
 
     let form = [
         ("vendor", "tplink"),
-        ("login", LOGIN),
+        ("username", USERNAME),
         ("password", PASSWORD),
     ];
     let r = app
@@ -28,9 +28,9 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
         .await;
     assert!(!r.text().contains(PASSWORD));
     r.assert_inertia()
-        .flash("success", format!("Account {LOGIN} added."))
+        .flash("success", format!("Account {USERNAME} added."))
         .first("accounts", |a| {
-            a.equals("login", LOGIN).equals("status", "ok").etc()
+            a.equals("username", USERNAME).equals("status", "ok").etc()
         });
 
     app.post(&list)
@@ -38,8 +38,8 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
         .from(&list)
         .form(form)
         .await
-        .assert_redirect_back_with_errors(&["login"])
-        .assert_session_has_input("login", LOGIN)
+        .assert_redirect_back_with_errors(&["username"])
+        .assert_session_has_input("username", USERNAME)
         .assert_session_missing_input("password");
     let r = app
         .post(&list)
@@ -50,14 +50,14 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
         .await;
     assert!(!r.text().contains(PASSWORD));
     r.assert_inertia()
-        .equals("errors._code", "login_taken")
-        .has("errors.login");
+        .equals("errors._code", "username_taken")
+        .has("errors.username");
 }
 
 #[laravel::test]
 async fn f005_as3_5_reenter_password_sets_its_time(app: Application) {
     let s = scene(&app).await;
-    let account = s.k.account(s.k.shop.id, LOGIN).await;
+    let account = s.k.account(s.k.shop.id, USERNAME).await;
     accounts::change_status(account.id, AccountStatus::NeedsPassword, "auth_failed")
         .await
         .unwrap();

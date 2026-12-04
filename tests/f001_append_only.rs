@@ -28,7 +28,7 @@ async fn fixture() -> i64 {
         "INSERT INTO shops (id, name, time_zone, created_ms) VALUES (1, 'A', 'Asia/Manila', {now})"
     ))
     .await;
-    ok(&format!("INSERT INTO vendor_accounts (id, shop_id, vendor, login, password_ct, password_nonce, password_set_ms) VALUES (1, 1, 'tplink', 'x@y', x'00', zeroblob(24), {now})")).await;
+    ok(&format!("INSERT INTO vendor_accounts (id, shop_id, vendor, username, password_ct, password_nonce, password_set_ms) VALUES (1, 1, 'tplink', 'x@y', x'00', zeroblob(24), {now})")).await;
     ok(&format!("INSERT INTO devices (id, shop_id, mac, driver, account_id, created_ms) VALUES (1, 1, 'AA:BB:CC:DD:EE:FF', 'fake.plug', 1, {now})")).await;
     now
 }

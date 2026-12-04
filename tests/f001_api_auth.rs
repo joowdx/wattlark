@@ -20,14 +20,14 @@ fn set_cookies(r: &TestResponse) -> Vec<String> {
 /// A fresh app with the owner set up over HTTP; the setup response carries its session.
 async fn with_owner(app: &Application) -> (Api, TestResponse) {
     let t = Api::new(app).await;
-    let r = t.setup(OWNER_LOGIN, OWNER_PASSWORD).await;
+    let r = t.setup(OWNER_USERNAME, OWNER_PASSWORD).await;
     r.assert_status(201);
     (t, r)
 }
 
 #[laravel::test]
 async fn setup_only_from_loopback(app: Application) {
-    let body = json!({ "login": OWNER_LOGIN, "password": OWNER_PASSWORD });
+    let body = json!({ "username": OWNER_USERNAME, "password": OWNER_PASSWORD });
     let r = app.post("/api/setup").with_ip(REMOTE).json(body).await;
     r.assert_status(403);
     assert_eq!(r.json()["error"], "not_local", "{}", r.text());
@@ -58,7 +58,7 @@ async fn setup_validates_login_and_password(app: Application) {
         assert_eq!(r.status(), 400, "login {login:?}: {}", r.text());
         assert_eq!(r.json()["error"], "invalid");
     }
-    t.setup(OWNER_LOGIN, "short").await.assert_status(400);
+    t.setup(OWNER_USERNAME, "short").await.assert_status(400);
     assert_eq!(count("users").await, 0);
     t.setup(&"x".repeat(64), OWNER_PASSWORD)
         .await
@@ -70,15 +70,17 @@ async fn setup_validates_login_and_password(app: Application) {
 #[laravel::test]
 async fn setup_trims_surrounding_whitespace_from_the_login(app: Application) {
     let t = Api::new(&app).await;
-    let r = t.setup(&format!(" {OWNER_LOGIN} "), OWNER_PASSWORD).await;
+    let r = t
+        .setup(&format!(" {OWNER_USERNAME} "), OWNER_PASSWORD)
+        .await;
     r.assert_status(201);
-    assert_eq!(r.json()["user"]["login"], OWNER_LOGIN);
+    assert_eq!(r.json()["user"]["username"], OWNER_USERNAME);
 }
 
 #[laravel::test]
 async fn setup_response_sets_an_http_only_cookie(app: Application) {
     let (_, r) = with_owner(&app).await;
-    assert_eq!(r.json()["user"]["login"], OWNER_LOGIN);
+    assert_eq!(r.json()["user"]["username"], OWNER_USERNAME);
     let cookies = set_cookies(&r);
     assert_eq!(cookies.len(), 1, "{cookies:?}");
     let raw = &cookies[0];
@@ -92,7 +94,7 @@ async fn setup_response_sets_an_http_only_cookie(app: Application) {
 #[laravel::test]
 async fn login_with_bad_password_is_401(app: Application) {
     let (t, _) = with_owner(&app).await;
-    let r = t.login(OWNER_LOGIN, "wrong-password-99").await;
+    let r = t.login(OWNER_USERNAME, "wrong-password-99").await;
     r.assert_status(401);
     assert_eq!(r.json()["error"], "bad_credentials");
     // No session for a failed login.
@@ -101,7 +103,7 @@ async fn login_with_bad_password_is_401(app: Application) {
         .await
         .assert_status(401);
     t.login("nobody", OWNER_PASSWORD).await.assert_status(401);
-    let r = t.login(OWNER_LOGIN, OWNER_PASSWORD).await;
+    let r = t.login(OWNER_USERNAME, OWNER_PASSWORD).await;
     r.assert_ok();
     assert!(!set_cookies(&r).is_empty());
     app.get("/api/me").with_cookies_from(&r).await.assert_ok();
@@ -111,15 +113,15 @@ async fn login_with_bad_password_is_401(app: Application) {
 async fn login_is_rate_limited_per_minute(app: Application) {
     let (t, _) = with_owner(&app).await;
     for _ in 0..5 {
-        t.login(OWNER_LOGIN, "wrong-password-99")
+        t.login(OWNER_USERNAME, "wrong-password-99")
             .await
             .assert_status(401);
     }
-    let r = t.login(OWNER_LOGIN, OWNER_PASSWORD).await;
+    let r = t.login(OWNER_USERNAME, OWNER_PASSWORD).await;
     r.assert_status(429);
     assert_eq!(r.json()["error"], "rate_limited");
     app.travel(61.seconds());
-    t.login(OWNER_LOGIN, OWNER_PASSWORD).await.assert_ok();
+    t.login(OWNER_USERNAME, OWNER_PASSWORD).await.assert_ok();
 }
 
 #[laravel::test]
@@ -131,7 +133,7 @@ async fn me_requires_a_session_and_returns_the_user(app: Application) {
     let user = body["user"].as_object().unwrap();
     let mut keys: Vec<&str> = user.keys().map(String::as_str).collect();
     keys.sort();
-    assert_eq!(keys, ["id", "login", "role"]);
+    assert_eq!(keys, ["id", "role", "username"]);
     assert_eq!(user["role"], "owner");
     let owner = User::query().first().await.unwrap().unwrap();
     assert_eq!(user["id"], owner.id);

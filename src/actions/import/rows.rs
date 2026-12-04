@@ -60,10 +60,12 @@ impl Layout {
         })
     }
 
-    /// The same table as this app names its columns: the owner's `password_hash` is `password`.
+    /// The same table as this app names its columns: the owner's `password_hash` is `password`
+    /// and every `login` is a `username`.
     pub fn renamed(&self) -> Self {
         let rename = |c: &String| match (self.table.as_str(), c.as_str()) {
             ("users", "password_hash") => "password".to_owned(),
+            ("users" | "vendor_accounts", "login") => "username".to_owned(),
             _ => c.clone(),
         };
         Self {

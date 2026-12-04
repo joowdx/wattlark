@@ -37,10 +37,10 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let new = NewAccount {
         vendor: input.vendor,
-        login: input.login,
+        username: input.username,
         password: Secret::new(input.password),
     };
     let account = accounts::create(user.id, shop.id, new, &secrets, clock.wall_ms()).await?;
-    inertia::flash("success", format!("Account {} added.", account.login))?;
+    inertia::flash("success", format!("Account {} added.", account.username))?;
     Ok(redirect!(index, shop.id))
 }

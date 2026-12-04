@@ -181,7 +181,7 @@ impl Transport for Klap {
     ) -> Result<Handshake, DriverError> {
         self.session = None;
         let base = format!("http://{ip}/app");
-        let auth = KlapCipher::auth_hash(&credentials.login, credentials.password.expose());
+        let auth = KlapCipher::auth_hash(&credentials.username, credentials.password.expose());
         let mut local = [0u8; 16];
         (self.random)(&mut local);
 

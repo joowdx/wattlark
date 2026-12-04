@@ -139,7 +139,7 @@ async fn f006_us3_as3_the_sealed_password_opens_and_the_plug_records(app: Applic
     let old_readings = count("readings").await;
     t.lan.add(
         PLUG_IP,
-        app::support::fake::PlugState::new(PLUG_MAC, TAPO_LOGIN, TAPO_PASSWORD),
+        app::support::fake::PlugState::new(PLUG_MAC, TAPO_USERNAME, TAPO_PASSWORD),
     );
     t.recorder.start().await.unwrap();
     t.run_secs(5).await;
@@ -170,10 +170,10 @@ async fn f006_us3_as4_the_old_owner_password_signs_in(app: Application) {
     );
     let t = Api::new(&app).await;
 
-    t.login(OWNER_LOGIN, &format!("{OWNER_PASSWORD}x"))
+    t.login(OWNER_USERNAME, &format!("{OWNER_PASSWORD}x"))
         .await
         .assert_status(401);
-    let r = t.login(OWNER_LOGIN, OWNER_PASSWORD).await;
+    let r = t.login(OWNER_USERNAME, OWNER_PASSWORD).await;
     r.assert_ok();
     app.get("/api/me").with_cookies_from(&r).await.assert_ok();
 
@@ -183,8 +183,8 @@ async fn f006_us3_as4_the_old_owner_password_signs_in(app: Application) {
             .await
             .starts_with("$2y$")
     );
-    t.login(OWNER_LOGIN, OWNER_PASSWORD).await.assert_ok();
-    t.login(OWNER_LOGIN, "wrong-password-99")
+    t.login(OWNER_USERNAME, OWNER_PASSWORD).await.assert_ok();
+    t.login(OWNER_USERNAME, "wrong-password-99")
         .await
         .assert_status(401);
     b.assert_untouched();
@@ -229,10 +229,12 @@ fn argon2id_vectors_verify_with_the_right_password_only() {
     assert!(!verifies("not a phc string", "x"));
 }
 
-/// The migrations build the old server's schema, but for the framework's own
-/// `sessions` and the owner's `password` column (research.md R6).
+/// The migrations build the old server's schema, but for the framework's own `sessions`, the
+/// owner's `password` column (research.md R6) and `login` renamed `username`.
 #[laravel::test(app = support::app)]
-async fn the_migrations_build_the_old_servers_schema_but_for_users_and_sessions(app: Application) {
+async fn the_migrations_build_the_old_servers_schema_but_for_users_accounts_and_sessions(
+    app: Application,
+) {
     let b = bench(&app);
     let source = b.open().await;
     let target = laravel::db::default_connection().unwrap();
@@ -240,7 +242,8 @@ async fn the_migrations_build_the_old_servers_schema_but_for_users_and_sessions(
     let ours = schema(&target).await;
     assert!(theirs.len() > 20, "{theirs:?}");
     for (name, sql) in &theirs {
-        let changed = ["users", "sessions", "_sqlx_migrations"].contains(&name.as_str());
+        let changed =
+            ["users", "vendor_accounts", "sessions", "_sqlx_migrations"].contains(&name.as_str());
         if !changed {
             assert_eq!(ours.get(name), Some(sql), "{name}");
         }
@@ -250,11 +253,14 @@ async fn the_migrations_build_the_old_servers_schema_but_for_users_and_sessions(
         users,
         [
             "id",
-            "login",
+            "username",
             "password",
             "remember_token",
             "role",
             "created_ms"
         ]
     );
+    let accounts = columns_of(&target, "vendor_accounts").await;
+    assert!(accounts.contains(&"username".to_owned()), "{accounts:?}");
+    assert!(!accounts.contains(&"login".to_owned()), "{accounts:?}");
 }

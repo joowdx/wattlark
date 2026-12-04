@@ -7,13 +7,13 @@ use app::support::tplink::{credential, crypto};
 use serde_json::Value;
 
 use super::password;
-use super::tplink_plug::{LOGIN, hex, klap_vectors, tpap_vectors};
+use super::tplink_plug::{USERNAME, hex, klap_vectors, tpap_vectors};
 
 #[test]
 fn klap_cipher_matches_the_vectors() {
     let k = &klap_vectors()["klap"];
     let (local, remote) = (hex(&k["local_seed"]), hex(&k["remote_seed"]));
-    let auth = KlapCipher::auth_hash(LOGIN, password());
+    let auth = KlapCipher::auth_hash(USERNAME, password());
     assert_eq!(auth.to_vec(), hex(&k["auth_hash"]));
     assert_eq!(
         KlapCipher::handshake1_hash(&local, &remote, &auth).to_vec(),

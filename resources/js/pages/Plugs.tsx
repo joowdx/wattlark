@@ -226,7 +226,7 @@ function Reenter({ shopId, account }: { shopId: number; account: Account }) {
                         name="password"
                         type="password"
                         autoComplete="off"
-                        label={`Password for ${account.login}`}
+                        label={`Password for ${account.username}`}
                         hint="The one set in the Tapo app for this account."
                         error={errors.password}
                     />
@@ -353,7 +353,7 @@ function RegisterByHand({
                                 defaultValue={old.account_id}
                                 options={accounts.map((a) => ({
                                     value: a.id,
-                                    label: a.login,
+                                    label: a.username,
                                 }))}
                             />
                         </Field>

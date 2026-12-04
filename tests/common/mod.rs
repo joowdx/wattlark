@@ -11,7 +11,7 @@ use app::services::recorder::{Deps, Recorder};
 use app::services::{Drivers, LiveFeed, Scans, Secret, SecretBox};
 use app::support::fake::{FakeLan, FakeNetDiag, ManualClock};
 
-pub const LOGIN: &str = "owner@example.test";
+pub const USERNAME: &str = "owner@example.test";
 pub const PASSWORD: &str = "fake-password";
 
 pub struct Kit {
@@ -59,10 +59,10 @@ impl Kit {
         app::services::Clock::wall_ms(&*self.clock)
     }
 
-    pub async fn account(&self, shop: i64, login: &str) -> Account {
+    pub async fn account(&self, shop: i64, username: &str) -> Account {
         let new = NewAccount {
             vendor: Vendor::Tplink,
-            login: login.into(),
+            username: username.into(),
             password: Secret::new(PASSWORD.into()),
         };
         accounts::create(self.owner, shop, new, &self.secrets, self.now())

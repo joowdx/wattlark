@@ -15,7 +15,7 @@ use crate::services::secret_box::Secret;
 
 pub struct NewAccount {
     pub vendor: Vendor,
-    pub login: String,
+    pub username: String,
     pub password: Secret,
 }
 
@@ -30,20 +30,20 @@ pub async fn create(
         let taken = Account::query()
             .filter(Account::shop_id.eq(shop))
             .filter(Account::vendor.eq(new.vendor))
-            .filter(Account::login.eq(new.login.clone()))
+            .filter(Account::username.eq(new.username.clone()))
             .exists()
             .await?;
         if taken {
             return Err(Refusal::conflict(
-                "login_taken",
-                "login",
-                "this login is already added to this shop",
+                "username_taken",
+                "username",
+                "this username is already added to this shop",
             ));
         }
         let account = create!(Account {
             shop_id: shop,
             vendor: new.vendor,
-            login: new.login.clone(),
+            username: new.username.clone(),
             password_ct: Vec::new(),
             password_nonce: vec![0; 24],
             password_set_ms: now_ms,
@@ -56,7 +56,7 @@ pub async fn create(
             entity: AuditEntity::Account,
             entity_id: account.id,
             action: AuditAction::Create,
-            data: json!({ "vendor": account.vendor, "login": account.login, "password": "<set>" }),
+            data: json!({ "vendor": account.vendor, "username": account.username, "password": "<set>" }),
         })
         .await?;
         Ok(Account::find(account.id)

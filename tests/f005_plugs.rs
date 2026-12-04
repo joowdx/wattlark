@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use app::models::{Account, Machine, Plug, User};
 use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, PlugState};
-use common::{Kit, LOGIN, PASSWORD, kit};
+use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
 use serde_json::Value;
@@ -28,7 +28,7 @@ struct Fx {
 
 impl Fx {
     fn add_plug(&self, ip: &str, mac: &str) {
-        self.k.lan.add(ip, PlugState::new(mac, LOGIN, PASSWORD));
+        self.k.lan.add(ip, PlugState::new(mac, USERNAME, PASSWORD));
     }
 
     fn scan_form(&self, app: &Application, target: &str) -> TestRequest {
@@ -74,7 +74,7 @@ async fn plugs_shop(app: &Application) -> Fx {
     app.swap(k.secrets.clone());
     app.swap(k.recorder.clone());
     let owner = User::find(k.owner).await.unwrap().unwrap();
-    let account = k.account(k.shop.id, LOGIN).await;
+    let account = k.account(k.shop.id, USERNAME).await;
     let machine = Machine::factory().recycle(&k.shop).create().await.unwrap();
     let plugs = format!("/shops/{}/plugs", k.shop.id);
     let results = format!("{plugs}/scan");
@@ -171,8 +171,10 @@ async fn f005_as1_8_register_found_plug_then_plugs_shows_it(app: Application) {
 #[laravel::test]
 async fn f005_as1_9_refused_password_shows_reenter_form(app: Application) {
     let fx = plugs_shop(&app).await;
-    fx.k.lan
-        .add(IP, PlugState::new(MAC, LOGIN, "not-the-account-password"));
+    fx.k.lan.add(
+        IP,
+        PlugState::new(MAC, USERNAME, "not-the-account-password"),
+    );
 
     let back = fx.scan_form(&app, "").follow_redirects().await;
     back.assert_inertia()

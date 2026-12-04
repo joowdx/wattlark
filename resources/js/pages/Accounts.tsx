@@ -97,13 +97,13 @@ function AddAccount({
                         />
                     </Field>
                     <Field
-                        id="account-login"
-                        name="login"
+                        id="account-username"
+                        name="username"
                         inputMode="email"
-                        label="Login"
+                        label="Username"
                         hint="The email the Tapo app signs in with."
                         autoComplete="off"
-                        error={errors.login}
+                        error={errors.username}
                     />
                     <Field
                         id="account-password"
@@ -153,7 +153,7 @@ function AccountItem({ account }: { account: Account }) {
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <h2 className="truncate text-sm font-medium">
-                        {account.login}
+                        {account.username}
                     </h2>
                     <div className="text-sm text-muted-foreground">
                         {VENDOR[account.vendor] ?? account.vendor}
@@ -207,7 +207,7 @@ function AccountItem({ account }: { account: Account }) {
                                 name="password"
                                 type="password"
                                 autoComplete="off"
-                                label={`Password for ${account.login}`}
+                                label={`Password for ${account.username}`}
                                 hint="The one set in the Tapo app for this account."
                                 error={errors.password}
                             />

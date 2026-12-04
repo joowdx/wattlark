@@ -148,7 +148,7 @@ export default function AppLayout({
                     </SidebarContent>
 
                     <SidebarFooter>
-                        {owner && <NavUser login={owner.login} />}
+                        {owner && <NavUser username={owner.username} />}
                     </SidebarFooter>
                 </Sidebar>
 
@@ -279,9 +279,9 @@ function ShopSwitcher({
     );
 }
 
-function NavUser({ login }: { login: string }) {
+function NavUser({ username }: { username: string }) {
     const logout = logoutHref();
-    const initials = useInitials()(login);
+    const initials = useInitials()(username);
 
     return (
         <SidebarMenu>
@@ -297,7 +297,7 @@ function NavUser({ login }: { login: string }) {
                             </span>
                             <span className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">
-                                    {login}
+                                    {username}
                                 </span>
                                 <span className="truncate text-xs text-muted-foreground">
                                     Owner
@@ -312,7 +312,7 @@ function NavUser({ login }: { login: string }) {
                         side="top"
                     >
                         <DropdownMenuLabel className="font-normal text-muted-foreground">
-                            Signed in as {login}
+                            Signed in as {username}
                         </DropdownMenuLabel>
                         {logout && (
                             <>

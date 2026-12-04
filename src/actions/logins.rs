@@ -13,15 +13,15 @@ use crate::models::User;
 
 pub async fn attempt(
     auth: &Auth<User>,
-    login: &str,
+    username: &str,
     password: &Password,
     ip: IpAddr,
 ) -> laravel::Result<User> {
     let key = format!("login:{ip}");
     let limit = Limit::per_minute(5);
     rate_limit::check(&key, limit).await??;
-    import::owner_passwords::upgrade(login, password).await?;
-    match auth.attempt(login, password).await {
+    import::owner_passwords::upgrade(username, password).await?;
+    match auth.attempt(username, password).await {
         Ok(user) => {
             rate_limit::clear(&key).await?;
             Ok(user)
@@ -32,7 +32,7 @@ pub async fn attempt(
                 StatusCode::UNAUTHORIZED,
                 "bad_credentials",
                 None,
-                "wrong login or password",
+                "wrong username or password",
             ))
         }
     }

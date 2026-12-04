@@ -19,7 +19,7 @@ pub async fn store(
     input: ValidRequest<StoreSession>,
 ) -> laravel::Result<Json<SessionResource>> {
     let ip = input.request().ip();
-    let user = logins::attempt(&auth, &input.login, &input.password, ip).await?;
+    let user = logins::attempt(&auth, &input.username, &input.password, ip).await?;
     Ok(Json(user.into()))
 }
 

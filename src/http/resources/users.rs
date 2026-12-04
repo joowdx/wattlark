@@ -6,7 +6,7 @@ use crate::models::{Role, User};
 #[derive(Debug, Serialize)]
 pub struct UserResource {
     pub id: i64,
-    pub login: String,
+    pub username: String,
     pub role: Role,
 }
 
@@ -14,7 +14,7 @@ impl From<User> for UserResource {
     fn from(user: User) -> Self {
         Self {
             id: user.id,
-            login: user.login,
+            username: user.username,
             role: user.role,
         }
     }

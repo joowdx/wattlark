@@ -236,7 +236,7 @@ impl Recorder {
     async fn credentials(&self, a: Account) -> laravel::Result<Option<Credentials>> {
         match self.secrets.open(a.id, &a.password_ct, &a.password_nonce) {
             Ok(password) => Ok(Some(Credentials {
-                login: a.login,
+                username: a.username,
                 password,
             })),
             Err(_) => {

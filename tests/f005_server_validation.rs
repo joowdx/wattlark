@@ -8,7 +8,7 @@ use app::actions::setup;
 use app::models::{Machine, User};
 use app::services::Secret;
 use app::support::fake::FAKE_DRIVER;
-use common::{LOGIN, PASSWORD, kit};
+use common::{PASSWORD, USERNAME, kit};
 use laravel::inertia::AssertablePage;
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
@@ -28,15 +28,15 @@ fn errors(page: &AssertablePage) -> serde_json::Value {
 async fn f005_setup_blank_short_and_long_fields_refused_by_the_server(app: Application) {
     let long = "a".repeat(65);
     let cases = [
-        ("login", ""),
-        ("login", "ab"),
-        ("login", long.as_str()),
+        ("username", ""),
+        ("username", "ab"),
+        ("username", long.as_str()),
         ("password", ""),
         ("password", "short"),
     ];
     for (field, value) in cases {
         let mut form = vec![
-            ("login", "owner"),
+            ("username", "owner"),
             ("password", GOOD),
             ("password_confirmation", GOOD),
         ];
@@ -51,7 +51,7 @@ async fn f005_setup_blank_short_and_long_fields_refused_by_the_server(app: Appli
         assert!(errors.get(field).is_some(), "{field} = '{value}': {errors}");
     }
     let mismatch = [
-        ("login", "owner"),
+        ("username", "owner"),
         ("password", GOOD),
         ("password_confirmation", "another-long-pw"),
     ];
@@ -62,10 +62,10 @@ async fn f005_setup_blank_short_and_long_fields_refused_by_the_server(app: Appli
 
 #[laravel::test]
 async fn f005_blank_sign_in_refused_by_the_server(app: Application) {
-    setup::create_owner(LOGIN.into(), Secret::new(PASSWORD.into()), 0)
+    setup::create_owner(USERNAME.into(), Secret::new(PASSWORD.into()), 0)
         .await
         .unwrap();
-    let blank = [("login", ""), ("password", "")];
+    let blank = [("username", ""), ("password", "")];
     let page = refused_on("/login", app.post("/login").form(blank)).await;
     assert!(!errors(&page).as_object().unwrap().is_empty());
     app.get("/system").await.assert_redirect_to("/login");
@@ -77,7 +77,7 @@ async fn f005_blank_plug_mac_refused_by_the_server(app: Application) {
     app.swap(k.drivers.clone());
     app.swap(k.recorder.clone());
     let owner = User::find(k.owner).await.unwrap().unwrap();
-    let account = k.account(k.shop.id, LOGIN).await;
+    let account = k.account(k.shop.id, USERNAME).await;
     Machine::factory().recycle(&k.shop).create().await.unwrap();
     let plugs = format!("/shops/{}/plugs", k.shop.id);
     let account = account.id.to_string();

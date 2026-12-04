@@ -9,7 +9,7 @@ this file is their reference.
 - The schema is the verbatim text of `wattlark-server/migrations/0001_init.sql`. **(doc gap)**
   Constraints and triggers the 001 data model leaves out are listed here.
 - **Users and sessions**:
-  - `users.login` is 3–64 characters, and `role IN ('owner')`.
+  - `users.username` is 3–64 characters, and `role IN ('owner')`.
   - `sessions.token_hash` is 32 bytes.
 - **Shops**: name is non-blank and time_zone non-empty. `UNIQUE(id, shop_id)` applies to
   machines, vendor_accounts and devices.
@@ -18,7 +18,7 @@ this file is their reference.
   - machine_devices(machine_id, shop_id) and machine_devices(device_id, shop_id).
 - **Devices and accounts**:
   - `devices.mac` is 17 characters and upper case.
-  - `vendor_accounts` has `UNIQUE(shop_id, vendor, login)` and `vendor IN ('tplink')`; status
+  - `vendor_accounts` has `UNIQUE(shop_id, vendor, username)` and `vendor IN ('tplink')`; status
     defaults to `ok`.
 - **Readings**:
   - `readings.power_w >= 0`.
@@ -62,8 +62,8 @@ this file is their reference.
 
 | entity/action | actor | data |
 |---------------|-------|------|
-| user/create (setup) | null | `{login, role:"owner", password:"<set>"}` |
-| account/create | owner | `{vendor, login, password:"<set>"}` |
+| user/create (setup) | null | `{username, role:"owner", password:"<set>"}` |
+| account/create | owner | `{vendor, username, password:"<set>"}` |
 | account/set_password | owner | `{password:"<set>"}` (status unchanged) |
 | account/status_change | null | `{status, reason}` |
 | shop/create | owner | `{name, time_zone}` |
@@ -102,9 +102,9 @@ this file is their reference.
 
 - Argon2id v19, m=19456, t=2, p=1, 32-byte hash, 16-byte salt, stored as a PHC string.
   Verification reads the parameters from the string.
-- Setup rules: password at least 10 Unicode characters; login 3–64 characters with no
+- Setup rules: password at least 10 Unicode characters; username 3–64 characters with no
   surrounding whitespace.
-- An unknown login still costs one hash.
+- An unknown username still costs one hash.
 
 ## 5. Sessions, CSRF, rate limit
 
@@ -141,7 +141,7 @@ this file is their reference.
 - **Driver lifecycle**:
   - A MAC mismatch is `WrongDevice`; nothing is stored.
   - The driver is dropped after any error.
-  - It is rebuilt when `(driver, ip, login, sha256(password))` changes.
+  - It is rebuilt when `(driver, ip, username, sha256(password))` changes.
 - **Auth backoff**: no attempt for 60 s, and the ticks in between count as failures. A config
   change or a move found by rediscovery clears it.
 - **Writer**:
@@ -245,7 +245,7 @@ this file is their reference.
   - An unknown path gives a 404 JSON body.
 - **Field rules**:
   - Shop name: trimmed, 1–100 characters.
-  - Account: vendor must be `tplink`, login trimmed to 1–254 characters, password non-empty.
+  - Account: vendor must be `tplink`, username trimmed to 1–254 characters, password non-empty.
   - Device: mac and ip are validated. A vendor mismatch or a machine in another shop gives 400.
     Model and IP default from the shop's last scan.
 - **Scan**:

@@ -89,7 +89,7 @@ impl HistoryRow {
                     .to_owned(),
                 who: match e.actor_user_id {
                     None => "Server".to_owned(),
-                    Some(id) if id == me.id => me.login.clone(),
+                    Some(id) if id == me.id => me.username.clone(),
                     Some(id) => format!("User #{id}"),
                 },
                 what: what(&e),

@@ -19,7 +19,7 @@ use app::support::tplink::klap::Klap;
 use app::support::tplink::tpap::Tpap;
 use app::support::tplink::{NewTransport, Random, TplinkDriver};
 use serde_json::Value;
-use tplink_plug::{FakePlug, Kind, LOGIN, hex, klap_vectors, tpap_vectors};
+use tplink_plug::{FakePlug, Kind, USERNAME, hex, klap_vectors, tpap_vectors};
 
 const T: Duration = Duration::from_secs(5);
 
@@ -29,7 +29,7 @@ fn password() -> &'static str {
 
 fn creds(password: &str) -> Credentials {
     Credentials {
-        login: LOGIN.into(),
+        username: USERNAME.into(),
         password: Secret::new(password.into()),
     }
 }

@@ -50,7 +50,7 @@ export default function ScanForm({
                                 defaultValue={old?.account_id}
                                 options={accounts.map((a) => ({
                                     value: a.id,
-                                    label: a.login,
+                                    label: a.username,
                                 }))}
                             />
                         </Field>

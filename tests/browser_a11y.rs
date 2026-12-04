@@ -35,7 +35,7 @@ async fn f006_signed_out_pages_phone_and_desktop(app: Application) {
 
         // With the generic refusal shown, too.
         tab.js(format!(
-            "(() => {{ document.getElementById('login-login').value = {OWNER_LOGIN:?};
+            "(() => {{ document.getElementById('login-username').value = {OWNER_USERNAME:?};
               const pw = document.getElementById('login-password');
               pw.value = 'not-the-password'; pw.form.requestSubmit(); }})()"
         ))

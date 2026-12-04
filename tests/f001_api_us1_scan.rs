@@ -14,7 +14,7 @@ const FOUND: [&str; 5] = ["driver", "ip", "mac", "model", "registered_device_id"
 async fn scan_and_devices_routes(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     let machine = t.create_machine(shop, "Washer 1").await;
     t.add_plug(PLUG_IP, PLUG_MAC);
 
@@ -65,7 +65,7 @@ async fn scan_can_target_one_plug_ip(app: Application) {
     // research.md R4: a plug on another subnet is only reached by unicast discovery.
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.add_plug(PLUG_IP, PLUG_MAC);
     t.add_plug("192.168.1.51", "AA:BB:CC:DD:EE:02");
     let path = format!("/api/shops/{shop}/scan");
@@ -102,7 +102,7 @@ async fn scan_can_target_one_plug_ip(app: Application) {
 async fn scan_with_an_empty_target_broadcasts(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.add_plug(PLUG_IP, PLUG_MAC);
     let body = json!({ "account_id": account, "target": "" });
     let r = t.post(&format!("/api/shops/{shop}/scan"), body).await;
@@ -113,7 +113,7 @@ async fn scan_with_an_empty_target_broadcasts(app: Application) {
 async fn one_scan_at_a_time_per_shop(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.lan.hold_scans(true);
     let (first, second) = tokio::join!(t.scan(shop, account), async {
         // Wait until the first scan is inside discovery (it holds the shop's scan lock).
@@ -136,7 +136,7 @@ async fn one_scan_at_a_time_per_shop(app: Application) {
 async fn unscanned_plug_registers_with_null_model_and_open_gap(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     let r = audited(t.register(shop, account, PLUG_MAC, None)).await;
     r.assert_status(201);
     assert_eq!(r.json()["model"], Value::Null);
@@ -158,7 +158,7 @@ async fn scan_refused_password_is_422(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let account = t
-        .create_account(shop, TAPO_LOGIN, "not-the-plug-password")
+        .create_account(shop, TAPO_USERNAME, "not-the-plug-password")
         .await;
     t.add_plug(PLUG_IP, PLUG_MAC);
     let r = t.scan(shop, account).await;

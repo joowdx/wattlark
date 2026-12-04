@@ -51,7 +51,7 @@ impl PlugConf {
     pub(super) fn connection_key(&self) -> ConnKey {
         let login = self.credentials.as_ref().map(|c| {
             let digest = Sha256::digest(c.password.expose().as_bytes()).into();
-            (c.login.clone(), digest)
+            (c.username.clone(), digest)
         });
         (self.driver.clone(), self.ip.clone(), login)
     }

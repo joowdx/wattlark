@@ -17,7 +17,7 @@ use tokio::task::JoinHandle;
 #[allow(unused_imports)]
 pub use lan::FakeTplinkLan;
 
-pub const LOGIN: &str = "owner@example.com";
+pub const USERNAME: &str = "owner@example.com";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {

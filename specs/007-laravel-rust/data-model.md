@@ -9,7 +9,7 @@ The data model is unchanged. Every table, column, CHECK, index and trigger of
 
 | Table | Source | Notes |
 |-------|--------|-------|
-| users, sessions, shops, machines, vendor_accounts, devices, machine_devices, readings, readings_minute, events, audit_log, server_runs | 001/005 | unchanged; same triggers |
+| users, sessions, shops, machines, vendor_accounts, devices, machine_devices, readings, readings_minute, events, audit_log, server_runs | 001/005 | same triggers; `users.login` and `vendor_accounts.login` are `username` (import renames them; audit entries keep the data they were hashed with) |
 | `_sqlx_migrations` | Rust | kept read-only in imported databases as history; absent in new installs |
 | `migrations` | Laravel | one row, `0001_01_01_000000_baseline`, batch 1 |
 

@@ -34,7 +34,7 @@ async fn assert_write_refused(t: &Api) {
 async fn broken_chain_refuses_writes_now_and_after_restart(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Shop").await;
-    t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
+    t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.create_machine(shop, "Washer 1").await;
     t.create_machine(shop, "Washer 2").await;
     assert!(count("audit_log").await >= 5);

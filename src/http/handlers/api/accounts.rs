@@ -11,7 +11,7 @@ use crate::services::{Clock, Secret, SecretBox};
 pub struct StoreAccount {
     pub vendor: Vendor,
     #[validate(required, max_length(254))]
-    pub login: String,
+    pub username: String,
     #[validate(required)]
     pub password: String,
 }
@@ -37,7 +37,7 @@ pub async fn store(
 ) -> laravel::Result<Created<AccountResource>> {
     let new = NewAccount {
         vendor: input.vendor,
-        login: input.login,
+        username: input.username,
         password: Secret::new(input.password),
     };
     let account = accounts::create(user.id, shop.id, new, &secrets, clock.wall_ms()).await?;

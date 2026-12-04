@@ -135,12 +135,12 @@ async fn f001_fr020_account_passwords_are_sealed_and_never_audited(_app: Applica
 
     let again = accounts::NewAccount {
         vendor: a.vendor,
-        login: a.login.clone(),
+        username: a.username.clone(),
         password: Secret::new("x".into()),
     };
     assert_eq!(
         refused(accounts::create(k.owner, k.shop.id, again, &k.secrets, k.now()).await),
-        (409, "login_taken")
+        (409, "username_taken")
     );
 
     let a = accounts::set_password(

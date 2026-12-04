@@ -4,7 +4,7 @@ use app::support::tplink::klap::KlapCipher;
 use sha2::{Digest, Sha256};
 
 use super::http::{Request, Response};
-use super::{Inner, LOGIN, answer, hex, klap_vectors, scenario_code};
+use super::{Inner, USERNAME, answer, hex, klap_vectors, scenario_code};
 
 #[derive(Default)]
 pub(crate) struct Session {
@@ -13,7 +13,7 @@ pub(crate) struct Session {
 
 pub(crate) fn handle(inner: &mut Inner, request: &Request) -> Response {
     let scenario = inner.state.scenario.clone();
-    let auth = KlapCipher::auth_hash(LOGIN, &inner.state.password);
+    let auth = KlapCipher::auth_hash(USERNAME, &inner.state.password);
     let remote_seed = hex(&klap_vectors()["klap"]["remote_seed"]);
 
     match request.path.as_str() {

@@ -15,7 +15,7 @@ use app::actions::accounts;
 use app::actions::machine_plugs;
 use app::models::{Account, AccountStatus, AuditEntry, Machine, MachineKind, Plug, User};
 use app::services::{AuditGate, Clock};
-use common::{Kit, LOGIN, PASSWORD, kit};
+use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::inertia::AssertablePage;
 use laravel::model::create;
 use laravel::testing::prelude::*;

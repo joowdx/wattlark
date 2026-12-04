@@ -149,7 +149,7 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
         .iter()
         .find(|b| b["kind"] == "needs_password")
         .expect("a needs_password banner");
-    assert!(banner["text"].as_str().unwrap().contains(&account.login));
+    assert!(banner["text"].as_str().unwrap().contains(&account.username));
     assert_eq!(
         banner["href"],
         format!("/shops/{}/accounts#account-{}", f.shop.id, account.id)

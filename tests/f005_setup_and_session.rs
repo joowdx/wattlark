@@ -6,13 +6,13 @@ mod common;
 use app::actions::{setup, shops};
 use app::models::{Shop, User};
 use app::services::Secret;
-use common::{LOGIN, PASSWORD};
+use common::{PASSWORD, USERNAME};
 use laravel::testing::prelude::*;
 
 const SHOP_LAN: [u8; 4] = [192, 168, 1, 20];
 
 async fn owner() -> User {
-    setup::create_owner(LOGIN.into(), Secret::new(PASSWORD.into()), 0)
+    setup::create_owner(USERNAME.into(), Secret::new(PASSWORD.into()), 0)
         .await
         .unwrap()
 }
@@ -30,12 +30,12 @@ fn now() -> i64 {
 }
 
 fn credentials(password: &str) -> [(&'static str, String); 2] {
-    [("login", LOGIN.into()), ("password", password.into())]
+    [("username", USERNAME.into()), ("password", password.into())]
 }
 
 fn setup_form(confirmation: &str) -> [(&'static str, &str); 3] {
     [
-        ("login", LOGIN),
+        ("username", USERNAME),
         ("password", PASSWORD),
         ("password_confirmation", confirmation),
     ]
@@ -75,6 +75,26 @@ async fn f005_as1_1_mismatched_passwords_go_back_and_make_no_owner(app: Applicat
     assert!(!User::query().exists().await.unwrap());
 }
 
+/// The screens call the owner's login a username; the field keeps its 001 name.
+#[laravel::test]
+async fn f005_as1_1_a_short_username_is_refused_by_that_name(app: Application) {
+    app.post("/setup")
+        .from("/setup")
+        .form([
+            ("username", "ab"),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Setup")
+        .equals(
+            "errors.username",
+            "The username field must be at least 3 characters.",
+        );
+}
+
 #[laravel::test]
 async fn f005_as1_1_setup_makes_the_owner_signs_in_and_goes_home(app: Application) {
     app.post("/setup")
@@ -83,7 +103,7 @@ async fn f005_as1_1_setup_makes_the_owner_signs_in_and_goes_home(app: Applicatio
         .assert_redirect_to("/")
         .assert_authenticated();
     let user = User::query().first().await.unwrap().expect("the owner");
-    assert_eq!(user.login, LOGIN);
+    assert_eq!(user.username, USERNAME);
 
     app.get("/setup").await.assert_redirect_to("/login");
     app.get("/login").await.assert_ok();
@@ -150,10 +170,10 @@ async fn f005_as6_2_bad_credentials_one_message_then_rate_limited(app: Applicati
     owner().await;
     let tries = [
         [
-            ("login", LOGIN.to_owned()),
+            ("username", USERNAME.to_owned()),
             ("password", "nope-nope".into()),
         ],
-        [("login", "nobody".into()), ("password", PASSWORD.into())],
+        [("username", "nobody".into()), ("password", PASSWORD.into())],
     ];
     for fields in &tries {
         app.post("/login")
@@ -161,7 +181,7 @@ async fn f005_as6_2_bad_credentials_one_message_then_rate_limited(app: Applicati
             .form(fields)
             .await
             .assert_redirect_to("/login")
-            .assert_session_has_input("login", &fields[0].1)
+            .assert_session_has_input("username", &fields[0].1)
             .assert_session_missing_input("password");
         let r = app
             .post("/login")
@@ -175,7 +195,7 @@ async fn f005_as6_2_bad_credentials_one_message_then_rate_limited(app: Applicati
             .equals("errors._code", "bad_credentials")
             .equals(
                 "errors._form",
-                "Sign-in failed. Check the login and password.",
+                "Sign-in failed. Check the username and password.",
             );
         assert!(!r.text().contains(PASSWORD) && !r.text().contains("nope-nope"));
     }
