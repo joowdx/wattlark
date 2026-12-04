@@ -89,8 +89,8 @@ fn consecutive_minutes_add_up_to_the_whole_series() {
         let start = M + k * MINUTE_MS;
         let inside: Vec<Reading> = series
             .iter()
-            .cloned()
             .filter(|x| x.ts_ms >= start && x.ts_ms < start + MINUTE_MS)
+            .cloned()
             .collect();
         let prev = series.iter().rev().find(|x| x.ts_ms < start);
         let next = series.iter().find(|x| x.ts_ms >= start + MINUTE_MS);

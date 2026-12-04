@@ -47,9 +47,9 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 ### Recorder
 
 - [X] T019 [US1] Witness, gap and sample rules as pure functions in `src/services/recorder/rules.rs` (from `crates/wattlark-core`)
-- [ ] T020 [US1] `src/services/recorder.rs`: one `task::background` loop per enabled plug, `reconcile` tick every second in `src/app.rs` (server only), restart on failure, heartbeat
-- [ ] T021 [US1] Poll lock in `src/models/poll_lock.rs` / storage lock file refusing a second server (FR-011)
-- [ ] T022 [P] [US1] `src/services/live_feed.rs` and `src/events/{reading_recorded,gap_opened}.rs`
+- [X] T020 [US1] `src/services/recorder.rs` + `recorder/{conf,poller,witness,heartbeat,rediscovery}.rs`: one spawned task per enabled plug, `recorder` tick every second in `src/app.rs` (server only), restart on failure, heartbeat, stop at shutdown; side effects in `src/actions/{accounts,plugs}.rs`
+- [X] T021 [US1] `src/support/instance_lock.rs`: lock file refusing a second server at boot of `serve` (FR-011)
+- [X] T022 [P] [US1] `src/services/live_feed.rs`: broadcast of `LiveKind::{State,Reading}` messages (no `src/events` until a listener needs them)
 - [ ] T023 [P] [US1] Rediscovery and retention ticks (from `rediscovery.rs`, `retention.rs`)
 
 ### API

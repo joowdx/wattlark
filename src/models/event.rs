@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::model::model;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -44,4 +45,56 @@ pub struct Event {
     #[default]
     pub detail: String,
     pub actor_user_id: Option<i64>,
+}
+
+/// What a closing event adds; `None` keeps the stored value.
+#[derive(Debug, Clone, Default)]
+pub struct Closing {
+    pub cause: Option<GapCause>,
+    pub detail: Option<String>,
+}
+
+impl Event {
+    /// Closes the event at `ended_ms` if it is still open.
+    pub async fn close(id: i64, ended_ms: i64, with: Closing) -> laravel::Result<()> {
+        let cause = with.cause.map(name);
+        let detail = with.detail;
+        db::query!(
+            "UPDATE events SET ended_ms = {ended_ms}, cause = coalesce({cause}, cause),
+                    detail = coalesce({detail}, detail)
+             WHERE id = {id} AND ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+
+    /// Closes every open event at `at` (never before its start), noting why. Returns the plugs
+    /// that were in a gap. Used at startup for what a stopped server left open.
+    pub async fn close_all_open(at: i64, note: &str) -> laravel::Result<Vec<i64>> {
+        let open_gaps = Self::query()
+            .filter(Self::ended_ms.is_null())
+            .filter(Self::kind.eq(EventKind::Gap))
+            .get()
+            .await?;
+        db::query!(
+            "UPDATE events SET ended_ms = max(started_ms, {at}),
+                    detail = CASE detail WHEN '' THEN {note} ELSE detail || '; ' || {note} END
+             WHERE ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        let mut plugs: Vec<i64> = open_gaps.into_iter().filter_map(|e| e.device_id).collect();
+        plugs.sort_unstable();
+        plugs.dedup();
+        Ok(plugs)
+    }
+}
+
+/// The stored (serde) name of an enum value.
+fn name(v: impl Serialize) -> String {
+    serde_json::to_value(v)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default()
 }

@@ -40,21 +40,21 @@ impl Reading {
     }
 
     pub async fn latest(device_id: i64) -> laravel::Result<Option<Self>> {
-        Ok(db::query!(
+        db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} ORDER BY ts_ms DESC LIMIT 1"
         )
         .select_one_as()
-        .await?)
+        .await
     }
 
     /// Samples of one plug in `[from_ms, to_ms)`, oldest first.
     pub async fn between(device_id: i64, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
-        Ok(db::query!(
+        db::query!(
             "SELECT * FROM readings
              WHERE device_id = {device_id} AND ts_ms >= {from_ms} AND ts_ms < {to_ms}
              ORDER BY ts_ms"
         )
         .select_as()
-        .await?)
+        .await
     }
 }

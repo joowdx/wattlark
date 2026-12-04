@@ -1,4 +1,5 @@
 pub mod fake;
+pub mod instance_lock;
 pub mod mac;
 pub mod os_net_diag;
 

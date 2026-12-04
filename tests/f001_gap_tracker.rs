@@ -231,9 +231,18 @@ fn kinds_and_causes_match_the_schema() {
     use app::models::{EventKind, GapCause};
     let name = |v: serde_json::Value| v.as_str().unwrap().to_owned();
     assert_eq!(name(serde_json::to_value(EventKind::Gap).unwrap()), "gap");
-    assert_eq!(name(serde_json::to_value(EventKind::RelayOff).unwrap()), "relay_off");
-    assert_eq!(name(serde_json::to_value(EventKind::PlugRestarted).unwrap()), "plug_restarted");
-    assert_eq!(name(serde_json::to_value(EventKind::ClockAdjusted).unwrap()), "clock_adjusted");
+    assert_eq!(
+        name(serde_json::to_value(EventKind::RelayOff).unwrap()),
+        "relay_off"
+    );
+    assert_eq!(
+        name(serde_json::to_value(EventKind::PlugRestarted).unwrap()),
+        "plug_restarted"
+    );
+    assert_eq!(
+        name(serde_json::to_value(EventKind::ClockAdjusted).unwrap()),
+        "clock_adjusted"
+    );
     let causes: Vec<_> = [
         GapCause::ServerStopped,
         GapCause::ServerOffline,

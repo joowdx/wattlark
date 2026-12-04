@@ -1,11 +1,19 @@
+use std::sync::Arc;
+use std::time::Duration;
+
 use laravel::foundation::ApplicationBuilder;
+use laravel::prelude::Inject;
 use laravel::{Application, inertia, model};
 
 use crate::config::Wattlark;
 use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
-use crate::services::{Drivers, SecretBox};
+use crate::services::recorder::rediscovery::Rediscovery;
+use crate::services::recorder::{Deps, Recorder};
+use crate::services::{Clock, Drivers, LiveFeed, NetDiag, SecretBox, SystemClock};
+use crate::support::instance_lock::InstanceLock;
+use crate::support::os_net_diag::OsNetDiag;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -19,6 +27,45 @@ pub fn configure() -> ApplicationBuilder {
             });
             // The TP-Link driver and scanner are added with the transports (T039).
             app.instance(Drivers::new());
+            app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
+            app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
+            app.instance(LiveFeed::default());
+            app.singleton(async |app| {
+                let path = app.config().section::<Wattlark>().lock_path.clone();
+                Ok(InstanceLock::acquire(std::path::Path::new(&path))?)
+            });
+            app.singleton(async |app| {
+                let deps = Deps {
+                    clock: app.resolve::<dyn Clock>().await?,
+                    drivers: (*app.resolve::<Drivers>().await?).clone(),
+                    live: (*app.resolve::<LiveFeed>().await?).clone(),
+                    net_diag: app.resolve::<dyn NetDiag>().await?,
+                    rediscovery: Rediscovery::default(),
+                };
+                let secrets = (*app.resolve::<SecretBox>().await?).clone();
+                Ok(Recorder::new(deps, secrets))
+            });
+        })
+        .with_ticks(|ticks, _| {
+            ticks
+                .every(Duration::from_secs(1), recorder_tick)
+                .name("recorder")
+                .immediately()
+                .when(|host| host.is_server());
+            // Never due in practice; it exists to stop the pollers once, at shutdown.
+            ticks
+                .every(Duration::from_secs(365 * 24 * 3600), recorder_shutdown)
+                .name("recorder-shutdown")
+                .when(|host| host.is_server())
+                .run_on_shutdown();
+        })
+        .booted(async |app| {
+            // The host is set only after boot, so the command name tells a server apart; refusing
+            // here stops a second server before it binds or polls.
+            if std::env::args().nth(1).as_deref() == Some("serve") {
+                app.resolve::<InstanceLock>().await?;
+            }
+            Ok(())
         })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
@@ -36,6 +83,14 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })
+}
+
+async fn recorder_tick(recorder: Inject<Recorder>) -> laravel::Result<()> {
+    recorder.tick().await
+}
+
+async fn recorder_shutdown(recorder: Inject<Recorder>) {
+    recorder.stop_all().await;
 }
 
 pub fn create() -> Application {

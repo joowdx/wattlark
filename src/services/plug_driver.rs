@@ -71,7 +71,7 @@ pub trait PlugDriver: Send + Sync {
 
 /// A live connection to one device. Implementations re-connect after an error.
 #[async_trait]
-pub trait PlugConnection: Send {
+pub trait PlugConnection: Send + Sync {
     async fn info(&mut self) -> Result<DeviceInfo, DriverError>;
     async fn read(&mut self) -> Result<Meter, DriverError>;
 }

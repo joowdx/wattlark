@@ -29,13 +29,17 @@ pub struct SystemClock {
 
 impl Default for SystemClock {
     fn default() -> Self {
-        Self { start: Instant::now() }
+        Self {
+            start: Instant::now(),
+        }
     }
 }
 
 impl Clock for SystemClock {
     fn wall_ms(&self) -> i64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as i64)
     }
 
     /// `Instant` stops during sleep on macOS (`CLOCK_UPTIME_RAW`) and Linux (`CLOCK_MONOTONIC`).
@@ -48,8 +52,10 @@ impl Clock for SystemClock {
         let id = nix::time::ClockId::CLOCK_BOOTTIME;
         #[cfg(not(target_os = "linux"))]
         let id = nix::time::ClockId::CLOCK_MONOTONIC;
-        nix::time::clock_gettime(id)
-            .map_or_else(|_| self.mono_ms(), |t| t.tv_sec() * 1000 + t.tv_nsec() / 1_000_000)
+        nix::time::clock_gettime(id).map_or_else(
+            |_| self.mono_ms(),
+            |t| t.tv_sec() * 1000 + t.tv_nsec() / 1_000_000,
+        )
     }
 
     fn sleep_until(&self, mono_target_ms: i64) -> BoxFuture<'static, ()> {

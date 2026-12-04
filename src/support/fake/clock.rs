@@ -23,7 +23,11 @@ impl ManualClock {
     /// Starts at `wall_ms` with mono = boot = 0.
     pub fn new(wall_ms: i64) -> Self {
         Self {
-            times: Arc::new(Mutex::new(Times { wall: wall_ms, mono: 0, boot: 0 })),
+            times: Arc::new(Mutex::new(Times {
+                wall: wall_ms,
+                mono: 0,
+                boot: 0,
+            })),
             tx: Arc::new(watch::channel(0).0),
         }
     }

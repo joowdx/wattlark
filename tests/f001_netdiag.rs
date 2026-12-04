@@ -3,11 +3,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use async_trait::async_trait;
 use app::services::net_diag::{Diagnosis, NetDiag};
 use app::support::os_net_diag::{
     CmdOutput, Os, OsNetDiag, Runner, parse_linux_gateway, parse_macos_gateway, ping_ok,
 };
+use async_trait::async_trait;
 
 const ROUTE_MACOS: &str = "   route to: default
 destination: default

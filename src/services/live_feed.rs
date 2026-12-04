@@ -84,7 +84,12 @@ impl LiveFeed {
     }
 
     /// Changes a plug's live state (creating it with `init` first) and broadcasts what changed.
-    pub fn update(&self, plug: i64, init: impl FnOnce() -> PlugLive, f: impl FnOnce(&mut PlugLive)) {
+    pub fn update(
+        &self,
+        plug: i64,
+        init: impl FnOnce() -> PlugLive,
+        f: impl FnOnce(&mut PlugLive),
+    ) {
         // Sent under the lock so subscribers see changes in order.
         let mut map = self.lock();
         let (before, live) = match map.entry(plug) {

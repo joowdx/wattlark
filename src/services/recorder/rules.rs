@@ -165,3 +165,22 @@ impl GapTracker {
         })
     }
 }
+
+/// Refuses a meter value no plug can report: negative or not a number.
+pub fn check_meter(
+    power_w: f64,
+    voltage_v: Option<f64>,
+    current_a: Option<f64>,
+) -> Result<(), String> {
+    if !power_w.is_finite() || power_w < 0.0 {
+        return Err(format!("invalid power {power_w}"));
+    }
+    for (name, v) in [("voltage", voltage_v), ("current", current_a)] {
+        if let Some(v) = v
+            && (!v.is_finite() || v < 0.0)
+        {
+            return Err(format!("invalid {name} {v}"));
+        }
+    }
+    Ok(())
+}

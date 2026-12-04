@@ -37,7 +37,7 @@ only and are deleted once parity is green.
 | III. Offline LAN | No CDN or foreign host; assets from `public/`; CSP `default-src 'self'` |
 | IV. Security | Vendor passwords sealed by `SecretBox` with an external key; bcrypt owners; CSRF; login throttle; loopback until owner |
 | V. Tests for every scenario | Every acceptance ID has a test named for it; the parity test fails on a missing ID |
-| VI. One poller per plug | `Recorder` keeps one task per plug id; a lock file refuses a second server |
+| VI. One poller per plug | `Recorder` keeps one task per plug id; a lock file refuses a second `serve` |
 | VII. Laravel structure, SOLID | Layout below; contracts only for `PlugDriver`, `Transport`, `NetworkScanner`; contract test suites run every implementation |
 
 No violations.
@@ -84,7 +84,7 @@ src/
 │   │   └── api/                same split for the 001 JSON API
 │   ├── middleware/{handle_inertia_requests, loopback_until_owner, audit_ok, security_headers}.rs
 │   └── resources/              # model → Inertia props / API JSON
-├── models/{user,shop,machine,account,plug,reading,event,audit_entry,poll_lock}.rs
+├── models/{user,shop,machine,account,plug,reading,event,audit_entry,server_run}.rs
 │                               # model + factory + enums + policy per file; readings, events
 │                               # and audit_entry expose no update/delete
 ├── actions/                    # plain async fns, one use case each, one transaction, one audit entry
@@ -96,12 +96,12 @@ src/
 │   ├── clock.rs                trait Clock → SystemClock (tests: ManualClock)
 │   ├── secret_box.rs           SecretBox (concrete)
 │   ├── recorder.rs             Recorder: per-plug tasks, reconcile, gap tracking
-│   └── live_feed.rs            LiveFeed: broadcast of ReadingRecorded / GapOpened
+│   └── live_feed.rs            LiveFeed: broadcast of plug state and readings
 ├── support/
 │   ├── tplink/{driver,klap,tpap,discovery}.rs
 │   ├── fake/{driver,scanner}.rs
+│   ├── instance_lock.rs        one server per database
 │   └── lan_scanner.rs
-├── events/{reading_recorded,gap_opened}.rs
 └── console/{import.rs, parity.rs}
 database/migrations/*.rs  database/seeders/mod.rs
 resources/views/app.html  resources/js/{pages,layouts,components,hooks,lib}  resources/css/app.css
