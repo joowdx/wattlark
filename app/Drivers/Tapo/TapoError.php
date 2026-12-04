@@ -23,6 +23,8 @@ final class TapoError extends RuntimeException
 
     private const string TPAP_CREDENTIALS = 'Please verify that your password is correct - it is case-sensitive. The device locks itself after too many failed logins, so do not retry in a loop.';
 
+    private const string TPAP_HASH_MISMATCH = 'The device accepted the login but its response did not match the challenge issued by the library, so the device could not prove that it knows the password as well.';
+
     private const string TPAP_AUTH_ATTEMPTS_LIMIT = 'The device has locked itself after too many failed logins and refuses even a correct password. Verify that your email and password are those of the TP-Link account the device is registered to, and wait a while before trying again. Retrying keeps the device locked.';
 
     /** error_kind() of tapo 0.13.0 responses/tapo_response.rs; any other code is UNKNOWN. */
@@ -87,6 +89,17 @@ final class TapoError extends RuntimeException
         return self::unauthorized('HASH_MISMATCH', self::HASH_MISMATCH);
     }
 
+    /** pake_share: dev_confirm is not the HMAC the client expects. */
+    public static function tpapHashMismatch(): self
+    {
+        return self::unauthorized('TPAP_HASH_MISMATCH', self::TPAP_HASH_MISMATCH);
+    }
+
+    public static function tpapCredentials(): self
+    {
+        return self::unauthorized('TPAP_CREDENTIALS', self::TPAP_CREDENTIALS);
+    }
+
     public static function sessionExpired(string $kind): self
     {
         return self::unauthorized($kind, self::SESSION_EXPIRED);
@@ -133,9 +146,16 @@ final class TapoError extends RuntimeException
         return new self(TapoErrorKind::HttpBody, 'request or response body error for url ('.self::url($url).')', previous: $previous);
     }
 
-    public static function tpapOnly(): self
+    /** reqwest's json() on a body that is not the expected JSON. */
+    public static function httpDecode(string $url, ?Throwable $previous = null): self
     {
-        return new self(TapoErrorKind::TpapOnly, 'plug needs Third-Party Compatibility on');
+        return new self(TapoErrorKind::HttpDecode, 'error decoding response body for url ('.self::url($url).')', previous: $previous);
+    }
+
+    /** Error::unsupported_tpap(): a TPAP variant (setup mode, verified TLS, …) that is not ported. */
+    public static function unsupportedTpap(string $detail): self
+    {
+        return new self(TapoErrorKind::UnsupportedProtocol, "Unsupported protocol: TPAP: The device uses a variant of the TPAP protocol that is not supported yet ($detail). On some devices, turning on Third-Party Compatibility in the Tapo app (Me > Third-Party Services) switches the device to a protocol that is supported. If that does not help, please open an issue with this message and the device model.");
     }
 
     public static function other(string $message, ?Throwable $previous = null): self

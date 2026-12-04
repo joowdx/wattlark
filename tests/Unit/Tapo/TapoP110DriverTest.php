@@ -12,6 +12,7 @@ use App\Drivers\Tapo\TapoP110Driver;
 use App\Drivers\Tapo\TapoTransport;
 use Tests\Support\Constants;
 use Tests\Unit\Tapo\FakeKlapPlug;
+use Tests\Unit\Tapo\FakeTpapPlug;
 
 require_once __DIR__.'/helpers.php';
 
@@ -82,7 +83,9 @@ dataset('rust error mapping', [
     'ResponseError' => [fn () => TapoError::responseError('TP_SESSIONID cookie not found in response'), DriverErrorKind::Protocol, 'Response error: TP_SESSIONID cookie not found in response'],
     'EmptyResult' => [fn () => TapoError::emptyResult(), DriverErrorKind::Protocol, 'Unexpected empty result'],
     'Other' => [fn () => TapoError::other('Decryption error: Error'), DriverErrorKind::Protocol, 'Decryption error: Error'],
-    'TPAP only' => [fn () => TapoError::tpapOnly(), DriverErrorKind::Protocol, 'plug needs Third-Party Compatibility on'],
+    'Unsupported TPAP variant' => [fn () => TapoError::unsupportedTpap('pake: [0]'), DriverErrorKind::Protocol, 'Unsupported protocol: TPAP: The device uses a variant of the TPAP protocol that is not supported yet (pake: [0]). On some devices, turning on Third-Party Compatibility in the Tapo app (Me > Third-Party Services) switches the device to a protocol that is supported. If that does not help, please open an issue with this message and the device model.'],
+    'Unauthorized TPAP_HASH_MISMATCH' => [fn () => TapoError::tpapHashMismatch(), DriverErrorKind::Auth, null],
+    'HTTP decode' => [fn () => TapoError::httpDecode('http://192.168.1.50:80/'), DriverErrorKind::Protocol, 'error decoding response body for url (http://192.168.1.50:80/)'],
 ]);
 
 test('tapo errors map to driver errors as the Rust map_error does', function (Closure $error, DriverErrorKind $kind, ?string $detail) {
@@ -201,18 +204,16 @@ test('a refused connection is Unreachable with the reqwest text', function () {
     }
 });
 
-test('a plug that answers only TPAP needs Third-Party Compatibility on', function () {
-    $plug = new FakeKlapPlug('tpap');
+test('a plug that answers only TPAP is logged in to over TPAP', function () {
+    $plug = new FakeTpapPlug;
     try {
-        (new TapoP110Driver(tapoConfig($plug->address)))->info();
-        $this->fail('expected a DriverError');
-    } catch (DriverError $e) {
-        expect($e->kind)->toBe(DriverErrorKind::Protocol)
-            ->and($e->detail)->toBe('plug needs Third-Party Compatibility on')
-            ->and($plug->paths)->toBe(['/']);
+        $info = (new TapoP110Driver(tapoConfig($plug->address)))->info();
     } finally {
         $plug->stop();
     }
+
+    expect([$info->mac, $info->model])->toBe([Constants::PLUG_MAC, 'P110M'])
+        ->and($plug->subMethods)->toBe(['discover', 'pake_register', 'pake_share']);
 });
 
 test('Tapo is registered under the Rust driver id', function () {

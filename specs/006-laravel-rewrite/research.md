@@ -115,8 +115,8 @@ control request) before the shop release.
   and -1005 map to Auth.
 - **TPAP**, the SPAKE2+ login used by recent firmware when "Third-Party Compatibility" is off, is
   a separate later phase (R4b).
-- Until R4b ships, setup tells the owner to turn Third-Party Compatibility on. A plug that
-  answers only TPAP becomes `plug_error` with detail "plug needs Third-Party Compatibility on".
+- R4b shipped (T102–T103, owner ruling T101): a plug that offers TPAP is polled over TPAP, KLAP
+  is the fallback, and a failed TPAP login does not fall back to KLAP.
 
 **Rationale**:
 - No PHP library is mature enough to depend on: `antalaron/tapo` is v0.1.1 with 6 installs, and

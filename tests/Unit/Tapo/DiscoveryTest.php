@@ -10,6 +10,7 @@ use App\Drivers\Tapo\DiscoveryPacket;
 use App\Drivers\Tapo\TapoDiscoverer;
 use Tests\Support\Constants;
 use Tests\Unit\Tapo\FakeKlapPlug;
+use Tests\Unit\Tapo\FakeTpapPlug;
 
 use function Amp\async;
 use function Amp\Socket\bindUdpSocket;
@@ -183,18 +184,57 @@ test('a KLAP plug that refuses the credentials makes the scan an Auth error', fu
     }
 });
 
-test('a plug that announces TPAP is found from its reply, so it can be added and then report the TPAP error', function () {
-    [$port] = udpPlug(discoveryVectors()['tpap_reply_json']);
+test('a plug that announces TPAP is logged in to over TPAP at its TPAP port, as the Rust discoverer did', function () {
+    $plug = new FakeTpapPlug;
+    $reply = tpapVectors()['discovery']['reply_json'];
+    $reply['result']['tpap']['port'] = $plug->port();
+    [$port] = udpPlug($reply);
+    try {
+        $found = (new TapoDiscoverer($port))->discover('127.0.0.1', tapoCredentials(), 5000);
+    } finally {
+        $plug->stop();
+    }
 
-    $found = (new TapoDiscoverer($port))->discover('127.0.0.1', tapoCredentials(), 5000);
+    expect(array_map(fn (DiscoveredPlug $f) => ['ip' => $f->ip, 'mac' => $f->mac, 'model' => $f->model], $found))
+        ->toBe(tpapVectors()['discovery']['crate_found'])
+        ->and($plug->paths)->toBe(tpapVectors()['discovery']['paths'])
+        ->and($plug->subMethods)->toBe(tpapVectors()['discovery']['sub_methods']);
+});
 
-    expect($found)->toHaveCount(1)
-        ->and([$found[0]->mac, $found[0]->ip, $found[0]->model])->toBe(['AA:BB:CC:DD:EE:01', '192.168.1.50', 'P110M']);
+test('a TPAP plug that refuses the credentials makes the scan an Auth error', function () {
+    $plug = new FakeTpapPlug('ok', 'another-password');
+    $reply = tpapVectors()['discovery']['reply_json'];
+    $reply['result']['tpap']['port'] = $plug->port();
+    [$port] = udpPlug($reply);
+    try {
+        (new TapoDiscoverer($port))->discover('127.0.0.1', tapoCredentials(), 5000);
+        $this->fail('expected a DriverError');
+    } catch (DriverError $e) {
+        expect($e->kind)->toBe(DriverErrorKind::Auth);
+    } finally {
+        $plug->stop();
+    }
 });
 
 test('a plug of another model is not returned', function () {
-    $reply = discoveryVectors()['tpap_reply_json'];
-    $reply['result']['device_model'] = 'P100(EU)';
+    $info = json_decode(tpapVectors()['handshake']['exchanges'][0]['response_plain'], true)['result'];
+    $info['model'] = 'P100';
+    $plug = new FakeTpapPlug(deviceInfo: $info);
+    $reply = tpapVectors()['discovery']['reply_json'];
+    $reply['result']['tpap']['port'] = $plug->port();
+    [$port] = udpPlug($reply);
+    try {
+        $found = (new TapoDiscoverer($port))->discover('127.0.0.1', tapoCredentials(), 5000);
+    } finally {
+        $plug->stop();
+    }
+
+    expect($found)->toBe([])->and($plug->subMethods)->toBe(['pake_register', 'pake_share']);
+});
+
+test('a TPAP announcement that cannot be read is not returned', function () {
+    $reply = tpapVectors()['discovery']['reply_json'];
+    unset($reply['result']['tpap']['port']);
     [$port] = udpPlug($reply);
 
     expect((new TapoDiscoverer($port))->discover('127.0.0.1', tapoCredentials(), 5000))->toBe([]);

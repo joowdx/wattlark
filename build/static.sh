@@ -20,7 +20,7 @@
 #   WORK_DIR            sources, caches and the staged app (default build/dist/.work)
 #   OUT_DIR             where binaries land (default build/dist)
 #   REQUIRED_EXTENSIONS checked in `<binary> php-cli -m` after the build; the script fails
-#                       if one is missing (default: sodium sockets pdo_sqlite pcntl)
+#                       if one is missing (default: sodium sockets pdo_sqlite pcntl gmp)
 #
 # Needs on the build host: rsync, php and composer (staging), node and npm (public/build).
 #
@@ -34,11 +34,11 @@ root="$(cd "${here}/.." && pwd)"
 : "${FRANKENPHP_VERSION:=1.14.1}"
 : "${OUT_DIR:=${here}/dist}"
 : "${WORK_DIR:=${OUT_DIR}/.work}"
-# R2: sodium, sockets, openssl, pdo_sqlite, pcntl, mbstring, argon2 + what Laravel needs.
-: "${PHP_EXTENSIONS:=bcmath,ctype,dom,fileinfo,filter,iconv,mbregex,mbstring,opcache,openssl,password-argon2,pcntl,pdo,pdo_sqlite,phar,posix,session,simplexml,sockets,sodium,sqlite3,tokenizer,xml,xmlreader,xmlwriter,zlib}"
+# R2: sodium, sockets, openssl, pdo_sqlite, pcntl, mbstring, argon2, gmp (TPAP) + what Laravel needs.
+: "${PHP_EXTENSIONS:=bcmath,ctype,dom,fileinfo,filter,gmp,iconv,mbregex,mbstring,opcache,openssl,password-argon2,pcntl,pdo,pdo_sqlite,phar,posix,session,simplexml,sockets,sodium,sqlite3,tokenizer,xml,xmlreader,xmlwriter,zlib}"
 # Libraries not pulled in by an extension; brotli is required by caddy-cbrotli.
 : "${PHP_EXTENSION_LIBS:=brotli,watcher}"
-: "${REQUIRED_EXTENSIONS:=sodium sockets pdo_sqlite pcntl}"
+: "${REQUIRED_EXTENSIONS:=sodium sockets pdo_sqlite pcntl gmp}"
 export FRANKENPHP_VERSION PHP_EXTENSIONS PHP_EXTENSION_LIBS
 
 host_target() {

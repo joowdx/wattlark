@@ -35,8 +35,8 @@ use function Amp\Socket\bindUdpSocket;
  * replies are read until the timeout (or until the unicast target answers), and each reply is
  * logged in to in its own fiber with a 5 s HTTP timeout.
  *
- * A plug that announces TPAP (Third-Party Compatibility off) is returned from its reply, since
- * TPAP is not ported; polling it then fails with "plug needs Third-Party Compatibility on".
+ * A plug that announces TPAP (Third-Party Compatibility off) is logged in to over TPAP at the
+ * port it announces; one that announces KLAP over KLAP; any other is asked first, as at polling.
  */
 final class TapoDiscoverer implements Discoverer
 {
@@ -47,16 +47,16 @@ final class TapoDiscoverer implements Discoverer
     /** The crate client's request timeout during discovery. */
     private const float HTTP_TIMEOUT_S = 5.0;
 
-    /** @var Closure(string, Credentials, float, bool): TapoTransport */
+    /** @var Closure(string, ?int, Credentials, float, string|TpapInfo): TapoTransport */
     private readonly Closure $transports;
 
     /**
      * @param  int  $port  UDP port the probe goes to (tests use a loopback port)
-     * @param  (Closure(string $address, Credentials, float $timeoutS, bool $discoverTpap): TapoTransport)|null  $transports
+     * @param  (Closure(string $host, ?int $httpPort, Credentials, float $timeoutS, string|TpapInfo $hint): TapoTransport)|null  $transports
      */
     public function __construct(private readonly int $port = self::PORT, ?Closure $transports = null)
     {
-        $this->transports = $transports ?? static fn (string $address, Credentials $c, float $timeoutS, bool $discoverTpap): TapoTransport => new KlapTransport($address, $c, $timeoutS, $discoverTpap);
+        $this->transports = $transports ?? static fn (string $host, ?int $httpPort, Credentials $c, float $timeoutS, string|TpapInfo $hint): TapoTransport => new TapoProtocol($host, $c, $timeoutS, $httpPort, $hint);
     }
 
     public function discover(string $target, Credentials $credentials, int $timeoutMs): array
@@ -141,25 +141,17 @@ final class TapoDiscoverer implements Discoverer
     private function examine(string $ip, mixed $message, Credentials $credentials): DiscoveredPlug|bool
     {
         $protocol = DiscoveryPacket::authProtocol($message);
-        if ($protocol === DiscoveryPacket::TPAP) {
-            return self::fromReply($ip, $message) ?? false;
-        }
         if ($protocol === DiscoveryPacket::AES || $protocol === DiscoveryPacket::AES_SSL) {
             return false; // the crate rejects AES; HTTPS-only devices are cameras
         }
 
-        $port = DiscoveryPacket::httpPort($message);
         $host = str_contains($ip, ':') ? "[$ip]" : $ip;
-        $address = $port === null || $port === 80 ? $host : "$host:$port";
         try {
-            $transport = ($this->transports)($address, $credentials, self::HTTP_TIMEOUT_S, $protocol === DiscoveryPacket::UNKNOWN);
+            $hint = $protocol === DiscoveryPacket::TPAP ? TpapInfo::fromAnnouncement($message['result']['tpap'] ?? null) : $protocol;
+            $transport = ($this->transports)($host, DiscoveryPacket::httpPort($message), $credentials, self::HTTP_TIMEOUT_S, $hint);
             $transport->connect(new NullCancellation);
-            $info = $transport->request(KlapTransport::GET_DEVICE_INFO, new NullCancellation);
+            $info = $transport->request(TapoTransport::GET_DEVICE_INFO, new NullCancellation);
         } catch (TapoError $e) {
-            if ($e->kind === TapoErrorKind::TpapOnly) {
-                return self::fromReply($ip, $message) ?? false;
-            }
-
             return TapoP110Driver::mapError($e)->kind === DriverErrorKind::Auth;
         }
 
@@ -172,24 +164,6 @@ final class TapoDiscoverer implements Discoverer
             return new DiscoveredPlug((string) Mac::parse($info['mac']), $info['ip'], $model);
         } catch (MacError) {
             return false;
-        }
-    }
-
-    /** A plug that takes only TPAP, from what its reply says: "P110M(EU)" is a P110M. */
-    private static function fromReply(string $sourceIp, mixed $message): ?DiscoveredPlug
-    {
-        $result = is_array($message) && is_array($message['result'] ?? null) ? $message['result'] : [];
-        $model = is_string($result['device_model'] ?? null) ? preg_replace('/\s*\(.*\)$/', '', $result['device_model']) : null;
-        if (! in_array($model, TapoP110Driver::MODELS, true) || ! is_string($result['mac'] ?? null)) {
-            return null;
-        }
-        $ip = is_string($result['ip'] ?? null) && filter_var($result['ip'], FILTER_VALIDATE_IP) !== false
-            ? $result['ip']
-            : $sourceIp;
-        try {
-            return new DiscoveredPlug((string) Mac::parse($result['mac']), $ip, $model);
-        } catch (MacError) {
-            return null;
         }
     }
 }

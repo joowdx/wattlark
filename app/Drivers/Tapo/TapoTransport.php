@@ -9,6 +9,10 @@ use Amp\Cancellation;
 /** One logged-in session with a Tapo device. Every failure is a TapoError. */
 interface TapoTransport
 {
+    public const string GET_DEVICE_INFO = 'get_device_info';
+
+    public const string GET_ENERGY_METER_DATA = 'get_emeter_data';
+
     /**
      * Finds out the protocol and logs in.
      *

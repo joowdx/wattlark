@@ -97,25 +97,6 @@ test('the session cookie is TP_SESSIONID=value from Set-Cookie', function () {
         ->toThrow(TapoError::class, 'Response error: TP_SESSIONID cookie not found in response');
 });
 
-test('the TPAP discover request and answers are read as the crate reads them', function () {
-    $t = klapVectors()['tpap_discover'];
-
-    expect(KlapTransport::tpapDiscoverJson())->toBe($t['request'])
-        ->and(KlapTransport::announcesTpap($t['klap_answer']))->toBeFalse()
-        ->and(KlapTransport::announcesTpap($t['tpap_answer']))->toBeTrue()
-        ->and(KlapTransport::announcesTpap(null))->toBeFalse()
-        ->and(KlapTransport::announcesTpap(['error_code' => -1008]))->toBeFalse()
-        ->and(KlapTransport::announcesTpap(['error_code' => 0, 'result' => ['tpap' => 'x']]))->toBeFalse();
-
-    try {
-        KlapTransport::announcesTpap(['error_code' => -2101]);
-        $this->fail('expected the locked-device error');
-    } catch (TapoError $e) {
-        expect($e->kind)->toBe(TapoErrorKind::Unauthorized)
-            ->and($e->subKind)->toBe('TPAP_AUTH_ATTEMPTS_LIMIT');
-    }
-});
-
 test('device error codes are classified as validate_response does', function () {
     $kind = fn (int $code) => TapoError::fromErrorCode($code);
 

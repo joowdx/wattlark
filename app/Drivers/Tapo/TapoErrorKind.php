@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Drivers\Tapo;
 
-/** The variants of `tapo::Error` and `TapoResponseError` that the KLAP path can produce. */
+/** The variants of `tapo::Error` and `TapoResponseError` that the KLAP and TPAP paths can produce. */
 enum TapoErrorKind
 {
     /** TapoResponseError::Unauthorized; subKind is its kind (LOGIN, HASH_MISMATCH, …). */
@@ -22,8 +22,10 @@ enum TapoErrorKind
     case HttpConnect;
     case HttpRequest;
     case HttpBody;
-    /** The device takes only TPAP, which this port does not implement. */
-    case TpapOnly;
+    /** reqwest's json(): a body that is not the expected JSON. */
+    case HttpDecode;
+    /** Error::UnsupportedProtocol: a TPAP variant that is not ported. */
+    case UnsupportedProtocol;
     /** anyhow errors (decryption, address syntax, …). */
     case Other;
 }

@@ -19,7 +19,8 @@ use App\Drivers\Registry;
 use Closure;
 
 /**
- * Tapo P110M (and P110, P115) over KLAP: port of wattlark-drivers tapo.rs `TapoDriver`.
+ * Tapo P110M (and P110, P115) over TPAP, or KLAP when the plug does not take TPAP: port of
+ * wattlark-drivers tapo.rs `TapoDriver`.
  *
  * The session is kept between calls and dropped after any error, so the next call logs in again
  * (Rust drops its handler the same way). Login and each call get their own timeout of
@@ -44,7 +45,7 @@ final class TapoP110Driver implements PlugDriver
     /** @param  (Closure(DriverConfig): TapoTransport)|null  $transports  for tests */
     public function __construct(private readonly DriverConfig $config, ?Closure $transports = null)
     {
-        $this->transports = $transports ?? static fn (DriverConfig $c): TapoTransport => new KlapTransport(
+        $this->transports = $transports ?? static fn (DriverConfig $c): TapoTransport => new TapoProtocol(
             $c->ip,
             $c->credentials,
             $c->timeoutMs / 1000,
@@ -76,7 +77,7 @@ final class TapoP110Driver implements PlugDriver
 
     public function info(): DeviceInfo
     {
-        $i = $this->call(KlapTransport::GET_DEVICE_INFO, static fn (array $r): array => [
+        $i = $this->call(TapoTransport::GET_DEVICE_INFO, static fn (array $r): array => [
             'mac' => self::field($r, 'mac', 'string'),
             'model' => self::field($r, 'model', 'string'),
             'device_on' => self::field($r, 'device_on', 'bool'),
@@ -93,7 +94,7 @@ final class TapoP110Driver implements PlugDriver
 
     public function read(): Reading
     {
-        return $this->call(KlapTransport::GET_ENERGY_METER_DATA, static fn (array $m): Reading => new Reading(
+        return $this->call(TapoTransport::GET_ENERGY_METER_DATA, static fn (array $m): Reading => new Reading(
             powerW: self::field($m, 'power_mw', 'int') / 1000.0,
             voltageV: self::field($m, 'voltage_mv', 'int') / 1000.0,
             currentA: self::field($m, 'current_ma', 'int') / 1000.0,
