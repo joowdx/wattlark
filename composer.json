@@ -15,8 +15,10 @@
         "amphp/amp": "^3",
         "amphp/http-client": "^5.3",
         "amphp/process": "^2",
+        "inertiajs/inertia-laravel": "^3",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "laravel/wayfinder": "^0.1.23",
         "revolt/event-loop": "^1.1"
     },
     "require-dev": {
