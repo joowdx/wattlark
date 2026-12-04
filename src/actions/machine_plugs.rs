@@ -82,10 +82,14 @@ pub async fn assign(
         if open.machine_id == machine.id {
             return Ok(vec![]);
         }
+        let holder = Machine::find(open.machine_id).await?.map(|m| m.name);
         return Err(Refusal::conflict(
             "device_assigned_elsewhere",
             "device_id",
-            "the device is assigned to another machine; unassign it first",
+            format!(
+                "This plug is on {}. Take it off there first, or choose it again and confirm the move.",
+                holder.as_deref().unwrap_or("another machine")
+            ),
         ));
     }
     let (row, replaced) = fit(machine, plug, now_ms).await?;
