@@ -25,6 +25,36 @@ pub async fn set(
         None => unassign(actor, machine, now_ms).await,
     })
     .await?;
+    reload(touched, recorder).await
+}
+
+/// Fits `plug` to the machine, taking it off the machine that holds it first: two audit
+/// entries, undone together if the fitting is refused.
+pub async fn move_to(
+    actor: i64,
+    machine: &Machine,
+    plug: i64,
+    now_ms: i64,
+    recorder: &Recorder,
+) -> laravel::Result<()> {
+    let touched = db::transaction(async |_| {
+        let mut touched = Vec::new();
+        if let Some(open) = Assignment::open_for_plug(plug).await?
+            && open.machine_id != machine.id
+            && let Some(holder) = Machine::find(open.machine_id).await?
+        {
+            touched.extend(unassign(actor, &holder, now_ms).await?);
+        }
+        touched.extend(assign(actor, machine, plug, now_ms).await?);
+        Ok(touched)
+    })
+    .await?;
+    reload(touched, recorder).await
+}
+
+async fn reload(mut touched: Vec<i64>, recorder: &Recorder) -> laravel::Result<()> {
+    touched.sort_unstable();
+    touched.dedup();
     for plug in touched {
         recorder.reload(plug).await?;
     }

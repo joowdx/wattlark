@@ -9,11 +9,7 @@ import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
-import {
-    plug as putPlug,
-    store,
-    update,
-} from '@/actions/App/Http/Controllers/Web/MachinesController';
+import { machinePlugs, machines as machineRoutes } from '@/lib/routes';
 import type { FormErrors, Machine, SharedProps } from '@/types';
 
 type MachinePlug = {
@@ -24,30 +20,19 @@ type MachinePlug = {
     machine_id: number | null;
 };
 
-type Old = Partial<Record<'name' | 'kind' | 'active' | 'device_id', string>>;
-
 /** Machines of the shop in floor order: add, rename, take out of use, put a plug on (005 AS3-1 to AS3-3). */
 export default function Machines({
     machines,
     devices,
     kinds,
-    old,
 }: {
     machines: Machine[];
     devices: MachinePlug[];
     kinds: string[];
-    old: Old;
 }) {
-    const { currentShop, errors } = usePage<
-        SharedProps & { errors: FormErrors }
-    >().props;
+    const { currentShop } = usePage<SharedProps>().props;
     const shopId = currentShop!.id;
-    // A refusal of one machine's row shows in that row; any other above the add form.
-    const rowId = errors._machine ? Number(errors._machine) : null;
-    const pageErrors = rowId === null ? errors : {};
-    const [adding, setAdding] = useState(
-        rowId === null && errors._code !== undefined,
-    );
+    const [adding, setAdding] = useState(false);
     const inUse = machines.filter((m) => m.active);
     const noPlug = inUse.filter((m) => m.device_id === null).length;
 
@@ -68,9 +53,7 @@ export default function Machines({
                     <AddMachine
                         shopId={shopId}
                         kinds={kinds}
-                        old={old}
-                        errors={pageErrors}
-                        onCancel={() => setAdding(false)}
+                        onDone={() => setAdding(false)}
                     />
                 ) : (
                     <Button onClick={() => setAdding(true)}>Add machine</Button>
@@ -85,8 +68,6 @@ export default function Machines({
                             machine={m}
                             machines={machines}
                             devices={devices}
-                            errors={rowId === m.id ? errors : undefined}
-                            old={rowId === m.id ? old : undefined}
                         />
                     ))}
                 </ul>
@@ -104,25 +85,22 @@ export default function Machines({
 function AddMachine({
     shopId,
     kinds,
-    old,
-    errors,
-    onCancel,
+    onDone,
 }: {
     shopId: number;
     kinds: string[];
-    old: Old;
-    errors: FormErrors;
-    onCancel: () => void;
+    onDone: () => void;
 }) {
     const { labels } = usePage<SharedProps>().props;
 
     return (
         <Form
-            {...store.form(shopId)}
+            {...machineRoutes.store.form(shopId)}
+            onSuccess={onDone}
             disableWhileProcessing
             className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
         >
-            {({ processing }) => (
+            {({ processing, errors }) => (
                 <>
                     <FormError errors={errors} />
                     <Field
@@ -130,14 +108,12 @@ function AddMachine({
                         name="name"
                         label="Name"
                         hint="As it is labelled on the floor, such as Washer 3."
-                        defaultValue={old.name}
                         error={errors.name}
                     />
                     <Field id="machine-kind" label="Kind" error={errors.kind}>
                         <Choice
                             id="machine-kind"
                             name="kind"
-                            defaultValue={old.kind}
                             aria-invalid={errors.kind ? true : undefined}
                             options={kinds.map((k) => ({
                                 value: k,
@@ -156,7 +132,7 @@ function AddMachine({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={onCancel}
+                            onClick={onDone}
                         >
                             Cancel
                         </Button>
@@ -172,17 +148,13 @@ function MachineItem({
     machine,
     machines,
     devices,
-    errors,
-    old,
 }: {
     machine: Machine;
     machines: Machine[];
     devices: MachinePlug[];
-    errors?: FormErrors;
-    old?: Old;
 }) {
     const { labels } = usePage<SharedProps>().props;
-    const [open, setOpen] = useState(errors !== undefined);
+    const [open, setOpen] = useState(false);
     const plug = devices.find((d) => d.id === machine.device_id);
     const editor = `machine-${machine.id}-edit`;
     const state = !machine.active
@@ -240,15 +212,11 @@ function MachineItem({
                     id={editor}
                     className="mt-4 flex max-w-md flex-col gap-6 pb-2"
                 >
-                    {errors?._form && errors.device_id === undefined && (
-                        <FormError errors={errors} />
-                    )}
-                    <EditMachine machine={machine} errors={errors} old={old} />
+                    <EditMachine machine={machine} />
                     <AssignPlug
                         machine={machine}
                         machines={machines}
                         devices={devices}
-                        error={errors?.device_id}
                     />
                 </div>
             )}
@@ -256,45 +224,36 @@ function MachineItem({
     );
 }
 
-function EditMachine({
-    machine,
-    errors,
-    old,
-}: {
-    machine: Machine;
-    errors?: FormErrors;
-    old?: Old;
-}) {
+function EditMachine({ machine }: { machine: Machine }) {
     const id = `machine-${machine.id}`;
 
     return (
         <Form
-            {...update.form(machine.id)}
+            {...machineRoutes.update.form(machine.id)}
             options={{ preserveScroll: true }}
             disableWhileProcessing
             className="flex flex-col gap-6"
         >
-            {({ processing }) => (
+            {({ processing, errors }) => (
                 <>
+                    <FormError errors={errors} />
                     <Field
                         id={`${id}-name`}
                         name="name"
                         label="Name"
-                        defaultValue={old?.name ?? machine.name}
-                        error={errors?.name}
+                        defaultValue={machine.name}
+                        error={errors.name}
                     />
                     <Field
                         id={`${id}-active`}
                         label="In use"
-                        error={errors?.active}
+                        error={errors.active}
                     >
                         <Choice
                             id={`${id}-active`}
                             name="active"
-                            defaultValue={
-                                old?.active ?? (machine.active ? '1' : '0')
-                            }
-                            aria-invalid={errors?.active ? true : undefined}
+                            defaultValue={machine.active ? '1' : '0'}
+                            aria-invalid={errors.active ? true : undefined}
                             options={[
                                 {
                                     value: '1',
@@ -322,24 +281,24 @@ function EditMachine({
 }
 
 /**
- * The machine's plug. Choosing a plug another machine holds asks first, then moves it (`move=1`):
- * without script the form sends `move=0` and the server names the holder instead (AS3-3).
+ * The machine's plug. Choosing a plug another machine holds asks first, then moves it (`move`);
+ * sent without that confirmation, the server names the holder instead (AS3-3).
  */
 function AssignPlug({
     machine,
     machines,
     devices,
-    error,
 }: {
     machine: Machine;
     machines: Machine[];
     devices: MachinePlug[];
-    error?: string;
 }) {
     const [choice, setChoice] = useState(
         machine.device_id === null ? '' : String(machine.device_id),
     );
     const [busy, setBusy] = useState(false);
+    const [errors, setErrors] = useState<FormErrors>({});
+    const error = errors.device_id;
     const id = `machine-${machine.id}-plug`;
     const holderOf = (d: MachinePlug) =>
         machines.find((m) => m.id === d.machine_id);
@@ -350,28 +309,27 @@ function AssignPlug({
             : undefined;
     const send = (move: boolean) =>
         router.put(
-            putPlug.url(machine.id),
-            { device_id: choice, move: move ? '1' : '0' },
+            machinePlugs.update.url(machine.id),
+            { device_id: choice === '' ? null : Number(choice), move },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),
+                onError: setErrors,
+                onSuccess: () => setErrors({}),
             },
         );
     const unchanged = choice === String(machine.device_id ?? '');
 
     return (
-        // Without script this posts to the 005 address, which takes the same form.
         <form
-            action={putPlug.url(machine.id)}
-            method="post"
             onSubmit={(e) => {
                 e.preventDefault();
                 send(false);
             }}
             className="flex flex-col gap-6"
         >
-            <input type="hidden" name="move" value="0" />
+            {error === undefined && <FormError errors={errors} />}
             <Field id={id} label="Plug" error={error}>
                 <Choice
                     id={id}

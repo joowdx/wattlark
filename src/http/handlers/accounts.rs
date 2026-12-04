@@ -1,11 +1,46 @@
-//! TODO(T029-T033): web handler stub.
+//! Vendor accounts of a shop (005 AS1-5): list and add one. The password is never a prop, flash
+//! or old input.
 
-use laravel::http::StatusCode;
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
 
-pub async fn index() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+use crate::actions::accounts::{self, NewAccount};
+use crate::http::handlers::api::accounts::StoreAccount;
+use crate::http::resources::AccountResource;
+use crate::models::{Account, Shop, User, Vendor};
+use crate::services::{Clock, Secret, SecretBox};
+
+pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
+    let accounts: Vec<AccountResource> = Account::query()
+        .filter(Account::shop_id.eq(shop.id))
+        .order_by(Account::id)
+        .get()
+        .await?
+        .into_iter()
+        .map(Into::into)
+        .collect();
+    Ok(inertia::render(
+        "Accounts",
+        props! {
+            accounts,
+            vendors => [Vendor::Tplink],
+        },
+    ))
 }
 
-pub async fn store() -> StatusCode {
-    StatusCode::NOT_IMPLEMENTED
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    shop: Shop,
+    secrets: Inject<SecretBox>,
+    clock: Inject<dyn Clock>,
+    Valid(input): Valid<StoreAccount>,
+) -> laravel::Result<Redirect> {
+    let new = NewAccount {
+        vendor: input.vendor,
+        login: input.login,
+        password: Secret::new(input.password),
+    };
+    let account = accounts::create(user.id, shop.id, new, &secrets, clock.wall_ms()).await?;
+    inertia::flash("success", format!("Account {} added.", account.login))?;
+    Ok(redirect!(index, shop.id))
 }

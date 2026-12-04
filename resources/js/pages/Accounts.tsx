@@ -9,33 +9,22 @@ import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
-import {
-    password,
-    store,
-} from '@/actions/App/Http/Controllers/Web/AccountsController';
-import type { Account, FormErrors, SharedProps } from '@/types';
+import { accountPasswords, accounts as accountRoutes } from '@/lib/routes';
+import type { Account, SharedProps } from '@/types';
 
 const VENDOR: Record<string, string> = { tplink: 'TP-Link (Tapo app)' };
-
-type Old = Partial<Record<'vendor' | 'login', string>>;
 
 /** The shop's plug accounts: add one, enter its password again (005 AS3-5). */
 export default function Accounts({
     accounts,
     vendors,
-    old,
 }: {
     accounts: Account[];
     vendors: string[];
-    old: Old;
 }) {
-    const { currentShop, errors } = usePage<
-        SharedProps & { errors: FormErrors }
-    >().props;
+    const { currentShop } = usePage<SharedProps>().props;
     const shopId = currentShop!.id;
-    const [adding, setAdding] = useState(
-        accounts.length === 0 || old.login !== undefined,
-    );
+    const [adding, setAdding] = useState(accounts.length === 0);
 
     return (
         <AppLayout title="Accounts" section="setup">
@@ -50,8 +39,7 @@ export default function Accounts({
                     <AddAccount
                         shopId={shopId}
                         vendors={vendors}
-                        old={old}
-                        errors={old.login !== undefined ? errors : {}}
+                        onDone={() => setAdding(false)}
                         onCancel={
                             accounts.length > 0
                                 ? () => setAdding(false)
@@ -75,24 +63,23 @@ export default function Accounts({
 function AddAccount({
     shopId,
     vendors,
-    old,
-    errors,
+    onDone,
     onCancel,
 }: {
     shopId: number;
     vendors: string[];
-    old: Old;
-    errors: FormErrors;
+    onDone: () => void;
     onCancel?: () => void;
 }) {
     return (
         <Form
-            {...store.form(shopId)}
+            {...accountRoutes.store.form(shopId)}
+            onSuccess={onDone}
             resetOnError={['password']}
             disableWhileProcessing
             className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
         >
-            {({ processing }) => (
+            {({ processing, errors }) => (
                 <>
                     <FormError errors={errors} />
                     <Field
@@ -103,7 +90,6 @@ function AddAccount({
                         <Choice
                             id="account-vendor"
                             name="vendor"
-                            defaultValue={old.vendor}
                             options={vendors.map((v) => ({
                                 value: v,
                                 label: VENDOR[v] ?? v,
@@ -117,7 +103,6 @@ function AddAccount({
                         label="Login"
                         hint="The email the Tapo app signs in with."
                         autoComplete="off"
-                        defaultValue={old.login}
                         error={errors.login}
                     />
                     <Field
@@ -207,7 +192,7 @@ function AccountItem({ account }: { account: Account }) {
             {open && (
                 <Form
                     id={`${field}-form`}
-                    {...password.form(account.id)}
+                    {...accountPasswords.update.form(account.id)}
                     options={{ preserveScroll: true }}
                     resetOnError={['password']}
                     resetOnSuccess
@@ -216,6 +201,7 @@ function AccountItem({ account }: { account: Account }) {
                 >
                     {({ errors, processing }) => (
                         <>
+                            <FormError errors={errors} />
                             <Field
                                 id={field}
                                 name="password"
