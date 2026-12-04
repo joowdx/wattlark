@@ -87,35 +87,35 @@ async fn f001_appended_entries_chain_from_genesis(_app: Application) {
 }
 
 #[laravel::test]
-async fn f001_edited_data_is_caught(_app: Application) {
+async fn f001_sc008_edited_data_is_caught(_app: Application) {
     history().await;
     tamper(r#"UPDATE audit_log SET data = '{"name":"Forged"}' WHERE seq = 3"#).await;
     assert_eq!(broken_at().await, 3);
 }
 
 #[laravel::test]
-async fn f001_edited_actor_is_caught(_app: Application) {
+async fn f001_sc008_edited_actor_is_caught(_app: Application) {
     history().await;
     tamper("UPDATE audit_log SET actor_user_id = NULL WHERE seq = 4").await;
     assert_eq!(broken_at().await, 4);
 }
 
 #[laravel::test]
-async fn f001_edited_time_is_caught(_app: Application) {
+async fn f001_sc008_edited_time_is_caught(_app: Application) {
     history().await;
     tamper("UPDATE audit_log SET ts_ms = ts_ms - 86400000 WHERE seq = 2").await;
     assert_eq!(broken_at().await, 2);
 }
 
 #[laravel::test]
-async fn f001_deleted_entry_is_caught(_app: Application) {
+async fn f001_sc008_deleted_entry_is_caught(_app: Application) {
     history().await;
     tamper("DELETE FROM audit_log WHERE seq = 3").await;
     assert_eq!(broken_at().await, 3);
 }
 
 #[laravel::test]
-async fn f001_swapped_entries_are_caught(_app: Application) {
+async fn f001_sc008_swapped_entries_are_caught(_app: Application) {
     history().await;
     tamper(
         "UPDATE audit_log SET data = CASE seq
@@ -128,7 +128,7 @@ async fn f001_swapped_entries_are_caught(_app: Application) {
 }
 
 #[laravel::test]
-async fn f001_forged_hash_is_caught(_app: Application) {
+async fn f001_sc008_forged_hash_is_caught(_app: Application) {
     history().await;
     tamper("UPDATE audit_log SET hash = zeroblob(32) WHERE seq = 2").await;
     assert_eq!(broken_at().await, 2);

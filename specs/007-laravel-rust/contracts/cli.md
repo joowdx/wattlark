@@ -46,11 +46,15 @@ Copies a Rust-server database into the new server's store (data model: Migration
 | a stored password cannot be decrypted with `WATTLARK_KEY` | `master key does not match`; nothing written | 6 |
 | any count/checksum/chain mismatch after copy | the table or seq; temp copy removed | 7 |
 
-## `wattlark:parity [--no-run]`
+## `wattlark:parity [--specs=specs] [--tests=tests]`
 
-Runs the test suite with a JUnit log (unless `--no-run` reuses the last log) and regenerates
-`specs/006-laravel-rewrite/parity.md`. The "Decisions" section is kept. Exits 0 only when every
-ID has at least one passing test. Otherwise it exits 1 and lists the missing and failing IDs.
+Prints every acceptance ID of specs 001, 005 and 007 (007's under their 006 names) with the
+non-ignored test functions under `--tests` named after it, or the owner gate that stands in for a
+test (`OWNER_GATES` in `src/support/parity.rs`, each with its reason). Exits 0 only when no ID is
+missing; otherwise it exits 1 and lists the missing IDs. It reads names and does not run the
+tests: `tests/parity.rs` runs the same check inside `cargo test`, so the suite passing is the
+"passing" half. No report file is written; the owner's Decisions stay in
+`specs/006-laravel-rewrite/parity.md`.
 
 ## `wattlark:bench-compare --device= [--hours=1]`
 

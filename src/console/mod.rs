@@ -1,4 +1,5 @@
 mod import;
+mod parity;
 
 use laravel::schedule::{self, Schedule};
 

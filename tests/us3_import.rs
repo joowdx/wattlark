@@ -18,7 +18,7 @@ use serde_json::json;
 use support::*;
 
 #[laravel::test(app = support::app)]
-async fn us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them(
+async fn f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them(
     app: Application,
 ) {
     let b = bench(&app);
@@ -78,7 +78,7 @@ async fn us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists
 }
 
 #[laravel::test(app = support::app)]
-async fn us3_as1_the_old_sessions_stay_behind_and_are_counted(app: Application) {
+async fn f006_us3_as1_the_old_sessions_stay_behind_and_are_counted(app: Application) {
     let b = bench(&app);
     import(&app, &b).await.assert_successful();
     assert_eq!(b.report()["skipped"], json!({ "sessions": 1 }));
@@ -87,7 +87,7 @@ async fn us3_as1_the_old_sessions_stay_behind_and_are_counted(app: Application) 
 
 /// 006 SC-002: every table has the same records with zero differing values.
 #[laravel::test(app = support::app)]
-async fn us3_as1_sc002_every_value_comes_across_unchanged(app: Application) {
+async fn f006_sc002_every_value_comes_across_unchanged(app: Application) {
     let b = bench(&app);
     import(&app, &b).await.assert_successful();
 
@@ -105,7 +105,7 @@ async fn us3_as1_sc002_every_value_comes_across_unchanged(app: Application) {
 }
 
 #[laravel::test(app = support::app)]
-async fn us3_as2_the_chain_verifies_and_the_first_new_change_extends_it(app: Application) {
+async fn f006_us3_as2_the_chain_verifies_and_the_first_new_change_extends_it(app: Application) {
     let b = bench(&app);
     import(&app, &b).await.assert_successful();
     let mut t = Api::new(&app).await;
@@ -129,7 +129,7 @@ async fn us3_as2_the_chain_verifies_and_the_first_new_change_extends_it(app: App
 }
 
 #[laravel::test(app = support::app)]
-async fn us3_as3_the_sealed_password_opens_and_the_plug_records(app: Application) {
+async fn f006_us3_as3_the_sealed_password_opens_and_the_plug_records(app: Application) {
     let b = bench(&app);
     import(&app, &b).await.assert_successful();
     let key: [u8; 32] = std::fs::read(BENCH_KEY).unwrap().try_into().unwrap();
@@ -160,7 +160,7 @@ async fn us3_as3_the_sealed_password_opens_and_the_plug_records(app: Application
 }
 
 #[laravel::test(app = support::app)]
-async fn us3_as4_the_old_owner_password_signs_in(app: Application) {
+async fn f006_us3_as4_the_old_owner_password_signs_in(app: Application) {
     let b = bench(&app);
     import(&app, &b).await.assert_successful();
     assert!(
@@ -191,7 +191,7 @@ async fn us3_as4_the_old_owner_password_signs_in(app: Application) {
 }
 
 #[laravel::test(app = support::app)]
-async fn us3_as5_a_tampered_change_history_exits_3_and_writes_nothing(app: Application) {
+async fn f006_us3_as5_a_tampered_change_history_exits_3_and_writes_nothing(app: Application) {
     let mut b = bench(&app);
     b.write(&[
         "DROP TRIGGER audit_log_no_update",

@@ -7,7 +7,7 @@ Every `test(…)` under the PHP `tests/Feature/**` maps to one of:
 - **difference**: intentional, with the research.md decision.
 - **later**: owned by a later task.
 
-Totals: 229 PHP tests; 146 mapped, 42 ported, 28 difference, 13 later.
+Totals: 229 PHP tests; 146 mapped, 47 ported, 31 difference, 5 later.
 
 Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/`, `f005_ma/` for `f005_machines_accounts/`.
 
@@ -27,11 +27,11 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| sc008_edited_data_is_caught | mapped | f001_audit_verify.rs::f001_edited_data_is_caught |
-| sc008_edited_actor_or_time_is_caught | mapped | f001_audit_verify.rs::f001_edited_actor_is_caught, f001_edited_time_is_caught |
-| sc008_deleted_entry_is_caught | mapped | f001_audit_verify.rs::f001_deleted_entry_is_caught |
-| sc008_swapped_entries_are_caught | mapped | f001_audit_verify.rs::f001_swapped_entries_are_caught |
-| sc008_forged_hash_is_caught | mapped | f001_audit_verify.rs::f001_forged_hash_is_caught |
+| sc008_edited_data_is_caught | mapped | f001_audit_verify.rs::f001_sc008_edited_data_is_caught |
+| sc008_edited_actor_or_time_is_caught | mapped | f001_audit_verify.rs::f001_sc008_edited_actor_is_caught, f001_sc008_edited_time_is_caught |
+| sc008_deleted_entry_is_caught | mapped | f001_audit_verify.rs::f001_sc008_deleted_entry_is_caught |
+| sc008_swapped_entries_are_caught | mapped | f001_audit_verify.rs::f001_sc008_swapped_entries_are_caught |
+| sc008_forged_hash_is_caught | mapped | f001_audit_verify.rs::f001_sc008_forged_hash_is_caught |
 | broken_chain_refuses_writes_now_and_after_restart | ported | f001_audit_gate.rs::broken_chain_refuses_writes_now_and_after_restart |
 
 ## AuthTest.php
@@ -101,12 +101,12 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them | ported | us3_import.rs::us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them |
-| f006_us3_as1_without_target_imports_into_wattlark_db | ported | us3_import.rs::us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them (the target is always the app database) |
-| f006_us3_as2_chain_verifies_and_the_first_new_change_extends_it | ported | us3_import.rs::us3_as2_the_chain_verifies_and_the_first_new_change_extends_it |
-| f006_us3_as3_the_sealed_password_decrypts_and_the_plug_records | ported | us3_import.rs::us3_as3_the_sealed_password_opens_and_the_plug_records |
-| f006_us3_as4_the_old_owner_password_signs_in | ported | us3_import.rs::us3_as4_the_old_owner_password_signs_in |
-| f006_us3_as5_a_tampered_audit_log_exits_3_and_writes_nothing | ported | us3_import.rs::us3_as5_a_tampered_change_history_exits_3_and_writes_nothing |
+| f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them | ported | us3_import.rs::f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them |
+| f006_us3_as1_without_target_imports_into_wattlark_db | ported | us3_import.rs::f006_us3_as1_every_table_keeps_its_counts_and_checksums_and_the_report_lists_them (the target is always the app database) |
+| f006_us3_as2_chain_verifies_and_the_first_new_change_extends_it | ported | us3_import.rs::f006_us3_as2_the_chain_verifies_and_the_first_new_change_extends_it |
+| f006_us3_as3_the_sealed_password_decrypts_and_the_plug_records | ported | us3_import.rs::f006_us3_as3_the_sealed_password_opens_and_the_plug_records |
+| f006_us3_as4_the_old_owner_password_signs_in | ported | us3_import.rs::f006_us3_as4_the_old_owner_password_signs_in |
+| f006_us3_as5_a_tampered_audit_log_exits_3_and_writes_nothing | ported | us3_import.rs::f006_us3_as5_a_tampered_change_history_exits_3_and_writes_nothing |
 | import_exits_2_while_the_old_server_holds_its_lock | ported | us3_import/refusals.rs::import_exits_2_while_the_old_server_holds_its_lock |
 | import_exits_4_when_the_target_exists | ported | us3_import/refusals.rs::import_exits_4_when_the_database_already_holds_records |
 | import_exits_5_without_twice_the_source_size_free | ported | us3_import/refusals.rs::import_exits_5_without_twice_the_source_size_free |
@@ -114,7 +114,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | import_exits_6_when_the_master_key_is_missing | ported | us3_import/refusals.rs::import_exits_6_when_the_master_key_is_missing |
 | import_exits_7_and_removes_the_temp_copy_when_a_table_differs_after_copy | ported | us3_import/refusals.rs::import_exits_7_and_rolls_back_when_a_table_differs_after_copy |
 | import_exits_7_when_the_chain_breaks_after_copy | ported | us3_import/refusals.rs::import_exits_7_when_the_chain_breaks_after_copy |
-| f006_sc002_every_table_same_count_no_differing_value_and_chain_verifies | ported | us3_import.rs::us3_as1_sc002_every_value_comes_across_unchanged |
+| f006_sc002_every_table_same_count_no_differing_value_and_chain_verifies | ported | us3_import.rs::f006_sc002_every_value_comes_across_unchanged |
 
 ## LiveStreamTest.php
 
@@ -136,19 +136,19 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| f006_us4_as1_all_covered_exits_0 | later | T043 |
-| f006_us4_as1_missing_id_exits_1_and_is_listed | later | T043 |
-| f006_us4_as1_failing_test_exits_1_and_is_listed | later | T043 |
-| f006_us4_as1_decisions_section_survives_regeneration | later | T043 |
-| f006_us4_as1_decision_line_covers_an_id | later | T043 |
-| f006_us4_as1_no_run_without_a_log_refuses | later | T043 |
+| f006_us4_as1_all_covered_exits_0 | ported | parity.rs::f006_us4_as1_all_covered_exits_0 |
+| f006_us4_as1_missing_id_exits_1_and_is_listed | ported | parity.rs::f006_us4_as1_missing_id_exits_1_and_is_listed |
+| f006_us4_as1_failing_test_exits_1_and_is_listed | difference | cli.md: the check reads test names, not a run; a failing test fails the same `cargo test` that runs parity.rs |
+| f006_us4_as1_decisions_section_survives_regeneration | difference | cli.md: no report file is written; the Decisions section stays by hand in specs/006-laravel-rewrite/parity.md |
+| f006_us4_as1_decision_line_covers_an_id | ported | parity.rs::f006_us4_as1_missing_unknown_and_gated_ids_are_told_apart (`OWNER_GATES` in src/support/parity.rs replaces decision lines) |
+| f006_us4_as1_no_run_without_a_log_refuses | difference | cli.md: no JUnit log to need; the refusal kept is a missing spec folder, parity.rs::f006_us4_as1_without_a_spec_folder_refuses |
 
 ## ParityCoverageTest.php
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| f006_us1_as1_every_001_acceptance_id_has_a_test | later | T043 |
-| f006_us2_as1_every_005_acceptance_id_has_a_test | later | T043 |
+| f006_us1_as1_every_001_acceptance_id_has_a_test | ported | parity.rs::f006_us1_as1_every_001_acceptance_id_has_a_test |
+| f006_us2_as1_every_005_acceptance_id_has_a_test | ported | parity.rs::f006_us2_as1_every_005_acceptance_id_has_a_test |
 
 ## RetentionTest.php
 

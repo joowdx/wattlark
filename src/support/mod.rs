@@ -4,6 +4,7 @@ pub mod instance_lock;
 pub mod lan_scanner;
 pub mod mac;
 pub mod os_net_diag;
+pub mod parity;
 pub mod shop_time;
 pub mod tplink;
 

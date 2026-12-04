@@ -196,15 +196,11 @@ async fn f005_sc004_live_values_never_more_than_2s_behind(app: Application) {
     chrome.close().await;
 }
 
-/// 007 US2-AS3 (005 SC-008): the status page of a 20-machine shop shows every reading in under
-/// 2 s with the CPU slowed 4×, timed from the start of navigation.
-#[laravel::test(app = browser_common::create)]
-async fn us2_as3_status_page_of_20_machines_shows_data_under_2s(app: Application) {
-    let Some(chrome) = chrome("us2_as3_status_page_of_20_machines_shows_data_under_2s").await
-    else {
-        return;
-    };
-    let t = Api::with_owner(&app).await;
+/// Seconds from navigating to the status page of a 20-machine shop until every card shows a
+/// reading, with the CPU slowed 4×; `None` without Chrome.
+async fn status_page_of_20_machines(app: &Application, test: &str) -> Option<Duration> {
+    let chrome = chrome(test).await?;
+    let t = Api::with_owner(app).await;
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_LOGIN, TAPO_PASSWORD).await;
     let macs: Vec<String> = (1..=20)
@@ -221,7 +217,7 @@ async fn us2_as3_status_page_of_20_machines_shows_data_under_2s(app: Application
             .assert_status(201);
     }
     let _clock = pump(&t.clock);
-    let server = serve(&app).await;
+    let server = serve(app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
     tokio::time::sleep(Duration::from_secs(2)).await;
@@ -239,6 +235,30 @@ async fn us2_as3_status_page_of_20_machines_shows_data_under_2s(app: Application
         .expect("open status");
     tab.must(ready, "not every machine shows a reading").await;
     let took = start.elapsed();
-    assert!(took < Duration::from_secs(2), "took {took:?}");
     chrome.close().await;
+    Some(took)
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f005_sc008_status_20_machines_shows_data_under_2s(app: Application) {
+    let test = "f005_sc008_status_20_machines_shows_data_under_2s";
+    if let Some(took) = status_page_of_20_machines(&app, test).await {
+        assert!(took < Duration::from_secs(2), "took {took:?}");
+    }
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f006_us2_as3_status_page_20_machines_under_2s(app: Application) {
+    let test = "f006_us2_as3_status_page_20_machines_under_2s";
+    if let Some(took) = status_page_of_20_machines(&app, test).await {
+        assert!(took < Duration::from_secs(2), "took {took:?}");
+    }
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f006_sc004_status_page_20_machines_opens_under_2s(app: Application) {
+    let test = "f006_sc004_status_page_20_machines_opens_under_2s";
+    if let Some(took) = status_page_of_20_machines(&app, test).await {
+        assert!(took < Duration::from_secs(2), "took {took:?}");
+    }
 }
