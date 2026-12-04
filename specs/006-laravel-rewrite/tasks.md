@@ -139,7 +139,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Design (gate)
 
-- [ ] T064 [US2] Design direction and mock-ups of status, plugs and scan, machines, events and sign-in at 360 px and desktop, using the impeccable skill, published as an artifact for review (R22)
+- [X] T064 [US2] Design direction and mock-ups of status, plugs and scan, machines, events and sign-in at 360 px and desktop, using the impeccable skill, published as an artifact for review (R22)
 - [ ] T065 [US2] GATE: the owner approves the mock-ups (FR-003b). No page task (T079 onward) starts before this
 - [ ] T066 [US2] Record the approved direction in DESIGN.md and the theme tokens (light and dark, following the system) in resources/css/app.css (R22)
 
