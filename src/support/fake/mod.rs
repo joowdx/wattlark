@@ -3,10 +3,12 @@
 
 mod clock;
 mod driver;
+mod net_diag;
 mod scanner;
 
 pub use clock::ManualClock;
 pub use driver::{
     Behaviour, FAKE_DRIVER, FAKE_MODEL, FAKE_VENDOR, FakeDriver, FakeLan, FakePlug, PlugState,
 };
+pub use net_diag::FakeNetDiag;
 pub use scanner::FakeScanner;

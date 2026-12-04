@@ -1,5 +1,6 @@
 pub mod fake;
 pub mod mac;
+pub mod os_net_diag;
 
 pub use mac::Mac;
 

@@ -1,5 +1,7 @@
 pub mod clock;
 pub mod drivers;
+pub mod live_feed;
+pub mod net_diag;
 pub mod network_scanner;
 pub mod plug_driver;
 pub mod recorder;
@@ -8,6 +10,8 @@ pub mod transport;
 
 pub use clock::{Clock, SharedClock, SystemClock};
 pub use drivers::Drivers;
+pub use live_feed::{LiveFeed, LiveKind, LiveMsg, PlugLive, PollState};
+pub use net_diag::{Diagnosis, NetDiag};
 pub use network_scanner::{Found, NetworkScanner};
 pub use plug_driver::{
     Credentials, DeviceInfo, DriverError, Meter, PlugAddress, PlugConnection, PlugDriver,
