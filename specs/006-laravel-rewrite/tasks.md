@@ -79,22 +79,22 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Tests for User Story 1 (write first, see them fail)
 
-- [ ] T028 [P] [US1] Port crates/wattlark-server/tests/contract_us1.rs (9) to tests/Feature/ContractUs1Test.php
-- [ ] T029 [P] [US1] Port contract_us3.rs (5) to tests/Feature/ContractUs3Test.php
-- [ ] T030 [P] [US1] Port contract_system.rs (7) to tests/Feature/ContractSystemTest.php
-- [ ] T031 [P] [US1] Port auth.rs (10) to tests/Feature/AuthTest.php
-- [ ] T032 [P] [US1] Port us1_register_and_record.rs (5) to tests/Feature/Us1RegisterAndRecordTest.php
-- [ ] T033 [P] [US1] Port us1_secrets_never_leak.rs (2) to tests/Feature/Us1SecretsNeverLeakTest.php
-- [ ] T034 [P] [US1] Port us2_clock_and_key.rs (7) to tests/Feature/Us2ClockAndKeyTest.php
-- [ ] T035 [P] [US1] Port us2_witness.rs (8) to tests/Feature/Us2WitnessTest.php
-- [ ] T036 [P] [US1] Port us3_status.rs (6) to tests/Feature/Us3StatusTest.php
-- [ ] T037 [P] [US1] Port us4_rediscovery.rs (4) to tests/Feature/Us4RediscoveryTest.php
+- [X] T028 [P] [US1] Port crates/wattlark-server/tests/contract_us1.rs (9) to tests/Feature/ContractUs1Test.php
+- [X] T029 [P] [US1] Port contract_us3.rs (5) to tests/Feature/ContractUs3Test.php
+- [X] T030 [P] [US1] Port contract_system.rs (7) to tests/Feature/ContractSystemTest.php
+- [X] T031 [P] [US1] Port auth.rs (10) to tests/Feature/AuthTest.php
+- [X] T032 [P] [US1] Port us1_register_and_record.rs (5) to tests/Feature/Us1RegisterAndRecordTest.php
+- [X] T033 [P] [US1] Port us1_secrets_never_leak.rs (2) to tests/Feature/Us1SecretsNeverLeakTest.php
+- [X] T034 [P] [US1] Port us2_clock_and_key.rs (7) to tests/Feature/Us2ClockAndKeyTest.php
+- [X] T035 [P] [US1] Port us2_witness.rs (8) to tests/Feature/Us2WitnessTest.php
+- [X] T036 [P] [US1] Port us3_status.rs (6) to tests/Feature/Us3StatusTest.php
+- [X] T037 [P] [US1] Port us4_rediscovery.rs (4) to tests/Feature/Us4RediscoveryTest.php
 - [X] T038 [P] [US1] Port netdiag.rs (9) to tests/Unit/NetdiagTest.php
 - [X] T039 [P] [US1] Port retention.rs (2) to tests/Feature/RetentionTest.php
 - [ ] T040 [P] [US1] Port single_instance.rs (3) to tests/Feature/SingleInstanceTest.php, and add `f006_us1_as3_*`: a lock held on `wattlark.lock` the way the Rust server holds it (compat §6) makes `wattlark:serve` exit 1 (US1-AS3, FR-011)
 - [ ] T041 [P] [US1] Port serve_bind.rs (3) to tests/Feature/ServeBindTest.php
 - [ ] T042 [P] [US1] Port load_20_plugs.rs (1) to tests/Feature/Load20PlugsTest.php in a `slow` group, running the real event loop for 60 s
-- [ ] T043 [P] [US1] SSE contract test in tests/Feature/LiveStreamTest.php: opening snapshot sorted by device id, `state` then `reading` events, alphabetical keys, `:` comment every 15 s, end after 10 min (compat §9, R6)
+- [X] T043 [P] [US1] SSE contract test in tests/Feature/LiveStreamTest.php: opening snapshot sorted by device id, `state` then `reading` events, alphabetical keys, `:` comment every 15 s, end after 10 min (compat §9, R6)
 
 ### Recorder
 

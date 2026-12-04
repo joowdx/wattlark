@@ -129,6 +129,18 @@ trait ApiHelpers
         return $this->api('PUT', $path, $body);
     }
 
+    /**
+     * Opens an event stream as the signed-in owner (Rust `TestApp::stream`). The LiveFeed it
+     * binds hands control back to the test at every poll; `$onSleep(ms)` runs first (see
+     * SseStream).
+     */
+    public function stream(string $path, ?\Closure $onSleep = null, int $maxMs = 600_000): SseStream
+    {
+        SseStream::bindFeed($this->app, $onSleep, maxMs: $maxMs);
+
+        return new SseStream($this->apiGet($path));
+    }
+
     public function setupOwner(string $login = Constants::OWNER_LOGIN, string $password = Constants::OWNER_PASSWORD, string $from = Constants::LOCAL_IP): TestResponse
     {
         return $this->api('POST', '/api/setup', ['login' => $login, 'password' => $password], $from, cookie: false);

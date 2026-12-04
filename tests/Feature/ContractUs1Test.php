@@ -251,7 +251,21 @@ test('one_scan_at_a_time_per_shop', function () {
     expect($this->scan($shop, $account)->status())->toBe(200);
 });
 
-test('unscanned_plug_registers_with_null_model_and_open_gap')->todo('needs the recorder harness (settle, run_secs)');
+test('unscanned_plug_registers_with_null_model_and_open_gap', function () {
+    $this->withOwner();
+    $shop = $this->createShop('Main');
+    $account = $this->createAccount($shop, Constants::TAPO_LOGIN, Constants::TAPO_PASSWORD);
+    $r = audited($this, fn () => $this->register($shop, $account, Constants::PLUG_MAC, null));
+    expect($r->status())->toBe(201, $r->getContent())
+        ->and($r->json('model'))->toBeNull()
+        ->and($r->json('last_ip'))->toBeNull();
+    $dev = $r->json('id');
+    $this->settle();
+    $this->runSecs(12);
+    $open = $this->scalar("SELECT count(*) FROM events WHERE device_id = $dev AND kind = 'gap' AND ended_ms IS NULL");
+    expect($open)->toBe(1)
+        ->and($this->countRows('readings'))->toBe(0);
+});
 
 test('scan_refused_password_is_422', function () {
     // 005 research R13: plugs answered but all refused the password → 422, not an empty list.

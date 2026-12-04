@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Drivers\Fake\PlugState;
 use App\Http\LiveFeed;
 use App\Recorder\LiveSnapshot;
 use Illuminate\Testing\TestResponse;
 
 // T029: port of crates/wattlark-server/tests/contract_us3.rs (T052): status, the live feed,
-// events, readings and device enable/disable. status_route, live_route_sends_state_then_readings
-// and readings_route need readings from the recorder harness. The last two tests are PHP-only:
+// events, readings and device enable/disable. The last two tests are PHP-only:
 // they drive the status route and the live feed from a hand-written live snapshot (R6).
 
 const EVENT_KEYS = ['actor_user_id', 'cause', 'detail', 'device_id', 'ended_ms', 'id', 'kind', 'machine_id', 'shop_id', 'started_ms'];
 const US3_DEVICE_KEYS = ['account_id', 'driver', 'enabled', 'id', 'last_ip', 'mac', 'machine_id', 'model', 'shop_id'];
 const STATUS_KEYS = ['device_id', 'gap_cause', 'ip', 'kind', 'last_reading', 'machine_id', 'machine_name', 'since_ms', 'state'];
 const READING_KEYS = ['current_a', 'power_w', 'relay_on', 'ts_ms', 'voltage_v'];
+const MINUTE_KEYS = ['current_avg_a', 'energy_wh', 'minute_ms', 'power_avg_w', 'power_max_w', 'power_min_w', 'relay_off_any', 'samples', 'voltage_avg_v'];
 
 /** @return list<int> */
 function eventIds(TestResponse $r): array
@@ -22,9 +23,77 @@ function eventIds(TestResponse $r): array
     return array_map(fn (array $e): int => $e['id'], $r->json());
 }
 
-test('status_route')->todo('needs the recorder harness (run_secs for last_reading)');
+test('status_route', function () {
+    $this->withOwner();
+    $f = $this->registerPlug();
+    $idle = $this->createMachine($f->shop, 'Dryer 9');
+    $this->runSecs(2);
 
-test('live_route_sends_state_then_readings')->todo('needs the recorder harness (run_secs, step, relay change)');
+    $r = $this->apiGet("/api/shops/{$f->shop}/status");
+    expect($r->status())->toBe(200, $r->getContent())
+        ->and($this->keysOf($r->json()))->toBe(['generated_ms', 'machines', 'shop_id', 'unassigned'])
+        ->and($r->json('unassigned'))->toBe([])
+        ->and($r->json('generated_ms'))->toBe($this->now());
+    $machines = collect($r->json('machines'));
+    expect($machines)->toHaveCount(2);
+    foreach ($machines as $m) {
+        expect($this->keysOf($m))->toBe(STATUS_KEYS);
+    }
+    $m = $machines->firstWhere('machine_id', $f->machine);
+    expect($m['machine_name'])->toBe('Washer 1')
+        ->and($m['kind'])->toBe('washer')
+        ->and($this->keysOf($m['last_reading']))->toBe(READING_KEYS);
+
+    $u = $machines->firstWhere('machine_id', $idle);
+    expect($u['state'])->toBe('unassigned')
+        ->and($u['device_id'])->toBeNull()
+        ->and($u['ip'])->toBeNull()
+        ->and($u['last_reading'])->toBeNull()
+        ->and($u['since_ms'])->toBeInt();
+
+    expect($this->apiGet('/api/shops/999/status')->status())->toBe(404)
+        ->and($this->anonymous('GET', "/api/shops/{$f->shop}/status")->status())->toBe(401);
+});
+
+test('live_route_sends_state_then_readings', function () {
+    $this->withOwner();
+    $f = $this->registerPlug();
+    $this->runSecs(2);
+
+    $s = $this->stream("/api/shops/{$f->shop}/live");
+    expect($s->status())->toBe(200)
+        ->and($s->contentType())->toStartWith('text/event-stream');
+
+    $first = $s->next();
+    expect($first['event'])->toBe('state')
+        ->and($this->keysOf($first['data']))->toBe(['device_id', 'gap_cause', 'machine_id', 'since_ms', 'state'])
+        ->and($first['data']['device_id'])->toBe($f->device)
+        ->and($first['data']['state'])->toBe('recording');
+    $second = $s->next();
+    $want = [...READING_KEYS, 'device_id', 'machine_id'];
+    sort($want);
+    expect($second['event'])->toBe('reading')
+        ->and($this->keysOf($second['data']))->toBe($want);
+    $ts = $second['data']['ts_ms'];
+
+    $this->step();
+    do {
+        $next = $s->next();
+    } while ($next['event'] !== 'reading');
+    expect($next['data']['machine_id'])->toBe($f->machine)
+        ->and($next['data']['ts_ms'])->toBeGreaterThan($ts);
+
+    // A state change is pushed too.
+    $f->plug->set(fn (PlugState $p) => $p->relayOn = false);
+    $this->step();
+    do {
+        $state = $s->next();
+    } while ($state['event'] !== 'state');
+    expect($state['data']['state'])->toBe('relay_off');
+
+    expect($this->stream('/api/shops/999/live')->status())->toBe(404)
+        ->and($this->anonymous('GET', "/api/shops/{$f->shop}/live")->status())->toBe(401);
+});
 
 test('events_route_filters_and_pages', function () {
     $this->withOwner();
@@ -67,12 +136,58 @@ test('events_route_filters_and_pages', function () {
         ->and($this->anonymous('GET', "/api/events?shop_id={$f->shop}")->status())->toBe(401);
 });
 
-test('readings_route')->todo('needs the recorder harness (run_secs for raw readings)');
+test('readings_route', function () {
+    $this->withOwner();
+    $f = $this->registerPlug();
+    $this->runSecs(3);
+    $now = $this->now();
+
+    $q = fn (int $from, int $to): string => "/api/readings?device_id={$f->device}&from_ms=$from&to_ms=$to";
+    $r = $this->apiGet($q($now - 10_000, $now + 1));
+    expect($r->status())->toBe(200, $r->getContent());
+    $rows = $r->json();
+    expect(count($rows))->toBeGreaterThanOrEqual(3, $r->getContent());
+    foreach ($rows as $row) {
+        expect($this->keysOf($row))->toBe(READING_KEYS);
+    }
+    $ts = array_column($rows, 'ts_ms');
+    for ($i = 1; $i < count($ts); $i++) {
+        expect($ts[$i - 1])->toBeLessThan($ts[$i], 'oldest first: '.json_encode($ts));
+    }
+
+    // Older than a year: minute summaries.
+    $minute = intdiv($now - 400 * 86_400_000, 60_000) * 60_000;
+    $this->recStore()->writer()->insert(
+        'INSERT INTO readings_minute (device_id, minute_ms, shop_id, machine_id, samples,
+             power_avg_w, power_min_w, power_max_w, voltage_avg_v, current_avg_a, energy_wh,
+             relay_off_any)
+         VALUES (?, ?, ?, ?, 60, 100.0, 90.0, 110.0, 230.0, 0.5, 1.6, 0)',
+        [$f->device, $minute, $f->shop, $f->machine],
+    );
+    $r = $this->apiGet($q($minute - 60_000, $minute + 60_000));
+    expect($r->status())->toBe(200, $r->getContent())
+        ->and($r->json())->toHaveCount(1)
+        ->and($this->keysOf($r->json(0)))->toBe(MINUTE_KEYS)
+        ->and($r->json('0.minute_ms'))->toBe($minute);
+
+    foreach ([
+        $q($now, $now),
+        $q($now, $now - 1),
+        $q($now - 86_400_001, $now),
+        '/api/readings?from_ms='.($now - 1000)."&to_ms=$now",
+    ] as $path) {
+        $r = $this->apiGet($path);
+        expect($r->status())->toBe(400, "$path: {$r->getContent()}");
+    }
+    expect($this->apiGet($q($now - 86_400_000, $now))->status())->toBe(200)
+        ->and($this->apiGet('/api/readings?device_id=999&from_ms='.($now - 1000)."&to_ms=$now")->status())->toBe(404)
+        ->and($this->anonymous('GET', $q($now - 1000, $now))->status())->toBe(401);
+});
 
 test('enable_disable_routes', function () {
     $this->withOwner();
     $f = $this->registerPlug();
-    // Rust runs the pollers for 2 s here (t.run_secs(2)); nothing below depends on readings.
+    $this->runSecs(2);
     $disable = "/api/devices/{$f->device}/disable";
     $enable = "/api/devices/{$f->device}/enable";
 
