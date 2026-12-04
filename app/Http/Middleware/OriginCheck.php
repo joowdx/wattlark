@@ -7,17 +7,29 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * CSRF check for the owner screens' POSTs (Rust `ui::csrf`, compat.md §5). Refused when
  * `Sec-Fetch-Site` is present and neither `same-origin` nor `none`; without it, when `Origin` is
  * present and what follows its `://` differs from `Host` (the scheme is ignored). Neither header: allowed. A
  * refusal is a 403 HTML page. Registered as the `origin` alias; the JSON API does not use it.
+ *
+ * `origin:web` is the owner screens' variant (contracts/ui-pages.md CSRF): every method but `GET`
+ * and `HEAD` is checked, and a refusal is the Inertia `Error` page with `403`.
  */
 final class OriginCheck
 {
-    public function handle(Request $request, Closure $next): Response
+    public const string REFUSED = 'This form was sent from another site, so it was refused.';
+
+    public function handle(Request $request, Closure $next, string $variant = 'html'): Response
     {
+        if ($variant === 'web') {
+            if (in_array($request->getMethod(), ['GET', 'HEAD'], true) || self::allowed($request)) {
+                return $next($request);
+            }
+            throw new AccessDeniedHttpException(self::REFUSED);
+        }
         if ($request->getMethod() !== 'POST' || self::allowed($request)) {
             return $next($request);
         }

@@ -25,8 +25,8 @@ export type Banner = {
 };
 
 export type Flash = {
-    success?: string;
-    error?: string;
+    success?: string | null;
+    error?: string | null;
 };
 
 /** Plain-word texts for codes (005 FR-011), from app/Support/Labels.php. */
