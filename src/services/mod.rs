@@ -23,4 +23,4 @@ pub use plug_driver::{
 };
 pub use scans::Scans;
 pub use secret_box::{Secret, SecretBox};
-pub use transport::Transport;
+pub use transport::{Handshake, Transport};

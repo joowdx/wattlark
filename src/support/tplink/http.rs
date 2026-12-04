@@ -1,0 +1,156 @@
+//! A one-POST-per-connection HTTP/1.1 client for plugs on the LAN. The framework's client needs
+//! a running application, and the driver also runs in scans and tests without one.
+
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+
+use crate::services::DriverError;
+
+pub struct Reply {
+    pub status: u16,
+    pub set_cookies: Vec<String>,
+    pub body: Vec<u8>,
+}
+
+impl Reply {
+    pub fn ok(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+}
+
+/// Where a POST failed, as reqwest tells them apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HttpError {
+    Connect,
+    Request,
+    Body,
+}
+
+impl HttpError {
+    pub fn at(self, url: &str) -> DriverError {
+        match self {
+            Self::Connect | Self::Request => {
+                DriverError::Unreachable(format!("error sending request for url ({url})"))
+            }
+            Self::Body => {
+                DriverError::Protocol(format!("request or response body error for url ({url})"))
+            }
+        }
+    }
+}
+
+/// POSTs `body` to `url` (`http://host[:port]/path`) and reads the whole answer.
+pub async fn post(url: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Reply, HttpError> {
+    let rest = url.strip_prefix("http://").ok_or(HttpError::Request)?;
+    let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+    let path = if path.is_empty() { "/" } else { path };
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((host, port)) => (host, port.parse().map_err(|_| HttpError::Request)?),
+        None => (authority, 80u16),
+    };
+
+    let mut stream = TcpStream::connect((host, port))
+        .await
+        .map_err(|_| HttpError::Connect)?;
+    let mut head = format!(
+        "POST {path} HTTP/1.1\r\nhost: {authority}\r\naccept: */*\r\nconnection: close\r\n\
+         content-length: {}\r\n",
+        body.len()
+    );
+    for (name, value) in headers {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    head.push_str("\r\n");
+    let request = [head.as_bytes(), body].concat();
+    stream
+        .write_all(&request)
+        .await
+        .map_err(|_| HttpError::Request)?;
+
+    let mut buf = Vec::new();
+    let end = loop {
+        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            break i + 4;
+        }
+        if read_more(&mut stream, &mut buf).await? == 0 {
+            return Err(HttpError::Request);
+        }
+    };
+    let head = std::str::from_utf8(&buf[..end]).map_err(|_| HttpError::Request)?;
+    let mut lines = head.split("\r\n");
+    let status = lines
+        .next()
+        .and_then(|l| l.split(' ').nth(1))
+        .and_then(|s| s.parse().ok())
+        .ok_or(HttpError::Request)?;
+    let mut length = None;
+    let mut chunked = false;
+    let mut set_cookies = Vec::new();
+    for line in lines {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        let value = value.trim();
+        match name.trim().to_ascii_lowercase().as_str() {
+            "content-length" => length = Some(value.parse().map_err(|_| HttpError::Request)?),
+            "transfer-encoding" => chunked = value.eq_ignore_ascii_case("chunked"),
+            "set-cookie" => set_cookies.push(value.to_string()),
+            _ => {}
+        }
+    }
+
+    let mut body = buf.split_off(end);
+    if chunked {
+        body = read_chunked(&mut stream, body).await?;
+    } else if let Some(length) = length {
+        while body.len() < length {
+            if read_more(&mut stream, &mut body).await? == 0 {
+                return Err(HttpError::Body);
+            }
+        }
+        body.truncate(length);
+    } else {
+        while read_more(&mut stream, &mut body).await? > 0 {}
+    }
+    Ok(Reply {
+        status,
+        set_cookies,
+        body,
+    })
+}
+
+async fn read_more(stream: &mut TcpStream, buf: &mut Vec<u8>) -> Result<usize, HttpError> {
+    let mut chunk = [0u8; 8192];
+    let n = stream.read(&mut chunk).await.map_err(|_| HttpError::Body)?;
+    buf.extend_from_slice(&chunk[..n]);
+    Ok(n)
+}
+
+async fn read_chunked(stream: &mut TcpStream, mut raw: Vec<u8>) -> Result<Vec<u8>, HttpError> {
+    let mut body = Vec::new();
+    loop {
+        let line_end = loop {
+            if let Some(i) = raw.windows(2).position(|w| w == b"\r\n") {
+                break i;
+            }
+            if read_more(stream, &mut raw).await? == 0 {
+                return Err(HttpError::Body);
+            }
+        };
+        let size = std::str::from_utf8(&raw[..line_end])
+            .ok()
+            .and_then(|l| usize::from_str_radix(l.split(';').next()?.trim(), 16).ok())
+            .ok_or(HttpError::Body)?;
+        raw.drain(..line_end + 2);
+        if size == 0 {
+            return Ok(body);
+        }
+        while raw.len() < size + 2 {
+            if read_more(stream, &mut raw).await? == 0 {
+                return Err(HttpError::Body);
+            }
+        }
+        body.extend_from_slice(&raw[..size]);
+        raw.drain(..size + 2);
+    }
+}

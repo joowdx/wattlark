@@ -17,11 +17,13 @@ use crate::services::recorder::{Deps, Recorder};
 use crate::services::retention;
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
-    AuditGate, Clock, Drivers, LiveFeed, NetDiag, Scans, SecretBox, SystemClock,
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, Scans, SecretBox, SystemClock,
 };
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
+use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
+use crate::support::tplink::{self, TplinkDriver};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -33,8 +35,14 @@ pub fn configure() -> ApplicationBuilder {
                 let (secrets, _created) = SecretBox::load_or_create(std::path::Path::new(&path))?;
                 Ok(secrets)
             });
-            // The TP-Link driver and scanner are added with the transports (T039).
-            app.instance(Drivers::new());
+            app.singleton(async |app| {
+                let names = &app.config().section::<Wattlark>().transports;
+                let transports = tplink::transports(names).map_err(std::io::Error::other)?;
+                let driver = Arc::new(TplinkDriver::new(transports)) as Arc<dyn PlugDriver>;
+                Ok(Drivers::new()
+                    .with_driver(driver.clone())
+                    .with_scanner(Arc::new(LanScanner::new(driver))))
+            });
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
             app.instance(LiveFeed::default());

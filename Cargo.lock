@@ -5983,15 +5983,21 @@ dependencies = [
 name = "wattlark"
 version = "0.1.0"
 dependencies = [
+ "aes",
  "async-trait",
+ "ccm",
  "chacha20poly1305",
  "futures",
  "hex",
+ "hmac 0.12.1",
  "laravel-rust",
  "mimalloc",
  "nix",
+ "p256",
+ "rand 0.10.4",
  "serde",
  "serde_json",
+ "sha1 0.10.7",
  "sha2 0.10.9",
  "tempfile",
  "thiserror",
