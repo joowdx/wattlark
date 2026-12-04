@@ -95,3 +95,4 @@ line `- 001/SC-006: <ruling>` in it covers that ID.
 ## Decisions
 
 Undescribed behaviours found during porting, each with the owner's ruling.
+- T101 (2026-12-04): port TPAP (R4b) rather than make "Third-Party Compatibility on" a setup rule, and prefer TPAP over KLAP whenever the plug offers it, since it keeps the Tapo password safe from anyone listening on the shop network.

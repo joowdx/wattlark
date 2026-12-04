@@ -207,7 +207,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 **Purpose**: close the last 001 parity gap for plugs with Third-Party Compatibility off, or record the owner's ruling instead. Must finish before T105.
 
-- [ ] T101 [US1] Ask the owner: port TPAP, or require "Third-Party Compatibility on" as a setup rule; record the ruling under "Decisions" in specs/006-laravel-rewrite/parity.md. If the rule is chosen, skip T102–T103
+- [X] T101 [US1] Ask the owner: port TPAP, or require "Third-Party Compatibility on" as a setup rule; record the ruling under "Decisions" in specs/006-laravel-rewrite/parity.md. If the rule is chosen, skip T102–T103
 - [ ] T102 [P] [US1] SPAKE2+ and AES-128-CCM vectors from `tapo` 0.13 in tests/Fixtures/tpap_vectors.json with tests/Unit/Tapo/TpapTransportTest.php
 - [ ] T103 [US1] SPAKE2+ over P-256 with GMP and AES-128-CCM in app/Drivers/Tapo/TpapTransport.php; app/Drivers/Tapo/TapoP110Driver.php picks the transport from the discovered encryption scheme
 
