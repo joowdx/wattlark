@@ -35,6 +35,8 @@ pub struct State {
     pub power_w: Option<f64>,
     /// Drops every connection unanswered, as a plug that lost its cable.
     pub cut: bool,
+    /// Announces `tls: 1`; TLS connections are served either way.
+    pub tls: bool,
 }
 
 /// What the plug saw, with `?seq=N` written as `?seq={seq}`.
@@ -50,6 +52,8 @@ pub struct Log {
     pub request_seqs: Vec<i32>,
     pub request_bodies: Vec<Vec<u8>>,
     pub handshake2_cookie: Option<String>,
+    /// Whether each request in `paths` came over TLS.
+    pub tls: Vec<bool>,
 }
 
 pub(crate) struct Inner {
@@ -82,6 +86,7 @@ impl FakePlug {
                 relay_on: None,
                 power_w: None,
                 cut: false,
+                tls: false,
             },
             log: Log::default(),
             klap: klap::Session::default(),

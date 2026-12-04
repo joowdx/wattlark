@@ -1,9 +1,12 @@
 //! The plug's web server: one request per connection, answered by the KLAP or TPAP side.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use rustls::ServerConfig;
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::TcpListener;
+use tokio_rustls::TlsAcceptor;
 
 use super::{Inner, Kind, klap, tpap};
 
@@ -55,11 +58,44 @@ pub(crate) async fn serve(listener: std::net::TcpListener, inner: Arc<Mutex<Inne
     listener.set_nonblocking(true).unwrap();
     let listener = TcpListener::from_std(listener).unwrap();
     while let Ok((stream, _)) = listener.accept().await {
-        tokio::spawn(connection(stream, inner.clone()));
+        let inner = inner.clone();
+        tokio::spawn(async move {
+            let mut first = [0u8; 1];
+            // A TLS ClientHello opens with a handshake record (0x16); plain HTTP with "POST".
+            if stream.peek(&mut first).await.ok() == Some(1) && first[0] == 0x16 {
+                if let Ok(tls) = acceptor().accept(stream).await {
+                    connection(tls, true, inner).await;
+                }
+            } else {
+                connection(stream, false, inner).await;
+            }
+        });
     }
 }
 
-async fn connection(mut stream: TcpStream, inner: Arc<Mutex<Inner>>) {
+/// The plug's self-signed certificate, made for these tests only.
+fn acceptor() -> TlsAcceptor {
+    static CONFIG: OnceLock<Arc<ServerConfig>> = OnceLock::new();
+    let config = CONFIG.get_or_init(|| {
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let cert = include_bytes!("tls_cert.der").to_vec().into();
+        let key = PrivatePkcs8KeyDer::from(include_bytes!("tls_key.der").to_vec());
+        let config = ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(vec![cert], PrivateKeyDer::Pkcs8(key))
+            .unwrap();
+        Arc::new(config)
+    });
+    TlsAcceptor::from(config.clone())
+}
+
+async fn connection<S: AsyncRead + AsyncWrite + Unpin>(
+    mut stream: S,
+    tls: bool,
+    inner: Arc<Mutex<Inner>>,
+) {
     let Some(request) = read(&mut stream).await else {
         return;
     };
@@ -74,6 +110,7 @@ async fn connection(mut stream: TcpStream, inner: Arc<Mutex<Inner>>) {
             format!("{}?seq={{seq}}", request.path)
         };
         inner.log.paths.push(path);
+        inner.log.tls.push(tls);
         let content_type = request.content_type.clone().unwrap_or_default();
         inner.log.content_types.push(content_type);
         if inner.state.scenario == "silent" {
@@ -107,7 +144,7 @@ async fn connection(mut stream: TcpStream, inner: Arc<Mutex<Inner>>) {
     let _ = stream.shutdown().await;
 }
 
-async fn read(stream: &mut TcpStream) -> Option<Request> {
+async fn read<S: AsyncRead + Unpin>(stream: &mut S) -> Option<Request> {
     let mut buf = Vec::new();
     let end = loop {
         if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {

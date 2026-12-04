@@ -1,10 +1,16 @@
 //! A one-POST-per-connection HTTP/1.1 client for plugs on the LAN. The framework's client needs
 //! a running application, and the driver also runs in scans and tests without one.
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use rustls::pki_types::ServerName;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 
+use super::tls;
 use crate::services::DriverError;
+
+trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
+
+impl<S: AsyncRead + AsyncWrite + Unpin + Send> Stream for S {}
 
 pub struct Reply {
     pub status: u16,
@@ -39,19 +45,33 @@ impl HttpError {
     }
 }
 
-/// POSTs `body` to `url` (`http://host[:port]/path`) and reads the whole answer.
+/// POSTs `body` to `url` (`http[s]://host[:port]/path`) and reads the whole answer.
 pub async fn post(url: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Reply, HttpError> {
-    let rest = url.strip_prefix("http://").ok_or(HttpError::Request)?;
+    let (secure, rest) = match url.strip_prefix("https://") {
+        Some(rest) => (true, rest),
+        None => (
+            false,
+            url.strip_prefix("http://").ok_or(HttpError::Request)?,
+        ),
+    };
     let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
     let path = if path.is_empty() { "/" } else { path };
     let (host, port) = match authority.rsplit_once(':') {
         Some((host, port)) => (host, port.parse().map_err(|_| HttpError::Request)?),
-        None => (authority, 80u16),
+        None => (authority, if secure { 443 } else { 80u16 }),
     };
 
-    let mut stream = TcpStream::connect((host, port))
+    let tcp = TcpStream::connect((host, port))
         .await
         .map_err(|_| HttpError::Connect)?;
+    let mut stream: Box<dyn Stream> = if secure {
+        let name = ServerName::try_from(host.trim_matches(['[', ']']).to_string())
+            .map_err(|_| HttpError::Request)?;
+        let tls = tls::connector().connect(name, tcp).await;
+        Box::new(tls.map_err(|_| HttpError::Connect)?)
+    } else {
+        Box::new(tcp)
+    };
     let mut head = format!(
         "POST {path} HTTP/1.1\r\nhost: {authority}\r\naccept: */*\r\nconnection: close\r\n\
          content-length: {}\r\n",
@@ -119,14 +139,17 @@ pub async fn post(url: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Re
     })
 }
 
-async fn read_more(stream: &mut TcpStream, buf: &mut Vec<u8>) -> Result<usize, HttpError> {
+async fn read_more(stream: &mut Box<dyn Stream>, buf: &mut Vec<u8>) -> Result<usize, HttpError> {
     let mut chunk = [0u8; 8192];
     let n = stream.read(&mut chunk).await.map_err(|_| HttpError::Body)?;
     buf.extend_from_slice(&chunk[..n]);
     Ok(n)
 }
 
-async fn read_chunked(stream: &mut TcpStream, mut raw: Vec<u8>) -> Result<Vec<u8>, HttpError> {
+async fn read_chunked(
+    stream: &mut Box<dyn Stream>,
+    mut raw: Vec<u8>,
+) -> Result<Vec<u8>, HttpError> {
     let mut body = Vec::new();
     loop {
         let line_end = loop {

@@ -9,6 +9,7 @@ mod errors;
 mod http;
 pub mod klap;
 pub mod spake2p;
+mod tls;
 pub mod tpap;
 mod tpap_cipher;
 mod tpap_login;

@@ -75,7 +75,10 @@ fn discover(inner: &Inner) -> Value {
         "discover_pake_0" => json!({"tls": 0, "dac": 0, "noc": 0, "pake": [0], "port": port}),
         "discover_tls_2" => json!({"tls": 2, "dac": 0, "noc": 0, "pake": [2], "port": port}),
         "discover_unreadable_tpap" => json!({"tls": 0, "pake": [2]}),
-        _ => json!({"tls": 0, "dac": 1, "noc": 1, "pake": [2], "port": port}),
+        _ => {
+            let tls = i32::from(inner.state.tls);
+            json!({"tls": tls, "dac": 1, "noc": 1, "pake": [2], "port": port})
+        }
     };
     json!({"sub_method": "discover", "tpap_preferred": true, "mac": "AABBCCDDEE01", "tpap": tpap})
 }
