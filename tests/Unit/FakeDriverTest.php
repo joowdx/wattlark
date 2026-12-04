@@ -256,7 +256,7 @@ it('maps a discovered model to its driver case-insensitively, per vendor', funct
         ->and($r->driverForModel('tplink', 'p110m'))->toBe('fake.plug')
         ->and($r->driverForModel('tplink', 'P115'))->toBeNull()
         ->and($r->driverForModel('other', 'P110M'))->toBeNull()
-        ->and(Registry::withDefaults()->drivers())->toBe([]);
+        ->and(Registry::withDefaults()->drivers())->toBe(['tapo.p110m']);
 });
 
 it('keeps drivers in id order and lets a later spec replace one with the same id', function () {

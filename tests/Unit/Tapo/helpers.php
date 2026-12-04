@@ -1,0 +1,18 @@
+<?php
+
+use App\Drivers\Tapo\KlapCipher;
+
+/** tests/Fixtures/klap_vectors.json, made by crates/wattlark-drivers/examples/klap_vectors. */
+function klapVectors(): array
+{
+    static $v = null;
+
+    return $v ??= json_decode(file_get_contents(__DIR__.'/../../Fixtures/klap_vectors.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+function cipherFromVectors(): KlapCipher
+{
+    $k = klapVectors()['klap'];
+
+    return new KlapCipher(hex2bin($k['local_seed']), hex2bin($k['remote_seed']), hex2bin($k['auth_hash']));
+}

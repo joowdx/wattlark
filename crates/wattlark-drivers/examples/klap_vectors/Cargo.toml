@@ -1,0 +1,27 @@
+# Test-only generator of tests/Fixtures/klap_vectors.json for the PHP Tapo port (tasks.md T059).
+# Its own workspace, so the frozen wattlark crates keep their manifests; it is never built by
+# `cargo build` at the repository root.
+#
+#   cargo run --offline --manifest-path crates/wattlark-drivers/examples/klap_vectors/Cargo.toml \
+#       -- tests/Fixtures/klap_vectors.json
+[package]
+name = "klap-vectors"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+# The versions `tapo` 0.13.0 itself uses, so the copied algorithm runs on the same primitives.
+aes = "0.9"
+cbc = { version = "0.2", features = ["alloc"] }
+crc32fast = "1.5"
+rsa = "0.10"
+serde_json = "1.0"
+sha1 = "0.11"
+sha2 = "0.11"
+tapo = { version = "=0.13.0", features = ["debug"] }
+tokio = { version = "1", features = ["full"] }
+wattlark-core = { path = "../../../wattlark-core" }
+wattlark-drivers = { path = "../.." }

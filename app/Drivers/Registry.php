@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Drivers;
 
+use App\Drivers\Tapo\TapoP110Driver;
+
 /** Factory of drivers keyed by devices.driver (e.g. tapo.p110m). Port of DriverRegistry. */
 final class Registry
 {
@@ -16,8 +18,10 @@ final class Registry
     /** The registry with every built-in driver. */
     public static function withDefaults(): self
     {
-        // The Tapo driver registers itself here once it is ported.
-        return new self;
+        $registry = new self;
+        TapoP110Driver::register($registry);
+
+        return $registry;
     }
 
     public function register(DriverSpec $spec): void
