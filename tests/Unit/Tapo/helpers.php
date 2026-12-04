@@ -2,7 +2,7 @@
 
 use App\Drivers\Tapo\KlapCipher;
 
-/** tests/Fixtures/klap_vectors.json, made by crates/wattlark-drivers/examples/klap_vectors. */
+/** tests/Fixtures/klap_vectors.json, made from tapo 0.13 by a one-off generator (in git history at aab24d1). */
 function klapVectors(): array
 {
     static $v = null;
