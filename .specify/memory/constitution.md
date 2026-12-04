@@ -6,12 +6,16 @@ unrecorded sales become visible to the owner.
 
 ## Core Principles
 
-### I. Rust in Production, Python in the Lab
+### I. Laravel in Production, Python in the Lab
 
-- The production server, the plug recorder and every POS feature MUST be written in Rust.
+- The production server, the plug recorder and every POS feature MUST be written in PHP on
+  Laravel.
+- The Rust crates are the reference implementation until the Laravel rewrite reaches parity
+  with them, proven by the same acceptance tests passing; they MUST NOT gain new features
+  meanwhile and MUST be removed once parity is reached.
 - Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
   labelling machine programs, and deriving detection rules and appliance profiles.
-- Python code MUST NOT run in a shop or be a runtime dependency of the Rust server, and the
+- Python code MUST NOT run in a shop or be a runtime dependency of the server, and the
   two MUST NOT share a database.
 - Only one poller may talk to a given plug at a time.
 
@@ -41,7 +45,7 @@ loophole.
 
 ### IV. Adapters for Hardware, Profiles for Machines
 
-- Each metering device type MUST be reached through a driver adapter behind one common trait,
+- Each metering device type MUST be reached through a driver adapter behind one common interface,
   selected by a factory/registry from stored device data.
 - Each machine's behaviour (thresholds, phase rules, mode classification) MUST live in an
   appliance profile assigned per device, not in code paths specific to a brand or model.
@@ -77,7 +81,7 @@ drops loses sales.
   values (database path, bind address, master key location, first-run admin).
 - Every user has an individual login and a role (owner, attendant). Write endpoints require
   authentication; the server listens on localhost only until an owner account exists.
-- Storage is SQLite via sqlx migrations; SQL MUST stay portable to PostgreSQL.
+- Storage is SQLite via Laravel migrations; SQL MUST stay portable to PostgreSQL.
 
 ## Development Workflow
 
@@ -99,4 +103,4 @@ drops loses sales.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 2.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-04
