@@ -1,23 +1,14 @@
 //! Logging in and out (`POST /login`, `POST /logout`) and who is logged in (`GET /me`).
 
 use laravel::auth::Auth;
-use laravel::hash::Password;
 use laravel::http::NoContent;
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
 use crate::actions::logins;
+use crate::http::requests::sessions::StoreSession;
 use crate::http::resources::SessionResource;
 use crate::models::User;
-
-#[laravel::input]
-#[validate(anyone)]
-pub struct StoreSession {
-    #[validate(required)]
-    pub login: String,
-    #[validate(required)]
-    pub password: Password,
-}
 
 pub async fn show(Authenticated(user): Authenticated<User>) -> Json<SessionResource> {
     Json(user.into())

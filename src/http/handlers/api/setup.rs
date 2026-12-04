@@ -5,19 +5,10 @@ use laravel::http::Created;
 use laravel::prelude::*;
 
 use crate::actions::setup;
+use crate::http::requests::setup::StoreOwner;
 use crate::http::resources::SessionResource;
 use crate::models::User;
 use crate::services::{Clock, Secret};
-
-/// Login 3–64 characters without surrounding whitespace; password at least 10 (compat.md §4).
-#[laravel::input]
-#[validate(anyone)]
-pub struct StoreOwner {
-    #[validate(required, min_length(3), max_length(64))]
-    pub login: String,
-    #[validate(required, min_length(10))]
-    pub password: String,
-}
 
 pub async fn store(
     auth: Auth<User>,
