@@ -193,11 +193,11 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 **Depends on**: Phase 2 only. It can run in parallel with US1 and US2.
 
-- [ ] T096 [P] [US3] tests/Feature/ImportTest.php, named `f006_us3_as1_*` … `f006_us3_as5_*`: US3-AS1 (counts and checksums), US3-AS2 (chain verifies and the next config change extends it), US3-AS3 (sealed password decrypts and the plug records), US3-AS4 (old owner password signs in), US3-AS5 (tampered `audit_log` exits 3), plus exits 2, 4, 5, 6, 7 from contracts/cli.md and an unchanged source SHA-256 in every case
-- [ ] T097 [US3] Per-table checksum in app/Import/TableChecksum.php, following the data-model.md Migration run rules (`tables` checksum: primary-key order, schema column order, type tag plus bytes)
-- [ ] T098 [US3] `wattlark:import` in app/Console/Commands/Import.php following the R9 steps and the contracts/cli.md exit codes; it writes `data/import-<ts>.json` with data-model.md Migration run fields `source`, `target`, `started_ms`, `finished_ms`, `chain_before`, `chain_after`, `tables` and `result` (`ok` only when both chains verify and every count and checksum matches; refusal reasons from that field's list)
-- [ ] T099 [US3] Before copying, decrypt every sealed vendor password with `WATTLARK_KEY` in app/Console/Commands/Import.php; failure exits 6 with data-model.md Migration run `result` `refused:key_mismatch`
-- [ ] T100 [US3] Run quickstart.md §3 against a fresh copy of the bench database and confirm each expected outcome
+- [X] T096 [P] [US3] tests/Feature/ImportTest.php, named `f006_us3_as1_*` … `f006_us3_as5_*`: US3-AS1 (counts and checksums), US3-AS2 (chain verifies and the next config change extends it), US3-AS3 (sealed password decrypts and the plug records), US3-AS4 (old owner password signs in), US3-AS5 (tampered `audit_log` exits 3), plus exits 2, 4, 5, 6, 7 from contracts/cli.md and an unchanged source SHA-256 in every case
+- [X] T097 [US3] Per-table checksum in app/Import/TableChecksum.php, following the data-model.md Migration run rules (`tables` checksum: primary-key order, schema column order, type tag plus bytes)
+- [X] T098 [US3] `wattlark:import` in app/Console/Commands/Import.php following the R9 steps and the contracts/cli.md exit codes; it writes `data/import-<ts>.json` with data-model.md Migration run fields `source`, `target`, `started_ms`, `finished_ms`, `chain_before`, `chain_after`, `tables` and `result` (`ok` only when both chains verify and every count and checksum matches; refusal reasons from that field's list)
+- [X] T099 [US3] Before copying, decrypt every sealed vendor password with `WATTLARK_KEY` in app/Console/Commands/Import.php; failure exits 6 with data-model.md Migration run `result` `refused:key_mismatch`
+- [X] T100 [US3] Run quickstart.md §3 against a fresh copy of the bench database and confirm each expected outcome
 
 **Checkpoint**: T096 passes; the imported bench database runs under `wattlark:serve`.
 

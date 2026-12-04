@@ -93,6 +93,7 @@ final class Serve extends Command
 
     private function serve(): int
     {
+        self::absolutePathsForChild();
         $bind = BindAddress::parse((string) config('wattlark.bind'));
         $dataDir = self::dataDir((string) config('wattlark.db'));
         if (! is_dir($dataDir) && ! @mkdir($dataDir, 0o777, true) && ! is_dir($dataDir)) {
@@ -323,6 +324,30 @@ final class Serve extends Command
     private static function hasOwner(Store $store): bool
     {
         return (int) $store->reader()->selectOne('SELECT count(*) AS n FROM users')->n > 0;
+    }
+
+    /**
+     * The web child runs in another directory (public/ or the app root), so a relative or
+     * defaulted WATTLARK_DB, WATTLARK_KEY or storage path would name other files there: hand it
+     * absolute paths, resolved against this process's working directory.
+     */
+    private static function absolutePathsForChild(): void
+    {
+        $paths = [
+            'WATTLARK_DB' => (string) config('wattlark.db'),
+            'WATTLARK_KEY' => (string) config('wattlark.key'),
+            'LARAVEL_STORAGE_PATH' => storage_path(),
+        ];
+        $db = getenv('DB_DATABASE');
+        if (is_string($db) && $db !== '' && $db !== ':memory:') {
+            $paths['DB_DATABASE'] = $db;
+        }
+        foreach ($paths as $name => $value) {
+            $abs = str_starts_with($value, '/') ? $value : rtrim((string) getcwd(), '/').'/'.$value;
+            putenv("{$name}={$abs}");
+            $_ENV[$name] = $abs;
+            $_SERVER[$name] = $abs;
+        }
     }
 
     /** Directory holding the database; the lock file lives there (Rust `Config::data_dir`). */
