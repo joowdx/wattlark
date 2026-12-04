@@ -50,8 +50,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T012 [P] Port crates/wattlark-core/tests/mac.rs (4) to tests/Unit/MacTest.php
 - [X] T013 [P] Port crates/wattlark-core/tests/summary.rs (10) to tests/Unit/SummaryTest.php
 - [X] T014 [P] Port crates/wattlark-server/tests/secrets.rs (4) to tests/Feature/SecretsTest.php, adding the crypto_vectors.json cases
-- [ ] T015 [P] Port crates/wattlark-server/tests/append_only.rs (7) to tests/Feature/AppendOnlyTest.php
-- [ ] T016 [P] Port crates/wattlark-server/tests/audit_verify.rs (6) to tests/Feature/AuditVerifyTest.php
+- [X] T015 [P] Port crates/wattlark-server/tests/append_only.rs (7) to tests/Feature/AppendOnlyTest.php
+- [X] T016 [P] Port crates/wattlark-server/tests/audit_verify.rs (6) to tests/Feature/AuditVerifyTest.php
 
 ### Implementation
 
@@ -63,7 +63,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T022 Canonical JSON, hash, append and verify in app/Audit/CanonicalJson.php and app/Audit/Chain.php (compat §2)
 - [X] T023 [P] Master key (mode 0600 check), XChaCha20-Poly1305 sealing with AAD `pack('J', account_id)` and a non-printing `Secret` in app/Secrets/MasterKey.php, app/Secrets/Sealer.php, app/Secrets/Secret.php (compat §3)
 - [X] T024 [P] Argon2id hash and verify (m=19456, t=2, p=1) in app/Secrets/OwnerPassword.php (compat §4)
-- [ ] T025 Port crates/wattlark-server/src/store/*.rs to one query class per table in app/Store/ (Shops, Machines, Accounts, Devices, Events, Readings, Audit); audited writes append to the chain in the same transaction; no Eloquent mass assignment on append-only tables
+- [X] T025 Port crates/wattlark-server/src/store/*.rs to one query class per table in app/Store/ (Shops, Machines, Accounts, Devices, Events, Readings, Audit); audited writes append to the chain in the same transaction; no Eloquent mass assignment on append-only tables
 - [X] T026 [P] Driver interfaces in app/Drivers/PlugDriver.php, app/Drivers/Discoverer.php, app/Drivers/DriverError.php, app/Drivers/Registry.php (compat §8)
 - [X] T027 [P] Port crates/wattlark-drivers/src/fake.rs to app/Drivers/Fake/FakeLan.php, FakePlug.php, FakeDriver.php, FakeDiscoverer.php
 
