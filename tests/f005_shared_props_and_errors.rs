@@ -122,14 +122,16 @@ async fn f005_an_unknown_address_is_the_404_error_page_signed_in_or_not(app: App
         .equals("error.status", 404);
 
     let owner = owner().await;
+    // An Inertia visit (with the current asset version) gets the same page.
     app.get("/no/such/page")
         .acting_as(&owner)
-        .header("x-inertia", "true")
         .await
         .assert_not_found()
-        .assert_header("x-inertia", "true")
         .assert_inertia()
-        .component("Error");
+        .reload()
+        .await
+        .component("Error")
+        .equals("error.status", 404);
 }
 
 #[laravel::test]

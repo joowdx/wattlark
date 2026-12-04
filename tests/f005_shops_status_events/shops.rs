@@ -230,8 +230,16 @@ async fn f006_us2_as2_the_shop_screens_open_after_sign_in(app: Application) {
     ] {
         open(&app, &f.owner, &path).await.component(component);
     }
-    // Signed out: the bookmark goes through sign-in.
-    app.get("/shops/new").await.assert_redirect_to("/login");
+    // Signed out: every bookmark goes through sign-in.
+    for path in [
+        "new".to_string(),
+        format!("{shop}/status"),
+        format!("{shop}/settings"),
+    ] {
+        app.get(format!("/shops/{path}"))
+            .await
+            .assert_redirect_to("/login");
+    }
 }
 
 #[laravel::test]

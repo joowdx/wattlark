@@ -291,6 +291,9 @@ async fn f005_plugs_are_for_the_owner_only(app: Application) {
     let fx = plugs_shop(&app).await;
     let plug = Plug::factory().recycle(&fx.k.shop).recycle(&fx.account);
     let plug = plug.create().await.unwrap();
+    app.get(format!("/shops/{}/plugs", fx.k.shop.id))
+        .await
+        .assert_redirect_to("/login");
     app.post(format!("/plugs/{}/disable", plug.id))
         .await
         .assert_redirect_to("/login");

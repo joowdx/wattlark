@@ -16,7 +16,11 @@ impl inertia::Middleware for HandleInertiaRequests {
             Some(_) => Shop::query().order_by(Shop::id).get().await?,
             None => Vec::new(),
         };
-        let current = current_shop(request, &shops)?;
+        // A guest has no shops; leave the 404 to after Authenticate has sent them to sign in.
+        let current = match owner {
+            Some(_) => current_shop(request, &shops)?,
+            None => None,
+        };
         let current_id = current.map(|shop| shop.id);
         let signed_in = owner.is_some();
         Ok(props! {
