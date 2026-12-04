@@ -44,3 +44,26 @@ export type SharedProps = {
     flash: Flash;
     labels: Labels;
 };
+
+// Records as the owner screens get them (app/Http/Present.php).
+
+export type Account = {
+    id: number;
+    shop_id: number;
+    vendor: string;
+    login: string;
+    status: string;
+    password_set_ms: number | null;
+};
+
+export type Machine = {
+    id: number;
+    shop_id: number;
+    name: string;
+    kind: string;
+    active: boolean;
+    device_id: number | null;
+};
+
+/** `Error` keys of a refused form: field messages, `_form` and `_code` (WebError). */
+export type FormErrors = Record<string, string | undefined>;

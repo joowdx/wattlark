@@ -163,7 +163,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [ ] T079 [P] [US2] Rewrite crates/wattlark-server/tests/ui_us1_setup.rs (6) as tests/Feature/Ui/As1SetupTest.php (assertInertia) and tests/Browser/As1SetupTest.php
 - [X] T080 [US2] Setup and sign-in: app/Http/Controllers/Web/SetupController.php, app/Http/Controllers/Web/LoginController.php, resources/js/pages/Setup.tsx, resources/js/pages/Login.tsx (contracts/ui-pages.md rows `/setup`, `/login`, `/logout`)
 - [ ] T081 [P] [US2] Rewrite ui_us1_plugs.rs (8) as tests/Feature/Ui/As1PlugsTest.php and tests/Browser/As1PlugsTest.php
-- [ ] T082 [US2] Plugs and scan: app/Http/Controllers/Web/PlugsController.php, app/Http/Controllers/Web/ScanController.php, resources/js/pages/Plugs.tsx, resources/js/pages/Scan.tsx; the scan result lives in data-model.md File cache key `scan:<shop>`
+- [X] T082 [US2] Plugs and scan: app/Http/Controllers/Web/PlugsController.php (the scan routes live here, no separate ScanController), resources/js/pages/Plugs.tsx, resources/js/pages/Scan.tsx; the scan result lives in data-model.md File cache key `scan:<shop>`, and the results page adds its target and account under `scan_result:<shop>`
 - [ ] T083 [P] [US2] Rewrite ui_us2_status.rs (6) as tests/Feature/Ui/As2StatusTest.php, and port crates/wattlark-browser-tests/tests/live.rs (4) to tests/Browser/LiveTest.php
 - [ ] T084 [US2] Status: app/Http/Controllers/Web/StatusController.php and resources/js/pages/Status.tsx (`server_now_ms`, `useLiveShop`, `#device-{id}` anchors)
 - [ ] T085 [P] [US2] Rewrite ui_us3_manage.rs (7) as tests/Feature/Ui/As3ManageTest.php and tests/Browser/As3ManageTest.php

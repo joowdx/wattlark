@@ -57,7 +57,7 @@ final class StatusController extends ApiController
     }
 
     /** @param array<string, mixed>|null $l the device's snapshot entry */
-    private static function deviceStatus(ConnectionInterface $db, Device $d, ?array $l, int $now): array
+    public static function deviceStatus(ConnectionInterface $db, Device $d, ?array $l, int $now): array
     {
         // A disabled device ignores the snapshot; so does an enabled one the recorder still
         // reports as disabled (it has not seen the change yet).
