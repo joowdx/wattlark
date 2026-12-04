@@ -113,7 +113,7 @@ describe('useLiveShop', () => {
     it('opens the shop stream and keeps state per device', () => {
         const { result } = mount();
         expect(FakeEventSource.all).toHaveLength(1);
-        expect(FakeEventSource.last().url).toBe('/api/shops/4/live');
+        expect(FakeEventSource.last().url).toBe('/shops/4/live');
 
         act(() => {
             const es = FakeEventSource.last();
@@ -219,7 +219,7 @@ describe('useLiveShop', () => {
         });
         expect(FakeEventSource.all).toHaveLength(2);
         const second = FakeEventSource.last();
-        expect(second.url).toBe('/api/shops/4/live');
+        expect(second.url).toBe('/shops/4/live');
 
         // The new connection starts with every device's state, so the page catches up.
         act(() => {
