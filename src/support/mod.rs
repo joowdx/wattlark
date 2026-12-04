@@ -1,9 +1,11 @@
 pub mod disk_free_space;
 pub mod fake;
 pub mod instance_lock;
+pub mod lan_scanner;
 pub mod mac;
 pub mod os_net_diag;
 pub mod shop_time;
+pub mod tplink;
 
 pub use mac::Mac;
 
