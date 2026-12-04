@@ -55,7 +55,7 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Implementation
 
-- [ ] T017 Copy the Rust schema verbatim to database/schema/0001_init.sql and add database/migrations/0001_01_01_000000_baseline.php that runs it with `DB::unprepared` (R9; data-model.md Tables `migrations`: one row, batch 1)
+- [X] T017 Copy the Rust schema verbatim to database/schema/0001_init.sql and add database/migrations/0001_01_01_000000_baseline.php that runs it with `DB::unprepared` (R9; data-model.md Tables `migrations`: one row, batch 1)
 - [ ] T018 [P] Clock interface and implementations in app/Clock/Clock.php, app/Clock/SystemClock.php, app/Clock/FakeClock.php (`wallMs`, `monoMs`, `bootMs` from /proc/uptime or `kern.boottime`, R12)
 - [ ] T019 [P] Port crates/wattlark-core/src/mac.rs and ids.rs to app/Domain/Mac.php and app/Domain/Ids.php
 - [ ] T020 [P] Port crates/wattlark-core/src/witness.rs to app/Domain/GapTracker.php and app/Domain/Witness.php
