@@ -160,13 +160,13 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Screens (per group: rewrite the 005 scenarios first, then build)
 
-- [ ] T079 [P] [US2] Rewrite crates/wattlark-server/tests/ui_us1_setup.rs (6) as tests/Feature/Ui/As1SetupTest.php (assertInertia) and tests/Browser/As1SetupTest.php
+- [X] T079 [P] [US2] Rewrite crates/wattlark-server/tests/ui_us1_setup.rs (6) as tests/Feature/Ui/As1SetupTest.php (assertInertia) and tests/Browser/As1SetupTest.php
 - [X] T080 [US2] Setup and sign-in: app/Http/Controllers/Web/SetupController.php, app/Http/Controllers/Web/LoginController.php, resources/js/pages/Setup.tsx, resources/js/pages/Login.tsx (contracts/ui-pages.md rows `/setup`, `/login`, `/logout`)
-- [ ] T081 [P] [US2] Rewrite ui_us1_plugs.rs (8) as tests/Feature/Ui/As1PlugsTest.php and tests/Browser/As1PlugsTest.php
+- [X] T081 [P] [US2] Rewrite ui_us1_plugs.rs (8) as tests/Feature/Ui/As1PlugsTest.php and tests/Browser/As1PlugsTest.php
 - [X] T082 [US2] Plugs and scan: app/Http/Controllers/Web/PlugsController.php (the scan routes live here, no separate ScanController), resources/js/pages/Plugs.tsx, resources/js/pages/Scan.tsx; the scan result lives in data-model.md File cache key `scan:<shop>`, and the results page adds its target and account under `scan_result:<shop>`
 - [X] T083 [P] [US2] Rewrite ui_us2_status.rs (6) as tests/Feature/Ui/As2StatusTest.php, and port crates/wattlark-browser-tests/tests/live.rs (4) to tests/Browser/LiveTest.php
 - [X] T084 [US2] Status: app/Http/Controllers/Web/StatusController.php and resources/js/pages/Status.tsx (`server_now_ms`, `useLiveShop`, `#device-{id}` anchors)
-- [ ] T085 [P] [US2] Rewrite ui_us3_manage.rs (7) as tests/Feature/Ui/As3ManageTest.php and tests/Browser/As3ManageTest.php
+- [X] T085 [P] [US2] Rewrite ui_us3_manage.rs (7) as tests/Feature/Ui/As3ManageTest.php and tests/Browser/As3ManageTest.php
 - [X] T086 [US2] Shops, machines and accounts: app/Http/Controllers/Web/ShopsController.php, MachinesController.php, AccountsController.php, and resources/js/pages/Shops/Create.tsx, Shops/Settings.tsx, Machines.tsx, Accounts.tsx (move-plug confirm on `409 device_assigned_elsewhere`)
 - [X] T087 [P] [US2] Rewrite ui_us4_events.rs (4) as tests/Feature/Ui/As4EventsTest.php
 - [X] T088 [US2] Events: app/Http/Controllers/Web/EventsController.php and resources/js/pages/Events.tsx (GET filter form, "Older" by `before_id`, limit 100)
@@ -177,8 +177,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 ### Cross-cutting checks
 
-- [ ] T093 [P] [US2] Port crates/wattlark-browser-tests/tests/layout.rs (6) to tests/Browser/LayoutTest.php and add tests/Browser/AccessibilityTest.php: every page at 360 px and desktop, `assertNoAccessibilityIssues()`, keyboard use, 44 px targets, double submit (R23)
-- [ ] T094 [US2] tests/Browser/Sc008StatusBudgetTest.php (`sc008_*` and `f006_us2_as3_*`): 20 machines with 4× CPU throttling, usable in under 2 s (US2-AS3, SC-004, R24)
+- [X] T093 [P] [US2] Port crates/wattlark-browser-tests/tests/layout.rs (6) to tests/Browser/LayoutTest.php and add tests/Browser/AccessibilityTest.php: every page at 360 px and desktop, `assertNoAccessibilityIssues()`, keyboard use, 44 px targets, double submit (R23)
+- [X] T094 [US2] tests/Browser/Sc008StatusBudgetTest.php (`sc008_*` and `f006_us2_as3_*`): 20 machines with 4× CPU throttling, usable in under 2 s (US2-AS3, SC-004, R24)
 - [ ] T095 [US2] Owner walk-through of 005 on a phone, setup to a recording plug, in under 10 minutes (SC-001a); record the time under "Decisions" in specs/006-laravel-rewrite/parity.md
 
 **Checkpoint**: every 005 ID has a passing test on the new pages; `composer test` is green.
