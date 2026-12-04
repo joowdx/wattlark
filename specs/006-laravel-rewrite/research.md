@@ -54,6 +54,24 @@ requiring `php: ^8.5`. Development may use PHP 8.6 (installed locally). The ship
 `php-cli artisan`, start and stop `php-server` as a child process using the binary's own path
 (`PHP_BINARY`). Confirm that argon2, sodium and sockets are present.
 
+**Spike outcome (2026-12-04, T001)**: passes on macOS arm64 and Linux arm64 musl.
+- Build: FrankenPHP 1.14.1 (PHP 8.6.0, Caddy 2.11.9) through `build-static.sh` with `EMBED`,
+  driven by `build/static.sh`. macOS arm64 takes about 9 min natively and gives 168 MB, linked
+  only to system libraries. Linux arm64 takes about 7.5 min in `static-builder-musl` and gives a
+  137 MB static-pie that runs on Alpine and glibc.
+- Linux x86-64 was not built: under amd64 emulation it passed 51 min and was still building
+  dependencies. It needs a native x86-64 build runner.
+- Both binaries list sodium, sockets, openssl, pdo_sqlite, pcntl and mbstring, and
+  argon2id works. `php-cli artisan --version` takes 0.15 s.
+- The embedded app unpacks to `$TMPDIR/frankenphp_<uid>_<checksum>`. Anything the app writes
+  must therefore go under `data/`: sessions and cache pointing inside the app gave a 500.
+- Child server: inside `php-cli`, `PHP_BINARY` is the binary itself.
+  - `proc_open([PHP_BINARY, 'php-server', '--listen', …])` is ready in 0.1–0.2 s.
+  - Rebinding from 127.0.0.1 to another address works.
+  - SIGTERM stops it in under 0.05 s with exit code 0.
+  - SSE events stream incrementally at the 250 ms poll.
+  - No Caddy admin port is opened.
+
 ## R3. Recorder concurrency
 
 **Decision**:
@@ -281,6 +299,11 @@ startup recovery are ported as they are.
 
 **Rationale**: PHP has no `CLOCK_BOOTTIME`, and `hrtime` stops during sleep on macOS. A spike
 test confirms the macOS formula across a sleep.
+
+**Spike outcome (2026-12-04, T002)**: confirmed on a Mac that had slept for 3.52 h since boot.
+- `now − kern.boottime` matched `CLOCK_MONOTONIC` (which counts sleep) to 0.001 s.
+- `hrtime()` followed `CLOCK_UPTIME_RAW`, so it stopped during sleep, as expected.
+- Read `kern.boottime` before anything slow (for example, `pmset -g log` takes about 5 s).
 
 ## R13. Network diagnosis
 
