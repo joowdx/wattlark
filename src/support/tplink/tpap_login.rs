@@ -64,18 +64,21 @@ impl Info {
         }
     }
 
-    /// `http://` and the address, with the announced port unless the address names one.
+    /// `http://` or, for `tls: 1`, `https://` and the address, with the announced port unless
+    /// the address names one.
     pub(super) fn url(&self, ip: &str) -> Result<String, DriverError> {
-        if self.tls != 0 {
-            return Err(unsupported_tpap(&format!("tls: {}", self.tls)));
-        }
+        let scheme = match self.tls {
+            0 => "http",
+            1 => "https",
+            tls => return Err(unsupported_tpap(&format!("tls: {tls}"))),
+        };
         let has_port = ip
             .rsplit_once(':')
             .is_some_and(|(_, p)| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
         Ok(if has_port {
-            format!("http://{ip}")
+            format!("{scheme}://{ip}")
         } else {
-            format!("http://{ip}:{}", self.port)
+            format!("{scheme}://{ip}:{}", self.port)
         })
     }
 
