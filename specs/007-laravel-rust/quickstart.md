@@ -38,6 +38,16 @@ With a P110M registered and on a machine, leave the server running for an hour. 
 live values within 2 s. Pulling the plug's power shows a gap within the shop's gap threshold
 plus 3 s.
 
+For the bench comparison, record an hour on the old server, import its database (§4), record an
+hour here, then:
+
+```bash
+cargo run -- wattlark:bench-compare --device=1
+```
+
+Expected: exit 0, with the new server's seconds at least the old server's and `missing outside a
+gap: 0 s`.
+
 ## 4. Importing a bench database (US3)
 
 Stop the old server, then point `WATTLARK_KEY` at the old server's master key and run:

@@ -47,8 +47,14 @@ tests: `tests/parity.rs` runs the same check inside `cargo test`, so the suite p
 
 ## `wattlark:bench-compare --device= [--hours=1]`
 
-Compares, for one device, the last `--hours` recorded by the Rust server (rows written before the
-first `server_runs` row of the new server) with the first `--hours` recorded by the new server.
-Prints the seconds with a reading in each, and every missing second of the new run that falls
-outside a recorded gap. Exits 0 when the new count is at least the Rust count and no missing
-second is unexplained (US1-AS2); otherwise exits 1.
+Compares, for one plug, the last `--hours` recorded by the old server with the first `--hours`
+recorded by this one. The old server's rows are those before the first `server_runs` row started
+after the last successful `wattlark:import` (its report in the data directory). Each span is
+anchored on a reading: the old one ends at its last reading, the new one starts at its first, so
+neither is charged for start-up. `--hours` may be fractional.
+
+Prints the seconds with a reading in each span, the count of the new span's seconds with no
+reading outside a recorded gap, and each run of them as `+A s to +B s (ms to ms)`. Exits 0 when
+the new count is at least the old count and no missing second is unexplained (US1-AS2);
+otherwise exits 1. Refusals go to stderr with exit 1: no successful import, no such plug, no run
+or no readings on either side, or the new span not yet over.

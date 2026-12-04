@@ -10,7 +10,7 @@ mod report;
 mod rows;
 mod run;
 
-pub use report::{Chain, Report, TableCheck};
+pub use report::{Chain, Report, TableCheck, last_imported_ms};
 pub use run::{Finished, Outcome, Request, run};
 
 /// Why a run refused, with its exit code (contracts/cli.md).

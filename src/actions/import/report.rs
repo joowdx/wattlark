@@ -100,3 +100,31 @@ impl Report {
         unreachable!("an unused report name is always found")
     }
 }
+
+/// When the last successful import into this server finished, from the reports in `dir`. The
+/// runs before it are the old server's.
+pub fn last_imported_ms(dir: &Path) -> std::io::Result<Option<i64>> {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let mut last = None;
+    for entry in entries {
+        let path = entry?.path();
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if !name.starts_with("import-") || !name.ends_with(".json") {
+            continue;
+        }
+        let Ok(report) = serde_json::from_slice::<serde_json::Value>(&std::fs::read(&path)?) else {
+            continue;
+        };
+        if report["result"] == "ok" {
+            last = last.max(report["finished_ms"].as_i64());
+        }
+    }
+    Ok(last)
+}

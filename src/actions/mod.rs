@@ -2,6 +2,7 @@
 //! the API and the screens call the same action.
 
 pub mod accounts;
+pub mod bench_comparisons;
 pub mod import;
 pub mod logins;
 pub mod machine_plugs;

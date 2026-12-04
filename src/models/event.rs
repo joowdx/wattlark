@@ -184,6 +184,22 @@ impl Event {
             .await
     }
 
+    /// The plug's gaps overlapping `[from_ms, to_ms)`, open ones included, oldest first.
+    pub async fn gaps_overlapping(
+        plug: i64,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT * FROM events
+             WHERE device_id = {plug} AND kind = 'gap' AND started_ms < {to_ms}
+               AND (ended_ms IS NULL OR ended_ms > {from_ms})
+             ORDER BY started_ms"
+        )
+        .select_as()
+        .await
+    }
+
     /// When the owner last disabled the plug.
     pub async fn last_disabled_ms(plug: i64) -> laravel::Result<Option<i64>> {
         Ok(Self::query()
