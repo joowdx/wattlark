@@ -45,7 +45,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useInitials } from '@/hooks/use-initials';
 import { logoutHref, sectionHref, SECTIONS } from '@/lib/nav';
 import type { Section } from '@/lib/nav';
-import type { Banner, SharedProps } from '@/types';
+import type { Banner, Flash, SharedProps } from '@/types';
 
 const ICONS: Record<Section, LucideIcon> = {
     status: Activity,
@@ -68,8 +68,9 @@ export default function AppLayout({
     section: Section;
     children: ReactNode;
 }) {
-    const { owner, shops, currentShop, banners, flash } =
-        usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { owner, shops, currentShop, banners } = page.props;
+    const { flash } = page;
     const items = currentShop
         ? SECTIONS.flatMap(({ section: s, label }) => {
               const href = sectionHref(s, currentShop.id);
@@ -340,7 +341,7 @@ function Notices({
     flash,
 }: {
     banners: Banner[];
-    flash: SharedProps['flash'];
+    flash: Flash;
 }) {
     if (banners.length === 0 && !flash.success && !flash.error) {
         return null;

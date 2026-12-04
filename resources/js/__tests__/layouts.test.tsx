@@ -4,18 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
 import type * as Nav from '@/lib/nav';
-import type { SharedProps } from '@/types';
+import type { Flash, SharedProps } from '@/types';
 
 // The two frames (T074), on the starter kit: the sidebar shows only sections whose route exists,
 // banners and flash show above the page, and a broken change history is the one red notice.
 
 const state = vi.hoisted(() => ({
     props: {} as Partial<SharedProps>,
+    flash: {} as Flash,
     routes: false,
 }));
 
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: state.props }),
+    usePage: () => ({ props: state.props, flash: state.flash }),
     Head: () => null,
     Link: ({
         href,
@@ -52,7 +53,6 @@ function props(over: Partial<SharedProps> = {}): Partial<SharedProps> {
         shops: [shop],
         currentShop: shop,
         banners: [],
-        flash: {},
         labels: {
             causes: {},
             kinds: {},
@@ -68,6 +68,7 @@ afterEach(cleanup);
 
 beforeEach(() => {
     state.props = props();
+    state.flash = {};
     state.routes = false;
 });
 
@@ -134,8 +135,8 @@ describe('AppLayout', () => {
                     href: '/system',
                 },
             ],
-            flash: { success: 'Saved.' },
         });
+        state.flash = { success: 'Saved.' };
         render(
             <AppLayout title="Status" section="status">
                 <p>page</p>
@@ -154,7 +155,8 @@ describe('AppLayout', () => {
 
 describe('AuthLayout', () => {
     it('frames a sign-in form', () => {
-        state.props = props({ flash: { error: 'Wrong login or password.' } });
+        state.props = props();
+        state.flash = { error: 'Wrong login or password.' };
         render(
             <AuthLayout title="Sign in" description="Owner account">
                 <form aria-label="Sign in" />
