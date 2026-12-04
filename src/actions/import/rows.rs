@@ -103,7 +103,7 @@ pub async fn count(conn: &AnyConnection, table: &str) -> laravel::Result<i64> {
 }
 
 /// Lowercase hex SHA-256 over every value, each as a one-byte type tag, an 8-byte big-endian
-/// length and its bytes, as the PHP import's `TableChecksum` computes it.
+/// length and its bytes, so the source and the copy can be compared.
 pub async fn checksum(conn: &AnyConnection, layout: &Layout) -> laravel::Result<String> {
     let mut sha = Sha256::new();
     let mut rows = conn.query(AssertSqlSafe(layout.select())).cursor();

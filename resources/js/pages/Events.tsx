@@ -54,6 +54,7 @@ function query(f: Partial<Filters>): Record<string, string> {
 
 function eventsUrl(shopId: number, q: Record<string, string> = {}): string {
     const search = new URLSearchParams(q).toString();
+
     return shopEvents.index.url(shopId) + (search ? `?${search}` : '');
 }
 

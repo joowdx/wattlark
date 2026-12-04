@@ -54,8 +54,6 @@ export default defineConfig({
                 '**/.claude/**',
                 '**/.cursor/**',
                 '**/.junie/**',
-                '**/vendor/**',
-                '**/crates/**',
                 '**/target/**',
                 '**/data/**',
             ],

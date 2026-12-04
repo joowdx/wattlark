@@ -1,9 +1,0 @@
-    <tr {% if r.device_id != 0 %}id="device-{{ r.device_id }}" data-device="{{ r.device_id }}"{% else %}id="machine-{{ r.machine_id }}"{% endif %}{% if r.machine_id != 0 %} data-machine="{{ r.machine_id }}"{% endif %} data-ts="{{ r.ts }}" data-state="{{ r.state_code }}"{% if r.stale %} class="stale"{% endif %}>
-      <th scope="row" data-label="{% if r.machine_id != 0 %}Machine{% else %}Plug{% endif %}">{{ r.name }} <span class="muted">{% if r.machine_id != 0 %}{{ r.kind }}{% else %}{{ r.ip }}{% endif %}</span></th>
-      <td class="state" data-label="State" aria-live="polite"><span class="badge {{ r.state_code }}">{{ r.state }}</span> <span class="cause">{{ r.cause }}</span> <span class="since muted">since {{ r.since }}</span>{% if r.scan_hint %} <a class="scan-ip" href="/shops/{{ l.shop_id }}/plugs#scan">Scan its IP</a>{% endif %}</td>
-      <td class="power num" data-label="Power">{{ r.power }}</td>
-      <td class="voltage num" data-label="Voltage">{{ r.voltage }}</td>
-      <td class="current num" data-label="Current">{{ r.current }}</td>
-      <td class="relay" data-label="Relay">{{ r.relay }}</td>
-      <td class="age" data-label="Last reading">{{ r.age }}</td>
-    </tr>

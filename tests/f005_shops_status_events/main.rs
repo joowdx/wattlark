@@ -1,7 +1,5 @@
 //! The shop screens (005 AS1-3, AS2, AS3-6, AS4 and 006 US2-AS2): adding a shop, its settings,
-//! the status page and the events list. Ported from tests/Feature/Ui/{As2StatusTest,
-//! As4EventsTest,OldAddressesTest}.php and the shop parts of As1SetupTest, As3ManageTest and
-//! ServerValidationTest.
+//! the status page and the events list.
 
 use std::sync::Arc;
 

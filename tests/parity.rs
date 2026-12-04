@@ -1,6 +1,5 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 005 and
-//! 007 has a test named after it, or is an owner gate. Then `wattlark:parity` itself, from the
-//! PHP `ParityCommandTest.php` and `ParityCoverageTest.php`. Fixture test sources are arrays of
+//! 007 has a test named after it, or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of
 //! quoted lines, so the check of this very file does not read them as tests.
 
 use std::fs;

@@ -1,6 +1,6 @@
 use laravel::db::AnyTransaction;
 
-// Ported unchanged from the reference schema (crates/wattlark-server/migrations/0001_init.sql)...
+// The 001 schema, unchanged.
 const SQL: &str = r#"
 CREATE TABLE server_runs (
     id           INTEGER PRIMARY KEY,

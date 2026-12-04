@@ -1,4 +1,4 @@
-//! The KLAP side of the fake plug (the twin of tests/Unit/Tapo/FakeKlapPlug.php).
+//! The KLAP side of the fake plug.
 
 use app::support::tplink::klap::KlapCipher;
 use sha2::{Digest, Sha256};

@@ -1,4 +1,4 @@
-//! The TPAP side of the fake plug (the twin of tests/Unit/Tapo/FakeTpapPlug.php): the verifier
+//! The TPAP side of the fake plug: the verifier
 //! side of SPAKE2+ with the vectors' `y`, so an "ok" login replays the vectors byte for byte.
 
 use app::support::tplink::sorted_json;

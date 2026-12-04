@@ -13,7 +13,7 @@ const FULL_SCALE_W = 2200;
 
 export type MachineCardProps = {
     name: string;
-    /** `recording`, `gap`, `relay_off`, `disabled` or `unassigned` (app/Support/Labels.php). */
+    /** `recording`, `gap`, `relay_off`, `disabled` or `unassigned` (src/http/resources/labels.rs). */
     state: string;
     /** The live reading; `null` when there is none to show (a gap, a stale value, no plug). */
     watts: number | null;

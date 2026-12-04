@@ -1,5 +1,5 @@
 //! US3: bench records come across whole (spec 007 US3-AS1…AS5, contracts/cli.md
-//! `wattlark:import`), with the PHP `ImportTest.php` scenarios. Every case imports a copy of
+//! `wattlark:import`). Every case imports a copy of
 //! tests/fixtures/bench.db (recorded by the old server on fake plugs; bench.key is its throwaway
 //! master key) from a directory of its own, and checks the source's SHA-256 never changes.
 
@@ -213,7 +213,7 @@ async fn f006_us3_as5_a_tampered_change_history_exits_3_and_writes_nothing(app: 
     assert_eq!(report["tables"], json!({}));
 }
 
-/// PHP `SecretsTest`: the old server's owner hashes verify with the right password only.
+/// The old server's owner hashes verify with the right password only.
 #[test]
 fn argon2id_vectors_verify_with_the_right_password_only() {
     use app::actions::import::owner_passwords::verifies;
@@ -229,7 +229,7 @@ fn argon2id_vectors_verify_with_the_right_password_only() {
     assert!(!verifies("not a phc string", "x"));
 }
 
-/// PHP `SchemaTest`: the migrations build the old server's schema, but for the framework's own
+/// The migrations build the old server's schema, but for the framework's own
 /// `sessions` and the owner's `password` column (research.md R6).
 #[laravel::test(app = support::app)]
 async fn the_migrations_build_the_old_servers_schema_but_for_users_and_sessions(app: Application) {

@@ -14,11 +14,16 @@ export type Route<M extends Method = Method> = {
 function route<M extends Method>(method: M, path: string): Route<M> {
     const url = (...params: Param[]) => {
         let i = 0;
+
         return path.replace(/\{[a-z_]+\}/g, () => {
-            if (i >= params.length) throw new Error(`missing parameter for ${path}`);
+            if (i >= params.length) {
+throw new Error(`missing parameter for ${path}`);
+}
+
             return encodeURIComponent(String(params[i++]));
         });
     };
+
     return { method, path, url, form: (...params) => ({ action: url(...params), method }) };
 }
 

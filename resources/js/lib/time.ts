@@ -1,7 +1,7 @@
 import abbreviations from './zoneAbbreviations.json';
 
 // Times on screen are in the shop's zone, labelled with it (005 research R10, FR-010, FR-014).
-// Port of crates/wattlark-server/src/ui/time.rs. Props carry UTC milliseconds; dates are
+// Props carry UTC milliseconds; dates are
 // `YYYY-MM-DD` strings, as date inputs give them.
 
 const MINUTE = 60_000;

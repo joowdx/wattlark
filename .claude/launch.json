@@ -11,23 +11,14 @@
       "port": 8710
     },
     {
-      "name": "wattlark-server",
+      "name": "wattlark",
       "runtimeExecutable": "cargo",
       "runtimeArgs": [
         "run",
-        "-p",
-        "wattlark-server"
+        "--",
+        "serve"
       ],
       "port": 8720
-    },
-    {
-      "name": "laravel-preview",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "cd public && PHP_CLI_SERVER_WORKERS=6 WATTLARK_DB=../data/preview/preview.db DB_DATABASE=../data/preview/preview.db WATTLARK_KEY=../data/preview/master.key LARAVEL_STORAGE_PATH=../data/preview/storage exec php -S 127.0.0.1:8731 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
-      ],
-      "port": 8731
     }
   ]
 }

@@ -86,7 +86,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 ## Phase 7: US4 — one production stack (P3)
 
 - [X] T043 [US4] `tests/parity.rs` and `src/console/parity.rs`: every acceptance ID of 001, 005 and 007 maps to a passing test
-- [ ] T044 [US4] Delete the PHP app (`app/`, `bootstrap/`, `config/`, `routes/*.php`, `database/**/*.php`, `tests/**/*.php`, `vendor/`, `composer.*`, `artisan`, `phpunit.xml`, `public/index.php`), the FrankenPHP build, `build/dist/` and `crates/`; workspace manifest removed
+- [X] T044 [US4] Delete the PHP app (`app/`, `bootstrap/`, `config/`, `routes/*.php`, `database/**/*.php`, `tests/**/*.php`, `vendor/`, `composer.*`, `artisan`, `phpunit.xml`, `public/index.php`), the FrankenPHP build, `build/dist/` and `crates/`; workspace manifest removed
 - [ ] T045 [US4] README and `quickstart.md` for the new stack
 - [ ] T046 [US4] Packaging: `npm run build && cargo build --release` for darwin-arm64 and linux-arm64; launchd and systemd units; owner gates: phone walk-through, offline run
 

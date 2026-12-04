@@ -8,7 +8,7 @@ import globals from 'globals';
 import typescript from 'typescript-eslint';
 
 // From the Laravel 13 React starter kit (research R18), scoped to the front end and the build
-// checks: the Rust crates, the Python labs and the PHP app are not JavaScript.
+// checks: the Rust app and the Python labs are not JavaScript.
 
 const controlStatements = [
     'if',
@@ -31,22 +31,18 @@ const paddingAroundControl = [
 export default [
     {
         ignores: [
-            'vendor',
             'node_modules',
             'public',
             'bootstrap',
             'storage',
             'data',
-            'crates',
             'target',
             'labs',
+            'tests/fixtures',
             'specs',
             '.claude',
             'tailwind.config.js',
-            'resources/js/actions/**',
             'resources/js/components/ui/*',
-            'resources/js/routes/**',
-            'resources/js/wayfinder/**',
         ],
     },
     js.configs.recommended,

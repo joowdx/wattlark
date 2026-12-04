@@ -1,4 +1,4 @@
-//! What the 001 API tests share (ported from `crates/wattlark-server/tests/common`): the owner,
+//! What the 001 API tests share: the owner,
 //! a fake LAN, clock, network diagnosis and free space swapped into the app, a recorder polling
 //! the fake LAN, and helpers that call the API as the owner.
 #![allow(dead_code)]

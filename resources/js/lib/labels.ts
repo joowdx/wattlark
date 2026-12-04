@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { Labels } from '@/types';
 
 // Plain words for the codes the screens show (005 FR-011). The texts live in
-// app/Support/Labels.php and arrive once as the `labels` shared prop.
+// src/http/resources/labels.rs and arrive once as the `labels` shared prop.
 
 /** The label table of the current page. */
 export function useLabels(): Labels {

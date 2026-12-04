@@ -8,7 +8,7 @@ import {
     zone,
 } from '@/lib/time';
 
-// Port of the tests in crates/wattlark-server/src/ui/time.rs (005 research R10, FR-010/FR-014).
+// Shop times (005 research R10, FR-010/FR-014).
 
 describe('time', () => {
     it('formats in the shop zone with its abbreviation', () => {

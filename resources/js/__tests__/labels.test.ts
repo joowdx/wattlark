@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { causeText, kindText, stateText } from '@/lib/labels';
 import type { Labels } from '@/types';
 
-// The client half of crates/wattlark-server/src/ui/labels.rs: the texts come from the `labels`
-// shared prop (app/Support/Labels.php); an unknown code still reads as words.
+// The texts come from the `labels` shared prop (src/http/resources/labels.rs); an unknown code
+// still reads as words.
 
 const labels: Labels = {
     causes: { plug_unreachable: 'Plug not answering on the network' },

@@ -1,6 +1,6 @@
-//! The Machines and Accounts screens (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5): the machine and
-//! account scenarios of the PHP `As3ManageTest` and `ServerValidationTest`. A refused form is a
-//! redirect back with field errors, or `_form` and `_code`; each form on the page shows its own.
+//! The Machines and Accounts screens (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
+//! validated on the server. A refused form is a redirect back with field errors, or `_form` and
+//! `_code`; each form on the page shows its own.
 
 mod common;
 

@@ -2,8 +2,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-// Separate from vite.config.ts so a test run neither calls `php artisan wayfinder:generate` nor
-// touches public/build.
+// Separate from vite.config.ts so a test run does not touch public/build.
 export default defineConfig({
     plugins: [react()],
     resolve: {

@@ -7,19 +7,14 @@ target/
 .DS_Store
 cookies.txt
 
-# Laravel app (006)
-/vendor/
+# Frontend and tooling
 /node_modules/
 /public/build/
 /public/hot
-/data/storage/
-/.phpunit.cache
-.phpunit.result.cache
 *.log
 .env.backup
 .env.production
 /.claude/worktrees/
-/tests/Browser/Screenshots
 
 # Laravel for Rust (007)
 /storage/*.key
