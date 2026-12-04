@@ -1,0 +1,99 @@
+// The owner screens' routes, one entry per handler in src/routes/web.rs.
+// tests/f005_routes.rs checks this file against `route:list`, so keep one `name: route(...)` per line.
+
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+type Param = string | number;
+
+export type Route<M extends Method = Method> = {
+    method: M;
+    path: string;
+    url: (...params: Param[]) => string;
+    form: (...params: Param[]) => { action: string; method: M };
+};
+
+function route<M extends Method>(method: M, path: string): Route<M> {
+    const url = (...params: Param[]) => {
+        let i = 0;
+        return path.replace(/\{[a-z_]+\}/g, () => {
+            if (i >= params.length) throw new Error(`missing parameter for ${path}`);
+            return encodeURIComponent(String(params[i++]));
+        });
+    };
+    return { method, path, url, form: (...params) => ({ action: url(...params), method }) };
+}
+
+export const setup = {
+    show: route('get', '/setup'),
+    store: route('post', '/setup'),
+};
+
+export const sessions = {
+    create: route('get', '/login'),
+    store: route('post', '/login'),
+    destroy: route('post', '/logout'),
+};
+
+export const home = {
+    show: route('get', '/'),
+};
+
+export const shops = {
+    create: route('get', '/shops/new'),
+    store: route('post', '/shops'),
+    edit: route('get', '/shops/{shop}/settings'),
+    update: route('patch', '/shops/{shop}'),
+};
+
+export const shopStatuses = {
+    show: route('get', '/shops/{shop}/status'),
+};
+
+export const shopLiveFeeds = {
+    show: route('get', '/shops/{shop}/live'),
+};
+
+export const shopEvents = {
+    index: route('get', '/shops/{shop}/events'),
+};
+
+export const machines = {
+    index: route('get', '/shops/{shop}/machines'),
+    store: route('post', '/shops/{shop}/machines'),
+    update: route('patch', '/machines/{machine}'),
+};
+
+export const machinePlugs = {
+    update: route('put', '/machines/{machine}/plug'),
+};
+
+export const accounts = {
+    index: route('get', '/shops/{shop}/accounts'),
+    store: route('post', '/shops/{shop}/accounts'),
+};
+
+export const accountPasswords = {
+    update: route('put', '/accounts/{account}/password'),
+};
+
+export const plugs = {
+    index: route('get', '/shops/{shop}/plugs'),
+    store: route('post', '/shops/{shop}/plugs'),
+};
+
+export const plugEnablements = {
+    store: route('post', '/plugs/{plug}/enable'),
+    destroy: route('post', '/plugs/{plug}/disable'),
+};
+
+export const plugScans = {
+    show: route('get', '/shops/{shop}/plugs/scan'),
+    store: route('post', '/shops/{shop}/scan'),
+};
+
+export const system = {
+    show: route('get', '/system'),
+};
+
+export const auditVerifications = {
+    store: route('post', '/system/verify'),
+};

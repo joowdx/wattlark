@@ -2,6 +2,8 @@
 
 mod accounts;
 mod audit_entries;
+mod banners;
+pub mod labels;
 mod live_events;
 mod machines;
 mod plugs;
@@ -12,6 +14,8 @@ mod users;
 
 pub use accounts::AccountResource;
 pub use audit_entries::AuditEntryResource;
+pub use banners::{Banner, ShopChoice};
+pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machines::MachineResource;
 pub use plugs::PlugResource;

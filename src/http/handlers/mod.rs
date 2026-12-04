@@ -1,2 +1,20 @@
+//! Owner screens (Inertia) at the top level; the 001 JSON API in `api`.
+
 pub mod api;
+
+pub mod account_passwords;
+pub mod accounts;
+pub mod audit_verifications;
+pub mod home;
+pub mod machine_plugs;
+pub mod machines;
+pub mod plug_enablements;
+pub mod plug_scans;
+pub mod plugs;
+pub mod sessions;
+pub mod setup;
+pub mod shop_events;
 pub mod shop_live_feeds;
+pub mod shop_statuses;
+pub mod shops;
+pub mod system;

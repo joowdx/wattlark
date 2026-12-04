@@ -1,0 +1,178 @@
+//! The words the owner reads for codes (005 contracts/ui-pages.md). The screens get the shared
+//! part as the `labels` prop so the live view uses the same words.
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+
+use crate::models::{EventKind, GapCause};
+
+const STATES: [&str; 5] = ["recording", "gap", "relay_off", "disabled", "unassigned"];
+const KINDS: [EventKind; 9] = [
+    EventKind::Gap,
+    EventKind::RelayOff,
+    EventKind::PlugRestarted,
+    EventKind::AddressChanged,
+    EventKind::WrongDevice,
+    EventKind::DeviceDisabled,
+    EventKind::DeviceEnabled,
+    EventKind::ClockAdjusted,
+    EventKind::StorageLow,
+];
+const CAUSES: [GapCause; 7] = [
+    GapCause::ServerStopped,
+    GapCause::ServerOffline,
+    GapCause::RouterUnreachable,
+    GapCause::PlugUnreachable,
+    GapCause::PlugError,
+    GapCause::AuthFailed,
+    GapCause::PlugRestarted,
+];
+
+/// The `labels` shared prop.
+#[derive(Debug, Serialize)]
+pub struct Labels {
+    causes: BTreeMap<String, &'static str>,
+    kinds: BTreeMap<String, &'static str>,
+    states: BTreeMap<&'static str, &'static str>,
+    account_status: BTreeMap<&'static str, &'static str>,
+    machine_kinds: BTreeMap<&'static str, &'static str>,
+}
+
+impl Labels {
+    pub fn shared() -> Self {
+        Self {
+            causes: CAUSES.iter().map(|c| (code(c), cause(*c))).collect(),
+            kinds: KINDS.iter().map(|k| (code(k), kind(*k))).collect(),
+            states: STATES.iter().map(|s| (*s, state(s))).collect(),
+            account_status: ["ok", "needs_password"]
+                .into_iter()
+                .map(|s| (s, account_status(s)))
+                .collect(),
+            machine_kinds: ["washer", "dryer"]
+                .into_iter()
+                .map(|k| (k, machine_kind(k)))
+                .collect(),
+        }
+    }
+}
+
+fn code(value: &impl Serialize) -> String {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::String(s)) => s,
+        _ => String::new(),
+    }
+}
+
+pub fn state(s: &str) -> &'static str {
+    match s {
+        "recording" => "Recording",
+        "gap" => "Not recording",
+        "relay_off" => "Relay switched off",
+        "disabled" => "Disabled",
+        "unassigned" => "No plug",
+        _ => "Unknown state",
+    }
+}
+
+pub fn kind(k: EventKind) -> &'static str {
+    match k {
+        EventKind::Gap => "Not recording",
+        EventKind::RelayOff => "Relay switched off",
+        EventKind::PlugRestarted => "Plug restarted",
+        EventKind::AddressChanged => "Plug address changed",
+        EventKind::WrongDevice => "A different plug answered",
+        EventKind::DeviceDisabled => "Plug disabled",
+        EventKind::DeviceEnabled => "Plug enabled",
+        EventKind::ClockAdjusted => "Server clock adjusted",
+        EventKind::StorageLow => "Storage low",
+    }
+}
+
+pub fn cause(c: GapCause) -> &'static str {
+    match c {
+        GapCause::ServerStopped => "Server was stopped",
+        GapCause::ServerOffline => "Server lost its network",
+        GapCause::RouterUnreachable => "Server cannot reach the router",
+        GapCause::PlugUnreachable => "Plug not answering on the network",
+        GapCause::PlugError => "Plug answered with an error",
+        GapCause::AuthFailed => "Plug refused the account password",
+        GapCause::PlugRestarted => "Plug restarted",
+    }
+}
+
+pub fn account_status(s: &str) -> &'static str {
+    match s {
+        "ok" => "OK",
+        "needs_password" => "Password needs re-entry",
+        _ => "Unknown",
+    }
+}
+
+pub fn machine_kind(k: &str) -> &'static str {
+    match k {
+        "washer" => "Washer",
+        "dryer" => "Dryer",
+        _ => "Machine",
+    }
+}
+
+pub fn vendor(v: &str) -> &'static str {
+    match v {
+        "tplink" => "TP-Link (Tapo)",
+        _ => "Other vendor",
+    }
+}
+
+pub fn audit_entity(e: &str) -> &'static str {
+    match e {
+        "shop" => "Shop",
+        "machine" => "Machine",
+        "account" => "Account",
+        "device" => "Plug",
+        "assignment" => "Plug on machine",
+        "user" => "Owner",
+        _ => "Item",
+    }
+}
+
+pub fn audit_action(a: &str) -> &'static str {
+    match a {
+        "create" => "added",
+        "enable" => "enabled",
+        "disable" => "disabled",
+        "set_password" => "password re-entered",
+        "assign" => "put on",
+        "unassign" => "taken off",
+        "status_change" => "status changed",
+        "address_change" => "address changed",
+        _ => "changed",
+    }
+}
+
+/// The plain-word sentence for a refusal of a whole form or an error page.
+pub fn error(code: &str) -> &'static str {
+    match code {
+        "already_set_up" => "The owner is already set up. Sign in instead.",
+        "audit_broken" => {
+            "Changes are refused: the change history failed verification. See the system page."
+        }
+        "bad_credentials" => "Sign-in failed. Check the login and password.",
+        "device_assigned_elsewhere" => "This plug is assigned to another machine.",
+        "internal" => "Something went wrong on the server.",
+        "invalid" => "Some values are not valid. See the marked fields.",
+        "login_taken" => "An account with this login already exists in this shop.",
+        "mac_taken" => "A plug with this MAC address is already registered.",
+        "method_not_allowed" => "That action is not allowed.",
+        "name_taken" => "That name is already used.",
+        "not_found" => "That item does not exist.",
+        "not_local" => "Setup must be done on the server machine.",
+        "password_refused" => "The plugs refused this account's password.",
+        "rate_limited" => "Too many attempts — wait a minute and try again.",
+        "scan_failed" => "The scan failed.",
+        "scan_running" => "A scan is already running for this shop. Wait for it to finish.",
+        "unauthenticated" => "Sign in first.",
+        "unsupported_driver" => "That plug type is not supported.",
+        _ => "The server refused the action.",
+    }
+}

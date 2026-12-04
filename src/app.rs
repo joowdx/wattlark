@@ -8,8 +8,8 @@ use laravel::session::StartSession;
 use laravel::{Application, inertia, model};
 
 use crate::config::Wattlark;
-use crate::http::api_errors;
 use crate::http::middleware::{HandleInertiaRequests, security_headers};
+use crate::http::{api_errors, web_errors};
 use crate::models::User;
 use crate::routes;
 use crate::services::recorder::rediscovery::Rediscovery;
@@ -119,6 +119,7 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_errors(|errors, _| {
+            errors.render(web_errors::refused);
             errors.respond(api_errors::respond);
         })
 }

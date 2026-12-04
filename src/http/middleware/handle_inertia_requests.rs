@@ -1,17 +1,64 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
+use serde_json::json;
+
+use crate::http::resources::{Banner, Labels, ShopChoice, UserResource};
+use crate::models::{Shop, User};
+
+const LAST_SHOP: &str = "last_shop";
 
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let owner = request.user::<User>().await?;
+        let shops = match owner {
+            Some(_) => Shop::query().order_by(Shop::id).get().await?,
+            None => Vec::new(),
+        };
+        let current = current_shop(request, &shops)?;
+        let current_id = current.map(|shop| shop.id);
+        let signed_in = owner.is_some();
         Ok(props! {
-            name => laravel::config().app.name.clone(),
-            status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            owner => owner.map(UserResource::from),
+            shops => shops.iter().map(ShopChoice::from).collect::<Vec<_>>(),
+            currentShop => current.map(|shop| json!({
+                "id": shop.id,
+                "name": shop.name,
+                "time_zone": shop.time_zone,
+                "gap_threshold_s": shop.gap_threshold_s,
+            })),
+            banners => inertia::try_lazy(move || async move {
+                if signed_in { Banner::current(current_id).await } else { Ok(Vec::new()) }
+            }),
+            labels => inertia::once(async || Labels::shared()),
         })
     }
 
     fn error_page(&self) -> Option<&str> {
         Some("Error")
     }
+}
+
+/// The shop named in the route, else the one last visited, else the first. A shop route remembers
+/// its shop; an unknown one is a 404.
+fn current_shop<'a>(request: &Request, shops: &'a [Shop]) -> laravel::Result<Option<&'a Shop>> {
+    let session = request.session().ok();
+    if let Some(param) = request.route("shop") {
+        let shop = param
+            .parse::<i64>()
+            .ok()
+            .and_then(|id| shops.iter().find(|shop| shop.id == id));
+        let Some(shop) = shop else {
+            laravel::abort!(404);
+        };
+        if let Some(session) = session {
+            session.put(LAST_SHOP, shop.id);
+        }
+        return Ok(Some(shop));
+    }
+    let last = session.and_then(|session| session.get::<i64>(LAST_SHOP));
+    Ok(last
+        .and_then(|id| shops.iter().find(|shop| shop.id == id))
+        .or(shops.first()))
 }

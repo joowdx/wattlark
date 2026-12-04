@@ -10,11 +10,15 @@ use serde_json::{Map, Value, json};
 use crate::actions::Refusal;
 
 pub fn respond(response: Response, error: &Error, request: &Request) -> Response {
-    if request.path() != "/api" && !request.path().starts_with("/api/") {
+    if !is_api(request) {
         return response;
     }
     let (status, body) = body(error);
     (status, Json(body)).into_response()
+}
+
+pub fn is_api(request: &Request) -> bool {
+    request.path() == "/api" || request.path().starts_with("/api/")
 }
 
 fn body(error: &Error) -> (StatusCode, Value) {
