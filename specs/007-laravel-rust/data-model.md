@@ -22,23 +22,6 @@ wattlark's table.
 
 ## New records outside the database
 
-### Migration run (`data/import-<YYYYMMDDTHHMMSSZ>.json`)
-
-| Field | Meaning |
-|-------|---------|
-| `source` | absolute path of the Rust database |
-| `target` | absolute path of the new database |
-| `started_ms`, `finished_ms` | server clock |
-| `chain_before` / `chain_after` | `{ok, length, first_bad_seq}` |
-| `tables` | per table: `{rows_source, rows_target, sha256_source, sha256_target}` |
-| `result` | `ok` or `refused:<reason>` (`lock_held`, `chain_broken`, `disk_space`, `key_mismatch`, `target_exists`) |
-
-Rules:
-- `result = ok` only if both chains verify, every count matches and every checksum matches.
-- The table checksum is SHA-256 over every row in primary-key order, with columns in schema
-  order, each value encoded as type tag plus bytes.
-- A refusal leaves both files untouched (FR-007, US3-AS5).
-
 ### Live snapshot (`data/storage/live/shop-<id>.json`)
 
 The recorder writes it each tick by write-then-rename, and the SSE endpoint reads it. It is

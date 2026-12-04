@@ -76,12 +76,12 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 - [X] T037 [US1] `src/support/tplink/klap.rs` against `klap_vectors.json` (T010)
 - [X] T038 [US1] `src/support/tplink/tpap.rs` (SPAKE2+ P-256, AES-128-CCM) against `tpap_vectors.json`
 - [X] T039 [US1] `src/support/tplink/{driver,discovery}.rs` and `src/support/lan_scanner.rs`; TPAP preferred over KLAP per config; pass T008, T009
-- [ ] T040 [US1] Owner gate (not automated here): T063 bench run on a real P110M
+- [ ] T040 [US1] Owner gate (not automated here): T063 bench run on a real P110M, an hour with every missing second inside a recorded gap
 
-## Phase 6: US3 — bench records come across whole (P2)
+## Phase 6: US3 — removed
 
-- [X] T041 [US3] `tests/us3_import.rs` (US3-AS1…AS5) with `tests/fixtures/bench.db`
-- [X] T042 [US3] `src/console/import.rs` + `src/actions/import/`: verify, copy, verify, continue the chain; source untouched
+Nothing has been deployed (owner, 2026-12-05): T041 and T042 (`wattlark:import`) and
+`wattlark:bench-compare` were built, then deleted with US3.
 
 ## Phase 7: US4 — one production stack (P3)
 

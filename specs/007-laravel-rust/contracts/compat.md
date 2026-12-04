@@ -100,8 +100,7 @@ this file is their reference.
 
 ## 4. Owner passwords
 
-- Argon2id v19, m=19456, t=2, p=1, 32-byte hash, 16-byte salt, stored as a PHC string.
-  Verification reads the parameters from the string.
+- bcrypt, the framework's own hash.
 - Setup rules: password at least 10 Unicode characters; username 3–64 characters with no
   surrounding whitespace.
 - An unknown username still costs one hash.

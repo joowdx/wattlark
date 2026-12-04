@@ -22,9 +22,9 @@ pub const OWNER_GATES: [(&str, &str); 9] = [
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
     ("005/SC-001", "walk-through: a first-time user timed on a phone (T046)"),
-    ("006/US1-AS2", "T040 bench run: an hour on a real P110M against the old server's hour"),
+    ("006/US1-AS2", "T040 bench run: an hour on a real P110M, every missing second in a gap"),
     ("006/SC-001a", "walk-through on a phone (T046)"),
-    ("006/SC-003", "T040 bench run: an hour on a real P110M against the old server's hour"),
+    ("006/SC-003", "T040 bench run: an hour on a real P110M, every missing second in a gap"),
     ("006/US4-AS2", "needs the owner's approval of this report, then T044 and T045"),
     ("006/SC-005", "needs the owner's approval of this report, then T044"),
 ];

@@ -9,7 +9,7 @@ Rebuild the wattlark server as one Laravel for Rust application (`laravel-rust` 
 the framework lays out an app and designed to SOLID (constitution v3.0.0, Principles I and VII).
 It reaches parity with the old axum server for 001 (metering core) and 005 (owner screens), keeps
 the append-only, hash-chained audit, runs offline on the shop LAN, serves the approved Inertia +
-React screens and imports bench databases (US3). The old crates and the PHP app are reference
+React screens. Nothing has been deployed, so nothing is imported. The old crates and the PHP app are reference
 only and are deleted once parity is green.
 
 ## Technical Context
@@ -107,7 +107,7 @@ database/migrations/*.rs  database/seeders/mod.rs
 resources/views/app.html  resources/js/{pages,layouts,components,hooks,lib}  resources/css/app.css
 tests/
 ├── contract_plug_driver.rs  contract_transport.rs  contract_network_scanner.rs
-├── us1_*.rs  us2_*.rs  us3_*.rs  us4_*.rs     # 007/006 IDs
+├── us1_*.rs  us2_*.rs  us4_*.rs     # 007/006 IDs
 ├── f001_*.rs  f005_*.rs                       # carried 001 / 005 IDs
 ├── browser_layout.rs  browser_live.rs  browser_a11y.rs
 ├── parity.rs  structure.rs                    # ID coverage; layering greps
@@ -144,8 +144,7 @@ tests/
    `routes.ts` checked against the Rust route list; SSE live status; browser tests.
 6. **TP-Link (US1)**: KLAP and TPAP transports against vectors, discovery, driver; bench gate
    T063 left to the owner.
-7. **Import (US3)**: old-server database import with chain checks.
-8. **Parity and removal (US4)**: parity test green, delete the PHP app, FrankenPHP build,
+7. **Parity and removal (US4)**: parity test green, delete the PHP app, FrankenPHP build,
    `build/dist` and `crates/`; README; packaging with launchd and systemd units.
 
 ## Complexity Tracking

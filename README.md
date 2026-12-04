@@ -42,8 +42,6 @@ setup.
 
 ## Commands
 
-- `wattlark:import <source>` copies a bench database recorded by the old server into this one,
-  verified, leaving the source untouched.
 - `wattlark:parity` lists every acceptance ID of specs 001, 005 and 007 with its tests.
 
 See `specs/007-laravel-rust/contracts/cli.md`.

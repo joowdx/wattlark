@@ -10,8 +10,8 @@
 #
 # The package folder is the working directory, so the paths in its .env (data/wattlark.db,
 # data/master.key, data/wattlark.lock) are relative to it. The first start creates
-# data/master.key (0600). Run other commands the same way, e.g. an import:
-#   cd /var/lib/wattlark && sudo -u wattlark ./wattlark wattlark:import /path/to/old/wattlark.db
+# data/master.key (0600). Run other commands the same way, e.g.
+#   cd /var/lib/wattlark && sudo -u wattlark ./wattlark migrate
 
 [Unit]
 Description=wattlark plug recorder and web server

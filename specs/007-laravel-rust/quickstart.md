@@ -38,29 +38,7 @@ With a P110M registered and on a machine, leave the server running for an hour. 
 live values within 2 s. Pulling the plug's power shows a gap within the shop's gap threshold
 plus 3 s.
 
-For the bench comparison, record an hour on the old server, import its database (§4), record an
-hour here, then:
-
-```bash
-cargo run -- wattlark:bench-compare --device=1
-```
-
-Expected: exit 0, with the new server's seconds at least the old server's and `missing outside a
-gap: 0 s`.
-
-## 4. Importing a bench database (US3)
-
-Stop the old server, then point `WATTLARK_KEY` at the old server's master key and run:
-
-```bash
-cargo run -- wattlark:import /path/to/old/wattlark.db
-```
-
-Expected: per-table row counts and checksums match and the audit chain continues; the source
-file's SHA-256 is unchanged. System → Check history reports the chain intact. The refusals and
-exit codes are in [contracts/cli.md](contracts/cli.md).
-
-## 5. Release build (US4, T046)
+## 4. Release build (US4, T046)
 
 ```bash
 build/package.sh
