@@ -42,8 +42,16 @@
     },
     "scripts": {
         "test": [
+            "Composer\\Config::disableProcessTimeout",
             "@php artisan config:clear --ansi @no_additional_args",
-            "@php vendor/bin/pest --exclude-group=removal,slow"
+            "@php vendor/bin/pest --exclude-group=removal,slow",
+            "@php artisan wayfinder:generate --with-form --ansi @no_additional_args",
+            "npm run types",
+            "npm run lint",
+            "npx vitest run",
+            "npm run build",
+            "node build/check-offline.mjs",
+            "node build/check-bundle.mjs"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
