@@ -181,7 +181,10 @@ function Verify({
                         </AlertDescription>
                     </Alert>
                 )}
-                <Form {...auditVerifications.store.form()} disableWhileProcessing>
+                <Form
+                    {...auditVerifications.store.form()}
+                    disableWhileProcessing
+                >
                     {({ processing }) => (
                         <Button
                             type="submit"

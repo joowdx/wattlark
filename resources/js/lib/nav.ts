@@ -1,7 +1,13 @@
 // The four sections of the owner screens (the sidebar) and where each leads for a shop. URLs come
 // from @/lib/routes (contracts/ui-pages.md "Client contract").
 
-import { machines, sessions, shopEvents, shopStatuses, system } from '@/lib/routes';
+import {
+    machines,
+    sessions,
+    shopEvents,
+    shopStatuses,
+    system,
+} from '@/lib/routes';
 
 export type Section = 'status' | 'events' | 'setup' | 'system';
 

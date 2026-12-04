@@ -11,9 +11,17 @@ const PAGES: {
     label: string;
     href: (shop: number) => string;
 }[] = [
-    { page: 'machines', label: 'Machines', href: (shop) => machines.index.url(shop) },
+    {
+        page: 'machines',
+        label: 'Machines',
+        href: (shop) => machines.index.url(shop),
+    },
     { page: 'plugs', label: 'Plugs', href: (shop) => plugs.index.url(shop) },
-    { page: 'accounts', label: 'Accounts', href: (shop) => accounts.index.url(shop) },
+    {
+        page: 'accounts',
+        label: 'Accounts',
+        href: (shop) => accounts.index.url(shop),
+    },
     { page: 'shop', label: 'Shop', href: (shop) => shops.edit.url(shop) },
 ];
 

@@ -38,6 +38,7 @@ export default [
             'data',
             'target',
             'labs',
+            'build/dist',
             'tests/fixtures',
             'specs',
             '.claude',

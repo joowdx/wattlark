@@ -17,14 +17,19 @@ function route<M extends Method>(method: M, path: string): Route<M> {
 
         return path.replace(/\{[a-z_]+\}/g, () => {
             if (i >= params.length) {
-throw new Error(`missing parameter for ${path}`);
-}
+                throw new Error(`missing parameter for ${path}`);
+            }
 
             return encodeURIComponent(String(params[i++]));
         });
     };
 
-    return { method, path, url, form: (...params) => ({ action: url(...params), method }) };
+    return {
+        method,
+        path,
+        url,
+        form: (...params) => ({ action: url(...params), method }),
+    };
 }
 
 export const setup = {

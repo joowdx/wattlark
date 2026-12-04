@@ -102,10 +102,7 @@ async fn responses_are_not_cached_and_send_no_referrer(app: Application) {
 
 #[laravel::test]
 async fn a_phone_on_the_shop_lan_reaches_the_server_by_its_address(app: Application) {
-    let r = app
-        .get("/login")
-        .header("host", "192.168.1.20:8720")
-        .await;
+    let r = app.get("/login").header("host", "192.168.1.20:8720").await;
     r.assert_status(302);
     assert_eq!(r.header("location"), Some("http://192.168.1.20:8720/setup"));
 }

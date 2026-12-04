@@ -39,14 +39,25 @@ mod tests {
 
     #[test]
     fn lan_addresses_localhost_and_the_app_host_are_trusted() {
-        for host in ["192.168.1.20", "127.0.0.1", "[::1]", "localhost", "wattlark.local"] {
+        for host in [
+            "192.168.1.20",
+            "127.0.0.1",
+            "[::1]",
+            "localhost",
+            "wattlark.local",
+        ] {
             assert!(is_trusted(host, APP_URL), "{host}");
         }
     }
 
     #[test]
     fn other_names_are_refused() {
-        for host in ["evil.example", "192.168.1.20.nip.io", "x.wattlark.local", ""] {
+        for host in [
+            "evil.example",
+            "192.168.1.20.nip.io",
+            "x.wattlark.local",
+            "",
+        ] {
             assert!(!is_trusted(host, APP_URL), "{host}");
         }
     }

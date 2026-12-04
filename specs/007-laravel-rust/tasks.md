@@ -92,7 +92,7 @@ their acceptance ID (`usN_asM_…` for 007/006, `f001_…`, `f005_…`).
 
 ## Phase 8: Polish
 
-- [ ] T047 `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `tsc`, lint and Vitest clean
+- [X] T047 `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `tsc`, lint and Vitest clean
 - [ ] T048 Final review of the diff against constitution VII
 
 ## Dependencies

@@ -336,13 +336,7 @@ function NavUser({ login }: { login: string }) {
  * Banners (005 FR-015) and the one-time flash. A broken change history is the one destructive
  * notice; the others are default alerts.
  */
-function Notices({
-    banners,
-    flash,
-}: {
-    banners: Banner[];
-    flash: Flash;
-}) {
+function Notices({ banners, flash }: { banners: Banner[]; flash: Flash }) {
     if (banners.length === 0 && !flash.success && !flash.error) {
         return null;
     }
