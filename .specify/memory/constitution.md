@@ -12,9 +12,8 @@ unrecorded sales become visible to the owner.
   application on the Laravel for Rust framework (crate `laravel-rust`). Browser code served by
   the app (Inertia pages in TypeScript and React) is allowed; every rule, validation and write
   stays on the Rust side.
-- The earlier Rust crates (`crates/`) and the PHP Laravel app are reference material until the
-  Laravel for Rust app reaches parity, proven by the same acceptance tests passing; they MUST NOT
-  gain features meanwhile and MUST be removed once parity is reached.
+- The earlier Rust crates and the PHP Laravel app were removed on 2026-12-05, once the same
+  acceptance tests passed on the Laravel for Rust app (spec 007 T043, T044); they MUST NOT come back.
 - Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
   labelling machine programs, and deriving detection rules and appliance profiles.
 - Python code MUST NOT run in a shop or be a runtime dependency of the server, and the
@@ -126,4 +125,4 @@ hardware really varies.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 3.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-04
+**Version**: 3.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-05
