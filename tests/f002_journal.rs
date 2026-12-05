@@ -5,7 +5,7 @@ mod f002_cycles_common;
 
 use std::collections::HashSet;
 
-use app::actions::machine_plugs;
+use app::actions::{machine_plugs, plug_enablements};
 use app::models::{Cycle, CycleStatus, IncompleteReason, Machine, MachineKind};
 use app::services::cycles::journal;
 use app::services::plug_driver::DriverError;
@@ -145,4 +145,63 @@ async fn f002_us3_plug_moved_mid_cycle_closes_incomplete(_app: Application) {
     );
     assert!(closed[0].ended_ms.is_some_and(|e| e <= now));
     assert!(all_cycles(other.id).await.is_empty());
+}
+
+/// Plays the first part of rec-01's cycle through the plug and returns the open cycle's start.
+async fn open_cycle(rig: &Rig, f: &f001_recorder_common::Fixture) -> i64 {
+    let rec = recording("rec-01.csv");
+    let to = rec.index_of(rec.marks[0].start_ms) + 120;
+    for s in &rec.samples[..to] {
+        f.plug.set(|p| p.power_w = s.power_w);
+        rig.step().await;
+    }
+    let open = all_cycles(f.machine).await;
+    assert_eq!(open.len(), 1, "open: {open:?}");
+    assert_eq!(open[0].ended_ms, None);
+    open[0].started_ms
+}
+
+fn ended_in_gap(c: &Cycle, before: i64) {
+    assert_eq!(c.status, CycleStatus::Incomplete, "{c:?}");
+    assert_eq!(c.incomplete_reason, Some(IncompleteReason::EndInGap));
+    assert!(c.ended_ms.is_some_and(|e| e <= before), "{c:?}");
+}
+
+/// US3-AS8: a plug that stops answering mid-cycle ends the cycle once the profile's abandon
+/// wait has passed with no reading.
+#[laravel::test]
+async fn f002_us3_as8_unreachable_plug_ends_the_open_cycle(_app: Application) {
+    let rig = Rig::new().await;
+    let f = rig.register_plug().await;
+    open_cycle(&rig, &f).await;
+    let last = rig.now();
+    let wait = recording("rec-01.csv").params().abandon_quiet_ms();
+    f.plug
+        .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("gone".into())));
+    rig.run_secs((wait / 1000 - 30) as u32).await;
+    assert_eq!(all_cycles(f.machine).await[0].ended_ms, None, "too early");
+    rig.run_secs(60).await;
+    rig.stop().await;
+
+    let closed = all_cycles(f.machine).await;
+    assert_eq!(closed.len(), 1, "{closed:?}");
+    ended_in_gap(&closed[0], last);
+}
+
+/// US3-AS8: disabling the plug mid-cycle ends the cycle at once.
+#[laravel::test]
+async fn f002_us3_as8_disabled_plug_ends_the_open_cycle(_app: Application) {
+    let rig = Rig::new().await;
+    let f = rig.register_plug().await;
+    open_cycle(&rig, &f).await;
+    let now = rig.now();
+    let plug = app::models::Plug::find(f.device).await.unwrap().unwrap();
+    plug_enablements::disable(rig.owner.id, plug, &rig.recorder, now)
+        .await
+        .unwrap();
+    rig.stop().await;
+
+    let closed = all_cycles(f.machine).await;
+    assert_eq!(closed.len(), 1, "{closed:?}");
+    ended_in_gap(&closed[0], now);
 }

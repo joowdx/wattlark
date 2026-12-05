@@ -6,7 +6,9 @@
 Detector::new(profile: &ApplianceProfile, gap_ms: i64) -> Detector
 Detector::resume(profile, gap_ms, open: Option<OpenCycle>, prev: Option<Sample>, readings: impl IntoIterator<Item = Sample>) -> Detector
 detector.feed(Sample { ts_ms, power_w }) -> Vec<Output>
-detector.plug_changed(at_ms) -> Vec<Output>   // closes an open cycle incomplete(plug_changed)
+detector.plug_changed() -> Vec<Output>        // closes an open cycle incomplete(plug_changed)
+detector.quiet_until(ts_ms) -> Vec<Output>    // no reading by ts_ms: after abandon_quiet_ms of silence, closes incomplete(end_in_gap)
+detector.stopped() -> Vec<Output>             // plug disabled: closes an open cycle incomplete(end_in_gap) at once
 ```
 
 `Output` is one of `Opened`, `Flagged`, `GapSeen`, `Closed` or `Unrecognised`. Their fields are

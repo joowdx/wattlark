@@ -88,11 +88,15 @@ impl Dryer {
         }
     }
 
-    pub fn plug_changed(&mut self, out: &mut Vec<Output>) {
+    pub fn cut(&mut self, reason: IncompleteReason, out: &mut Vec<Output>) {
         match std::mem::replace(&mut self.phase, Phase::Idle) {
             Phase::Idle => {}
-            Phase::Run(r) => self.end(r, Some(IncompleteReason::PlugChanged), out),
+            Phase::Run(r) => self.end(r, Some(reason), out),
         }
+    }
+
+    pub fn abandon_quiet_ms(&self) -> i64 {
+        self.p.abandon_quiet_ms
     }
 
     pub fn open_cycle(&self) -> Option<i64> {

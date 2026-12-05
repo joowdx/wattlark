@@ -27,14 +27,22 @@ impl Feed {
     /// by start.
     pub async fn feed(&mut self, s: Sample) -> laravel::Result<Vec<i64>> {
         let out = self.detector.feed(s);
-        apply(self.witness, &out).await?;
-        self.settle();
-        Ok(touched(&out))
+        self.store(out).await
     }
 
     /// The plug stopped metering this machine: its open cycle can no longer finish.
     pub async fn plug_changed(&mut self) -> laravel::Result<Vec<i64>> {
         let out = self.detector.plug_changed();
+        self.store(out).await
+    }
+
+    /// No reading has come by `ts_ms` (see [`Detector::quiet_until`]).
+    pub async fn quiet_until(&mut self, ts_ms: i64) -> laravel::Result<Vec<i64>> {
+        let out = self.detector.quiet_until(ts_ms);
+        self.store(out).await
+    }
+
+    async fn store(&mut self, out: Vec<Output>) -> laravel::Result<Vec<i64>> {
         apply(self.witness, &out).await?;
         self.settle();
         Ok(touched(&out))
@@ -230,6 +238,18 @@ pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result
         feed.set_profile(&p)?;
     }
     Ok(feed)
+}
+
+/// The plug metering `machine` was disabled: its open activity ends in the gap at once
+/// (US3-AS8). Returns the cycles that changed, by start.
+pub async fn metering_stopped(
+    machine: Uuid,
+    device: Uuid,
+    now_ms: i64,
+) -> laravel::Result<Vec<i64>> {
+    let mut feed = resume(machine, device, now_ms).await?;
+    let out = feed.detector.stopped();
+    feed.store(out).await
 }
 
 fn sample(r: &Reading) -> Sample {

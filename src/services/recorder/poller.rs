@@ -189,7 +189,10 @@ impl Poller {
         }
         match result {
             Ok((info, meter)) => self.on_reading(info, meter, wall, mono).await,
-            Err(e) => self.on_error(e, backoff, mono).await,
+            Err(e) => {
+                self.on_error(e, backoff, mono).await;
+                self.quiet(wall).await;
+            }
         }
         self.publish(|l| l.tick_mono = mono);
     }

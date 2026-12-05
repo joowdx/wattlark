@@ -21,7 +21,7 @@ change it, add a new version. Every field is required. The detector reads nothin
 | Field | Meaning |
 |---|---|
 | standby_w | Below this the machine is at standby. |
-| abandon_quiet_ms | Standby wait that closes an unfinished cycle as `stopped_midway`, or ends unrecognised activity. It is a confirmation wait (research R2), not a boundary. |
+| abandon_quiet_ms | Standby wait that closes an unfinished cycle as `stopped_midway`, or ends unrecognised activity. It is a confirmation wait (research R2), not a boundary. The same wait with no reading at all ends an open activity as `end_in_gap` (US3-AS8). |
 
 ## Washer fields (`kind: "washer"`)
 

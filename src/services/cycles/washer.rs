@@ -38,11 +38,15 @@ impl Washer {
         self.on_reading(&t, new_stroke, out);
     }
 
-    pub fn plug_changed(&mut self, out: &mut Vec<Output>) {
+    pub fn cut(&mut self, reason: IncompleteReason, out: &mut Vec<Output>) {
         if let Some(a) = self.phase.take() {
-            end(a, Some(IncompleteReason::PlugChanged), out);
+            end(a, Some(reason), out);
         }
         self.strokes = StrokeBuilder::new(&self.p);
+    }
+
+    pub fn abandon_quiet_ms(&self) -> i64 {
+        self.p.abandon_quiet_ms
     }
 
     pub fn open_cycle(&self) -> Option<i64> {

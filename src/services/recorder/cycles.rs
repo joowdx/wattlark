@@ -64,6 +64,20 @@ impl Poller {
         }
     }
 
+    /// The plug did not answer: a cycle silent for its abandon wait ends in the gap (US3-AS8).
+    pub(super) async fn quiet(&mut self, wall: i64) {
+        let Some(f) = self.cycles.as_mut() else {
+            return;
+        };
+        let machine = f.witness.machine_id;
+        match f.quiet_until(wall).await {
+            Ok(starts) => self.announce(machine, starts),
+            Err(e) => {
+                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the silent cycle")
+            }
+        }
+    }
+
     /// Tells the live screens about cycles that were just stored.
     fn announce(&self, machine: Uuid, starts: Vec<i64>) {
         for started_ms in starts {

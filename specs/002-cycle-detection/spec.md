@@ -134,6 +134,11 @@ activity that matches no cycle.
    silently merged or split.
 7. **US3-AS7** — **Given** any closed cycle or unrecognised activity, **When** anyone tries to
    edit or delete it, **Then** the change is refused.
+8. **US3-AS8** — **Given** a cycle in progress whose plug stops reporting (it is unreachable, or
+   the owner disables it), **When** no reading has come for the profile's abandon wait, or at
+   once when the plug is disabled, **Then** the cycle closes as incomplete with its end not
+   recorded, at its last activity. It never stays in progress for ever. Activity seen after
+   that wait is a new record that starts in a gap, on replay as live.
 
 ---
 

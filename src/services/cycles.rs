@@ -120,10 +120,18 @@ impl Grammar {
         }
     }
 
-    fn plug_changed(&mut self, out: &mut Vec<Output>) {
+    /// Ends whatever activity is open, for `reason`.
+    fn cut(&mut self, reason: IncompleteReason, out: &mut Vec<Output>) {
         match self {
-            Self::Washer(g) => g.plug_changed(out),
-            Self::Dryer(g) => g.plug_changed(out),
+            Self::Washer(g) => g.cut(reason, out),
+            Self::Dryer(g) => g.cut(reason, out),
+        }
+    }
+
+    fn abandon_quiet_ms(&self) -> i64 {
+        match self {
+            Self::Washer(g) => g.abandon_quiet_ms(),
+            Self::Dryer(g) => g.abandon_quiet_ms(),
         }
     }
 
@@ -193,8 +201,11 @@ impl Detector {
 
     pub fn feed(&mut self, s: Sample) -> Vec<Output> {
         let mut out = Vec::new();
+        if self.last.is_some_and(|prev| s.ts_ms <= prev.ts_ms) {
+            return out;
+        }
+        self.abandon_if_quiet(s.ts_ms, &mut out);
         let (gap_from, step_wh) = match self.last {
-            Some(prev) if s.ts_ms <= prev.ts_ms => return out,
             Some(prev) if s.ts_ms - prev.ts_ms > self.gap_ms => (Some(prev.ts_ms), 0.0),
             Some(prev) => (
                 None,
@@ -224,10 +235,37 @@ impl Detector {
     /// The plug measuring this machine changed: an open cycle can no longer be finished.
     pub fn plug_changed(&mut self) -> Vec<Output> {
         let mut out = Vec::new();
-        self.grammar.plug_changed(&mut out);
+        self.grammar.cut(IncompleteReason::PlugChanged, &mut out);
         self.last = None;
         self.swap_if_idle();
         out
+    }
+
+    /// No reading has come by `ts_ms`. Once the profile's abandon wait has passed in silence,
+    /// the open activity ends in the gap, as a replay ends it when the next reading comes
+    /// (US3-AS8).
+    pub fn quiet_until(&mut self, ts_ms: i64) -> Vec<Output> {
+        let mut out = Vec::new();
+        self.abandon_if_quiet(ts_ms, &mut out);
+        out
+    }
+
+    /// The plug stopped metering (it was disabled): the open activity ends in the gap at once.
+    pub fn stopped(&mut self) -> Vec<Output> {
+        let mut out = Vec::new();
+        self.grammar.cut(IncompleteReason::EndInGap, &mut out);
+        self.swap_if_idle();
+        out
+    }
+
+    fn abandon_if_quiet(&mut self, ts_ms: i64, out: &mut Vec<Output>) {
+        if self
+            .last
+            .is_some_and(|prev| ts_ms - prev.ts_ms >= self.grammar.abandon_quiet_ms())
+        {
+            self.grammar.cut(IncompleteReason::EndInGap, out);
+            self.swap_if_idle();
+        }
     }
 
     /// Uses `params` from the next activity on.

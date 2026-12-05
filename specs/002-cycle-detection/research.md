@@ -201,6 +201,11 @@ this at the shop.
 - **Plug moved, or relay switched off mid-cycle.** On a reassignment the poller reloads; the
   journal closes the open cycle as incomplete with flag `plug_changed`. A relay switched off
   leaves the power at 0 W; the cycle then ends as incomplete through `abandon_quiet`.
+- **Plug silent or disabled mid-cycle (US3-AS8).** No reading for `abandon_quiet` ends the open
+  activity incomplete with `end_in_gap` at its last activity. Live, the poller asks the detector
+  after each failed poll; on replay, the next reading after the silence does the same, so both
+  agree. Disabling the plug ends it at once. A gap longer than `abandon_quiet` therefore never
+  gives a `spans_gap` cycle: it gives an `end_in_gap` record and a `start_in_gap` one.
 
 ## R7. Persisting cycles
 

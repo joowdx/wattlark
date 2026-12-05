@@ -9,6 +9,7 @@ use serde_json::json;
 use crate::models::{
     Assignment, AuditAction, AuditEntity, AuditEntry, Event, EventKind, NewAuditEntry, Plug,
 };
+use crate::services::cycles::journal;
 use crate::services::recorder::Recorder;
 use crate::services::{PlugLive, PollState};
 
@@ -47,6 +48,14 @@ async fn set(
     recorder.reload(plug.id).await?;
     let (plug, machine) = written?;
     if !enabled {
+        if let Some(m) = machine {
+            match journal::metering_stopped(m, plug.id, now_ms).await {
+                Ok(starts) => starts
+                    .into_iter()
+                    .for_each(|s| recorder.live().cycle(plug.id, m, s)),
+                Err(e) => tracing::warn!(plug = %plug.id, error = %e, "cannot end the open cycle"),
+            }
+        }
         recorder.live().announce(
             plug.id,
             PlugLive {

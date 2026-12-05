@@ -9,7 +9,7 @@ use app::models::{
     ApplianceProfile, Cycle, CycleFlag, CycleGap, Event, EventKind, GapCause, IncompleteReason,
     MachineKind, ProfileParams, UnrecognisedActivity, WasherParams,
 };
-use app::services::cycles::{Sample, journal};
+use app::services::cycles::{Detector, Output, Sample, journal};
 use f002_cycles_common::synth::{self, Case};
 use f002_cycles_common::*;
 use laravel::db;
@@ -328,6 +328,66 @@ fn f002_sc003_no_cycle_invented_or_missed_and_gaps_flagged() {
                         c.name, f.started_ms
                     ));
                 }
+            }
+        }
+    }
+    assert_all(&failures);
+}
+
+/// A plug silent for longer than the profile's abandon wait ends the open cycle at its last
+/// activity, the same live (asked before any reading returns) as on replay (readings returned).
+#[test]
+fn f002_us3_as8_long_silence_ends_the_open_cycle_live_as_on_replay() {
+    let mut failures = Vec::new();
+    for (params, all) in [(washer(), cases(washers())), (dryer(), cases(dryers()))] {
+        let (min_w, wait) = (params.standby_w(), params.abandon_quiet_ms());
+        for c in &all {
+            let m = c.marks[0];
+            let from = active_from(c, m.start_ms + (m.end_ms - m.start_ms) / 4, min_w).ts_ms;
+            let hole = wait + 60_000;
+            let samples: Vec<Sample> = with_tail(&params, &c.samples)
+                .into_iter()
+                .map(|s| Sample {
+                    ts_ms: if s.ts_ms > from {
+                        s.ts_ms + hole
+                    } else {
+                        s.ts_ms
+                    },
+                    ..s
+                })
+                .collect();
+            let split = samples.iter().position(|s| s.ts_ms > from).unwrap();
+
+            let replayed = feed_all(&params, &samples);
+            let found = cycles(&replayed);
+            let ok = found.first().is_some_and(|f| {
+                f.reason == Some(IncompleteReason::EndInGap)
+                    && f.ended_ms.is_some_and(|e| e <= from)
+            }) && found[1..]
+                .iter()
+                .all(|f| f.reason == Some(IncompleteReason::StartInGap));
+            if !ok {
+                failures.push(format!("{}: replay gave {found:?}", c.name));
+                continue;
+            }
+
+            let mut d = Detector::new(&params, GAP_MS);
+            let mut live: Vec<Output> = samples[..split].iter().flat_map(|s| d.feed(*s)).collect();
+            if !d.quiet_until(from + wait - 1).is_empty() {
+                failures.push(format!("{}: ended before the abandon wait", c.name));
+            }
+            let ended = d.quiet_until(from + wait);
+            if ended.is_empty() {
+                failures.push(format!("{}: still open after the abandon wait", c.name));
+            }
+            live.extend(ended);
+            live.extend(samples[split..].iter().flat_map(|s| d.feed(*s)));
+            if cycles(&live) != found || unrecognised(&live) != unrecognised(&replayed) {
+                failures.push(format!(
+                    "{}: live {:?} differs from replay",
+                    c.name,
+                    cycles(&live)
+                ));
             }
         }
     }
