@@ -418,7 +418,7 @@ and audit entries, and checks the guard on `validated`.
   parity, with no missing 002 ID except SC-006.
 - [X] T071 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
   the behaviour in the same commit.
-- [ ] T072 Ask the owner to confirm the hand marks in `tests/fixtures/cycles/marks.json` (spec
+- [X] T072 Ask the owner to confirm the hand marks in `tests/fixtures/cycles/marks.json` (spec
   assumption). Set `confirmed = true` only on the owner's word. SC-006 waits for a real plug,
   per quickstart section 4.
 

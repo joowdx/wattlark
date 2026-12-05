@@ -1,40 +1,40 @@
 {
   "recordings": [
     {
-      "file": "rec-01.csv", "profile": "lg-front-loader", "note": "warm", "confirmed": false,
+      "file": "rec-01.csv", "profile": "lg-front-loader", "note": "warm", "confirmed": true,
       "cycles": [{ "start_ms": 1795701837809, "end_ms": 1795703493767, "tolerance_ms": 30000 }]
     },
     {
       "file": "rec-02.csv", "profile": "lg-front-loader", "note": "wrong machine, standby only",
-      "confirmed": false, "cycles": []
+      "confirmed": true, "cycles": []
     },
     {
-      "file": "rec-03.csv", "profile": "lg-front-loader", "note": "hot", "confirmed": false,
+      "file": "rec-03.csv", "profile": "lg-front-loader", "note": "hot", "confirmed": true,
       "cycles": [{ "start_ms": 1795788728589, "end_ms": 1795790347622, "tolerance_ms": 30000 }]
     },
     {
-      "file": "rec-04.csv", "profile": "lg-front-loader", "note": "cold", "confirmed": false,
+      "file": "rec-04.csv", "profile": "lg-front-loader", "note": "cold", "confirmed": true,
       "cycles": [{ "start_ms": 1795790442799, "end_ms": 1795792127038, "tolerance_ms": 30000 }]
     },
     {
-      "file": "rec-05.csv", "profile": "lg-front-loader", "note": "warm", "confirmed": false,
+      "file": "rec-05.csv", "profile": "lg-front-loader", "note": "warm", "confirmed": true,
       "cycles": [{ "start_ms": 1795793230723, "end_ms": 1795794880817, "tolerance_ms": 30000 }]
     },
     {
-      "file": "rec-06.csv", "profile": "lg-front-loader", "note": "delicate", "confirmed": false,
+      "file": "rec-06.csv", "profile": "lg-front-loader", "note": "delicate", "confirmed": true,
       "cycles": [{ "start_ms": 1795794922874, "end_ms": 1795796292763, "tolerance_ms": 30000 }]
     },
     {
-      "file": "rec-07.csv", "profile": "lg-front-loader", "note": "super wash", "confirmed": false,
+      "file": "rec-07.csv", "profile": "lg-front-loader", "note": "super wash", "confirmed": true,
       "cycles": [{ "start_ms": 1795796353829, "end_ms": 1795796934651, "tolerance_ms": 30000 }]
     },
     {
-      "file": "rec-08.csv", "profile": "bench-dryer", "note": "high heat", "confirmed": false,
+      "file": "rec-08.csv", "profile": "bench-dryer", "note": "high heat", "confirmed": true,
       "cycles": [{ "start_ms": 1795797045720, "end_ms": 1795797644530, "tolerance_ms": 10000 }]
     },
     {
       "file": "rec-09.csv", "profile": "bench-dryer", "note": "low, no heat, medium",
-      "confirmed": false,
+      "confirmed": true,
       "cycles": [
         { "start_ms": 1795797911180, "end_ms": 1795798203493, "tolerance_ms": 10000 },
         { "start_ms": 1795798299679, "end_ms": 1795798372896, "tolerance_ms": 10000 },
