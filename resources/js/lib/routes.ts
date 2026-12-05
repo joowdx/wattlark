@@ -72,6 +72,10 @@ export const machines = {
     update: route('patch', '/machines/{machine}'),
 };
 
+export const machineReadings = {
+    index: route('get', '/shops/{shop}/machines/{machine}/readings'),
+};
+
 export const machinePlugs = {
     update: route('put', '/machines/{machine}/plug'),
 };

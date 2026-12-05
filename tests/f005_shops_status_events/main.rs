@@ -1,5 +1,5 @@
 //! The shop screens (005 AS1-3, AS2, AS3-6, AS4 and 006 US2-AS2): adding a shop, its settings,
-//! the status page and the events list.
+//! the status page, a machine's readings and the events list.
 use laravel::str::Uuid;
 
 use std::sync::Arc;
@@ -91,5 +91,6 @@ async fn open(app: &Application, user: &User, path: &str) -> AssertablePage {
 }
 
 mod events;
+mod readings;
 mod shops;
 mod status;

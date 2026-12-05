@@ -58,6 +58,36 @@ impl Reading {
         .select_as()
         .await
     }
+
+    /// The newest sample taken on `machine`, from whichever plug was on it.
+    pub async fn latest_of_machine(
+        shop_id: Uuid,
+        machine_id: Uuid,
+    ) -> laravel::Result<Option<Self>> {
+        db::query!(
+            "SELECT * FROM readings WHERE shop_id = {shop_id} AND machine_id = {machine_id}
+             ORDER BY ts_ms DESC LIMIT 1"
+        )
+        .select_one_as()
+        .await
+    }
+
+    /// Samples taken on `machine` in `[from_ms, to_ms)`, oldest first.
+    pub async fn of_machine_between(
+        shop_id: Uuid,
+        machine_id: Uuid,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT * FROM readings
+             WHERE shop_id = {shop_id} AND machine_id = {machine_id}
+               AND ts_ms >= {from_ms} AND ts_ms < {to_ms}
+             ORDER BY ts_ms"
+        )
+        .select_as()
+        .await
+    }
 }
 
 /// Raw readings are kept this long, then replaced by minute summaries (001 FR-020).

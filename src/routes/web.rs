@@ -3,8 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, audit_verifications, home, machine_plugs, machines,
-    plug_enablements, plug_scans, plugs, sessions, setup, shop_events, shop_live_feeds,
+    account_passwords, accounts, audit_verifications, home, machine_plugs, machine_readings,
+    machines, plug_enablements, plug_scans, plugs, sessions, setup, shop_events, shop_live_feeds,
     shop_statuses, shops, system,
 };
 use crate::http::middleware::{audit_ok, loopback_only, setup_done, setup_pending};
@@ -33,6 +33,10 @@ pub fn routes(route: &mut Router) {
         route.get("/shops/{shop}/live", shop_live_feeds::show);
         route.get("/shops/{shop}/events", shop_events::index);
         route.get("/shops/{shop}/machines", machines::index);
+        route.get(
+            "/shops/{shop}/machines/{machine}/readings",
+            machine_readings::index,
+        );
         route.get("/shops/{shop}/accounts", accounts::index);
         route.get("/shops/{shop}/plugs", plugs::index);
         route.get("/shops/{shop}/plugs/scan", plug_scans::show);

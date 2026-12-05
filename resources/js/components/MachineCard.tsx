@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import CauseText from '@/components/CauseText';
 import GapBadge from '@/components/GapBadge';
@@ -13,6 +14,8 @@ const FULL_SCALE_W = 2200;
 
 export type MachineCardProps = {
     name: string;
+    /** The machine's readings page; the name links there. */
+    href?: string;
     /** `recording`, `gap`, `relay_off`, `disabled` or `unassigned` (src/http/resources/labels.rs). */
     state: string;
     /** The live reading; `null` when there is none to show (a gap, a stale value, no plug). */
@@ -42,6 +45,7 @@ export type MachineCardProps = {
  */
 export default function MachineCard({
     name,
+    href,
     state,
     watts,
     volts,
@@ -70,7 +74,18 @@ export default function MachineCard({
             )}
         >
             <div className="min-w-0">
-                <h2 className="truncate leading-none font-semibold">{name}</h2>
+                <h2 className="truncate leading-none font-semibold">
+                    {href ? (
+                        <Link
+                            href={href}
+                            className="-my-3.5 inline-flex min-h-11 max-w-full items-center underline-offset-4 hover:underline"
+                        >
+                            <span className="truncate">{name}</span>
+                        </Link>
+                    ) : (
+                        name
+                    )}
+                </h2>
                 {/* State changes are announced; readings ticking every second are not. */}
                 <span aria-live="polite" className="mt-2 block">
                     <GapBadge state={state} />

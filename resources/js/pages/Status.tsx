@@ -7,7 +7,7 @@ import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive, LiveReading } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import AppLayout from '@/layouts/AppLayout';
-import { plugs } from '@/lib/routes';
+import { machineReadings, plugs } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
@@ -24,7 +24,7 @@ export type StatusDevice = {
     last_reading: Reading | null;
 };
 
-type StatusMachine = {
+export type StatusMachine = {
     id: string;
     name: string;
     kind: string;
@@ -111,7 +111,12 @@ export default function Status({
     const recording = states.filter((s) => s === 'recording').length;
     const gaps = states.filter((s) => s === 'gap').length;
 
-    const card = (d: StatusDevice, name: string, key: string) => {
+    const card = (
+        d: StatusDevice,
+        name: string,
+        key: string,
+        href?: string,
+    ) => {
         const v = view(d);
 
         return (
@@ -119,6 +124,7 @@ export default function Status({
                 key={key}
                 id={`device-${d.id}`}
                 name={name}
+                href={href}
                 state={v.state}
                 watts={v.reading?.power_w ?? null}
                 volts={v.reading?.voltage_v}
@@ -175,12 +181,18 @@ export default function Status({
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {machines.map((m) =>
                         m.device ? (
-                            card(m.device, m.name, `m${m.id}`)
+                            card(
+                                m.device,
+                                m.name,
+                                `m${m.id}`,
+                                machineReadings.index.url(shopId, m.id),
+                            )
                         ) : (
                             <MachineCard
                                 key={`m${m.id}`}
                                 id={`machine-${m.id}`}
                                 name={m.name}
+                                href={machineReadings.index.url(shopId, m.id)}
                                 state="unassigned"
                                 watts={null}
                                 nowMs={live.now}

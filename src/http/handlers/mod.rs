@@ -7,6 +7,7 @@ pub mod accounts;
 pub mod audit_verifications;
 pub mod home;
 pub mod machine_plugs;
+pub mod machine_readings;
 pub mod machines;
 pub mod plug_enablements;
 pub mod plug_scans;
