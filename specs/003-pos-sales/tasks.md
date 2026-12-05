@@ -1,474 +1,453 @@
----
-description: "Task list for 003 POS sales with attendant logins"
----
-
 # Tasks: POS Sales with Attendant Logins
 
-**Input**: Design documents from `specs/003-pos-sales/`
+**Input**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md).
 
-**Prerequisites**:
-- plan.md, spec.md, research.md (R1–R14), data-model.md, quickstart.md.
-- contracts/pos-api.md and contracts/ui-routes.md.
+**Tests**: required (constitution V). Write each test first and see it fail.
+- Test functions carry the acceptance ID: `f003_asN_M_…` and `f003_scNNN_…`. `tests/parity.rs`
+  checks them once T001 is done.
+- Feature tests use `#[laravel::test]` and `app.get` / `app.post` with the shared kit from T018.
 
-**Tests**: Required (constitution V).
-- Every acceptance scenario `ASn-m` gets a test named `asN_M_*`, written first and seen failing.
-- API and page tests run through the full router with the helpers in
-  `crates/wattlark-server/tests/common/` and `tests/ui_common/`.
+**Rules carried from the plan**:
+- Every write is one action in `src/actions/`, in one transaction, with its audit entry inside it.
+- Amounts are `i64` centavos through `support::money`; React never adds amounts.
+- Time comes only from `laravel::now()`.
+- Stored sales, lines, prices, voids and closed shifts never change.
+- Files stay under 300 lines (`tests/structure.rs`).
+- New owner routes go inside the `owner_only` groups; every new path is added to
+  `resources/js/lib/routes.ts` (`tests/f005_routes.rs`).
+- Commit at the end of each phase.
 
-**Organization**: Grouped by user story, in build order, not priority order:
-1. US2 (attendants and price list), because nothing can be sold without them.
-2. US1 (counter), the MVP.
-3. US5 (boundaries).
-4. US3 (voids).
-5. US4 (owner review).
-
-Tests may seed rows from earlier stories directly through store helpers, so each story's tests
-run on their own.
-
-## Format: `[ID] [P?] [Story] Description`
-
-Paths are relative to the repository root. `S` = `crates/wattlark-server`, `C` =
-`crates/wattlark-core`, `DM` = `specs/003-pos-sales/data-model.md`.
-
----
+**Story order**: US2 comes before US1 because nothing can be sold until the owner has added
+attendants and items. US5's route guard is foundational, since attendants can sign in from US2 on.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create empty modules and declare them:
-  - `S/src/store/{users,catalogue,shifts,sales,voids}.rs` in `S/src/store/mod.rs`.
-  - `S/src/api/{attendants,catalogue,shifts,sales,voids}.rs` in `S/src/api/mod.rs`.
-  - `S/src/ui/pages/{attendants,catalogue,counter,shifts,voids}.rs` in `S/src/ui/pages/mod.rs`.
-  - `C/src/money.rs` in `C/src/lib.rs`.
-  - `cargo build` passes.
-- [ ] T002 [P] Add seed helpers to `S/tests/common/mod.rs`:
-  - `add_attendant(shop, login) -> (UserId, password)`
-  - `add_item(shop, name, kind, price_minor) -> ItemId`
-  - `open_shift(shop, user, float_minor) -> ShiftId`
-  - `record_sale(...) -> SaleId`
-  - `approve_void(sale)` (inserts `void_requests` and `void_decisions` rows directly)
-  - `sign_in(login, password) -> cookie`
-
-  Add page equivalents to `S/tests/ui_common/mod.rs`.
+- [ ] T001 Add `("003", "003")` to `SPECS` in `src/support/parity.rs` and to the copy of `SPECS`
+  in `tests/parity.rs` (both become length 5). Add `003/SC-001` to `OWNER_GATES`, with the reason
+  "walk-through: an attendant timed on a phone (quickstart section 4)".
+- [ ] T002 [P] Write `tests/f003_money.rs`, unit tests first:
+  - parse: `"0"`, `"1240"`, `"1240.5"`, `"1240.50"` accepted; `"1,240"`, `"-5"`, `"1.234"`,
+    `"₱5"`, `""`, `" 5 "` refused;
+  - format: `Money(124050)` with `PHP` is `"₱1,240.50"`; zero and large values;
+  - checked add and multiply refuse overflow.
+- [ ] T003 Create `src/support/money.rs` (`Money(i64)`, parse, checked math, `format(currency)`)
+  and add the `amount` rule to `src/rules.rs` with the message "Type the amount like 1240.50,
+  without commas" (research R3). T002 passes.
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T003 [P] Write `Money` unit tests first, in `C/src/money.rs` `#[cfg(test)]` (research R3).
-  - Parse `1240`, `1240.5` and `1240.50`.
-  - Refuse `1,240.00`, `-5`, `1.234`, `abc`, an empty string and values over `i64`.
-  - Format `₱1,240.00` and `₱0.00`.
-  - Checked add and multiply by quantity.
-- [ ] T004 Implement `Money` (i64 minor units) in `C/src/money.rs`: `parse`, `format(currency)`,
-  `checked_add`, `checked_mul`. It holds the symbol table for `PHP`, and any other ISO code is
-  shown with the code as prefix. T003 passes.
-- [ ] T005 [P] Write `S/tests/migration_0002.rs` first.
-  - Build a 001-era database by applying only `0001_init.sql`.
-  - Add an owner, a shop, a session and several audit entries through `store::audit::append`.
-  - Run the full migrator, then assert:
-    - `audit::verify` is ok and the entries are unchanged.
-    - The owner and session are still there and the owner can still sign in.
-    - An `attendant` role row is accepted.
-    - Audit entity `sale` and action `record` are accepted, and an unknown entity is refused.
-    - `shops.currency` = `PHP`.
-- [ ] T006 Write `S/migrations/0002_pos.sql`, part 1 (research R1, R2):
-  - First line `-- no-transaction`, then `PRAGMA foreign_keys = OFF`, then `BEGIN`.
-  - Rebuild `users` with `DM` `users.role`, `users.shop_id`, `users.enabled`,
-    `users.password_set_ms` and their CHECKs.
-  - Create and seed `audit_entities` and `audit_actions`.
-  - Rebuild `audit_log` with FKs to them. Copy the rows verbatim and recreate the
-    chain/no-update/no-delete triggers.
-  - Add `DM` `shops.currency`.
-  - `PRAGMA foreign_key_check`, `COMMIT`, `PRAGMA foreign_keys = ON`.
+### Schema
 
-  Then in `S/src/store/mod.rs`, run `audit::verify` before and after migrating, and fail start-up
-  if they differ. T005 passes.
-- [ ] T007 [P] Write `S/tests/pos_append_only.rs` first (research R4, SC-003). For each table,
-  direct SQL UPDATE/DELETE is refused: `sales`, `sale_lines`, `void_requests`,
-  `void_decisions`, `item_prices`.
+- [ ] T004 Edit migrations in place.
+  - `database/migrations/0001_01_01_000000_create_users_table.rs`: data-model.md `users.role`
+    and `users.enabled`.
+  - `database/migrations/2026_12_04_000001_create_shop_tables.rs`: data-model.md
+    `shops.currency`.
+  - `database/migrations/2026_12_04_000004_create_audit_log_table.rs`: the entity and action
+    CHECK lists per data-model.md `audit_log`; add the matching `AuditEntity` and `AuditAction`
+    variants in `src/models/audit_entry.rs`.
+- [ ] T005 Create `database/migrations/2026_12_05_000008_create_pos_tables.rs`, per
+  [data-model.md](data-model.md):
+  - `ALTER TABLE users ADD COLUMN` for `users.shop_id`;
+  - `catalogue_items`: `catalogue_items.shop_id`, `.name`, `.kind`, `.active`, `.created_ms`;
+  - `item_prices`: `item_prices.shop_id`, `.item_id`, `.price_minor`, `.from_ms`, `.set_by`;
+  - `shifts`: `shifts.shop_id`, `.opened_by`, `.opened_ms`, `.float_minor`, `.closed_by`,
+    `.closed_ms`, `.counted_minor`, `.expected_minor`, `.gcash_minor`, with the all-or-none close
+    CHECK and the partial unique index `shifts_one_open`;
+  - `sales`: `sales.shop_id`, `.shift_id`, `.recorded_by`, `.ts_ms`, `.payment`, `.gcash_ref`,
+    `.total_minor`, `.submit_key`;
+  - `sale_lines`: `sale_lines.shop_id`, `.sale_id`, `.line_no`, `.item_id`, `.item_name`,
+    `.item_kind`, `.machine_id`, `.quantity`, `.unit_price_minor`, `.line_total_minor`;
+  - `void_requests`: `void_requests.shop_id`, `.sale_id`, `.reason`, `.requested_by`, `.ts_ms`;
+  - `void_decisions`: `void_decisions.shop_id`, `.request_id`, `.outcome`, `.note`,
+    `.decided_by`, `.ts_ms`;
+  - every UNIQUE, composite foreign key and index listed under each table.
+- [ ] T006 Add triggers to `database/migrations/2026_12_04_000006_add_append_only_rules.rs`
+  (research R4): `users_no_delete`; `catalogue_items_no_delete`, `catalogue_items_fixed`; no
+  UPDATE / no DELETE on `item_prices`, `sales`, `sale_lines`, `void_requests`, `void_decisions`;
+  `shifts_no_delete`, `shifts_close_only`; `sales_open_shift`; `void_requests_one_live`.
 
-  Also:
-  - `shifts`: DELETE is refused, re-closing a closed shift is refused, and changing
-    `float_minor` is refused.
-  - `catalogue_items`: DELETE is refused and changing `kind` is refused.
-  - A second open shift for the same shop is refused.
-  - A second pending void request for a sale is refused.
-- [ ] T008 Write `S/migrations/0002_pos.sql`, part 2:
-  - Tables `catalogue_items`, `item_prices`, `shifts`, `sales`, `sale_lines`, `void_requests`,
-    `void_decisions`, with the columns, CHECKs, FKs and indexes in `DM`.
-  - The `shifts_one_open` partial unique index and `UNIQUE (shop_id, submit_key)` on `sales`.
-  - All append-only, close-only, rename/retire-only and one-active-void triggers.
+### Models
 
-  T007 passes.
-- [ ] T009 Add roles to `S/src/auth.rs` (research R12):
-  - `User` gains `shop_id` and `enabled`. `session_user` ignores disabled users.
-  - A new `Staff` extractor (enabled owner or attendant) with `shop_scope()`.
-  - `Owner` returns `403 forbidden` for a signed-in attendant.
-  - `POST /api/login` refuses disabled users like a wrong password.
-  - `GET /api/me` adds `role` and `shop_id`.
-  - Add `ApiError::forbidden()` and the new error codes from `contracts/pos-api.md` in
-    `S/src/api/mod.rs`.
-  - Test in `S/tests/auth.rs`: `attendant_gets_403_on_owner_route` and
-    `disabled_user_cannot_sign_in`.
-- [ ] T010 Make the UI role-aware in `S/src/ui/pages/mod.rs`, `S/src/ui/pages/auth.rs` and
-  `S/templates/layout.html`:
-  - The attendant layout shows the shop name, login, "Counter" and "Sign out".
-  - The owner layout adds "Counter", "Shifts", "Price list" and "Attendants".
-  - `S/templates/forbidden.html` is the page for an API `403`.
-  - After sign-in, an attendant lands on `/shops/{shop}/counter`.
-  - Add the new codes, entities and actions to `S/src/ui/labels.rs`, so the system page's
-    history names sale, shift, void and item entries in plain words.
+- [ ] T007 `src/models/user.rs`: `Role::Attendant`, `enabled: bool`, `shop_id: Option<Uuid>`,
+  `is_owner()`, `is_attendant()`; an `attendant(shop)` state on `UserFactory`.
+  `src/models/shop.rs`: `currency`. Update every place that creates a `User` or `Shop`
+  (`src/actions/setup.rs`, `src/actions/shops.rs`, factories) so `cargo test` is green again.
+- [ ] T008 [P] `src/models/catalogue_item.rs`: `CatalogueItem`, `ItemKind { Washer, Dryer,
+  Other }`, `ItemPrice`, `current_price()`, `CatalogueItemFactory` (creates its first price),
+  and `CatalogueItemPolicy` (owner only).
+- [ ] T009 [P] `src/models/shift.rs`: `Shift`, `is_open()`, `ShiftFactory`; `ShiftPolicy` with
+  `view`, `record_sale` and `close` (owner: any shift of any shop; attendant: only their own open
+  shift of their shop).
+- [ ] T010 [P] `src/models/sale.rs`: `Sale`, `SaleLine`, `Payment { Cash, Gcash }`, `SaleFactory`
+  (with lines), and `SalePolicy::view`.
+- [ ] T011 [P] `src/models/void.rs`: `VoidRequest`, `VoidDecision`, `Outcome { Approve, Reject }`.
+- [ ] T012 Re-export the new models, enums, policies and factories from `src/models/mod.rs`.
 
-**Checkpoint**:
-- The migration runs on existing databases, and the triggers and roles are in place.
-- The full 001 and 005 test suites still pass.
+### Ledger check (research R4a)
+
+- [ ] T013 [P] Write `tests/f003_append_only.rs`:
+  - `f003_as3_9_stored_sales_cannot_be_changed_or_deleted`: direct UPDATE and DELETE on
+    `sales`, `sale_lines`, `item_prices`, `void_requests`, `void_decisions` are refused;
+  - `f003_as3_9_a_shift_can_only_be_closed`: closing works once; reopening, changing the float
+    or deleting is refused; a sale into a closed shift is refused;
+  - `f003_as3_9_a_sale_has_one_live_void`: a second request while one is pending or approved is
+    refused by the database;
+  - `f003_sc003_a_direct_edit_is_reported`: drop `sales_no_update`, change a sale's
+    `sales.total_minor`, and `AuditGate::verify` reports it and turns the gate off;
+  - `f003_sc003_a_row_without_its_entry_is_reported`: a `sale_lines` row inserted directly is
+    reported as `Unrecorded`.
+- [ ] T014 Create `src/services/sales_ledger.rs` (rows ⇄ audit entries, research R4a); add
+  `ChainStatus::Unrecorded { entity, id }` in `src/models/audit_entry.rs`; run the check after the
+  chain walk in `src/services/audit_gate.rs`; show the new status in
+  `src/http/resources/system.rs` and `resources/js/pages/System.tsx`. T013 passes.
+
+### Roles
+
+- [ ] T015 [P] Write in `tests/f003_boundaries.rs`:
+  - `f003_as5_1_owner_screens_refuse_an_attendant`: machines, plugs, accounts, events, system,
+    and a write (`POST /shops/{shop}/machines`) as an attendant give `403` and change nothing;
+  - `f003_sc004_every_owner_route_refuses_an_attendant`: walk `laravel route:list --json` (as
+    `tests/f005_routes.rs` does), and for every web route not in the both-roles list of
+    [contracts/routes.md](contracts/routes.md) and every `/api` route expect `403` as an
+    attendant.
+- [ ] T016 Create `src/http/middleware/roles.rs` with `owner_only` (`403`, code `forbidden`,
+  "Not available for attendant accounts"); export it from `src/http/middleware/mod.rs`; wrap
+  every owner group in `src/routes/web.rs` and every route in `src/routes/api.rs`; make the
+  `Error` page in `resources/js/pages/Error.tsx` link an attendant to their counter. T015 passes.
+- [ ] T017 `src/http/middleware/handle_inertia_requests.rs`: share `role`, give an attendant only
+  their own shop in `shops`, add `currency` to `currentShop` ([contracts/ui-props.md](contracts/ui-props.md)
+  "Shared props"); update `resources/js/types/index.ts`.
+- [ ] T018 Create `tests/f003_common/mod.rs`: a kit with a shop (`PHP`), the owner, attendants
+  `ana` and `ben` of that shop, an attendant of a second shop, items Wash (washer, 60.00), Dry
+  (dryer, 50.00) and Detergent (other, 15.00), one active washer and dryer, sign-in helpers, and
+  helpers to open a shift and record a sale through the actions.
+
+**Checkpoint**: `cargo test` is green, including `f003_append_only` and `f003_boundaries`.
+Commit.
 
 ---
 
-## Phase 3: User Story 2 - Owner sets up attendants and the price list (Priority: P1)
+## Phase 3: User Story 2 — the owner sets up attendants and the price list (P1)
 
-**Goal**: The owner adds, disables and resets attendants, and maintains the price list with price
-history.
+**Goal**: the owner adds, disables and resets attendants, and keeps a per-shop price list with
+price history.
 
-**Independent Test**: Add an attendant and three items from the screens. The attendant signs in
-and gets exactly those items and prices from `GET /api/shops/{id}/items`.
+**Independent Test**: `cargo test f003_as2` — the owner adds an attendant and three items; the
+attendant signs in and the catalogue props list exactly those items and prices.
 
-### Tests (write first)
+### Tests first (`tests/f003_setup.rs`)
 
-- [ ] T011 [P] [US2] Write `S/tests/pos_us2_setup.rs`:
-  - `as2_1_owner_adds_attendant_who_can_sign_in`
-  - `as2_2_duplicate_login_refused`
-  - `as2_3_disable_ends_sessions_keeps_open_shift`
-  - `as2_4_reset_password_ends_sessions_never_shown`
-  - `as2_5_price_change_applies_to_new_sales_only`
-  - `as2_6_retired_item_hidden_past_sales_keep_name`
-  - `as2_7_bad_price_refused`
-
-  Each runs through the API, and the page form for AS2-1, AS2-4 and AS2-7.
-- [ ] T012 [P] [US2] Write `S/tests/pos_contract.rs`, the attendants, catalogue and currency
-  rows: status codes, error codes, response field names, `409 currency_locked`.
+- [ ] T019 [P] [US2] `f003_as2_1_owner_adds_an_attendant_who_can_sign_in`: password entered
+  twice; the attendant signs in and `shops` lists only their shop; the audit entry is
+  `user/create` with no password.
+- [ ] T020 [P] [US2] `f003_as2_2_a_taken_login_is_refused`: the owner's own username and
+  another attendant's, refused under `username`.
+- [ ] T021 [P] [US2] `f003_as2_3_disabling_ends_sessions_and_keeps_the_shift`: an attendant with
+  an open shift and two sessions; after disable both get the login page, sign-in is refused with
+  "wrong username or password", and the shift is still open.
+- [ ] T022 [P] [US2] `f003_as2_4_a_new_password_ends_sessions`: the old password fails, the new
+  one works, existing sessions end, and no response contains the password.
+- [ ] T023 [P] [US2] `f003_as2_5_a_price_change_applies_to_new_sales_only`: a sale at 60.00,
+  price set to 70.00, a new sale at 70.00, the old sale still 60.00; `item/set_price` audited.
+- [ ] T024 [P] [US2] `f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales`.
+- [ ] T025 [P] [US2] `f003_as2_7_bad_prices_are_refused`: negative, zero, `"1,000"`, `"1.234"`.
+- [ ] T026 [P] [US2] `f003_sc007_an_attendant_password_never_leaks`: reuse the scan in
+  `tests/f001_secrets_never_leak.rs` over pages, redirects, flashes, the session payload, logs
+  and the audit log, after adding and resetting an attendant.
+- [ ] T027 [P] [US2] `f003_currency_is_locked_once_the_shop_has_a_sale` (research R3).
 
 ### Implementation
 
-- [ ] T013 [US2] Implement `S/src/store/users.rs`:
-  - `create_attendant`, enforcing `DM` `users.login` and `users.shop_id`, with an argon2 hash.
-  - `set_enabled`, enforcing `DM` `users.enabled` and deleting the user's sessions in the same
-    transaction.
-  - `set_password`, enforcing `DM` `users.password_set_ms` and deleting sessions.
-  - `list_attendants(shop)`.
+- [ ] T028 [US2] `src/actions/attendants.rs`: `create` (data-model.md `users.username`,
+  `users.shop_id`, role attendant), `set_enabled` and `set_password`. Both of the last two delete
+  the user's `sessions` rows and clear `remember_token` in the same transaction (research R11).
+  Each appends its `user` audit entry (data-model.md "Audit entries").
+- [ ] T029 [US2] `src/actions/logins.rs`: refuse a disabled user with the wrong-password
+  message, counted by the rate limit.
+- [ ] T030 [US2] `src/http/requests/attendants.rs` (`StoreAttendant` with `confirmed` password,
+  `UpdateAttendant { enabled }`, `UpdateAttendantPassword`); `src/http/handlers/attendants.rs`
+  (`index`, `store`, `update`) and `src/http/handlers/attendant_passwords.rs` (`update`); attendant
+  rows in `src/http/resources/users.rs`; routes in the owner groups per
+  [contracts/routes.md](contracts/routes.md).
+- [ ] T031 [US2] `src/actions/catalogue_items.rs`: `create` (data-model.md
+  `catalogue_items.name`, `catalogue_items.kind`, first `item_prices.price_minor`) and `update`
+  (rename, retire / reactivate via `catalogue_items.active`, and a price change that appends an
+  `item_prices` row). Audit per data-model.md.
+- [ ] T032 [US2] `src/http/requests/catalogue.rs` (price through the `amount` rule);
+  `src/http/handlers/catalogue_items.rs` (`index`, `store`, `update`);
+  `src/http/resources/catalogue.rs`; routes.
+- [ ] T033 [US2] Currency: `src/actions/shops.rs`, `src/http/requests/shops.rs` and
+  `resources/js/pages/Shops/Settings.tsx` (refused with `currency_locked` once a sale exists).
+- [ ] T034 [P] [US2] `resources/js/pages/Attendants.tsx` and `resources/js/pages/Catalogue.tsx`
+  per [contracts/ui-props.md](contracts/ui-props.md), in the starter-kit look (`components/ui`,
+  `Field`, `ConfirmButton` for disable and retire); add both to the Setup section in
+  `resources/js/lib/nav.ts`, the routes to `resources/js/lib/routes.ts`, wording to
+  `resources/js/lib/labels.ts`.
 
-  Each write appends a `user` audit entry with no secrets.
-- [ ] T014 [US2] Implement `S/src/api/attendants.rs`:
-  - `GET`/`POST /shops/{id}/attendants`.
-  - `POST /users/{id}/disable|enable`.
-  - `PUT /users/{id}/password`.
-
-  All are owner-only and refused with `audit_broken`. Register the routes in `S/src/api/mod.rs`.
-- [ ] T015 [US2] Implement `S/src/store/catalogue.rs`:
-  - `create_item`, enforcing `DM` `catalogue_items.name`, `catalogue_items.kind` and
-    `item_prices.price_minor`. It writes the item and its first price in one transaction.
-  - `update_item`, enforcing `DM` `catalogue_items.name` and `catalogue_items.active`.
-  - `set_price`, which appends to `item_prices`.
-  - `list_items(shop, active_only)` with the current price.
-
-  Each write appends `item` audit entries (create, update, retire, set_price).
-- [ ] T016 [US2] Implement `S/src/api/catalogue.rs`:
-  - `GET`/`POST /shops/{id}/items`, where an attendant always gets active items only.
-  - `PATCH /items/{id}`.
-  - `PUT /items/{id}/price`.
-
-  Register the routes.
-- [ ] T017 [US2] Add `currency` to `PATCH /api/shops/{id}` in `S/src/api/shops.rs` and
-  `S/src/store/shops.rs`, enforcing `DM` `shops.currency`. Once the shop has a sale it returns
-  `409 currency_locked`. Add the field to the 005 shop settings form.
-- [ ] T018 [P] [US2] Build the attendants screen: `S/src/ui/pages/attendants.rs` and
-  `S/templates/attendants.html`.
-  - A list with an add form (password typed twice).
-  - Disable/enable with `data-confirm`.
-  - A password reset form.
-
-  Password fields are never pre-filled. Routes are as in `contracts/ui-routes.md`.
-- [ ] T019 [P] [US2] Build the price list screen: `S/src/ui/pages/catalogue.rs` and
-  `S/templates/catalogue.html`.
-  - Items with kind, price and active state.
-  - Add, rename, change price, retire and re-activate forms.
-  - Amounts are parsed with `Money::parse` and shown with `Money::format`.
-
-**Checkpoint**: T011 and T012 (US2 rows) pass.
+**Checkpoint**: `cargo test -- f003_as2 f003_sc007 f005_routes` and `npm run types` are green.
+Commit.
 
 ---
 
-## Phase 4: User Story 1 - Ringing up sales during a shift (Priority: P1) 🎯 MVP
+## Phase 4: User Story 1 — ringing up sales during a shift (P1) 🎯 MVP
 
-**Goal**: An attendant opens the shop's shift, records cash and GCash sales with a machine on
-each washer or dryer line, and closes with a counted amount.
+**Goal**: an attendant opens a shift, records cash and GCash sales with machines named, and closes
+with a counted amount.
 
-**Independent Test**: One attendant, three items and two machines. Open a shift, record five
-sales and close. The summary shows the right expected cash and difference.
+**Independent Test**: `cargo test f003_as1` — with the T018 kit, `ana` opens a shift, records five
+sales, closes with a counted amount, and the closing summary shows the right expected cash and
+difference.
 
-### Tests (write first)
+### Tests first (`tests/f003_counter.rs`)
 
-- [ ] T020 [P] [US1] Write `S/tests/pos_us1_counter.rs`:
-  - `as1_1_open_shift_with_float`
-  - `as1_2_cash_sale_keeps_prices_and_server_time`
-  - `as1_3_gcash_needs_reference_not_in_expected_cash`
-  - `as1_4_machine_service_needs_machine_of_kind`
-  - `as1_5_close_computes_expected_difference_and_gcash` (seeds an approved void with
-    `approve_void`)
-  - `as1_6_no_open_shift_refuses_sale`
-  - `as1_7_second_shift_refused_names_holder`
-  - `as1_8_double_submit_records_once`
-
-  Edge-case tests:
-  - `price_changed_rerenders_without_recording`
-  - `empty_catalogue_says_ask_owner`
-  - `no_active_machine_of_kind_refused`
-  - `gcash_ref_reuse_refused_unless_voided`
-  - `counted_empty_refused_zero_ok`
-  - `open_shift_survives_restart`
-  - `fr021_sales_refused_when_history_broken`
-- [ ] T021 [P] [US1] Add the shifts and sales rows to `S/tests/pos_contract.rs`.
+- [ ] T035 [P] [US1] `f003_as1_1_opening_a_shift`: float 500.00, server time, `shift/open`
+  audited, the counter in state `own_open`.
+- [ ] T036 [P] [US1] `f003_as1_2_a_cash_sale_with_two_lines`: Wash on the washer plus Detergent
+  ×2; lines keep the catalogue price, the total is their sum, `sale/record` carries the lines.
+- [ ] T037 [P] [US1] `f003_as1_3_gcash_needs_a_reference_and_is_not_cash`; plus
+  `f003_as1_3_a_used_gcash_reference_is_refused` naming the sale, allowed again once that sale has
+  a pending or approved void.
+- [ ] T038 [P] [US1] `f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind`: missing,
+  wrong kind, retired and another shop's machine are refused on the line; Detergent needs none.
+- [ ] T039 [P] [US1] `f003_as1_5_closing_computes_expected_and_difference`: float 500.00, cash
+  sales 1,180.00, GCash 300.00, counted 1,700.00 → expected 1,680.00, difference +20.00, GCash
+  300.00; then no more sales in the shift. (The spec's voided 60.00 sale is T055, once voids
+  exist.)
+- [ ] T040 [P] [US1] `f003_as1_6_no_open_shift_means_no_sale`.
+- [ ] T041 [P] [US1] `f003_as1_7_a_second_shift_is_refused_naming_who_has_it`.
+- [ ] T042 [P] [US1] `f003_as1_8_a_double_tap_stores_one_sale` and
+  `f003_sc005_a_retried_submission_stores_one_sale`: the same `submit_key` twice, and after the
+  first response is lost.
+- [ ] T043 [P] [US1] Edge cases: `f003_as1_2_a_changed_price_records_nothing` (research R7),
+  `f003_as1_2_an_empty_catalogue_is_explained`, `f003_as1_5_counted_cash_is_required`,
+  `f003_as1_1_amounts_with_commas_are_refused`, `f003_as1_1_sales_stop_while_history_is_broken`
+  (FR-021: `503 audit_broken` and `recording_stopped` on the counter).
+- [ ] T044 [P] [US1] `f003_sc006_every_machine_line_names_one_machine`: over many generated
+  sales, every washer or dryer line has exactly one machine of its kind, every other line none.
 
 ### Implementation
 
-- [ ] T022 [US1] Write the derived sale state in `S/src/store/voids.rs`: `sale_states(sale_ids)`
-  returns `recorded`, `void_pending`, `voided` or `void_rejected` from the latest request and its
-  decision (`DM` "Derived states").
-- [ ] T023 [US1] Implement `S/src/store/shifts.rs`:
-  - `open`, enforcing `DM` `shifts.float_minor` and mapping the `shifts_one_open` violation to
-    `shift_open` with the holder's login.
-  - `current(shop)`.
-  - `get(shift)` with its sales and lines.
-  - `close`, which computes and stores `DM` `shifts.expected_minor`, `shifts.gcash_minor`,
-    `shifts.pending_voids` and `shifts.counted_minor` using `sale_states` at that moment, plus
-    `closed_by` and `closed_ms`.
+- [ ] T045 [US1] `src/actions/shifts.rs::open` (data-model.md `shifts.float_minor`,
+  `shifts.opened_ms`; `409 shift_open` naming the open shift's attendant, research R5).
+- [ ] T046 [US1] `ShiftTotals` in `src/models/shift.rs`: one grouped query per list of shifts
+  giving cash, GCash, voided, pending count, expected and difference (data-model.md "Derived
+  states and totals"); voids are read through `src/models/void.rs`.
+- [ ] T047 [US1] `src/actions/sales.rs::record` (research R6, R7, R10): replay of a known
+  `sales.submit_key`; open-shift and policy check; each line's item active and
+  `sale_lines.unit_price_minor` equal to the shown price; `sale_lines.machine_id` active, in the
+  shop and of `sale_lines.item_kind`; `sales.gcash_ref` reuse rule; copy `sale_lines.item_name`
+  and `sale_lines.item_kind`; `sale_lines.line_total_minor` and `sales.total_minor` via checked
+  `Money`; one `sale/record` entry with every stored column (research R4a).
+- [ ] T048 [US1] `src/actions/shift_closings.rs::close`: data-model.md `shifts.counted_minor`,
+  `shifts.expected_minor`, `shifts.gcash_minor`, `shifts.closed_by`, `shifts.closed_ms`; the
+  `shift/close` entry lists the pending requests.
+- [ ] T049 [US1] `src/http/requests/shifts.rs` (`OpenShift { float }`, `CloseShift { counted }`)
+  and `src/http/requests/sales.rs` (`StoreSale` with `lines[]`, `payment`, `gcash_ref`,
+  `submit_key`), amounts through the `amount` rule.
+- [ ] T050 [US1] `src/http/resources/shifts.rs` and `src/http/resources/sales.rs`
+  (`ShiftSummary`, `Sale`, `SaleLine`, `Money` per [contracts/ui-props.md](contracts/ui-props.md)).
+- [ ] T051 [US1] Handlers: `src/http/handlers/counters.rs` (`show`, the three states and a fresh
+  `submit_key`), `shifts.rs` (`store`), `sales.rs` (`store`), `shift_closings.rs` (`store`; an
+  attendant is logged out and the summary flashed to `/login`); `src/http/handlers/home.rs` sends
+  an attendant to their counter; routes in the both-roles group (writes under `audit_ok`).
+- [ ] T052 [P] [US1] Frontend: `resources/js/layouts/CounterLayout.tsx`,
+  `resources/js/pages/Counter.tsx`, `resources/js/components/SaleForm.tsx` (lines in `useForm`,
+  machine select only for machine services and only machines of that kind, payment and GCash
+  reference, button disabled while processing), `SaleList.tsx`, `ShiftSummary.tsx`; the closing
+  summary on `resources/js/pages/Login.tsx`; a "Sales" section with Counter in
+  `resources/js/lib/nav.ts`; routes, labels and types.
+- [ ] T053 [P] [US1] `resources/js/__tests__/counter.test.tsx`: the machine select follows the
+  item's kind, server errors show on their line, the button is disabled while processing.
 
-  Writes append `shift` audit entries.
-- [ ] T024 [US1] Implement `S/src/store/sales.rs` `record` in one immediate transaction (research
-  R6, R7, R10):
-  1. Replay an existing `DM` `sales.submit_key`.
-  2. Check that the shop has an open shift and that the caller is its user or the owner.
-  3. For each line, enforce `DM` `sale_lines.quantity`, `sale_lines.machine_id` (active, same
-     shop, same kind) and `sale_lines.item_kind`. The item must be active.
-  4. Compare `shown_price_minor` with the current price; a mismatch is `price_changed`.
-  5. Enforce `DM` `sales.payment` and `sales.gcash_ref` (format, and reuse only when the other
-     sale is `void_pending` or `voided`).
-  6. Compute `DM` `sale_lines.unit_price_minor`, `sale_lines.line_minor` and `sales.total_minor`.
-     Copy `DM` `sale_lines.item_name`.
-  7. Append a `sale/record` audit entry.
-- [ ] T025 [US1] Implement `S/src/api/shifts.rs` and `S/src/api/sales.rs`:
-  - `GET /shops/{id}/shift`, `POST /shops/{id}/shifts` and `POST /shifts/{id}/close`. An
-    attendant may close only their own shift; the owner may close any.
-  - `GET /shifts/{id}`.
-  - `POST /shops/{id}/sales`: `201`, or `200` on replay.
-
-  All use `Staff` scope and `require_audit_ok`. Register the routes.
-- [ ] T026 [US1] Build the counter: `S/src/ui/pages/counter.rs` and `S/templates/counter.html`,
-  with the states in research R13.
-  - The sale form has 3 rows plus 3 under `<details>`, a machine `<optgroup>` per kind, a hidden
-    `shown[i]` price and a hidden `submit_key`.
-  - Payment is cash or GCash with a reference field.
-  - This shift's sales list.
-  - The close form and the close summary page.
-  - `price_changed` and field errors re-render with the lines kept and a new `submit_key`.
-  - The form uses the 005 submit lock in `ui.js`.
-
-**Checkpoint**: T020 and T021 (US1 rows) pass. MVP: the owner can set up a shop, and an attendant
-can sell and close.
+**Checkpoint**: `cargo test -- f003_as1 f003_sc005 f003_sc006`, `npm test` and `npm run types` are
+green. The MVP is usable end to end. Commit.
 
 ---
 
-## Phase 5: User Story 5 - Attendants stay within their lane (Priority: P1)
+## Phase 5: User Story 3 — correcting a mistaken sale (P1)
 
-**Goal**: Attendants reach only the counter for their own shop and shift. Their sessions idle
-out and end when the shift closes.
+**Goal**: an attendant requests a void with a reason; the owner approves or rejects it, or voids
+directly; only an approved void leaves the totals.
 
-**Independent Test**: Signed in as an attendant, every owner screen and API route is refused, and
-other shops' and other attendants' records are not found.
+**Independent Test**: `cargo test f003_as3` — record a sale, request a void, approve it, and the
+original is unchanged, the void names it, and the shift totals exclude it.
 
-### Tests (write first)
+### Tests first (`tests/f003_voids.rs`)
 
-- [ ] T027 [P] [US5] Write `S/tests/pos_us5_boundaries.rs`:
-  - `as5_1_owner_screens_and_actions_refused`
-  - `as5_2_other_attendants_shift_and_sale_not_found`
-  - `as5_3_closing_shift_signs_out`
-  - `as5_4_idle_15_min_requires_sign_in_shift_stays_open` (fake clock)
-  - `as5_5_other_shop_not_found`
-  - `next_param_owner_page_ignored_for_attendant`
-- [ ] T028 [P] [US5] Write `S/tests/pos_security.rs`:
-  - SC-004: a table-driven sweep of every route in `api::router` and `ui::pages::routes()`
-    signed in as an attendant. Owner-only routes give `403`, and staff routes with
-    out-of-scope ids give `404`. The test fails if a route is missing from the table.
-  - SC-007: a known attendant password, after create, reset and sign-in, never appears in any
-    page, `Location`, response, log line, audit row or DB dump.
+- [ ] T054 [P] [US3] `f003_as3_1_a_void_request_is_pending_and_still_counts`.
+- [ ] T055 [P] [US3] `f003_as3_2_an_approval_takes_the_sale_out_of_totals`, and
+  `f003_as1_5_an_approved_void_leaves_expected_cash` with the spec's exact AS1-5 numbers (cash
+  1,240.00 including a voided 60.00).
+- [ ] T056 [P] [US3] `f003_as3_3_a_rejection_keeps_the_sale_counting` (the attendant sees it).
+- [ ] T057 [P] [US3] `f003_as3_4_a_reason_is_required`.
+- [ ] T058 [P] [US3] `f003_as3_5_one_live_void_per_sale` (a new request after a rejection is
+  allowed).
+- [ ] T059 [P] [US3] `f003_as3_6_attendants_void_only_in_their_open_shift` and
+  `f003_as3_6_the_owner_voids_any_sale_directly`.
+- [ ] T060 [P] [US3] `f003_as3_7_an_approval_after_close_is_an_adjustment`: the stored close is
+  unchanged; the shift page shows the pending request and the adjustment.
+- [ ] T061 [P] [US3] `f003_as3_8_the_owner_sees_the_pending_count`, also after the requesting
+  attendant is disabled.
 
 ### Implementation
 
-- [ ] T029 [US5] Add the sliding idle expiry to `S/src/auth.rs` `session_user` (research R11).
-  For attendants, `DM` `sessions.expires_ms` becomes `min(created_ms + 12 h, now + 15 min)`. It
-  is written only when less than 14 min remain.
-- [ ] T030 [US5] Make an attendant's close end the session. `POST /api/shifts/{id}/close` by an
-  attendant deletes the session and clears the cookie. The counter close summary shows "Signed
-  out" with a sign-in link.
-- [ ] T031 [US5] Apply the scope everywhere:
-  - A `Staff::scope_shop` / `scope_shift` / `scope_sale` helper in `S/src/auth.rs`, used by
-    every 003 handler and by the 005 pages that take a shop id.
-  - Restrict the sign-in `next` parameter by role in `S/src/ui/pages/auth.rs`.
+- [ ] T062 [US3] `SaleState` derivation in `src/models/sale.rs` and `VoidRequestPolicy` in
+  `src/models/void.rs`; make `ShiftTotals` (T046) exclude voided sales and report
+  `adjustment_minor` for approvals after close.
+- [ ] T063 [US3] `src/actions/void_requests.rs::request` (data-model.md `void_requests.reason`;
+  an owner's request is approved in the same transaction) and
+  `src/actions/void_decisions.rs::decide` (data-model.md `void_decisions.outcome`,
+  `void_decisions.note`; `409 decided`). Audit `void/request`, `void/approve`, `void/reject`.
+- [ ] T064 [US3] Requests, `src/http/handlers/void_requests.rs` (`index`, `store`) and
+  `src/http/handlers/void_decisions.rs` (`store`); `pendingVoids` in
+  `src/http/middleware/handle_inertia_requests.rs`; routes.
+- [ ] T065 [P] [US3] `resources/js/pages/VoidRequests.tsx`; "Request void" and the void state in
+  `SaleList.tsx`; "Voids (n)" in the Sales section of `resources/js/lib/nav.ts`; labels.
 
-**Checkpoint**: T027 and T028 pass.
+**Checkpoint**: `cargo test f003_as3` and the whole `f003_` suite are green. Commit.
 
 ---
 
-## Phase 6: User Story 3 - Correcting a mistaken sale (Priority: P1)
+## Phase 6: User Story 5 — attendants stay within their lane (P1)
 
-**Goal**: An attendant requests a void with a reason. The owner approves or rejects it later.
-The owner can also void any sale directly.
+**Goal**: an attendant reaches only the counter of their shop, their own open shift and its sales.
 
-**Independent Test**: Record a sale, request a void and approve it. The original is unchanged,
-the void entries point to it, and the totals exclude it.
+**Independent Test**: `cargo test -- f003_as5 f003_sc004` — signed in as an attendant, every owner
+screen and action is refused, and every other record is not found.
 
-### Tests (write first)
+### Tests first (`tests/f003_boundaries.rs`)
 
-- [ ] T032 [P] [US3] Write `S/tests/pos_us3_voids.rs`:
-  - `as3_1_request_marks_pending_still_counted`
-  - `as3_2_approve_removes_from_totals`
-  - `as3_3_reject_keeps_sale_counted_and_visible`
-  - `as3_4_reason_required`
-  - `as3_5_second_request_refused_until_rejected`
-  - `as3_6_attendant_cannot_void_closed_or_others_owner_can`
-  - `as3_7_pending_at_close_listed_later_approval_is_adjustment`
-  - `as3_8_pending_count_shown_to_owner`
-  - `as3_9_no_change_or_delete_and_tamper_detected`
-  - `disabled_attendants_pending_void_still_decidable`
-- [ ] T033 [P] [US3] Add the void rows to `S/tests/pos_contract.rs`.
+- [ ] T066 [P] [US5] `f003_as5_2_another_attendants_shift_or_sale_is_not_found`: recording into,
+  closing, or requesting a void on `ben`'s shift or sale as `ana` gives `404`.
+- [ ] T067 [P] [US5] `f003_as5_3_closing_signs_the_attendant_out`.
+- [ ] T068 [P] [US5] `f003_as5_4_an_idle_attendant_signs_in_again`: `app.travel` 15 minutes; the
+  shift stays open; the owner idle for the same time stays signed in.
+- [ ] T069 [P] [US5] `f003_as5_5_another_shop_is_not_found` (counter, shift, sale) and
+  `f003_as5_2_two_devices_share_the_open_shift`.
 
 ### Implementation
 
-- [ ] T034 [US3] Implement `S/src/store/voids.rs`:
-  - `request`, enforcing `DM` `void_requests.reason` and `void_requests.requested_by` (the attendant's own open shift, or the owner).
-  - `decide`, enforcing `DM` `void_decisions.decision`, `void_decisions.decided_by` (owner) and
-    `void_decisions.note`. A request already decided gives `already_decided`.
-  - `owner_void`, which writes the request and an approval in one transaction.
-  - `pending(shop)` and `pending_count(shop)`.
+- [ ] T070 [US5] `attendant_idle` in `src/http/middleware/roles.rs` (research R11), added to the
+  signed-in group in `src/routes/web.rs`.
+- [ ] T071 [US5] Tighten whatever T066–T069 expose in the policies (`ShiftPolicy`, `SalePolicy`,
+  `VoidRequestPolicy`) and the counter handler; never answer `403` for a record outside an
+  attendant's reach.
 
-  Writes append `void` audit entries.
-- [ ] T035 [US3] Implement `S/src/api/voids.rs`:
-  - `POST /sales/{id}/voids`.
-  - `GET /shops/{id}/voids?state=pending`.
-  - `POST /voids/{id}/approve|reject`.
-
-  Also:
-  - Add `voids[]` and `state` to `Sale`, and `adjustments` to `GET /shifts/{id}`. An adjustment
-    is an approval after `closed_ms`.
-  - Register the routes.
-- [ ] T036 [US3] Add the void screens:
-  - The counter's sales list gets a per-sale "Request void" form (reason) and state labels
-    (`void pending`, `voided`, `void rejected: note`).
-  - New `S/src/ui/pages/voids.rs` and `S/templates/voids.html` list pending requests with sale
-    details and approve/reject forms with a note.
-  - The owner layout shows a "Voids (n)" badge from `pending_count`.
-
-**Checkpoint**: T032 and T033 pass.
+**Checkpoint**: `cargo test -- f003_as5 f003_sc004` is green. Commit.
 
 ---
 
-## Phase 7: User Story 4 - Owner reviews shifts and sales (Priority: P2)
+## Phase 7: User Story 4 — the owner reviews shifts and sales (P2)
 
-**Goal**: Shifts per shop, filtered by attendant and dates with a totals row. A shift detail
-page, closing a stale shift, and per-item totals.
+**Goal**: the owner lists shifts with totals, filters by attendant and dates, opens a shift,
+closes an abandoned one, and sees totals per item.
 
-**Independent Test**: Two attendants' shifts over two days. Filtering by one attendant and one
-day shows that shift only, and the totals match its sales.
+**Independent Test**: `cargo test f003_as4` — with two attendants' shifts over two days,
+filtering by one attendant and one day lists only that shift, and the totals match its sales.
 
-### Tests (write first)
+### Tests first (`tests/f003_shifts.rs`)
 
-- [ ] T037 [P] [US4] Write `S/tests/pos_us4_review.rs`:
-  - `as4_1_shifts_listed_newest_first_with_all_columns`
-  - `as4_2_filter_by_attendant_and_dates_totals_and_url`
-  - `as4_3_shift_detail_lists_sales_and_voids`
-  - `as4_4_owner_closes_stale_shift_next_can_open`
-  - `as4_5_item_totals_exclude_voided`
-  - `shift_spanning_clock_jump_flagged`
-  - `open_shift_shows_age`
-- [ ] T038 [P] [US4] Add the shifts list and item-totals rows to `S/tests/pos_contract.rs`.
+- [ ] T072 [P] [US4] `f003_as4_1_shifts_are_listed_newest_first_with_totals`, including an open
+  shift's age and the clock flag for a shift spanning a `clock_adjusted` event.
+- [ ] T073 [P] [US4] `f003_as4_2_filters_narrow_the_list_and_the_totals` (shop-local dates; the
+  filters come back in `filters`).
+- [ ] T074 [P] [US4] `f003_as4_3_a_shift_shows_every_sale_and_void`.
+- [ ] T075 [P] [US4] `f003_as4_4_the_owner_closes_an_abandoned_shift`, also for a disabled
+  attendant; the next attendant can then open one.
+- [ ] T076 [P] [US4] `f003_as4_5_item_totals_exclude_voided_sales`.
 
 ### Implementation
 
-- [ ] T039 [US4] Add queries to `S/src/store/shifts.rs`:
-  - `list(shop, attendant?, from_ms, to_ms)` with per-shift live or stored totals and a totals
-    row.
-  - `clock_flag`, from `clock_adjusted` events between open and close.
-  - `item_totals(shop, from_ms, to_ms)`, excluding `voided` sales.
+- [ ] T077 [US4] `src/http/handlers/shifts.rs` (`index` with a `Query<ShiftFilter>` in
+  `src/http/requests/shifts.rs`, dates through `src/support/shop_time.rs`; `show`), using
+  `ShiftTotals` and the clock flag from `src/models/shift.rs`; routes in the owner group.
+- [ ] T078 [US4] Item totals: a query in `src/models/sale.rs` (data-model.md "Item totals") and
+  `src/http/handlers/item_sales.rs` (`index`); route.
+- [ ] T079 [P] [US4] `resources/js/pages/Shifts/Index.tsx` (filters in the URL, totals row),
+  `resources/js/pages/Shifts/Show.tsx` (sales, voids, pending at close, adjustment, close form),
+  `resources/js/pages/ItemSales.tsx`; Shifts and Item totals in the Sales section of
+  `resources/js/lib/nav.ts`; routes, labels and types.
 
-  Date bounds come from the shop time zone (`S/src/ui/time.rs`).
-- [ ] T040 [US4] Add API endpoints in `S/src/api/shifts.rs`: `GET /shops/{id}/shifts` and `GET
-  /shops/{id}/item-totals`, owner-only.
-- [ ] T041 [US4] Add the review screens:
-  - `S/src/ui/pages/shifts.rs` with `S/templates/shifts.html` (filters kept in the URL, totals
-    row, age of open shifts, clock flag).
-  - `S/templates/shift.html` (summary, sales, voids, adjustments, and a close form if open).
-  - `S/templates/item_totals.html`.
-
-**Checkpoint**: T037 and T038 pass. All stories work.
+**Checkpoint**: `cargo test f003_as4` is green. Commit.
 
 ---
 
-## Phase 8: Polish & Cross-Cutting
+## Phase 8: Polish and cross-cutting
 
-- [ ] T042 [P] Write `S/tests/pos_totals.rs` (SC-002). It seeds random shifts with a fixed seed:
-  cash and GCash sales, voids requested, approved and rejected, before and after close. It
-  checks that every shift's expected, cash, GCash and voided totals and the item totals equal a
-  hand sum computed in the test.
-- [ ] T043 [P] Write `S/tests/pos_perf.rs`:
-  - With 300 sales a day for 30 days, `POST /shops/{id}/sales` takes under 300 ms (supports
-    SC-001).
-  - The month's shifts list takes under 1 s.
-- [ ] T044 [P] Write `crates/wattlark-browser-tests/tests/counter.rs`:
-  - The counter has no horizontal scroll at 360 px and no serious or critical axe violations.
-  - A double click on "Record sale" with the POST held (CDP Fetch, as in `layout.rs`) gives one
-    sale.
-  - A sale can be entered and recorded with the keyboard only.
-- [ ] T045 [P] Extend the 005 offline test so the new templates load nothing external (SC-008).
-- [ ] T046 Update docs:
-  - Add counter and attendant use to `README.md` under "Using the screens".
-  - Add the 003 routes to `specs/005-owner-admin-ui/quickstart.md` Screens table.
-  - Point `contracts/pos-api.md` "Contract tests" at the real test names.
-- [ ] T047 Run `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test
-  --workspace --all-features`. Both must be clean and green.
-- [ ] T048 Hand run of `quickstart.md` "By hand" on a phone and a desktop on the shop LAN, with
-  SC-001 timed. It needs the owner and a phone.
+- [ ] T080 Write `f003_sc002_totals_equal_a_hand_count` in `tests/f003_money.rs`: generated
+  shifts with random cash and GCash sales, pending, approved and rejected voids, some after close;
+  expected cash, sales totals and per-item totals equal an independent count to the centavo, in
+  every case.
+- [ ] T081 [P] Write `tests/browser_counter.rs` on `tests/browser_common`:
+  - `f003_sc005_double_tap_records_one_sale`;
+  - `f003_sc008_the_counter_works_without_the_internet`: open, sell and close with every request
+    to the app's own origin;
+  - the counter at 360 px with axe and a keyboard-only sale (FR-019).
+- [ ] T082 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
+  `npm run types`, `npm run lint`, `npm test` and `npm run build`. Run `cargo test`, including
+  parity, with no missing 003 ID except SC-001.
+- [ ] T083 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
+  the behaviour in the same commit.
+- [ ] T084 Owner gate SC-001: ask the owner to time a two-item sale on a phone (quickstart
+  section 4) and record it in `specs/003-pos-sales/owner-gate.md`. Only the owner's result counts.
 
 ---
 
-## Dependencies & Execution Order
+## Dependencies
 
-- **Setup (T001–T002)** → **Foundational (T003–T010)** → the stories.
-  - In Foundational, T006 needs T005; T008 needs T006 and T007; T009 needs T008; T010 needs T009.
-- **Stories**:
-  - US2 comes first: the screens and the store for items and attendants.
-  - US1 needs US2's store (T013, T015). Its tests seed through helpers.
-  - US5 needs US1's handlers to scope (T025).
-  - US3 needs US1 (T022–T025).
-  - US4 needs US1 and uses US3's adjustments when present.
-- **Polish** comes after all stories. T048 is last.
+- **Setup (T001–T003)** comes first. T002 before T003.
+- **Foundational (T004–T018)**:
+  - schema: T004 → T005 → T006;
+  - models: T007 after T004; T008–T011 in parallel after T005; T012 after them;
+  - ledger: T013 ∥ models, T014 after T012;
+  - roles: T015 ∥ T016's design, T016 → T017; T018 after T012.
+- **US2 (T019–T034)** needs the foundational phase.
+- **US1 (T035–T053)** needs US2's actions (T028, T031) for its kit and screens. US2 + US1 is the
+  MVP.
+- **US3 (T054–T065)** needs US1 (sales and `ShiftTotals`).
+- **US5 (T066–T071)** needs US1 and US3 (shift, sale and void routes to guard).
+- **US4 (T072–T079)** needs US1 and US3 (totals with voids); it can run alongside US5.
+- **Polish** comes after every story.
 
-### Within each story
+```text
+Setup → Foundational → US2 → US1 → US3 ─┬─→ US5 ─┬─→ Polish
+                                        └─→ US4 ─┘
+```
 
-Tests first, seen failing. Then store, API and page. Commit after each finished task (stage
-commits).
+## Parallel examples
 
-### Parallel examples
+- **Foundational:** T008–T011 (one model file each) together; T013 and T015 (tests) alongside the
+  models.
+- **US2:** the tests T019–T027 together; T034 (React) alongside T028–T033 (server).
+- **US1:** the tests T035–T044 together; T052–T053 (React) alongside T045–T051. Server work is
+  sequential: T045 → T046 → T047 → T048 → T049 → T050 → T051.
+- **US3:** T054–T061 together; T065 alongside T062–T064.
+- **US4 alongside US5:** they touch different handlers and test files.
 
-- Foundational: T003, T005 and T007 (different files) together.
-- US2: T011 and T012 together. After T014 and T016, T018 and T019 together.
-- Polish: T042–T045 together.
+## Implementation strategy
 
-## Implementation Strategy
+1. **MVP (Setup, Foundational, US2, US1).** The owner adds attendants and a price list; an
+   attendant opens a shift, sells with cash or GCash, and closes with the expected cash and the
+   difference. Every write is append-only, audited and ledger-checked, and every owner route is
+   already closed to attendants. Stop and review with the owner.
+2. **Add US3.** Void requests and owner decisions; totals exclude approved voids.
+3. **Add US5.** Not-found scoping, sign-out at close and the 15-minute idle limit.
+4. **Add US4.** Shifts list, shift page, owner close and item totals.
+5. **Polish.** SC-002 hand-count suite, browser checks, the whole lint, test and build pass, and
+   the SC-001 owner gate.
 
-- **MVP**: Phases 1–4 (setup, foundational, US2, US1). A shop can sell and close shifts.
-- Then:
-  1. US5 (lock down attendants before real use).
-  2. US3 (corrections).
-  3. US4 (review).
-  4. Polish.
-- Do not put attendants on a real counter before US5 is green.
+Delegation (CLAUDE.md):
+- These are mechanical and fully specified, so they can go to `cursor:cursor-runner` with the
+  default Grok:
+  - T004–T006 (schema);
+  - T008–T011 (models);
+  - T034, T052, T065, T079 (React pages).
+- These stay here, because they decide correctness and are reviewed:
+  - the ledger check T014;
+  - the role guard T016 and policies T071;
+  - the sale and close actions T047–T048 and totals T046;
+  - the void actions T063.
