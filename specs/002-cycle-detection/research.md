@@ -125,7 +125,9 @@ own width.
 - A stretch at or above `run_w` counts as a run if it contains at least `run_min_readings`
   readings (3). Below that it is a spike, recorded as unrecognised activity.
 
-Heater bursts (about 730–800 W in total) sit inside the run and are ignored.
+Heater bursts (about 730–800 W in total) sit inside the run and are ignored. Power below
+`run_w` outside a run is not tracked: rec-09's 105 W wind-down reading after a run would
+otherwise turn into unrecognised activity when detection resumes after that run (SC-005).
 
 **Rationale.**
 - The motor holds about 290 W from the start spike to the stop, then drops to about 3 W.

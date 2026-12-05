@@ -67,7 +67,8 @@ impl Case {
             .unwrap_or_else(|| panic!("{}: no reading at {ts_ms}", self.name))
     }
 
-    /// Readings before the first marked activity: the machine's own standby.
+    /// The machine's own standby: the readings before the first marked activity, or else the
+    /// last reading, after the run has wound down.
     fn standby(&self) -> Vec<f64> {
         let start = self.marks.first().map_or(i64::MAX, |m| m.start_ms);
         let lead: Vec<f64> = self
@@ -76,12 +77,11 @@ impl Case {
             .take_while(|s| s.ts_ms < start)
             .map(|s| s.power_w)
             .collect();
-        assert!(
-            !lead.is_empty(),
-            "{}: no standby before the first cycle",
-            self.name
-        );
-        lead
+        if !lead.is_empty() {
+            return lead;
+        }
+        let last = self.samples.last().filter(|s| s.ts_ms > start);
+        vec![last.expect("readings after the cycle").power_w]
     }
 
     /// Rebuilds a stream from source indices; each sample keeps its original interval.

@@ -199,3 +199,60 @@ fn f002_sc005_replay_is_deterministic_and_split_invariant() {
     }
     assert_all(&failures);
 }
+
+/// One case per marked dryer run.
+fn dryer_runs() -> Vec<Case> {
+    dryers().iter().flat_map(synth::cycles_of).collect()
+}
+
+#[test]
+fn f002_us2_as1_four_dryer_runs_within_10_s() {
+    let cases: Vec<Case> = dryers().iter().map(synth::whole).collect();
+    let runs: usize = cases.iter().map(|c| c.marks.len()).sum();
+    assert_eq!(runs, 4);
+    assert!(cases.iter().flat_map(|c| &c.marks).all(|m| m.tolerance_ms <= 10_000));
+    check_all(&profile("bench-dryer"), &cases);
+}
+
+#[test]
+fn f002_us2_as2_lengthened_or_shortened_run_is_one_cycle() {
+    let cases: Vec<Case> = dryer_runs()
+        .iter()
+        .flat_map(|c| [3_600_000, 60_000].map(|ms| synth::dryer_resize(c, ms)))
+        .collect();
+    assert_eq!(cases.len(), 8);
+    check_all(&profile("bench-dryer"), &cases);
+}
+
+#[test]
+fn f002_us2_as3_runs_5_s_apart_are_two_cycles() {
+    let runs = dryer_runs();
+    let mut cases = Vec::new();
+    for a in &runs {
+        for b in &runs {
+            cases.push(synth::splice(a, b, 5_000));
+        }
+    }
+    check_all(&profile("bench-dryer"), &cases);
+}
+
+#[test]
+fn f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong() {
+    let mut counts = [0, 0, 0];
+    let mut failures = Vec::new();
+    for rec in recordings() {
+        let case = synth::whole(&rec);
+        if let Some(f) = complete(&rec.params(), &case) {
+            failures.push(f);
+        }
+        let found = cycles(&replay(&rec.params(), &case.samples)).len();
+        let slot = match rec.profile.as_str() {
+            "bench-dryer" => 1,
+            _ if rec.marks.is_empty() => 2,
+            _ => 0,
+        };
+        counts[slot] += found;
+    }
+    assert_all(&failures);
+    assert_eq!(counts, [6, 4, 0], "washer, dryer and wrong-machine cycles");
+}

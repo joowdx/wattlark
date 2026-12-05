@@ -210,23 +210,23 @@ cases.
 
 ### Tests first (`tests/f002_replay.rs`)
 
-- [ ] T029 [P] [US2] `f002_us2_as1_four_dryer_runs_within_10_s`: rec-08 and rec-09 give 4 runs,
+- [X] T029 [P] [US2] `f002_us2_as1_four_dryer_runs_within_10_s`: rec-08 and rec-09 give 4 runs,
   including the pair 18 s apart.
-- [ ] T030 [P] [US2] `f002_us2_as2_lengthened_or_shortened_run_is_one_cycle`: `dryer_resize` to
+- [X] T030 [P] [US2] `f002_us2_as2_lengthened_or_shortened_run_is_one_cycle`: `dryer_resize` to
   60 min and to 1 min, for each run.
-- [ ] T031 [P] [US2] `f002_us2_as3_runs_5_s_apart_are_two_cycles`: `splice` of two runs with
+- [X] T031 [P] [US2] `f002_us2_as3_runs_5_s_apart_are_two_cycles`: `splice` of two runs with
   5 s of standby between them.
 
 ### Implementation
 
-- [ ] T032 [US2] `src/services/cycles/dryer.rs`: the dryer grammar per research R3.
+- [X] T032 [US2] `src/services/cycles/dryer.rs`: the dryer grammar per research R3.
   - A run starts at the first reading at or above `run_w`.
   - It ends at the last reading at or above `run_w`, once power has stayed below `off_w` for
     `off_confirm_ms`.
   - It opens at `run_min_readings`. A shorter stretch is `Unrecognised`.
-- [ ] T033 [US2] Tune the `bench-dryer` and `general-dryer` v1 numbers if needed, and record
+- [X] T033 [US2] Tune the `bench-dryer` and `general-dryer` v1 numbers if needed, and record
   them in research.md R3.
-- [ ] T034 [US2] Write `f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong` in
+- [X] T034 [US2] Write `f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong` in
   `tests/f002_replay.rs`, across all of `marks.json` with the tolerances from it.
 
 **Checkpoint**: US1 and US2 are green, so the whole bench replay is exact. Commit.
