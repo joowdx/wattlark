@@ -44,6 +44,8 @@ pub(super) struct Poller {
     failing_since: Option<i64>,
     /// The other device answering at this address, already recorded as `wrong_device`.
     pub wrong_seen: Option<Mac>,
+    /// The cycle detector of the machine this plug meters.
+    pub cycles: Option<crate::services::cycles::journal::Feed>,
 }
 
 pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<PlugConf>) {
@@ -63,7 +65,9 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<PlugConf>) {
         prev_clock: None,
         failing_since: None,
         wrong_seen: None,
+        cycles: None,
     };
+    p.follow_machine(wall).await;
     p.publish(|l| {
         l.state = PollState::Recording;
         l.since_ms = wall;
@@ -84,6 +88,7 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<PlugConf>) {
                 }
                 p.tracker.set_threshold(conf.gap_threshold_ms);
                 p.conf = conf;
+                p.follow_machine(deps.clock.wall_ms()).await;
                 continue;
             }
             _ = deps.clock.sleep_until(next) => {}
@@ -212,6 +217,7 @@ impl Poller {
             tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store reading");
             return;
         }
+        self.detect(wall, meter.power_w).await;
         self.last_err = None;
         self.auth_retry_at = None;
         self.failing_since = None;

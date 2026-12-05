@@ -269,7 +269,8 @@ pub fn mismatch(outputs: &[Output], marks: &[Mark]) -> Option<String> {
         let hit = found.iter().enumerate().position(|(i, c)| {
             !used[i]
                 && (c.started_ms - m.start_ms).abs() <= m.tolerance_ms
-                && c.ended_ms.is_some_and(|e| (e - m.end_ms).abs() <= m.tolerance_ms)
+                && c.ended_ms
+                    .is_some_and(|e| (e - m.end_ms).abs() <= m.tolerance_ms)
         });
         match hit {
             Some(i) => used[i] = true,

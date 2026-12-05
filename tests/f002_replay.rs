@@ -32,7 +32,10 @@ fn complete(params: &ProfileParams, case: &Case) -> Option<String> {
     if let Some(m) = mismatch(&out, &case.marks) {
         return Some(format!("{}: {m}", case.name));
     }
-    let incomplete: Vec<_> = cycles(&out).into_iter().filter(|c| c.reason.is_some()).collect();
+    let incomplete: Vec<_> = cycles(&out)
+        .into_iter()
+        .filter(|c| c.reason.is_some())
+        .collect();
     if !incomplete.is_empty() {
         return Some(format!("{}: incomplete {incomplete:?}", case.name));
     }
@@ -100,13 +103,24 @@ fn f002_us1_as5_pauses_inside_a_cycle_do_not_split_it() {
         let strokes = synth::strokes(&c.samples, &p);
         let first = |kind: StrokeKind| strokes.iter().find(|s| s.0.kind == kind).map(|s| s.0);
         // Load sensing: after the second bump, before the cycle opens.
-        cases.push(synth::insert_pause(&c, strokes[1].0.end_ms, p.abandon_quiet_ms - 30_000));
+        cases.push(synth::insert_pause(
+            &c,
+            strokes[1].0.end_ms,
+            p.abandon_quiet_ms - 30_000,
+        ));
         // Mid-wash: after the first tumble.
         if let Some(t) = first(StrokeKind::Tumble) {
-            cases.push(synth::insert_pause(&c, t.end_ms, p.abandon_quiet_ms - 30_000));
+            cases.push(synth::insert_pause(
+                &c,
+                t.end_ms,
+                p.abandon_quiet_ms - 30_000,
+            ));
         }
         // After an intermediate spin, before the rinse.
-        let spins = strokes.iter().filter(|s| s.0.kind == StrokeKind::Spin).count();
+        let spins = strokes
+            .iter()
+            .filter(|s| s.0.kind == StrokeKind::Spin)
+            .count();
         if spins > 1 {
             let s = first(StrokeKind::Spin).unwrap();
             cases.push(synth::insert_pause(&c, s.end_ms, p.close_quiet_ms - 30_000));
@@ -152,10 +166,18 @@ fn f002_sc005_replay_is_deterministic_and_split_invariant() {
         let samples = with_tail(&params, &rec.samples);
         let each = feed_each(&params, &samples);
         let once: Vec<Output> = each.iter().flatten().copied().collect();
-        assert_eq!(once, feed_all(&params, &samples), "{}: not deterministic", rec.file);
+        assert_eq!(
+            once,
+            feed_all(&params, &samples),
+            "{}: not deterministic",
+            rec.file
+        );
 
         let fed: HashSet<i64> = samples.iter().map(|s| s.ts_ms).collect();
-        if let Some(o) = once.iter().find(|o| times(o).iter().any(|t| !fed.contains(t))) {
+        if let Some(o) = once
+            .iter()
+            .find(|o| times(o).iter().any(|t| !fed.contains(t)))
+        {
             failures.push(format!("{}: invented time in {o:?}", rec.file));
         }
 

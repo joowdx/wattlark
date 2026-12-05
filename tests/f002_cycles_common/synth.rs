@@ -145,7 +145,9 @@ pub fn strokes(samples: &[Sample], p: &WasherParams) -> Vec<(Stroke, usize, usiz
 /// is kept, and the last one always ends the list.
 fn scale(n: usize, factor: f64) -> Vec<usize> {
     let m = ((n as f64 * factor).round() as usize).max(1);
-    let mut picks: Vec<usize> = (0..m).map(|k| ((k as f64 / factor) as usize).min(n - 1)).collect();
+    let mut picks: Vec<usize> = (0..m)
+        .map(|k| ((k as f64 / factor) as usize).min(n - 1))
+        .collect();
     picks[m - 1] = n - 1;
     picks
 }

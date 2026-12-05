@@ -176,6 +176,22 @@ impl Event {
         .await
     }
 
+    /// The plug's gap and relay-off events that overlap `(from_ms, to_ms)`.
+    pub async fn losses_overlapping(
+        plug: Uuid,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> laravel::Result<Vec<Uuid>> {
+        db::query!(
+            "SELECT id FROM events
+             WHERE device_id = {plug} AND kind IN ('gap', 'relay_off')
+               AND started_ms < {to_ms} AND (ended_ms IS NULL OR ended_ms > {from_ms})
+             ORDER BY started_ms"
+        )
+        .select_as::<Uuid>()
+        .await
+    }
+
     pub async fn open_gap_for_plug(plug: Uuid) -> laravel::Result<Option<Self>> {
         Self::query()
             .filter(Self::device_id.eq(plug))

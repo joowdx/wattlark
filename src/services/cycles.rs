@@ -2,6 +2,7 @@
 //! It does no I/O and knows time only from reading timestamps (contracts/detector.md).
 
 mod dryer;
+pub mod journal;
 pub mod strokes;
 mod washer;
 
@@ -87,14 +88,14 @@ impl Tally {
 
 #[derive(Clone, Debug)]
 enum Grammar {
-    Washer(washer::Washer),
+    Washer(Box<washer::Washer>),
     Dryer(dryer::Dryer),
 }
 
 impl Grammar {
     fn new(params: &ProfileParams) -> Self {
         match params {
-            ProfileParams::Washer(p) => Self::Washer(washer::Washer::new(p.clone())),
+            ProfileParams::Washer(p) => Self::Washer(Box::new(washer::Washer::new(p.clone()))),
             ProfileParams::Dryer(p) => Self::Dryer(dryer::Dryer::new(p.clone())),
         }
     }

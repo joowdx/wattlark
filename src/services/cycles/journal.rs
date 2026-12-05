@@ -1,0 +1,191 @@
+//! Stores what each machine's detector decides (contracts/detector.md, Journal). Every write is
+//! idempotent, so replaying stored readings never duplicates or loses a record (FR-011).
+
+use laravel::db;
+use laravel::str::Uuid;
+
+use super::{Detector, OpenCycle, Output, Sample};
+use crate::models::{
+    ApplianceProfile, Cycle, CycleClosing, CycleGap, Event, Machine, ProfileParams, Reading, Shop,
+    UnrecognisedActivity, Witness,
+};
+
+/// How far back a restart replays stored readings.
+pub const RESUME_MAX_MS: i64 = 86_400_000;
+
+/// A machine's detector and who meters it.
+#[derive(Debug)]
+pub struct Feed {
+    pub witness: Witness,
+    detector: Detector,
+}
+
+impl Feed {
+    /// Feeds one stored reading and stores what it decided.
+    pub async fn feed(&mut self, s: Sample) -> laravel::Result<()> {
+        let out = self.detector.feed(s);
+        apply(self.witness, &out).await
+    }
+
+    /// The plug stopped metering this machine: its open cycle can no longer finish.
+    pub async fn plug_changed(&mut self) -> laravel::Result<()> {
+        let out = self.detector.plug_changed();
+        apply(self.witness, &out).await
+    }
+}
+
+/// Applies a feed's outputs in order, in one transaction.
+pub async fn apply(w: Witness, outputs: &[Output]) -> laravel::Result<()> {
+    if outputs.is_empty() {
+        return Ok(());
+    }
+    db::transaction(async |_| {
+        for o in outputs {
+            apply_one(w, *o).await?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+async fn apply_one(w: Witness, o: Output) -> laravel::Result<()> {
+    let machine = w.machine_id;
+    match o {
+        Output::Opened { started_ms } => Cycle::open(w, started_ms).await,
+        Output::Flagged { started_ms, flag } => Cycle::flag(machine, started_ms, flag).await,
+        Output::GapSeen {
+            from_ms,
+            to_ms,
+            cycle: Some(started_ms),
+        } => {
+            let Some(c) = Cycle::find_started(machine, started_ms).await? else {
+                return Ok(());
+            };
+            for event in Event::losses_overlapping(w.device_id, from_ms, to_ms).await? {
+                CycleGap::link(c.id, event).await?;
+            }
+            Ok(())
+        }
+        Output::GapSeen { cycle: None, .. } => Ok(()),
+        Output::Closed {
+            started_ms,
+            ended_ms,
+            reason,
+            energy_wh,
+            peak_w,
+        } => {
+            let closing = CycleClosing {
+                ended_ms,
+                reason,
+                energy_wh,
+                peak_w,
+            };
+            Cycle::close(machine, started_ms, closing).await
+        }
+        Output::Unrecognised {
+            started_ms,
+            ended_ms,
+            energy_wh,
+            peak_w,
+        } => UnrecognisedActivity::record(w, started_ms, ended_ms, energy_wh, peak_w).await,
+    }
+}
+
+/// What a detector for `machine` metered through `device` needs.
+struct Setup {
+    witness: Witness,
+    params: ProfileParams,
+    gap_ms: i64,
+}
+
+async fn setup(machine: Uuid, device: Uuid) -> laravel::Result<Setup> {
+    let m = Machine::find(machine)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("no such machine"))?;
+    let profile = ApplianceProfile::find_by_id(m.profile_id)
+        .await?
+        .ok_or_else(|| laravel::Error::msg("the machine's profile is not stored"))?;
+    let gap_ms = Shop::find(m.shop_id)
+        .await?
+        .map_or(0, |s| s.gap_threshold_s * 1000);
+    Ok(Setup {
+        witness: Witness {
+            shop_id: m.shop_id,
+            machine_id: m.id,
+            device_id: device,
+            profile_id: profile.id,
+            profile_validated: profile.validated,
+        },
+        params: profile.parsed()?,
+        gap_ms,
+    })
+}
+
+/// Runs a fresh detector over the machine's stored readings in `[from_ms, to_ms)` and stores
+/// what it decides. A change of plug in the readings ends the open cycle there.
+pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> laravel::Result<()> {
+    let readings = Reading::of_machine_between(machine.shop_id, machine.id, from_ms, to_ms).await?;
+    let mut feed: Option<Feed> = None;
+    for r in readings {
+        if let Some(f) = feed.as_mut()
+            && f.witness.device_id != r.device_id
+        {
+            f.plug_changed().await?;
+            feed = None;
+        }
+        let f = match feed.as_mut() {
+            Some(f) => f,
+            None => {
+                let s = setup(machine.id, r.device_id).await?;
+                let detector = Detector::new(&s.params, s.gap_ms);
+                feed.insert(Feed {
+                    witness: s.witness,
+                    detector,
+                })
+            }
+        };
+        f.feed(sample(&r)).await?;
+    }
+    Ok(())
+}
+
+/// Rebuilds the machine's detector after a restart (research R6). It replays the device's stored
+/// readings from the open cycle's start, or else from the end of the last record, at most
+/// [`RESUME_MAX_MS`] before `now_ms`.
+pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result<Feed> {
+    let s = setup(machine, device).await?;
+    let open = Cycle::open_of_machine(machine).await?.map(|c| OpenCycle {
+        started_ms: c.started_ms,
+        spans_gap: c.spans_gap,
+        boundary_uncertain: c.boundary_uncertain,
+    });
+    let from_ms = match open {
+        Some(o) => o.started_ms,
+        None => Cycle::latest_end(machine)
+            .await?
+            .map_or(i64::MIN, |e| e + 1),
+    }
+    .max(now_ms - RESUME_MAX_MS);
+    let shop = s.witness.shop_id;
+    let readings: Vec<Sample> = Reading::of_machine_between(shop, machine, from_ms, i64::MAX)
+        .await?
+        .iter()
+        .filter(|r| r.device_id == device)
+        .map(sample)
+        .collect();
+    let prev = Reading::last_before(device, from_ms)
+        .await?
+        .map(|r| sample(&r));
+    let detector = Detector::resume(&s.params, s.gap_ms, open, prev, readings);
+    Ok(Feed {
+        witness: s.witness,
+        detector,
+    })
+}
+
+fn sample(r: &Reading) -> Sample {
+    Sample {
+        ts_ms: r.ts_ms,
+        power_w: r.power_w,
+    }
+}

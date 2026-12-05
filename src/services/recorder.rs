@@ -3,6 +3,7 @@
 //! stopped and catches anything missed.
 
 mod conf;
+mod cycles;
 pub mod heartbeat;
 pub mod minutes;
 mod poller;

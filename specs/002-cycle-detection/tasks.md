@@ -146,22 +146,22 @@ washer cases. Each gives exactly the marked cycles.
 
 ### Tests first (`tests/f002_replay.rs`)
 
-- [ ] T016 [P] [US1] `f002_us1_as1_each_washer_recording_is_one_complete_cycle`: rec-01, 03, 04,
+- [X] T016 [P] [US1] `f002_us1_as1_each_washer_recording_is_one_complete_cycle`: rec-01, 03, 04,
   05, 06 and 07, each one complete cycle within 30 s of its marks.
-- [ ] T017 [P] [US1] `f002_us1_as2_delicate_then_super_wash_are_two_cycles`: rec-06 and rec-07
+- [X] T017 [P] [US1] `f002_us1_as2_delicate_then_super_wash_are_two_cycles`: rec-06 and rec-07
   as one stream.
-- [ ] T018 [P] [US1] `f002_us1_as3_stretched_phases_stay_one_cycle`: `stretch_phases` at 0.5×,
+- [X] T018 [P] [US1] `f002_us1_as3_stretched_phases_stay_one_cycle`: `stretch_phases` at 0.5×,
   0.75×, 1.5× and 2× for every washer recording.
-- [ ] T019 [P] [US1] `f002_us1_as4_back_to_back_cycles_are_two`: `splice` with 0, 5, 30 and
+- [X] T019 [P] [US1] `f002_us1_as4_back_to_back_cycles_are_two`: `splice` with 0, 5, 30 and
   120 s, for every ordered pair of washer recordings.
-- [ ] T020 [P] [US1] `f002_us1_as5_pauses_inside_a_cycle_do_not_split_it`: pauses during load
+- [X] T020 [P] [US1] `f002_us1_as5_pauses_inside_a_cycle_do_not_split_it`: pauses during load
   sensing, mid-wash and after an intermediate spin, each up to just under the profile's wait.
-- [ ] T021 [P] [US1] `f002_us1_as6_wrong_machine_recording_has_no_cycle`: rec-02 gives no
+- [X] T021 [P] [US1] `f002_us1_as6_wrong_machine_recording_has_no_cycle`: rec-02 gives no
   `Opened` and no `Unrecognised`.
-- [ ] T022 [P] [US1] Write `f002_sc005_replay_is_deterministic_and_split_invariant` in
+- [X] T022 [P] [US1] Write `f002_sc005_replay_is_deterministic_and_split_invariant` in
   `tests/f002_replay.rs`. For every bench recording and every split index k, `resume` at k plus
   the rest gives the same outputs as one pass. Two full passes are identical.
-- [ ] T023 [P] [US1] Write `f002_us1_as1_replayed_cycle_is_stored_once` in
+- [X] T023 [P] [US1] Write `f002_us1_as1_replayed_cycle_is_stored_once` in
   `tests/f002_journal.rs`:
   - `journal::replay_machine` over rec-01 readings stored in the DB gives one `cycles` row;
   - running it again adds nothing;
@@ -170,7 +170,7 @@ washer cases. Each gives exactly the marked cycles.
 
 ### Implementation
 
-- [ ] T024 [US1] `src/services/cycles/washer.rs`: the washer grammar per research R1 and R5.
+- [X] T024 [US1] `src/services/cycles/washer.rs`: the washer grammar per research R1 and R5.
   - Phases: `Standby` → `Sensing` → `Running` → `Settling` → `Ending`.
   - Opens at `sensing_bumps`.
   - After a spin, `start_bumps` before any tumble or spin means a new cycle. Close the previous
@@ -178,21 +178,21 @@ washer cases. Each gives exactly the marked cycles.
   - `close_quiet_ms` closes the cycle `complete`.
   - `abandon_quiet_ms` without a spin closes it `incomplete(stopped_midway)`.
   - Activity with no washer signature becomes `Unrecognised`.
-- [ ] T025 [US1] Run the US1 suite and tune only the `lg-front-loader` and `general-washer`
+- [X] T025 [US1] Run the US1 suite and tune only the `lg-front-loader` and `general-washer`
   numbers in `database/profiles/`. They are not yet shipped, so v1 may still change. Record any
   changed value and its reason in the research.md R1 table.
-- [ ] T026 [US1] `src/services/cycles/journal.rs`:
+- [X] T026 [US1] `src/services/cycles/journal.rs`:
   - `apply(machine, device, outputs)`, in one transaction per feed, idempotent per
     [contracts/detector.md](contracts/detector.md);
   - `replay_machine(machine, from_ms, to_ms)`;
   - `resume(machine)`: from the open cycle's `cycles.started_ms`, or else from `latest_end`,
     at most 24 h back.
-- [ ] T027 [US1] Wire the detector into the recorder.
+- [X] T027 [US1] Wire the detector into the recorder.
   - In `src/services/recorder/poller.rs::on_reading`, after `reading.record()` succeeds, feed the
     sample to the poller's detector and pass the outputs to `journal::apply`.
   - Build the detector with `journal::resume` when the poller starts.
   - If `poller.rs` would pass 300 lines, put the glue in `src/services/recorder/cycles.rs`.
-- [ ] T028 [US1] Add `f002_us1_as1_live_poller_records_the_cycle` to `tests/f002_journal.rs`.
+- [X] T028 [US1] Add `f002_us1_as1_live_poller_records_the_cycle` to `tests/f002_journal.rs`.
   - The fake driver replays rec-01 through the real poller, with `ManualClock`.
   - Expect one complete `cycles` row, the same as `replay_machine` gives.
   - Restart the recorder mid-cycle: still exactly one row (SC-005, FR-011).
