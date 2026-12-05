@@ -74,7 +74,7 @@ shop LAN, offline.
 | Principle | Gate | Pre-design | Post-design |
 |---|---|---|---|
 | I. Laravel for Rust in production | Every rule (prices, machine choice, GCash reuse, totals, roles) is in Rust actions and policies. React only renders props and posts forms. | Pass | Pass. Money is formatted on the server; `submit_key` is issued by the server. |
-| II. Append-only, tamper-evident | Sales, lines, price history, void requests and decisions: no update, no delete. A shift can only be closed. Corrections are void entries with a reason and the approving owner. Every write is in the one audit chain. Server time only. | Pass | Pass. Triggers in the append-only migration; audit entities `item`, `shift`, `sale`, `void` (data-model). |
+| II. Append-only, tamper-evident | Sales, lines, price history, void requests and decisions: no update, no delete. A shift can only be closed. Corrections are void entries with a reason and the approving owner. Every write is in the one audit chain. Server time only. | Pass | Pass. Triggers in the append-only migration; audit entities `item`, `shift`, `sale`, `void` (data-model); the ledger check reports a direct edit that bypassed the triggers (R4a). |
 | III. Machines are the witness | Every washer or dryer line names one active machine of that kind; quantity N means N runs. Nothing here touches metering. | Pass | Pass. Composite foreign key to `machines`; index for 004. |
 | IV. Adapters and profiles | Not touched. | Pass | Pass |
 | V. Test-first from acceptance IDs | AS1-1 … AS5-5 and SC-002 … SC-008 each get a test named after the ID, written and seen failing first. SC-001 is an owner gate. | Pass | Pass. `("003", "003")` in parity; SC-001 in `OWNER_GATES`. |
@@ -91,7 +91,7 @@ No violations, so Complexity Tracking is empty.
 ```text
 specs/003-pos-sales/
 ├── plan.md
-├── research.md            # R1–R14
+├── research.md            # R1–R14, R4a
 ├── data-model.md          # tables, triggers, derived states, audit entries, what 004 reads
 ├── quickstart.md
 ├── contracts/
@@ -113,6 +113,8 @@ database/migrations/
 
 src/
 ├── support/money.rs                 # Money(i64): parse, checked math, format (R3)
+├── services/sales_ledger.rs         # POS rows ⇄ audit entries check (R4a)
+├── services/audit_gate.rs           # + run the ledger check after the chain walk
 ├── rules.rs                         # + amount rule
 ├── models/
 │   ├── user.rs                      # + Role::Attendant, shop_id, enabled, attendant factory state

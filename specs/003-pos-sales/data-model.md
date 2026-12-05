@@ -211,6 +211,10 @@ Void:    requested ──approve──▶ approved
 | approve / reject | void | approve / reject | `{request_id, note}` |
 | shop currency | shop | update | `{currency}` |
 
+The `data` of every `shift`, `sale` and `void` entry, and of `item/set_price`, holds every stored
+column of its row (for a sale, its lines too), so the ledger check (research R4a) can compare
+rows with entries.
+
 ## What 004 reads
 
 For each machine-service sale line: `shop_id`, `machine_id`, `quantity` (runs), the sale's

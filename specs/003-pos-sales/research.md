@@ -68,8 +68,29 @@ no new crate.
 - `void_requests_one_live`: INSERT is refused when the sale already has a request with no decision
   or with an approval.
 
-**Rationale**: principle II; a bug cannot rewrite a sale, and a direct change outside the app is
-caught by history verification (AS3-9).
+**Rationale**: principle II; a bug cannot rewrite a sale through the app.
+
+## R4a. Catching a direct change to stored records (AS3-9, SC-003)
+
+Triggers stop changes made through the app's connection, but someone with the database file can
+drop a trigger and edit a row. Today's verification (`AuditEntry::verify_chain`) walks only the
+audit chain, so such an edit would go unnoticed.
+
+**Decision**: a ledger check, `src/services/sales_ledger.rs`, compares the POS rows with the
+audit entries written in the same transaction:
+- every `sales` row (with its `sale_lines`), `shifts` row (open, and close once closed),
+  `item_prices` row, `void_requests` row and `void_decisions` row has exactly one matching audit
+  entry (same `entity_id`, and the row's canonical data equals the entry's `data`);
+- every POS audit entry has its row.
+
+`AuditGate::verify` runs the chain walk, then the ledger check; a mismatch is reported as
+`ChainStatus::Broken` naming the audit entry (or, for a row with no entry, a new
+`ChainStatus::Unrecorded { entity, id }`), and the gate stops writes as for a broken chain. So the
+audit `data` for these entries carries every stored column the check compares (data-model.md
+"Audit entries").
+
+**Alternatives**: hashing each sale row into its own chain (a second chain to verify); trusting
+triggers alone (a dropped trigger leaves no trace).
 
 ## R5. One open shift per shop
 
