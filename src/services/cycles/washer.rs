@@ -127,15 +127,18 @@ impl Washer {
                 StrokeKind::Bump => {
                     *bumps += 1;
                     if *bumps >= self.p.sensing_bumps {
-                        let gap = *gap_inside;
-                        open(a, None, out);
-                        if let Some((from_ms, to_ms)) = gap {
-                            flag(a, CycleFlag::SpansGap, out);
+                        // R6: activity that first shows after a gap may have started inside it.
+                        let (before, inside) = (*gap_before, *gap_inside);
+                        open(a, before.map(|_| IncompleteReason::StartInGap), out);
+                        for (from_ms, to_ms) in before.into_iter().chain(inside) {
                             out.push(Output::GapSeen {
                                 from_ms,
                                 to_ms,
                                 cycle: Some(a.started_ms),
                             });
+                        }
+                        if inside.is_some() {
+                            flag(a, CycleFlag::SpansGap, out);
                         }
                     }
                 }

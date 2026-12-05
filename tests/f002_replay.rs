@@ -210,7 +210,12 @@ fn f002_us2_as1_four_dryer_runs_within_10_s() {
     let cases: Vec<Case> = dryers().iter().map(synth::whole).collect();
     let runs: usize = cases.iter().map(|c| c.marks.len()).sum();
     assert_eq!(runs, 4);
-    assert!(cases.iter().flat_map(|c| &c.marks).all(|m| m.tolerance_ms <= 10_000));
+    assert!(
+        cases
+            .iter()
+            .flat_map(|c| &c.marks)
+            .all(|m| m.tolerance_ms <= 10_000)
+    );
     check_all(&profile("bench-dryer"), &cases);
 }
 

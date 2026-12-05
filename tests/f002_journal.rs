@@ -5,15 +5,13 @@ mod f002_cycles_common;
 
 use std::collections::HashSet;
 
-use app::models::{
-    ApplianceProfile, Cycle, CycleStatus, Machine, MachineKind, Plug, Reading, Shop,
-};
+use app::actions::machine_plugs;
+use app::models::{Cycle, CycleStatus, IncompleteReason, Machine, MachineKind};
 use app::services::cycles::journal;
 use app::services::plug_driver::DriverError;
 use app::support::fake::Behaviour;
 use f001_recorder_common::Rig;
-use f002_cycles_common::{recording, with_tail};
-use laravel::model::create;
+use f002_cycles_common::{recording, store, with_tail};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 
@@ -25,33 +23,13 @@ async fn all_cycles(machine: Uuid) -> Vec<Cycle> {
 
 #[laravel::test]
 async fn f002_us1_as1_replayed_cycle_is_stored_once(_app: Application) {
-    let shop = Shop::factory().create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
-    let machine = create!(Machine {
-        shop_id: shop.id,
-        name: "W1",
-        kind: MachineKind::Washer,
-        profile_id: ApplianceProfile::shipped_id("lg-front-loader", 1),
-    })
-    .await
-    .unwrap();
+    let m = store::metered(MachineKind::Washer, "lg-front-loader").await;
+    let machine = &m.machine;
     let rec = recording("rec-01.csv");
     let samples = with_tail(&rec.params(), &rec.samples);
-    for s in &samples {
-        let r = Reading {
-            device_id: plug.id,
-            ts_ms: s.ts_ms,
-            shop_id: shop.id,
-            machine_id: Some(machine.id),
-            power_w: s.power_w,
-            voltage_v: None,
-            current_a: None,
-            relay_on: true,
-        };
-        r.record().await.unwrap();
-    }
+    m.record(&samples).await;
 
-    journal::replay_machine(&machine, i64::MIN, i64::MAX)
+    journal::replay_machine(machine, i64::MIN, i64::MAX)
         .await
         .unwrap();
     let first = all_cycles(machine.id).await;
@@ -63,7 +41,7 @@ async fn f002_us1_as1_replayed_cycle_is_stored_once(_app: Application) {
     assert!(stored.contains(&c.started_ms));
     assert!(stored.contains(&c.ended_ms.unwrap()));
 
-    journal::replay_machine(&machine, i64::MIN, i64::MAX)
+    journal::replay_machine(machine, i64::MIN, i64::MAX)
         .await
         .unwrap();
     let again = all_cycles(machine.id).await;
@@ -119,4 +97,52 @@ async fn f002_us1_as1_live_poller_records_the_cycle(_app: Application) {
     let replayed = all_cycles(f.machine).await;
     assert_eq!(replayed.len(), 1, "{replayed:?}");
     assert_eq!(replayed[0].ended_ms, live[0].ended_ms);
+}
+
+/// Moving the plug to another machine mid-cycle ends the cycle there; the new machine starts
+/// with nothing carried over.
+#[laravel::test]
+async fn f002_us3_plug_moved_mid_cycle_closes_incomplete(_app: Application) {
+    let rig = Rig::new().await;
+    let f = rig.register_plug().await;
+    let rec = recording("rec-01.csv");
+    let m = rec.marks[0];
+    let to = rec.index_of(m.start_ms) + 120;
+    for s in &rec.samples[..to] {
+        f.plug.set(|p| p.power_w = s.power_w);
+        rig.step().await;
+    }
+    let open = all_cycles(f.machine).await;
+    assert_eq!(open.len(), 1, "open before the move: {open:?}");
+    assert_eq!(open[0].ended_ms, None);
+
+    let other = Machine::find(rig.machine(&f.shop).await)
+        .await
+        .unwrap()
+        .unwrap();
+    let now = rig.now();
+    machine_plugs::change(
+        rig.owner.id,
+        &other,
+        Some(f.device),
+        true,
+        now,
+        &rig.recorder,
+    )
+    .await
+    .unwrap();
+    rig.settle().await;
+    f.plug.set(|p| p.power_w = rec.standby_w());
+    rig.run_secs(5).await;
+    rig.stop().await;
+
+    let closed = all_cycles(f.machine).await;
+    assert_eq!(closed.len(), 1);
+    assert_eq!(closed[0].status, CycleStatus::Incomplete);
+    assert_eq!(
+        closed[0].incomplete_reason,
+        Some(IncompleteReason::PlugChanged)
+    );
+    assert!(closed[0].ended_ms.is_some_and(|e| e <= now));
+    assert!(all_cycles(other.id).await.is_empty());
 }

@@ -243,48 +243,48 @@ Nothing is invented or dropped (research R5, R6).
 
 ### Tests first (`tests/f002_doubt.rs`)
 
-- [ ] T035 [P] [US3] `f002_us3_as1_gap_inside_cycle_spans_gap_and_links_event`.
+- [X] T035 [P] [US3] `f002_us3_as1_gap_inside_cycle_spans_gap_and_links_event`.
   - `cut_gap` mid-wash, with a stored `events` gap row of cause `plug_unreachable`.
   - Expect one cycle with `cycles.spans_gap` = 1 (data-model.md) and a `cycle_gaps` row for the
     event.
-- [ ] T036 [P] [US3] `f002_us3_as2_start_or_end_in_gap_is_incomplete_without_invented_times`.
+- [X] T036 [P] [US3] `f002_us3_as2_start_or_end_in_gap_is_incomplete_without_invented_times`.
   - Expect `cycles.status` = incomplete with `cycles.incomplete_reason` = `start_in_gap` or
     `end_in_gap` (data-model.md).
   - `started_ms` and `ended_ms` must be stored reading timestamps.
-- [ ] T037 [P] [US3] `f002_us3_as4_cancelled_washer_is_one_incomplete_cycle`:
+- [X] T037 [P] [US3] `f002_us3_as4_cancelled_washer_is_one_incomplete_cycle`:
   `truncate_before_final_spin`, then standby gives `stopped_midway`, ending at the last activity
   reading.
-- [ ] T038 [P] [US3] `f002_us3_as5_steady_86_w_hour_is_unrecognised_not_a_cycle`: one
+- [X] T038 [P] [US3] `f002_us3_as5_steady_86_w_hour_is_unrecognised_not_a_cycle`: one
   `unrecognised_activity` row (data-model.md `unrecognised_activity.started_ms`, `.ended_ms`)
   and no cycle. Repeat with a lone dryer spike on the dryer profile.
-- [ ] T039 [P] [US3] `f002_us3_as6_undecidable_boundary_is_flagged_not_merged`.
+- [X] T039 [P] [US3] `f002_us3_as6_undecidable_boundary_is_flagged_not_merged`.
   - A 0 s splice gives two cycles, both with `cycles.boundary_uncertain` = 1.
   - A 120 s splice gives none flagged.
-- [ ] T040 [P] [US3] `f002_us3_as7_closed_cycle_and_activity_cannot_change`. The database
+- [X] T040 [P] [US3] `f002_us3_as7_closed_cycle_and_activity_cannot_change`. The database
   refuses:
   - UPDATE and DELETE on a closed `cycles` row;
   - DELETE on an open one;
   - UPDATE and DELETE on `unrecognised_activity`, `cycle_gaps` and `appliance_profiles`;
   - flags changing 1→0.
-- [ ] T041 [P] [US3] `f002_us3_plug_moved_mid_cycle_closes_incomplete`, in
+- [X] T041 [P] [US3] `f002_us3_plug_moved_mid_cycle_closes_incomplete`, in
   `tests/f002_journal.rs`. Reassign the plug while a cycle is open: the cycle closes with
   `incomplete_reason` = `plug_changed`, and the new machine starts clean.
 
 ### Implementation
 
-- [ ] T042 [US3] Add the gap rules of research R6 to `src/services/cycles.rs` and the grammars:
+- [X] T042 [US3] Add the gap rules of research R6 to `src/services/cycles.rs` and the grammars:
   - activity on both sides of a gap: flag `spans_gap`;
   - activity → gap → standby: close incomplete with `end_in_gap`;
   - standby → gap → activity without a start signature: open with `start_in_gap`, and close it
     incomplete;
   - a 0 s split (no standby between the cycles): flag `boundary_uncertain` on both.
-- [ ] T043 [US3] In `src/services/cycles/journal.rs`, link `GapSeen` to the `events` rows (gap
+- [X] T043 [US3] In `src/services/cycles/journal.rs`, link `GapSeen` to the `events` rows (gap
   and relay_off kinds) that overlap the interval for the device, via `CycleGap::link`. An
   inferred gap with no event still sets the flag.
-- [ ] T044 [US3] Close an open cycle `incomplete(plug_changed)` when `Recorder::reload` stops or
+- [X] T044 [US3] Close an open cycle `incomplete(plug_changed)` when `Recorder::reload` stops or
   re-targets a poller whose machine changed. Call `Detector::plug_changed` and then
   `journal::apply`, from `src/services/recorder.rs` and `poller.rs`.
-- [ ] T045 [US3] Write `f002_sc003_no_cycle_invented_or_missed_and_gaps_flagged` in
+- [X] T045 [US3] Write `f002_sc003_no_cycle_invented_or_missed_and_gaps_flagged` in
   `tests/f002_doubt.rs`. Across the bench and synthetic suites, every output cycle matches a
   mark, every mark is matched, and every cycle overlapping a gap carries its flag.
 

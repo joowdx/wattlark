@@ -2,6 +2,7 @@
 //! (contracts/fixtures.md).
 #![allow(dead_code)]
 
+pub mod store;
 pub mod synth;
 
 use std::path::PathBuf;

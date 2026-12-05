@@ -188,8 +188,9 @@ this at the shop.
   cycle, flagged `spans_gap` and linked to the gap events (US3-AS1).
 - **Gap at the edge of a cycle.** If activity runs before the gap and standby follows it, the
   cycle closes incomplete with `end_in_gap`, ending at its last reading. If standby runs before
-  the gap and activity follows it with no start signature, the cycle opens incomplete with
-  `start_in_gap` (US3-AS2).
+  the gap and activity follows it, the cycle opens incomplete with `start_in_gap` (US3-AS2).
+  This holds even when bumps follow the gap: wash tumbling looks like load sensing, so the
+  real start may have been inside the gap.
 - **Server restart.** On boot, `journal.rs` rebuilds each machine's detector:
   - it loads the machine's open cycle, if any;
   - it otherwise starts from the end of the last closed record;
