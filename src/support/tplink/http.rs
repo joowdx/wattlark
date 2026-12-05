@@ -72,15 +72,22 @@ pub async fn post(url: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Re
     } else {
         Box::new(tcp)
     };
-    let mut head = format!(
-        "POST {path} HTTP/1.1\r\nhost: {authority}\r\naccept: */*\r\nconnection: close\r\n\
-         content-length: {}\r\n",
-        body.len()
-    );
+    // As reqwest sends them: title-case names and no default port in Host. A P110's web server
+    // misses a lowercase `content-length` and answers a TPAP login with its home page.
+    let default_port = if secure { 443 } else { 80 };
+    let host_header = if port == default_port {
+        host
+    } else {
+        authority
+    };
+    let mut head = format!("POST {path} HTTP/1.1\r\n");
     for (name, value) in headers {
-        head.push_str(&format!("{name}: {value}\r\n"));
+        head.push_str(&format!("{}: {value}\r\n", title_case(name)));
     }
-    head.push_str("\r\n");
+    head.push_str(&format!(
+        "Accept: */*\r\nHost: {host_header}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    ));
     let request = [head.as_bytes(), body].concat();
     stream
         .write_all(&request)
@@ -176,4 +183,17 @@ async fn read_chunked(
         body.extend_from_slice(&raw[..size]);
         raw.drain(..size + 2);
     }
+}
+
+/// `content-type` → `Content-Type`.
+fn title_case(name: &str) -> String {
+    name.split('-')
+        .map(|word| {
+            let mut chars = word.chars();
+            chars.next().map_or_else(String::new, |first| {
+                first.to_ascii_uppercase().to_string() + &chars.as_str().to_ascii_lowercase()
+            })
+        })
+        .collect::<Vec<_>>()
+        .join("-")
 }

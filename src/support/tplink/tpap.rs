@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use super::credential::credential;
 use super::crypto::{base64_decode, base64_encode};
+use super::discovery;
 use super::errors::{http_error, response_error};
 use super::http;
 use super::spake2p::{self, Proof};
@@ -20,6 +21,7 @@ const USERNAME: &str = "21232f297a57a5a743894a0e4a801fc3";
 
 pub struct Tpap {
     random: Random,
+    announce_port: u16,
     session: Option<Session>,
 }
 
@@ -37,8 +39,15 @@ impl Tpap {
     pub fn with_random(random: Random) -> Self {
         Self {
             random,
+            announce_port: discovery::PORT,
             session: None,
         }
+    }
+
+    /// Asks for the device's announcement on `port` instead of the discovery port.
+    pub fn announcing_on(mut self, port: u16) -> Self {
+        self.announce_port = port;
+        self
     }
 
     fn scalar(&mut self) -> p256::Scalar {
@@ -57,7 +66,7 @@ impl Tpap {
         ip: &str,
         credentials: &Credentials,
     ) -> Result<Handshake, DriverError> {
-        let Some(info) = discover(ip).await? else {
+        let Some(info) = discover(ip, self.announce_port).await? else {
             return Ok(Handshake::NotOffered);
         };
         let url = info.url(ip)?;

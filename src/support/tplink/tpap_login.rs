@@ -1,7 +1,12 @@
 //! TPAP's plain-JSON exchanges: the discover announcement and each SPAKE2+ login step.
 
-use serde_json::Value;
+use std::net::SocketAddr;
+use std::time::Duration;
 
+use serde_json::Value;
+use tokio::net::UdpSocket;
+
+use super::discovery;
 use super::errors::{device_error, empty_result, http_error, sorted_json, unsupported_tpap};
 use super::http::{self, HttpError};
 use super::tpap::serde;
@@ -9,8 +14,56 @@ use crate::services::DriverError;
 
 const DISCOVER: &str = r#"{"method":"login","params":{"sub_method":"discover"}}"#;
 
-/// What the device announced at `http://{ip}/`; `None` when it does not speak TPAP.
-pub(super) async fn discover(ip: &str) -> Result<Option<Info>, DriverError> {
+/// How the device takes TPAP: from its answer at `http://{ip}/`, else from the announcement it
+/// sends back to a discovery probe on `announce_port`. A P110 in TPAP mode answers the HTTP
+/// discover with a web page, so only the announcement tells. `None` when it does not speak TPAP.
+pub(super) async fn discover(ip: &str, announce_port: u16) -> Result<Option<Info>, DriverError> {
+    match over_http(ip).await? {
+        Some(info) => Ok(Some(info)),
+        None => announced(ip, announce_port).await,
+    }
+}
+
+const ANNOUNCE_WAIT: Duration = Duration::from_millis(800);
+
+async fn announced(ip: &str, port: u16) -> Result<Option<Info>, DriverError> {
+    let host = ip.rsplit_once(':').map_or(ip, |(host, _)| host);
+    let Ok(to) = format!("{host}:{port}").parse::<SocketAddr>() else {
+        return Ok(None);
+    };
+    // Connected, so a host with nothing on the port refuses at once instead of timing out.
+    let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await else {
+        return Ok(None);
+    };
+    if socket.connect(to).await.is_err() {
+        return Ok(None);
+    }
+    let mut buf = [0u8; 2048];
+    for serial in 1..=3 {
+        if socket.send(&discovery::probe(serial)).await.is_err() {
+            return Ok(None);
+        }
+        let deadline = tokio::time::Instant::now() + ANNOUNCE_WAIT;
+        loop {
+            let n = match tokio::time::timeout_at(deadline, socket.recv(&mut buf)).await {
+                Err(_) => break,
+                Ok(Err(_)) => return Ok(None),
+                Ok(Ok(n)) => n,
+            };
+            let Some(message) = discovery::parse_reply(&buf[..n]) else {
+                continue;
+            };
+            return match &message["result"]["tpap"] {
+                tpap @ Value::Object(_) => Info::from_announcement(tpap).map(Some),
+                _ => Ok(None),
+            };
+        }
+    }
+    tracing::info!(device = host, "no TPAP announcement on the discovery port");
+    Ok(None)
+}
+
+async fn over_http(ip: &str) -> Result<Option<Info>, DriverError> {
     let url = format!("http://{ip}/");
     let reply = match http::post(
         &url,

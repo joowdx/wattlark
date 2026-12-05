@@ -274,3 +274,34 @@ async fn the_driver_reads_a_plug_as_the_crate_did() {
         check_crate(Kind::Tpap, case).await;
     }
 }
+
+/// A real P110 answers the HTTP discover with a web page; the UDP announcement on the discovery
+/// port says it takes TPAP, so the login goes by that and never falls back to KLAP.
+#[tokio::test]
+async fn tpap_logs_in_by_the_udp_announcement_when_http_discover_is_a_web_page() {
+    let plug = FakePlug::start(Kind::Tpap, "discover_html", password());
+    let announcer = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let announce_port = announcer.local_addr().unwrap().port();
+    let tpap_port = plug.port();
+    tokio::spawn(async move {
+        let mut buf = [0u8; 2048];
+        while let Ok((_, from)) = announcer.recv_from(&mut buf).await {
+            let result = serde_json::json!({"result": {
+                "device_model": "P110(US)",
+                "mgt_encrypt_schm": {"is_support_https": false, "http_port": 80, "encrypt_type": "TPAP", "lv": 2},
+                "tpap": {"tls": 0, "dac": 0, "noc": 0, "pake": [2], "port": tpap_port},
+            }, "error_code": 0});
+            let reply =
+                app::support::tplink::discovery::packet(1, 1, result.to_string().as_bytes());
+            let _ = announcer.send_to(&reply, from).await;
+        }
+    });
+
+    let mut tpap = Tpap::new().announcing_on(announce_port);
+    let handshake = tpap.handshake(&plug.address(), &creds(password())).await;
+
+    assert!(
+        matches!(handshake, Ok(Handshake::Established)),
+        "{handshake:?}"
+    );
+}

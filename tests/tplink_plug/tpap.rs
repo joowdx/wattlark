@@ -59,6 +59,10 @@ fn login(inner: &mut Inner, body: &[u8]) -> Response {
 
     let scenario = inner.state.scenario.clone();
     match sub_method.as_str() {
+        // A P110 in TPAP mode answers the HTTP discover with a web page.
+        "discover" if scenario == "discover_html" => {
+            Response::ok("<html><body><center>200 OK</center></body></html>")
+        }
         "discover" => match scenario_code(&scenario, "discover_code_") {
             Some(code) => Response::json(code),
             None => Response::json(json!({"error_code": 0, "result": discover(inner)}).to_string()),

@@ -160,15 +160,14 @@ async fn read<S: AsyncRead + Unpin>(stream: &mut S) -> Option<Request> {
     let head = String::from_utf8_lossy(&buf[..end]).to_string();
     let mut lines = head.split("\r\n");
     let target = lines.next()?.split(' ').nth(1)?.to_string();
+    // Case-sensitive, as a P110's web server reads them.
     let header = |name: &str| {
         head.split("\r\n").skip(1).find_map(|line| {
             let (k, v) = line.split_once(':')?;
-            k.trim()
-                .eq_ignore_ascii_case(name)
-                .then(|| v.trim().to_string())
+            (k.trim() == name).then(|| v.trim().to_string())
         })
     };
-    let length: usize = header("content-length")
+    let length: usize = header("Content-Length")
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
     let mut body = buf[end..].to_vec();
@@ -184,8 +183,8 @@ async fn read<S: AsyncRead + Unpin>(stream: &mut S) -> Option<Request> {
     Some(Request {
         path: path.into(),
         query: query.into(),
-        cookie: header("cookie"),
-        content_type: header("content-type"),
+        cookie: header("Cookie"),
+        content_type: header("Content-Type"),
         body,
     })
 }
