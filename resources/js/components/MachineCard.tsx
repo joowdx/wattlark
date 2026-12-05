@@ -1,10 +1,12 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import CauseText from '@/components/CauseText';
+import CycleBadge from '@/components/CycleBadge';
 import GapBadge from '@/components/GapBadge';
 import { ShopTime } from '@/components/ShopTime';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import type { Cycle } from '@/types';
 
 /** Seconds in the strip under each machine. */
 export const STRIP_SECONDS = 60;
@@ -35,6 +37,10 @@ export type MachineCardProps = {
     strip: readonly (number | null)[];
     /** A next step under a gap's cause, e.g. the "Scan its IP" link. */
     hint?: ReactNode;
+    /** The open cycle, if any (spec 002). */
+    cycle?: Cycle | null;
+    /** Cycles started since local midnight; omitted where cycles are not shown. */
+    cyclesToday?: number | null;
     id?: string;
     className?: string;
 };
@@ -57,6 +63,8 @@ export default function MachineCard({
     tz,
     strip,
     hint,
+    cycle,
+    cyclesToday,
     id,
     className,
 }: MachineCardProps) {
@@ -138,6 +146,39 @@ export default function MachineCard({
                     </span>
                 )}
             </div>
+
+            {(cycle || cyclesToday != null) && (
+                <div
+                    data-cycles
+                    aria-live="polite"
+                    className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
+                >
+                    {cycle ? (
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <span>
+                                Cycle in progress since{' '}
+                                <ShopTime
+                                    ms={cycle.started_ms}
+                                    tz={tz}
+                                    showZone={false}
+                                />
+                            </span>
+                            <CycleBadge cycle={cycle} notesOnly />
+                        </span>
+                    ) : (
+                        <span className="text-muted-foreground">
+                            No cycle running
+                        </span>
+                    )}
+                    {cyclesToday != null && (
+                        <span className="whitespace-nowrap text-muted-foreground">
+                            {cyclesToday === 1
+                                ? '1 cycle today'
+                                : `${cyclesToday} cycles today`}
+                        </span>
+                    )}
+                </div>
+            )}
 
             <Strip values={strip} gap={gap} />
         </article>

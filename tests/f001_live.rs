@@ -47,6 +47,7 @@ fn wire(event: &LiveEvent) -> (&'static str, String) {
     match event {
         LiveEvent::State(body) => ("state", serde_json::to_string(body).unwrap()),
         LiveEvent::Reading(body) => ("reading", serde_json::to_string(body).unwrap()),
+        LiveEvent::Cycle(body) => ("cycle", serde_json::to_string(body).unwrap()),
     }
 }
 

@@ -150,6 +150,21 @@ impl Cycle {
             .await
     }
 
+    /// The machine's cycles that overlap `[from_ms, to_ms)`, open ones included, oldest first.
+    pub async fn overlapping(
+        machine_id: Uuid,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT * FROM cycles WHERE machine_id = {machine_id}
+               AND started_ms < {to_ms} AND (ended_ms IS NULL OR ended_ms >= {from_ms})
+             ORDER BY started_ms"
+        )
+        .select_as()
+        .await
+    }
+
     pub async fn started_between_count(
         machine_id: Uuid,
         from_ms: i64,

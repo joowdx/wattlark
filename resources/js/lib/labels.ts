@@ -23,3 +23,19 @@ export function kindText(labels: Labels, code: string): string {
 export function stateText(labels: Labels, code: string): string {
     return labels.states[code] ?? 'Unknown state';
 }
+
+/** A cycle status, incomplete reason or flag (spec 002 FR-016). */
+export function cycleText(labels: Labels, code: string): string {
+    return labels.cycles?.[code] ?? `Other (${code})`;
+}
+
+/** The flag codes a cycle carries, in reading order. */
+export function cycleFlags(cycle: {
+    spans_gap: boolean;
+    boundary_uncertain: boolean;
+    profile_not_validated: boolean;
+}): string[] {
+    return (
+        ['spans_gap', 'boundary_uncertain', 'profile_not_validated'] as const
+    ).filter((flag) => cycle[flag]);
+}

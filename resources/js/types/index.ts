@@ -46,6 +46,8 @@ export type Labels = {
     states: Record<string, string>;
     account_status: Record<string, string>;
     machine_kinds: Record<string, string>;
+    /** Cycle statuses, incomplete reasons and flags (spec 002 FR-016). */
+    cycles: Record<string, string>;
 };
 
 export type SharedProps = {
@@ -78,3 +80,65 @@ export type Machine = {
 
 /** `Error` keys of a refused form: field messages, `_form` and `_code` (WebError). */
 export type FormErrors = Record<string, string | undefined>;
+
+// Cycles (spec 002 contracts/ui-props.md), from src/http/resources/cycles.rs.
+
+export type CycleStatus = 'in_progress' | 'complete' | 'incomplete';
+
+export type IncompleteReason =
+    'start_in_gap' | 'end_in_gap' | 'stopped_midway' | 'plug_changed';
+
+export type CycleGap = {
+    event_id: string;
+    cause: string | null;
+    started_ms: number;
+    ended_ms: number | null;
+};
+
+export type Cycle = {
+    id: string;
+    started_ms: number;
+    /** `null` while in progress. */
+    ended_ms: number | null;
+    status: CycleStatus;
+    incomplete_reason: IncompleteReason | null;
+    spans_gap: boolean;
+    boundary_uncertain: boolean;
+    profile_not_validated: boolean;
+    energy_wh: number | null;
+    peak_w: number | null;
+    gaps: CycleGap[];
+    profile: { key: string; version: number; name: string };
+};
+
+export type HistoryItem =
+    | { type: 'cycle'; cycle: Cycle }
+    | {
+          type: 'gap';
+          event_id: string;
+          cause: string | null;
+          started_ms: number;
+          ended_ms: number | null;
+      }
+    | {
+          type: 'unrecognised';
+          started_ms: number;
+          ended_ms: number;
+          energy_wh: number;
+          peak_w: number;
+      };
+
+export type HistoryDay = {
+    /** YYYY-MM-DD in the shop's time zone. */
+    date: string;
+    /** Cycles started that day. */
+    count: number;
+    /** Newest first. */
+    items: HistoryItem[];
+};
+
+export type CycleHistory = {
+    days: HistoryDay[];
+    /** Pass as `?before=` for the older days. */
+    before: string | null;
+};

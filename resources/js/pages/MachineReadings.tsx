@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import ConnectionBanner from '@/components/ConnectionBanner';
+import CycleHistory from '@/components/CycleHistory';
 import GapBadge from '@/components/GapBadge';
 import Heading from '@/components/Heading';
 import PowerChart, { wattsText } from '@/components/PowerChart';
@@ -8,11 +9,11 @@ import { ShopTime } from '@/components/ShopTime';
 import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive } from '@/hooks/useLiveShop';
 import AppLayout from '@/layouts/AppLayout';
-import { useLabels } from '@/lib/labels';
-import { shopStatuses } from '@/lib/routes';
+import { cycleText, useLabels } from '@/lib/labels';
+import { machineReadings, shopStatuses } from '@/lib/routes';
 import { fmtInZone } from '@/lib/time';
 import type { StatusMachine } from '@/pages/Status';
-import type { SharedProps } from '@/types';
+import type { Cycle, CycleHistory as History, SharedProps } from '@/types';
 
 export type Row = {
     ts_ms: number;
@@ -57,12 +58,18 @@ export default function MachineReadings({
     window,
     server_now_ms,
     threshold_ms,
+    cycles_in_window,
+    history,
+    fields = {},
 }: {
     machine: StatusMachine;
     readings: Row[];
     window: Window;
     server_now_ms: number;
     threshold_ms: number;
+    cycles_in_window: Cycle[];
+    history: History;
+    fields?: { before?: string };
 }) {
     const { currentShop } = usePage<SharedProps>().props;
     const labels = useLabels();
@@ -89,7 +96,23 @@ export default function MachineReadings({
         serverNowMs: server_now_ms,
         thresholdMs: threshold_ms,
         initial,
+        initialMachines: {
+            [machine.id]: {
+                cycle: machine.cycle,
+                cycles_today: machine.cycles_today,
+            },
+        },
     });
+    const open = live.machine(machine.id).cycle;
+    const bands = useMemo(() => {
+        const shown = cycles_in_window.filter((c) => c.id !== open?.id);
+
+        return [...shown, ...(open ? [open] : [])].map((c) => ({
+            from_ms: c.started_ms,
+            to_ms: c.ended_ms,
+            label: `Cycle from ${fmtInZone(c.started_ms, tz)}${c.ended_ms === null ? ', still running' : ` to ${fmtInZone(c.ended_ms, tz)}`}, ${cycleText(labels, c.status).toLowerCase()}`,
+        }));
+    }, [cycles_in_window, open, tz, labels]);
 
     const [rows, setRows] = useState(readings);
     const [endsNow, setEndsNow] = useState(window.ends_now);
@@ -230,10 +253,35 @@ export default function MachineReadings({
                         toMs={toMs}
                         maxGapMs={threshold_ms}
                         tz={tz}
+                        bands={bands}
                         label={
                             shown.length
                                 ? `Power from ${fmtInZone(fromMs, tz)} to ${fmtInZone(toMs, tz)}, peak ${wattsText(peak)}`
                                 : 'No readings in this hour'
+                        }
+                    />
+                </div>
+            </section>
+
+            <section
+                aria-labelledby="cycles-heading"
+                className="rounded-xl border bg-card p-4 shadow-xs"
+            >
+                <Heading
+                    variant="small"
+                    id="cycles-heading"
+                    title="Cycles"
+                    description={`${live.machine(machine.id).cycles_today} today. Shaded on the chart above.`}
+                />
+                <div className="mt-4">
+                    <CycleHistory
+                        history={history}
+                        tz={tz}
+                        refusal={fields.before}
+                        olderHref={
+                            history.before
+                                ? `${machineReadings.index.url(shopId, machine.id)}?before=${history.before}`
+                                : null
                         }
                     />
                 </div>

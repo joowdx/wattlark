@@ -167,7 +167,7 @@ gap to the stored gap events that overlap the interval.
 outcome is one of three:
 
 - **Complete cycle.** The washer saw at least one spin and closed per R1. The dryer ran per R3.
-- **Incomplete cycle.** The washer saw load sensing (at least 3 bumps) but no final spin, and
+- **Incomplete cycle.** The washer saw load sensing (at least `sensing_bumps`, 2, bumps) but no final spin, and
   standby then lasted `abandon_quiet` (10 min). This covers cancels and power-offs (US3-AS4).
   The cycle ends at its last activity reading.
 - **Unrecognised activity.** Neither pattern appeared. Examples are a steady 86 W load, which is
@@ -206,7 +206,8 @@ this at the shop.
 
 **Decision.** This follows the `events` pattern.
 - A cycle row is **inserted when the cycle is recognised**, which makes it visible in progress:
-  - washer: 3 load-sensing bumps, about 30–40 s into the bench cycles (US4-AS1, within 60 s);
+  - washer: 2 load-sensing bumps (US4-AS1, within 60 s). Each bump is known only after the 4 s
+    stroke join, and super wash (rec-07) senses slowly: a third bump would open it 62 s in;
   - dryer: the run's third reading.
 - It is **closed exactly once** by an update that sets the end, outcome, energy, peak and flags.
 - SQL triggers forbid deleting a cycle and changing a closed one: `cycles_close_only` and

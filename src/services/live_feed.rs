@@ -54,6 +54,8 @@ pub enum LiveKind {
     State,
     /// A new `last_reading`.
     Reading,
+    /// The machine's cycle that started at `started_ms` opened, changed or closed.
+    Cycle { machine: Uuid, started_ms: i64 },
 }
 
 /// One message: what changed and the plug's state after the change.
@@ -127,6 +129,19 @@ impl LiveFeed {
     pub fn announce(&self, plug: Uuid, live: PlugLive) {
         let _ = self.feed.send(LiveMsg {
             kind: LiveKind::State,
+            plug,
+            live,
+        });
+    }
+
+    /// Broadcasts that a cycle of the machine the plug meters changed.
+    pub fn cycle(&self, plug: Uuid, machine: Uuid, started_ms: i64) {
+        let Some(live) = self.get(plug) else { return };
+        let _ = self.feed.send(LiveMsg {
+            kind: LiveKind::Cycle {
+                machine,
+                started_ms,
+            },
             plug,
             live,
         });

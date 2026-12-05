@@ -8,7 +8,8 @@ use laravel::http::sse::Event;
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::GapCause;
+use super::cycles::{CycleView, cycles_today};
+use crate::models::{Cycle, GapCause, Shop};
 use crate::services::{LiveKind, LiveMsg, PlugLive, PollState};
 
 #[derive(Debug, Serialize)]
@@ -31,10 +32,19 @@ pub struct LiveReading {
     pub voltage_v: Option<f64>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct LiveCycle {
+    pub cycle: CycleView,
+    pub cycles_today: i64,
+    pub device_id: Uuid,
+    pub machine_id: Uuid,
+}
+
 #[derive(Debug)]
 pub enum LiveEvent {
     State(LiveState),
     Reading(LiveReading),
+    Cycle(LiveCycle),
 }
 
 impl LiveEvent {
@@ -85,7 +95,31 @@ impl LiveEvent {
         match msg.kind {
             LiveKind::State => Some(Self::state(msg.plug, &msg.live)),
             LiveKind::Reading => Self::reading(msg.plug, &msg.live),
+            LiveKind::Cycle { .. } => None,
         }
+    }
+
+    /// The `cycle` event for a cycle change of the shop, read back as stored.
+    pub async fn cycle(shop: &Shop, msg: &LiveMsg, now_ms: i64) -> laravel::Result<Option<Self>> {
+        let LiveKind::Cycle {
+            machine,
+            started_ms,
+        } = msg.kind
+        else {
+            return Ok(None);
+        };
+        if msg.live.shop != shop.id {
+            return Ok(None);
+        }
+        let Some(c) = Cycle::find_started(machine, started_ms).await? else {
+            return Ok(None);
+        };
+        Ok(Some(Self::Cycle(LiveCycle {
+            cycle: CycleView::one(c).await?,
+            cycles_today: cycles_today(shop, machine, now_ms).await?,
+            device_id: msg.plug,
+            machine_id: machine,
+        })))
     }
 }
 
@@ -94,6 +128,7 @@ impl From<LiveEvent> for Event {
         match event {
             LiveEvent::State(body) => Event::new("state", Json(body)),
             LiveEvent::Reading(body) => Event::new("reading", Json(body)),
+            LiveEvent::Cycle(body) => Event::new("cycle", Json(body)),
         }
     }
 }

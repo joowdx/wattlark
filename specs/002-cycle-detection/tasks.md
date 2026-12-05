@@ -302,50 +302,50 @@ the SSE stream, are checked.
 
 ### Tests first
 
-- [ ] T046 [P] [US4] `f002_us4_as1_cycle_in_progress_shows_within_60_s`, in
+- [X] T046 [P] [US4] `f002_us4_as1_cycle_in_progress_shows_within_60_s`, in
   `tests/f002_screens.rs`. The fake driver replays rec-01 under `ManualClock`. Within 60 s of the
   first activity:
   - an SSE `cycle` event arrives with status `in_progress`;
   - `StatusMachine.cycle` is set;
   - `cycles_today` = 1.
-- [ ] T047 [P] [US4] `f002_us4_as2_complete_cycle_shows_within_3_min_of_standby`, in
+- [X] T047 [P] [US4] `f002_us4_as2_complete_cycle_shows_within_3_min_of_standby`, in
   `tests/f002_screens.rs`. Expect a `cycle` event with status `complete`, plus `energy_wh` and
   `ended_ms`, within 180 s of the last activity. Also add `f002_sc004_latency_within_60_s_and_3_min`
   to the same file, asserting both bounds for every bench recording.
-- [ ] T048 [P] [US4] `f002_us4_as3_flags_are_shown_in_words_with_cause`.
+- [X] T048 [P] [US4] `f002_us4_as3_flags_are_shown_in_words_with_cause`.
   - In `tests/f002_screens.rs`: props carry the reason and the gap causes.
   - In `resources/js/__tests__/cycles.test.ts`: `CycleBadge` renders text for every flag and
     reason, not colour alone.
-- [ ] T049 [P] [US4] `f002_us4_as4_history_newest_first_with_daily_counts_in_shop_zone`, in
+- [X] T049 [P] [US4] `f002_us4_as4_history_newest_first_with_daily_counts_in_shop_zone`, in
   `tests/f002_screens.rs`. Cycles across 3 days in a shop at UTC+8 give days grouped by local
   date, newest first, with counts, and `before` paging.
-- [ ] T050 [P] [US4] `f002_us3_as3_long_gap_shows_in_history_as_uncounted_stretch`, in
+- [X] T050 [P] [US4] `f002_us3_as3_long_gap_shows_in_history_as_uncounted_stretch`, in
   `tests/f002_screens.rs`. A gap event between cycles appears as a `gap` item with its cause.
 
 ### Implementation
 
-- [ ] T051 [US4] `src/http/resources/cycles.rs`: `CycleView`, per
+- [X] T051 [US4] `src/http/resources/cycles.rs`: `CycleView`, per
   [contracts/ui-props.md](contracts/ui-props.md), built from data-model.md `cycles` fields plus
   linked gaps with their causes and the profile key, version and name. Add flag and reason words
   to `src/http/resources/labels.rs`.
-- [ ] T052 [US4] Add `cycle` and `cycles_today` to `StatusMachine` in
+- [X] T052 [US4] Add `cycle` and `cycles_today` to `StatusMachine` in
   `src/http/resources/status_pages.rs`, using the shop time zone for "today".
-- [ ] T053 [US4] Add the live event.
+- [X] T053 [US4] Add the live event.
   - `LiveKind::Cycle` in `src/services/live_feed.rs`, published by `journal::apply` after commit.
   - SSE event `cycle` in `src/http/resources/live_events.rs` and
     `src/http/handlers/shop_live_feeds.rs`.
-- [ ] T054 [US4] Add `cycles_in_window` and `history` (days, items, `before`) to
+- [X] T054 [US4] Add `cycles_in_window` and `history` (days, items, `before`) to
   `src/http/resources/machine_readings.rs`. Accept `before` as `Query<T>`, validated as a date,
   in `src/http/handlers/machine_readings.rs`.
-- [ ] T055 [P] [US4] Frontend types and live state.
+- [X] T055 [P] [US4] Frontend types and live state.
   - Add the `Cycle` and history types to `resources/js/types`.
   - Handle the `cycle` event in `resources/js/hooks/useLiveShop.ts`, keeping `cycle` and
     `cycles_today` per machine.
-- [ ] T056 [P] [US4] `resources/js/components/CycleBadge.tsx`: flag and reason words, with a
+- [X] T056 [P] [US4] `resources/js/components/CycleBadge.tsx`: flag and reason words, with a
   44 px target where interactive.
-- [ ] T057 [US4] `resources/js/components/MachineCard.tsx`: show "Cycle in progress since …" and
+- [X] T057 [US4] `resources/js/components/MachineCard.tsx`: show "Cycle in progress since …" and
   "N cycles today", live.
-- [ ] T058 [US4] `resources/js/components/PowerChart.tsx`: shaded cycle bands with an accessible
+- [X] T058 [US4] `resources/js/components/PowerChart.tsx`: shaded cycle bands with an accessible
   label. `resources/js/pages/MachineReadings.tsx`: a "Cycles" section grouped by day, with gap
   and unrecognised rows and an "Older days" link. Both follow the starter-kit look in DESIGN.md.
 - [ ] T059 [US4] Check in the preview pane at 360 px and desktop, at 0.5 scale:

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { shopLiveFeeds } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';
+import type { Cycle } from '@/types';
 
 // Live values on the status page (research R21) from `GET /shops/{id}/live`.
 // This hook is the only client of that stream.
@@ -30,18 +31,55 @@ export type DeviceLive = {
     reading?: LiveReading;
 };
 
+/** A machine's open cycle and today's count, from the page props and then `cycle` events. */
+export type MachineLive = {
+    cycle: Cycle | null;
+    cycles_today: number;
+};
+
+/** A `cycle` event: sent when a cycle opens, is flagged and closes. */
+export type LiveCycle = MachineLive & {
+    cycle: Cycle;
+    device_id: string;
+    machine_id: string;
+};
+
 type Snapshot = {
     connected: boolean;
     devices: Readonly<Record<string, DeviceLive>>;
+    machines: Readonly<Record<string, MachineLive>>;
 };
+
+/** The machine after a `cycle` event; a late event for an older cycle keeps the open one. */
+export function applyCycle(
+    before: MachineLive | undefined,
+    event: LiveCycle,
+): MachineLive {
+    const open = event.cycle.status === 'in_progress';
+    const other = before?.cycle && before.cycle.id !== event.cycle.id;
+
+    return {
+        cycle: open ? event.cycle : other ? (before?.cycle ?? null) : null,
+        cycles_today: event.cycles_today,
+    };
+}
 
 /** A browser that gave up on the stream (CLOSED) is reconnected after this long. */
 export const RECONNECT_MS = 3000;
 
 const NOTHING: DeviceLive = Object.freeze({});
+const NO_CYCLE: MachineLive = Object.freeze({ cycle: null, cycles_today: 0 });
 
-function createLiveStore(url: string, initial: Record<string, DeviceLive>) {
-    let snapshot: Snapshot = { connected: true, devices: { ...initial } };
+function createLiveStore(
+    url: string,
+    initial: Record<string, DeviceLive>,
+    initialMachines: Record<string, MachineLive>,
+) {
+    let snapshot: Snapshot = {
+        connected: true,
+        devices: { ...initial },
+        machines: { ...initialMachines },
+    };
     const listeners = new Set<() => void>();
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -81,6 +119,29 @@ function createLiveStore(url: string, initial: Record<string, DeviceLive>) {
         });
     };
 
+    const mergeCycle = (ev: Event) => {
+        let data: LiveCycle | null = null;
+
+        try {
+            data = JSON.parse((ev as MessageEvent<string>).data);
+        } catch {
+            return;
+        }
+
+        if (!data || typeof data.machine_id !== 'string' || !data.cycle) {
+            return;
+        }
+
+        const id = data.machine_id;
+        emit({
+            ...snapshot,
+            machines: {
+                ...snapshot.machines,
+                [id]: applyCycle(snapshot.machines[id], data),
+            },
+        });
+    };
+
     const connect = () => {
         timer = null;
 
@@ -108,6 +169,7 @@ function createLiveStore(url: string, initial: Record<string, DeviceLive>) {
         });
         es.addEventListener('state', (ev) => merge(ev, 'state'));
         es.addEventListener('reading', (ev) => merge(ev, 'reading'));
+        es.addEventListener('cycle', mergeCycle);
     };
 
     return {
@@ -147,15 +209,22 @@ export type LiveShopOptions = {
     thresholdMs: number;
     /** Per-device values from the page props, shown before the stream says anything. */
     initial?: Record<string, DeviceLive>;
+    /** Per-machine open cycle and today's count from the page props. */
+    initialMachines?: Record<string, MachineLive>;
 };
 
 export function useLiveShop(
     shopId: string,
-    { serverNowMs, thresholdMs, initial }: LiveShopOptions,
+    { serverNowMs, thresholdMs, initial, initialMachines }: LiveShopOptions,
 ) {
     // A new store only for another shop; `initial` seeds it once.
     const store = useMemo(
-        () => createLiveStore(shopLiveFeeds.show.url(shopId), initial ?? {}),
+        () =>
+            createLiveStore(
+                shopLiveFeeds.show.url(shopId),
+                initial ?? {},
+                initialMachines ?? {},
+            ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [shopId],
     );
@@ -175,6 +244,10 @@ export function useLiveShop(
 
     const device = useCallback(
         (id: string): DeviceLive => snapshot.devices[id] ?? NOTHING,
+        [snapshot],
+    );
+    const machine = useCallback(
+        (id: string): MachineLive => snapshot.machines[id] ?? NO_CYCLE,
         [snapshot],
     );
     const ageMs = useCallback(
@@ -199,6 +272,7 @@ export function useLiveShop(
         devices: snapshot.devices,
         now,
         device,
+        machine,
         ageMs,
         isStale,
     };

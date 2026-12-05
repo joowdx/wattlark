@@ -21,17 +21,26 @@ pub struct Feed {
 }
 
 impl Feed {
-    /// Feeds one stored reading and stores what it decided.
-    pub async fn feed(&mut self, s: Sample) -> laravel::Result<()> {
+    /// Feeds one stored reading and stores what it decided. Returns the cycles that changed,
+    /// by start.
+    pub async fn feed(&mut self, s: Sample) -> laravel::Result<Vec<i64>> {
         let out = self.detector.feed(s);
-        apply(self.witness, &out).await
+        apply(self.witness, &out).await?;
+        Ok(touched(&out))
     }
 
     /// The plug stopped metering this machine: its open cycle can no longer finish.
-    pub async fn plug_changed(&mut self) -> laravel::Result<()> {
+    pub async fn plug_changed(&mut self) -> laravel::Result<Vec<i64>> {
         let out = self.detector.plug_changed();
-        apply(self.witness, &out).await
+        apply(self.witness, &out).await?;
+        Ok(touched(&out))
     }
+}
+
+fn touched(outputs: &[Output]) -> Vec<i64> {
+    let mut starts: Vec<i64> = outputs.iter().filter_map(Output::cycle).collect();
+    starts.dedup();
+    starts
 }
 
 /// Applies a feed's outputs in order, in one transaction.

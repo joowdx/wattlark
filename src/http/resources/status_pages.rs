@@ -7,8 +7,9 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use super::ShopStatusResource;
+use super::cycles::{CycleView, cycles_today};
 use super::shop_statuses::PlugStatus;
-use crate::models::{MachineKind, Plug, Shop};
+use crate::models::{Cycle, MachineKind, Plug, Shop};
 use crate::services::PlugLive;
 
 #[derive(Debug, Serialize)]
@@ -27,6 +28,33 @@ pub struct StatusMachine {
     pub name: String,
     pub kind: MachineKind,
     pub device: Option<StatusDevice>,
+    /// The open cycle, if any.
+    pub cycle: Option<CycleView>,
+    /// Cycles started since local midnight in the shop's time zone.
+    pub cycles_today: i64,
+}
+
+impl StatusMachine {
+    pub async fn new(
+        shop: &Shop,
+        machine: (Uuid, String, MachineKind),
+        device: Option<StatusDevice>,
+        now_ms: i64,
+    ) -> laravel::Result<Self> {
+        let (id, name, kind) = machine;
+        let cycle = match Cycle::open_of_machine(id).await? {
+            Some(c) => Some(CycleView::one(c).await?),
+            None => None,
+        };
+        Ok(Self {
+            id,
+            name,
+            kind,
+            device,
+            cycle,
+            cycles_today: cycles_today(shop, id, now_ms).await?,
+        })
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -60,16 +88,12 @@ impl StatusPage {
                 status,
             })
         };
-        let machines = status
-            .machines
-            .into_iter()
-            .map(|m| StatusMachine {
-                id: m.machine_id,
-                name: m.machine_name,
-                kind: m.kind,
-                device: m.device_id.and_then(|id| device(id, m.status)),
-            })
-            .collect();
+        let mut machines = Vec::with_capacity(status.machines.len());
+        for m in status.machines {
+            let shown = m.device_id.and_then(|id| device(id, m.status));
+            let named = (m.machine_id, m.machine_name, m.kind);
+            machines.push(StatusMachine::new(shop, named, shown, now_ms).await?);
+        }
         let unassigned = status
             .unassigned
             .into_iter()

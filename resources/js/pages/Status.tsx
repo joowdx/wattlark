@@ -4,11 +4,11 @@ import ConnectionBanner from '@/components/ConnectionBanner';
 import Heading from '@/components/Heading';
 import MachineCard from '@/components/MachineCard';
 import { useLiveShop } from '@/hooks/useLiveShop';
-import type { DeviceLive, LiveReading } from '@/hooks/useLiveShop';
+import type { DeviceLive, LiveReading, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import AppLayout from '@/layouts/AppLayout';
 import { machineReadings, plugs } from '@/lib/routes';
-import type { SharedProps } from '@/types';
+import type { Cycle, SharedProps } from '@/types';
 
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
 
@@ -29,6 +29,9 @@ export type StatusMachine = {
     name: string;
     kind: string;
     device: StatusDevice | null;
+    /** The open cycle and today's count (spec 002). */
+    cycle: Cycle | null;
+    cycles_today: number;
 };
 
 /** Every machine as it is now, then the plugs on no machine (005 AS2-1 to AS2-5). */
@@ -71,10 +74,21 @@ export default function Status({
             ),
         [devices],
     );
+    const initialMachines = useMemo(
+        () =>
+            Object.fromEntries(
+                machines.map((m): [string, MachineLive] => [
+                    m.id,
+                    { cycle: m.cycle, cycles_today: m.cycles_today },
+                ]),
+            ),
+        [machines],
+    );
     const live = useLiveShop(shopId, {
         serverNowMs: server_now_ms,
         thresholdMs: threshold_ms,
         initial,
+        initialMachines,
     });
 
     /** The live view of a plug: its state, and its reading unless it is old or not recording. */
@@ -116,8 +130,10 @@ export default function Status({
         name: string,
         key: string,
         href?: string,
+        machineId?: string,
     ) => {
         const v = view(d);
+        const m = machineId ? live.machine(machineId) : null;
 
         return (
             <MachineCard
@@ -135,6 +151,8 @@ export default function Status({
                 nowMs={live.now}
                 tz={tz}
                 strip={strip(d.id)}
+                cycle={m?.cycle}
+                cyclesToday={m?.cycles_today}
                 hint={
                     v.state === 'gap' && v.cause === 'plug_unreachable' ? (
                         <Link
@@ -186,6 +204,7 @@ export default function Status({
                                 m.name,
                                 `m${m.id}`,
                                 machineReadings.index.url(shopId, m.id),
+                                m.id,
                             )
                         ) : (
                             <MachineCard
@@ -195,6 +214,8 @@ export default function Status({
                                 href={machineReadings.index.url(shopId, m.id)}
                                 state="unassigned"
                                 watts={null}
+                                cycle={live.machine(m.id).cycle}
+                                cyclesToday={live.machine(m.id).cycles_today}
                                 nowMs={live.now}
                                 tz={tz}
                                 strip={[]}

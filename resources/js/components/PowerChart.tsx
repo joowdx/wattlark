@@ -4,6 +4,40 @@ import { timeOfDay } from '@/lib/time';
 
 export type PowerPoint = { ts_ms: number; power_w: number };
 
+/** A shaded stretch behind the line, e.g. a cycle; an open one runs to the chart's end. */
+export type ChartBand = {
+    from_ms: number;
+    to_ms: number | null;
+    label: string;
+};
+
+/** The bands clipped to `[fromMs, toMs]`, as x and width in chart units; outside ones dropped. */
+export function bandBoxes(
+    bands: readonly ChartBand[],
+    fromMs: number,
+    toMs: number,
+    width: number,
+) {
+    const span = Math.max(1, toMs - fromMs);
+
+    return bands.flatMap((b) => {
+        const a = Math.max(b.from_ms, fromMs);
+        const z = Math.min(b.to_ms ?? toMs, toMs);
+
+        if (z <= a) {
+            return [];
+        }
+
+        return [
+            {
+                x: ((a - fromMs) / span) * width,
+                w: ((z - a) / span) * width,
+                label: b.label,
+            },
+        ];
+    });
+}
+
 /** Watts with a thousands separator: `1,903 W`. */
 export function wattsText(w: number): string {
     return `${Math.round(w).toLocaleString('en-US')} W`;
@@ -52,6 +86,7 @@ export default function PowerChart({
     maxGapMs,
     tz,
     label,
+    bands = [],
 }: {
     points: readonly PowerPoint[];
     fromMs: number;
@@ -59,6 +94,7 @@ export default function PowerChart({
     maxGapMs: number;
     tz: string;
     label: string;
+    bands?: readonly ChartBand[];
 }) {
     const [hover, setHover] = useState<PowerPoint | null>(null);
     const span = Math.max(1, toMs - fromMs);
@@ -113,6 +149,7 @@ export default function PowerChart({
     };
 
     const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+    const boxes = bandBoxes(bands, fromMs, toMs, W);
 
     return (
         <figure className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
@@ -144,6 +181,17 @@ export default function PowerChart({
                     preserveAspectRatio="none"
                     className="absolute inset-0 size-full overflow-visible"
                 >
+                    {boxes.map((b, i) => (
+                        <rect
+                            key={`band${i}`}
+                            data-band
+                            x={b.x}
+                            width={b.w}
+                            y={0}
+                            height={H}
+                            className="fill-muted-foreground/10"
+                        />
+                    ))}
                     {Array.from({ length: TICKS + 1 }, (_, i) => (
                         <line
                             key={i}
@@ -216,6 +264,17 @@ export default function PowerChart({
                     </span>
                 ))}
             </div>
+
+            {boxes.length > 0 && (
+                <figcaption className="sr-only">
+                    Shaded on the chart:
+                    <ul>
+                        {boxes.map((b, i) => (
+                            <li key={i}>{b.label}</li>
+                        ))}
+                    </ul>
+                </figcaption>
+            )}
         </figure>
     );
 }

@@ -29,6 +29,19 @@ const CAUSES: [GapCause; 7] = [
     GapCause::PlugRestarted,
 ];
 
+const CYCLE_WORDS: [&str; 10] = [
+    "in_progress",
+    "complete",
+    "incomplete",
+    "start_in_gap",
+    "end_in_gap",
+    "stopped_midway",
+    "plug_changed",
+    "spans_gap",
+    "boundary_uncertain",
+    "profile_not_validated",
+];
+
 /// The `labels` shared prop.
 #[derive(Debug, Serialize)]
 pub struct Labels {
@@ -37,6 +50,8 @@ pub struct Labels {
     states: BTreeMap<&'static str, &'static str>,
     account_status: BTreeMap<&'static str, &'static str>,
     machine_kinds: BTreeMap<&'static str, &'static str>,
+    /// Cycle statuses, incomplete reasons and flags (spec 002 FR-016).
+    cycles: BTreeMap<&'static str, &'static str>,
 }
 
 impl Labels {
@@ -53,6 +68,7 @@ impl Labels {
                 .into_iter()
                 .map(|k| (k, machine_kind(k)))
                 .collect(),
+            cycles: CYCLE_WORDS.iter().map(|w| (*w, cycle(w))).collect(),
         }
     }
 }
@@ -98,6 +114,23 @@ pub fn cause(c: GapCause) -> &'static str {
         GapCause::PlugError => "Plug answered with an error",
         GapCause::AuthFailed => "Plug refused the account password",
         GapCause::PlugRestarted => "Plug restarted",
+    }
+}
+
+/// A cycle status, incomplete reason or flag.
+pub fn cycle(code: &str) -> &'static str {
+    match code {
+        "in_progress" => "In progress",
+        "complete" => "Complete",
+        "incomplete" => "Incomplete",
+        "start_in_gap" => "Start not recorded (metering gap)",
+        "end_in_gap" => "End not recorded (metering gap)",
+        "stopped_midway" => "Stopped before the final spin",
+        "plug_changed" => "Plug moved during the cycle",
+        "spans_gap" => "Metering gap during the cycle",
+        "boundary_uncertain" => "Boundary with the next cycle unclear",
+        "profile_not_validated" => "General profile, not checked on this machine",
+        _ => "Unknown",
     }
 }
 

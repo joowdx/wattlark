@@ -1,5 +1,7 @@
 //! Feeds each stored reading to the cycle detector of the machine the plug meters (spec 002).
 
+use laravel::str::Uuid;
+
 use super::poller::Poller;
 use crate::services::cycles::Sample;
 use crate::services::cycles::journal;
@@ -12,10 +14,13 @@ impl Poller {
         if self.cycles.as_ref().map(|f| f.witness.machine_id) == machine {
             return;
         }
-        if let Some(mut old) = self.cycles.take()
-            && let Err(e) = old.plug_changed().await
-        {
-            tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the open cycle");
+        if let Some(mut old) = self.cycles.take() {
+            match old.plug_changed().await {
+                Ok(starts) => self.announce(old.witness.machine_id, starts),
+                Err(e) => {
+                    tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the open cycle")
+                }
+            }
         }
         let Some(machine) = machine else { return };
         match journal::resume(machine, self.conf.at.plug, wall).await {
@@ -30,8 +35,19 @@ impl Poller {
         let Some(f) = self.cycles.as_mut() else {
             return;
         };
-        if let Err(e) = f.feed(Sample { ts_ms, power_w }).await {
-            tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store cycle outputs");
+        let machine = f.witness.machine_id;
+        match f.feed(Sample { ts_ms, power_w }).await {
+            Ok(starts) => self.announce(machine, starts),
+            Err(e) => {
+                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store cycle outputs")
+            }
+        }
+    }
+
+    /// Tells the live screens about cycles that were just stored.
+    fn announce(&self, machine: Uuid, starts: Vec<i64>) {
+        for started_ms in starts {
+            self.deps.live.cycle(self.conf.at.plug, machine, started_ms);
         }
     }
 }

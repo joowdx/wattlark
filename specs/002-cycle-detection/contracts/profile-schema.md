@@ -32,7 +32,7 @@ change it, add a new version. Every field is required. The detector reads nothin
   "stroke_join_ms": 4000,
   "bump_max_ms": 8000,
   "spin_min_ms": 20000,
-  "sensing_bumps": 3,
+  "sensing_bumps": 2,
   "start_bumps": 8,
   "settle_bumps": 4,
   "close_quiet_ms": 120000,

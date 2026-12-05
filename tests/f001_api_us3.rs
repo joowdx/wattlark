@@ -101,6 +101,7 @@ async fn live_route_sends_state_then_readings(app: Application) {
             let (name, body) = match e {
                 LiveEvent::State(b) => ("state", serde_json::to_value(b).unwrap()),
                 LiveEvent::Reading(b) => ("reading", serde_json::to_value(b).unwrap()),
+                LiveEvent::Cycle(b) => ("cycle", serde_json::to_value(b).unwrap()),
             };
             if name == want {
                 return body;
@@ -173,6 +174,7 @@ fn drain(
         .map(|e| match e {
             LiveEvent::State(b) => ("state", serde_json::to_value(b).unwrap()),
             LiveEvent::Reading(b) => ("reading", serde_json::to_value(b).unwrap()),
+            LiveEvent::Cycle(b) => ("cycle", serde_json::to_value(b).unwrap()),
         })
         .collect()
 }

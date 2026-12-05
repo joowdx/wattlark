@@ -11,6 +11,7 @@ const labels: Labels = {
     states: { gap: 'Not recording', recording: 'Recording' },
     account_status: {},
     machine_kinds: {},
+    cycles: {},
 };
 
 describe('labels', () => {

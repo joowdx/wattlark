@@ -46,6 +46,19 @@ pub enum Output {
     },
 }
 
+impl Output {
+    /// The cycle this output opens, flags, links a gap to or closes.
+    pub fn cycle(&self) -> Option<i64> {
+        match *self {
+            Self::Opened { started_ms }
+            | Self::Flagged { started_ms, .. }
+            | Self::Closed { started_ms, .. } => Some(started_ms),
+            Self::GapSeen { cycle, .. } => cycle,
+            Self::Unrecognised { .. } => None,
+        }
+    }
+}
+
 /// The open cycle as stored, for [`Detector::resume`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OpenCycle {
