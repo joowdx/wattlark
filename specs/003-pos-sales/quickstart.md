@@ -1,63 +1,76 @@
-# Quickstart: POS Sales with Attendant Logins
+# Quickstart: validating POS sales (003)
 
-## Automated checks
+## Prerequisites
+
+- The repo builds (`cargo build`, `npm run build`; the browser tests need the built assets).
+- A fresh database: nothing is deployed, so migrations are edited in place.
+
+  ```bash
+  laravel migrate:fresh
+  ```
+
+## 1. Automated checks
 
 ```bash
-cargo test --workspace --all-features
+cargo test f003_
+```
+
+Expected:
+- `f003_setup`: attendants, password reset, disable, the price list and price history (US2).
+- `f003_counter`: open, sell (cash and GCash), machine choice, close, retries (US1).
+- `f003_voids`: request, approve, reject, owner void, after-close adjustment (US3).
+- `f003_shifts`: the shifts list, filters, the shift page, owner close, item totals (US4).
+- `f003_boundaries`: attendant scope, idle limit, sign-out at close, and the SC-004 sweep of every
+  owner route from `laravel route:list --json` (US5).
+- `f003_append_only`: direct UPDATE/DELETE on the new tables is refused, and a direct change is
+  reported by history verification (AS3-9, SC-003).
+- `f003_money`: amount parsing and formatting, and the SC-002 hand-count suite.
+
+```bash
+cargo test browser_counter
+```
+
+The counter at 360 px with axe, a double tap that stores one sale, keyboard-only entry, and no
+request leaving the origin (SC-005, SC-008, FR-019).
+
+The parity test must list no missing 003 acceptance ID, and the 005 route and secrets tests must
+still pass:
+
+```bash
+cargo test -- parity f005_routes f001_secrets_never_leak
+```
+
+## 2. Lint and types
+
+```bash
+cargo clippy --all-targets -- -D warnings
 ```
 
 ```bash
-cargo test -p wattlark-browser-tests
+npm run types && npm run lint && npm test
 ```
 
-The browser tests need Google Chrome installed.
+## 3. By hand (no plug needed)
 
-What they cover:
-- Every acceptance ID AS1-1 … AS5-5 (`tests/pos_us*.rs`).
-- The migration of a 001-era database (`tests/migration_0002.rs`).
-- Append-only triggers (`tests/pos_append_only.rs`).
-- The attendant route sweep and password leak checks (`tests/pos_security.rs`).
-- The counter at 360 px with axe, double tap and keyboard (`counter.rs`).
-
-## By hand (no plug needed)
-
-1. Start with a copy of an existing database so the migration is exercised:
-
-   ```bash
-   cp data/ui-trial.db data/pos-trial.db
-   ```
-
-   ```bash
-   WATTLARK_DB=data/pos-trial.db cargo run -p wattlark-server
-   ```
-
-   Then open the system page and run Verify. Expected: the history verifies, and the earlier
-   entries are still listed.
-2. As the owner, add the price list:
-   - Wash ₱60 (washer service), Dry ₱60 (dryer service), Detergent ₱15 (other).
-   - Make sure the shop has Washer 1 and Dryer 1.
-3. Attendants → add `ana` with a password typed twice. Expected: the password is not shown
-   anywhere.
-4. On a phone on the shop Wi-Fi, open `http://<server-ip>:8720/` and sign in as `ana`.
-   Expected: the counter, with no owner menu.
-5. Open a shift with a float of 500.
-6. Record each of these and time one of them (SC-001: under 20 s):
-   - Wash on Washer 1 and Detergent ×2, cash. Expected total: ₱90.00.
-   - Dry on Dryer 1, GCash with a reference.
-   - Wash on Washer 1, cash.
-7. Request a void of the last wash with the reason "wrong machine". Expected: the sale shows
-   "void pending".
-8. As the owner (desktop), check the "Voids (1)" badge and approve the request. Expected: the
-   attendant's counter shows the sale as voided after a reload.
-9. As `ana`, open an owner URL such as `/shops/1/machines`. Expected: "Not available for
+1. Start the app and finish setup as the owner; add a shop with one washer and one dryer.
+2. Setup → Catalogue: add "Wash" (washer, 60), "Dry" (dryer, 50), "Detergent" (other, 15).
+   Setup → Attendants: add `ana` with a password.
+3. Sign in as `ana` in a private window at 360 px wide. Expected: the counter, with no owner
+   navigation. Open a shift with a float of 500.
+4. Ring up Wash on the washer plus Detergent ×2, cash; then Dry, GCash with a reference.
+   Expected: both in the shift's list; the GCash reference is refused on a third sale.
+5. Request a void of the first sale with a reason. As the owner, the sidebar shows "Voids (1)";
+   approve it. Expected: the sale shows as voided on the counter and leaves the totals.
+6. As the owner, change the price of "Wash" to 70 while `ana`'s counter is open, then record a
+   wash there. Expected: refused with the old and new prices; recording again uses 70.
+7. Close the shift with a counted amount. Expected: `ana` is signed out and sees expected cash,
+   counted, difference and the GCash total. The owner's Shifts page lists the shift with the same
+   numbers.
+8. Try any owner URL as `ana` (for example `/shops/{id}/machines`). Expected: "Not available for
    attendant accounts".
-10. Close the shift with a count of 590. Expected:
-    - Expected cash ₱590.00 (500 + 90), difference ₱0.00, GCash ₱60.00.
-    - The phone is signed out.
-11. As the owner, open Shifts and filter by `ana` and today. Expected: one shift, and the totals
-    match step 10.
-12. Change Wash to ₱70. Expected: the old shift still shows ₱60. A new shift's sale uses ₱70.
 
-## Reset
+## 4. Owner gate (SC-001, not automated)
 
-`data/pos-trial.db` is a scratch copy: delete it when done. `data/` is never committed.
+On a phone, with the counter open, an attendant records a two-item sale, picking the machine, in
+under 20 seconds, timed by the owner. Record the result in
+`specs/003-pos-sales/owner-gate.md`.

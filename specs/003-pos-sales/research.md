@@ -1,211 +1,199 @@
 # Research: POS Sales with Attendant Logins
 
-Decisions for 003, built on the 001 server and the 005 screens as they exist in
-`crates/wattlark-server`.
+Decisions for 003, built on the Laravel for Rust app as it stands after 001, 002, 005 and 007
+(`src/`, `resources/js`, `database/migrations`). Framework behaviour was checked against the
+bundled `laravel-rust` 0.2.0 docs (`authentication.md`, `authorization.md`, `session.md`,
+`migrations.md`). Nothing is deployed, so every schema change edits a migration in place or adds a
+new one; there is no data to carry over.
 
-## R1. Adding the attendant role to `users`
+## R1. The attendant role lives in `users`
 
-**Decision**: Migration `0002_pos.sql` rebuilds `users` with:
-- `role IN ('owner', 'attendant')`
-- `shop_id` (NULL for the owner, required for an attendant)
-- `enabled`
-- `password_set_ms`
+**Decision**:
+- `database/migrations/0001_01_01_000000_create_users_table.rs`: `role IN ('owner',
+  'attendant')` and a new `enabled INTEGER NOT NULL DEFAULT 1` column, edited in place.
+- The new migration `2026_12_05_000008_create_pos_tables.rs` adds `users.shop_id` with `ALTER
+  TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id)`. `users` is created before `shops`,
+  and an added nullable column with a foreign key is valid in SQLite and PostgreSQL alike.
+- `Role::Attendant` joins `Role::Owner` in `src/models/user.rs`, with `shop_id: Option<Uuid>` and
+  `enabled: bool`. The rule "an attendant has a shop, the owner has none" is kept by
+  `actions::attendants::create` (the only way to add an attendant) and checked by a model test.
 
-It uses SQLite's documented table-rebuild procedure:
-1. The migration starts with `-- no-transaction`, then sets `PRAGMA foreign_keys = OFF`.
-2. `BEGIN`, create `users_new`, copy the rows, drop `users`, rename `users_new` to `users`.
-3. `PRAGMA foreign_key_check`, `COMMIT`, then `PRAGMA foreign_keys = ON`.
+**Rationale**: logins stay unique across both roles through the existing `users.username UNIQUE`,
+and the session guard, the audit actor and `Authenticated<User>` keep working unchanged.
 
-**Rationale**: SQLite cannot alter a CHECK constraint. Dropping `users` and renaming the new
-table (rather than renaming the old one out of the way) keeps the `REFERENCES users` clauses in
-`sessions` and `audit_log` pointing at the right table, because SQLite ≥ 3.26 rewrites foreign
-keys on rename.
+**Alternatives**: a separate `attendants` table (two actor keys, two guards, no shared
+uniqueness); a cross-column CHECK added by `ALTER TABLE` (SQLite cannot add table constraints to
+an existing table).
 
-**Alternatives**:
-- A separate `attendants` table. Rejected: logins must be unique across both roles, and sessions
-  and the audit actor would need two foreign keys.
-- `ALTER TABLE ADD COLUMN` only. Rejected: the role CHECK would still refuse `attendant`.
+## R2. Audit entities and actions
 
-## R2. New audit entities and actions without rebuilding the log for every feature
+**Decision**: edit the CHECK lists in
+`database/migrations/2026_12_04_000004_create_audit_log_table.rs` in place and add the matching
+variants to `AuditEntity` / `AuditAction` in `src/models/audit_entry.rs`:
+- entities: `item`, `shift`, `sale`, `void`;
+- actions: `set_price`, `open`, `close`, `record`, `request`, `approve`, `reject`.
 
-**Decision**: The same migration rebuilds `audit_log`:
-1. Copy every row unchanged, so seq, hashes and the chain are kept.
-2. Recreate the chain and append-only triggers.
-3. Replace the two CHECK lists with foreign keys to two small reference tables, `audit_entities`
-   and `audit_actions`. Both are seeded with the 001 values plus the values 003 adds.
+User changes reuse `user` with `create`, `enable`, `disable` and `set_password`. Retiring an item
+is `update` with `{"active": false}`, like a machine.
 
-The values 003 adds:
-- Entities: `item`, `shift`, `sale`, `void`.
-- Actions: `set_price`, `retire`, `open`, `close`, `record`, `request`, `approve`, `reject`.
-
-The migration runs `audit::verify` before and after the copy. If the result differs, the
-migration fails.
-
-**Rationale**:
-- The constitution requires every sale, shift, price and user write in the chain.
-- With reference tables, 002 and 004 add their kinds with an INSERT instead of another rebuild.
-- The canonical JSON that is hashed does not include the CHECK lists, so the copied hashes stay
-  valid.
-
-**Alternatives**:
-- A second hash chain only for sales. Rejected: there would be two chains to verify and explain.
-  The constitution names one audit log.
+**Rationale**: one chain (principle II), no rebuild, since there is no old database to migrate.
 
 ## R3. Money
 
 **Decision**:
-- Amounts are integer minor units (`*_minor`, centavos) in `i64`, in one `Money` type in
-  `wattlark-core` with checked addition.
-- Input accepts digits with an optional `.` and at most 2 decimals. A thousands separator, a
-  sign, or more than 2 decimals is refused with a message that shows an example.
-- Display uses the shop's currency symbol and thousands separators (₱1,240.00).
-- `shops.currency` holds an ISO code, default `PHP`. It is editable in the 005 shop form and
-  cannot be changed while the shop has any sale.
+- Amounts are integer centavos (`*_minor`, `i64`) in every table and type.
+- `src/support/money.rs` holds `Money(i64)`: parse `"1240"` / `"1240.5"` / `"1240.50"`, refuse a
+  sign, a thousands separator or more than two decimals; checked add and multiply; format with the
+  shop's currency symbol and thousands separators (`₱1,240.00`). It sits beside `mac.rs` and
+  `shop_time.rs` as a small value type; 004 reuses it.
+- An `amount` validation rule in `src/rules.rs` wraps the parser, so a bad amount is a field error
+  saying "Type the amount like 1240.50, without commas".
+- Amounts travel to React as both `*_minor` (number) and a formatted string; React never does money
+  arithmetic.
+- `shops.currency` (ISO code, default `PHP`), edited in place in the shop-tables migration. The
+  shop settings form may change it only while the shop has no sale.
 
-**Rationale**: SC-002 requires totals exact to the centavo, and integer arithmetic has no drift.
+**Rationale**: SC-002 needs totals exact to the centavo; integer arithmetic has no drift and needs
+no new crate.
 
-**Alternatives**: floats (drift); a decimal crate (more than this needs).
+## R4. Append-only enforced by the database
 
-## R4. Append-only enforced in the database
+**Decision**: triggers in `database/migrations/2026_12_04_000006_add_append_only_rules.rs`, like
+001 and 002:
+- `item_prices`, `sales`, `sale_lines`, `void_requests`, `void_decisions`: no UPDATE, no DELETE.
+- `shifts`: no DELETE; UPDATE only while `closed_ms IS NULL`, and only the close columns may go
+  from NULL to a value.
+- `catalogue_items`: no DELETE; `id`, `shop_id`, `kind` and `created_ms` never change.
+- `users`: no DELETE (attendants are disabled, never removed).
+- `void_requests_one_live`: INSERT is refused when the sale already has a request with no decision
+  or with an approval.
 
-**Decision**: SQLite triggers, like 001:
-- `sales`, `sale_lines`, `void_requests`, `void_decisions`, `item_prices`: no UPDATE, no DELETE.
-- `shifts`: no DELETE. UPDATE is allowed only to close an open shift: the `closed_*`, `counted`,
-  `expected` and `gcash_total` columns go from NULL to a value, and nothing else changes.
-- `catalogue_items`: no DELETE. UPDATE is allowed for `name` and `active` only, so `kind` and
-  `shop_id` are fixed.
-- `void_requests`: insert is refused if the sale already has a request with no decision or an
-  approved one.
-
-**Rationale**: Principle II. A bug or a direct SQL change through the app cannot rewrite a sale.
+**Rationale**: principle II; a bug cannot rewrite a sale, and a direct change outside the app is
+caught by history verification (AS3-9).
 
 ## R5. One open shift per shop
 
-**Decision**: A partial unique index, `CREATE UNIQUE INDEX shifts_one_open ON shifts (shop_id)
-WHERE closed_ms IS NULL`. A violation maps to `409 shift_open`, and the error names the attendant
-on the open shift.
-
-**Rationale**: It is race-free and also valid in PostgreSQL.
+**Decision**: `CREATE UNIQUE INDEX shifts_one_open ON shifts (shop_id) WHERE closed_ms IS NULL`
+(valid in PostgreSQL too). `actions::shifts::open` checks first so the refusal names who has the
+open shift (`409 shift_open`); the index makes the race safe.
 
 ## R6. Recording a sale exactly once (FR-009, SC-005)
 
 **Decision**:
-- The sale form carries a `submit_key`: 128 random bits, base64url, generated by the server when
-  it renders the form.
-- `sales` has `UNIQUE (shop_id, submit_key)`.
-- A second post with the same key returns the first sale (`200`, same id) instead of an error.
-  The screen then shows "Recorded" as for the first post.
-- The 005 submit lock in `ui.js` also covers the counter form.
+- The counter page props carry a `submit_key` (128 random bits from `laravel::str::random`),
+  issued by the server each time the page renders after a recorded sale.
+- `sales` has `UNIQUE (shop_id, submit_key)`. A repeat post with a known key returns the existing
+  sale, so a retry redirects to the counter with the same "Recorded" notice.
+- The React form also disables its button while processing (Inertia `useForm().processing`).
 
-**Rationale**: This works without JavaScript and survives a dropped connection after the server
-committed.
+**Rationale**: the key survives a dropped connection after commit and needs no client state
+beyond the prop.
 
-**Alternatives**: a client-generated UUID needs JavaScript; locking alone fails on retries.
+**Alternatives**: a key made by the browser (`crypto.randomUUID`) works too, but a server-issued
+key keeps the rule on the Rust side (principle I); a submit lock alone fails on retries.
 
 ## R7. Stale prices at the counter
 
-**Decision**: Each line of the posted form includes the unit price the screen showed. If the
-current price differs, the server records nothing. It re-renders the form with the lines kept, a
-notice naming the item, old price and new price, and a fresh `submit_key`.
+**Decision**: each posted line carries the unit price the screen showed (`shown_minor`). If the
+current price differs, nothing is recorded: the action refuses with `422`-style field errors on the
+line (`lines.N.item`: "Price changed from ₱60.00 to ₱70.00"), Inertia keeps the form, and the
+reloaded props carry the new price.
 
-**Rationale**: This is the "price changes while the screen is open" edge case. The attendant
-never charges a price they did not see.
+## R8. Prices over time and names at the time of sale
 
-## R8. Prices over time
+**Decision**: `item_prices(item_id, price_minor, from_ms, set_by)` is append-only; the current
+price is the newest row. A sale line copies `item_name`, `item_kind` and `unit_price_minor`, so a
+rename or price change never alters a past sale (FR-006, AS2-5, AS2-6). Machines are never deleted,
+so a line keeps its `machine_id` and shows the machine's name even after it is retired.
 
-**Decision**:
-- `item_prices(item_id, price_minor, from_ms, set_by)` is append-only. The current price is the
-  newest row.
-- Each sale line copies `unit_price_minor` and `item_name` at the time of sale.
-
-**Rationale**: FR-006 and AS2-5 are met without joins back through history, and a renamed item
-does not change past sales.
-
-## R9. Void flow (clarification Q1)
+## R9. Voids (clarification Q1)
 
 **Decision**:
-- `void_requests` and `void_decisions` are two append-only tables. A decision references one
-  request (UNIQUE) and is `approve` or `reject`.
-- A void by the owner is a request and an `approve` decision written in one transaction, both by
-  the owner.
-- A sale's state is derived, never stored: `recorded`, `void_pending`, `voided`, or
-  `void_rejected` (then a new request is allowed).
-- Totals count a sale unless it has an approved decision.
-- At close, `expected_minor` counts cash sales without an approved void at that moment. An
-  approval after the close is shown as an adjustment on the shift view (decision `ts_ms` >
-  `closed_ms`). The close is never changed.
+- `void_requests` and `void_decisions` are separate append-only tables; a decision names one
+  request (`UNIQUE (request_id)`) with outcome `approve` or `reject` and an optional note.
+- An owner's direct void is one action writing a request and an approval in one transaction, both
+  by the owner.
+- A sale's state is derived, never stored: `recorded`, `void_pending`, `voided`, `void_rejected`
+  (a new request is then allowed).
+- Totals count a sale unless it has an approved void. At close, `expected_minor` counts cash sales
+  without an approval at that moment; an approval after the close is shown on the shift page as a
+  later adjustment and the close is never changed (AS3-7).
 
 ## R10. GCash (clarification Q2)
 
-**Decision**:
-- `sales.payment IN ('cash', 'gcash')`. `gcash_ref` is required for gcash and NULL for cash: a
-  trimmed string of letters and digits, 6–32 characters.
-- Reuse of a reference is checked in the same transaction: a reference is refused when it is on
-  another sale of the shop that has no pending or approved void. The refusal names that sale.
-  This is not a UNIQUE index, because the spec lets a voided sale's payment be re-recorded (spec
-  FR-013, refined during planning).
-- Shift totals report cash and GCash separately. Only cash goes into expected cash.
+**Decision**: `sales.payment IN ('cash', 'gcash')`; `gcash_ref` is required for GCash and NULL
+for cash (CHECK), a trimmed string of letters and digits, 6–32 characters. Reuse is checked in the
+same transaction: refused when the reference is on another sale of the shop that has no pending or
+approved void, and the refusal names that sale's time and total. Not a UNIQUE index, because a
+voided sale's payment may be re-recorded. Only cash counts toward expected cash.
 
-## R11. Attendant sessions and the idle limit (FR-020)
+## R11. Ending attendant sessions and the idle limit (FR-002, FR-020)
 
 **Decision**:
-- `sessions` keeps an absolute expiry of 12 h, as in 001.
-- For attendant sessions, every authenticated request slides `expires_ms` to `min(created_ms +
-  12 h, now + 15 min)`. It writes at most once a minute, only when less than 14 min remain.
-- Disabling an attendant or setting a new password deletes their sessions in the same
-  transaction.
-- Closing a shift as an attendant also deletes that session and clears the cookie.
-- The owner's session is unchanged (spec assumption).
+- The session driver is `database` (`SESSION_DRIVER=database`), so `sessions.user_id` names every
+  session of a user. Disabling an attendant or setting a new password deletes their `sessions`
+  rows and clears `remember_token` in the same transaction: the next request is a guest.
+- Sign-in (`actions::logins::attempt`) refuses a disabled user with the same "wrong username or
+  password" message and counts it toward the rate limit.
+- `SESSION_LIFETIME` stays 720 minutes for the owner (spec assumption). A middleware
+  `attendant_idle` keeps `last_active_ms` in the session (read through `laravel::now()`); an
+  attendant idle for 15 minutes is logged out and sent to `/login`. The open shift is untouched.
+- Closing a shift as an attendant logs them out (`auth.logout()`) and shows the closing summary on
+  the sign-in page through a flash.
 
-## R12. Roles in the API
+**Rationale**: deleting the rows ends sessions at once on every device, which the password
+fingerprint alone would only do on the next request and not for a disable.
 
-**Decision**: There are two extractors:
-- `Owner`: as today, but a signed-in attendant gets `403 forbidden`, not `401`.
-- `Staff`: an enabled owner or attendant. For an attendant it carries the attendant's `shop_id`.
+## R12. Who may do what
 
-Every handler that takes a shop or a record id checks that id against `Staff`:
-- An attendant asking for another shop, or a shift that is not theirs, gets `404 not_found`
-  (AS5-2, AS5-5).
-- The owner may act on any shop.
+**Decision**:
+- `owner_only` route middleware in `src/http/middleware/roles.rs` wraps every existing owner route
+  group in `src/routes/web.rs` and every route in `src/routes/api.rs`: an attendant gets `403`
+  (the Inertia `Error` page "Not available for attendant accounts", or the JSON refusal on `/api`).
+  New owner screens go in the same groups.
+- Counter routes are open to both roles. Per-record rules are `#[policy]` structs kept with their
+  models (`ShiftPolicy`, `SalePolicy`, `VoidRequestPolicy`): the owner may act on anything; an
+  attendant only on their own open shift of their shop and its sales. A record outside the
+  attendant's reach is `404`, not `403` (AS5-2, AS5-5).
+- `HandleInertiaRequests` shares only the attendant's own shop, so the existing `{shop}` check
+  already answers `404` for another shop; it also shares `role` and, for the owner,
+  `pendingVoids` for the current shop (AS3-8, FR-022).
+- `GET /` sends an attendant to their shop's counter.
 
-Sign-in refuses disabled users with the same message as a wrong password.
+**Rationale**: one middleware closes every existing owner route at once, and the SC-004 sweep can
+walk `route:list` to prove it.
 
-## R13. Counter screen without JavaScript
+**Alternatives**: a policy check in every existing handler (many edits, easy to miss one).
 
-**Decision**: There is one page, `/shops/{id}/counter`, with these states:
-- **No open shift**: the form to open one.
-- **Another person's shift is open**: names who has it, with no form. The owner instead gets a
-  link to close that shift.
-- **Own open shift**:
-  - A sale form with 3 line rows and 3 more under a `<details>` "More lines". Each row has an
-    item select, a machine select (machines grouped by kind in `<optgroup>`), quantity (default
-    1) and the shown price.
-  - The payment choice (cash/GCash) and the GCash reference.
-  - This shift's sales, newest first, each with its void state and a "Request void" form.
-  - The close form.
+## R13. Screens
 
-Machine kind must match the item's kind, and a non-machine item must have no machine. The server
-checks both; a mismatch is shown on that row.
-
-**Rationale**: A typical sale is one or two lines, so one select per row keeps SC-001 (< 20 s)
-reachable on a phone without client-side state.
-
-**Alternatives**:
-- A server-side draft cart: more state and more round trips.
-- A JavaScript cart: business state in the browser (principle I).
+**Decision**: Inertia React pages in the starter-kit shadcn look (`resources/js/components/ui`).
+- **Counter** (`pages/Counter.tsx`, attendant layout `layouts/CounterLayout.tsx` with the shop,
+  the login and "Sign out"; the owner sees it inside `AppLayout`). States: no open shift (open
+  form); another person's shift is open (names them; the owner gets a link to close it); own open
+  shift (sale form, this shift's sales with void state and a "Request void" action, close form).
+  The sale form holds lines in `useForm` state: item select, machine select (only active machines
+  of the item's kind, shown only for machine services), quantity, and the shown price; then cash or
+  GCash with the reference.
+- **Owner**: `Attendants.tsx`, `Catalogue.tsx`, `Shifts/Index.tsx`, `Shifts/Show.tsx`,
+  `VoidRequests.tsx`, `ItemSales.tsx`. The sidebar gains a "Sales" section (Counter, Shifts,
+  Voids with the pending count, Item totals); Attendants and Catalogue join the Setup section.
+- Every rule (kind/machine match, totals, GCash reuse, price check) is decided by the server; React
+  shows the server's field errors.
 
 ## R14. Testing
 
 **Decision**:
-- Page and API tests go through the full router (005 `ui_common` / `common` helpers), one file
-  per user story: `tests/pos_us1_counter.rs` … `pos_us5_boundaries.rs`. Each is named after its
-  acceptance ID (`as1_5_close_computes_expected_and_difference`).
-- `tests/pos_append_only.rs`: direct SQL UPDATE/DELETE on each new table is refused, and a
-  direct change is reported by verification (AS3-9, SC-003).
-- `tests/migration_0002.rs`: a 001-era database with audit entries migrates, still verifies,
-  keeps the owner and keeps sessions.
-- SC-004: a table-driven test walks every owner route in the API and page routers as an
-  attendant and expects 403 (or 404 for out-of-scope ids).
-- SC-007: the 005 password-leak test is extended with an attendant password.
-- Browser (`wattlark-browser-tests`): the counter at 360 px with axe, double tap on "Record sale"
-  gives one sale, and keyboard-only sale entry.
+- `#[laravel::test]` feature tests through `app.get` / `app.post`, one file per story:
+  `tests/f003_counter.rs` (US1), `f003_setup.rs` (US2), `f003_voids.rs` (US3), `f003_shifts.rs`
+  (US4), `f003_boundaries.rs` (US5 and the SC-004 sweep). Names carry the ID: `f003_as1_5_…`,
+  `f003_sc002_…`; `("003", "003")` joins `SPECS` in `src/support/parity.rs`.
+- `tests/f003_append_only.rs`: direct UPDATE/DELETE on each new table is refused, and a direct
+  change is reported by history verification (AS3-9, SC-003).
+- `tests/f003_money.rs`: parse, format and the SC-002 hand-count suite over generated shifts.
+- SC-004: walk every owner route from `laravel route:list --json` as an attendant, expect `403`.
+- SC-007: the 005 secrets-never-leak test is extended with an attendant password.
+- Browser (`tests/browser_counter.rs`, existing `browser_common`): counter at 360 px with axe, a
+  double tap on "Record sale" stores one sale, keyboard-only sale entry, no request leaves the
+  origin (SC-008).
+- Owner gate: SC-001 (a two-item sale in under 20 s on a phone) is a timed walk-through.
