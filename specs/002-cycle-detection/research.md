@@ -22,6 +22,14 @@ three things confirms it:
   LG profile) after the spin, before any tumble or spin;
 - (c) a metering gap or a plug change ends the stream. The cycle then closes incomplete, per R6.
 
+**Where a split falls under (b).** Every final spin is followed by exactly 4 settle bumps
+(`settle_bumps`). The boundary is the longest quiet between activity readings after the
+`settle_bumps`-th bump and before the next bump: the old cycle ends at the reading before it and
+the new one starts at the reading after it. The longest quiet across all settle bumps does not
+work, because at 0 s of standby the real boundary is the shortest quiet (1 s against up to 26 s
+among the settle bumps). A quiet shorter than `clear_split_ms` (50 s) marks both cycles
+`boundary_uncertain`.
+
 If a tumble follows the spin first, with fewer than `start_bumps` bumps before it, that is the
 rinse. The cycle goes on, however long the machine stood still between them, up to
 `close_quiet`.

@@ -14,12 +14,6 @@ pub struct Case {
     pub marks: Vec<Mark>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Stretch {
-    Half,
-    Double,
-}
-
 fn stem(rec: &Recording) -> String {
     rec.file.trim_end_matches(".csv").replace('-', "")
 }
@@ -147,9 +141,18 @@ pub fn strokes(samples: &[Sample], p: &WasherParams) -> Vec<(Stroke, usize, usiz
         .collect()
 }
 
-/// Phases made shorter or longer: whole tumbles repeated or removed, spin interiors repeated or
-/// thinned. Bumps are never touched and every stroke keeps its own reading intervals.
-pub fn stretch_phases(c: &Case, p: &WasherParams, how: Stretch) -> Case {
+/// `n` items scaled by `factor`: indices into them, each repeated or skipped evenly. At least one
+/// is kept, and the last one always ends the list.
+fn scale(n: usize, factor: f64) -> Vec<usize> {
+    let m = ((n as f64 * factor).round() as usize).max(1);
+    let mut picks: Vec<usize> = (0..m).map(|k| ((k as f64 / factor) as usize).min(n - 1)).collect();
+    picks[m - 1] = n - 1;
+    picks
+}
+
+/// Phases made shorter or longer by `factor`: whole tumbles repeated or removed, spin interiors
+/// repeated or thinned. Bumps are never touched and every reading keeps its own interval.
+pub fn stretch_phases(c: &Case, p: &WasherParams, factor: f64) -> Case {
     let strokes = strokes(&c.samples, p);
     let mut origins: Vec<usize> = (0..strokes.first().map_or(c.samples.len(), |s| s.1)).collect();
     let segment = |i: usize| {
@@ -165,14 +168,9 @@ pub fn stretch_phases(c: &Case, p: &WasherParams, how: Stretch) -> Case {
             }
             StrokeKind::Spin => {
                 let (s, e) = (strokes[i].1, strokes[i].2);
-                let interior = s + 1..e;
                 origins.push(s);
-                match how {
-                    Stretch::Double => {
-                        origins.extend(interior.clone());
-                        origins.extend(interior);
-                    }
-                    Stretch::Half => origins.extend(interior.step_by(2)),
+                if e > s + 1 {
+                    origins.extend(scale(e - s - 1, factor).into_iter().map(|k| s + 1 + k));
                 }
                 origins.extend(e..segment(i).end);
                 i += 1;
@@ -181,27 +179,15 @@ pub fn stretch_phases(c: &Case, p: &WasherParams, how: Stretch) -> Case {
                 let run = (i..strokes.len())
                     .take_while(|&j| strokes[j].0.kind == StrokeKind::Tumble)
                     .count();
-                for j in i..i + run {
-                    match how {
-                        Stretch::Double => {
-                            origins.extend(segment(j));
-                            origins.extend(segment(j));
-                        }
-                        Stretch::Half if j - i + 1 < run.div_ceil(2) || j == i + run - 1 => {
-                            origins.extend(segment(j));
-                        }
-                        Stretch::Half => {}
-                    }
+                for k in scale(run, factor) {
+                    origins.extend(segment(i + k));
                 }
                 i += run;
             }
         }
     }
-    let factor = match how {
-        Stretch::Half => "0_5x",
-        Stretch::Double => "2x",
-    };
-    c.rebuild(format!("{}_{factor}", c.name), &origins)
+    let name = format!("{}_{}x", c.name, factor.to_string().replace('.', "_"));
+    c.rebuild(name, &origins)
 }
 
 /// `a` up to its last cycle's end, `standby_ms` of `a`'s own standby, then `b` from its first

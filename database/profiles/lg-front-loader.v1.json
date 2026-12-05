@@ -13,6 +13,7 @@
   "spin_min_ms": 20000,
   "sensing_bumps": 3,
   "start_bumps": 8,
+  "settle_bumps": 4,
   "close_quiet_ms": 120000,
   "clear_split_ms": 50000
 }

@@ -44,6 +44,7 @@ pub struct WasherParams {
     pub spin_min_ms: i64,
     pub sensing_bumps: u32,
     pub start_bumps: u32,
+    pub settle_bumps: u32,
     pub close_quiet_ms: i64,
     pub clear_split_ms: i64,
 }
@@ -124,7 +125,15 @@ impl ProfileFile {
 impl ProfileParams {
     pub fn parse(kind: MachineKind, params_json: &str) -> laravel::Result<Self> {
         Ok(match kind {
-            MachineKind::Washer => Self::Washer(serde_json::from_str(params_json).map_err(bad)?),
+            MachineKind::Washer => {
+                let p: WasherParams = serde_json::from_str(params_json).map_err(bad)?;
+                if p.sensing_bumps == 0 || p.settle_bumps >= p.start_bumps {
+                    return Err(laravel::Error::msg(
+                        "washer profile needs sensing_bumps >= 1 and settle_bumps < start_bumps",
+                    ));
+                }
+                Self::Washer(p)
+            }
             MachineKind::Dryer => Self::Dryer(serde_json::from_str(params_json).map_err(bad)?),
         })
     }

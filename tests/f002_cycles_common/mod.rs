@@ -148,8 +148,8 @@ pub fn standby_tail(params: &ProfileParams, after: &Sample, standby_w: f64) -> V
         .collect()
 }
 
-/// Feeds every sample, then standby, and returns every output.
-pub fn replay(params: &ProfileParams, samples: &[Sample]) -> Vec<Output> {
+/// The samples followed by standby, as a shop's plug would go on reading.
+pub fn with_tail(params: &ProfileParams, samples: &[Sample]) -> Vec<Sample> {
     let standby_w = samples
         .iter()
         .find(|s| s.power_w < params.standby_w())
@@ -158,14 +158,23 @@ pub fn replay(params: &ProfileParams, samples: &[Sample]) -> Vec<Output> {
     if let Some(last) = samples.last() {
         all.extend(standby_tail(params, last, standby_w));
     }
-    let mut d = Detector::new(params, GAP_MS);
-    all.into_iter().flat_map(|s| d.feed(s)).collect()
+    all
+}
+
+/// Feeds every sample, then standby, and returns every output.
+pub fn replay(params: &ProfileParams, samples: &[Sample]) -> Vec<Output> {
+    feed_all(params, &with_tail(params, samples))
 }
 
 /// Feeds the samples and returns every output, with no standby added.
 pub fn feed_all(params: &ProfileParams, samples: &[Sample]) -> Vec<Output> {
+    feed_each(params, samples).into_iter().flatten().collect()
+}
+
+/// The outputs of each sample, in one pass.
+pub fn feed_each(params: &ProfileParams, samples: &[Sample]) -> Vec<Vec<Output>> {
     let mut d = Detector::new(params, GAP_MS);
-    samples.iter().flat_map(|s| d.feed(*s)).collect()
+    samples.iter().map(|s| d.feed(*s)).collect()
 }
 
 /// A cycle as the outputs describe it.
@@ -252,7 +261,7 @@ pub fn unrecognised(outputs: &[Output]) -> Vec<(i64, i64)> {
 
 /// Every mark is matched by exactly one closed cycle within its tolerance, and nothing else was
 /// found. A failure names each missing and extra cycle with its times.
-pub fn assert_cycles(context: &str, outputs: &[Output], marks: &[Mark]) {
+pub fn mismatch(outputs: &[Output], marks: &[Mark]) -> Option<String> {
     let found = cycles(outputs);
     let mut missing = Vec::new();
     let mut used = vec![false; found.len()];
@@ -260,8 +269,7 @@ pub fn assert_cycles(context: &str, outputs: &[Output], marks: &[Mark]) {
         let hit = found.iter().enumerate().position(|(i, c)| {
             !used[i]
                 && (c.started_ms - m.start_ms).abs() <= m.tolerance_ms
-                && c.ended_ms
-                    .is_some_and(|e| (e - m.end_ms).abs() <= m.tolerance_ms)
+                && c.ended_ms.is_some_and(|e| (e - m.end_ms).abs() <= m.tolerance_ms)
         });
         match hit {
             Some(i) => used[i] = true,
@@ -274,9 +282,23 @@ pub fn assert_cycles(context: &str, outputs: &[Output], marks: &[Mark]) {
         .filter(|(i, _)| !used[*i])
         .map(|(_, c)| c)
         .collect();
+    (!missing.is_empty() || !extra.is_empty())
+        .then(|| format!("missing {missing:?}, extra {extra:?}"))
+}
+
+pub fn assert_cycles(context: &str, outputs: &[Output], marks: &[Mark]) {
+    if let Some(m) = mismatch(outputs, marks) {
+        panic!("{context}: {m}");
+    }
+}
+
+/// Fails once, listing every case that failed.
+pub fn assert_all(failures: &[String]) {
     assert!(
-        missing.is_empty() && extra.is_empty(),
-        "{context}: missing {missing:?}, extra {extra:?}"
+        failures.is_empty(),
+        "{} failing case(s):\n{}",
+        failures.len(),
+        failures.join("\n")
     );
 }
 
@@ -318,10 +340,15 @@ pub fn resume_point(
     (open, prev, from)
 }
 
-/// Resumes at sample `k` and feeds the rest: the outputs a restarted server would add.
-pub fn resumed_outputs(params: &ProfileParams, samples: &[Sample], k: usize) -> Vec<Output> {
-    let before = feed_all(params, &samples[..k]);
-    let (open, prev, from) = resume_point(samples, &before, k);
+/// Resumes at sample `k`, given the outputs applied before it, and feeds the rest: the outputs
+/// a restarted server would add.
+pub fn resumed_outputs(
+    params: &ProfileParams,
+    samples: &[Sample],
+    before: &[Output],
+    k: usize,
+) -> Vec<Output> {
+    let (open, prev, from) = resume_point(samples, before, k);
     let mut d = Detector::resume(params, GAP_MS, open, prev, samples[from..k].iter().copied());
     samples[k..].iter().flat_map(|s| d.feed(*s)).collect()
 }
