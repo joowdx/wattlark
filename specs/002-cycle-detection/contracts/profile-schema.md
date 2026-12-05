@@ -34,9 +34,10 @@ change it, add a new version. Every field is required. The detector reads nothin
   "spin_min_ms": 20000,
   "sensing_bumps": 2,
   "start_bumps": 8,
-  "settle_bumps": 4,
   "close_quiet_ms": 120000,
-  "clear_split_ms": 50000
+  "clear_split_ms": 50000,
+  "split_quiet_ms": 12000,
+  "end_tumbles": 1
 }
 ```
 
@@ -48,9 +49,11 @@ change it, add a new version. Every field is required. The detector reads nothin
 | spin_w, spin_min_ms | A stroke at least this long, with a median at or above `spin_w`, is a spin. |
 | sensing_bumps | Bumps from standby needed to open a cycle (in progress). |
 | start_bumps | Bumps after a spin, with no tumble or spin between them, that mean a new cycle has started. |
-| settle_bumps | Bumps a cycle makes after its final spin. When back-to-back cycles are split, the boundary is the longest quiet after this many bumps and before the next one. Must be below `start_bumps`. |
-| close_quiet_ms | Standby after the settle bumps that confirms the end. |
+| settle_bumps | Version 1 only, and no longer read. Must be below `start_bumps` when present. |
+| close_quiet_ms | Standby after the end bumps that confirms the end. |
 | clear_split_ms | When back-to-back cycles are split, a quiet shorter than this before the new start marks both cycles `boundary_uncertain`. It never moves the boundary. |
+| split_quiet_ms | The least standby quiet among the start bumps before they split a cycle; balancing bumps before a spin rest less. 0 when absent (version 1). |
+| end_tumbles | Tumbles a cycle's ending may hold among its end bumps after the final spin. 0 when absent (version 1). |
 
 ## Dryer fields (`kind: "dryer"`)
 

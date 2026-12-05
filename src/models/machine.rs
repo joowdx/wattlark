@@ -35,7 +35,7 @@ impl MachineFactory {
             shop: Shop::factory(),
             name: format!("Washer {}", fake.unique().number(1..1_000_000)),
             kind: MachineKind::Washer,
-            profile_id: ApplianceProfile::shipped_id("general-washer", 1),
+            profile_id: ApplianceProfile::shipped_id("general-washer", 2),
         })
     }
 }

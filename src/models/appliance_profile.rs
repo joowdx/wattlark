@@ -9,10 +9,12 @@ use crate::models::MachineKind;
 
 /// The profiles compiled into the server (contracts/profile-schema.md). A shipped file never
 /// changes; a new number set is a new version file.
-pub const SHIPPED: [&str; 4] = [
+pub const SHIPPED: [&str; 6] = [
     include_str!("../../database/profiles/lg-front-loader.v1.json"),
+    include_str!("../../database/profiles/lg-front-loader.v2.json"),
     include_str!("../../database/profiles/bench-dryer.v1.json"),
     include_str!("../../database/profiles/general-washer.v1.json"),
+    include_str!("../../database/profiles/general-washer.v2.json"),
     include_str!("../../database/profiles/general-dryer.v1.json"),
 ];
 
@@ -44,9 +46,17 @@ pub struct WasherParams {
     pub spin_min_ms: i64,
     pub sensing_bumps: u32,
     pub start_bumps: u32,
+    /// Only version 1 files carry it; the detector no longer reads it.
+    #[serde(default)]
     pub settle_bumps: u32,
     pub close_quiet_ms: i64,
     pub clear_split_ms: i64,
+    /// The least standby before a new cycle's start; 0 (version 1) allows none.
+    #[serde(default)]
+    pub split_quiet_ms: i64,
+    /// Tumbles a cycle's ending may hold after its final spin; 0 (version 1) allows none.
+    #[serde(default)]
+    pub end_tumbles: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

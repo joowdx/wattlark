@@ -35,13 +35,15 @@ pub(super) struct Cycle {
     pub(super) reason: Option<IncompleteReason>,
     pub(super) spans_gap: bool,
     pub(super) boundary_uncertain: bool,
-    /// A spin was the last stroke other than a bump.
+    /// A spin ran with at most the profile's end tumbles after it: the cycle can end here.
     pub(super) after_spin: bool,
-    pub(super) bumps_since_spin: u32,
-    /// The longest quiet since the last motor reading.
-    pub(super) window: Option<Split>,
-    /// The longest quiet after the `settle_bumps`-th bump since the spin: where a new cycle
-    /// would start.
+    /// A spin has run: from here on a run of bumps can be the next cycle's start.
+    pub(super) spun: bool,
+    /// Tumbles since the last spin.
+    pub(super) tumbles: u32,
+    /// Bumps since the last spin or tumble.
+    pub(super) bumps: u32,
+    /// The longest quiet since the last spin or tumble: where a new cycle would start.
     pub(super) split: Option<Split>,
 }
 
@@ -55,6 +57,8 @@ pub(super) struct Split {
     /// From `start_ms` on, as the next cycle would count it.
     pub(super) tally: Tally,
     pub(super) at_last_active: Tally,
+    /// A metering gap after `start_ms`: it belongs to the next cycle.
+    pub(super) gap: Option<(i64, i64)>,
 }
 
 impl Cycle {
@@ -64,8 +68,9 @@ impl Cycle {
             spans_gap,
             boundary_uncertain: false,
             after_spin: false,
-            bumps_since_spin: 0,
-            window: None,
+            spun: false,
+            tumbles: 0,
+            bumps: 0,
             split: None,
         }
     }

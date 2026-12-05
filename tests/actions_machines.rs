@@ -36,7 +36,7 @@ async fn f001_fr004_machines_are_created_renamed_and_retired(_app: Application) 
         serde_json::json!({
             "name": "W1",
             "kind": "washer",
-            "profile_id": app::models::ApplianceProfile::shipped_id("general-washer", 1),
+            "profile_id": app::models::ApplianceProfile::shipped_id("general-washer", 2),
         })
     );
 

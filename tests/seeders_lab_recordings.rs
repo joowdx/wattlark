@@ -127,13 +127,13 @@ async fn f002_lab_recordings_import_with_their_cycles(_app: Application) {
     let shop = Shop::factory().create().await.unwrap();
     let lab = bench_lab_db().await;
     import_lab_recordings(&lab, &shop).await.unwrap();
-    assert_eq!(cycles_of(MachineKind::Washer).await, 6);
+    assert_eq!(cycles_of(MachineKind::Washer).await, 15);
     assert_eq!(cycles_of(MachineKind::Dryer).await, 4);
-    assert_eq!(Plug::query().count().await.unwrap(), 9);
+    assert_eq!(Plug::query().count().await.unwrap(), 12);
 
     import_lab_recordings(&lab, &shop).await.unwrap();
     let _ = std::fs::remove_file(&lab);
-    assert_eq!(cycles_of(MachineKind::Washer).await, 6);
+    assert_eq!(cycles_of(MachineKind::Washer).await, 15);
     assert_eq!(cycles_of(MachineKind::Dryer).await, 4);
-    assert_eq!(Cycle::query().count().await.unwrap(), 10);
+    assert_eq!(Cycle::query().count().await.unwrap(), 19);
 }

@@ -9,6 +9,7 @@ use app::models::{
     ApplianceProfile, Cycle, CycleFlag, CycleGap, Event, EventKind, GapCause, IncompleteReason,
     MachineKind, ProfileParams, UnrecognisedActivity, WasherParams,
 };
+use app::services::cycles::strokes::StrokeKind;
 use app::services::cycles::{Detector, Output, Sample, journal};
 use f002_cycles_common::synth::{self, Case};
 use f002_cycles_common::*;
@@ -142,9 +143,32 @@ fn f002_us3_as2_start_or_end_in_gap_is_incomplete_without_invented_times() {
 #[test]
 fn f002_us3_as4_cancelled_washer_is_one_incomplete_cycle() {
     let p = washer_params();
-    let mut failures = Vec::new();
+    let (mut failures, mut tried) = (Vec::new(), 0);
     for c in cases(washers()) {
         let cancelled = synth::truncate_before_final_spin(&c, &p);
+        // The shop washers' wash strokes read as spins: cut there, what is left ends as a cycle
+        // does, and no rule on strokes can tell it was cancelled.
+        let strokes = synth::strokes(&cancelled.samples, &p);
+        let ends_as_a_cycle = strokes
+            .iter()
+            .rposition(|s| s.0.kind == StrokeKind::Spin)
+            .is_some_and(|i| {
+                let (mut bumps, mut tumbles) = (0, 0);
+                strokes[i + 1..].iter().all(|s| match s.0.kind {
+                    StrokeKind::Tumble => {
+                        tumbles += 1;
+                        bumps > 0 && tumbles <= p.end_tumbles
+                    }
+                    _ => {
+                        bumps += 1;
+                        true
+                    }
+                })
+            });
+        if ends_as_a_cycle {
+            continue;
+        }
+        tried += 1;
         let found = cycles(&replay(&washer(), &cancelled.samples));
         let end = cancelled.marks[0].end_ms;
         let ok = found.len() == 1
@@ -157,6 +181,7 @@ fn f002_us3_as4_cancelled_washer_is_one_incomplete_cycle() {
             ));
         }
     }
+    assert!(tried >= 10, "only {tried} cancels tried");
     assert_all(&failures);
 }
 

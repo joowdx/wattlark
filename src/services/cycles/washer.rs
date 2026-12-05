@@ -26,16 +26,14 @@ impl Washer {
     }
 
     pub fn feed(&mut self, t: Tick, out: &mut Vec<Output>) {
-        let was_building = self.strokes.is_building();
         let finished = self.strokes.feed(t.ts_ms, t.power_w, t.gap_from.is_some());
-        let new_stroke = t.power_w >= self.p.motor_w && (!was_building || finished.is_some());
         if let Some(s) = finished {
             self.on_stroke(s, out);
         }
         if t.gap_from.is_none() {
             self.expire(t.ts_ms, out);
         }
-        self.on_reading(&t, new_stroke, out);
+        self.on_reading(&t, out);
     }
 
     pub fn cut(&mut self, reason: IncompleteReason, out: &mut Vec<Output>) {
@@ -112,25 +110,35 @@ impl Washer {
             Kind::Unknown => {}
             Kind::Cycle(c) => match s.kind {
                 StrokeKind::Spin => {
+                    c.spun = true;
+                    c.tumbles = 0;
                     c.after_spin = true;
-                    c.bumps_since_spin = 0;
+                    c.bumps = 0;
                     c.split = None;
                 }
                 StrokeKind::Tumble => {
-                    c.after_spin = false;
-                    c.bumps_since_spin = 0;
-                    c.split = None;
+                    c.tumbles += 1;
+                    // A tumble among the end bumps is part of the ending, as the bumps are; one
+                    // straight after the spin is the wash going on.
+                    c.after_spin = c.after_spin && c.bumps > 0 && c.tumbles <= self.p.end_tumbles;
+                    if !c.after_spin {
+                        c.bumps = 0;
+                        c.split = None;
+                    }
                 }
-                StrokeKind::Bump if c.after_spin => {
-                    c.bumps_since_spin += 1;
-                    if c.bumps_since_spin >= self.p.start_bumps
+                StrokeKind::Bump => {
+                    c.bumps += 1;
+                    // A balancing run before a spin never rests at standby that long; a new
+                    // load always does.
+                    if c.spun
+                        && c.bumps >= self.p.start_bumps
                         && let Some(at) = c.split
+                        && at.quiet_ms >= self.p.split_quiet_ms
                     {
                         let next = self.split(at, out);
                         self.phase = Some(next);
                     }
                 }
-                StrokeKind::Bump => {}
             },
         }
     }
@@ -166,6 +174,14 @@ impl Washer {
         if uncertain {
             flag(&mut next, CycleFlag::BoundaryUncertain, out);
         }
+        if let Some((from_ms, to_ms)) = at.gap {
+            out.push(Output::GapSeen {
+                from_ms,
+                to_ms,
+                cycle: Some(next.started_ms),
+            });
+            flag(&mut next, CycleFlag::SpansGap, out);
+        }
         next
     }
 
@@ -189,7 +205,7 @@ impl Washer {
         end(a, reason, out);
     }
 
-    fn on_reading(&mut self, t: &Tick, new_stroke: bool, out: &mut Vec<Output>) {
+    fn on_reading(&mut self, t: &Tick, out: &mut Vec<Output>) {
         let active = t.power_w >= self.p.standby_w;
         let gap = t.gap_from.map(|from_ms| (from_ms, t.ts_ms));
         let Some(a) = &mut self.phase else {
@@ -210,10 +226,11 @@ impl Washer {
             return;
         };
         a.total.add(t);
-        if let Kind::Cycle(c) = &mut a.kind {
-            for s in [&mut c.window, &mut c.split].into_iter().flatten() {
-                s.tally.add(t);
-            }
+        if let Kind::Cycle(c) = &mut a.kind
+            && let Some(s) = &mut c.split
+        {
+            s.tally.add(t);
+            s.gap = gap.or(s.gap);
         }
         if let (Some(g), Kind::Sensing { gap_inside, .. }) = (gap, &mut a.kind) {
             *gap_inside = Some(g);
@@ -234,26 +251,21 @@ impl Washer {
             return;
         }
         if let Kind::Cycle(c) = &mut a.kind
-            && c.after_spin
+            && c.spun
         {
             let quiet_ms = t.ts_ms - a.last_active_ms;
-            if c.window.is_none_or(|w| quiet_ms > w.quiet_ms) {
-                c.window = Some(Split {
+            if c.split.is_none_or(|s| quiet_ms > s.quiet_ms) {
+                c.split = Some(Split {
                     quiet_ms,
                     end_ms: a.last_active_ms,
                     end_tally: a.at_last_active,
                     start_ms: t.ts_ms,
                     tally: Tally::start(t),
                     at_last_active: Tally::start(t),
+                    gap: None,
                 });
             }
-            if t.power_w >= self.p.motor_w {
-                if new_stroke && c.bumps_since_spin == self.p.settle_bumps && c.split.is_none() {
-                    c.split = c.window;
-                }
-                c.window = None;
-            }
-            for s in [&mut c.window, &mut c.split].into_iter().flatten() {
+            if let Some(s) = &mut c.split {
                 s.at_last_active = s.tally;
             }
         }

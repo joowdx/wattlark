@@ -19,16 +19,24 @@ three things confirms it:
 
 - (a) standby lasts `close_quiet` (120 s in the LG profile);
 - (b) the next activity carries the **start signature**: at least `start_bumps` bumps (8 in the
-  LG profile) after the spin, before any tumble or spin;
+  LG profile) after the spin, before any tumble or spin, with a standby quiet of at least
+  `split_quiet_ms` (12 s) among them;
 - (c) a metering gap or a plug change ends the stream. The cycle then closes incomplete, per R6.
 
-**Where a split falls under (b).** Every final spin is followed by exactly 4 settle bumps
-(`settle_bumps`). The boundary is the longest quiet between activity readings after the
-`settle_bumps`-th bump and before the next bump: the old cycle ends at the reading before it and
-the new one starts at the reading after it. The longest quiet across all settle bumps does not
-work, because at 0 s of standby the real boundary is the shortest quiet (1 s against up to 26 s
-among the settle bumps). A quiet shorter than `clear_split_ms` (50 s) marks both cycles
-`boundary_uncertain`.
+**Where a split falls under (b).** The boundary is the longest quiet between activity readings
+after the spin and before the next tumble or spin: the old cycle ends at the reading before it
+and the new one starts at the reading after it. A quiet shorter than `clear_split_ms` (50 s)
+marks both cycles `boundary_uncertain`. A metering gap after the boundary belongs to the new
+cycle.
+
+`split_quiet_ms` exists because shop washers make 8–11 balancing bumps before a spin. Those
+bumps rest at standby for at most 9 s, so they never split a cycle; a new load starts after
+the 15–30 s coast-down that follows a real final spin (shop recordings rec-10 to rec-12). Version
+1 profiles had no such floor and split shop cycles at their balancing runs.
+
+**The ending.** A cycle's ending may hold up to `end_tumbles` tumbles among its end bumps (1 in
+version 2: shop washers end as spin, bumps, one tumble, bumps). A tumble straight after the spin,
+before any bump, is the wash going on.
 
 If a tumble follows the spin first, with fewer than `start_bumps` bumps before it, that is the
 rinse. The cycle goes on, however long the machine stood still between them, up to

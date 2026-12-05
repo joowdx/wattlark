@@ -288,5 +288,5 @@ async fn f002_us5_as4_validated_profiles_are_backed_by_the_replay_suite(_app: Ap
         .await
         .unwrap_err();
     assert!(err.to_string().contains("add a new version"), "{err}");
-    assert_eq!(profile_file("lg-front-loader").version, 1);
+    assert_eq!(profile_file("lg-front-loader").version, 2);
 }

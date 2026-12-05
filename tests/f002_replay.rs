@@ -17,13 +17,9 @@ fn washer_params() -> WasherParams {
     }
 }
 
-/// Recordings that hold at least one washer cycle, one case each.
+/// Each marked washer cycle, cut out of its recording.
 fn washer_cycles() -> Vec<Case> {
-    washers()
-        .iter()
-        .filter(|r| !r.marks.is_empty())
-        .map(synth::whole)
-        .collect()
+    washers().iter().flat_map(synth::cycles_of).collect()
 }
 
 /// The case gives exactly its marks, each closed complete.
@@ -49,10 +45,17 @@ fn check_all(params: &ProfileParams, cases: &[Case]) {
 }
 
 #[test]
-fn f002_us1_as1_each_washer_recording_is_one_complete_cycle() {
+fn f002_us1_as1_each_washer_cycle_is_one_complete_cycle() {
     let cases = washer_cycles();
-    assert_eq!(cases.len(), 6);
+    assert_eq!(
+        cases.len(),
+        15,
+        "6 bench cycles and a shop day of 3 washers"
+    );
     check_all(&profile("lg-front-loader"), &cases);
+    // A shop day as it ran: balancing nudges before each final spin split nothing.
+    let days: Vec<Case> = washers().iter().map(synth::whole).collect();
+    check_all(&profile("lg-front-loader"), &days);
 }
 
 #[test]
@@ -83,11 +86,13 @@ fn f002_us1_as3_stretched_phases_stay_one_cycle() {
 
 #[test]
 fn f002_us1_as4_back_to_back_cycles_are_two() {
+    let p = washer_params();
     let all = washer_cycles();
     let mut cases = Vec::new();
     for a in &all {
         for b in &all {
-            for standby_ms in [0, 5_000, 30_000, 120_000] {
+            // Below this the boundary is placed by guess and flagged (US3 AS6).
+            for standby_ms in [p.clear_split_ms, 60_000, 120_000] {
                 cases.push(synth::splice(a, b, standby_ms));
             }
         }
@@ -242,7 +247,7 @@ fn f002_us2_as3_runs_5_s_apart_are_two_cycles() {
 }
 
 #[test]
-fn f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong() {
+fn f002_sc001_recordings_give_15_washer_4_dryer_0_wrong() {
     let mut counts = [0, 0, 0];
     let mut failures = Vec::new();
     for rec in recordings() {
@@ -259,7 +264,7 @@ fn f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong() {
         counts[slot] += found;
     }
     assert_all(&failures);
-    assert_eq!(counts, [6, 4, 0], "washer, dryer and wrong-machine cycles");
+    assert_eq!(counts, [15, 4, 0], "washer, dryer and wrong-machine cycles");
 }
 
 /// The first reading at or after `ts_ms` with power at or above `min_w`.

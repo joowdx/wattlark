@@ -297,7 +297,7 @@ recordings. Then assign the general profile and check that the flag appears.
 ### Measurable Outcomes
 
 - **SC-001**: Replaying every bench recording gives exactly:
-  - 6 washer cycles;
+  - 15 washer cycles (6 lab, 9 from three shop washers);
   - 4 dryer cycles;
   - 0 cycles for the wrong-machine recording.
 

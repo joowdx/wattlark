@@ -153,9 +153,14 @@ fn scale(n: usize, factor: f64) -> Vec<usize> {
 }
 
 /// Phases made shorter or longer by `factor`: whole tumbles repeated or removed, spin interiors
-/// repeated or thinned. Bumps are never touched and every reading keeps its own interval.
+/// repeated or thinned. Bumps and the ending after the final spin are the machine's own, never a
+/// mode's, so they are never touched; every reading keeps its own interval.
 pub fn stretch_phases(c: &Case, p: &WasherParams, factor: f64) -> Case {
     let strokes = strokes(&c.samples, p);
+    let ending = strokes
+        .iter()
+        .rposition(|s| s.0.kind == StrokeKind::Spin)
+        .map_or(strokes.len(), |i| i + 1);
     let mut origins: Vec<usize> = (0..strokes.first().map_or(c.samples.len(), |s| s.1)).collect();
     let segment = |i: usize| {
         let end = strokes.get(i + 1).map_or(c.samples.len(), |s| s.1);
@@ -164,6 +169,10 @@ pub fn stretch_phases(c: &Case, p: &WasherParams, factor: f64) -> Case {
     let mut i = 0;
     while i < strokes.len() {
         match strokes[i].0.kind {
+            _ if i >= ending => {
+                origins.extend(segment(i));
+                i += 1;
+            }
             StrokeKind::Bump => {
                 origins.extend(segment(i));
                 i += 1;
@@ -178,7 +187,7 @@ pub fn stretch_phases(c: &Case, p: &WasherParams, factor: f64) -> Case {
                 i += 1;
             }
             StrokeKind::Tumble => {
-                let run = (i..strokes.len())
+                let run = (i..ending)
                     .take_while(|&j| strokes[j].0.kind == StrokeKind::Tumble)
                     .count();
                 for k in scale(run, factor) {

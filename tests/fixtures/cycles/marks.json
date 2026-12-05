@@ -40,6 +40,33 @@
         { "start_ms": 1795798299679, "end_ms": 1795798372896, "tolerance_ms": 10000 },
         { "start_ms": 1795798392879, "end_ms": 1795798693209, "tolerance_ms": 10000 }
       ]
+    },
+    {
+      "file": "rec-10.csv", "profile": "lg-front-loader",
+      "note": "shop washer 1, 2026-12-05, balancing before the final spins", "confirmed": true,
+      "cycles": [
+        { "start_ms": 1796458558334, "end_ms": 1796460382007, "tolerance_ms": 30000 },
+        { "start_ms": 1796460608409, "end_ms": 1796462412664, "tolerance_ms": 30000 },
+        { "start_ms": 1796464949243, "end_ms": 1796466650331, "tolerance_ms": 30000 }
+      ]
+    },
+    {
+      "file": "rec-11.csv", "profile": "lg-front-loader",
+      "note": "shop washer 2, 2026-12-05, balancing before the final spins", "confirmed": true,
+      "cycles": [
+        { "start_ms": 1796459480773, "end_ms": 1796461446251, "tolerance_ms": 30000 },
+        { "start_ms": 1796462624272, "end_ms": 1796464512214, "tolerance_ms": 30000 },
+        { "start_ms": 1796464947209, "end_ms": 1796466626831, "tolerance_ms": 30000 }
+      ]
+    },
+    {
+      "file": "rec-12.csv", "profile": "lg-front-loader",
+      "note": "shop washer 3, 2026-12-05, balancing before the final spins", "confirmed": true,
+      "cycles": [
+        { "start_ms": 1796459483138, "end_ms": 1796461220468, "tolerance_ms": 30000 },
+        { "start_ms": 1796461793440, "end_ms": 1796463816213, "tolerance_ms": 30000 },
+        { "start_ms": 1796464950234, "end_ms": 1796466607740, "tolerance_ms": 30000 }
+      ]
     }
   ]
 }

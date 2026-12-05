@@ -136,7 +136,7 @@ async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> larave
         name: format!("Lab {}: {}", s.id, s.label),
         kind,
         profile_id: match kind {
-            MachineKind::Washer => ApplianceProfile::shipped_id("lg-front-loader", 1),
+            MachineKind::Washer => ApplianceProfile::shipped_id("lg-front-loader", 2),
             MachineKind::Dryer => ApplianceProfile::shipped_id("bench-dryer", 1),
         },
     })
