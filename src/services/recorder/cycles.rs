@@ -26,7 +26,10 @@ impl Poller {
         }
         let Some(machine) = machine else { return };
         match journal::resume(machine, self.conf.at.plug, wall).await {
-            Ok(f) => self.cycles = Some(f),
+            Ok((f, starts)) => {
+                self.cycles = Some(f);
+                self.announce(machine, starts);
+            }
             Err(e) => {
                 tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot start cycle detection")
             }

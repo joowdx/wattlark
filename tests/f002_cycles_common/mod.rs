@@ -351,6 +351,6 @@ pub fn resumed_outputs(
     k: usize,
 ) -> Vec<Output> {
     let (open, prev, from) = resume_point(samples, before, k);
-    let mut d = Detector::resume(params, GAP_MS, open, prev, samples[from..k].iter().copied());
+    let (mut d, _) = Detector::resume(params, GAP_MS, open, prev, samples[from..k].iter().copied());
     samples[k..].iter().flat_map(|s| d.feed(*s)).collect()
 }

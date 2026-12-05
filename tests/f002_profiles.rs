@@ -216,6 +216,33 @@ async fn f002_us5_a_dryer_changed_mid_run_counts_that_run_from_its_start(app: Ap
     );
 }
 
+#[laravel::test]
+async fn f002_us5_a_run_stored_without_its_cycle_opens_on_restart(_app: Application) {
+    // A dryer run read under washer rules before a restart: the stored rows miss it.
+    let m = store::metered(MachineKind::Dryer, "general-dryer").await;
+    let rec = common_dryer();
+    let first = &rec.marks[0];
+    let mid = (first.start_ms + first.end_ms) / 2;
+    let before: Vec<Sample> = rec
+        .samples
+        .iter()
+        .copied()
+        .filter(|s| s.ts_ms < mid)
+        .collect();
+    m.record(&before).await;
+
+    let (_, starts) = journal::resume(m.machine.id, m.plug.id, mid).await.unwrap();
+    let open = Cycle::open_of_machine(m.machine.id)
+        .await
+        .unwrap()
+        .expect("the run is open");
+    assert_eq!(starts, vec![open.started_ms]);
+    assert!(
+        (open.started_ms - first.start_ms).abs() <= first.tolerance_ms,
+        "{open:?}"
+    );
+}
+
 fn common_dryer() -> f002_cycles_common::Recording {
     f002_cycles_common::dryers().remove(0)
 }

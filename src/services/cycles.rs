@@ -180,23 +180,22 @@ impl Detector {
     /// Rebuilds a detector after a restart by replaying the stored readings from the open
     /// cycle's start, or from the end of the last closed record. `prev` is the reading just
     /// before them: it is not replayed, it only shows whether a gap came first. The replay's
-    /// outputs were applied before the restart, so they are dropped.
+    /// outputs come back: mostly what is stored already, but a profile changed before the
+    /// restart may find a run the stored rows miss.
     pub fn resume(
         params: &ProfileParams,
         gap_ms: i64,
         open: Option<OpenCycle>,
         prev: Option<Sample>,
         readings: impl IntoIterator<Item = Sample>,
-    ) -> Self {
+    ) -> (Self, Vec<Output>) {
         let mut d = Self::new(params, gap_ms);
         d.last = prev;
-        for s in readings {
-            d.feed(s);
-        }
+        let out = readings.into_iter().flat_map(|s| d.feed(s)).collect();
         if let Some(open) = open {
             d.grammar.restore(&open);
         }
-        d
+        (d, out)
     }
 
     pub fn feed(&mut self, s: Sample) -> Vec<Output> {

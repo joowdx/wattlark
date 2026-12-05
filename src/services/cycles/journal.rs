@@ -228,11 +228,10 @@ pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> lara
     Ok(())
 }
 
-/// Rebuilds the machine's detector after a restart (research R6). It replays the device's stored
-/// readings from the open cycle's start, or else from the end of the last record, at most
-/// [`RESUME_MAX_MS`] before `now_ms`.
-/// An open cycle is resumed with the profile it started on; the machine's current one follows.
-pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result<Feed> {
+/// Rebuilds the machine's detector after a restart (research R6), replaying its readings from the
+/// open cycle's start or the last record's end, at most [`RESUME_MAX_MS`] back, and stores what
+/// the replay finds. An open cycle keeps the profile it started on. Returns the cycles touched.
+pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result<(Feed, Vec<i64>)> {
     let open_row = Cycle::open_of_machine(machine).await?;
     let s = setup(machine, device, open_row.as_ref().map(|c| c.profile_id)).await?;
     let open = open_row.map(|c| OpenCycle {
@@ -248,7 +247,7 @@ pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result
     }
     .max(now_ms - RESUME_MAX_MS);
     let (prev, readings) = readings_since(s.witness, from_ms).await?;
-    let detector = Detector::resume(&s.params, s.gap_ms, open, prev, readings);
+    let (detector, out) = Detector::resume(&s.params, s.gap_ms, open, prev, readings);
     let mut feed = Feed {
         witness: s.witness,
         detector,
@@ -260,7 +259,8 @@ pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result
     {
         feed.set_profile(&p)?;
     }
-    Ok(feed)
+    let touched = feed.store(out).await?;
+    Ok((feed, touched))
 }
 
 /// The witness's device's readings of its machine from `from_ms` on, and the one before them.
@@ -287,7 +287,7 @@ pub async fn metering_stopped(
     device: Uuid,
     now_ms: i64,
 ) -> laravel::Result<Vec<i64>> {
-    let mut feed = resume(machine, device, now_ms).await?;
+    let (mut feed, _) = resume(machine, device, now_ms).await?;
     let out = feed.detector.stopped();
     feed.store(out).await
 }
