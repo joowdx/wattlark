@@ -13,7 +13,7 @@ impl Poller {
     pub(super) async fn follow_machine(&mut self, wall: i64) {
         let machine = self.conf.at.machine;
         if self.cycles.as_ref().map(|f| f.witness.machine_id) == machine {
-            self.follow_profile().await;
+            self.follow_profile(wall).await;
             return;
         }
         if let Some(mut old) = self.cycles.take() {
@@ -33,21 +33,25 @@ impl Poller {
         }
     }
 
-    /// A changed profile takes over at the next activity start (US5-AS3).
-    async fn follow_profile(&mut self) {
+    /// A changed profile takes over now, or after the open cycle (US5-AS3).
+    async fn follow_profile(&mut self, wall: i64) {
         let (Some(f), Some(id)) = (self.cycles.as_mut(), self.conf.profile) else {
             return;
         };
         if f.profile_id() == id {
             return;
         }
-        let set = match ApplianceProfile::find_by_id(id).await {
-            Ok(Some(p)) => f.set_profile(&p),
+        let machine = f.witness.machine_id;
+        let changed = match ApplianceProfile::find_by_id(id).await {
+            Ok(Some(p)) => f.change_profile(&p, wall).await,
             Ok(None) => Err(laravel::Error::msg("the machine's profile is not stored")),
             Err(e) => Err(e),
         };
-        if let Err(e) = set {
-            tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot change the profile");
+        match changed {
+            Ok(starts) => self.announce(machine, starts),
+            Err(e) => {
+                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot change the profile")
+            }
         }
     }
 

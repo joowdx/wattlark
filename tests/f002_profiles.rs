@@ -144,16 +144,17 @@ async fn f002_us5_as3_profile_change_applies_to_later_cycles_only(app: Applicati
 }
 
 #[laravel::test]
-async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs(
-    app: Application,
-) {
+async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs(app: Application) {
     let t = Api::with_owner(&app).await;
     let f = t.register_plug().await;
     let url = format!("/api/machines/{}", f.machine);
     let washer_profile = ApplianceProfile::shipped_id("lg-front-loader", 1);
 
     let r = t
-        .patch(&url, json!({ "kind": "dryer", "profile_id": washer_profile }))
+        .patch(
+            &url,
+            json!({ "kind": "dryer", "profile_id": washer_profile }),
+        )
         .await;
     r.assert_status(400);
     assert!(r.json()["fields"]["profile_id"].is_string(), "{}", r.json());
@@ -180,6 +181,39 @@ async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs
     assert_eq!(audits.len(), 1, "{audits:?}");
     let data: Value = serde_json::from_str(&audits[0].data).unwrap();
     assert_eq!(data["kind"], json!({ "from": "washer", "to": "dryer" }));
+}
+
+#[laravel::test]
+async fn f002_us5_a_dryer_changed_mid_run_counts_that_run_from_its_start(app: Application) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_plug().await;
+    let rec = common_dryer();
+    let samples = with_tail(&rec.params(), &rec.samples);
+    let first = &rec.marks[0];
+    let mid = samples
+        .iter()
+        .position(|s| s.ts_ms >= (first.start_ms + first.end_ms) / 2)
+        .unwrap();
+
+    play(&t, &f.plug, &samples[..mid]).await;
+    assert!(all_cycles(f.machine).await.is_empty());
+    t.patch(
+        &format!("/api/machines/{}", f.machine),
+        json!({ "kind": "dryer" }),
+    )
+    .await
+    .assert_ok();
+    play(&t, &f.plug, &samples[mid..]).await;
+
+    let cycles = all_cycles(f.machine).await;
+    assert_eq!(cycles.len(), rec.marks.len(), "{cycles:?}");
+    // From its start, not from the change: the whole run's length.
+    let length = cycles[0].ended_ms.unwrap() - cycles[0].started_ms;
+    assert!(
+        (length - (first.end_ms - first.start_ms)).abs() <= 2 * first.tolerance_ms,
+        "{length} vs {}",
+        first.end_ms - first.start_ms
+    );
 }
 
 fn common_dryer() -> f002_cycles_common::Recording {

@@ -53,6 +53,38 @@ impl Feed {
         self.next.unwrap_or(self.witness).profile_id
     }
 
+    /// Moves to `profile`; an open cycle keeps its own (US5-AS3). Without one, the new profile
+    /// rereads what is going on from its start: a dryer set up as a washer counts its run.
+    pub async fn change_profile(
+        &mut self,
+        profile: &ApplianceProfile,
+        now_ms: i64,
+    ) -> laravel::Result<Vec<i64>> {
+        if self.detector.open_cycle().is_some() {
+            self.set_profile(profile)?;
+            return Ok(Vec::new());
+        }
+        let (machine, device) = (self.witness.machine_id, self.witness.device_id);
+        let s = setup(machine, device, Some(profile.id)).await?;
+        let from_ms = Cycle::latest_end(machine)
+            .await?
+            .map_or(i64::MIN, |e| e + 1)
+            .max(now_ms - RESUME_MAX_MS);
+        let (prev, readings) = readings_since(s.witness, from_ms).await?;
+        let mut detector = Detector::new(&s.params, s.gap_ms);
+        detector.last = prev;
+        let out = readings
+            .into_iter()
+            .flat_map(|r| detector.feed(r))
+            .collect();
+        *self = Self {
+            witness: s.witness,
+            detector,
+            next: None,
+        };
+        self.store(out).await
+    }
+
     /// Detects with `profile` from the next activity on; an open cycle keeps its own.
     pub fn set_profile(&mut self, profile: &ApplianceProfile) -> laravel::Result<()> {
         self.detector.set_profile(&profile.parsed()?);
@@ -215,16 +247,7 @@ pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result
             .map_or(i64::MIN, |e| e + 1),
     }
     .max(now_ms - RESUME_MAX_MS);
-    let shop = s.witness.shop_id;
-    let readings: Vec<Sample> = Reading::of_machine_between(shop, machine, from_ms, i64::MAX)
-        .await?
-        .iter()
-        .filter(|r| r.device_id == device)
-        .map(sample)
-        .collect();
-    let prev = Reading::last_before(device, from_ms)
-        .await?
-        .map(|r| sample(&r));
+    let (prev, readings) = readings_since(s.witness, from_ms).await?;
     let detector = Detector::resume(&s.params, s.gap_ms, open, prev, readings);
     let mut feed = Feed {
         witness: s.witness,
@@ -238,6 +261,23 @@ pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result
         feed.set_profile(&p)?;
     }
     Ok(feed)
+}
+
+/// The witness's device's readings of its machine from `from_ms` on, and the one before them.
+async fn readings_since(
+    w: Witness,
+    from_ms: i64,
+) -> laravel::Result<(Option<Sample>, Vec<Sample>)> {
+    let readings = Reading::of_machine_between(w.shop_id, w.machine_id, from_ms, i64::MAX)
+        .await?
+        .iter()
+        .filter(|r| r.device_id == w.device_id)
+        .map(sample)
+        .collect();
+    let prev = Reading::last_before(w.device_id, from_ms)
+        .await?
+        .map(|r| sample(&r));
+    Ok((prev, readings))
 }
 
 /// The plug metering `machine` was disabled: its open activity ends in the gap at once
