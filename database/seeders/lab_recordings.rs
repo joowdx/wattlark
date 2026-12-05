@@ -6,7 +6,9 @@ use laravel::db::{self, seeder};
 use laravel::model::create;
 use laravel::str::Uuid;
 
-use crate::models::{Account, Assignment, Machine, MachineKind, Plug, Reading, Shop, Vendor};
+use crate::models::{
+    Account, ApplianceProfile, Assignment, Machine, MachineKind, Plug, Reading, Shop, Vendor,
+};
 use crate::support::tplink::DRIVER;
 
 const LAB_DB: &str = "labs/data/wattlark.db";
@@ -129,6 +131,10 @@ async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> larave
         shop_id: shop.id,
         name: format!("Lab {}: {}", s.id, s.label),
         kind,
+        profile_id: match kind {
+            MachineKind::Washer => ApplianceProfile::shipped_id("lg-front-loader", 1),
+            MachineKind::Dryer => ApplianceProfile::shipped_id("bench-dryer", 1),
+        },
     })
     .await?;
     create!(Assignment {

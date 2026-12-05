@@ -102,6 +102,8 @@ pub fn configure() -> ApplicationBuilder {
                 app.resolve::<SecretBox>().await?;
                 // A broken chain refuses configuration changes until it verifies again.
                 app.resolve::<AuditGate>().await?.verify().await?;
+                // A shipped profile file that drifted from its stored version stops the server.
+                crate::models::ApplianceProfile::sync_shipped().await?;
             }
             Ok(())
         })

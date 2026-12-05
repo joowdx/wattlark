@@ -67,7 +67,7 @@ async fn f006_every_page_phone_and_desktop(app: Application) {
 
     for (width, height) in [PHONE, DESKTOP] {
         tab.resize(width, height).await;
-        for path in owner_pages(&app, f.shop) {
+        for path in owner_pages(&app, &f) {
             tab.visit(&path).await;
             tab.fits(&path, width).await;
             tab.axe_clean(&path, &axe).await;

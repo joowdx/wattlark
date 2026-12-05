@@ -1,0 +1,13 @@
+{
+  "key": "bench-dryer",
+  "version": 1,
+  "kind": "dryer",
+  "name": "Bench tumble dryer",
+  "validated": true,
+  "standby_w": 12,
+  "abandon_quiet_ms": 600000,
+  "run_w": 150,
+  "off_w": 20,
+  "off_confirm_ms": 3000,
+  "run_min_readings": 3
+}

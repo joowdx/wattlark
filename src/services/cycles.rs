@@ -1,0 +1,236 @@
+//! Cycle detection (spec 002): one pure detector per machine, fed each stored reading in order.
+//! It does no I/O and knows time only from reading timestamps (contracts/detector.md).
+
+mod dryer;
+pub mod strokes;
+mod washer;
+
+use crate::models::{CycleFlag, IncompleteReason, ProfileParams};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sample {
+    pub ts_ms: i64,
+    pub power_w: f64,
+}
+
+/// What the detector decided. Every time is the `ts_ms` of a sample it was fed (FR-007), and a
+/// cycle is named by its `started_ms`, so the journal can apply outputs idempotently.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Output {
+    Opened {
+        started_ms: i64,
+    },
+    Flagged {
+        started_ms: i64,
+        flag: CycleFlag,
+    },
+    /// No readings for longer than the gap threshold. `cycle` is the cycle it touches, if any.
+    GapSeen {
+        from_ms: i64,
+        to_ms: i64,
+        cycle: Option<i64>,
+    },
+    Closed {
+        started_ms: i64,
+        ended_ms: i64,
+        reason: Option<IncompleteReason>,
+        energy_wh: f64,
+        peak_w: f64,
+    },
+    Unrecognised {
+        started_ms: i64,
+        ended_ms: i64,
+        energy_wh: f64,
+        peak_w: f64,
+    },
+}
+
+/// The open cycle as stored, for [`Detector::resume`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpenCycle {
+    pub started_ms: i64,
+    pub spans_gap: bool,
+    pub boundary_uncertain: bool,
+}
+
+/// One reading as a grammar sees it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Tick {
+    pub ts_ms: i64,
+    pub power_w: f64,
+    /// The previous reading is more than the gap threshold back.
+    pub gap_from: Option<i64>,
+    /// Energy since the previous reading (trapezoid), zero across a gap.
+    pub step_wh: f64,
+}
+
+/// Energy and peak of a stretch of activity.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Tally {
+    pub energy_wh: f64,
+    pub peak_w: f64,
+}
+
+impl Tally {
+    pub fn add(&mut self, t: &Tick) {
+        self.energy_wh += t.step_wh;
+        self.peak_w = self.peak_w.max(t.power_w);
+    }
+
+    pub fn start(t: &Tick) -> Self {
+        Self {
+            energy_wh: 0.0,
+            peak_w: t.power_w,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Grammar {
+    Washer(washer::Washer),
+    Dryer(dryer::Dryer),
+}
+
+impl Grammar {
+    fn new(params: &ProfileParams) -> Self {
+        match params {
+            ProfileParams::Washer(p) => Self::Washer(washer::Washer::new(p.clone())),
+            ProfileParams::Dryer(p) => Self::Dryer(dryer::Dryer::new(p.clone())),
+        }
+    }
+
+    fn feed(&mut self, t: Tick, out: &mut Vec<Output>) {
+        match self {
+            Self::Washer(g) => g.feed(t, out),
+            Self::Dryer(g) => g.feed(t, out),
+        }
+    }
+
+    fn plug_changed(&mut self, out: &mut Vec<Output>) {
+        match self {
+            Self::Washer(g) => g.plug_changed(out),
+            Self::Dryer(g) => g.plug_changed(out),
+        }
+    }
+
+    fn open_cycle(&self) -> Option<i64> {
+        match self {
+            Self::Washer(g) => g.open_cycle(),
+            Self::Dryer(g) => g.open_cycle(),
+        }
+    }
+
+    fn idle(&self) -> bool {
+        match self {
+            Self::Washer(g) => g.idle(),
+            Self::Dryer(g) => g.idle(),
+        }
+    }
+
+    fn restore(&mut self, open: &OpenCycle) {
+        match self {
+            Self::Washer(g) => g.restore(open),
+            Self::Dryer(g) => g.restore(open),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Detector {
+    gap_ms: i64,
+    grammar: Grammar,
+    /// A profile change waits until no activity is pending: a profile is fixed from the start
+    /// of an activity to its end.
+    next: Option<ProfileParams>,
+    last: Option<Sample>,
+}
+
+impl Detector {
+    pub fn new(params: &ProfileParams, gap_ms: i64) -> Self {
+        Self {
+            gap_ms,
+            grammar: Grammar::new(params),
+            next: None,
+            last: None,
+        }
+    }
+
+    /// Rebuilds a detector after a restart by replaying the stored readings from the open
+    /// cycle's start, or from the end of the last closed record. `prev` is the reading just
+    /// before them: it is not replayed, it only shows whether a gap came first. The replay's
+    /// outputs were applied before the restart, so they are dropped.
+    pub fn resume(
+        params: &ProfileParams,
+        gap_ms: i64,
+        open: Option<OpenCycle>,
+        prev: Option<Sample>,
+        readings: impl IntoIterator<Item = Sample>,
+    ) -> Self {
+        let mut d = Self::new(params, gap_ms);
+        d.last = prev;
+        for s in readings {
+            d.feed(s);
+        }
+        if let Some(open) = open {
+            d.grammar.restore(&open);
+        }
+        d
+    }
+
+    pub fn feed(&mut self, s: Sample) -> Vec<Output> {
+        let mut out = Vec::new();
+        let (gap_from, step_wh) = match self.last {
+            Some(prev) if s.ts_ms <= prev.ts_ms => return out,
+            Some(prev) if s.ts_ms - prev.ts_ms > self.gap_ms => (Some(prev.ts_ms), 0.0),
+            Some(prev) => (
+                None,
+                (prev.power_w + s.power_w) / 2.0 * (s.ts_ms - prev.ts_ms) as f64 / 3_600_000.0,
+            ),
+            None => (None, 0.0),
+        };
+        if let Some(from_ms) = gap_from {
+            out.push(Output::GapSeen {
+                from_ms,
+                to_ms: s.ts_ms,
+                cycle: self.grammar.open_cycle(),
+            });
+        }
+        self.last = Some(s);
+        let tick = Tick {
+            ts_ms: s.ts_ms,
+            power_w: s.power_w,
+            gap_from,
+            step_wh,
+        };
+        self.grammar.feed(tick, &mut out);
+        self.swap_if_idle();
+        out
+    }
+
+    /// The plug measuring this machine changed: an open cycle can no longer be finished.
+    pub fn plug_changed(&mut self) -> Vec<Output> {
+        let mut out = Vec::new();
+        self.grammar.plug_changed(&mut out);
+        self.last = None;
+        self.swap_if_idle();
+        out
+    }
+
+    /// Uses `params` from the next activity on.
+    pub fn set_profile(&mut self, params: &ProfileParams) {
+        self.next = Some(params.clone());
+        self.swap_if_idle();
+    }
+
+    pub fn open_cycle(&self) -> Option<i64> {
+        self.grammar.open_cycle()
+    }
+
+    fn swap_if_idle(&mut self) {
+        if self.grammar.idle()
+            && let Some(params) = self.next.take()
+        {
+            self.grammar = Grammar::new(&params);
+        }
+    }
+}

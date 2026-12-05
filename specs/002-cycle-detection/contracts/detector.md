@@ -4,7 +4,7 @@
 
 ```rust
 Detector::new(profile: &ApplianceProfile, gap_ms: i64) -> Detector
-Detector::resume(profile, gap_ms, open: Option<OpenCycle>, readings: impl Iterator<Item = Sample>) -> Detector
+Detector::resume(profile, gap_ms, open: Option<OpenCycle>, prev: Option<Sample>, readings: impl IntoIterator<Item = Sample>) -> Detector
 detector.feed(Sample { ts_ms, power_w }) -> Vec<Output>
 detector.plug_changed(at_ms) -> Vec<Output>   // closes an open cycle incomplete(plug_changed)
 ```

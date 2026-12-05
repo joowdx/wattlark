@@ -1,5 +1,6 @@
 pub mod audit_gate;
 pub mod clock;
+pub mod cycles;
 pub mod drivers;
 pub mod live_feed;
 pub mod net_diag;

@@ -38,7 +38,7 @@
 
 ### Schema and models
 
-- [ ] T004 Create `database/migrations/2026_12_05_000007_create_cycle_tables.rs`.
+- [X] T004 Create `database/migrations/2026_12_05_000007_create_cycle_tables.rs`.
   - Tables, per [data-model.md](data-model.md):
     - `appliance_profiles`: `appliance_profiles.key`, `.version`, `.kind`, `.name`, `.validated`,
       `.params`, `.params_sha256`, `.created_ms`, with UNIQUE (key, version);
@@ -52,25 +52,25 @@
     `ended_ms ≥ started_ms`.
   - Indexes: UNIQUE (machine_id, started_ms) on both tables, the partial `cycles_open`, and
     `cycles_shop_started` / `cycles_machine_started`.
-- [ ] T005 Edit migrations in place.
+- [X] T005 Edit migrations in place.
   - Add `machines.profile_id` (data-model.md, NOT NULL, FK) in
     `database/migrations/2026_12_04_000001_create_shop_tables.rs`.
   - Add `profile` to the audit entity CHECK in
     `database/migrations/2026_12_04_000004_create_audit_log_table.rs`, and
     `AuditEntity::Profile` in `src/models/audit_entry.rs`.
-- [ ] T006 Add triggers to `database/migrations/2026_12_04_000006_add_append_only_rules.rs`:
+- [X] T006 Add triggers to `database/migrations/2026_12_04_000006_add_append_only_rules.rs`:
   - `cycles_no_delete` and `cycles_close_only`. The close-only rule covers which columns may
     change and the 0→1-only flags while the cycle is open, per data-model.md `cycles`;
   - `cycle_gaps_no_delete`;
   - `unrecognised_no_update` and `unrecognised_no_delete`;
   - `appliance_profiles_no_update` and `appliance_profiles_no_delete`.
-- [ ] T007 [P] Write the four shipped profiles in `database/profiles/`, using the field values
+- [X] T007 [P] Write the four shipped profiles in `database/profiles/`, using the field values
   from [contracts/profile-schema.md](contracts/profile-schema.md):
   - `lg-front-loader.v1.json`;
   - `bench-dryer.v1.json`;
   - `general-washer.v1.json`;
   - `general-dryer.v1.json`.
-- [ ] T008 `src/models/appliance_profile.rs`: the `ApplianceProfile` model.
+- [X] T008 `src/models/appliance_profile.rs`: the `ApplianceProfile` model.
   - Typed params as `ProfileParams::{Washer, Dryer}`, parsed strictly (unknown or missing field is
     an error).
   - `sync_shipped()` (`include_str!` of T007):
@@ -80,7 +80,7 @@
   - Readers: `latest_general(kind)` and `find`.
   - Call `sync_shipped` in the `booted` hook in `src/app.rs`, and in the test DB setup in
     `tests/common/mod.rs`.
-- [ ] T009 `src/models/cycle.rs`: the models `Cycle`, `CycleGap` and `UnrecognisedActivity`.
+- [X] T009 `src/models/cycle.rs`: the models `Cycle`, `CycleGap` and `UnrecognisedActivity`.
   - Writers:
     - `Cycle::open` (insert `in_progress`, ON CONFLICT (machine_id, started_ms) DO NOTHING);
     - `Cycle::flag`;
@@ -90,20 +90,20 @@
   - Readers: `open_of_machine`, `of_machine_between`, `started_between_count`, and `latest_end`
     across both tables.
   - Fields per data-model.md `cycles` and `unrecognised_activity`.
-- [ ] T010 Add `profile_id` to `Machine` and its factory in `src/models/machine.rs`, per
+- [X] T010 Add `profile_id` to `Machine` and its factory in `src/models/machine.rs`, per
   data-model.md `machines.profile_id`. Make `src/actions/machines.rs::create` default to
   `ApplianceProfile::latest_general(kind)`; the owner's choice comes in US5. Fix existing tests
   and factories that build machines.
 
 ### Detector core
 
-- [ ] T011 Create the test harness in `tests/f002_cycles_common/mod.rs`:
+- [X] T011 Create the test harness in `tests/f002_cycles_common/mod.rs`:
   - load the CSVs and `marks.json`;
   - `replay(profile, samples) -> Vec<Output>`, which feeds the `Detector`;
   - `assert_cycles(outputs, marks)`, which matches one to one within tolerance and reports extra
     or missing cycles with their times;
   - the profile loader from `database/profiles/`.
-- [ ] T012 Create `tests/f002_cycles_common/synth.rs`, with generators that build streams only
+- [X] T012 Create `tests/f002_cycles_common/synth.rs`, with generators that build streams only
   from fixture slices (research R2, R10):
   - `stretch_phases(rec, factor)`: repeat or remove whole strokes; stretch spins and standby;
     every stroke keeps its width;
@@ -115,14 +115,14 @@
   - `dryer_resize(run, target_ms)`.
 
   Each generator also returns the expected cycles, shifted by its offsets.
-- [ ] T013 [P] Test the stroke builder in `tests/f002_strokes.rs`:
+- [X] T013 [P] Test the stroke builder in `tests/f002_strokes.rs`:
   - readings at or above `motor_w` within `stroke_join_ms` form one stroke;
   - bump, tumble and spin are classified per profile;
   - the classification of the bench recordings matches the bump and spin counts in the research
     R1 table.
-- [ ] T014 `src/services/cycles/strokes.rs`: build strokes incrementally from samples (O(1) per
+- [X] T014 `src/services/cycles/strokes.rs`: build strokes incrementally from samples (O(1) per
   sample) and classify each one using only the profile fields (research R2).
-- [ ] T015 `src/services/cycles.rs`: the `Detector` shell, per
+- [X] T015 `src/services/cycles.rs`: the `Detector` shell, per
   [contracts/detector.md](contracts/detector.md).
   - Types: `Sample`, `Output`, and `Detector::new` / `feed` / `resume` / `plug_changed`.
   - Ignores samples that are not newer.

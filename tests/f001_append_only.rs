@@ -177,7 +177,8 @@ async fn f001_server_runs_only_heartbeat_changes(_app: Application) {
 #[laravel::test]
 async fn f001_assignment_history_can_only_be_closed(_app: Application) {
     let now = fixture().await;
-    ok(&format!("INSERT INTO machines (id, shop_id, name, kind) VALUES ('{MACHINE}', '{SHOP}', 'Washer 1', 'washer')")).await;
+    let profile = app::models::ApplianceProfile::shipped_id("general-washer", 1);
+    ok(&format!("INSERT INTO machines (id, shop_id, name, kind, profile_id) VALUES ('{MACHINE}', '{SHOP}', 'Washer 1', 'washer', '{profile}')")).await;
     ok(&format!("INSERT INTO machine_devices (id, shop_id, machine_id, device_id, from_ms) VALUES ('{ASSIGNMENT}', '{SHOP}', '{MACHINE}', '{DEVICE}', {now})")).await;
     assert!(exec("DELETE FROM machine_devices").await.is_err());
     assert!(exec("DELETE FROM machines").await.is_err());

@@ -1,0 +1,18 @@
+{
+  "key": "general-washer",
+  "version": 1,
+  "kind": "washer",
+  "name": "Washer (general)",
+  "validated": false,
+  "standby_w": 12,
+  "abandon_quiet_ms": 600000,
+  "motor_w": 40,
+  "spin_w": 100,
+  "stroke_join_ms": 4000,
+  "bump_max_ms": 8000,
+  "spin_min_ms": 20000,
+  "sensing_bumps": 3,
+  "start_bumps": 8,
+  "close_quiet_ms": 120000,
+  "clear_split_ms": 50000
+}

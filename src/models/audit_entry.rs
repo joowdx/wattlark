@@ -41,6 +41,7 @@ pub enum AuditEntity {
     Device,
     Assignment,
     User,
+    Profile,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

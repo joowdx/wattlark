@@ -10,12 +10,27 @@ CREATE TABLE shops (
     created_ms      INTEGER NOT NULL
 );
 
+-- Immutable profile versions (spec 002); shipped ones are inserted by 000007 and at boot.
+CREATE TABLE appliance_profiles (
+    id            TEXT    NOT NULL PRIMARY KEY,
+    key           TEXT    NOT NULL CHECK (length(key) > 0),
+    version       INTEGER NOT NULL CHECK (version >= 1),
+    kind          TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer')),
+    name          TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+    validated     INTEGER NOT NULL CHECK (validated IN (0, 1)),
+    params        TEXT    NOT NULL,
+    params_sha256 TEXT    NOT NULL CHECK (length(params_sha256) = 64),
+    created_ms    INTEGER NOT NULL,
+    UNIQUE (key, version)
+);
+
 CREATE TABLE machines (
     id      TEXT    NOT NULL PRIMARY KEY,
     shop_id TEXT    NOT NULL REFERENCES shops (id),
     name    TEXT    NOT NULL CHECK (length(trim(name)) > 0),
     kind    TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer')),
     active  INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    profile_id TEXT NOT NULL REFERENCES appliance_profiles (id),
     UNIQUE (shop_id, name),
     UNIQUE (id, shop_id)
 );

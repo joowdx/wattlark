@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::Shop;
+use crate::models::{ApplianceProfile, Shop};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -20,6 +20,7 @@ pub struct Machine {
     pub kind: MachineKind,
     #[default]
     pub active: bool,
+    pub profile_id: Uuid,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
@@ -34,6 +35,7 @@ impl MachineFactory {
             shop: Shop::factory(),
             name: format!("Washer {}", fake.unique().number(1..1_000_000)),
             kind: MachineKind::Washer,
+            profile_id: ApplianceProfile::shipped_id("general-washer", 1),
         })
     }
 }

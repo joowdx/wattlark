@@ -32,7 +32,11 @@ async fn f001_fr004_machines_are_created_renamed_and_retired(_app: Application) 
     );
     assert_eq!(
         data(&e),
-        serde_json::json!({ "name": "W1", "kind": "washer" })
+        serde_json::json!({
+            "name": "W1",
+            "kind": "washer",
+            "profile_id": app::models::ApplianceProfile::shipped_id("general-washer", 1),
+        })
     );
 
     assert_eq!(

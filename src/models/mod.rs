@@ -1,6 +1,8 @@
 mod account;
+mod appliance_profile;
 mod assignment;
 pub mod audit_entry;
+mod cycle;
 mod event;
 mod machine;
 mod plug;
@@ -11,8 +13,15 @@ mod shop;
 mod user;
 
 pub use account::{Account, AccountFactory, AccountStatus, Vendor};
+pub use appliance_profile::{
+    ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
+};
 pub use assignment::Assignment;
 pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry};
+pub use cycle::{
+    Closing as CycleClosing, Cycle, CycleFlag, CycleGap, CycleStatus, IncompleteReason,
+    UnrecognisedActivity, Witness,
+};
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use plug::{Plug, PlugFactory};

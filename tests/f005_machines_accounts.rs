@@ -51,6 +51,7 @@ impl Scene {
             shop_id: self.k.shop.id,
             name: name.to_owned(),
             kind: MachineKind::Washer,
+            profile_id: app::models::ApplianceProfile::shipped_id("general-washer", 1),
         })
         .await
         .unwrap()

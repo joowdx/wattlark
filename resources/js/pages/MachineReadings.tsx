@@ -256,7 +256,12 @@ export default function MachineReadings({
                         No readings in this hour.
                     </p>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div
+                        className="overflow-x-auto"
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Latest readings"
+                    >
                         <table className="w-full text-sm tabular-nums">
                             <thead className="text-left text-muted-foreground">
                                 <tr className="border-b">

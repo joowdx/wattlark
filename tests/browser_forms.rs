@@ -51,7 +51,7 @@ async fn f005_sc005_no_password_in_browser_storage(app: Application) {
     tab.must(saved, "password not saved").await;
 
     // The scan page is skipped: the plug refuses the password typed above.
-    for path in owner_pages(&app, f.shop) {
+    for path in owner_pages(&app, &f) {
         if !path.ends_with("/scan") {
             tab.open(&path).await;
         }

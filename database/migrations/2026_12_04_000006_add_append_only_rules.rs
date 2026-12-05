@@ -56,6 +56,12 @@ BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
 CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
 
+CREATE TRIGGER appliance_profiles_no_update BEFORE UPDATE ON appliance_profiles
+BEGIN SELECT RAISE(ABORT, 'appliance profiles are immutable; add a version'); END;
+
+CREATE TRIGGER appliance_profiles_no_delete BEFORE DELETE ON appliance_profiles
+BEGIN SELECT RAISE(ABORT, 'appliance profiles are immutable; add a version'); END;
+
 CREATE TRIGGER server_runs_heartbeat_only BEFORE UPDATE ON server_runs
 WHEN NEW.id IS NOT OLD.id OR NEW.started_ms IS NOT OLD.started_ms
   OR NEW.version IS NOT OLD.version

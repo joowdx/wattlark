@@ -8,7 +8,7 @@ CREATE TABLE audit_log (
     actor_user_id TEXT    REFERENCES users (id),
     shop_id       TEXT,
     entity        TEXT    NOT NULL CHECK (entity IN ('shop', 'machine', 'account', 'device',
-                      'assignment', 'user')),
+                      'assignment', 'user', 'profile')),
     entity_id     TEXT    NOT NULL,
     action        TEXT    NOT NULL CHECK (action IN ('create', 'update', 'enable', 'disable',
                       'set_password', 'assign', 'unassign', 'status_change', 'address_change')),

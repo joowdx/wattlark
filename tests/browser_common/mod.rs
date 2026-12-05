@@ -144,16 +144,20 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Every signed-in page of the web routes, `{shop}` filled in, so a new page cannot skip the
+/// Every signed-in page of the web routes, `{shop}` and `{machine}` filled in, so a new page cannot skip the
 /// checks. The live stream is not a page.
-pub fn owner_pages(app: &Application, shop: Uuid) -> Vec<String> {
+pub fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let mut pages: Vec<String> = app
         .routes()
         .iter()
         .filter(|r| r.methods.iter().any(|m| m == "GET"))
         .filter(|r| r.middleware.iter().any(|m| m.ends_with("Authenticate")))
         .filter(|r| !r.uri.starts_with("/api") && r.uri != "/" && !r.uri.ends_with("/live"))
-        .map(|r| r.uri.replace("{shop}", &shop.to_string()))
+        .map(|r| {
+            r.uri
+                .replace("{shop}", &f.shop.to_string())
+                .replace("{machine}", &f.machine.to_string())
+        })
         .collect();
     for p in &pages {
         assert!(!p.contains('{'), "{p}: a page these checks cannot fill in");

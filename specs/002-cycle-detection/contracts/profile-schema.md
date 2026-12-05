@@ -34,7 +34,8 @@ change it, add a new version. Every field is required. The detector reads nothin
   "spin_min_ms": 20000,
   "sensing_bumps": 3,
   "start_bumps": 8,
-  "close_quiet_ms": 120000
+  "close_quiet_ms": 120000,
+  "clear_split_ms": 50000
 }
 ```
 
@@ -47,6 +48,7 @@ change it, add a new version. Every field is required. The detector reads nothin
 | sensing_bumps | Bumps from standby needed to open a cycle (in progress). |
 | start_bumps | Bumps after a spin, with no tumble or spin between them, that mean a new cycle has started. |
 | close_quiet_ms | Standby after the settle bumps that confirms the end. |
+| clear_split_ms | When back-to-back cycles are split, a quiet shorter than this before the new start marks both cycles `boundary_uncertain`. It never moves the boundary. |
 
 ## Dryer fields (`kind: "dryer"`)
 

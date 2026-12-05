@@ -7,7 +7,9 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::Refusal;
-use crate::models::{AuditAction, AuditEntity, AuditEntry, Machine, MachineKind, NewAuditEntry};
+use crate::models::{
+    ApplianceProfile, AuditAction, AuditEntity, AuditEntry, Machine, MachineKind, NewAuditEntry,
+};
 
 #[derive(Debug, Clone)]
 pub struct NewMachine {
@@ -25,10 +27,12 @@ pub struct MachineChanges {
 pub async fn create(actor: Uuid, shop: Uuid, new: NewMachine) -> laravel::Result<Machine> {
     db::transaction(async |_| {
         refuse_taken_name(shop, &new.name, None).await?;
+        let profile = ApplianceProfile::latest_general(new.kind).await?;
         let machine = create!(Machine {
             shop_id: shop,
             name: new.name.clone(),
             kind: new.kind,
+            profile_id: profile.id,
         })
         .await?;
         AuditEntry::append(NewAuditEntry {
@@ -37,7 +41,11 @@ pub async fn create(actor: Uuid, shop: Uuid, new: NewMachine) -> laravel::Result
             entity: AuditEntity::Machine,
             entity_id: machine.id,
             action: AuditAction::Create,
-            data: json!({ "name": machine.name, "kind": machine.kind }),
+            data: json!({
+                "name": machine.name,
+                "kind": machine.kind,
+                "profile_id": machine.profile_id,
+            }),
         })
         .await?;
         Ok(machine)
