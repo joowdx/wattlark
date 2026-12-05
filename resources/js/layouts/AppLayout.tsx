@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
     ChevronsUpDown,
-    List,
+    HistoryIcon,
     LogOut,
     Server,
     SlidersHorizontal,
@@ -49,7 +49,7 @@ import type { Banner, Flash, SharedProps } from '@/types';
 
 const ICONS: Record<Section, LucideIcon> = {
     status: Activity,
-    events: List,
+    events: HistoryIcon,
     setup: SlidersHorizontal,
     system: Server,
 };
