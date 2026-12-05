@@ -172,3 +172,30 @@ fn discovery_datagrams_match_the_vectors() {
     }
     assert_eq!(discovery::parse_reply(b"not a datagram"), None::<Value>);
 }
+
+/// macOS refuses the limited broadcast, so a whole-network probe also goes to each interface's
+/// own broadcast address; a unicast probe goes only to its address.
+#[test]
+fn whole_network_probe_also_goes_to_each_interface_broadcast() {
+    use app::support::lan_scanner::destinations;
+    use std::net::{Ipv4Addr, SocketAddr};
+
+    let unicast: SocketAddr = "192.168.1.50:20002".parse().unwrap();
+    assert_eq!(destinations(unicast), [unicast]);
+
+    let limited = SocketAddr::from((Ipv4Addr::BROADCAST, discovery::PORT));
+    let all = destinations(limited);
+    assert_eq!(all[0], limited);
+    let interfaces: Vec<_> = nix::ifaddrs::getifaddrs()
+        .unwrap()
+        .filter_map(|i| i.broadcast?.as_sockaddr_in().map(|b| b.ip()))
+        .filter(|ip| !ip.is_loopback())
+        .collect();
+    for ip in interfaces {
+        assert!(
+            all.contains(&SocketAddr::from((ip, discovery::PORT))),
+            "{ip}: {all:?}"
+        );
+    }
+    assert!(all.iter().all(|a| a.port() == discovery::PORT));
+}
