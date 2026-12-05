@@ -58,7 +58,10 @@ impl LanScanner {
         };
         let info = match self.driver.connect(address).info().await {
             Ok(info) => info,
-            Err(DriverError::Auth) => return Outcome::Refused,
+            Err(DriverError::Auth) => {
+                tracing::warn!(device = %from.ip(), "a plug refused the account's sign-in");
+                return Outcome::Refused;
+            }
             Err(e) => {
                 tracing::warn!(device = %from.ip(), error = %e, "a device answered the scan but cannot be read");
                 return Outcome::Skipped;

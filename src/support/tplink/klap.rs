@@ -188,7 +188,10 @@ impl Transport for Klap {
         let reply = post(&format!("{base}/handshake1"), &[], &local).await?;
         if !reply.ok() {
             return Err(match reply.status {
-                403 => DriverError::Auth,
+                403 => {
+                    tracing::warn!(device = ip, "the plug refused KLAP handshake1 (HTTP 403)");
+                    DriverError::Auth
+                }
                 status => http_error(status, "Handshake1 failed"),
             });
         }
@@ -201,6 +204,10 @@ impl Transport for Klap {
         }
         let (remote, hash) = reply.body.split_at(16);
         if hash != KlapCipher::handshake1_hash(&local, remote, &auth) {
+            tracing::warn!(
+                device = ip,
+                "the plug's KLAP handshake1 hash does not match the account"
+            );
             return Err(DriverError::Auth);
         }
 

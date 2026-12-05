@@ -87,6 +87,10 @@ impl Tpap {
         let start_seq = i32::try_from(start_seq)
             .map_err(|_| serde("invalid value for field `start_seq`, expected i32"))?;
         if base64("dev_confirm", dev_confirm)? != proof.expected_confirm {
+            tracing::warn!(
+                device = ip,
+                "the plug's TPAP confirmation does not match the password"
+            );
             return Err(DriverError::Auth);
         }
         self.session = Some(Session {

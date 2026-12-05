@@ -20,22 +20,27 @@ pub(super) async fn discover(ip: &str) -> Result<Option<Info>, DriverError> {
     .await
     {
         Err(HttpError::Connect) => return Err(HttpError::Connect.at(&url)),
-        Err(_) => return Ok(None),
-        Ok(reply) if !reply.ok() => return Ok(None),
+        Err(e) => return not_offered(&url, &format!("{e:?}")),
+        Ok(reply) if !reply.ok() => return not_offered(&url, &format!("HTTP {}", reply.status)),
         Ok(reply) => reply,
     };
     let Ok(answer) = serde_json::from_slice::<Value>(&reply.body) else {
-        return Ok(None);
+        return not_offered(&url, "the answer is not JSON");
     };
     match answer["error_code"].as_i64() {
         Some(-2101) => return Err(device_error(-2101)),
         Some(0) => {}
-        _ => return Ok(None),
+        code => return not_offered(&url, &format!("error_code {code:?}")),
     }
     match &answer["result"]["tpap"] {
         tpap @ Value::Object(_) => Info::from_announcement(tpap).map(Some),
-        _ => Ok(None),
+        _ => not_offered(&url, "no `tpap` in the answer"),
     }
+}
+
+fn not_offered(url: &str, why: &str) -> Result<Option<Info>, DriverError> {
+    tracing::info!(%url, why, "TPAP not offered");
+    Ok(None)
 }
 
 pub(super) struct Info {
@@ -111,6 +116,7 @@ pub(super) async fn step(url: &str, sub_method: &str, body: &str) -> Result<Valu
         )));
     };
     if code != 0 {
+        tracing::warn!(%url, sub_method, code, "the plug refused a TPAP login step");
         return Err(device_error(code));
     }
     match &answer["result"] {
