@@ -1,4 +1,5 @@
-//! Which appliance profile detects a machine's cycles (spec 002 US5). A change applies from the
+//! Which appliance profile detects a machine's cycles, and so which kind of machine it is
+//! (spec 002 US5). A change applies from the
 //! machine's next activity: an open cycle keeps the profile it started on (US5-AS3).
 
 use laravel::db;
@@ -21,33 +22,45 @@ pub async fn for_new(kind: MachineKind, chosen: Option<Uuid>) -> laravel::Result
     }
 }
 
-/// Moves the machine to `profile` and tells its plug's poller.
+/// Moves the machine to `profile`, or to another `kind` of machine (one set up as the wrong
+/// kind) with the chosen profile or that kind's latest general one, and tells its plug's poller.
 pub async fn change(
     actor: Uuid,
     machine: Machine,
-    profile: Uuid,
+    kind: Option<MachineKind>,
+    profile: Option<Uuid>,
     recorder: &Recorder,
 ) -> laravel::Result<Machine> {
-    if machine.profile_id == profile {
+    let kind = kind.unwrap_or(machine.kind);
+    if kind == machine.kind && profile.is_none_or(|p| p == machine.profile_id) {
         return Ok(machine);
     }
-    let to = matching(machine.kind, profile).await?;
+    let to = if kind == machine.kind {
+        matching(kind, profile.unwrap_or(machine.profile_id)).await?
+    } else {
+        for_new(kind, profile).await?
+    };
     let machine = db::transaction(async |_| {
         update!(Machine::query().filter(Machine::id.eq(machine.id)) {
+            kind: kind,
             profile_id: to.id,
         })
         .await?;
+        let mut data = json!({
+            "machine_id": machine.id,
+            "from": machine.profile_id,
+            "to": to.id,
+        });
+        if kind != machine.kind {
+            data["kind"] = json!({ "from": machine.kind, "to": kind });
+        }
         AuditEntry::append(NewAuditEntry {
             actor: Some(actor),
             shop: Some(machine.shop_id),
             entity: AuditEntity::Profile,
             entity_id: to.id,
             action: AuditAction::Update,
-            data: json!({
-                "machine_id": machine.id,
-                "from": machine.profile_id,
-                "to": to.id,
-            }),
+            data,
         })
         .await?;
         Ok(Machine::find(machine.id)

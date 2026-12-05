@@ -144,6 +144,49 @@ async fn f002_us5_as3_profile_change_applies_to_later_cycles_only(app: Applicati
 }
 
 #[laravel::test]
+async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs(
+    app: Application,
+) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_plug().await;
+    let url = format!("/api/machines/{}", f.machine);
+    let washer_profile = ApplianceProfile::shipped_id("lg-front-loader", 1);
+
+    let r = t
+        .patch(&url, json!({ "kind": "dryer", "profile_id": washer_profile }))
+        .await;
+    r.assert_status(400);
+    assert!(r.json()["fields"]["profile_id"].is_string(), "{}", r.json());
+
+    let r = t.patch(&url, json!({ "kind": "dryer" })).await;
+    r.assert_ok();
+    let general_dryer = ApplianceProfile::latest_general(MachineKind::Dryer)
+        .await
+        .unwrap();
+    assert_eq!(r.json()["kind"], "dryer");
+    assert_eq!(r.json()["profile_id"], json!(general_dryer.id));
+
+    let rec = common_dryer();
+    play(&t, &f.plug, &with_tail(&rec.params(), &rec.samples)).await;
+    let cycles = all_cycles(f.machine).await;
+    assert_eq!(cycles.len(), rec.marks.len(), "{cycles:?}");
+    assert!(cycles.iter().all(|c| c.profile_id == general_dryer.id));
+
+    let audits = AuditEntry::query()
+        .filter(AuditEntry::entity.eq("profile".to_owned()))
+        .get()
+        .await
+        .unwrap();
+    assert_eq!(audits.len(), 1, "{audits:?}");
+    let data: Value = serde_json::from_str(&audits[0].data).unwrap();
+    assert_eq!(data["kind"], json!({ "from": "washer", "to": "dryer" }));
+}
+
+fn common_dryer() -> f002_cycles_common::Recording {
+    f002_cycles_common::dryers().remove(0)
+}
+
+#[laravel::test]
 async fn f002_us5_as4_validated_profiles_are_backed_by_the_replay_suite(_app: Application) {
     let recs = recordings();
     let replayed: HashSet<&str> = recs.iter().map(|r| r.profile.as_str()).collect();

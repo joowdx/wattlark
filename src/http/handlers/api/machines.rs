@@ -25,6 +25,7 @@ pub struct UpdateMachine {
     #[validate(required, max_length(100))]
     pub name: Sometimes<String>,
     pub active: Sometimes<bool>,
+    pub kind: Sometimes<MachineKind>,
     pub profile_id: Sometimes<Uuid>,
 }
 
@@ -33,6 +34,7 @@ impl UpdateMachine {
         MachineChanges {
             name: self.name.present().cloned(),
             active: self.active.present().copied(),
+            kind: self.kind.present().copied(),
             profile_id: self.profile_id.present().copied(),
         }
     }

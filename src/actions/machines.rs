@@ -23,6 +23,7 @@ pub struct NewMachine {
 pub struct MachineChanges {
     pub name: Option<String>,
     pub active: Option<bool>,
+    pub kind: Option<MachineKind>,
     pub profile_id: Option<Uuid>,
 }
 
@@ -93,7 +94,7 @@ pub async fn update(
     .await
 }
 
-/// Name and use first, then the profile through [`machine_profiles::change`], so a refused
+/// Name and use first, then kind and profile through [`machine_profiles::change`], so a refused
 /// profile leaves the rest saved.
 pub async fn save(
     actor: Uuid,
@@ -101,16 +102,16 @@ pub async fn save(
     changes: MachineChanges,
     recorder: &Recorder,
 ) -> laravel::Result<Machine> {
-    let profile = changes.profile_id;
+    let (kind, profile) = (changes.kind, changes.profile_id);
     let machine = if changes.name.is_some() || changes.active.is_some() {
         update(actor, machine, changes).await?
     } else {
         machine
     };
-    match profile {
-        Some(p) => machine_profiles::change(actor, machine, p, recorder).await,
-        None => Ok(machine),
+    if kind.is_none() && profile.is_none() {
+        return Ok(machine);
     }
+    machine_profiles::change(actor, machine, kind, profile, recorder).await
 }
 
 async fn refuse_taken_name(shop: Uuid, name: &str, except: Option<Uuid>) -> laravel::Result<()> {

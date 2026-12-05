@@ -71,6 +71,7 @@ export default function Machines({
                             machine={m}
                             machines={machines}
                             devices={devices}
+                            kinds={kinds}
                             profiles={profiles}
                         />
                     ))}
@@ -164,11 +165,13 @@ function MachineItem({
     machine,
     machines,
     devices,
+    kinds,
     profiles,
 }: {
     machine: Machine;
     machines: Machine[];
     devices: MachinePlug[];
+    kinds: string[];
     profiles: ProfileOption[];
 }) {
     const { labels } = usePage<SharedProps>().props;
@@ -239,7 +242,11 @@ function MachineItem({
                     id={editor}
                     className="mt-4 flex max-w-md flex-col gap-6 pb-2"
                 >
-                    <EditMachine machine={machine} profiles={profiles} />
+                    <EditMachine
+                        machine={machine}
+                        kinds={kinds}
+                        profiles={profiles}
+                    />
                     <AssignPlug
                         machine={machine}
                         machines={machines}
@@ -253,12 +260,16 @@ function MachineItem({
 
 function EditMachine({
     machine,
+    kinds,
     profiles,
 }: {
     machine: Machine;
+    kinds: string[];
     profiles: ProfileOption[];
 }) {
+    const { labels } = usePage<SharedProps>().props;
     const id = `machine-${machine.id}`;
+    const [kind, setKind] = useState(machine.kind);
 
     return (
         <Form
@@ -299,11 +310,34 @@ function EditMachine({
                             ]}
                         />
                     </Field>
+                    <Field
+                        id={`${id}-kind`}
+                        label="Kind"
+                        hint="A machine set up as the wrong kind is counted by the wrong rules."
+                        error={errors.kind}
+                    >
+                        <Choice
+                            id={`${id}-kind`}
+                            name="kind"
+                            value={kind}
+                            onValueChange={setKind}
+                            aria-invalid={errors.kind ? true : undefined}
+                            options={kinds.map((k) => ({
+                                value: k,
+                                label: labels.machine_kinds[k] ?? k,
+                            }))}
+                        />
+                    </Field>
                     <ProfileField
+                        key={kind}
                         id={`${id}-profile`}
-                        kind={machine.kind}
+                        kind={kind}
                         profiles={profiles}
-                        defaultValue={machine.profile_id}
+                        defaultValue={
+                            kind === machine.kind
+                                ? machine.profile_id
+                                : undefined
+                        }
                         hint="A change applies from the next cycle; a running cycle keeps its profile."
                         error={errors.profile_id}
                     />
