@@ -4,7 +4,7 @@ import { timeOfDay, zone } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
 /**
- * A time in the shop's zone, named by the zone (005 FR-010): `14:07:32 Asia/Manila`.
+ * A time in the shop's zone, named by the zone (005 FR-010): `2:07:32 PM Asia/Manila`.
  */
 export function ShopTime({
     ms,

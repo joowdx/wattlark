@@ -165,7 +165,9 @@ describe('MachineCard cycles', () => {
         );
         const card = screen.getByRole('article', { name: 'Washer 1' });
 
-        expect(card.textContent).toContain('Cycle in progress since 09:00');
+        expect(card.textContent).toContain(
+            'Cycle in progress since 9:00:00 AM',
+        );
         expect(card.textContent).toContain('3 cycles today');
         expect(card.textContent).toContain(CYCLES.spans_gap);
     });

@@ -5,6 +5,7 @@ import {
     localDate,
     localDateRangeMs,
     localMidnightMs,
+    timeOfDay,
     zone,
 } from '@/lib/time';
 
@@ -15,13 +16,13 @@ describe('time', () => {
         // 2026-01-15 00:00:00 UTC
         const ms = 1_768_435_200_000;
         expect(fmtInZone(ms, zone('Asia/Manila'))).toBe(
-            '2026-01-15 08:00:00 PST',
+            '2026-01-15 8:00:00 AM PST',
         );
         expect(fmtInZone(ms, zone('America/New_York'))).toBe(
-            '2026-01-14 19:00:00 EST',
+            '2026-01-14 7:00:00 PM EST',
         );
         expect(fmtInZone(ms, zone('Nowhere/Else'))).toBe(
-            '2026-01-15 00:00:00 UTC',
+            '2026-01-15 12:00:00 AM UTC',
         );
     });
 
@@ -29,19 +30,33 @@ describe('time', () => {
         // 2026-07-01 12:00:00 UTC
         const ms = 1_782_907_200_000;
         expect(fmtInZone(ms, zone('America/New_York'))).toBe(
-            '2026-07-01 08:00:00 EDT',
+            '2026-07-01 8:00:00 AM EDT',
         );
         expect(fmtInZone(ms, zone('Asia/Dubai'))).toBe(
-            '2026-07-01 16:00:00 +04',
+            '2026-07-01 4:00:00 PM +04',
         );
         expect(fmtInZone(ms, zone('Asia/Kathmandu'))).toBe(
-            '2026-07-01 17:45:00 +0545',
+            '2026-07-01 5:45:00 PM +0545',
         );
     });
 
     it('shows a dash for an instant that is not a time', () => {
         expect(fmtInZone(Number.NaN, zone('UTC'))).toBe('—');
         expect(fmtInZone(9e15, zone('UTC'))).toBe('—');
+    });
+
+    it('reads times of day on a 12-hour clock', () => {
+        const tz = zone('Asia/Manila');
+        // 2026-12-05 09:08:40 UTC is 17:08:40 in Manila.
+        const ms = Date.UTC(2026, 11, 5, 9, 8, 40);
+        expect(timeOfDay(ms, tz)).toBe('5:08:40 PM');
+        expect(timeOfDay(ms, tz, false)).toBe('5:08 PM');
+        expect(timeOfDay(Date.UTC(2026, 11, 4, 16, 0, 5), tz)).toBe(
+            '12:00:05 AM',
+        );
+        expect(timeOfDay(Date.UTC(2026, 11, 5, 4, 30), tz, false)).toBe(
+            '12:30 PM',
+        );
     });
 
     it('durations read as words', () => {
@@ -69,7 +84,7 @@ describe('time', () => {
         expect(new Date(back).toISOString()).toBe('2026-11-01T04:00:00.000Z');
 
         const fwd = localMidnightMs('2026-03-08', tz);
-        expect(fmtInZone(fwd, tz).slice(11, 16)).toBe('01:00');
+        expect(fmtInZone(fwd, tz)).toBe('2026-03-08 1:00:00 AM CDT');
     });
 
     it('gives the local date of an instant for re-filling date inputs', () => {

@@ -95,6 +95,14 @@ function two(n: number): string {
     return String(n).padStart(2, '0');
 }
 
+/** `5:08:40 PM`, or `5:08 PM` without seconds: the 12-hour clock the shop reads. */
+function clockText(p: Parts, seconds = true): string {
+    const hour = p.hour % 12 === 0 ? 12 : p.hour % 12;
+    const hm = `${hour}:${two(p.minute)}`;
+
+    return `${seconds ? `${hm}:${two(p.second)}` : hm} ${p.hour < 12 ? 'AM' : 'PM'}`;
+}
+
 function dateText(p: Parts): string {
     return `${String(p.year).padStart(4, '0')}-${two(p.month)}-${two(p.day)}`;
 }
@@ -110,7 +118,7 @@ export function zone(name: string): string {
     }
 }
 
-/** `2026-11-27 14:03:05 PST`, or `—` for a value that is not an instant. */
+/** `2026-11-27 2:03:05 PM PST`, or `—` for a value that is not an instant. */
 export function fmtInZone(ms: number, tz: string): string {
     if (!valid(ms)) {
         return '—';
@@ -118,19 +126,16 @@ export function fmtInZone(ms: number, tz: string): string {
 
     const p = partsIn(ms, tz);
 
-    return `${dateText(p)} ${two(p.hour)}:${two(p.minute)}:${two(p.second)} ${abbreviation(ms, tz)}`;
+    return `${dateText(p)} ${clockText(p)} ${abbreviation(ms, tz)}`;
 }
 
-/** `14:07:32` (or `14:07` without seconds) in the zone, or `—` for a value that is not an instant. */
+/** `2:07:32 PM` (or `2:07 PM` without seconds) in the zone, or `—` for a value that is not an instant. */
 export function timeOfDay(ms: number, tz: string, seconds = true): string {
     if (!valid(ms)) {
         return '—';
     }
 
-    const p = partsIn(ms, tz);
-    const hm = `${two(p.hour)}:${two(p.minute)}`;
-
-    return seconds ? `${hm}:${two(p.second)}` : hm;
+    return clockText(partsIn(ms, tz), seconds);
 }
 
 /** `45 s`, `12 min 5 s`, `3 h 20 min`, `2 d 4 h`. */

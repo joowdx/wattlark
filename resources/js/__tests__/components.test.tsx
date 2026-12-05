@@ -189,7 +189,7 @@ describe('ShopTime', () => {
         render(<ShopTime ms={NOW} tz={TZ} />);
         const time = document.querySelector('time');
 
-        expect(time?.textContent).toContain('14:07:32');
+        expect(time?.textContent).toContain('2:07:32 PM');
         expect(time?.getAttribute('datetime')).toBe(
             new Date(NOW).toISOString(),
         );
