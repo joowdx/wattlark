@@ -63,6 +63,28 @@ describe('MachineCard', () => {
         expect(card.querySelectorAll('[data-missed]')).toHaveLength(2);
     });
 
+    it('scales the strip to its own peak, so a 300 W motor fills it and standby stays low', () => {
+        const values = Array.from({ length: STRIP_SECONDS }, (_, i) =>
+            i < 30 ? 3 : 300,
+        );
+        render(
+            <MachineCard
+                name="Dryer 1"
+                state="recording"
+                watts={300}
+                nowMs={NOW}
+                tz={TZ}
+                strip={values}
+            />,
+        );
+        const bars = screen
+            .getByRole('article', { name: 'Dryer 1' })
+            .querySelectorAll<HTMLElement>('[data-strip] > span');
+
+        expect(bars[59].style.height).toBe('max(1px, 60%)');
+        expect(bars[0].style.height).toBe('max(1px, 0.6%)');
+    });
+
     it('marks a gap with its cause and since', () => {
         render(
             <MachineCard

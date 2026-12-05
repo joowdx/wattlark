@@ -12,8 +12,8 @@ import type { Cycle } from '@/types';
 /** Seconds in the strip under each machine. */
 export const STRIP_SECONDS = 60;
 
-/** Watts at the top of the strip; a laundry heater draws about 2 kW. */
-const FULL_SCALE_W = 2200;
+/** The least watts at the top of a strip, so standby stays a tick instead of filling it. */
+const MIN_FULL_SCALE_W = 500;
 
 export type MachineCardProps = {
     name: string;
@@ -235,7 +235,7 @@ function electrical(volts?: number | null, amps?: number | null): string {
     return parts.join(' · ');
 }
 
-/** 60 bottom-aligned bars scaled to power; a missed second has no bar. */
+/** 60 bottom-aligned bars scaled to the strip's peak; a missed second has no bar. */
 function Strip({
     values,
     gap,
@@ -248,6 +248,8 @@ function Strip({
         ...Array<null>(STRIP_SECONDS - last.length).fill(null),
         ...last,
     ];
+    // Each strip tops out at its own peak: a fixed 2 kW top flattened a 300 W dryer motor.
+    const fullScale = Math.max(MIN_FULL_SCALE_W, ...last.map((w) => w ?? 0));
 
     return (
         <div
@@ -265,19 +267,19 @@ function Strip({
                         'rounded-t-[1px]',
                         gap ? 'bg-destructive' : 'bg-primary',
                     )}
-                    style={{ height: barHeight(w) }}
+                    style={{ height: barHeight(w, fullScale) }}
                 />
             ))}
         </div>
     );
 }
 
-function barHeight(w: number | null): string {
+function barHeight(w: number | null, fullScale: number): string {
     if (w === null) {
         return '0';
     }
 
-    const pct = Math.min(100, (Math.max(0, w) / FULL_SCALE_W) * 100);
+    const pct = Math.min(100, (Math.max(0, w) / fullScale) * 100);
 
     // Even an idle machine shows a 1px tick, so a recorded second never looks missed.
     return `max(1px, ${pct.toFixed(1)}%)`;
