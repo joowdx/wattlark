@@ -4,6 +4,7 @@ import CauseText from '@/components/CauseText';
 import CycleBadge from '@/components/CycleBadge';
 import GapBadge from '@/components/GapBadge';
 import { ShopTime } from '@/components/ShopTime';
+import { Badge } from '@/components/ui/badge';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import type { Cycle } from '@/types';
@@ -69,6 +70,13 @@ export default function MachineCard({
     className,
 }: MachineCardProps) {
     const gap = state === 'gap';
+    // Only a recording machine whose cycles are followed can say whether it runs.
+    const activity =
+        state === 'recording' && (cycle !== undefined || cyclesToday != null)
+            ? cycle
+                ? 'running'
+                : 'idle'
+            : null;
 
     return (
         <article
@@ -95,8 +103,12 @@ export default function MachineCard({
                     )}
                 </h2>
                 {/* State changes are announced; readings ticking every second are not. */}
-                <span aria-live="polite" className="mt-2 block">
+                <span
+                    aria-live="polite"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                >
                     <GapBadge state={state} />
+                    {activity && <ActivityBadge activity={activity} />}
                 </span>
             </div>
 
@@ -182,6 +194,30 @@ export default function MachineCard({
 
             <Strip values={strip} gap={gap} />
         </article>
+    );
+}
+
+/** Running while a cycle is open, idle between cycles; the word carries it, not the colour. */
+function ActivityBadge({ activity }: { activity: 'running' | 'idle' }) {
+    const running = activity === 'running';
+
+    return (
+        <Badge
+            data-activity={activity}
+            variant={running ? 'default' : 'secondary'}
+            className="gap-1.5"
+        >
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'size-1.5 rounded-full',
+                    running
+                        ? 'bg-primary-foreground motion-safe:animate-pulse'
+                        : 'bg-muted-foreground',
+                )}
+            />
+            {running ? 'Running' : 'Idle'}
+        </Badge>
     );
 }
 

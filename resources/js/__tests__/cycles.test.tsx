@@ -188,6 +188,73 @@ describe('MachineCard cycles', () => {
         expect(card.textContent).toContain('No cycle running');
         expect(card.textContent).toContain('1 cycle today');
     });
+
+    function activity(name: string) {
+        return screen
+            .getByRole('article', { name })
+            .querySelector('[data-activity]');
+    }
+
+    it('marks a machine running while its cycle is open, idle otherwise', () => {
+        render(
+            <>
+                <MachineCard
+                    name="Washer 1"
+                    state="recording"
+                    watts={10}
+                    nowMs={T0}
+                    tz={TZ}
+                    strip={[]}
+                    cycle={cycle()}
+                    cyclesToday={1}
+                />
+                <MachineCard
+                    name="Washer 2"
+                    state="recording"
+                    watts={2}
+                    nowMs={T0}
+                    tz={TZ}
+                    strip={[]}
+                    cycle={null}
+                    cyclesToday={0}
+                />
+            </>,
+        );
+
+        expect(activity('Washer 1')?.textContent).toBe('Running');
+        expect(activity('Washer 1')?.getAttribute('data-activity')).toBe(
+            'running',
+        );
+        expect(activity('Washer 2')?.textContent).toBe('Idle');
+    });
+
+    it('claims neither while not recording or where cycles are not shown', () => {
+        render(
+            <>
+                <MachineCard
+                    name="Washer 1"
+                    state="gap"
+                    watts={null}
+                    nowMs={T0}
+                    tz={TZ}
+                    strip={[]}
+                    cycle={cycle()}
+                    cyclesToday={1}
+                />
+                <MachineCard
+                    name="Plug A"
+                    state="recording"
+                    watts={2}
+                    nowMs={T0}
+                    tz={TZ}
+                    strip={[]}
+                />
+            </>,
+        );
+
+        expect(activity('Washer 1')).toBeNull();
+        expect(activity('Plug A')).toBeNull();
+    });
 });
 
 describe('bandBoxes', () => {
