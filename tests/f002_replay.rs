@@ -261,3 +261,94 @@ fn f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong() {
     assert_all(&failures);
     assert_eq!(counts, [6, 4, 0], "washer, dryer and wrong-machine cycles");
 }
+
+/// The first reading at or after `ts_ms` with power at or above `min_w`.
+fn active_from(c: &Case, ts_ms: i64, min_w: f64) -> i64 {
+    c.samples
+        .iter()
+        .find(|s| s.ts_ms >= ts_ms && s.power_w >= min_w)
+        .unwrap_or_else(|| panic!("{}: no activity after {ts_ms}", c.name))
+        .ts_ms
+}
+
+/// Metering gaps cut at the start, middle and end of the case's one cycle.
+fn gapped(params: &ProfileParams, c: &Case) -> Vec<Case> {
+    let (m, min_w) = (c.marks[0], params.standby_w());
+    let mut out = Vec::new();
+    let from = active_from(c, m.start_ms + (m.end_ms - m.start_ms) / 4, min_w);
+    let to = active_from(c, from + 60_000.min((m.end_ms - from) / 2), min_w);
+    out.push(synth::cut_gap(c, from, to));
+    let tailed = Case {
+        samples: with_tail(params, &c.samples),
+        ..c.clone()
+    };
+    let into = active_from(c, m.end_ms - 30_000, min_w);
+    out.push(synth::cut_gap(&tailed, into, m.end_ms + 120_000));
+    if let Some(before) = c.samples.iter().rfind(|s| s.ts_ms < m.start_ms - 20_000) {
+        let after = active_from(
+            c,
+            m.start_ms + 300_000.min((m.end_ms - m.start_ms) / 3),
+            min_w,
+        );
+        out.push(synth::cut_gap(c, before.ts_ms, after));
+    }
+    out
+}
+
+/// SC-002: every generator family over every recorded cycle gives the expected cycle count.
+#[test]
+fn f002_sc002_synthetic_suite_gives_expected_counts() {
+    let (washer, dryer, wp) = (
+        profile("lg-front-loader"),
+        profile("bench-dryer"),
+        washer_params(),
+    );
+    let mut cases: Vec<(&ProfileParams, Case, usize)> = Vec::new();
+    let washer_cases: Vec<Case> = washers().iter().flat_map(synth::cycles_of).collect();
+    let dryer_cases: Vec<Case> = dryers().iter().flat_map(synth::cycles_of).collect();
+    let back_to_back = [0, 5_000, 30_000, 60_000, 120_000];
+    // A dryer run ends when the motor drops to standby, so its runs need some standby between.
+    let dryer_back_to_back = [5_000, 18_000, 30_000, 60_000, 120_000];
+
+    for c in &washer_cases {
+        for f in [0.5, 0.75, 1.5, 2.0] {
+            cases.push((&washer, synth::stretch_phases(c, &wp, f), 1));
+        }
+        for b in &washer_cases {
+            for ms in back_to_back {
+                cases.push((&washer, synth::splice(c, b, ms), 2));
+            }
+        }
+        let strokes = synth::strokes(&c.samples, &wp);
+        if let Some(t) = strokes.iter().find(|s| s.0.kind == StrokeKind::Tumble) {
+            let pause = synth::insert_pause(c, t.0.end_ms, wp.abandon_quiet_ms - 30_000);
+            cases.push((&washer, pause, 1));
+        }
+        cases.extend(gapped(&washer, c).into_iter().map(|g| (&washer, g, 1)));
+        cases.push((&washer, synth::truncate_before_final_spin(c, &wp), 1));
+    }
+    for c in &dryer_cases {
+        for ms in [60_000, 3_600_000] {
+            cases.push((&dryer, synth::dryer_resize(c, ms), 1));
+        }
+        for b in &dryer_cases {
+            for ms in dryer_back_to_back {
+                cases.push((&dryer, synth::splice(c, b, ms), 2));
+            }
+        }
+        cases.extend(gapped(&dryer, c).into_iter().map(|g| (&dryer, g, 1)));
+    }
+    cases.push((&washer, synth::steady_load(1.2, 86.0, 3_600_000), 0));
+    cases.push((&dryer, synth::steady_load(3.0, 1500.0, 2_000), 0));
+
+    let failures: Vec<String> = cases
+        .iter()
+        .filter_map(|(params, c, want)| {
+            let found = cycles(&replay(params, &with_tail(params, &c.samples)));
+            (found.len() != *want)
+                .then(|| format!("{}: want {want} cycles, got {}", c.name, found.len()))
+        })
+        .collect();
+    assert!(cases.len() > 200, "{} cases", cases.len());
+    assert_all(&failures);
+}

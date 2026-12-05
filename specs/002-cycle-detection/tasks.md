@@ -407,16 +407,16 @@ and audit entries, and checks the guard on `validated`.
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T068 Write `f002_sc002_synthetic_suite_gives_expected_counts` in `tests/f002_replay.rs`.
+- [X] T068 Write `f002_sc002_synthetic_suite_gives_expected_counts` in `tests/f002_replay.rs`.
   It runs every generator case from T012, across all recordings, and reports each failing case
   by name. The pass rate must be 100%.
-- [ ] T069 [P] Add a test to `tests/structure.rs`: no `ended_ms - started_ms` or other
+- [X] T069 [P] Add a test to `tests/structure.rs`: no `ended_ms - started_ms` or other
   duration arithmetic on cycles or phases under `src/services/cycles/` (grep for the pattern),
   and no `now()` or wall clock there (research R2, R4).
-- [ ] T070 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
+- [X] T070 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
   `npm run types`, `npm run lint`, `npm test` and `npm run build`. Run `cargo test`, including
   parity, with no missing 002 ID except SC-006.
-- [ ] T071 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
+- [X] T071 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
   the behaviour in the same commit.
 - [ ] T072 Ask the owner to confirm the hand marks in `tests/fixtures/cycles/marks.json` (spec
   assumption). Set `confirmed = true` only on the owner's word. SC-006 waits for a real plug,

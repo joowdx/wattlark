@@ -12,59 +12,9 @@ pub(crate) struct Washer {
     phase: Option<Activity>,
 }
 
-/// Activity since the last standby, whatever it turns out to be.
-#[derive(Clone, Debug)]
-struct Activity {
-    started_ms: i64,
-    last_active_ms: i64,
-    total: Tally,
-    at_last_active: Tally,
-    /// Standby came right after a gap and no activity has followed.
-    gap_pending: bool,
-    kind: Kind,
-}
+mod activity;
 
-#[derive(Clone, Debug)]
-enum Kind {
-    /// Not enough bumps yet to call it a cycle.
-    Sensing {
-        bumps: u32,
-        /// The gap just before the first activity.
-        gap_before: Option<(i64, i64)>,
-        /// A gap inside the activity.
-        gap_inside: Option<(i64, i64)>,
-    },
-    /// Activity with no washer signature.
-    Unknown,
-    Cycle(Cycle),
-}
-
-#[derive(Clone, Debug)]
-struct Cycle {
-    reason: Option<IncompleteReason>,
-    spans_gap: bool,
-    boundary_uncertain: bool,
-    /// A spin was the last stroke other than a bump.
-    after_spin: bool,
-    bumps_since_spin: u32,
-    /// The longest quiet since the last motor reading.
-    window: Option<Split>,
-    /// The longest quiet after the `settle_bumps`-th bump since the spin: where a new cycle
-    /// would start.
-    split: Option<Split>,
-}
-
-/// A quiet between two activity readings where one cycle could end and the next begin.
-#[derive(Clone, Copy, Debug)]
-struct Split {
-    quiet_ms: i64,
-    end_ms: i64,
-    end_tally: Tally,
-    start_ms: i64,
-    /// From `start_ms` on, as the next cycle would count it.
-    tally: Tally,
-    at_last_active: Tally,
-}
+use activity::{Activity, Cycle, Kind, Split, end, flag, open};
 
 impl Washer {
     pub fn new(p: WasherParams) -> Self {
@@ -306,61 +256,4 @@ impl Washer {
         a.last_active_ms = t.ts_ms;
         a.at_last_active = a.total;
     }
-}
-
-impl Cycle {
-    fn new(reason: Option<IncompleteReason>, spans_gap: bool) -> Self {
-        Self {
-            reason,
-            spans_gap,
-            boundary_uncertain: false,
-            after_spin: false,
-            bumps_since_spin: 0,
-            window: None,
-            split: None,
-        }
-    }
-}
-
-fn open(a: &mut Activity, reason: Option<IncompleteReason>, out: &mut Vec<Output>) {
-    out.push(Output::Opened {
-        started_ms: a.started_ms,
-    });
-    a.kind = Kind::Cycle(Cycle::new(reason, false));
-}
-
-/// Flags the open cycle once.
-fn flag(a: &mut Activity, flag: CycleFlag, out: &mut Vec<Output>) {
-    let Kind::Cycle(c) = &mut a.kind else { return };
-    let set = match flag {
-        CycleFlag::SpansGap => &mut c.spans_gap,
-        CycleFlag::BoundaryUncertain => &mut c.boundary_uncertain,
-    };
-    if !*set {
-        *set = true;
-        out.push(Output::Flagged {
-            started_ms: a.started_ms,
-            flag,
-        });
-    }
-}
-
-/// Records the end of an activity at its last active reading.
-fn end(a: Activity, reason: Option<IncompleteReason>, out: &mut Vec<Output>) {
-    let (energy_wh, peak_w) = (a.at_last_active.energy_wh, a.at_last_active.peak_w);
-    out.push(match a.kind {
-        Kind::Cycle(_) => Output::Closed {
-            started_ms: a.started_ms,
-            ended_ms: a.last_active_ms,
-            reason,
-            energy_wh,
-            peak_w,
-        },
-        _ => Output::Unrecognised {
-            started_ms: a.started_ms,
-            ended_ms: a.last_active_ms,
-            energy_wh,
-            peak_w,
-        },
-    });
 }

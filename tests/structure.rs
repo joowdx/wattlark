@@ -60,3 +60,34 @@ fn no_source_file_over_300_lines() {
         );
     }
 }
+
+/// Spec 002 research R2 and R4: cycle detection never measures how long a cycle or phase lasts,
+/// and never reads the wall clock; it only sees the readings' own timestamps.
+#[test]
+fn cycle_detection_uses_no_durations_or_wall_clock() {
+    let mut files = rust_files(&root().join("src/services/cycles"));
+    files.push(root().join("src/services/cycles.rs"));
+    let banned = [
+        "ended_ms -",
+        "- started_ms",
+        "phase_ms",
+        "cycle_ms",
+        "now(",
+        "SystemTime",
+        "Instant",
+    ];
+    for file in files {
+        let text = fs::read_to_string(&file).unwrap();
+        for (n, line) in text.lines().enumerate() {
+            let code = line.split("//").next().unwrap_or_default();
+            for b in banned {
+                assert!(
+                    !code.contains(b),
+                    "{}:{}: `{b}` measures a duration or reads the clock",
+                    file.display(),
+                    n + 1
+                );
+            }
+        }
+    }
+}

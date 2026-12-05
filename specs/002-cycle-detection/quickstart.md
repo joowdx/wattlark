@@ -55,10 +55,12 @@ npm run types && npm run lint && npm test
    laravel db:seed lab_recordings
    ```
 
-2. Start the app and open the machine readings page for "LG washing machine — warm cycle".
-   - Expected: cycle bands on the chart, and one complete cycle in the history for that day,
-     with no flags.
-   - Expected: the delicate and super wash machines show one cycle each.
+2. Start the app and open the machine readings pages of the seeded machines.
+   - Expected: the hot-cycle washer (rec-04) shows a cycle band on the chart and one complete
+     cycle in its history, with no flags.
+   - Expected: the other washers show one cycle each, still "in progress": their recordings
+     stop less than `close_quiet_ms` (2 min) after the last spin, so no reading ever closes
+     them. Detection never invents the missing standby.
    - Expected: the dryer machines show 1 run and 3 runs.
 3. The fake driver's replay test (`f002_screens`) runs the live path end to end:
    - "in progress" appears on the status card within 60 s of the cycle's start;
