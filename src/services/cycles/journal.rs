@@ -18,6 +18,8 @@ pub const RESUME_MAX_MS: i64 = 86_400_000;
 pub struct Feed {
     pub witness: Witness,
     detector: Detector,
+    /// The witness of a profile change still waiting for the activity to end.
+    next: Option<Witness>,
 }
 
 impl Feed {
@@ -26,6 +28,7 @@ impl Feed {
     pub async fn feed(&mut self, s: Sample) -> laravel::Result<Vec<i64>> {
         let out = self.detector.feed(s);
         apply(self.witness, &out).await?;
+        self.settle();
         Ok(touched(&out))
     }
 
@@ -33,7 +36,33 @@ impl Feed {
     pub async fn plug_changed(&mut self) -> laravel::Result<Vec<i64>> {
         let out = self.detector.plug_changed();
         apply(self.witness, &out).await?;
+        self.settle();
         Ok(touched(&out))
+    }
+
+    /// The profile the next activity is detected with (US5-AS3).
+    pub fn profile_id(&self) -> Uuid {
+        self.next.unwrap_or(self.witness).profile_id
+    }
+
+    /// Detects with `profile` from the next activity on; an open cycle keeps its own.
+    pub fn set_profile(&mut self, profile: &ApplianceProfile) -> laravel::Result<()> {
+        self.detector.set_profile(&profile.parsed()?);
+        self.next = Some(Witness {
+            profile_id: profile.id,
+            profile_validated: profile.validated,
+            ..self.witness
+        });
+        self.settle();
+        Ok(())
+    }
+
+    fn settle(&mut self) {
+        if !self.detector.profile_pending()
+            && let Some(w) = self.next.take()
+        {
+            self.witness = w;
+        }
     }
 }
 
@@ -107,11 +136,11 @@ struct Setup {
     gap_ms: i64,
 }
 
-async fn setup(machine: Uuid, device: Uuid) -> laravel::Result<Setup> {
+async fn setup(machine: Uuid, device: Uuid, profile: Option<Uuid>) -> laravel::Result<Setup> {
     let m = Machine::find(machine)
         .await?
         .ok_or_else(|| laravel::Error::msg("no such machine"))?;
-    let profile = ApplianceProfile::find_by_id(m.profile_id)
+    let profile = ApplianceProfile::find_by_id(profile.unwrap_or(m.profile_id))
         .await?
         .ok_or_else(|| laravel::Error::msg("the machine's profile is not stored"))?;
     let gap_ms = Shop::find(m.shop_id)
@@ -145,11 +174,12 @@ pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> lara
         let f = match feed.as_mut() {
             Some(f) => f,
             None => {
-                let s = setup(machine.id, r.device_id).await?;
+                let s = setup(machine.id, r.device_id, None).await?;
                 let detector = Detector::new(&s.params, s.gap_ms);
                 feed.insert(Feed {
                     witness: s.witness,
                     detector,
+                    next: None,
                 })
             }
         };
@@ -161,9 +191,11 @@ pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> lara
 /// Rebuilds the machine's detector after a restart (research R6). It replays the device's stored
 /// readings from the open cycle's start, or else from the end of the last record, at most
 /// [`RESUME_MAX_MS`] before `now_ms`.
+/// An open cycle is resumed with the profile it started on; the machine's current one follows.
 pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result<Feed> {
-    let s = setup(machine, device).await?;
-    let open = Cycle::open_of_machine(machine).await?.map(|c| OpenCycle {
+    let open_row = Cycle::open_of_machine(machine).await?;
+    let s = setup(machine, device, open_row.as_ref().map(|c| c.profile_id)).await?;
+    let open = open_row.map(|c| OpenCycle {
         started_ms: c.started_ms,
         spans_gap: c.spans_gap,
         boundary_uncertain: c.boundary_uncertain,
@@ -186,10 +218,18 @@ pub async fn resume(machine: Uuid, device: Uuid, now_ms: i64) -> laravel::Result
         .await?
         .map(|r| sample(&r));
     let detector = Detector::resume(&s.params, s.gap_ms, open, prev, readings);
-    Ok(Feed {
+    let mut feed = Feed {
         witness: s.witness,
         detector,
-    })
+        next: None,
+    };
+    let current = Machine::find(machine).await?.map(|m| m.profile_id);
+    if let Some(id) = current.filter(|id| *id != feed.witness.profile_id)
+        && let Some(p) = ApplianceProfile::find_by_id(id).await?
+    {
+        feed.set_profile(&p)?;
+    }
+    Ok(feed)
 }
 
 fn sample(r: &Reading) -> Sample {

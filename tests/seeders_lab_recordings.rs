@@ -1,13 +1,22 @@
-//! The lab recordings seeder: one disabled plug per bench session, readings kept at their times.
+//! The lab recordings seeder: one disabled plug per bench session, readings kept at their times,
+//! and the cycles a replay of them finds.
 
-use app::models::{Assignment, Machine, MachineKind, Plug, Reading, Shop};
+mod f002_cycles_common;
+
+use app::models::{Assignment, Cycle, Machine, MachineKind, Plug, Reading, Shop};
 use app::seeders::import_lab_recordings;
 use laravel::db::sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use laravel::db::sqlx::{self, Connection};
 use laravel::str::uuid7;
 use laravel::testing::prelude::*;
 
-async fn lab_db() -> std::path::PathBuf {
+const SCHEMA: [&str; 2] = [
+    "CREATE TABLE sessions (id INTEGER PRIMARY KEY, label TEXT, started_at INTEGER)",
+    "CREATE TABLE readings (session_id INTEGER, ts_ms INTEGER, power_w REAL, voltage_v REAL,
+         current_a REAL, today_kwh REAL, month_kwh REAL, is_on INTEGER)",
+];
+
+async fn empty_lab_db() -> (std::path::PathBuf, SqliteConnection) {
     let path = std::env::temp_dir().join(format!("wattlark-lab-{}.db", uuid7()));
     let mut c = SqliteConnection::connect_with(
         &SqliteConnectOptions::new()
@@ -16,10 +25,15 @@ async fn lab_db() -> std::path::PathBuf {
     )
     .await
     .unwrap();
+    for sql in SCHEMA {
+        sqlx::query(sql).execute(&mut c).await.unwrap();
+    }
+    (path, c)
+}
+
+async fn lab_db() -> std::path::PathBuf {
+    let (path, mut c) = empty_lab_db().await;
     for sql in [
-        "CREATE TABLE sessions (id INTEGER PRIMARY KEY, label TEXT, started_at INTEGER)",
-        "CREATE TABLE readings (session_id INTEGER, ts_ms INTEGER, power_w REAL, voltage_v REAL,
-             current_a REAL, today_kwh REAL, month_kwh REAL, is_on INTEGER)",
         "INSERT INTO sessions VALUES (1, 'LG washing machine — warm cycle', 1000),
              (2, 'Wrong machine (not the LG washer) — standby only', 5000),
              (3, 'Dryer — high heat', 9000)",
@@ -64,4 +78,62 @@ async fn each_lab_session_becomes_a_disabled_plug_with_its_readings(_app: Applic
     let stray = Reading::between(stray.id, 0, 10_000).await.unwrap();
     assert_eq!(stray.len(), 1);
     assert_eq!(stray[0].machine_id, None);
+}
+
+/// The bench fixtures as lab sessions, labelled the way the lab names them.
+async fn bench_lab_db() -> std::path::PathBuf {
+    let (path, mut c) = empty_lab_db().await;
+    for (i, rec) in f002_cycles_common::recordings().iter().enumerate() {
+        let label = match rec.profile.as_str() {
+            "bench-dryer" => format!("Dryer — {}", rec.note),
+            _ if rec.marks.is_empty() => "Wrong machine (not the LG washer) — standby only".into(),
+            _ => format!("LG washing machine — {}", rec.note),
+        };
+        sqlx::query("INSERT INTO sessions VALUES (?, ?, ?)")
+            .bind(i as i64 + 1)
+            .bind(label)
+            .bind(rec.samples[0].ts_ms)
+            .execute(&mut c)
+            .await
+            .unwrap();
+        for s in &rec.samples {
+            sqlx::query("INSERT INTO readings VALUES (?, ?, ?, 230.0, 0.0, 0, 0, 1)")
+                .bind(i as i64 + 1)
+                .bind(s.ts_ms)
+                .bind(s.power_w)
+                .execute(&mut c)
+                .await
+                .unwrap();
+        }
+    }
+    path
+}
+
+async fn cycles_of(kind: MachineKind) -> usize {
+    let mut n = 0;
+    for m in Machine::query().get().await.unwrap() {
+        if m.kind == kind {
+            n += Cycle::of_machine_between(m.id, i64::MIN, i64::MAX)
+                .await
+                .unwrap()
+                .len();
+        }
+    }
+    n
+}
+
+#[laravel::test]
+async fn f002_lab_recordings_import_with_their_cycles(_app: Application) {
+    let shop = Shop::factory().create().await.unwrap();
+    let lab = bench_lab_db().await;
+    import_lab_recordings(&lab, &shop).await.unwrap();
+    assert_eq!(cycles_of(MachineKind::Washer).await, 6);
+    assert_eq!(cycles_of(MachineKind::Dryer).await, 4);
+    assert_eq!(Plug::query().count().await.unwrap(), 9);
+
+    import_lab_recordings(&lab, &shop).await.unwrap();
+    let _ = std::fs::remove_file(&lab);
+    assert_eq!(cycles_of(MachineKind::Washer).await, 6);
+    assert_eq!(cycles_of(MachineKind::Dryer).await, 4);
+    assert_eq!(Cycle::query().count().await.unwrap(), 10);
 }

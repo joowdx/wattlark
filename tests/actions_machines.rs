@@ -15,6 +15,7 @@ fn washer(name: &str) -> NewMachine {
     NewMachine {
         name: name.into(),
         kind: MachineKind::Washer,
+        profile_id: None,
     }
 }
 

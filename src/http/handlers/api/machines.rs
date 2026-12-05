@@ -1,10 +1,12 @@
 use laravel::http::Created;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
 use crate::actions::machines::{self, MachineChanges, NewMachine};
 use crate::http::resources::MachineResource;
 use crate::models::{Assignment, Machine, MachineKind, Shop, User};
+use crate::services::recorder::Recorder;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -12,6 +14,9 @@ pub struct StoreMachine {
     #[validate(required, max_length(100))]
     pub name: String,
     pub kind: MachineKind,
+    /// Spec 002 US5-AS1: none takes the latest general profile.
+    #[serde(default)]
+    pub profile_id: Option<Uuid>,
 }
 
 #[laravel::input]
@@ -20,6 +25,17 @@ pub struct UpdateMachine {
     #[validate(required, max_length(100))]
     pub name: Sometimes<String>,
     pub active: Sometimes<bool>,
+    pub profile_id: Sometimes<Uuid>,
+}
+
+impl UpdateMachine {
+    pub fn changes(&self) -> MachineChanges {
+        MachineChanges {
+            name: self.name.present().cloned(),
+            active: self.active.present().copied(),
+            profile_id: self.profile_id.present().copied(),
+        }
+    }
 }
 
 pub async fn index(
@@ -47,6 +63,7 @@ pub async fn store(
     let new = NewMachine {
         name: input.name,
         kind: input.kind,
+        profile_id: input.profile_id,
     };
     let machine = machines::create(user.id, shop.id, new).await?;
     Ok(Created(MachineResource::load(machine).await?))
@@ -55,12 +72,9 @@ pub async fn store(
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     machine: Machine,
+    recorder: Inject<Recorder>,
     Valid(input): Valid<UpdateMachine>,
 ) -> laravel::Result<Json<MachineResource>> {
-    let changes = MachineChanges {
-        name: input.name.present().cloned(),
-        active: input.active.present().copied(),
-    };
-    let machine = machines::update(user.id, machine, changes).await?;
+    let machine = machines::save(user.id, machine, input.changes(), &recorder).await?;
     Ok(Json(MachineResource::load(machine).await?))
 }

@@ -4,18 +4,19 @@ use laravel::db::sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use laravel::db::sqlx::{self, Connection};
 use laravel::db::{self, seeder};
 use laravel::model::create;
-use laravel::str::Uuid;
 
 use crate::models::{
     Account, ApplianceProfile, Assignment, Machine, MachineKind, Plug, Reading, Shop, Vendor,
 };
+use crate::services::cycles::journal;
 use crate::support::tplink::DRIVER;
 
 const LAB_DB: &str = "labs/data/wattlark.db";
 const LAB_ACCOUNT: &str = "lab-recordings@wattlark.test";
 
 /// Dummy data: each bench recording in the lab database becomes a disabled plug in the first
-/// shop, fitted to a machine named after the recording, with its readings at their original times.
+/// shop, fitted to a machine named after the recording, with its readings at their original times
+/// and the cycles a replay of them finds.
 #[seeder(without_events)]
 pub async fn lab_recordings() -> laravel::Result<()> {
     let shop = Shop::query()
@@ -94,7 +95,7 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
                 device_id: plug.id,
                 ts_ms,
                 shop_id: shop.id,
-                machine_id: machine,
+                machine_id: machine.as_ref().map(|m| m.id),
                 power_w,
                 voltage_v: Some(voltage_v),
                 current_a: Some(current_a),
@@ -111,6 +112,9 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
             .insert()
             .await?;
         }
+        if let Some(m) = &machine {
+            journal::replay_machine(m, i64::MIN, i64::MAX).await?;
+        }
     }
     Ok(())
 }
@@ -126,7 +130,7 @@ fn kind_of(label: &str) -> Option<MachineKind> {
     }
 }
 
-async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> laravel::Result<Uuid> {
+async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> laravel::Result<Machine> {
     let machine = create!(Machine {
         shop_id: shop.id,
         name: format!("Lab {}: {}", s.id, s.label),
@@ -144,5 +148,5 @@ async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> larave
         from_ms: s.started_at,
     })
     .await?;
-    Ok(machine.id)
+    Ok(machine)
 }

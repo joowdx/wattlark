@@ -240,6 +240,11 @@ impl Detector {
         self.grammar.open_cycle()
     }
 
+    /// A profile set by [`Self::set_profile`] still waits for the activity to end.
+    pub fn profile_pending(&self) -> bool {
+        self.next.is_some()
+    }
+
     fn swap_if_idle(&mut self) {
         if self.grammar.idle()
             && let Some(params) = self.next.take()

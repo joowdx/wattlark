@@ -43,6 +43,8 @@ pub struct PlugConf {
     /// None when the stored password cannot be opened.
     pub credentials: Option<Credentials>,
     pub gap_threshold_ms: i64,
+    /// The profile of the metered machine (spec 002 US5).
+    pub profile: Option<Uuid>,
 }
 
 pub(super) type ConnKey = (String, Option<String>, Option<(String, [u8; 32])>);

@@ -11,7 +11,15 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 const SHOP: [&str; 4] = ["gap_threshold_s", "id", "name", "time_zone"];
-const MACHINE: [&str; 6] = ["active", "device_id", "id", "kind", "name", "shop_id"];
+const MACHINE: [&str; 7] = [
+    "active",
+    "device_id",
+    "id",
+    "kind",
+    "name",
+    "profile_id",
+    "shop_id",
+];
 const ACCOUNT: [&str; 6] = [
     "id",
     "password_set_ms",

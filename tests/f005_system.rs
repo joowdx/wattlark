@@ -38,6 +38,7 @@ async fn machine(owner: &User, shop: &Shop, name: &str) {
     let new = NewMachine {
         name: name.into(),
         kind: MachineKind::Washer,
+        profile_id: None,
     };
     machines::create(owner.id, shop.id, new).await.unwrap();
 }

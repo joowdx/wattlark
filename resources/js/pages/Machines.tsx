@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { machinePlugs, machines as machineRoutes } from '@/lib/routes';
-import type { FormErrors, Machine, SharedProps } from '@/types';
+import type { FormErrors, Machine, ProfileOption, SharedProps } from '@/types';
 
 type MachinePlug = {
     id: string;
@@ -25,10 +25,12 @@ export default function Machines({
     machines,
     devices,
     kinds,
+    profiles,
 }: {
     machines: Machine[];
     devices: MachinePlug[];
     kinds: string[];
+    profiles: ProfileOption[];
 }) {
     const { currentShop } = usePage<SharedProps>().props;
     const shopId = currentShop!.id;
@@ -53,6 +55,7 @@ export default function Machines({
                     <AddMachine
                         shopId={shopId}
                         kinds={kinds}
+                        profiles={profiles}
                         onDone={() => setAdding(false)}
                     />
                 ) : (
@@ -68,6 +71,7 @@ export default function Machines({
                             machine={m}
                             machines={machines}
                             devices={devices}
+                            profiles={profiles}
                         />
                     ))}
                 </ul>
@@ -85,13 +89,16 @@ export default function Machines({
 function AddMachine({
     shopId,
     kinds,
+    profiles,
     onDone,
 }: {
     shopId: string;
     kinds: string[];
+    profiles: ProfileOption[];
     onDone: () => void;
 }) {
     const { labels } = usePage<SharedProps>().props;
+    const [kind, setKind] = useState(kinds[0] ?? '');
 
     return (
         <Form
@@ -114,6 +121,8 @@ function AddMachine({
                         <Choice
                             id="machine-kind"
                             name="kind"
+                            value={kind}
+                            onValueChange={setKind}
                             aria-invalid={errors.kind ? true : undefined}
                             options={kinds.map((k) => ({
                                 value: k,
@@ -121,6 +130,13 @@ function AddMachine({
                             }))}
                         />
                     </Field>
+                    <ProfileField
+                        key={kind}
+                        id="machine-profile"
+                        kind={kind}
+                        profiles={profiles}
+                        error={errors.profile_id}
+                    />
                     <div className="flex gap-3">
                         <Button
                             type="submit"
@@ -148,13 +164,16 @@ function MachineItem({
     machine,
     machines,
     devices,
+    profiles,
 }: {
     machine: Machine;
     machines: Machine[];
     devices: MachinePlug[];
+    profiles: ProfileOption[];
 }) {
     const { labels } = usePage<SharedProps>().props;
     const [open, setOpen] = useState(false);
+    const profile = profiles.find((p) => p.id === machine.profile_id);
     const plug = devices.find((d) => d.id === machine.device_id);
     const editor = `machine-${machine.id}-edit`;
     const state = !machine.active
@@ -194,6 +213,14 @@ function MachineItem({
                     >
                         {state}
                     </div>
+                    {profile && (
+                        <div
+                            data-profile
+                            className="text-sm text-muted-foreground"
+                        >
+                            Detected by {profileLabel(profile, profiles)}
+                        </div>
+                    )}
                 </div>
                 <Button
                     variant="outline"
@@ -212,7 +239,7 @@ function MachineItem({
                     id={editor}
                     className="mt-4 flex max-w-md flex-col gap-6 pb-2"
                 >
-                    <EditMachine machine={machine} />
+                    <EditMachine machine={machine} profiles={profiles} />
                     <AssignPlug
                         machine={machine}
                         machines={machines}
@@ -224,7 +251,13 @@ function MachineItem({
     );
 }
 
-function EditMachine({ machine }: { machine: Machine }) {
+function EditMachine({
+    machine,
+    profiles,
+}: {
+    machine: Machine;
+    profiles: ProfileOption[];
+}) {
     const id = `machine-${machine.id}`;
 
     return (
@@ -266,6 +299,14 @@ function EditMachine({ machine }: { machine: Machine }) {
                             ]}
                         />
                     </Field>
+                    <ProfileField
+                        id={`${id}-profile`}
+                        kind={machine.kind}
+                        profiles={profiles}
+                        defaultValue={machine.profile_id}
+                        hint="A change applies from the next cycle; a running cycle keeps its profile."
+                        error={errors.profile_id}
+                    />
                     <Button
                         type="submit"
                         variant="outline"
@@ -277,6 +318,57 @@ function EditMachine({ machine }: { machine: Machine }) {
                 </>
             )}
         </Form>
+    );
+}
+
+/** A profile in words: its name, its version when the key has several, and whether it is validated. */
+function profileLabel(p: ProfileOption, all: ProfileOption[]): string {
+    const versions = all.filter((o) => o.key === p.key).length;
+    const name = versions > 1 ? `${p.name}, version ${p.version}` : p.name;
+
+    return `${name}, ${p.validated ? 'validated' : 'not validated'}`;
+}
+
+/** The profile that detects the machine's cycles; the newest general one for its kind by default. */
+function ProfileField({
+    id,
+    kind,
+    profiles,
+    defaultValue,
+    hint,
+    error,
+}: {
+    id: string;
+    kind: string;
+    profiles: ProfileOption[];
+    defaultValue?: string;
+    hint?: string;
+    error?: string;
+}) {
+    const options = profiles.filter((p) => p.kind === kind);
+    const general = options.find((p) => p.key === `general-${kind}`);
+
+    return (
+        <Field
+            id={id}
+            label="Cycle profile"
+            hint={
+                hint ??
+                'How its cycles are told apart. A general profile works for any machine of this kind.'
+            }
+            error={error}
+        >
+            <Choice
+                id={id}
+                name="profile_id"
+                defaultValue={defaultValue ?? general?.id}
+                aria-invalid={error ? true : undefined}
+                options={options.map((p) => ({
+                    value: p.id,
+                    label: profileLabel(p, profiles),
+                }))}
+            />
+        </Field>
     );
 }
 

@@ -26,7 +26,7 @@ pub use event_rows::EventRow;
 pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::{MachineReadingsPage, READINGS_WINDOW_MS};
-pub use machines::MachineResource;
+pub use machines::{MachineResource, ProfileOption};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};

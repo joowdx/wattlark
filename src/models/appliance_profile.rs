@@ -153,7 +153,12 @@ impl ApplianceProfile {
     /// Inserts shipped versions the database lacks. A stored version whose params differ from
     /// the shipped file is an error: versions never change.
     pub async fn sync_shipped() -> laravel::Result<()> {
-        for json in SHIPPED {
+        Self::sync(&SHIPPED).await
+    }
+
+    /// [`Self::sync_shipped`] over the given profile files.
+    pub async fn sync(files: &[&str]) -> laravel::Result<()> {
+        for json in files {
             let file = ProfileFile::parse(json)?;
             let sha = hex(&Sha256::digest(file.params_json.as_bytes()));
             let (key, version) = (file.key.as_str(), file.version);
@@ -205,6 +210,19 @@ impl ApplianceProfile {
             .first()
             .await?
             .ok_or_else(|| laravel::Error::msg(format!("no {key} profile is stored")))
+    }
+
+    /// Every stored version, by kind, key and newest version first.
+    pub async fn listed() -> laravel::Result<Vec<Self>> {
+        let mut all = Self::query().get().await?;
+        all.sort_by(|a, b| {
+            (kind_name(a.kind), &a.key, std::cmp::Reverse(a.version)).cmp(&(
+                kind_name(b.kind),
+                &b.key,
+                std::cmp::Reverse(b.version),
+            ))
+        });
+        Ok(all)
     }
 
     pub fn parsed(&self) -> laravel::Result<ProfileParams> {

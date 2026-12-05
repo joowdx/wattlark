@@ -23,7 +23,7 @@ pub use heartbeat::Beat;
 
 use crate::actions::accounts;
 use crate::actions::plugs::PlugRef;
-use crate::models::{Account, AccountStatus, Assignment, Plug, Shop};
+use crate::models::{Account, AccountStatus, Assignment, Machine, Plug, Shop};
 use crate::services::SecretBox;
 use crate::services::live_feed::LiveFeed;
 use crate::services::plug_driver::Credentials;
@@ -213,6 +213,10 @@ impl Recorder {
             .first()
             .await?
             .map(|a| a.machine_id);
+        let profile = match machine {
+            Some(m) => Machine::find(m).await?.map(|m| m.profile_id),
+            None => None,
+        };
         let credentials = match Account::find(plug.account_id).await? {
             Some(a) => self.credentials(a).await?,
             None => None,
@@ -230,6 +234,7 @@ impl Recorder {
             ip: plug.last_ip,
             credentials,
             gap_threshold_ms: threshold_s * 1000,
+            profile,
         }))
     }
 

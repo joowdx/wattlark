@@ -3,10 +3,11 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::actions::machines::{self, MachineChanges, NewMachine};
+use crate::actions::machines::{self, NewMachine};
 use crate::http::handlers::api::machines::{StoreMachine, UpdateMachine};
-use crate::http::resources::{MachineResource, PlugResource};
-use crate::models::{Assignment, Machine, MachineKind, Plug, Shop, User};
+use crate::http::resources::{MachineResource, PlugResource, ProfileOption};
+use crate::models::{ApplianceProfile, Assignment, Machine, MachineKind, Plug, Shop, User};
+use crate::services::recorder::Recorder;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
     let open = Assignment::open_in_shop(shop.id).await?;
@@ -27,11 +28,17 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .into_iter()
         .map(|p| PlugResource::new(p, &open))
         .collect();
+    let profiles: Vec<ProfileOption> = ApplianceProfile::listed()
+        .await?
+        .into_iter()
+        .map(ProfileOption::from)
+        .collect();
     Ok(inertia::render(
         "Machines",
         props! {
             machines,
             devices,
+            profiles,
             kinds => [MachineKind::Washer, MachineKind::Dryer],
         },
     ))
@@ -45,6 +52,7 @@ pub async fn store(
     let new = NewMachine {
         name: input.name,
         kind: input.kind,
+        profile_id: input.profile_id,
     };
     let machine = machines::create(user.id, shop.id, new).await?;
     inertia::flash("success", format!("{} added.", machine.name))?;
@@ -55,13 +63,10 @@ pub async fn store(
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     machine: Machine,
+    recorder: Inject<Recorder>,
     Valid(input): Valid<UpdateMachine>,
 ) -> laravel::Result<Redirect> {
-    let changes = MachineChanges {
-        name: input.name.present().cloned(),
-        active: input.active.present().copied(),
-    };
-    let machine = machines::update(user.id, machine, changes).await?;
+    let machine = machines::save(user.id, machine, input.changes(), &recorder).await?;
     inertia::flash("success", "Machine saved.")?;
     Ok(redirect!(index, machine.shop_id))
 }

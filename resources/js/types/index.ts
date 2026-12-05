@@ -76,6 +76,17 @@ export type Machine = {
     kind: string;
     active: boolean;
     device_id: string | null;
+    profile_id: string;
+};
+
+/** An appliance profile a machine can be detected by (spec 002 US5). */
+export type ProfileOption = {
+    id: string;
+    key: string;
+    version: number;
+    kind: string;
+    name: string;
+    validated: boolean;
 };
 
 /** `Error` keys of a refused form: field messages, `_form` and `_code` (WebError). */

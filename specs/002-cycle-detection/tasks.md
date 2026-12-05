@@ -348,7 +348,7 @@ the SSE stream, are checked.
 - [X] T058 [US4] `resources/js/components/PowerChart.tsx`: shaded cycle bands with an accessible
   label. `resources/js/pages/MachineReadings.tsx`: a "Cycles" section grouped by day, with gap
   and unrecognised rows and an "Older days" link. Both follow the starter-kit look in DESIGN.md.
-- [ ] T059 [US4] Check in the preview pane at 360 px and desktop, at 0.5 scale:
+- [X] T059 [US4] Check in the preview pane at 360 px and desktop, at 0.5 scale:
   - seed with `laravel db:seed lab_recordings`, which needs T067 first;
   - no console errors;
   - `tests/browser_a11y.rs` stays green with the new section.
@@ -368,35 +368,35 @@ and audit entries, and checks the guard on `validated`.
 
 ### Tests first (`tests/f002_profiles.rs`)
 
-- [ ] T060 [P] [US5] `f002_us5_as1_new_machine_gets_chosen_or_general_profile`. Creating a
+- [X] T060 [P] [US5] `f002_us5_as1_new_machine_gets_chosen_or_general_profile`. Creating a
   machine with a chosen validated profile stores it in `machines.profile_id` (data-model.md).
   Without a choice it gets the latest `general-{kind}`. A profile whose kind doesn't match is
   refused, with server-side validation.
-- [ ] T061 [P] [US5] `f002_us5_as2_general_profile_marks_cycles_not_validated`: replaying rec-01
+- [X] T061 [P] [US5] `f002_us5_as2_general_profile_marks_cycles_not_validated`: replaying rec-01
   on `general-washer` gives `cycles.profile_not_validated` = 1 (data-model.md).
-- [ ] T062 [P] [US5] `f002_us5_as3_profile_change_applies_to_later_cycles_only`. Change the
+- [X] T062 [P] [US5] `f002_us5_as3_profile_change_applies_to_later_cycles_only`. Change the
   profile mid-stream: the open and closed cycles keep their `cycles.profile_id`, the next cycle
   uses the new one, and one audit entry (`profile`, `update`, from and to) is written.
-- [ ] T063 [P] [US5] `f002_us5_as4_validated_profiles_are_backed_by_the_replay_suite`.
+- [X] T063 [P] [US5] `f002_us5_as4_validated_profiles_are_backed_by_the_replay_suite`.
   - Every shipped profile with `appliance_profiles.validated` = true has at least one recording
     in `marks.json`, and every recording in `marks.json` is replayed by `f002_sc001`.
   - Editing a shipped file without bumping its version makes `sync_shipped` fail.
 
 ### Implementation
 
-- [ ] T064 [US5] `src/actions/machine_profiles.rs`: `ChangeMachineProfile`.
+- [X] T064 [US5] `src/actions/machine_profiles.rs`: `ChangeMachineProfile`.
   - It checks the kind matches, updates `machines.profile_id` and writes the audit entry in one
     transaction.
   - It then calls `Recorder::reload` so the poller picks up the profile at the next activity
     start.
   - Accept an optional `profile_id` in `NewMachine` in `src/actions/machines.rs`.
-- [ ] T065 [US5] Accept `profile_id` in the create and update inputs in
+- [X] T065 [US5] Accept `profile_id` in the create and update inputs in
   `src/http/handlers/machines.rs`, routing a change through `ChangeMachineProfile`. List the
   profiles for each kind in `src/http/resources/machines.rs`.
-- [ ] T066 [US5] `resources/js/pages/Machines.tsx`: a profile `Choice` per machine, showing the
+- [X] T066 [US5] `resources/js/pages/Machines.tsx`: a profile `Choice` per machine, showing the
   profile name and "validated" or "not validated" in words. Server validation only: no
   `required` attributes.
-- [ ] T067 [US5] `database/seeders/lab_recordings.rs`: give each imported machine the
+- [X] T067 [US5] `database/seeders/lab_recordings.rs`: give each imported machine the
   `lg-front-loader` or `bench-dryer` profile by recording, and run `journal::replay_machine` over
   its imported readings. Extend `tests/seeders_lab_recordings.rs` to expect the 6, 4 and 0
   cycles, and nothing more on a second import.
