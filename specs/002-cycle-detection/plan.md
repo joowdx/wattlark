@@ -155,7 +155,7 @@ resources/js/
 labs/export_cycle_fixtures.py          # lab DB → tests/fixtures/cycles/*.csv (lab only)
 
 tests/
-├── fixtures/cycles/                   # rec-01.csv … rec-09.csv, marks.toml
+├── fixtures/cycles/                   # rec-01.csv … rec-09.csv, marks.json
 ├── f002_cycles_common/                # fixture loader, synthetic generators, replay harness
 ├── f002_replay.rs                     # US1/US2 replay suite (real + synthetic)
 ├── f002_doubt.rs                      # US3 gaps, incomplete, unrecognised, boundary uncertain

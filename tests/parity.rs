@@ -1,5 +1,5 @@
-//! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 005 and
-//! 007 has a test named after it, or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of
+//! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
+//! 005 and 007 has a test named after it, or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of
 //! quoted lines, so the check of this very file does not read them as tests.
 
 use std::fs;
@@ -186,8 +186,9 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 3] = [
+const SPECS: [(&str, &str); 4] = [
     ("001-core", SPEC_001),
+    ("002-cycles", "# Fixture spec 002\n"),
     ("005-ui", SPEC_005),
     ("007-rust", SPEC_007),
 ];
@@ -234,7 +235,7 @@ async fn f006_us4_as1_missing_id_exits_1_and_is_listed(app: Application) {
 
 #[laravel::test]
 async fn f006_us4_as1_without_a_spec_folder_refuses(app: Application) {
-    let dir = tree(&SOURCE, &SPECS[..2]);
+    let dir = tree(&SOURCE, &SPECS[..3]);
 
     parity(&app, dir.path())
         .await

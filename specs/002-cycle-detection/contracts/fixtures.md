@@ -16,22 +16,26 @@ ts_ms,power_w
 - `NN` is the lab session id: 01 and 03–07 are the washer, 02 the wrong machine, 08–09 the dryer.
 - The files are never edited by hand. A fix means a re-export plus a note in the commit.
 
-## Marks: `tests/fixtures/cycles/marks.toml`
+## Marks: `tests/fixtures/cycles/marks.json`
 
-```toml
-[[recording]]
-file = "rec-01.csv"
-profile = "lg-front-loader"
-note = "warm"
-confirmed = false          # true once the owner confirms the marks (spec assumption)
-
-[[recording.cycle]]
-start_ms = 1764165725123
-end_ms   = 1764167381000
-tolerance_ms = 30000       # 10000 for dryer runs (SC-001)
+```json
+{
+  "recordings": [
+    {
+      "file": "rec-01.csv", "profile": "lg-front-loader", "note": "warm",
+      "confirmed": false,
+      "cycles": [{ "start_ms": 1795701837809, "end_ms": 1795703493767, "tolerance_ms": 30000 }]
+    }
+  ]
+}
 ```
 
-- A recording with no `[[recording.cycle]]` expects zero cycles (rec-02).
+JSON rather than TOML, because `serde_json` is already a dependency and a TOML parser is not.
+`confirmed` becomes true once the owner confirms the marks (spec assumption). `tolerance_ms` is
+30000 for washer cycles and 10000 for dryer runs (SC-001). Marks run from the cycle's first
+reading at or above `standby_w` (dryer: `run_w`) to its last one.
+
+- A recording with an empty `cycles` list expects zero cycles (rec-02).
 - Sessions 6 and 7 are listed separately. The harness also replays them as one stream (US1-AS2).
 
 ## Synthetic cases

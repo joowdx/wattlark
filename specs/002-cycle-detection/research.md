@@ -241,7 +241,7 @@ a hand edit.
 - `labs/export_cycle_fixtures.py` exports each bench session from the lab DB as
   `tests/fixtures/cycles/rec-NN.csv`, with columns `ts_ms,power_w`. The rows are about 40–80 KB
   per file.
-- `tests/fixtures/cycles/marks.toml` holds each recording's hand-marked cycles (start, end, kind),
+- `tests/fixtures/cycles/marks.json` holds each recording's hand-marked cycles (start, end, kind),
   plus `confirmed = false` until the owner confirms them (spec assumption).
 
 **Rationale.**

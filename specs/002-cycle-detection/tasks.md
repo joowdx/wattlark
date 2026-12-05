@@ -18,17 +18,17 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `labs/export_cycle_fixtures.py` (lab-only, uv project in `labs/`).
+- [X] T001 Write `labs/export_cycle_fixtures.py` (lab-only, uv project in `labs/`).
   - It opens `labs/data/wattlark.db` read-only and writes `tests/fixtures/cycles/rec-NN.csv`
     (`ts_ms,power_w`, one decimal) for sessions 1–9.
   - Format per [contracts/fixtures.md](contracts/fixtures.md).
-- [ ] T002 Run T001 and commit the CSV files. Write `tests/fixtures/cycles/marks.toml` per
+- [X] T002 Run T001 and commit the CSV files. Write `tests/fixtures/cycles/marks.json` per
   [contracts/fixtures.md](contracts/fixtures.md):
   - each washer cycle and dryer run, marked from its first to its last activity reading;
   - rec-02 with no cycles;
   - `confirmed = false` on every recording;
   - the profile key: `lg-front-loader` or `bench-dryer`.
-- [ ] T003 [P] Add `("002", "002")` to `SPECS` in `src/support/parity.rs`. Add `002/SC-006` to
+- [X] T003 [P] Add `("002", "002")` to `SPECS` in `src/support/parity.rs`. Add `002/SC-006` to
   `OWNER_GATES`, with the reason "owner gate: supervised session on real machines with a real
   plug".
 
@@ -98,7 +98,7 @@
 ### Detector core
 
 - [ ] T011 Create the test harness in `tests/f002_cycles_common/mod.rs`:
-  - load the CSVs and `marks.toml`;
+  - load the CSVs and `marks.json`;
   - `replay(profile, samples) -> Vec<Output>`, which feeds the `Detector`;
   - `assert_cycles(outputs, marks)`, which matches one to one within tolerance and reports extra
     or missing cycles with their times;
@@ -227,7 +227,7 @@ cases.
 - [ ] T033 [US2] Tune the `bench-dryer` and `general-dryer` v1 numbers if needed, and record
   them in research.md R3.
 - [ ] T034 [US2] Write `f002_sc001_bench_recordings_give_6_washer_4_dryer_0_wrong` in
-  `tests/f002_replay.rs`, across all of `marks.toml` with the tolerances from it.
+  `tests/f002_replay.rs`, across all of `marks.json` with the tolerances from it.
 
 **Checkpoint**: US1 and US2 are green, so the whole bench replay is exact. Commit.
 
@@ -379,7 +379,7 @@ and audit entries, and checks the guard on `validated`.
   uses the new one, and one audit entry (`profile`, `update`, from and to) is written.
 - [ ] T063 [P] [US5] `f002_us5_as4_validated_profiles_are_backed_by_the_replay_suite`.
   - Every shipped profile with `appliance_profiles.validated` = true has at least one recording
-    in `marks.toml`, and every recording in `marks.toml` is replayed by `f002_sc001`.
+    in `marks.json`, and every recording in `marks.json` is replayed by `f002_sc001`.
   - Editing a shipped file without bumping its version makes `sync_shipped` fail.
 
 ### Implementation
@@ -418,7 +418,7 @@ and audit entries, and checks the guard on `validated`.
   parity, with no missing 002 ID except SC-006.
 - [ ] T071 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
   the behaviour in the same commit.
-- [ ] T072 Ask the owner to confirm the hand marks in `tests/fixtures/cycles/marks.toml` (spec
+- [ ] T072 Ask the owner to confirm the hand marks in `tests/fixtures/cycles/marks.json` (spec
   assumption). Set `confirmed = true` only on the owner's word. SC-006 waits for a real plug,
   per quickstart section 4.
 

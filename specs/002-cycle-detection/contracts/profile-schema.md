@@ -70,5 +70,5 @@ change it, add a new version. Every field is required. The detector reads nothin
 - Each kind has one schema. An unknown or missing field is a boot error.
 - The shipped `general-*` v1 files are copies of the validated v1 numbers, with
   `"validated": false`.
-- `validated: true` is allowed only if `tests/fixtures/cycles/marks.toml` has at least one
+- `validated: true` is allowed only if `tests/fixtures/cycles/marks.json` has at least one
   recording for this key. `f002_profiles` enforces this.
