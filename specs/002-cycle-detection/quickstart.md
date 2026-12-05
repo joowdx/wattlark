@@ -56,7 +56,7 @@ npm run types && npm run lint && npm test
    ```
 
 2. Start the app and open the machine readings pages of the seeded machines.
-   - Expected: the hot-cycle washer (rec-04) shows a cycle band on the chart and one complete
+   - Expected: the cold-cycle washer (rec-04) shows a cycle band on the chart and one complete
      cycle in its history, with no flags.
    - Expected: the other washers show one cycle each, still "in progress": their recordings
      stop less than `close_quiet_ms` (2 min) after the last spin, so no reading ever closes
