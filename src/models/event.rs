@@ -36,6 +36,14 @@ impl GapCause {
     pub fn is_server_side(self) -> bool {
         matches!(self, Self::ServerOffline | Self::RouterUnreachable)
     }
+
+    /// No plug of the shop could be read, so reconciliation lists it once for the shop (004 R5).
+    pub fn is_shop_wide(self) -> bool {
+        matches!(
+            self,
+            Self::ServerStopped | Self::ServerOffline | Self::RouterUnreachable
+        )
+    }
 }
 
 /// A witness event. The store refuses deletes and every update except closing an open event

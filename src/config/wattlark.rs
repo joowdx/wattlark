@@ -1,4 +1,5 @@
 use laravel::config::Section;
+use laravel::time::ExactDuration;
 
 /// Settings of the shop server itself...
 #[derive(Debug, Clone, Section)]
@@ -18,4 +19,8 @@ pub struct Wattlark {
     /// TP-Link transports in the order they are tried; empty means TPAP, then KLAP...
     #[env("WATTLARK_TRANSPORTS", separator = ",")]
     pub transports: Vec<String>,
+
+    /// How long after a shift closes a cycle that starts still counts in that shift (004 R3)...
+    #[env("WATTLARK_RECONCILIATION_GRACE", minutes, default = 15)]
+    pub reconciliation_grace: ExactDuration,
 }

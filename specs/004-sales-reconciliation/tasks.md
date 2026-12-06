@@ -29,14 +29,14 @@ and the shift page that US2 extends.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `("004", "004")` to `SPECS` in `src/support/parity.rs` (length 8) and
+- [X] T001 Add `("004", "004")` to `SPECS` in `src/support/parity.rs` (length 8) and
   `004/SC-003` to `OWNER_GATES` with the reason "owner timed on a phone finding an unpaid run
   (quickstart, owner gate)". In `tests/parity.rs`, add `("004-recon", "# Fixture spec 004\n")` to
   the fixture `SPECS` (length 8) and change the `SPECS[..4]` slice in
   `f006_us4_as1_without_a_spec_folder_refuses` to `SPECS[..5]`, so it still stops at 007.
-- [ ] T002 [P] Add `reconciliation_grace_minutes: u32` (default 15) to `src/config/wattlark.rs`,
+- [X] T002 [P] Add `reconciliation_grace_minutes: u32` (default 15) to `src/config/wattlark.rs`,
   following that file's existing fields and env naming (research R3).
-- [ ] T003 [P] Add `GapCause::is_shop_wide()` in `src/models/event.rs`: true for
+- [X] T003 [P] Add `GapCause::is_shop_wide()` in `src/models/event.rs`: true for
   `ServerStopped`, `ServerOffline` and `RouterUnreachable`; leave `is_server_side()` as it is
   (research R5). Unit test first in `tests/f004_core.rs`: each `GapCause` variant against the
   expected answer.

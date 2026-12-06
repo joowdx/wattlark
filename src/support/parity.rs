@@ -13,10 +13,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 7] = [
+pub const SPECS: [(&str, &str); 8] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
+    ("004", "004"),
     ("005", "005"),
     ("007", "006"),
     ("008", "008"),
@@ -25,7 +26,7 @@ pub const SPECS: [(&str, &str); 7] = [
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 13] = [
+pub const OWNER_GATES: [(&str, &str); 14] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -38,6 +39,7 @@ pub const OWNER_GATES: [(&str, &str); 13] = [
     ("002/SC-006", "owner gate: supervised session on real machines with a real plug"),
     ("008/SC-003", "walk-through: the owner timed finding a heater burst from a day ago (T038)"),
     ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
+    ("004/SC-003", "walk-through: the owner timed finding an unpaid run on a phone (quickstart)"),
     ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
 ];
 

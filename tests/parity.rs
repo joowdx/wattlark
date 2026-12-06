@@ -233,10 +233,11 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 7] = [
+const SPECS: [(&str, &str); 8] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
+    ("004-recon", "# Fixture spec 004\n"),
     ("005-ui", SPEC_005),
     ("007-rust", SPEC_007),
     ("008-nav", "# Fixture spec 008\n"),
@@ -287,7 +288,7 @@ async fn f006_us4_as1_missing_id_exits_1_and_is_listed(app: Application) {
 
 #[laravel::test]
 async fn f006_us4_as1_without_a_spec_folder_refuses(app: Application) {
-    let dir = tree(&SOURCE, &SPECS[..4]);
+    let dir = tree(&SOURCE, &SPECS[..5]);
 
     parity(&app, dir.path())
         .await
