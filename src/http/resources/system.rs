@@ -43,6 +43,14 @@ pub struct VerifyResult {
     pub ok: bool,
     pub entries: Option<u64>,
     pub first_bad_id: Option<Uuid>,
+    pub unrecorded: Option<Unrecorded>,
+}
+
+/// A stored record that has no history entry, named in plain words ("sale line").
+#[derive(Debug, Serialize)]
+pub struct Unrecorded {
+    pub what: &'static str,
+    pub id: Uuid,
 }
 
 impl From<ChainStatus> for VerifyResult {
@@ -52,11 +60,30 @@ impl From<ChainStatus> for VerifyResult {
                 ok: true,
                 entries: Some(entries),
                 first_bad_id: None,
+                unrecorded: None,
             },
             ChainStatus::Broken { first_bad_id } => Self {
                 ok: false,
                 entries: None,
                 first_bad_id: Some(first_bad_id),
+                unrecorded: None,
+            },
+            ChainStatus::Unrecorded { entity, id } => Self {
+                ok: false,
+                entries: None,
+                first_bad_id: None,
+                unrecorded: Some(Unrecorded {
+                    what: match entity {
+                        "sales" => "sale",
+                        "sale_lines" => "sale line",
+                        "shifts" => "shift",
+                        "item_prices" => "price",
+                        "void_requests" => "void request",
+                        "void_decisions" => "void decision",
+                        other => other,
+                    },
+                    id,
+                }),
             },
         }
     }

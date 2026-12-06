@@ -1,6 +1,7 @@
 use laravel::db::AnyTransaction;
 
-// Owners sign in by username (001 data model). Sessions are the framework's own table, with a
+// Owners and attendants sign in by username (001, 003 data models); an attendant's shop is
+// added by the POS migration, since shops come later. Sessions are the framework's own table, with a
 // UUID user_id to match users.id.
 const SQL: &str = r#"
 CREATE TABLE users (
@@ -8,7 +9,8 @@ CREATE TABLE users (
     username       TEXT    NOT NULL UNIQUE CHECK (length(username) BETWEEN 3 AND 64),
     password       TEXT    NOT NULL,
     remember_token TEXT,
-    role           TEXT    NOT NULL CHECK (role IN ('owner')),
+    role           TEXT    NOT NULL CHECK (role IN ('owner', 'attendant')),
+    enabled        INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
     created_ms     INTEGER NOT NULL
 );
 "#;

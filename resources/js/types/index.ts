@@ -15,7 +15,11 @@ export type ShopSummary = {
 
 export type CurrentShop = ShopSummary & {
     gap_threshold_s: number;
+    /** ISO 4217 code amounts are shown in (spec 003). */
+    currency: string;
 };
+
+export type Role = 'owner' | 'attendant';
 
 export type BannerKind =
     'audit_broken' | 'storage_low' | 'needs_password' | 'server_network';
@@ -38,6 +42,8 @@ export type VerifyResult = {
     ok: boolean;
     entries: number | null;
     first_bad_id: string | null;
+    /** A stored record with no history entry (a sale line added straight into the file). */
+    unrecorded: { what: string; id: string } | null;
 };
 
 /** Plain-word texts for codes (005 FR-011), from src/http/resources/labels.rs. */
@@ -54,6 +60,8 @@ export type Labels = {
 };
 
 export type SharedProps = {
+    /** The signed-in user's role; an attendant reaches only the counter (spec 003). */
+    role: Role | null;
     owner: Owner | null;
     shops: ShopSummary[];
     currentShop: CurrentShop | null;

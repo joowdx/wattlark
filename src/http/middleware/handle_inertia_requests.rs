@@ -13,7 +13,12 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let owner = request.user::<User>().await?;
-        let shops = match owner {
+        // An attendant sees only their own shop, so any other `{shop}` is a 404 (003 R12).
+        let shops = match &owner {
+            Some(user) if user.is_attendant() => match user.shop_id {
+                Some(id) => Shop::query().filter(Shop::id.eq(id)).get().await?,
+                None => Vec::new(),
+            },
             Some(_) => {
                 Shop::query()
                     .order_by(Shop::created_ms)
@@ -30,7 +35,9 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
         let current_id = current.map(|shop| shop.id);
         let signed_in = owner.is_some();
+        let role = owner.as_ref().map(|user| user.role);
         Ok(props! {
+            role => role,
             owner => owner.map(UserResource::from),
             shops => shops.iter().map(ShopChoice::from).collect::<Vec<_>>(),
             currentShop => current.map(|shop| json!({
@@ -38,6 +45,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "name": shop.name,
                 "time_zone": shop.time_zone,
                 "gap_threshold_s": shop.gap_threshold_s,
+                "currency": shop.currency,
             })),
             banners => inertia::try_lazy(move || async move {
                 if signed_in { Banner::current(current_id).await } else { Ok(Vec::new()) }

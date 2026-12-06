@@ -41,7 +41,7 @@ attendants and items. US5's route guard is foundational, since attendants can si
 
 ### Schema
 
-- [ ] T004 Edit migrations in place.
+- [X] T004 Edit migrations in place.
   - `database/migrations/0001_01_01_000000_create_users_table.rs`: data-model.md `users.role`
     and `users.enabled`.
   - `database/migrations/2026_12_04_000001_create_shop_tables.rs`: data-model.md
@@ -49,7 +49,7 @@ attendants and items. US5's route guard is foundational, since attendants can si
   - `database/migrations/2026_12_04_000004_create_audit_log_table.rs`: the entity and action
     CHECK lists per data-model.md `audit_log`; add the matching `AuditEntity` and `AuditAction`
     variants in `src/models/audit_entry.rs`.
-- [ ] T005 Create `database/migrations/2026_12_05_000008_create_pos_tables.rs`, per
+- [X] T005 Create `database/migrations/2026_12_05_000008_create_pos_tables.rs`, per
   [data-model.md](data-model.md):
   - `ALTER TABLE users ADD COLUMN` for `users.shop_id`;
   - `catalogue_items`: `catalogue_items.shop_id`, `.name`, `.kind`, `.active`, `.created_ms`;
@@ -65,31 +65,31 @@ attendants and items. US5's route guard is foundational, since attendants can si
   - `void_decisions`: `void_decisions.shop_id`, `.request_id`, `.outcome`, `.note`,
     `.decided_by`, `.ts_ms`;
   - every UNIQUE, composite foreign key and index listed under each table.
-- [ ] T006 Add triggers to `database/migrations/2026_12_04_000006_add_append_only_rules.rs`
+- [X] T006 Add triggers to `database/migrations/2026_12_04_000006_add_append_only_rules.rs`
   (research R4): `users_no_delete`; `catalogue_items_no_delete`, `catalogue_items_fixed`; no
   UPDATE / no DELETE on `item_prices`, `sales`, `sale_lines`, `void_requests`, `void_decisions`;
   `shifts_no_delete`, `shifts_close_only`; `sales_open_shift`; `void_requests_one_live`.
 
 ### Models
 
-- [ ] T007 `src/models/user.rs`: `Role::Attendant`, `enabled: bool`, `shop_id: Option<Uuid>`,
+- [X] T007 `src/models/user.rs`: `Role::Attendant`, `enabled: bool`, `shop_id: Option<Uuid>`,
   `is_owner()`, `is_attendant()`; an `attendant(shop)` state on `UserFactory`.
   `src/models/shop.rs`: `currency`. Update every place that creates a `User` or `Shop`
   (`src/actions/setup.rs`, `src/actions/shops.rs`, factories) so `cargo test` is green again.
-- [ ] T008 [P] `src/models/catalogue_item.rs`: `CatalogueItem`, `ItemKind { Washer, Dryer,
+- [X] T008 [P] `src/models/catalogue_item.rs`: `CatalogueItem`, `ItemKind { Washer, Dryer,
   Other }`, `ItemPrice`, `current_price()`, `CatalogueItemFactory` (creates its first price),
   and `CatalogueItemPolicy` (owner only).
-- [ ] T009 [P] `src/models/shift.rs`: `Shift`, `is_open()`, `ShiftFactory`; `ShiftPolicy` with
+- [X] T009 [P] `src/models/shift.rs`: `Shift`, `is_open()`, `ShiftFactory`; `ShiftPolicy` with
   `view`, `record_sale` and `close` (owner: any shift of any shop; attendant: only their own open
   shift of their shop).
-- [ ] T010 [P] `src/models/sale.rs`: `Sale`, `SaleLine`, `Payment { Cash, Gcash }`, `SaleFactory`
+- [X] T010 [P] `src/models/sale.rs`: `Sale`, `SaleLine`, `Payment { Cash, Gcash }`, `SaleFactory`
   (with lines), and `SalePolicy::view`.
-- [ ] T011 [P] `src/models/void.rs`: `VoidRequest`, `VoidDecision`, `Outcome { Approve, Reject }`.
-- [ ] T012 Re-export the new models, enums, policies and factories from `src/models/mod.rs`.
+- [X] T011 [P] `src/models/void.rs`: `VoidRequest`, `VoidDecision`, `Outcome { Approve, Reject }`.
+- [X] T012 Re-export the new models, enums, policies and factories from `src/models/mod.rs`.
 
 ### Ledger check (research R4a)
 
-- [ ] T013 [P] Write `tests/f003_append_only.rs`:
+- [X] T013 [P] Write `tests/f003_append_only.rs`:
   - `f003_as3_9_stored_sales_cannot_be_changed_or_deleted`: direct UPDATE and DELETE on
     `sales`, `sale_lines`, `item_prices`, `void_requests`, `void_decisions` are refused;
   - `f003_as3_9_a_shift_can_only_be_closed`: closing works once; reopening, changing the float
@@ -100,28 +100,28 @@ attendants and items. US5's route guard is foundational, since attendants can si
     `sales.total_minor`, and `AuditGate::verify` reports it and turns the gate off;
   - `f003_sc003_a_row_without_its_entry_is_reported`: a `sale_lines` row inserted directly is
     reported as `Unrecorded`.
-- [ ] T014 Create `src/services/sales_ledger.rs` (rows ⇄ audit entries, research R4a); add
+- [X] T014 Create `src/services/sales_ledger.rs` (rows ⇄ audit entries, research R4a); add
   `ChainStatus::Unrecorded { entity, id }` in `src/models/audit_entry.rs`; run the check after the
   chain walk in `src/services/audit_gate.rs`; show the new status in
   `src/http/resources/system.rs` and `resources/js/pages/System.tsx`. T013 passes.
 
 ### Roles
 
-- [ ] T015 [P] Write in `tests/f003_boundaries.rs`:
+- [X] T015 [P] Write in `tests/f003_boundaries.rs`:
   - `f003_as5_1_owner_screens_refuse_an_attendant`: machines, plugs, accounts, events, system,
     and a write (`POST /shops/{shop}/machines`) as an attendant give `403` and change nothing;
   - `f003_sc004_every_owner_route_refuses_an_attendant`: walk `laravel route:list --json` (as
     `tests/f005_routes.rs` does), and for every web route not in the both-roles list of
     [contracts/routes.md](contracts/routes.md) and every `/api` route expect `403` as an
     attendant.
-- [ ] T016 Create `src/http/middleware/roles.rs` with `owner_only` (`403`, code `forbidden`,
+- [X] T016 Create `src/http/middleware/roles.rs` with `owner_only` (`403`, code `forbidden`,
   "Not available for attendant accounts"); export it from `src/http/middleware/mod.rs`; wrap
   every owner group in `src/routes/web.rs` and every route in `src/routes/api.rs`; make the
   `Error` page in `resources/js/pages/Error.tsx` link an attendant to their counter. T015 passes.
-- [ ] T017 `src/http/middleware/handle_inertia_requests.rs`: share `role`, give an attendant only
+- [X] T017 `src/http/middleware/handle_inertia_requests.rs`: share `role`, give an attendant only
   their own shop in `shops`, add `currency` to `currentShop` ([contracts/ui-props.md](contracts/ui-props.md)
   "Shared props"); update `resources/js/types/index.ts`.
-- [ ] T018 Create `tests/f003_common/mod.rs`: a kit with a shop (`PHP`), the owner, attendants
+- [X] T018 Create `tests/f003_common/mod.rs`: a kit with a shop (`PHP`), the owner, attendants
   `ana` and `ben` of that shop, an attendant of a second shop, items Wash (washer, 60.00), Dry
   (dryer, 50.00) and Detergent (other, 15.00), one active washer and dryer, sign-in helpers, and
   helpers to open a shift and record a sale through the actions.

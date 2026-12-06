@@ -1,0 +1,137 @@
+use laravel::auth::{Access, policy};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
+use laravel::str::Uuid;
+use serde::{Deserialize, Serialize};
+
+use crate::models::{ItemKind, Shift, ShiftPolicy, Shop, User};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Payment {
+    Cash,
+    Gcash,
+}
+
+/// One recorded sale. Never changed or deleted; a mistake is voided (003 research R4).
+#[model]
+pub struct Sale {
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub shift_id: Uuid,
+    pub recorded_by: Uuid,
+    pub ts_ms: i64,
+    pub payment: Payment,
+    pub gcash_ref: Option<String>,
+    pub total_minor: i64,
+    pub submit_key: String,
+
+    #[belongs_to]
+    pub shop: BelongsTo<Shop>,
+    #[belongs_to]
+    pub shift: BelongsTo<Shift>,
+    #[belongs_to(foreign_key = "recorded_by")]
+    pub recorder: BelongsTo<User>,
+}
+
+/// A line of a sale; the item's name, kind and price are copied so later edits never rewrite it.
+#[model]
+pub struct SaleLine {
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub sale_id: Uuid,
+    pub line_no: i64,
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    pub machine_id: Option<Uuid>,
+    pub quantity: i64,
+    pub unit_price_minor: i64,
+    pub line_total_minor: i64,
+}
+
+impl Sale {
+    pub async fn lines(&self) -> laravel::Result<Vec<SaleLine>> {
+        SaleLine::query()
+            .filter(SaleLine::sale_id.eq(self.id))
+            .order_by(SaleLine::line_no.asc())
+            .get()
+            .await
+    }
+}
+
+/// A line a factory-made sale gets: item, machine (None for goods), quantity and unit price.
+#[derive(Clone, Debug)]
+pub struct LineSpec {
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    pub machine_id: Option<Uuid>,
+    pub quantity: i64,
+    pub unit_price_minor: i64,
+}
+
+#[factory(Sale)]
+pub struct SaleFactory;
+
+impl SaleFactory {
+    fn definition(_fake: &mut Faker) -> impl IntoCreate<Sale> {
+        create!(Sale {
+            shop: Shop::factory(),
+            shift: Shift::factory(),
+            recorder: User::factory(),
+            ts_ms: crate::support::now_ms(),
+            payment: Payment::Cash,
+            total_minor: 100,
+            submit_key: laravel::str::random(32),
+        })
+    }
+
+    pub fn gcash(self, reference: impl Into<String>) -> Self {
+        let reference = reference.into();
+        self.state(move |sale, _| sale.payment(Payment::Gcash).gcash_ref(Some(&reference)))
+    }
+
+    /// Sets the total to the lines' sum and writes the lines after the sale.
+    pub fn lines(self, lines: Vec<LineSpec>) -> Self {
+        let total: i64 = lines.iter().map(|l| l.quantity * l.unit_price_minor).sum();
+        self.state(move |sale, _| sale.total_minor(total))
+            .after_creating(move |sale| {
+                let lines = lines.clone();
+                async move {
+                    for (no, line) in (1..).zip(lines) {
+                        create!(SaleLine {
+                            shop_id: sale.shop_id,
+                            sale_id: sale.id,
+                            line_no: no,
+                            item_id: line.item_id,
+                            item_name: line.item_name,
+                            item_kind: line.item_kind,
+                            machine_id: line.machine_id,
+                            quantity: line.quantity,
+                            unit_price_minor: line.unit_price_minor,
+                            line_total_minor: line.quantity * line.unit_price_minor,
+                        })
+                        .await?;
+                    }
+                    Ok(())
+                }
+            })
+    }
+}
+
+/// A sale is within reach when its shift is (003 research R12).
+pub struct SalePolicy;
+
+#[policy]
+impl SalePolicy {
+    pub async fn view(user: &User, sale: &Sale) -> laravel::Result<Access> {
+        if user.is_owner() {
+            return Ok(Access::allow());
+        }
+        Ok(match Shift::find(sale.shift_id).await? {
+            Some(shift) => ShiftPolicy::reach(user, &shift),
+            None => Access::deny_as_not_found(),
+        })
+    }
+}

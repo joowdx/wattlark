@@ -177,7 +177,9 @@ function Verify({
                         <AlertDescription>
                             {result.ok
                                 ? `All ${result.entries} entries check out.`
-                                : `The chain breaks at entry ${result.first_bad_id?.slice(-8)}. Changes are refused until it is repaired.`}
+                                : result.unrecorded
+                                  ? `A ${result.unrecorded.what} (${result.unrecorded.id.slice(-8)}) is stored with no history entry. Changes are refused until it is repaired.`
+                                  : `The chain breaks at entry ${result.first_bad_id?.slice(-8)}. Changes are refused until it is repaired.`}
                         </AlertDescription>
                     </Alert>
                 )}

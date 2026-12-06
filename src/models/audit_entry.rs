@@ -42,6 +42,10 @@ pub enum AuditEntity {
     Assignment,
     User,
     Profile,
+    Item,
+    Shift,
+    Sale,
+    Void,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -56,6 +60,13 @@ pub enum AuditAction {
     Unassign,
     StatusChange,
     AddressChange,
+    SetPrice,
+    Open,
+    Close,
+    Record,
+    Request,
+    Approve,
+    Reject,
 }
 
 /// One change to record. `actor` is None for changes the server makes itself.
@@ -72,8 +83,17 @@ pub struct NewAuditEntry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum ChainStatus {
-    Intact { entries: u64 },
-    Broken { first_bad_id: Uuid },
+    Intact {
+        entries: u64,
+    },
+    Broken {
+        first_bad_id: Uuid,
+    },
+    /// A stored POS row with no audit entry (003 research R4a).
+    Unrecorded {
+        entity: &'static str,
+        id: Uuid,
+    },
 }
 
 impl AuditEntry {

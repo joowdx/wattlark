@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     Owner,
+    Attendant,
 }
 
 #[model]
@@ -22,7 +23,21 @@ pub struct User {
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub role: Role,
+    #[default]
+    pub enabled: bool,
+    /// The shop an attendant works in; None for the owner (003 research R1).
+    pub shop_id: Option<Uuid>,
     pub created_ms: i64,
+}
+
+impl User {
+    pub fn is_owner(&self) -> bool {
+        self.role == Role::Owner
+    }
+
+    pub fn is_attendant(&self) -> bool {
+        self.role == Role::Attendant
+    }
 }
 
 #[factory(User)]
@@ -36,5 +51,10 @@ impl UserFactory {
             role: Role::Owner,
             created_ms: crate::support::now_ms(),
         })
+    }
+
+    /// An enabled attendant of `shop`.
+    pub fn attendant(self, shop: Uuid) -> Self {
+        self.state(move |user, _| user.role(Role::Attendant).shop_id(Some(shop)))
     }
 }

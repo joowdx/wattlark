@@ -8,6 +8,7 @@ pub mod network_scanner;
 pub mod plug_driver;
 pub mod recorder;
 pub mod retention;
+pub mod sales_ledger;
 pub mod scans;
 pub mod secret_box;
 pub mod storage;

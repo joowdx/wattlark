@@ -2,15 +2,19 @@ mod account;
 mod appliance_profile;
 mod assignment;
 pub mod audit_entry;
+mod catalogue_item;
 mod cycle;
 mod event;
 mod machine;
 mod plug;
 mod reading;
 mod reading_minute;
+mod sale;
 mod server_run;
+mod shift;
 mod shop;
 mod user;
+mod void;
 
 pub use account::{Account, AccountFactory, AccountStatus, Vendor};
 pub use appliance_profile::{
@@ -18,6 +22,9 @@ pub use appliance_profile::{
 };
 pub use assignment::Assignment;
 pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry};
+pub use catalogue_item::{
+    CatalogueItem, CatalogueItemFactory, CatalogueItemPolicy, ItemKind, ItemPrice,
+};
 pub use cycle::{
     Closing as CycleClosing, Cycle, CycleFlag, CycleGap, CycleStatus, IncompleteReason,
     UnrecognisedActivity, Witness,
@@ -27,6 +34,9 @@ pub use machine::{Machine, MachineFactory, MachineKind};
 pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
+pub use sale::{LineSpec, Payment, Sale, SaleFactory, SaleLine, SalePolicy};
 pub use server_run::ServerRun;
+pub use shift::{Shift, ShiftFactory, ShiftPolicy};
 pub use shop::{Shop, ShopFactory};
 pub use user::{Role, User, UserFactory};
+pub use void::{Outcome, VoidDecision, VoidRequest};

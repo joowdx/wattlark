@@ -2,6 +2,9 @@ use laravel::db::AnyTransaction;
 
 // Readings, events, assignments and the audit log are append-only; the audit log is a hash chain (Principle II)...
 const SQL: &str = r#"
+CREATE TRIGGER users_no_delete BEFORE DELETE ON users
+BEGIN SELECT RAISE(ABORT, 'users are never deleted; disable them'); END;
+
 CREATE TRIGGER machines_no_delete BEFORE DELETE ON machines
 BEGIN SELECT RAISE(ABORT, 'machines are never deleted'); END;
 

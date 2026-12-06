@@ -169,7 +169,7 @@ async fn f005_as5_2_checking_the_history_intact_then_broken(app: Application) {
         .component("System")
         .flash(
             "verify",
-            json!({ "ok": true, "entries": 4, "first_bad_id": null }),
+            json!({ "ok": true, "entries": 4, "first_bad_id": null, "unrecorded": null }),
         );
 
     let second = chain().await[2];
@@ -186,7 +186,7 @@ async fn f005_as5_2_checking_the_history_intact_then_broken(app: Application) {
     page.assert_inertia()
         .flash(
             "verify",
-            json!({ "ok": false, "entries": null, "first_bad_id": second }),
+            json!({ "ok": false, "entries": null, "first_bad_id": second, "unrecorded": null }),
         )
         .equals("audit_ok", false);
     let b = banner(&page.assert_inertia(), "audit_broken").expect("a broken-history banner");

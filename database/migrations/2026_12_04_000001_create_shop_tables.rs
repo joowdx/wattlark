@@ -7,6 +7,7 @@ CREATE TABLE shops (
     name            TEXT    NOT NULL UNIQUE CHECK (length(trim(name)) > 0),
     time_zone       TEXT    NOT NULL CHECK (length(time_zone) > 0),
     gap_threshold_s INTEGER NOT NULL DEFAULT 10 CHECK (gap_threshold_s BETWEEN 5 AND 300),
+    currency        TEXT    NOT NULL DEFAULT 'PHP' CHECK (length(currency) = 3),
     created_ms      INTEGER NOT NULL
 );
 

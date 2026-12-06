@@ -1,0 +1,173 @@
+use laravel::db::AnyTransaction;
+
+// Spec 003: attendants, the price list, shifts, sales and voids. Composite foreign keys keep each
+// row in its shop; amounts are whole centavos.
+const SQL: &str = r#"
+ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
+
+CREATE TABLE catalogue_items (
+    id         TEXT    NOT NULL PRIMARY KEY,
+    shop_id    TEXT    NOT NULL REFERENCES shops (id),
+    name       TEXT    NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60),
+    kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'other')),
+    active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    created_ms INTEGER NOT NULL,
+    UNIQUE (shop_id, name),
+    UNIQUE (id, shop_id)
+);
+
+CREATE TABLE item_prices (
+    id          TEXT    NOT NULL PRIMARY KEY,
+    shop_id     TEXT    NOT NULL,
+    item_id     TEXT    NOT NULL,
+    price_minor INTEGER NOT NULL CHECK (price_minor > 0),
+    from_ms     INTEGER NOT NULL,
+    set_by      TEXT    NOT NULL REFERENCES users (id),
+    FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id)
+);
+CREATE INDEX item_prices_item_from ON item_prices (item_id, from_ms);
+
+CREATE TABLE shifts (
+    id             TEXT    NOT NULL PRIMARY KEY,
+    shop_id        TEXT    NOT NULL REFERENCES shops (id),
+    opened_by      TEXT    NOT NULL REFERENCES users (id),
+    opened_ms      INTEGER NOT NULL,
+    float_minor    INTEGER NOT NULL CHECK (float_minor >= 0),
+    closed_by      TEXT    REFERENCES users (id),
+    closed_ms      INTEGER CHECK (closed_ms >= opened_ms),
+    counted_minor  INTEGER CHECK (counted_minor >= 0),
+    expected_minor INTEGER,
+    gcash_minor    INTEGER,
+    CHECK ((closed_by IS NULL AND closed_ms IS NULL AND counted_minor IS NULL
+            AND expected_minor IS NULL AND gcash_minor IS NULL)
+        OR (closed_by IS NOT NULL AND closed_ms IS NOT NULL AND counted_minor IS NOT NULL
+            AND expected_minor IS NOT NULL AND gcash_minor IS NOT NULL)),
+    UNIQUE (id, shop_id)
+);
+CREATE UNIQUE INDEX shifts_one_open ON shifts (shop_id) WHERE closed_ms IS NULL;
+CREATE INDEX shifts_shop_opened ON shifts (shop_id, opened_ms);
+
+CREATE TABLE sales (
+    id          TEXT    NOT NULL PRIMARY KEY,
+    shop_id     TEXT    NOT NULL,
+    shift_id    TEXT    NOT NULL,
+    recorded_by TEXT    NOT NULL REFERENCES users (id),
+    ts_ms       INTEGER NOT NULL,
+    payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'gcash')),
+    gcash_ref   TEXT    CHECK ((payment = 'gcash') = (gcash_ref IS NOT NULL)),
+    total_minor INTEGER NOT NULL CHECK (total_minor > 0),
+    submit_key  TEXT    NOT NULL CHECK (length(submit_key) BETWEEN 16 AND 64),
+    FOREIGN KEY (shift_id, shop_id) REFERENCES shifts (id, shop_id),
+    UNIQUE (shop_id, submit_key),
+    UNIQUE (id, shop_id)
+);
+CREATE INDEX sales_shift_ts ON sales (shift_id, ts_ms);
+CREATE INDEX sales_shop_ts ON sales (shop_id, ts_ms);
+CREATE INDEX sales_shop_gcash ON sales (shop_id, gcash_ref);
+
+CREATE TABLE sale_lines (
+    id               TEXT    NOT NULL PRIMARY KEY,
+    shop_id          TEXT    NOT NULL,
+    sale_id          TEXT    NOT NULL,
+    line_no          INTEGER NOT NULL CHECK (line_no >= 1),
+    item_id          TEXT    NOT NULL,
+    item_name        TEXT    NOT NULL,
+    item_kind        TEXT    NOT NULL CHECK (item_kind IN ('washer', 'dryer', 'other')),
+    machine_id       TEXT    CHECK ((item_kind = 'other') = (machine_id IS NULL)),
+    quantity         INTEGER NOT NULL CHECK (quantity >= 1),
+    unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
+    line_total_minor INTEGER NOT NULL CHECK (line_total_minor = quantity * unit_price_minor),
+    FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
+    FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
+    FOREIGN KEY (machine_id, shop_id) REFERENCES machines (id, shop_id),
+    UNIQUE (sale_id, line_no)
+);
+CREATE INDEX sale_lines_machine_sale ON sale_lines (machine_id, sale_id);
+
+CREATE TABLE void_requests (
+    id           TEXT    NOT NULL PRIMARY KEY,
+    shop_id      TEXT    NOT NULL,
+    sale_id      TEXT    NOT NULL,
+    reason       TEXT    NOT NULL CHECK (length(trim(reason)) BETWEEN 1 AND 200),
+    requested_by TEXT    NOT NULL REFERENCES users (id),
+    ts_ms        INTEGER NOT NULL,
+    FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
+    UNIQUE (id, shop_id)
+);
+CREATE INDEX void_requests_sale ON void_requests (sale_id);
+
+CREATE TABLE void_decisions (
+    id         TEXT    NOT NULL PRIMARY KEY,
+    shop_id    TEXT    NOT NULL,
+    request_id TEXT    NOT NULL UNIQUE,
+    outcome    TEXT    NOT NULL CHECK (outcome IN ('approve', 'reject')),
+    note       TEXT    CHECK (note IS NULL OR length(note) <= 200),
+    decided_by TEXT    NOT NULL REFERENCES users (id),
+    ts_ms      INTEGER NOT NULL,
+    FOREIGN KEY (request_id, shop_id) REFERENCES void_requests (id, shop_id)
+);
+-- Append-only (003 research R4). They live here, not in 000006, because these tables come later.
+CREATE TRIGGER catalogue_items_no_delete BEFORE DELETE ON catalogue_items
+BEGIN SELECT RAISE(ABORT, 'catalogue items are never deleted; retire them'); END;
+
+CREATE TRIGGER catalogue_items_fixed BEFORE UPDATE ON catalogue_items
+WHEN NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
+  OR NEW.kind IS NOT OLD.kind OR NEW.created_ms IS NOT OLD.created_ms
+BEGIN SELECT RAISE(ABORT, 'an item keeps its shop and kind'); END;
+
+CREATE TRIGGER item_prices_no_update BEFORE UPDATE ON item_prices
+BEGIN SELECT RAISE(ABORT, 'prices are append-only; add a new price'); END;
+
+CREATE TRIGGER item_prices_no_delete BEFORE DELETE ON item_prices
+BEGIN SELECT RAISE(ABORT, 'prices are append-only'); END;
+
+CREATE TRIGGER shifts_no_delete BEFORE DELETE ON shifts
+BEGIN SELECT RAISE(ABORT, 'shifts are never deleted'); END;
+
+CREATE TRIGGER shifts_close_only BEFORE UPDATE ON shifts
+WHEN OLD.closed_ms IS NOT NULL
+  OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
+  OR NEW.opened_by IS NOT OLD.opened_by OR NEW.opened_ms IS NOT OLD.opened_ms
+  OR NEW.float_minor IS NOT OLD.float_minor
+BEGIN SELECT RAISE(ABORT, 'a shift can only be closed'); END;
+
+CREATE TRIGGER sales_no_update BEFORE UPDATE ON sales
+BEGIN SELECT RAISE(ABORT, 'sales are append-only; void them'); END;
+
+CREATE TRIGGER sales_no_delete BEFORE DELETE ON sales
+BEGIN SELECT RAISE(ABORT, 'sales are append-only; void them'); END;
+
+CREATE TRIGGER sales_open_shift BEFORE INSERT ON sales
+WHEN NOT EXISTS (SELECT 1 FROM shifts s WHERE s.id = NEW.shift_id AND s.closed_ms IS NULL)
+BEGIN SELECT RAISE(ABORT, 'a sale needs an open shift'); END;
+
+CREATE TRIGGER sale_lines_no_update BEFORE UPDATE ON sale_lines
+BEGIN SELECT RAISE(ABORT, 'sale lines are append-only'); END;
+
+CREATE TRIGGER sale_lines_no_delete BEFORE DELETE ON sale_lines
+BEGIN SELECT RAISE(ABORT, 'sale lines are append-only'); END;
+
+CREATE TRIGGER void_requests_no_update BEFORE UPDATE ON void_requests
+BEGIN SELECT RAISE(ABORT, 'void requests are append-only'); END;
+
+CREATE TRIGGER void_requests_no_delete BEFORE DELETE ON void_requests
+BEGIN SELECT RAISE(ABORT, 'void requests are append-only'); END;
+
+CREATE TRIGGER void_requests_one_live BEFORE INSERT ON void_requests
+WHEN EXISTS (SELECT 1 FROM void_requests r
+             LEFT JOIN void_decisions d ON d.request_id = r.id
+             WHERE r.sale_id = NEW.sale_id AND (d.id IS NULL OR d.outcome = 'approve'))
+BEGIN SELECT RAISE(ABORT, 'the sale already has a pending or approved void'); END;
+
+CREATE TRIGGER void_decisions_no_update BEFORE UPDATE ON void_decisions
+BEGIN SELECT RAISE(ABORT, 'void decisions are append-only'); END;
+
+CREATE TRIGGER void_decisions_no_delete BEFORE DELETE ON void_decisions
+BEGIN SELECT RAISE(ABORT, 'void decisions are append-only'); END;
+"#;
+
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+    tx.query(SQL).unprepared().await?;
+
+    Ok(())
+}

@@ -8,6 +8,8 @@ pub struct Shop {
     pub time_zone: String,
     #[default]
     pub gap_threshold_s: i64,
+    #[default]
+    pub currency: String,
     pub created_ms: i64,
 }
 

@@ -11,6 +11,9 @@ pub async fn show(_: Authenticated<User>, gate: Inject<AuditGate>) -> laravel::R
         ChainStatus::Broken { first_bad_id } => {
             json!({ "ok": false, "first_bad_id": first_bad_id })
         }
+        ChainStatus::Unrecorded { entity, id } => {
+            json!({ "ok": false, "unrecorded": { "entity": entity, "id": id } })
+        }
     };
     Ok(Json(body))
 }
