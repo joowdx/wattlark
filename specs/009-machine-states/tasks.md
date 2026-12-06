@@ -150,17 +150,17 @@ turns Idle after 15 minutes, or at once when a new cycle starts.
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T019 [P] [US3] In `tests/f009_machine_states/us3.rs`, add the feature tests below. They use a frozen clock.
+- [X] T019 [P] [US3] In `tests/f009_machine_states/us3.rs`, add the feature tests below. They use a frozen clock.
   - `f009_as3_1_…`: a cycle ended 4 min ago gives status finished, `since_ms` the end.
   - `f009_as3_2_…`: at 15 min, idle.
   - `f009_as3_3_…`: a newer open cycle gives running.
   - `f009_as3_4_…`: an incomplete cycle's data-model.md MachineStatus.cycle carries its `status` and `incomplete_reason`.
-- [ ] T020 [P] [US3] In `tests/browser_live.rs`, add `f009_as3_1_live_…`: on an open status page, a cycle closing turns the card to Finished within 2 s (SC-003).
+- [X] T020 [P] [US3] In `tests/browser_live.rs`, add `f009_as3_1_live_…`: on an open status page, a cycle closing turns the card to Finished within 2 s (SC-003).
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] In `resources/js/components/MachineStatusBadge.tsx`, Finished shows "· {n} min ago" and the cycle's existing note words from `labels.cycles`, as the cycle list does. Test both in `resources/js/__tests__/cycles.test.tsx`.
-- [ ] T022 [US3] Check that the poller's `LiveFeed::cycle` call (`src/services/recorder/cycles.rs:91`) also fires when a cycle ends. If it fires only on start, add the end call there. Cover it in `tests/services_live_status.rs` (research R3).
+- [X] T021 [US3] In `resources/js/components/MachineStatusBadge.tsx`, Finished shows "· {n} min ago" and the cycle's existing note words from `labels.cycles`, as the cycle list does. Test both in `resources/js/__tests__/cycles.test.tsx`.
+- [X] T022 [US3] Check that the poller's `LiveFeed::cycle` call (`src/services/recorder/cycles.rs:91`) also fires when a cycle ends. If it fires only on start, add the end call there. Cover it in `tests/services_live_status.rs` (research R3).
 
 **Checkpoint**: T019 and T020 green; quickstart step 3 works.
 

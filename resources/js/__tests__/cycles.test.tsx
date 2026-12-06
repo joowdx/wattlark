@@ -199,6 +199,57 @@ describe('MachineCard cycles', () => {
         expect(card.textContent).toContain('1 cycle today');
     });
 
+    it("says how long ago a cycle finished, with an incomplete cycle's words", () => {
+        render(
+            <MachineCard
+                name="Washer 1"
+                status={{
+                    code: 'finished',
+                    since_ms: T0 - 4 * 60_000,
+                    cycle: {
+                        ...notes,
+                        status: 'incomplete',
+                        incomplete_reason: 'stopped_midway',
+                        spans_gap: false,
+                    },
+                }}
+                watts={2}
+                nowMs={T0}
+                tz={TZ}
+                strip={[]}
+                cyclesToday={2}
+            />,
+        );
+        const card = screen.getByRole('article', { name: 'Washer 1' });
+
+        expect(card.querySelector('[data-status]')?.textContent).toBe(
+            'Finished',
+        );
+        expect(card.textContent).toContain('4 min 0 s ago');
+        expect(card.textContent).toContain(CYCLES.incomplete);
+        expect(card.textContent).toContain(CYCLES.stopped_midway);
+    });
+
+    it('adds no cycle words to a complete finish', () => {
+        render(
+            <MachineCard
+                name="Washer 2"
+                status={{
+                    code: 'finished',
+                    since_ms: T0 - 60_000,
+                    cycle: { ...notes, status: 'complete', spans_gap: false },
+                }}
+                watts={2}
+                nowMs={T0}
+                tz={TZ}
+                strip={[]}
+            />,
+        );
+        const card = screen.getByRole('article', { name: 'Washer 2' });
+
+        expect(card.textContent).not.toContain(CYCLES.complete);
+    });
+
     function badges(name: string) {
         return screen
             .getByRole('article', { name })

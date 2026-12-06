@@ -140,7 +140,14 @@ export default function MachineCard({
                     data-cycles
                     className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
                 >
-                    {notes ? <CycleBadge cycle={notes} notesOnly /> : <span />}
+                    {notes ? (
+                        <CycleBadge
+                            cycle={notes}
+                            notesOnly={notes.status !== 'incomplete'}
+                        />
+                    ) : (
+                        <span />
+                    )}
                     {cyclesToday != null && (
                         <span className="whitespace-nowrap text-muted-foreground">
                             {cyclesToday === 1
