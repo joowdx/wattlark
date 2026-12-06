@@ -80,6 +80,28 @@ export type Account = {
     password_set_ms: number | null;
 };
 
+/** An amount and its words in the shop's currency (spec 003); React never adds amounts. */
+export type Money = { minor: number; text: string };
+
+export type ItemKind = 'washer' | 'dryer' | 'other';
+
+export type Attendant = {
+    id: string;
+    username: string;
+    enabled: boolean;
+    open_shift: boolean;
+    created_ms: number;
+};
+
+export type CatalogueItem = {
+    id: string;
+    name: string;
+    kind: ItemKind;
+    active: boolean;
+    price: Money;
+    price_from_ms: number;
+};
+
 export type Machine = {
     id: string;
     shop_id: string;

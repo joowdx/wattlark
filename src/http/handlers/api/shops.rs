@@ -18,6 +18,8 @@ pub struct UpdateShop {
     pub time_zone: Sometimes<String>,
     #[validate(min_value(5), max_value(300))]
     pub gap_threshold_s: Sometimes<i64>,
+    #[validate(regex(r"\A[A-Z]{3}\z"))]
+    pub currency: Sometimes<String>,
 }
 
 pub async fn index(_: Authenticated<User>) -> laravel::Result<Json<Vec<ShopResource>>> {
@@ -48,6 +50,7 @@ pub async fn update(
         name: input.name.present().cloned(),
         time_zone: input.time_zone.present().cloned(),
         gap_threshold_s: input.gap_threshold_s.present().copied(),
+        currency: input.currency.present().cloned(),
     };
     let shop = shops::update(user.id, shop, changes, &recorder).await?;
     Ok(Json(shop.into()))

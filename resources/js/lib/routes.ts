@@ -89,6 +89,22 @@ export const accountPasswords = {
     update: route('put', '/accounts/{account}/password'),
 };
 
+export const attendants = {
+    index: route('get', '/shops/{shop}/attendants'),
+    store: route('post', '/shops/{shop}/attendants'),
+    update: route('patch', '/users/{user}'),
+};
+
+export const attendantPasswords = {
+    update: route('put', '/users/{user}/password'),
+};
+
+export const catalogueItems = {
+    index: route('get', '/shops/{shop}/items'),
+    store: route('post', '/shops/{shop}/items'),
+    update: route('patch', '/items/{catalogue_item}'),
+};
+
 export const plugs = {
     index: route('get', '/shops/{shop}/plugs'),
     store: route('post', '/shops/{shop}/plugs'),

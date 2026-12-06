@@ -60,6 +60,23 @@ impl CatalogueItem {
             .first()
             .await
     }
+
+    /// The shop's active items with their current prices, by name: what the counter sells.
+    pub async fn on_sale(shop: Uuid) -> laravel::Result<Vec<(Self, ItemPrice)>> {
+        let items = Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::active.eq(true))
+            .order_by(Self::name)
+            .get()
+            .await?;
+        let mut priced = Vec::with_capacity(items.len());
+        for item in items {
+            if let Some(price) = item.current_price().await? {
+                priced.push((item, price));
+            }
+        }
+        Ok(priced)
+    }
 }
 
 #[factory(CatalogueItem)]

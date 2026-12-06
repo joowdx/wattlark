@@ -3,7 +3,10 @@
 //! active washer and dryer.
 #![allow(dead_code)]
 
-use app::models::{ApplianceProfile, CatalogueItem, ItemKind, Machine, MachineKind, Shop, User};
+use app::models::{
+    ApplianceProfile, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Sale, Shift, Shop,
+    User,
+};
 
 pub struct Pos {
     pub shop: Shop,
@@ -88,4 +91,34 @@ impl Pos {
     pub fn path(&self, rest: &str) -> String {
         format!("/shops/{}{rest}", self.shop.id)
     }
+}
+
+/// A sale of one `item` at `unit_price_minor`, stored directly in an open shift of the owner's.
+pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> Sale {
+    let shift = Shift::factory()
+        .recycle(&p.shop)
+        .recycle(&p.owner)
+        .create()
+        .await
+        .unwrap();
+    let line = LineSpec {
+        item_id: item.id,
+        item_name: item.name.clone(),
+        item_kind: item.kind,
+        machine_id: match item.kind {
+            ItemKind::Washer => Some(p.washer.id),
+            ItemKind::Dryer => Some(p.dryer.id),
+            ItemKind::Other => None,
+        },
+        quantity: 1,
+        unit_price_minor,
+    };
+    Sale::factory()
+        .recycle(&p.shop)
+        .recycle(&shift)
+        .recycle(&p.owner)
+        .lines(vec![line])
+        .create()
+        .await
+        .unwrap()
 }

@@ -32,3 +32,25 @@ impl From<User> for SessionResource {
         Self { user: user.into() }
     }
 }
+
+/// A row of the `Attendants` page (003 contracts/ui-props.md); nothing of the password.
+#[derive(Debug, Serialize)]
+pub struct AttendantRow {
+    pub id: Uuid,
+    pub username: String,
+    pub enabled: bool,
+    pub open_shift: bool,
+    pub created_ms: i64,
+}
+
+impl AttendantRow {
+    pub fn new(user: User, open_shift: bool) -> Self {
+        Self {
+            id: user.id,
+            username: user.username,
+            enabled: user.enabled,
+            open_shift,
+            created_ms: user.created_ms,
+        }
+    }
+}

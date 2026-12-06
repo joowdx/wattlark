@@ -141,48 +141,48 @@ attendant signs in and the catalogue props list exactly those items and prices.
 
 ### Tests first (`tests/f003_setup.rs`)
 
-- [ ] T019 [P] [US2] `f003_as2_1_owner_adds_an_attendant_who_can_sign_in`: password entered
+- [X] T019 [P] [US2] `f003_as2_1_owner_adds_an_attendant_who_can_sign_in`: password entered
   twice; the attendant signs in and `shops` lists only their shop; the audit entry is
   `user/create` with no password.
-- [ ] T020 [P] [US2] `f003_as2_2_a_taken_login_is_refused`: the owner's own username and
+- [X] T020 [P] [US2] `f003_as2_2_a_taken_login_is_refused`: the owner's own username and
   another attendant's, refused under `username`.
-- [ ] T021 [P] [US2] `f003_as2_3_disabling_ends_sessions_and_keeps_the_shift`: an attendant with
+- [X] T021 [P] [US2] `f003_as2_3_disabling_ends_sessions_and_keeps_the_shift`: an attendant with
   an open shift and two sessions; after disable both get the login page, sign-in is refused with
   "wrong username or password", and the shift is still open.
-- [ ] T022 [P] [US2] `f003_as2_4_a_new_password_ends_sessions`: the old password fails, the new
+- [X] T022 [P] [US2] `f003_as2_4_a_new_password_ends_sessions`: the old password fails, the new
   one works, existing sessions end, and no response contains the password.
-- [ ] T023 [P] [US2] `f003_as2_5_a_price_change_applies_to_new_sales_only`: a sale at 60.00,
+- [X] T023 [P] [US2] `f003_as2_5_a_price_change_applies_to_new_sales_only`: a sale at 60.00,
   price set to 70.00, a new sale at 70.00, the old sale still 60.00; `item/set_price` audited.
-- [ ] T024 [P] [US2] `f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales`.
-- [ ] T025 [P] [US2] `f003_as2_7_bad_prices_are_refused`: negative, zero, `"1,000"`, `"1.234"`.
-- [ ] T026 [P] [US2] `f003_sc007_an_attendant_password_never_leaks`: reuse the scan in
+- [X] T024 [P] [US2] `f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales`.
+- [X] T025 [P] [US2] `f003_as2_7_bad_prices_are_refused`: negative, zero, `"1,000"`, `"1.234"`.
+- [X] T026 [P] [US2] `f003_sc007_an_attendant_password_never_leaks`: reuse the scan in
   `tests/f001_secrets_never_leak.rs` over pages, redirects, flashes, the session payload, logs
   and the audit log, after adding and resetting an attendant.
-- [ ] T027 [P] [US2] `f003_currency_is_locked_once_the_shop_has_a_sale` (research R3).
+- [X] T027 [P] [US2] `f003_currency_is_locked_once_the_shop_has_a_sale` (research R3).
 
 ### Implementation
 
-- [ ] T028 [US2] `src/actions/attendants.rs`: `create` (data-model.md `users.username`,
+- [X] T028 [US2] `src/actions/attendants.rs`: `create` (data-model.md `users.username`,
   `users.shop_id`, role attendant), `set_enabled` and `set_password`. Both of the last two delete
   the user's `sessions` rows and clear `remember_token` in the same transaction (research R11).
   Each appends its `user` audit entry (data-model.md "Audit entries").
-- [ ] T029 [US2] `src/actions/logins.rs`: refuse a disabled user with the wrong-password
+- [X] T029 [US2] `src/actions/logins.rs`: refuse a disabled user with the wrong-password
   message, counted by the rate limit.
-- [ ] T030 [US2] `src/http/requests/attendants.rs` (`StoreAttendant` with `confirmed` password,
+- [X] T030 [US2] `src/http/requests/attendants.rs` (`StoreAttendant` with `confirmed` password,
   `UpdateAttendant { enabled }`, `UpdateAttendantPassword`); `src/http/handlers/attendants.rs`
   (`index`, `store`, `update`) and `src/http/handlers/attendant_passwords.rs` (`update`); attendant
   rows in `src/http/resources/users.rs`; routes in the owner groups per
   [contracts/routes.md](contracts/routes.md).
-- [ ] T031 [US2] `src/actions/catalogue_items.rs`: `create` (data-model.md
+- [X] T031 [US2] `src/actions/catalogue_items.rs`: `create` (data-model.md
   `catalogue_items.name`, `catalogue_items.kind`, first `item_prices.price_minor`) and `update`
   (rename, retire / reactivate via `catalogue_items.active`, and a price change that appends an
   `item_prices` row). Audit per data-model.md.
-- [ ] T032 [US2] `src/http/requests/catalogue.rs` (price through the `amount` rule);
+- [X] T032 [US2] `src/http/requests/catalogue.rs` (price through the `amount` rule);
   `src/http/handlers/catalogue_items.rs` (`index`, `store`, `update`);
   `src/http/resources/catalogue.rs`; routes.
-- [ ] T033 [US2] Currency: `src/actions/shops.rs`, `src/http/requests/shops.rs` and
+- [X] T033 [US2] Currency: `src/actions/shops.rs`, `src/http/requests/shops.rs` and
   `resources/js/pages/Shops/Settings.tsx` (refused with `currency_locked` once a sale exists).
-- [ ] T034 [P] [US2] `resources/js/pages/Attendants.tsx` and `resources/js/pages/Catalogue.tsx`
+- [X] T034 [P] [US2] `resources/js/pages/Attendants.tsx` and `resources/js/pages/Catalogue.tsx`
   per [contracts/ui-props.md](contracts/ui-props.md), in the starter-kit look (`components/ui`,
   `Field`, `ConfirmButton` for disable and retire); add both to the Setup section in
   `resources/js/lib/nav.ts`, the routes to `resources/js/lib/routes.ts`, wording to

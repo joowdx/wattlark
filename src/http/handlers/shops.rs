@@ -3,6 +3,7 @@
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::Sometimes;
 
 use crate::actions::shops::{self, ShopChanges};
 use crate::http::handlers::shop_statuses;
@@ -12,7 +13,7 @@ use crate::services::Clock;
 use crate::services::recorder::Recorder;
 use crate::support::shop_time;
 
-const SETTINGS_OLD: [&str; 3] = ["name", "time_zone", "gap_threshold_s"];
+const SETTINGS_OLD: [&str; 4] = ["name", "time_zone", "gap_threshold_s", "currency"];
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -28,6 +29,8 @@ pub struct UpdateShop {
         invalid = "The gap threshold must be a whole number of seconds, 5–300.",
     )]
     pub gap_threshold_s: i64,
+    #[validate(regex(r"\A[A-Z]{3}\z").message("Use a three-letter currency code, like PHP."))]
+    pub currency: Sometimes<String>,
 }
 
 pub async fn create() -> Page {
@@ -44,15 +47,16 @@ pub async fn store(
 }
 
 /// The values come from the shared `currentShop`; `old` holds what a refused save sent.
-pub async fn edit(_: Shop, request: Request) -> Page {
+pub async fn edit(shop: Shop, request: Request) -> laravel::Result<Page> {
+    let currency_locked = shops::currency_locked(shop.id).await?;
     let old: serde_json::Map<String, serde_json::Value> = SETTINGS_OLD
         .into_iter()
         .filter_map(|key| Some((key.to_owned(), request.old::<String>(key)?.into())))
         .collect();
-    inertia::render(
+    Ok(inertia::render(
         "Shops/Settings",
-        props! { time_zones => shop_time::zones(), old },
-    )
+        props! { time_zones => shop_time::zones(), old, currency_locked },
+    ))
 }
 
 pub async fn update(
@@ -65,6 +69,7 @@ pub async fn update(
         name: Some(input.name),
         time_zone: Some(input.time_zone),
         gap_threshold_s: Some(input.gap_threshold_s),
+        currency: input.currency.present().cloned(),
     };
     let shop = shops::update(user.id, shop, changes, &recorder).await?;
     inertia::flash("success", "Settings saved.")?;

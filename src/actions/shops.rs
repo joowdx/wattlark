@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::Refusal;
-use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Plug, Shop};
+use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Plug, Sale, Shop};
 use crate::services::recorder::Recorder;
 
 /// A shop to open; the input rules have already checked the name and time zone.
@@ -20,6 +20,8 @@ pub struct ShopChanges {
     pub name: Option<String>,
     pub time_zone: Option<String>,
     pub gap_threshold_s: Option<i64>,
+    /// Locked once the shop has a sale, so past amounts keep their meaning (003 research R3).
+    pub currency: Option<String>,
 }
 
 pub async fn create(actor: Uuid, new: NewShop, now_ms: i64) -> laravel::Result<Shop> {
@@ -56,15 +58,21 @@ pub async fn update(
         name,
         time_zone,
         gap_threshold_s,
+        currency,
     } = changes;
+    let currency = currency.filter(|c| *c != shop.currency);
     let shop = db::transaction(async |_| {
         if let Some(n) = &name {
             refuse_taken_name(n, Some(shop.id)).await?;
+        }
+        if currency.is_some() {
+            refuse_locked_currency(shop.id).await?;
         }
         update!(Shop::query().filter(Shop::id.eq(shop.id)) {
             name: name.clone().unwrap_or_else(|| shop.name.clone()),
             time_zone: time_zone.clone().unwrap_or_else(|| shop.time_zone.clone()),
             gap_threshold_s: gap_threshold_s.unwrap_or(shop.gap_threshold_s),
+            currency: currency.clone().unwrap_or_else(|| shop.currency.clone()),
         })
         .await?;
         let mut data = Map::new();
@@ -72,6 +80,7 @@ pub async fn update(
             ("name", name.as_ref().map(|v| json!(v))),
             ("time_zone", time_zone.as_ref().map(|v| json!(v))),
             ("gap_threshold_s", gap_threshold_s.map(|v| json!(v))),
+            ("currency", currency.as_ref().map(|v| json!(v))),
         ] {
             if let Some(v) = value {
                 data.insert(key.into(), v);
@@ -114,6 +123,22 @@ async fn refuse_taken_name(name: &str, except: Option<Uuid>) -> laravel::Result<
             "name_taken",
             "name",
             "a shop with this name exists",
+        ));
+    }
+    Ok(())
+}
+
+/// A shop's currency stops changing at its first sale.
+pub async fn currency_locked(shop: Uuid) -> laravel::Result<bool> {
+    Sale::query().filter(Sale::shop_id.eq(shop)).exists().await
+}
+
+async fn refuse_locked_currency(shop: Uuid) -> laravel::Result<()> {
+    if currency_locked(shop).await? {
+        return Err(Refusal::conflict(
+            "currency_locked",
+            "currency",
+            "the currency cannot change once the shop has a sale",
         ));
     }
     Ok(())

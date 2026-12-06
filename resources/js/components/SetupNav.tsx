@@ -1,9 +1,17 @@
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { accounts, machines, plugs, shops } from '@/lib/routes';
+import {
+    accounts,
+    attendants,
+    catalogueItems,
+    machines,
+    plugs,
+    shops,
+} from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-export type SetupPage = 'machines' | 'plugs' | 'accounts' | 'shop';
+export type SetupPage =
+    'machines' | 'plugs' | 'accounts' | 'items' | 'attendants' | 'shop';
 
 /** The Setup section's pages, as the starter kit's settings nav. */
 const PAGES: {
@@ -21,6 +29,16 @@ const PAGES: {
         page: 'accounts',
         label: 'Accounts',
         href: (shop) => accounts.index.url(shop),
+    },
+    {
+        page: 'items',
+        label: 'Price list',
+        href: (shop) => catalogueItems.index.url(shop),
+    },
+    {
+        page: 'attendants',
+        label: 'Attendants',
+        href: (shop) => attendants.index.url(shop),
     },
     { page: 'shop', label: 'Shop', href: (shop) => shops.edit.url(shop) },
 ];

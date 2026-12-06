@@ -1,7 +1,10 @@
+use laravel::auth::Auth;
 use laravel::http::{Next, Request, Response, StatusCode, middleware};
+use laravel::prelude::*;
 
 use crate::actions::Refusal;
 use crate::http::api_errors;
+use crate::http::handlers::sessions;
 use crate::models::User;
 
 pub const NOT_FOR_ATTENDANTS: &str = "Not available for attendant accounts";
@@ -21,6 +24,21 @@ pub async fn owner_only(request: Request, next: Next) -> laravel::Result<Respons
             ));
         }
         laravel::abort!(403, "Not available for attendant accounts");
+    }
+    Ok(next.run(request).await)
+}
+
+/// Signs out a disabled account on its next request (003 AS2-3). Disabling deletes the stored
+/// sessions too; this also covers sessions kept outside the table and the remember-me cookie.
+#[middleware]
+pub async fn enabled_only(
+    auth: Auth<User>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    if auth.user().await?.is_some_and(|u| !u.enabled) {
+        auth.logout().await?;
+        return Ok(Redirect::route(sessions::create, ()).into_response());
     }
     Ok(next.run(request).await)
 }

@@ -1,5 +1,6 @@
-//! Owner login, shared by the API and the login page: at most 5 failures per address per
-//! minute, counted before the password is checked (compat.md §5).
+//! Login, shared by the API and the login page: at most 5 failures per address per minute,
+//! counted before the password is checked (compat.md §5). A disabled attendant fails like a wrong
+//! password (003 research R11).
 
 use std::net::IpAddr;
 
@@ -20,12 +21,13 @@ pub async fn attempt(
     let key = format!("login:{ip}");
     let limit = Limit::per_minute(5);
     rate_limit::check(&key, limit).await??;
-    match auth.attempt(username, password).await {
-        Ok(user) => {
+    match auth.validate(username, password).await? {
+        Some(user) if user.enabled => {
+            auth.login(&user).await?;
             rate_limit::clear(&key).await?;
             Ok(user)
         }
-        Err(_) => {
+        _ => {
             rate_limit::hit(&key, limit).await?;
             Err(Refusal::error(
                 StatusCode::UNAUTHORIZED,

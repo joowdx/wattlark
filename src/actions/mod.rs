@@ -2,6 +2,8 @@
 //! the API and the screens call the same action.
 
 pub mod accounts;
+pub mod attendants;
+pub mod catalogue_items;
 pub mod logins;
 pub mod machine_plugs;
 pub mod machine_profiles;

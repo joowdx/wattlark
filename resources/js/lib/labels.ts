@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type { Labels } from '@/types';
+import type { ItemKind, Labels } from '@/types';
 
 // Plain words for the codes the screens show (005 FR-011). The texts live in
 // src/http/resources/labels.rs and arrive once as the `labels` shared prop.
@@ -44,3 +44,10 @@ export function cycleFlags(cycle: {
         ['spans_gap', 'boundary_uncertain', 'profile_not_validated'] as const
     ).filter((flag) => cycle[flag]);
 }
+
+/** What a price-list item is sold for (spec 003). */
+export const ITEM_KINDS: Record<ItemKind, string> = {
+    washer: 'Wash',
+    dryer: 'Dry',
+    other: 'Other (soap, softener, bags)',
+};

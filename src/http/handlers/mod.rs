@@ -4,7 +4,10 @@ pub mod api;
 
 pub mod account_passwords;
 pub mod accounts;
+pub mod attendant_passwords;
+pub mod attendants;
 pub mod audit_verifications;
+pub mod catalogue_items;
 pub mod home;
 pub mod machine_plugs;
 pub mod machine_readings;

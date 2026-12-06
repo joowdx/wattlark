@@ -3,11 +3,13 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, audit_verifications, home, machine_plugs, machine_readings,
-    machines, plug_enablements, plug_scans, plugs, sessions, setup, shop_events, shop_live_feeds,
-    shop_statuses, shops, system,
+    account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
+    catalogue_items, home, machine_plugs, machine_readings, machines, plug_enablements, plug_scans,
+    plugs, sessions, setup, shop_events, shop_live_feeds, shop_statuses, shops, system,
 };
-use crate::http::middleware::{audit_ok, loopback_only, owner_only, setup_done, setup_pending};
+use crate::http::middleware::{
+    audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
+};
 
 pub fn routes(route: &mut Router) {
     route.middleware(setup_pending).group(|route| {
@@ -23,44 +25,53 @@ pub fn routes(route: &mut Router) {
         route.post("/login", sessions::store);
     });
 
-    route.middleware((setup_done, Authenticate)).group(|route| {
-        route.get("/", home::show);
-        route.post("/logout", sessions::destroy);
+    route
+        .middleware((setup_done, Authenticate, enabled_only))
+        .group(|route| {
+            route.get("/", home::show);
+            route.post("/logout", sessions::destroy);
 
-        // Everything below is the owner's (003 research R12).
-        route.middleware(owner_only).group(|route| {
-            route.get("/shops/new", shops::create);
-            route.get("/shops/{shop}/settings", shops::edit);
-            route.get("/shops/{shop}/status", shop_statuses::show);
-            route.get("/shops/{shop}/live", shop_live_feeds::show);
-            route.get("/shops/{shop}/events", shop_events::index);
-            route.get("/shops/{shop}/machines", machines::index);
-            route.get(
-                "/shops/{shop}/machines/{machine}/readings",
-                machine_readings::index,
-            );
-            route.get("/shops/{shop}/accounts", accounts::index);
-            route.get("/shops/{shop}/plugs", plugs::index);
-            route.get("/shops/{shop}/plugs/scan", plug_scans::show);
-            route.post("/shops/{shop}/scan", plug_scans::store);
-            route.post("/plugs/{plug}/enable", plug_enablements::store);
-            route.post("/plugs/{plug}/disable", plug_enablements::destroy);
-            route.get("/system", system::show);
-            route.post("/system/verify", audit_verifications::store);
+            // Everything below is the owner's (003 research R12).
+            route.middleware(owner_only).group(|route| {
+                route.get("/shops/new", shops::create);
+                route.get("/shops/{shop}/settings", shops::edit);
+                route.get("/shops/{shop}/status", shop_statuses::show);
+                route.get("/shops/{shop}/live", shop_live_feeds::show);
+                route.get("/shops/{shop}/events", shop_events::index);
+                route.get("/shops/{shop}/machines", machines::index);
+                route.get(
+                    "/shops/{shop}/machines/{machine}/readings",
+                    machine_readings::index,
+                );
+                route.get("/shops/{shop}/accounts", accounts::index);
+                route.get("/shops/{shop}/attendants", attendants::index);
+                route.get("/shops/{shop}/items", catalogue_items::index);
+                route.get("/shops/{shop}/plugs", plugs::index);
+                route.get("/shops/{shop}/plugs/scan", plug_scans::show);
+                route.post("/shops/{shop}/scan", plug_scans::store);
+                route.post("/plugs/{plug}/enable", plug_enablements::store);
+                route.post("/plugs/{plug}/disable", plug_enablements::destroy);
+                route.get("/system", system::show);
+                route.post("/system/verify", audit_verifications::store);
 
-            // Configuration changes stop while the audit chain fails verification.
-            route.middleware(audit_ok).group(|route| {
-                route.post("/shops", shops::store);
-                route.patch("/shops/{shop}", shops::update);
-                route.post("/shops/{shop}/machines", machines::store);
-                route.patch("/machines/{machine}", machines::update);
-                route.put("/machines/{machine}/plug", machine_plugs::update);
-                route.post("/shops/{shop}/accounts", accounts::store);
-                route.put("/accounts/{account}/password", account_passwords::update);
-                route.post("/shops/{shop}/plugs", plugs::store);
+                // Configuration changes stop while the audit chain fails verification.
+                route.middleware(audit_ok).group(|route| {
+                    route.post("/shops", shops::store);
+                    route.patch("/shops/{shop}", shops::update);
+                    route.post("/shops/{shop}/machines", machines::store);
+                    route.patch("/machines/{machine}", machines::update);
+                    route.put("/machines/{machine}/plug", machine_plugs::update);
+                    route.post("/shops/{shop}/accounts", accounts::store);
+                    route.put("/accounts/{account}/password", account_passwords::update);
+                    route.post("/shops/{shop}/plugs", plugs::store);
+                    route.post("/shops/{shop}/attendants", attendants::store);
+                    route.patch("/users/{user}", attendants::update);
+                    route.put("/users/{user}/password", attendant_passwords::update);
+                    route.post("/shops/{shop}/items", catalogue_items::store);
+                    route.patch("/items/{catalogue_item}", catalogue_items::update);
+                });
             });
         });
-    });
 
     route
         .fallback(async || laravel::abort(404))

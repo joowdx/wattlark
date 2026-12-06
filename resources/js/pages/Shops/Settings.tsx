@@ -9,19 +9,40 @@ import AppLayout from '@/layouts/AppLayout';
 import { shops } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
-type Old = Partial<Record<'name' | 'time_zone' | 'gap_threshold_s', string>>;
+type Old = Partial<
+    Record<'name' | 'time_zone' | 'gap_threshold_s' | 'currency', string>
+>;
 
-/** The shop's name, time zone and gap threshold; a refused value shows beside its field (AS3-6). */
+const currencyName = new Intl.DisplayNames(undefined, { type: 'currency' });
+
+/** Every ISO 4217 code the browser knows, the shop's own first if the browser lacks it. */
+function currencyOptions(current: string) {
+    const codes = Intl.supportedValuesOf('currency');
+
+    return (codes.includes(current) ? codes : [current, ...codes]).map(
+        (code) => ({
+            value: code,
+            label: `${code} — ${currencyName.of(code) ?? code}`,
+        }),
+    );
+}
+
+/**
+ * The shop's name, time zone, gap threshold and currency; a refused value shows beside its field
+ * (005 AS3-6). The currency locks at the shop's first sale (003 research R3).
+ */
 export default function ShopsSettings({
     time_zones,
     old,
+    currency_locked,
 }: {
     time_zones: string[];
     old: Old;
+    currency_locked: boolean;
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
     // A saved change gives new values: a fresh form shows them.
-    const key = `${shop.name}|${shop.time_zone}|${shop.gap_threshold_s}`;
+    const key = `${shop.name}|${shop.time_zone}|${shop.gap_threshold_s}|${shop.currency}`;
 
     return (
         <AppLayout title="Shop settings" section="setup">
@@ -84,6 +105,47 @@ export default function ShopsSettings({
                                 }
                                 error={errors.gap_threshold_s}
                             />
+                            <Field
+                                id="settings-currency"
+                                label="Currency"
+                                hint={
+                                    currency_locked
+                                        ? 'Fixed: this shop has sales in it.'
+                                        : 'Prices and sales are in this currency. It is fixed once the shop has a sale.'
+                                }
+                                error={errors.currency}
+                            >
+                                {currency_locked ? (
+                                    <>
+                                        <input
+                                            type="hidden"
+                                            name="currency"
+                                            value={shop.currency}
+                                        />
+                                        <p
+                                            id="settings-currency"
+                                            className="text-sm font-medium"
+                                        >
+                                            {shop.currency} —{' '}
+                                            {currencyName.of(shop.currency)}
+                                        </p>
+                                    </>
+                                ) : (
+                                    <Choice
+                                        id="settings-currency"
+                                        searchable
+                                        name="currency"
+                                        defaultValue={
+                                            old.currency ?? shop.currency
+                                        }
+                                        aria-invalid={
+                                            errors.currency ? true : undefined
+                                        }
+                                        aria-describedby="settings-currency-hint"
+                                        options={currencyOptions(shop.currency)}
+                                    />
+                                )}
+                            </Field>
                             <Button
                                 type="submit"
                                 className="self-start"
