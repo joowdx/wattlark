@@ -63,7 +63,7 @@ fn a_one_second_bucket_keeps_every_reading() {
 }
 
 #[test]
-fn reading_series_sc004_every_peak_of_twelve_hours_is_kept() {
+fn f008_sc004_every_peak_of_twelve_hours_is_kept() {
     let window = span(6 * HOUR, 18 * HOUR);
     let padded = span(0, 24 * HOUR);
     let mut seed: u64 = 8;

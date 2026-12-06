@@ -4,7 +4,7 @@ use super::*;
 const YESTERDAY: &str = "?from=2026-12-04T16:00&to=2026-12-04T19:00";
 
 #[laravel::test]
-async fn f008_us1_as1_from_and_to_set_the_chart_cycles_energy_and_list(app: Application) {
+async fn f008_as1_1_from_and_to_set_the_chart_cycles_energy_and_list(app: Application) {
     let f = fixture(&app).await;
     let (from, to) = (local("2026-12-04T16:00"), local("2026-12-04T19:00"));
     f.record(from - 2 * HOUR, to + 2 * HOUR, 10_000, 100.0)
@@ -29,7 +29,7 @@ async fn f008_us1_as1_from_and_to_set_the_chart_cycles_energy_and_list(app: Appl
 }
 
 #[laravel::test]
-async fn f008_us1_as2_an_end_not_after_the_start_or_over_12_hours_is_refused(app: Application) {
+async fn f008_as1_2_an_end_not_after_the_start_or_over_12_hours_is_refused(app: Application) {
     let f = fixture(&app).await;
     let backwards = "?from=2026-12-04T19:00&to=2026-12-04T16:00";
     f.refused(&app, backwards, "to", "End after the start.")
@@ -42,7 +42,7 @@ async fn f008_us1_as2_an_end_not_after_the_start_or_over_12_hours_is_refused(app
 }
 
 #[laravel::test]
-async fn f008_us1_as3_a_window_without_readings_shows_none(app: Application) {
+async fn f008_as1_3_a_window_without_readings_shows_none(app: Application) {
     let f = fixture(&app).await;
     let page = f.open(&app, YESTERDAY).await;
     page.has_count("series.points", 0)
@@ -54,7 +54,7 @@ async fn f008_us1_as3_a_window_without_readings_shows_none(app: Application) {
 }
 
 #[laravel::test]
-async fn f008_us1_as4_the_address_brings_the_same_window_back(app: Application) {
+async fn f008_as1_4_the_address_brings_the_same_window_back(app: Application) {
     let f = fixture(&app).await;
     f.record(
         local("2026-12-04T15:00"),
@@ -71,7 +71,7 @@ async fn f008_us1_as4_the_address_brings_the_same_window_back(app: Application) 
 }
 
 #[laravel::test]
-async fn f008_us1_as5_cycles_crossing_the_edges_keep_their_real_times(app: Application) {
+async fn f008_as1_5_cycles_crossing_the_edges_keep_their_real_times(app: Application) {
     let f = fixture(&app).await;
     let (from, to) = (local("2026-12-04T16:00"), local("2026-12-04T19:00"));
     let early = f.cycle(from - 2 * HOUR, from + HOUR).await;
@@ -90,7 +90,7 @@ async fn f008_us1_as5_cycles_crossing_the_edges_keep_their_real_times(app: Appli
 }
 
 #[laravel::test]
-async fn f008_us1_as6_a_gap_in_the_window_breaks_the_line(app: Application) {
+async fn f008_as1_6_a_gap_in_the_window_breaks_the_line(app: Application) {
     let f = fixture(&app).await;
     let from = local("2026-12-04T16:00");
     f.record(from, from + HOUR, 1000, 3.0).await;

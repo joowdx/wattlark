@@ -5,7 +5,7 @@
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/readings-page.md, quickstart.md
 
 **Tests**: Required (constitution V). Every acceptance scenario and FR-003 refusal gets a test
-named after its ID (`f008_usN_asM_…`, `f008_fr003_…`), written first and seen failing before the
+named after its ID (`f008_asN_M_…`, `f008_fr003_…`), written first and seen failing before the
 code that makes it pass.
 
 **Organization**: One phase per user story, in priority order. Paths are from the repository root.
@@ -56,8 +56,8 @@ its window.
 
 ### Tests for User Story 1 (write first, see them fail)
 
-- [X] T010 [P] [US1] In `tests/f008_readings_window.rs`: `f008_us1_as1_…` (from/to sets chart, cycles, energy, list to that window), `f008_us1_as3_…` (empty window: no line, "no readings", zero energy), `f008_us1_as4_…` (same query gives the same window), `f008_us1_as5_…` (a cycle crossing either edge is in `cycles_in_window` with its real start and end), `f008_us1_as6_…` (a gap inside the window is in `series.gaps`)
-- [X] T011 [P] [US1] In `tests/f008_readings_window.rs`: `f008_us1_as2_…` and one `f008_fr003_…` test per refusal in contracts/readings-page.md (not a date-time, end not after start, over 12 h, under 1 min, more than 60 s after now, only one of from/to, `last` with from/to): 400, the default window, and the message in `fields`; a `to` within 60 s after now is accepted as now and is live (research R2)
+- [X] T010 [P] [US1] In `tests/f008_readings_window.rs`: `f008_as1_1_…` (from/to sets chart, cycles, energy, list to that window), `f008_as1_3_…` (empty window: no line, "no readings", zero energy), `f008_as1_4_…` (same query gives the same window), `f008_as1_5_…` (a cycle crossing either edge is in `cycles_in_window` with its real start and end), `f008_as1_6_…` (a gap inside the window is in `series.gaps`)
+- [X] T011 [P] [US1] In `tests/f008_readings_window.rs`: `f008_as1_2_…` and one `f008_fr003_…` test per refusal in contracts/readings-page.md (not a date-time, end not after start, over 12 h, under 1 min, more than 60 s after now, only one of from/to, `last` with from/to): 400, the default window, and the message in `fields`; a `to` within 60 s after now is accepted as now and is live (research R2)
 
 ### Implementation for User Story 1
 
@@ -81,7 +81,7 @@ its window.
 
 ### Tests for User Story 2
 
-- [X] T018 [P] [US2] In `tests/f008_readings_window.rs`: `f008_us2_as1_…` (back by its length), `f008_us2_as2_…` (a day back and forward, same local times of day), `f008_us2_as3_…` (forward and day-forward null when live; a forward step that would pass now ends at now as a `last=` link), `f008_us2_as4_…` (`now` is the default window)
+- [X] T018 [P] [US2] In `tests/f008_readings_window.rs`: `f008_as2_1_…` (back by its length), `f008_as2_2_…` (a day back and forward, same local times of day), `f008_as2_3_…` (forward and day-forward null when live; a forward step that would pass now ends at now as a `last=` link), `f008_as2_4_…` (`now` is the default window)
 
 ### Implementation for User Story 2
 
@@ -103,7 +103,7 @@ pointer; scroll down to 12 h and it stops widening; the page does not scroll.
 ### Tests for User Story 3
 
 - [X] T021 [P] [US3] Write `resources/js/__tests__/chartWindow.test.ts`: `AS3-1` (zoom in keeps the anchor time at the same fraction), `AS3-2` (zoom out likewise), `AS3-3` (stops at `limits.min_ms`), `AS3-4` (widening past now shifts back, end stays at now), and `SC-005` (1,000 random zoom/pan sequences end between `limits.min_ms` and `limits.max_ms`, never after now)
-- [X] T022 [P] [US3] Write `tests/browser_readings.rs` (using `browser_common`): `f008_us3_as1_…` wheel up over the chart narrows the window and the URL holds it after the pause; `f008_us3_as5_…` the page's scroll position is unchanged after wheeling over the chart and changes when wheeling off it; `f008_us3_as6_…` at a phone width a two-pointer pinch zooms and a one-finger vertical swipe scrolls the page
+- [X] T022 [P] [US3] Write `tests/browser_readings.rs` (using `browser_common`): `f008_as3_1_…` wheel up over the chart narrows the window and the URL holds it after the pause; `f008_as3_5_…` the page's scroll position is unchanged after wheeling over the chart and changes when wheeling off it; `f008_as3_6_…` at a phone width a two-pointer pinch zooms and a one-finger vertical swipe scrolls the page
 
 ### Implementation for User Story 3
 
@@ -126,7 +126,7 @@ it stops at now.
 ### Tests for User Story 4
 
 - [X] T026 [P] [US4] In `resources/js/__tests__/chartWindow.test.ts`: `AS4-1` (pan by a fraction keeps the length), `AS4-2` (shift + vertical delta maps to the same pan as `deltaX`, through the hook's pure delta-to-gesture mapping), `AS4-3` (panning later from now does not move the end past now)
-- [X] T027 [P] [US4] In `tests/browser_readings.rs`: `f008_us4_as1_…` a sideways wheel over the chart moves the window earlier, same length, and the page does not scroll horizontally
+- [X] T027 [P] [US4] In `tests/browser_readings.rs`: `f008_as4_1_…` a sideways wheel over the chart moves the window earlier, same length, and the page does not scroll horizontally
 
 ### Implementation for User Story 4
 
@@ -145,8 +145,8 @@ minute passes and the window has not moved; a reload of a live address is live a
 
 ### Tests for User Story 5
 
-- [X] T029 [P] [US5] In `tests/f008_readings_window.rs`: `f008_us5_as1_…` (`?last=1800` is live, ends at now and moves with the clock), `f008_us5_as2_…` (a fixed window's props are the same after the clock advances and readings arrive), `f008_us5_as3_…` (`?last=` reloads as live; a `last` outside 60–43,200 or not whole is refused with "Choose 1 minute to 12 hours.")
-- [X] T030 [P] [US5] In `tests/browser_readings.rs`: `f008_us5_as3_…` zooming a live window with its end at now keeps the URL on `last=` and new streamed readings still appear
+- [X] T029 [P] [US5] In `tests/f008_readings_window.rs`: `f008_as5_1_…` (`?last=1800` is live, ends at now and moves with the clock), `f008_as5_2_…` (a fixed window's props are the same after the clock advances and readings arrive), `f008_as5_3_…` (`?last=` reloads as live; a `last` outside 60–43,200 or not whole is refused with "Choose 1 minute to 12 hours.")
+- [X] T030 [P] [US5] In `tests/browser_readings.rs`: `f008_as5_3_…` zooming a live window with its end at now keeps the URL on `last=` and new streamed readings still appear
 
 ### Implementation for User Story 5
 
@@ -159,10 +159,10 @@ minute passes and the window has not moved; a reload of a live address is live a
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T033 [P] SC-001 in `tests/f008_readings_window.rs`: `f008_sc001_…` seeds 43,200 readings for one machine (plus five other plugs' readings in the shop) and asserts a 12-hour window responds within 2 s and `series.points` has at most 8,000 points
-- [ ] T034 [P] SC-002 in `tests/browser_readings.rs`: `f008_sc002_…` each wheel step redraws the chart within 100 ms (measured in the page with `performance.now()` around the step)
-- [ ] T035 [P] Extend `tests/parity.rs` (and the doc line in `src/console/parity.rs`) so spec 008's acceptance IDs must each have a test named after them
-- [ ] T036 FR-015 check in `tests/f008_readings_window.rs`: `f008_fr015_…` moving the window issues no write (readings, cycles and audit counts unchanged after every query shape)
+- [X] T033 [P] SC-001 in `tests/f008_readings_window.rs`: `f008_sc001_…` seeds 43,200 readings for one machine (plus five other plugs' readings in the shop) and asserts a 12-hour window responds within 2 s and `series.points` has at most 8,000 points
+- [X] T034 [P] SC-002 in `tests/browser_readings.rs`: `f008_sc002_…` each wheel step redraws the chart within 100 ms (measured in the page with `performance.now()` around the step)
+- [X] T035 [P] Extend `tests/parity.rs` (and the doc line in `src/console/parity.rs`) so spec 008's acceptance IDs must each have a test named after them
+- [X] T036 FR-015 check in `tests/f008_readings_window.rs`: `f008_fr015_…` moving the window issues no write (readings, cycles and audit counts unchanged after every query shape)
 - [ ] T037 Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `npm run types`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build && cargo test`; `tests/structure.rs` keeps every file at 300 lines or fewer
 - [ ] T038 Walk quickstart.md "By hand" steps 1–8 in the preview pane (desktop and phone width, screenshots at 0.5 scale); fix anything found
 
@@ -198,7 +198,7 @@ Tests first and seen failing → server (handler, resource) → browser componen
 ### Parallel example: User Story 1
 
 ```text
-Tests:  T010 f008_us1_as1/3/4/5/6   |  T011 f008_us1_as2 + f008_fr003_*
+Tests:  T010 f008_as1_1/3/4/5/6   |  T011 f008_as1_2 + f008_fr003_*
 Then:   T013 PowerChart.tsx          |  T014 ReadingsTable.tsx  |  T015 ReadingsWindowBar.tsx
 ```
 

@@ -4,7 +4,7 @@ use super::*;
 const YESTERDAY: &str = "?from=2026-12-04T16:00&to=2026-12-04T19:00";
 
 #[laravel::test]
-async fn f008_us2_as1_back_moves_earlier_by_the_window_length(app: Application) {
+async fn f008_as2_1_back_moves_earlier_by_the_window_length(app: Application) {
     let f = fixture(&app).await;
     let page = f.open(&app, YESTERDAY).await;
     let back = f.path("?from=2026-12-04T13:00:00&to=2026-12-04T16:00:00");
@@ -17,7 +17,7 @@ async fn f008_us2_as1_back_moves_earlier_by_the_window_length(app: Application) 
 }
 
 #[laravel::test]
-async fn f008_us2_as2_a_day_back_and_forward_keep_the_times_of_day(app: Application) {
+async fn f008_as2_2_a_day_back_and_forward_keep_the_times_of_day(app: Application) {
     let f = fixture(&app).await;
     let page = f
         .open(&app, "?from=2026-12-03T16:00&to=2026-12-03T19:00")
@@ -34,7 +34,7 @@ async fn f008_us2_as2_a_day_back_and_forward_keep_the_times_of_day(app: Applicat
 }
 
 #[laravel::test]
-async fn f008_us2_as3_no_step_forward_from_now_and_a_step_past_now_stops_at_now(app: Application) {
+async fn f008_as2_3_no_step_forward_from_now_and_a_step_past_now_stops_at_now(app: Application) {
     let f = fixture(&app).await;
     let page = f.open(&app, "").await;
     page.equals("window.live", true)
@@ -50,7 +50,7 @@ async fn f008_us2_as3_no_step_forward_from_now_and_a_step_past_now_stops_at_now(
 }
 
 #[laravel::test]
-async fn f008_us2_as4_now_is_the_default_window(app: Application) {
+async fn f008_as2_4_now_is_the_default_window(app: Application) {
     let f = fixture(&app).await;
     let page = f.open(&app, YESTERDAY).await;
     page.equals("links.now", f.path("").as_str());

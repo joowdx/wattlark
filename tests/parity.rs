@@ -5,13 +5,20 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use app::support::parity::{Coverage, Report, check, id_of, read, spec_ids, test_names};
+use app::support::parity::{
+    Coverage, Report, check, id_of, js_test_names, read, spec_ids, test_names,
+};
 use laravel::testing::TestCommandResult;
 use laravel::testing::prelude::*;
 
 fn real() -> Report {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    read(&root.join("specs"), &root.join("tests")).expect("read the specs and tests")
+    read(
+        &root.join("specs"),
+        &root.join("tests"),
+        &root.join("resources/js/__tests__"),
+    )
+    .expect("read the specs and tests")
 }
 
 /// The IDs of `spec` for which `uncovered` holds; `scenarios` leaves out the success criteria.
@@ -57,6 +64,37 @@ fn f006_sc001_every_001_and_005_id_is_tested_or_an_owner_gate() {
     let report = real();
     assert_eq!(ids_of(&report, "001", false, missing), Vec::<String>::new());
     assert_eq!(ids_of(&report, "005", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_every_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "008", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "008", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_vitest_titles_carry_their_spec_and_id() {
+    let source = [
+        "describe('zoom', () => {",
+        "    it('f008 AS3-1 zooming in keeps the anchor', () => {",
+        "    it(\"f008 US1-AS2 double quotes\", () => {",
+        "    test('f008 SC-005 1,000 sequences', () => {",
+        "    it('AS3-2 no spec, so no ID', () => {",
+        "    it.skip('f008 AS3-3 skipped', () => {",
+        "    it('plain title', () => {",
+    ]
+    .join("\n");
+    let names = js_test_names(&source);
+    assert_eq!(
+        names,
+        [
+            "f008_as3_1_zooming in keeps the anchor",
+            "f008_us1_as2_double quotes",
+            "f008_sc005_1,000 sequences",
+        ]
+    );
+    let ids: Vec<_> = names.iter().filter_map(|n| id_of(n)).collect();
+    assert_eq!(ids, ["008/AS3-1", "008/US1-AS2", "008/SC-005"]);
 }
 
 #[test]
@@ -186,11 +224,12 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 4] = [
+const SPECS: [(&str, &str); 5] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("005-ui", SPEC_005),
     ("007-rust", SPEC_007),
+    ("008-nav", "# Fixture spec 008\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {
@@ -201,6 +240,8 @@ async fn parity(app: &Application, dir: &Path) -> TestCommandResult {
         &at("specs"),
         "--tests",
         &at("tests"),
+        "--js-tests",
+        &at("js"),
     ])
     .await
 }

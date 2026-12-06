@@ -2,7 +2,7 @@
 use super::*;
 
 #[laravel::test]
-async fn f008_us5_as1_a_last_window_ends_at_now_and_moves_with_the_clock(app: Application) {
+async fn f008_as5_1_a_last_window_ends_at_now_and_moves_with_the_clock(app: Application) {
     let f = fixture(&app).await;
     let page = f.open(&app, "?last=1800").await;
     page.equals("window.live", true)
@@ -20,7 +20,7 @@ async fn f008_us5_as1_a_last_window_ends_at_now_and_moves_with_the_clock(app: Ap
 }
 
 #[laravel::test]
-async fn f008_us5_as2_a_window_before_now_stays_put_as_readings_arrive(app: Application) {
+async fn f008_as5_2_a_window_before_now_stays_put_as_readings_arrive(app: Application) {
     let f = fixture(&app).await;
     let query = "?from=2026-12-05T08:00&to=2026-12-05T09:00";
     f.record(
@@ -49,7 +49,7 @@ async fn f008_us5_as2_a_window_before_now_stays_put_as_readings_arrive(app: Appl
 }
 
 #[laravel::test]
-async fn f008_us5_as3_a_last_address_reloads_live_and_a_bad_length_is_refused(app: Application) {
+async fn f008_as5_3_a_last_address_reloads_live_and_a_bad_length_is_refused(app: Application) {
     let f = fixture(&app).await;
     let page = f.open(&app, "?last=600").await;
     page.equals("window.live", true)

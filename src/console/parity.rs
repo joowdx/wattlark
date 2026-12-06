@@ -4,7 +4,7 @@ use laravel::console::{Console, command};
 
 use crate::support::parity::{Coverage, read};
 
-/// List every acceptance ID of specs 001, 005 and 007 with the tests named after it, and fail
+/// List every acceptance ID of specs 001, 002, 005, 007 and 008 with the tests named after it, and fail
 /// on any that has none.
 #[command("wattlark:parity")]
 pub async fn parity(
@@ -14,9 +14,12 @@ pub async fn parity(
     /// Folder holding the Rust tests.
     #[arg(long, default_value = "tests")]
     tests: PathBuf,
+    /// Folder holding the vitest tests.
+    #[arg(long, default_value = "resources/js/__tests__")]
+    js_tests: PathBuf,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let report = match read(&specs, &tests) {
+    let report = match read(&specs, &tests, &js_tests) {
         Ok(report) => report,
         Err(e) => {
             console.error(e.to_string());

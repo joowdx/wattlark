@@ -13,16 +13,17 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 4] = [
+pub const SPECS: [(&str, &str); 5] = [
     ("001", "001"),
     ("002", "002"),
     ("005", "005"),
     ("007", "006"),
+    ("008", "008"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 10] = [
+pub const OWNER_GATES: [(&str, &str); 11] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -33,6 +34,7 @@ pub const OWNER_GATES: [(&str, &str); 10] = [
     ("006/US4-AS2", "needs the owner's approval of this report, then T044 and T045"),
     ("006/SC-005", "needs the owner's approval of this report, then T044"),
     ("002/SC-006", "owner gate: supervised session on real machines with a real plug"),
+    ("008/SC-003", "walk-through: the owner timed finding a heater burst from a day ago (T038)"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,6 +167,28 @@ pub fn test_names(source: &str) -> Vec<String> {
     names
 }
 
+/// The vitest tests in a source whose titles start `fNNN <ID> `, named as a Rust test carrying
+/// that ID would be (`it('f008 AS3-1 zooms')` gives `f008_as3_1_zooms`).
+pub fn js_test_names(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim_start();
+            let rest = line.strip_prefix("it(").or(line.strip_prefix("test("))?;
+            let quote = rest.chars().next().filter(|q| "'\"`".contains(*q))?;
+            let title = rest[1..].split(quote).next()?;
+            let (spec, title) = title.strip_prefix('f')?.split_once(' ')?;
+            let (id, rest) = title.split_once(' ')?;
+            let digits = spec.len() == 3 && spec.bytes().all(|b| b.is_ascii_digit());
+            let id = match id.strip_prefix("SC-") {
+                Some(n) => format!("sc{n}"),
+                None => id.to_ascii_lowercase().replace('-', "_"),
+            };
+            (digits && is_id(&title[..title.find(' ')?])).then(|| format!("f{spec}_{id}_{rest}"))
+        })
+        .collect()
+}
+
 fn fn_name(line: &str) -> Option<&str> {
     let line = line.strip_prefix("pub ").unwrap_or(line);
     let line = line.strip_prefix("async ").unwrap_or(line);
@@ -207,8 +231,9 @@ pub fn check(ids: &[String], tests: &[String], gates: &[(&str, &str)]) -> Report
     report
 }
 
-/// The check over the spec folders under `specs` and every `.rs` file under `tests`.
-pub fn read(specs: &Path, tests: &Path) -> io::Result<Report> {
+/// The check over the spec folders under `specs`, every `.rs` file under `tests` and every
+/// `.test.ts(x)` file under `js_tests`, which may be absent.
+pub fn read(specs: &Path, tests: &Path, js_tests: &Path) -> io::Result<Report> {
     let mut ids = Vec::new();
     for (folder, name) in SPECS {
         let spec = spec_file(specs, folder)?.ok_or_else(|| {
@@ -225,8 +250,13 @@ pub fn read(specs: &Path, tests: &Path) -> io::Result<Report> {
         );
     }
     let mut names = Vec::new();
-    for file in rust_files(tests)? {
+    for file in files(tests, &[".rs"])? {
         names.extend(test_names(&fs::read_to_string(file)?));
+    }
+    if js_tests.is_dir() {
+        for file in files(js_tests, &[".test.ts", ".test.tsx"])? {
+            names.extend(js_test_names(&fs::read_to_string(file)?));
+        }
     }
     Ok(check(&ids, &names, &OWNER_GATES))
 }
@@ -246,13 +276,13 @@ fn spec_file(specs: &Path, folder: &str) -> io::Result<Option<PathBuf>> {
     Ok(found.into_iter().next())
 }
 
-fn rust_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
+fn files(dir: &Path, endings: &[&str]) -> io::Result<Vec<PathBuf>> {
     let mut files = Vec::new();
     for entry in fs::read_dir(dir)? {
         let path = entry?.path();
         if path.is_dir() {
-            files.extend(rust_files(&path)?);
-        } else if path.extension().is_some_and(|e| e == "rs") {
+            files.extend(self::files(&path, endings)?);
+        } else if endings.iter().any(|e| path.to_string_lossy().ends_with(e)) {
             files.push(path);
         }
     }
