@@ -237,3 +237,14 @@ export function localDateRangeMs(
 export function localDate(ms: number, tz: string): string | null {
     return valid(ms) ? dateText(partsIn(ms, tz)) : null;
 }
+
+/** `YYYY-MM-DDTHH:MM:SS` in `tz`, for re-filling date-time inputs; blank when not an instant. */
+export function localDateTime(ms: number, tz: string): string {
+    if (!valid(ms)) {
+        return '';
+    }
+
+    const p = partsIn(ms, tz);
+
+    return `${dateText(p)}T${two(p.hour)}:${two(p.minute)}:${two(p.second)}`;
+}

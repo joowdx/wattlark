@@ -3,6 +3,7 @@ import {
     durationText,
     fmtInZone,
     localDate,
+    localDateTime,
     localDateRangeMs,
     localMidnightMs,
     timeOfDay,
@@ -92,5 +93,13 @@ describe('time', () => {
         expect(localDate(1_768_406_400_000, tz)).toBe('2026-01-15');
         expect(localDate(1_768_406_400_000 - 1, tz)).toBe('2026-01-14');
         expect(localDate(Number.NaN, tz)).toBeNull();
+    });
+
+    it('gives the local date and time of an instant for date-time inputs', () => {
+        const tz = zone('Asia/Manila');
+        expect(localDateTime(1_768_406_400_000 + 61_000, tz)).toBe(
+            '2026-01-15T00:01:01',
+        );
+        expect(localDateTime(Number.NaN, tz)).toBe('');
     });
 });

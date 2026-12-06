@@ -56,17 +56,17 @@ its window.
 
 ### Tests for User Story 1 (write first, see them fail)
 
-- [ ] T010 [P] [US1] In `tests/f008_readings_window.rs`: `f008_us1_as1_…` (from/to sets chart, cycles, energy, list to that window), `f008_us1_as3_…` (empty window: no line, "no readings", zero energy), `f008_us1_as4_…` (same query gives the same window), `f008_us1_as5_…` (a cycle crossing either edge is in `cycles_in_window` with its real start and end), `f008_us1_as6_…` (a gap inside the window is in `series.gaps`)
-- [ ] T011 [P] [US1] In `tests/f008_readings_window.rs`: `f008_us1_as2_…` and one `f008_fr003_…` test per refusal in contracts/readings-page.md (not a date-time, end not after start, over 12 h, under 1 min, more than 60 s after now, only one of from/to, `last` with from/to): 400, the default window, and the message in `fields`; a `to` within 60 s after now is accepted as now and is live (research R2)
+- [X] T010 [P] [US1] In `tests/f008_readings_window.rs`: `f008_us1_as1_…` (from/to sets chart, cycles, energy, list to that window), `f008_us1_as3_…` (empty window: no line, "no readings", zero energy), `f008_us1_as4_…` (same query gives the same window), `f008_us1_as5_…` (a cycle crossing either edge is in `cycles_in_window` with its real start and end), `f008_us1_as6_…` (a gap inside the window is in `series.gaps`)
+- [X] T011 [P] [US1] In `tests/f008_readings_window.rs`: `f008_us1_as2_…` and one `f008_fr003_…` test per refusal in contracts/readings-page.md (not a date-time, end not after start, over 12 h, under 1 min, more than 60 s after now, only one of from/to, `last` with from/to): 400, the default window, and the message in `fields`; a `to` within 60 s after now is accepted as now and is live (research R2)
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] Extend `ReadingsQuery` in `src/http/handlers/machine_readings.rs` with `from`, `to`, `last`, validated by a `Validate` struct using `LocalDateTime` and the span and now checks (data-model.md ReadingWindow validation; WindowLimits.min_ms/max_ms); refusals answer 400 with `fields`, keeping `before` as spec 005; the handler only parses and renders
-- [ ] T013 [P] [US1] Update `resources/js/components/PowerChart.tsx` to draw `series.points` over a shown window (`from_ms`, `to_ms` that may differ from the series range) and break the line exactly at `series.gaps` instead of `runs(points, maxGapMs)`; clip cycle bands to the shown window
-- [ ] T014 [P] [US1] Create `resources/js/components/ReadingsTable.tsx`: the latest-readings list moved out of `MachineReadings.tsx`, unchanged in look
-- [ ] T015 [P] [US1] Create `resources/js/components/ReadingsWindowBar.tsx`: labelled `datetime-local` from and to inputs (step 1 s), a submit button, messages from `fields` next to each field; no `required`, `min` or `max` attributes (server-only validation)
-- [ ] T016 [US1] Slim `resources/js/pages/MachineReadings.tsx` to layout and state: hold the shown window in state, adopt the server's `window` only from a response without `fields` (research R2), show energy, peak and count from `totals`, drop `energyWh` and `WINDOW_MS`; form submit visits with the from/to query and pushes a history entry; file under 300 lines
-- [ ] T017 [US1] Remove the moved `energyWh` cases from `resources/js/__tests__/readings.test.ts`; run `npm test`, `npm run types`
+- [X] T012 [US1] Extend `ReadingsQuery` in `src/http/handlers/machine_readings.rs` with `from`, `to`, `last`, validated by a `Validate` struct using `LocalDateTime` and the span and now checks (data-model.md ReadingWindow validation; WindowLimits.min_ms/max_ms); refusals answer 400 with `fields`, keeping `before` as spec 005; the handler only parses and renders
+- [X] T013 [P] [US1] Update `resources/js/components/PowerChart.tsx` to draw `series.points` over a shown window (`from_ms`, `to_ms` that may differ from the series range) and break the line exactly at `series.gaps` instead of `runs(points, maxGapMs)`; clip cycle bands to the shown window
+- [X] T014 [P] [US1] Create `resources/js/components/ReadingsTable.tsx`: the latest-readings list moved out of `MachineReadings.tsx`, unchanged in look
+- [X] T015 [P] [US1] Create `resources/js/components/ReadingsWindowBar.tsx`: labelled `datetime-local` from and to inputs (step 1 s), a submit button, messages from `fields` next to each field; no `required`, `min` or `max` attributes (server-only validation)
+- [X] T016 [US1] Slim `resources/js/pages/MachineReadings.tsx` to layout and state: hold the shown window in state, adopt the server's `window` only from a response without `fields` (research R2), show energy, peak and count from `totals`, drop `energyWh` and `WINDOW_MS`; form submit visits with the from/to query and pushes a history entry; file under 300 lines
+- [X] T017 [US1] Remove the moved `energyWh` cases from `resources/js/__tests__/readings.test.ts`; run `npm test`, `npm run types`
 
 **Checkpoint**: US1 tests green; quickstart "By hand" steps 2–3 work.
 

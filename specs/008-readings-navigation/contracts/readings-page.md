@@ -33,6 +33,7 @@ Messages (plain, next to the field, AS1-2):
 | `to` | span under 1 min | "Choose at least 1 minute." |
 | `to` | more than 60 s after now | "End at now or earlier." |
 | `from` | only one of `from`/`to` given | "Enter both a start and an end." |
+| `last` | given with `from`/`to` | "Choose from and to, or a length, not both." |
 | `last` | outside 60–43,200 or not a whole number | "Choose 1 minute to 12 hours." |
 
 ## Props
@@ -43,15 +44,16 @@ Messages (plain, next to the field, AS1-2):
 | `window` | always | `from_ms`, `to_ms`, `live`, `now_ms` |
 | `limits` | always | `min_ms`, `max_ms` |
 | `links` | always | `back`, `forward`, `day_back`, `day_forward`, `now` |
-| `series` | lazy | `from_ms`, `to_ms`, `bucket_ms`, `points`, `gaps` |
-| `totals` | lazy | `energy_wh`, `peak_w`, `count` |
-| `latest` | lazy | newest 20 readings in the window |
-| `cycles_in_window` | lazy | cycles overlapping `series` range |
+| `series` | always | `from_ms`, `to_ms`, `bucket_ms`, `points`, `gaps` |
+| `totals` | always | `energy_wh`, `peak_w`, `count` |
+| `latest` | always | newest 20 readings in the window |
+| `cycles_in_window` | always | cycles overlapping `series` range |
 | `history` | lazy | cycle history, as spec 005 |
 | `server_now_ms`, `threshold_ms` | always | as spec 005 |
 | `fields` | always | refusals, empty when none |
 
-Partial reloads ask for `only: ["window", "links", "series", "totals", "latest",
+`series`, `totals`, `latest` and `cycles_in_window` come from one readings query per response;
+only `history` is lazy. Partial reloads ask for `only: ["window", "links", "series", "totals", "latest",
 "cycles_in_window", "fields"]`, so moving the window never recomputes the cycle history.
 
 ## Browser behaviour

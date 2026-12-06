@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { timeOfDay } from '@/lib/time';
 
@@ -53,15 +53,29 @@ export function scaleTop(peak: number): number {
     return step * 4;
 }
 
-/** Runs of points with no gap longer than `maxGapMs` between neighbours. */
-export function runs(points: readonly PowerPoint[], maxGapMs: number) {
+/** A silence the server saw: the readings either side, further apart than the threshold. */
+export type Gap = readonly [number, number];
+
+/** Runs of points split at each gap; a gap hidden inside a pair of points splits that pair. */
+export function runs(points: readonly PowerPoint[], gaps: readonly Gap[]) {
     const out: PowerPoint[][] = [];
+    let g = 0;
 
     for (const p of points) {
         const run = out.at(-1);
         const last = run?.at(-1);
 
-        if (run && last && p.ts_ms - last.ts_ms <= maxGapMs) {
+        while (g < gaps.length && last && gaps[g][1] <= last.ts_ms) {
+            g++;
+        }
+
+        const broken =
+            g < gaps.length &&
+            last &&
+            gaps[g][0] >= last.ts_ms &&
+            gaps[g][1] <= p.ts_ms;
+
+        if (run && last && !broken) {
             run.push(p);
         } else {
             out.push([p]);
@@ -76,14 +90,15 @@ const H = 300;
 const TICKS = 4;
 
 /**
- * Power over `[fromMs, toMs]` as a line; a silence longer than `maxGapMs` breaks it, so a missed
- * stretch shows as missing. Pointing at the chart reads out the nearest reading.
+ * Power over `[fromMs, toMs]` as a line; the points may run past either edge, which hides them.
+ * Each gap the server saw breaks the line, so a missed stretch shows as missing. Pointing at the
+ * chart reads out the nearest point.
  */
 export default function PowerChart({
     points,
     fromMs,
     toMs,
-    maxGapMs,
+    gaps,
     tz,
     label,
     bands = [],
@@ -91,20 +106,29 @@ export default function PowerChart({
     points: readonly PowerPoint[];
     fromMs: number;
     toMs: number;
-    maxGapMs: number;
+    gaps: readonly Gap[];
     tz: string;
     label: string;
     bands?: readonly ChartBand[];
 }) {
     const [hover, setHover] = useState<PowerPoint | null>(null);
+    const clip = useId();
     const span = Math.max(1, toMs - fromMs);
-    const top = scaleTop(points.reduce((m, p) => Math.max(m, p.power_w), 0));
+    const top = scaleTop(
+        points.reduce(
+            (m, p) =>
+                p.ts_ms >= fromMs && p.ts_ms <= toMs
+                    ? Math.max(m, p.power_w)
+                    : m,
+            0,
+        ),
+    );
     const x = (ms: number) => ((ms - fromMs) / span) * W;
     const y = (w: number) => H - (Math.min(w, top) / top) * H;
 
     const paths = useMemo(
         () =>
-            runs(points, maxGapMs).map((run) => {
+            runs(points, gaps).map((run) => {
                 const line = run
                     .map(
                         (p, i) =>
@@ -118,7 +142,7 @@ export default function PowerChart({
             }),
         // x and y follow from these.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [points, maxGapMs, fromMs, span, top],
+        [points, gaps, fromMs, span, top],
     );
 
     const pick = (e: PointerEvent<HTMLDivElement>) => {
@@ -145,7 +169,7 @@ export default function PowerChart({
             lo > 0 && at - points[lo - 1].ts_ms < points[lo].ts_ms - at
                 ? points[lo - 1]
                 : points[lo];
-        setHover(near);
+        setHover(near.ts_ms >= fromMs && near.ts_ms <= toMs ? near : null);
     };
 
     const pct = (v: number, of: number) => `${(v / of) * 100}%`;
@@ -181,6 +205,11 @@ export default function PowerChart({
                     preserveAspectRatio="none"
                     className="absolute inset-0 size-full overflow-visible"
                 >
+                    <defs>
+                        <clipPath id={clip}>
+                            <rect x={0} y={-H} width={W} height={3 * H} />
+                        </clipPath>
+                    </defs>
                     {boxes.map((b, i) => (
                         <rect
                             key={`band${i}`}
@@ -204,7 +233,7 @@ export default function PowerChart({
                         />
                     ))}
                     {paths.map((p, i) => (
-                        <g key={i}>
+                        <g key={i} clipPath={`url(#${clip})`}>
                             <path d={p.area} className="fill-primary/10" />
                             <path
                                 d={p.line}
