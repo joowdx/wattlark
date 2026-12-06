@@ -90,7 +90,7 @@ export default function ReadingsWindowBar({
                 />
                 <Button
                     type="submit"
-                    className="min-h-11 w-full sm:mt-[1.375rem] sm:w-auto"
+                    className="min-h-11 w-full sm:mt-5 sm:w-auto"
                 >
                     Show
                 </Button>
