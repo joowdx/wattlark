@@ -48,6 +48,8 @@ export type Labels = {
     machine_kinds: Record<string, string>;
     /** Cycle statuses, incomplete reasons and flags (spec 002 FR-016). */
     cycles: Record<string, string>;
+    /** A machine's one status (spec 009). */
+    statuses: Record<string, string>;
 };
 
 export type SharedProps = {
@@ -104,6 +106,22 @@ export type CycleGap = {
     cause: string | null;
     started_ms: number;
     ended_ms: number | null;
+};
+
+/** A machine's one status, derived by the server (spec 009 contracts/machine-status.md). */
+export type MachineStatus = {
+    code: string;
+    since_ms: number;
+    cause?: string;
+    cycle?: Pick<
+        Cycle,
+        | 'status'
+        | 'incomplete_reason'
+        | 'spans_gap'
+        | 'boundary_uncertain'
+        | 'profile_not_validated'
+    >;
+    next?: { text: string; href: string };
 };
 
 export type Cycle = {

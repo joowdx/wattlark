@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { causeText, kindText, stateText } from '@/lib/labels';
+import { causeText, kindText, stateText, statusText } from '@/lib/labels';
 import type { Labels } from '@/types';
 
 // The texts come from the `labels` shared prop (src/http/resources/labels.rs); an unknown code
@@ -12,6 +12,7 @@ const labels: Labels = {
     account_status: {},
     machine_kinds: {},
     cycles: {},
+    statuses: { no_reading: 'No reading', running: 'Running' },
 };
 
 describe('labels', () => {
@@ -21,11 +22,13 @@ describe('labels', () => {
         );
         expect(kindText(labels, 'gap')).toBe('Not recording');
         expect(stateText(labels, 'recording')).toBe('Recording');
+        expect(statusText(labels, 'no_reading')).toBe('No reading');
     });
 
     it('unknown codes still read as words', () => {
         expect(causeText(labels, 'new_cause')).toBe('Other cause (new_cause)');
         expect(kindText(labels, 'new_kind')).toBe('Other event (new_kind)');
         expect(stateText(labels, 'new_state')).toBe('Unknown state');
+        expect(statusText(labels, 'new_status')).toBe('Unknown status');
     });
 });

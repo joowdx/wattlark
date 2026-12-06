@@ -24,6 +24,11 @@ export function stateText(labels: Labels, code: string): string {
     return labels.states[code] ?? 'Unknown state';
 }
 
+/** A machine's one status (spec 009). */
+export function statusText(labels: Labels, code: string): string {
+    return labels.statuses?.[code] ?? 'Unknown status';
+}
+
 /** A cycle status, incomplete reason or flag (spec 002 FR-016). */
 export function cycleText(labels: Labels, code: string): string {
     return labels.cycles?.[code] ?? `Other (${code})`;

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConfirmButton from '@/components/ConfirmButton';
 import FormError from '@/components/FormError';
 import MachineCard, { STRIP_SECONDS } from '@/components/MachineCard';
+import MachineStatusBadge from '@/components/MachineStatusBadge';
 import { ShopTime } from '@/components/ShopTime';
 
 // The shared pieces of the owner screens (T077): the machine card and its gap border, the
@@ -18,6 +19,17 @@ vi.mock('@inertiajs/react', () => ({
                 },
                 kinds: {},
                 states: { gap: 'Not recording', recording: 'Recording' },
+                statuses: {
+                    running: 'Running',
+                    finished: 'Finished',
+                    idle: 'Idle',
+                    offline: 'Offline',
+                    no_reading: 'No reading',
+                    connecting: 'Connecting',
+                    switched_off: 'Switched off',
+                    disabled: 'Disabled',
+                    no_plug: 'No plug',
+                },
             },
         },
     }),
@@ -105,6 +117,65 @@ describe('MachineCard', () => {
         expect(card.textContent).toContain('No reading');
         expect(card.textContent).toContain('Plug not answering on the network');
         expect(card.textContent).toContain('Since');
+    });
+});
+
+describe('MachineStatusBadge', () => {
+    const MIN = 60_000;
+    const words = {
+        running: 'Running',
+        finished: 'Finished',
+        idle: 'Idle',
+        offline: 'Offline',
+        no_reading: 'No reading',
+        connecting: 'Connecting',
+        switched_off: 'Switched off',
+        disabled: 'Disabled',
+        no_plug: 'No plug',
+    } as const;
+
+    it('shows one badge with the word for each status', () => {
+        for (const [code, word] of Object.entries(words)) {
+            const { container } = render(
+                <MachineStatusBadge
+                    status={{ code, since_ms: NOW - MIN }}
+                    nowMs={NOW}
+                    tz={TZ}
+                />,
+            );
+            const badges = container.querySelectorAll('[data-status]');
+
+            expect(badges).toHaveLength(1);
+            expect(badges[0].getAttribute('data-status')).toBe(code);
+            expect(badges[0].textContent).toBe(word);
+            cleanup();
+        }
+    });
+
+    it('ticks the duration outside the live region', () => {
+        const { container } = render(
+            <MachineStatusBadge
+                status={{ code: 'running', since_ms: NOW - 32 * MIN }}
+                nowMs={NOW}
+                tz={TZ}
+            />,
+        );
+        const live = container.querySelector('[aria-live]');
+
+        expect(live?.textContent).toBe('Running');
+        expect(container.textContent).toContain('32 min');
+    });
+
+    it('says how long ago a cycle finished', () => {
+        const { container } = render(
+            <MachineStatusBadge
+                status={{ code: 'finished', since_ms: NOW - 4 * MIN }}
+                nowMs={NOW}
+                tz={TZ}
+            />,
+        );
+
+        expect(container.textContent).toContain('4 min 0 s ago');
     });
 });
 

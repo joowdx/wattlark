@@ -66,8 +66,8 @@ needs these, so no story starts before this phase is done.
 
   Confirm, in the same test file, that the poller's failing ticks during a gap still call `update` (research R3). If they do not, stop and record it in research.md before going on.
 - [X] T007 Add `status: Option<MachineStatus>` to `LiveState` in `src/http/resources/live_events.rs`. Fill it from `PlugLive.status` and omit it for a plug with no machine. The opening snapshot carries it too (contracts/machine-status.md "Live stream").
-- [ ] T008 [P] In `src/http/resources/labels.rs`, add a `STATUSES` map and a `status()` word function (contracts/machine-status.md "Labels", `statuses`). Share it as `labels.statuses`, and add `statusText` to `resources/js/lib/labels.ts`. Test it in `resources/js/__tests__/labels.test.ts`.
-- [ ] T009 [P] Add `resources/js/components/MachineStatusBadge.tsx`:
+- [X] T008 [P] In `src/http/resources/labels.rs`, add a `STATUSES` map and a `status()` word function (contracts/machine-status.md "Labels", `statuses`). Share it as `labels.statuses`, and add `statusText` to `resources/js/lib/labels.ts`. Test it in `resources/js/__tests__/labels.test.ts`.
+- [X] T009 [P] Add `resources/js/components/MachineStatusBadge.tsx`:
   - takes `status`, `nowMs` and `tz`;
   - one shadcn `Badge` with the variant from research R8 (`destructive` for offline; `default` plus the pulsing dot for running; `secondary` plus `CheckIcon` for finished; `outline` for idle; muted `outline` for the rest);
   - the word from `statusText`, inside the live region;

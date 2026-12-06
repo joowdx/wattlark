@@ -67,7 +67,9 @@ async fn f005_every_page_gets_owner_shops_current_shop_banners_and_labels(app: A
         .equals(
             "labels.causes.auth_failed",
             "Plug refused the account password",
-        );
+        )
+        .equals("labels.statuses.no_reading", "No reading")
+        .equals("labels.statuses.switched_off", "Switched off");
 }
 
 #[laravel::test]

@@ -5,9 +5,22 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
+use crate::actions::machine_statuses::StatusCode;
 use crate::models::{EventKind, GapCause};
 
 const STATES: [&str; 5] = ["recording", "gap", "relay_off", "disabled", "unassigned"];
+/// Machine status codes (009 FR-001), in precedence order.
+const STATUSES: [StatusCode; 9] = [
+    StatusCode::NoPlug,
+    StatusCode::Disabled,
+    StatusCode::NoReading,
+    StatusCode::Connecting,
+    StatusCode::Offline,
+    StatusCode::SwitchedOff,
+    StatusCode::Running,
+    StatusCode::Finished,
+    StatusCode::Idle,
+];
 const KINDS: [EventKind; 9] = [
     EventKind::Gap,
     EventKind::RelayOff,
@@ -52,6 +65,8 @@ pub struct Labels {
     machine_kinds: BTreeMap<&'static str, &'static str>,
     /// Cycle statuses, incomplete reasons and flags (spec 002 FR-016).
     cycles: BTreeMap<&'static str, &'static str>,
+    /// A machine's one status (009).
+    statuses: BTreeMap<String, &'static str>,
 }
 
 impl Labels {
@@ -69,6 +84,7 @@ impl Labels {
                 .map(|k| (k, machine_kind(k)))
                 .collect(),
             cycles: CYCLE_WORDS.iter().map(|w| (*w, cycle(w))).collect(),
+            statuses: STATUSES.iter().map(|s| (code(s), status(*s))).collect(),
         }
     }
 }
@@ -88,6 +104,20 @@ pub fn state(s: &str) -> &'static str {
         "disabled" => "Disabled",
         "unassigned" => "No plug",
         _ => "Unknown state",
+    }
+}
+
+pub fn status(s: StatusCode) -> &'static str {
+    match s {
+        StatusCode::Running => "Running",
+        StatusCode::Finished => "Finished",
+        StatusCode::Idle => "Idle",
+        StatusCode::Offline => "Offline",
+        StatusCode::NoReading => "No reading",
+        StatusCode::Connecting => "Connecting",
+        StatusCode::SwitchedOff => "Switched off",
+        StatusCode::Disabled => "Disabled",
+        StatusCode::NoPlug => "No plug",
     }
 }
 
