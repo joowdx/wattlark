@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { shopLiveFeeds } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';
@@ -68,6 +69,14 @@ export function applyCycle(
     };
 }
 
+/** Whether a status change enters or leaves No reading, which the shop notice follows. */
+export function crossesNoReading(
+    before: MachineStatus | undefined,
+    after: MachineStatus | undefined,
+): boolean {
+    return (before?.code === 'no_reading') !== (after?.code === 'no_reading');
+}
+
 /** A browser that gave up on the stream (CLOSED) is reconnected after this long. */
 export const RECONNECT_MS = 3000;
 
@@ -114,6 +123,7 @@ function createLiveStore(
         }
 
         const id = data.device_id;
+        const before = snapshot.devices[id]?.state?.status;
         emit({
             ...snapshot,
             devices: {
@@ -121,6 +131,11 @@ function createLiveStore(
                 [id]: { ...snapshot.devices[id], [key]: data },
             },
         });
+
+        // The shop notice for a server-side outage is a banner the server builds (009 R6).
+        if (key === 'state' && crossesNoReading(before, data.status)) {
+            router.reload({ only: ['banners'] });
+        }
     };
 
     const mergeCycle = (ev: Event) => {

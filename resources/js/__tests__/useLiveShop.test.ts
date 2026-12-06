@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ConnectionBanner from '@/components/ConnectionBanner';
 import { useLiveShop } from '@/hooks/useLiveShop';
 
+const reload = vi.hoisted(() => vi.fn());
+vi.mock('@inertiajs/react', () => ({ router: { reload } }));
+
 // research R21: per-device state from the `state` and `reading` events (compat §9), ages
 // against the server clock, a banner while disconnected, and a reconnect 3 s after CLOSED.
 
@@ -99,6 +102,7 @@ function mount(thresholdMs = 10_000) {
 }
 
 beforeEach(() => {
+    reload.mockClear();
     FakeEventSource.all = [];
     vi.useFakeTimers({ now: CLIENT_NOW });
     vi.stubGlobal('EventSource', FakeEventSource);
@@ -275,5 +279,38 @@ describe('ConnectionBanner', () => {
 
         rerender(createElement(ConnectionBanner, { connected: true }));
         expect(screen.getByRole('status').textContent).toBe('');
+    });
+});
+
+describe('the shop notice (009 R6)', () => {
+    function status(device: string, code: string) {
+        return {
+            ...state(device, code === 'no_reading' ? 'gap' : 'recording'),
+            status: { code, since_ms: SERVER_NOW - 60_000 },
+        };
+    }
+
+    it('reloads banners when a status enters or leaves No reading, and only then', () => {
+        mount();
+        const es = FakeEventSource.last();
+        act(() => {
+            es.open();
+            es.send('state', status('a', 'idle'));
+            es.send('state', status('b', 'idle'));
+        });
+        expect(reload).not.toHaveBeenCalled();
+
+        act(() => es.send('state', status('a', 'no_reading')));
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(reload).toHaveBeenLastCalledWith({ only: ['banners'] });
+
+        act(() => {
+            es.send('state', status('a', 'no_reading'));
+            es.send('state', status('b', 'running'));
+        });
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        act(() => es.send('state', status('a', 'connecting')));
+        expect(reload).toHaveBeenCalledTimes(2);
     });
 });

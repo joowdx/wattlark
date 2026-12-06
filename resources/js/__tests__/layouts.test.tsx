@@ -151,6 +151,20 @@ describe('AppLayout', () => {
         ).toBeTruthy();
         expect(screen.getByRole('status').textContent).toBe('Saved.');
     });
+
+    it('shows a banner with no link as plain text (009 R6)', () => {
+        const text =
+            "The server lost its network at 2:05 PM; no machine can be read. Check the server's cable or Wi-Fi.";
+        state.props = props({ banners: [{ kind: 'server_network', text }] });
+        render(
+            <AppLayout title="Status" section="status">
+                <p>page</p>
+            </AppLayout>,
+        );
+
+        expect(screen.getByText(text)).toBeTruthy();
+        expect(screen.queryByRole('link', { name: text })).toBeNull();
+    });
 });
 
 describe('AuthLayout', () => {

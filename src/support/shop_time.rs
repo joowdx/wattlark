@@ -89,3 +89,16 @@ pub fn add_days(ms: i64, days: i64, zone: &str) -> laravel::Result<i64> {
     let at = Timestamp::from_millisecond(ms)?.in_tz(zone)?;
     Ok(at.checked_add(days.days())?.timestamp().as_millisecond())
 }
+
+/// `ms` as the shop's clock time, `2:05 PM`, with the day before it when it is not `now_ms`'s
+/// day: `Dec 3, 2:05 PM`.
+pub fn clock_text(ms: i64, now_ms: i64, zone: &str) -> laravel::Result<String> {
+    let at = Timestamp::from_millisecond(ms)?.in_tz(zone)?;
+    let today = Timestamp::from_millisecond(now_ms)?.in_tz(zone)?;
+    let time = at.strftime("%-I:%M %p").to_string();
+    if at.date() == today.date() {
+        Ok(time)
+    } else {
+        Ok(format!("{}, {time}", at.strftime("%b %-d")))
+    }
+}

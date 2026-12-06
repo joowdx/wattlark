@@ -176,21 +176,21 @@ says Offline.
 
 ### Tests for User Story 4 (write first, see them fail)
 
-- [ ] T023 [P] [US4] In `tests/f009_machine_states/us4.rs`, add the feature tests below.
+- [X] T023 [P] [US4] In `tests/f009_machine_states/us4.rs`, add the feature tests below.
   - `f009_as4_1_…`: open `server_offline` gaps give exactly one `banners` entry of kind `server_network`, its text naming the earliest start in shop time; every status is no_reading, none offline (SC-005).
   - `f009_as4_2_…`: with `router_unreachable`, the text names the router and the cable.
   - `f009_as4_3_…`: once the gaps close, there is no banner and the cards show their own statuses.
   - `f009_as4_4_…`: after a `server_stopped` gap and a new server run, a plug with no reading yet in this run is `connecting`, `since_ms` the run start; no status names the stop (FR-007).
-- [ ] T024 [P] [US4] In `resources/js/__tests__/layouts.test.tsx`, test that a banner with no `href` renders as text with no link. In `resources/js/__tests__/liveStatus.test.ts` (or the `useLiveShop` test), test that a status entering or leaving `no_reading` asks for a reload of `banners` and that other changes do not.
+- [X] T024 [P] [US4] In `resources/js/__tests__/layouts.test.tsx`, test that a banner with no `href` renders as text with no link. In `resources/js/__tests__/liveStatus.test.ts` (or the `useLiveShop` test), test that a status entering or leaving `no_reading` asks for a reload of `banners` and that other changes do not.
 
 ### Implementation for User Story 4
 
-- [ ] T025 [US4] In `src/http/resources/banners.rs`:
+- [X] T025 [US4] In `src/http/resources/banners.rs`:
   - make `Banner.href` an `Option<String>`, skipped when absent;
   - add the `server_network` kind, built when any open gap in the shop has a server-side cause, with data-model.md Shop notice.kind/text/href, using the per-cause text and time from contracts/machine-status.md "Banner `server_network`".
 
   Update the existing banners to `Some(...)`.
-- [ ] T026 [US4] In `resources/js/layouts/AppLayout.tsx`:
+- [X] T026 [US4] In `resources/js/layouts/AppLayout.tsx`:
   - render a banner with no `href` as plain text;
   - move `Notices` out to `resources/js/components/Notices.tsx` (AppLayout is 385 lines).
 

@@ -17,7 +17,8 @@ export type CurrentShop = ShopSummary & {
     gap_threshold_s: number;
 };
 
-export type BannerKind = 'audit_broken' | 'storage_low' | 'needs_password';
+export type BannerKind =
+    'audit_broken' | 'storage_low' | 'needs_password' | 'server_network';
 
 export type Banner = {
     kind: BannerKind;

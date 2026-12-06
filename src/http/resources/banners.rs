@@ -1,18 +1,20 @@
-//! The warnings shown above every owner screen: a broken audit chain, low storage, and accounts
-//! whose password the plugs refused.
+//! The warnings shown above every owner screen: a broken audit chain, low storage, accounts whose
+//! password the plugs refused, and a server that lost its network (009 R6).
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{Account, AccountStatus, Shop};
+use crate::models::{Account, AccountStatus, Event, EventKind, GapCause, Shop};
 use crate::services::storage::StorageMonitor;
 use crate::services::{AuditGate, Clock};
+use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
 pub struct Banner {
     pub kind: &'static str,
     pub text: String,
-    pub href: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
 }
 
 impl Banner {
@@ -22,7 +24,7 @@ impl Banner {
             banners.push(Banner {
                 kind: "audit_broken",
                 text: "The change history failed verification, so changes are refused.".into(),
-                href: "/system".into(),
+                href: Some("/system".into()),
             });
         }
         let now = laravel::resolve::<dyn Clock>().await?.wall_ms();
@@ -41,7 +43,7 @@ impl Banner {
             banners.push(Banner {
                 kind: "storage_low",
                 text,
-                href: "/system".into(),
+                href: Some("/system".into()),
             });
         }
         if let Some(shop) = shop {
@@ -57,11 +59,45 @@ impl Banner {
                     "The plugs refused the password of account {}, so its plugs are not recording.",
                     account.username
                 ),
-                href: format!("/shops/{shop}/accounts#account-{}", account.id),
+                href: Some(format!("/shops/{shop}/accounts#account-{}", account.id)),
             }));
+            banners.extend(server_network(shop, now).await?);
         }
         Ok(banners)
     }
+}
+
+/// One notice for the shop while the server itself cannot read any plug, from the earliest open
+/// gap with a server-side cause.
+async fn server_network(shop: Uuid, now_ms: i64) -> laravel::Result<Option<Banner>> {
+    let gap = Event::query()
+        .filter(Event::shop_id.eq(shop))
+        .filter(Event::kind.eq(EventKind::Gap))
+        .filter(Event::ended_ms.is_null())
+        .filter(Event::cause.is_in([GapCause::ServerOffline, GapCause::RouterUnreachable]))
+        .order_by(Event::started_ms)
+        .first()
+        .await?;
+    let Some(gap) = gap else {
+        return Ok(None);
+    };
+    let Some(zone) = Shop::find(shop).await?.map(|s| s.time_zone) else {
+        return Ok(None);
+    };
+    let at = shop_time::clock_text(gap.started_ms, now_ms, &zone)?;
+    let text = match gap.cause {
+        Some(GapCause::RouterUnreachable) => format!(
+            "The server cannot reach the router since {at}; no machine can be read. Check the router and the server's cable."
+        ),
+        _ => format!(
+            "The server lost its network at {at}; no machine can be read. Check the server's cable or Wi-Fi."
+        ),
+    };
+    Ok(Some(Banner {
+        kind: "server_network",
+        text,
+        href: None,
+    }))
 }
 
 /// `currentShop` and the shop switcher's `shops`.

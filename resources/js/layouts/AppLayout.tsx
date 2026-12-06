@@ -3,15 +3,15 @@ import {
     Activity,
     ChevronsUpDown,
     HistoryIcon,
-    LogOut,
     Server,
     SlidersHorizontal,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/AppLogoIcon';
+import NavUser from '@/components/NavUser';
+import Notices from '@/components/Notices';
 import { ShopClock } from '@/components/ShopTime';
-import { Alert, AlertTitle } from '@/components/ui/alert';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -24,7 +24,6 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -42,10 +41,9 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useInitials } from '@/hooks/use-initials';
-import { logoutHref, sectionHref, SECTIONS } from '@/lib/nav';
+import { sectionHref, SECTIONS } from '@/lib/nav';
 import type { Section } from '@/lib/nav';
-import type { Banner, Flash, SharedProps } from '@/types';
+import type { SharedProps } from '@/types';
 
 const ICONS: Record<Section, LucideIcon> = {
     status: Activity,
@@ -276,110 +274,5 @@ function ShopSwitcher({
                 </DropdownMenu>
             </SidebarMenuItem>
         </SidebarMenu>
-    );
-}
-
-function NavUser({ username }: { username: string }) {
-    const logout = logoutHref();
-    const initials = useInitials()(username);
-
-    return (
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton
-                            size="lg"
-                            className="data-[state=open]:bg-sidebar-accent"
-                        >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-black dark:bg-neutral-700 dark:text-white">
-                                {initials}
-                            </span>
-                            <span className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-medium">
-                                    {username}
-                                </span>
-                                <span className="truncate text-xs text-muted-foreground">
-                                    Owner
-                                </span>
-                            </span>
-                            <ChevronsUpDown className="ml-auto size-4" />
-                        </SidebarMenuButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                        align="end"
-                        side="top"
-                    >
-                        <DropdownMenuLabel className="font-normal text-muted-foreground">
-                            Signed in as {username}
-                        </DropdownMenuLabel>
-                        {logout && (
-                            <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    onSelect={() => router.post(logout)}
-                                >
-                                    <LogOut />
-                                    Log out
-                                </DropdownMenuItem>
-                            </>
-                        )}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarMenuItem>
-        </SidebarMenu>
-    );
-}
-
-/**
- * Banners (005 FR-015) and the one-time flash. A broken change history is the one destructive
- * notice; the others are default alerts.
- */
-function Notices({ banners, flash }: { banners: Banner[]; flash: Flash }) {
-    if (banners.length === 0 && !flash.success && !flash.error) {
-        return null;
-    }
-
-    return (
-        <div className="flex flex-col gap-2">
-            {banners.map((b) => (
-                <Alert
-                    key={b.kind}
-                    role={b.kind === 'audit_broken' ? 'alert' : 'note'}
-                    data-banner={b.kind}
-                    variant={
-                        b.kind === 'audit_broken' ? 'destructive' : 'default'
-                    }
-                >
-                    <AlertTitle className="line-clamp-none">
-                        {b.href ? (
-                            <Link
-                                href={b.href}
-                                className="underline underline-offset-4"
-                            >
-                                {b.text}
-                            </Link>
-                        ) : (
-                            b.text
-                        )}
-                    </AlertTitle>
-                </Alert>
-            ))}
-            {flash.success && (
-                <Alert role="status">
-                    <AlertTitle className="line-clamp-none">
-                        {flash.success}
-                    </AlertTitle>
-                </Alert>
-            )}
-            {flash.error && (
-                <Alert role="alert" variant="destructive">
-                    <AlertTitle className="line-clamp-none">
-                        {flash.error}
-                    </AlertTitle>
-                </Alert>
-            )}
-        </div>
     );
 }
