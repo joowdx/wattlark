@@ -21,9 +21,9 @@ code that makes it pass.
 
 **Purpose**: The index and the shop-time and validation pieces every story uses.
 
-- [ ] T001 [P] Add migration `database/migrations/2026_12_06_000008_add_readings_machine_index.rs` creating `readings_machine_ts ON readings (machine_id, ts_ms)` (data-model.md Index; research R8); migrations are discovered from the folder by `laravel::db::migrations!` in `src/app.rs`, so no registration is needed
-- [ ] T002 [P] Test then add local date-time ⇄ ms in `src/support/shop_time.rs`: parse `YYYY-MM-DDTHH:MM[:SS]` in a zone with compatible disambiguation, and format ms back to that text (research R1); tests in a new `tests/support_shop_time.rs`
-- [ ] T003 Test then add rule `LocalDateTime` in `src/rules.rs`, next to `LocalDate`, using T002's parser; message "Enter a date and time." (contracts/readings-page.md messages)
+- [X] T001 [P] Add migration `database/migrations/2026_12_06_000008_add_readings_machine_index.rs` creating `readings_machine_ts ON readings (machine_id, ts_ms)` (data-model.md Index; research R8); migrations are discovered from the folder by `laravel::db::migrations!` in `src/app.rs`, so no registration is needed
+- [X] T002 [P] Test then add local date-time ⇄ ms in `src/support/shop_time.rs`: parse `YYYY-MM-DDTHH:MM[:SS]` in a zone with compatible disambiguation, and format ms back to that text (research R1); tests in a new `tests/support_shop_time.rs`
+- [X] T003 Test then add rule `LocalDateTime` in `src/rules.rs`, next to `LocalDate`, using T002's parser; message "Enter a date and time." (contracts/readings-page.md messages)
 
 **Checkpoint**: `cargo test` green; the index exists after `laravel migrate`.
 
@@ -34,12 +34,12 @@ code that makes it pass.
 **Purpose**: The window, the series and the lazy props that every story renders. No story can
 start before this phase is done.
 
-- [ ] T004 [P] Write failing tests in `tests/actions_reading_series.rs`: M4 keeps, per bucket, the first, lowest, highest and last reading, deduplicated and in time order; every reading kept at a 1,000 ms bucket; every peak a 1-minute window shows is kept at 12 h (SC-004); gaps are exactly the neighbour pairs further apart than the threshold (FR-013); energy over the window matches `segment_ws` and ignores the padding (research R7); peak is null and count 0 with no readings. Move `readings.test.ts`'s `energyWh` cases here
-- [ ] T005 Implement `src/actions/reading_series.rs`: one pass over the machine's raw readings, oldest first, returning data-model.md ReadingSeries.from_ms/to_ms/bucket_ms/points/gaps and WindowTotals.energy_wh/peak_w/count; ReadingSeries.bucket_ms per data-model.md; energy reuses `segment_ws` and `MAX_SEGMENT_MS` from `src/services/recorder/minutes.rs` (make them `pub(crate)` if needed, no copy)
-- [ ] T006 Update `of_machine_between` in `src/models/reading.rs` so the query filters `machine_id` and `ts_ms` first and uses `readings_machine_ts`, oldest first
-- [ ] T007 Create `src/http/resources/readings_window.rs`: `ReadingWindow` (data-model.md ReadingWindow.from_ms/to_ms/live/now_ms), `WindowLimits` (data-model.md WindowLimits.min_ms/max_ms) and the default window (live last 3,600 s, or the last hour before the machine's last reading when silent for the last hour — today's rule from `src/http/resources/machine_readings.rs`); now from the injected `Clock`
-- [ ] T008 Rework `src/http/resources/machine_readings.rs`: replace `READINGS_WINDOW_MS`/`ReadingsWindow` with T007's window; props `window`, `limits`, `server_now_ms`, `threshold_ms`, `fields` always; `series`, `totals`, `latest` (newest 20 in the window, newest first), `cycles_in_window` (data-model.md "Cycles in the window": overlapping the padded ReadingSeries.from_ms/to_ms, open ones included) and `history` lazy, per contracts/readings-page.md Props; padding half a window each side, never past now (research R4)
-- [ ] T009 Update existing spec 005 readings tests (`tests/f005_*`, `tests/browser_*` that read the readings page) for the new prop names; they must pass unchanged in meaning
+- [X] T004 [P] Write failing tests in `tests/actions_reading_series.rs`: M4 keeps, per bucket, the first, lowest, highest and last reading, deduplicated and in time order; every reading kept at a 1,000 ms bucket; every peak a 1-minute window shows is kept at 12 h (SC-004); gaps are exactly the neighbour pairs further apart than the threshold (FR-013); energy over the window matches `segment_ws` and ignores the padding (research R7); peak is null and count 0 with no readings. Move `readings.test.ts`'s `energyWh` cases here
+- [X] T005 Implement `src/actions/reading_series.rs`: one pass over the machine's raw readings, oldest first, returning data-model.md ReadingSeries.from_ms/to_ms/bucket_ms/points/gaps and WindowTotals.energy_wh/peak_w/count; ReadingSeries.bucket_ms per data-model.md; energy reuses `segment_ws` and `MAX_SEGMENT_MS` from `src/services/recorder/minutes.rs` (make them `pub(crate)` if needed, no copy)
+- [X] T006 Update `of_machine_between` in `src/models/reading.rs` so the query filters `machine_id` and `ts_ms` first and uses `readings_machine_ts`, oldest first
+- [X] T007 Create `src/http/resources/readings_window.rs`: `ReadingWindow` (data-model.md ReadingWindow.from_ms/to_ms/live/now_ms), `WindowLimits` (data-model.md WindowLimits.min_ms/max_ms) and the default window (live last 3,600 s, or the last hour before the machine's last reading when silent for the last hour — today's rule from `src/http/resources/machine_readings.rs`); now from the injected `Clock`
+- [X] T008 Rework `src/http/resources/machine_readings.rs`: replace `READINGS_WINDOW_MS`/`ReadingsWindow` with T007's window; props `window`, `limits`, `server_now_ms`, `threshold_ms`, `fields` always; `series`, `totals`, `latest` (newest 20 in the window, newest first), `cycles_in_window` (data-model.md "Cycles in the window": overlapping the padded ReadingSeries.from_ms/to_ms, open ones included) and `history` lazy, per contracts/readings-page.md Props; padding half a window each side, never past now (research R4)
+- [X] T009 Update existing spec 005 readings tests (`tests/f005_*`, `tests/browser_*` that read the readings page) for the new prop names; they must pass unchanged in meaning
 
 **Checkpoint**: the page renders today's default window from the new props; `cargo test` green.
 

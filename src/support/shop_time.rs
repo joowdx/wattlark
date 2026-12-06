@@ -1,6 +1,6 @@
 //! A shop's calendar days as stored instants (005 AS4-2) and the zones a shop may be in.
 
-use laravel::time::{civil::Date, tz};
+use laravel::time::{Timestamp, ToSpan, civil::Date, civil::DateTime, tz};
 
 /// The regions of the IANA zones a shop may pick, as PHP's `DateTimeZone::listIdentifiers()`
 /// offers them; the database's other names are old aliases.
@@ -62,4 +62,30 @@ pub fn local_range_ms(
         None => None,
     };
     Ok((from_ms, to_ms))
+}
+
+/// A local date-time typed as `YYYY-MM-DDTHH:MM` or `YYYY-MM-DDTHH:MM:SS`, as an instant in
+/// `zone` (008 R1). A time the zone repeats is its first instant; one it skips, the later.
+pub fn local_ms(text: &str, zone: &str) -> Option<i64> {
+    let shaped = matches!(text.len(), 16 | 19)
+        && text.char_indices().all(|(i, c)| match i {
+            4 | 7 => c == '-',
+            10 => c == 'T',
+            13 | 16 => c == ':',
+            _ => c.is_ascii_digit(),
+        });
+    let civil: DateTime = shaped.then(|| text.parse().ok()).flatten()?;
+    Some(civil.in_tz(zone).ok()?.timestamp().as_millisecond())
+}
+
+/// `ms` as `YYYY-MM-DDTHH:MM:SS` in `zone`, the shape [`local_ms`] reads.
+pub fn local_text(ms: i64, zone: &str) -> laravel::Result<String> {
+    let at = Timestamp::from_millisecond(ms)?.in_tz(zone)?;
+    Ok(at.datetime().strftime("%Y-%m-%dT%H:%M:%S").to_string())
+}
+
+/// `ms` moved by `days` calendar days in `zone`, keeping the local time of day.
+pub fn add_days(ms: i64, days: i64, zone: &str) -> laravel::Result<i64> {
+    let at = Timestamp::from_millisecond(ms)?.in_tz(zone)?;
+    Ok(at.checked_add(days.days())?.timestamp().as_millisecond())
 }

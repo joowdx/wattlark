@@ -11,6 +11,7 @@ pub mod plug_registrations;
 pub mod plug_scans;
 pub mod plug_states;
 pub mod plugs;
+pub mod reading_series;
 pub mod readings;
 mod refusal;
 pub mod server_runs;

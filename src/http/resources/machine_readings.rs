@@ -1,48 +1,44 @@
-//! A machine's readings page: the machine as on the status page, its last hour of readings with
-//! the cycles in it, and its cycle history by shop-local day.
+//! A machine's readings page (005, 008): the machine as on the status page, and the window's
+//! chart points, gaps, totals, latest readings and cycles.
 
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use laravel::time::civil::Date;
-
-use super::cycles::{CycleHistory, CycleView};
+use super::cycles::CycleView;
+use super::readings_window::{Asked, ReadingWindow, WindowLimits, WindowLinks};
 use super::{ReadingResource, StatusMachine, StatusPage};
+use crate::actions::reading_series::{self, ReadingSeries, WindowTotals};
 use crate::models::{Cycle, Machine, Reading, Shop};
 use crate::services::PlugLive;
-
-/// How much the page shows: an hour of one-second readings.
-pub const READINGS_WINDOW_MS: i64 = 3_600_000;
-
-/// `[from_ms, to_ms)`. It ends now, unless the machine has recorded nothing in it; then it is the
-/// last hour the machine recorded, and `ends_now` is false.
-#[derive(Debug, Serialize)]
-pub struct ReadingsWindow {
-    pub from_ms: i64,
-    pub to_ms: i64,
-    pub ends_now: bool,
-}
 
 #[derive(Debug, Serialize)]
 pub struct MachineReadingsPage {
     pub machine: StatusMachine,
-    pub readings: Vec<ReadingResource>,
-    pub window: ReadingsWindow,
+    pub window: ReadingWindow,
+    pub limits: WindowLimits,
+    pub links: WindowLinks,
+    pub series: ReadingSeries,
+    pub totals: WindowTotals,
+    /// The newest readings in the window, newest first (FR-004).
+    pub latest: Vec<ReadingResource>,
     pub server_now_ms: i64,
     pub threshold_ms: i64,
-    /// Cycle bands for the chart.
+    /// Cycle bands for the chart: every cycle overlapping the padded span, open ones included.
     pub cycles_in_window: Vec<CycleView>,
-    pub history: CycleHistory,
 }
 
+/// How many readings the list shows.
+const LATEST_ROWS: usize = 20;
+
 impl MachineReadingsPage {
+    /// The page for `asked`; the cycle history is loaded apart, only when the page asks for it.
     pub async fn load(
         shop: &Shop,
         machine: &Machine,
         live: &HashMap<Uuid, PlugLive>,
-        before: Option<Date>,
+        asked: Asked,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let status = StatusPage::load(shop, live, now_ms).await?;
@@ -53,32 +49,33 @@ impl MachineReadingsPage {
                 StatusMachine::new(shop, named, None, now_ms).await?
             }
         };
-        let latest = Reading::latest_of_machine(shop.id, machine.id).await?;
-        let to_ms = match latest {
-            Some(r) if r.ts_ms < now_ms - READINGS_WINDOW_MS => r.ts_ms + 1,
-            _ => now_ms,
-        };
-        let from_ms = to_ms - READINGS_WINDOW_MS;
-        let readings = Reading::of_machine_between(shop.id, machine.id, from_ms, to_ms)
-            .await?
-            .into_iter()
+        let window = ReadingWindow::load(asked, shop.id, machine.id, now_ms).await?;
+        let padded = window.padded();
+        let readings =
+            Reading::of_machine_between(shop.id, machine.id, padded.from_ms, padded.to_ms).await?;
+        let (series, totals) =
+            reading_series::build(&readings, window.span(), padded, status.threshold_ms);
+        let latest = readings
+            .iter()
+            .rev()
+            .filter(|r| (window.from_ms..window.to_ms).contains(&r.ts_ms))
+            .take(LATEST_ROWS)
+            .cloned()
             .map(ReadingResource::from)
             .collect();
-        let cycles_in_window =
-            CycleView::list(Cycle::overlapping(machine.id, from_ms, to_ms).await?).await?;
-        let history = CycleHistory::load(shop, machine.id, before, now_ms).await?;
+        let cycles = Cycle::overlapping(machine.id, padded.from_ms, padded.to_ms).await?;
+        let path = format!("/shops/{}/machines/{}/readings", shop.id, machine.id);
         Ok(Self {
             machine: shown,
-            readings,
-            window: ReadingsWindow {
-                from_ms,
-                to_ms,
-                ends_now: to_ms == now_ms,
-            },
+            links: WindowLinks::new(&path, &window, &shop.time_zone)?,
+            window,
+            limits: WindowLimits::SERVER,
+            series,
+            totals,
+            latest,
             server_now_ms: now_ms,
             threshold_ms: status.threshold_ms,
-            cycles_in_window,
-            history,
+            cycles_in_window: CycleView::list(cycles).await?,
         })
     }
 }

@@ -72,7 +72,8 @@ impl Reading {
         .await
     }
 
-    /// Samples taken on `machine` in `[from_ms, to_ms)`, oldest first.
+    /// Samples taken on `machine` in `[from_ms, to_ms)`, oldest first. The unary `+` keeps
+    /// SQLite off `readings_shop_ts`, which would walk every plug in the shop (008 R8).
     pub async fn of_machine_between(
         shop_id: Uuid,
         machine_id: Uuid,
@@ -81,7 +82,7 @@ impl Reading {
     ) -> laravel::Result<Vec<Self>> {
         db::query!(
             "SELECT * FROM readings
-             WHERE shop_id = {shop_id} AND machine_id = {machine_id}
+             WHERE machine_id = {machine_id} AND +shop_id = {shop_id}
                AND ts_ms >= {from_ms} AND ts_ms < {to_ms}
              ORDER BY ts_ms"
         )

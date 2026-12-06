@@ -90,7 +90,7 @@ impl MinuteSummary {
 }
 
 /// Energy (W·s) of the linear segment a→b that lies inside [from, to).
-fn segment_ws(a: &Reading, b: &Reading, from: i64, to: i64) -> f64 {
+pub(crate) fn segment_ws(a: &Reading, b: &Reading, from: i64, to: i64) -> f64 {
     let dt = b.ts_ms - a.ts_ms;
     if dt <= 0 || dt > MAX_SEGMENT_MS {
         return 0.0;
