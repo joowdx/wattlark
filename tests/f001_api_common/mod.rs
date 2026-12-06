@@ -79,7 +79,7 @@ impl Api {
         let drivers = Drivers::new()
             .with_driver(Arc::new(lan.driver()))
             .with_scanner(Arc::new(lan.scanner()));
-        let live = LiveFeed::default();
+        let live = LiveFeed::new(Arc::new(clock.clone()));
         let deps = Deps {
             clock: Arc::new(clock.clone()),
             drivers: drivers.clone(),

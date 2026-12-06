@@ -38,7 +38,7 @@ pub async fn kit() -> Kit {
     let deps = Deps {
         clock: clock.clone(),
         drivers: drivers.clone(),
-        live: LiveFeed::default(),
+        live: LiveFeed::new(clock.clone()),
         net_diag: Arc::new(FakeNetDiag::default()),
         rediscovery: Rediscovery::default(),
     };

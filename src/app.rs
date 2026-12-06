@@ -46,7 +46,7 @@ pub fn configure() -> ApplicationBuilder {
             });
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
-            app.instance(LiveFeed::default());
+            app.singleton(async |app| Ok(LiveFeed::new(app.resolve::<dyn Clock>().await?)));
             app.instance(Scans::default());
             app.instance(AuditGate::default());
             app.singleton(async |app| {

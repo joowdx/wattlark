@@ -20,6 +20,7 @@ const fn id(n: u8) -> Uuid {
 fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> PlugLive {
     PlugLive {
         shop,
+        account: None,
         machine: Some(MACHINE),
         state,
         gap_cause: (state == PollState::Gap).then_some(GapCause::PlugUnreachable),
@@ -27,6 +28,7 @@ fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> PlugLive {
         ip: None,
         last_reading: reading,
         tick_mono: 0,
+        status: None,
     }
 }
 
@@ -132,4 +134,34 @@ async fn an_unknown_shop_has_no_stream(app: Application) {
         .acting_as(&user)
         .await
         .assert_status(404);
+}
+
+/// 009 contract "Live stream": the `state` event carries the machine's status, and leaves it out
+/// for a plug with no machine.
+#[test]
+fn f009_the_state_event_carries_the_status() {
+    use app::actions::machine_statuses::{MachineStatus, StatusCode};
+    let mut with = live(SHOP, PollState::Recording, None);
+    with.status = Some(MachineStatus {
+        code: StatusCode::Idle,
+        since_ms: 1_000,
+        cause: None,
+        cycle: None,
+        next: None,
+    });
+    let (_, body) = wire(&LiveEvent::state(id(3), &with));
+    assert!(
+        body.ends_with(r#""state":"recording","status":{"code":"idle","since_ms":1000}}"#),
+        "{body}"
+    );
+    let snapshot = HashMap::from([(id(3), with)]);
+    let (_, opening) = wire(&LiveEvent::opening(SHOP, snapshot)[0]);
+    assert!(opening.contains(r#""status":{"code":"idle""#), "{opening}");
+
+    let without = PlugLive {
+        machine: None,
+        ..live(SHOP, PollState::Recording, None)
+    };
+    let (_, body) = wire(&LiveEvent::state(id(3), &without));
+    assert!(!body.contains("status"), "{body}");
 }

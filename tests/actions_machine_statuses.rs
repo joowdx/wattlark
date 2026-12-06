@@ -290,6 +290,12 @@ fn only_a_recording_plug_is_connecting() {
         ..gap(GapCause::PlugUnreachable)
     };
     assert_eq!(code(&not_yet(StatusState::Gap)), StatusCode::Offline);
-    assert_eq!(code(&not_yet(StatusState::RelayOff)), StatusCode::SwitchedOff);
-    assert_eq!(code(&not_yet(StatusState::Recording)), StatusCode::Connecting);
+    assert_eq!(
+        code(&not_yet(StatusState::RelayOff)),
+        StatusCode::SwitchedOff
+    );
+    assert_eq!(
+        code(&not_yet(StatusState::Recording)),
+        StatusCode::Connecting
+    );
 }

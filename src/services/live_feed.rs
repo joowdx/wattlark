@@ -9,7 +9,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use serde::Serialize;
 use tokio::sync::broadcast;
 
-use crate::models::{GapCause, Reading};
+use crate::actions::machine_statuses::{self, CycleNote, MachineStatus, StatusInputs};
+use crate::models::{Cycle, GapCause, Reading};
+use crate::services::clock::SharedClock;
 
 /// How many messages a slow subscriber may fall behind before it skips some.
 const FEED_CAPACITY: usize = 1024;
@@ -26,6 +28,8 @@ pub enum PollState {
 #[derive(Debug, Clone)]
 pub struct PlugLive {
     pub shop: Uuid,
+    /// The plug's account, for an Offline plug's next step.
+    pub account: Option<Uuid>,
     pub machine: Option<Uuid>,
     pub state: PollState,
     pub gap_cause: Option<GapCause>,
@@ -34,13 +38,23 @@ pub struct PlugLive {
     pub last_reading: Option<Reading>,
     /// Monotonic time of the last finished poll tick (tests wait on it).
     pub tick_mono: i64,
+    /// The machine's status (009), derived by the feed on every change; `None` without a machine.
+    pub status: Option<MachineStatus>,
 }
 
-type StateKey = (PollState, Option<GapCause>, i64, Option<Uuid>);
+type StatusKey = Option<(machine_statuses::StatusCode, i64, Option<GapCause>)>;
+type StateKey = (PollState, Option<GapCause>, i64, Option<Uuid>, StatusKey);
 
 impl PlugLive {
     fn state_key(&self) -> StateKey {
-        (self.state, self.gap_cause, self.since_ms, self.machine)
+        let status = self.status.as_ref().map(MachineStatus::key);
+        (
+            self.state,
+            self.gap_cause,
+            self.since_ms,
+            self.machine,
+            status,
+        )
     }
 
     fn reading_ts(&self) -> Option<i64> {
@@ -50,7 +64,7 @@ impl PlugLive {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiveKind {
-    /// `state`, `gap_cause`, `since_ms` or the machine changed.
+    /// `state`, `gap_cause`, `since_ms`, the machine or its status changed.
     State,
     /// A new `last_reading`.
     Reading,
@@ -66,22 +80,39 @@ pub struct LiveMsg {
     pub live: PlugLive,
 }
 
+/// A machine's open cycle and its last ended one, as stored.
+#[derive(Debug, Clone, Copy, Default)]
+struct MachineCycles {
+    open: Option<CycleNote>,
+    last_ended: Option<CycleNote>,
+}
+
 #[derive(Clone)]
 pub struct LiveFeed {
     map: Arc<Mutex<HashMap<Uuid, PlugLive>>>,
+    // Never locked while waiting for `map`.
+    cycles: Arc<Mutex<HashMap<Uuid, MachineCycles>>>,
+    run_start: Arc<Mutex<Option<i64>>>,
+    clock: SharedClock,
     feed: broadcast::Sender<LiveMsg>,
 }
 
-impl Default for LiveFeed {
-    fn default() -> Self {
+impl LiveFeed {
+    pub fn new(clock: SharedClock) -> Self {
         Self {
             map: Default::default(),
+            cycles: Default::default(),
+            run_start: Default::default(),
+            clock,
             feed: broadcast::channel(FEED_CAPACITY).0,
         }
     }
-}
 
-impl LiveFeed {
+    /// When this server run started; readings from before it do not count as live (009 R4).
+    pub fn set_run_start(&self, ms: i64) {
+        *self.run_start.lock().unwrap_or_else(|e| e.into_inner()) = Some(ms);
+    }
+
     pub fn get(&self, plug: Uuid) -> Option<PlugLive> {
         self.lock().get(&plug).cloned()
     }
@@ -103,6 +134,7 @@ impl LiveFeed {
             Entry::Vacant(v) => (None, v.insert(init())),
         };
         f(live);
+        live.status = self.status_of(live);
         let mut kinds = Vec::with_capacity(2);
         if before.map(|b| b.0) != Some(live.state_key()) {
             kinds.push(LiveKind::State);
@@ -126,7 +158,8 @@ impl LiveFeed {
     }
 
     /// Broadcasts a state that is not kept here, such as a plug being disabled.
-    pub fn announce(&self, plug: Uuid, live: PlugLive) {
+    pub fn announce(&self, plug: Uuid, mut live: PlugLive) {
+        live.status = self.status_of(&live);
         let _ = self.feed.send(LiveMsg {
             kind: LiveKind::State,
             plug,
@@ -134,9 +167,15 @@ impl LiveFeed {
         });
     }
 
-    /// Broadcasts that a cycle of the machine the plug meters changed.
-    pub fn cycle(&self, plug: Uuid, machine: Uuid, started_ms: i64) {
-        let Some(live) = self.get(plug) else { return };
+    /// Reads the machine's cycles again, then broadcasts that one of them changed, and the plug's
+    /// new status if it changed with it.
+    pub async fn cycle(&self, plug: Uuid, machine: Uuid, started_ms: i64) {
+        if let Err(e) = self.load_cycles(machine).await {
+            tracing::warn!(%machine, error = %e, "cannot read the machine's cycles");
+        }
+        let Some(live) = self.rederive(plug) else {
+            return;
+        };
         let _ = self.feed.send(LiveMsg {
             kind: LiveKind::Cycle {
                 machine,
@@ -154,6 +193,61 @@ impl LiveFeed {
     /// Subscribe before taking a [`snapshot`](Self::snapshot) so no change is missed.
     pub fn subscribe(&self) -> broadcast::Receiver<LiveMsg> {
         self.feed.subscribe()
+    }
+
+    /// Reads the machine's open and last ended cycle into the feed.
+    pub async fn load_cycles(&self, machine: Uuid) -> laravel::Result<()> {
+        let open = Cycle::open_of_machine(machine).await?;
+        let last_ended = Cycle::last_ended_of_machine(machine).await?;
+        let cycles = MachineCycles {
+            open: open.as_ref().map(CycleNote::from),
+            last_ended: last_ended.as_ref().map(CycleNote::from),
+        };
+        self.lock_cycles().insert(machine, cycles);
+        Ok(())
+    }
+
+    /// Derives the plug's status again, broadcasting it if it changed.
+    fn rederive(&self, plug: Uuid) -> Option<PlugLive> {
+        let mut map = self.lock();
+        let live = map.get_mut(&plug)?;
+        let before = live.state_key();
+        live.status = self.status_of(live);
+        if live.state_key() != before {
+            let _ = self.feed.send(LiveMsg {
+                kind: LiveKind::State,
+                plug,
+                live: live.clone(),
+            });
+        }
+        Some(live.clone())
+    }
+
+    fn status_of(&self, live: &PlugLive) -> Option<MachineStatus> {
+        let machine = live.machine?;
+        let cycles = self
+            .lock_cycles()
+            .get(&machine)
+            .copied()
+            .unwrap_or_default();
+        let inputs = StatusInputs {
+            state: live.state.into(),
+            gap_cause: live.gap_cause,
+            since_ms: live.since_ms,
+            last_reading_ms: live.reading_ts(),
+            run_start_ms: *self.run_start.lock().unwrap_or_else(|e| e.into_inner()),
+            open_cycle: cycles.open,
+            last_ended: cycles.last_ended,
+        };
+        let mut status = machine_statuses::derive(&inputs, self.clock.wall_ms());
+        if let (machine_statuses::StatusCode::Offline, Some(cause)) = (status.code, status.cause) {
+            status.next = machine_statuses::next_step(cause, live.shop, live.account);
+        }
+        Some(status)
+    }
+
+    fn lock_cycles(&self) -> MutexGuard<'_, HashMap<Uuid, MachineCycles>> {
+        self.cycles.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, PlugLive>> {

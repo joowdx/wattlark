@@ -9,6 +9,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 
 use super::cycles::{CycleView, cycles_today};
+use crate::actions::machine_statuses::MachineStatus;
 use crate::models::{Cycle, GapCause, Shop};
 use crate::services::{LiveKind, LiveMsg, PlugLive, PollState};
 
@@ -19,6 +20,9 @@ pub struct LiveState {
     pub machine_id: Option<Uuid>,
     pub since_ms: i64,
     pub state: PollState,
+    /// The machine's status (009); left out for a plug with no machine.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<MachineStatus>,
 }
 
 #[derive(Debug, Serialize)]
@@ -55,6 +59,7 @@ impl LiveEvent {
             machine_id: live.machine,
             since_ms: live.since_ms,
             state: live.state,
+            status: live.status.clone(),
         })
     }
 

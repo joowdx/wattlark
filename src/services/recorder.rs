@@ -84,6 +84,7 @@ impl Recorder {
     /// Server start: recovers from the last run, starts the heartbeat and every poller.
     pub async fn start(&self) -> laravel::Result<()> {
         let run = heartbeat::recover(&self.deps.clock).await?;
+        self.deps.live.set_run_start(run.started_ms);
         let task = heartbeat::spawn(run.id, self.deps.clock.clone(), self.beat.clone());
         if let Some((_, old)) = self.lock_run().replace((run.id, task)) {
             old.abort();

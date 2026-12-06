@@ -150,7 +150,7 @@ pub fn derive(i: &StatusInputs, now_ms: i64) -> MachineStatus {
 }
 
 /// What the owner can do about an Offline plug (contract `next` by cause).
-pub fn next_step(cause: GapCause, shop: Uuid, account: Uuid) -> Option<NextStep> {
+pub fn next_step(cause: GapCause, shop: Uuid, account: Option<Uuid>) -> Option<NextStep> {
     let step = |text: &str, href: String| {
         Some(NextStep {
             text: text.to_owned(),
@@ -164,7 +164,7 @@ pub fn next_step(cause: GapCause, shop: Uuid, account: Uuid) -> Option<NextStep>
         ),
         GapCause::AuthFailed => step(
             "Re-enter the account password.",
-            format!("/shops/{shop}/accounts#account-{account}"),
+            format!("/shops/{shop}/accounts#account-{}", account?),
         ),
         _ => None,
     }

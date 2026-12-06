@@ -247,7 +247,7 @@ fn recorder(
     let deps = Deps {
         clock: clock.clone(),
         drivers: drivers.clone(),
-        live: LiveFeed::default(),
+        live: LiveFeed::new(clock.clone()),
         net_diag: Arc::new(diag.clone()),
         rediscovery: Rediscovery::default(),
     };

@@ -107,6 +107,7 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<PlugConf>) {
 impl Poller {
     pub fn publish(&self, f: impl FnOnce(&mut PlugLive)) {
         let ip = self.conf.ip.clone();
+        let account = Some(self.conf.account);
         let PlugRef {
             plug,
             shop,
@@ -115,6 +116,7 @@ impl Poller {
         let now = self.deps.clock.wall_ms();
         let init = || PlugLive {
             shop,
+            account,
             machine,
             state: PollState::Recording,
             gap_cause: None,
@@ -122,6 +124,7 @@ impl Poller {
             ip: None,
             last_reading: None,
             tick_mono: i64::MIN,
+            status: None,
         };
         self.deps.live.update(plug, init, |l| {
             l.ip = ip;

@@ -50,9 +50,11 @@ async fn set(
     if !enabled {
         if let Some(m) = machine {
             match journal::metering_stopped(m, plug.id, now_ms).await {
-                Ok(starts) => starts
-                    .into_iter()
-                    .for_each(|s| recorder.live().cycle(plug.id, m, s)),
+                Ok(starts) => {
+                    for s in starts {
+                        recorder.live().cycle(plug.id, m, s).await;
+                    }
+                }
                 Err(e) => tracing::warn!(plug = %plug.id, error = %e, "cannot end the open cycle"),
             }
         }
@@ -60,6 +62,7 @@ async fn set(
             plug.id,
             PlugLive {
                 shop: plug.shop_id,
+                account: Some(plug.account_id),
                 machine,
                 state: PollState::Disabled,
                 gap_cause: None,
@@ -67,6 +70,7 @@ async fn set(
                 ip: plug.last_ip.clone(),
                 last_reading: None,
                 tick_mono: i64::MIN,
+                status: None,
             },
         );
     }

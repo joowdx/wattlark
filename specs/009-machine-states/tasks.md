@@ -48,14 +48,14 @@ needs these, so no story starts before this phase is done.
   - a pure `derive(&StatusInputs, now_ms) -> MachineStatus` that follows data-model.md "Precedence".
 
   `next` stays `None` here; US2 fills it.
-- [ ] T005 Give `LiveFeed` the inputs it lacks, in `src/services/live_feed.rs`:
+- [X] T005 Give `LiveFeed` the inputs it lacks, in `src/services/live_feed.rs`:
   - the injected `SharedClock`;
   - the current server run's start;
   - per machine, the open cycle and the last ended cycle;
 - per plug, the shop id and the account id, so `next` can be built live (analysis C1).
 
   Build it with `LiveFeed::new(clock)` in `src/app.rs:49` instead of `default()`. The recorder sets the run start where it starts the `ServerRun` (`src/services/recorder.rs`). `LiveFeed::cycle` refreshes the machine's two cycles from `Cycle::open_of_machine` and `Cycle::last_ended_of_machine` before it broadcasts (research R3).
-- [ ] T006 In `src/services/live_feed.rs`:
+- [X] T006 In `src/services/live_feed.rs`:
   - `update`, `cycle` and `announce` call `machine_statuses::derive` (`announce` carries Disabled, analysis C2) and keep the result on `PlugLive` as `status: Option<MachineStatus>`;
   - `StateKey` gains the status key (`code`, `since_ms`, `cause`), so a status change alone sends `LiveKind::State`.
 
@@ -65,7 +65,7 @@ needs these, so no story starts before this phase is done.
   - an unchanged status sends nothing.
 
   Confirm, in the same test file, that the poller's failing ticks during a gap still call `update` (research R3). If they do not, stop and record it in research.md before going on.
-- [ ] T007 Add `status: Option<MachineStatus>` to `LiveState` in `src/http/resources/live_events.rs`. Fill it from `PlugLive.status` and omit it for a plug with no machine. The opening snapshot carries it too (contracts/machine-status.md "Live stream").
+- [X] T007 Add `status: Option<MachineStatus>` to `LiveState` in `src/http/resources/live_events.rs`. Fill it from `PlugLive.status` and omit it for a plug with no machine. The opening snapshot carries it too (contracts/machine-status.md "Live stream").
 - [ ] T008 [P] In `src/http/resources/labels.rs`, add a `STATUSES` map and a `status()` word function (contracts/machine-status.md "Labels", `statuses`). Share it as `labels.statuses`, and add `statusText` to `resources/js/lib/labels.ts`. Test it in `resources/js/__tests__/labels.test.ts`.
 - [ ] T009 [P] Add `resources/js/components/MachineStatusBadge.tsx`:
   - takes `status`, `nowMs` and `tz`;

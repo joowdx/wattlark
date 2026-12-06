@@ -18,17 +18,20 @@ impl Poller {
         }
         if let Some(mut old) = self.cycles.take() {
             match old.plug_changed().await {
-                Ok(starts) => self.announce(old.witness.machine_id, starts),
+                Ok(starts) => self.announce(old.witness.machine_id, starts).await,
                 Err(e) => {
                     tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the open cycle")
                 }
             }
         }
         let Some(machine) = machine else { return };
+        if let Err(e) = self.deps.live.load_cycles(machine).await {
+            tracing::warn!(%machine, error = %e, "cannot read the machine's cycles");
+        }
         match journal::resume(machine, self.conf.at.plug, wall).await {
             Ok((f, starts)) => {
                 self.cycles = Some(f);
-                self.announce(machine, starts);
+                self.announce(machine, starts).await;
             }
             Err(e) => {
                 tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot start cycle detection")
@@ -51,7 +54,7 @@ impl Poller {
             Err(e) => Err(e),
         };
         match changed {
-            Ok(starts) => self.announce(machine, starts),
+            Ok(starts) => self.announce(machine, starts).await,
             Err(e) => {
                 tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot change the profile")
             }
@@ -64,7 +67,7 @@ impl Poller {
         };
         let machine = f.witness.machine_id;
         match f.feed(Sample { ts_ms, power_w }).await {
-            Ok(starts) => self.announce(machine, starts),
+            Ok(starts) => self.announce(machine, starts).await,
             Err(e) => {
                 tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store cycle outputs")
             }
@@ -78,7 +81,7 @@ impl Poller {
         };
         let machine = f.witness.machine_id;
         match f.quiet_until(wall).await {
-            Ok(starts) => self.announce(machine, starts),
+            Ok(starts) => self.announce(machine, starts).await,
             Err(e) => {
                 tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the silent cycle")
             }
@@ -86,9 +89,12 @@ impl Poller {
     }
 
     /// Tells the live screens about cycles that were just stored.
-    fn announce(&self, machine: Uuid, starts: Vec<i64>) {
+    async fn announce(&self, machine: Uuid, starts: Vec<i64>) {
         for started_ms in starts {
-            self.deps.live.cycle(self.conf.at.plug, machine, started_ms);
+            self.deps
+                .live
+                .cycle(self.conf.at.plug, machine, started_ms)
+                .await;
         }
     }
 }

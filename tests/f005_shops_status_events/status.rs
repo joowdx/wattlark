@@ -24,6 +24,7 @@ async fn f005_as2_1_status_lists_values_and_ages(app: Application) {
         f.plug.id,
         PlugLive {
             shop: f.shop.id,
+            account: None,
             machine: Some(f.machine.id),
             state: PollState::Recording,
             gap_cause: None,
@@ -31,6 +32,7 @@ async fn f005_as2_1_status_lists_values_and_ages(app: Application) {
             ip: Some("10.0.0.5".into()),
             last_reading: Some(last.clone()),
             tick_mono: 0,
+            status: None,
         },
     )
     .await;
@@ -134,6 +136,7 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
         f.plug.id,
         PlugLive {
             shop: f.shop.id,
+            account: None,
             machine: Some(f.machine.id),
             state: PollState::Gap,
             gap_cause: Some(GapCause::AuthFailed),
@@ -141,6 +144,7 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
             ip: None,
             last_reading: None,
             tick_mono: 0,
+            status: None,
         },
     )
     .await;
