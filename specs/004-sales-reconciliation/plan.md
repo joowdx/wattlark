@@ -127,7 +127,8 @@ resources/js/
 
 tests/
 ├── f004_common/mod.rs                 # shop, machines with plugs, shifts, sales, cycles, events
-├── f004_core.rs                       # pure core: SC-001, SC-002 generated cases
+├── f004_core.rs                       # pure core, loader, labels
+├── f004_generated.rs                  # SC-001, SC-002 generated cases
 ├── f004_shift.rs                      # US1
 ├── f004_unknown.rs                    # US2
 ├── f004_days.rs                       # US3
