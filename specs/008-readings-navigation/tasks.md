@@ -81,12 +81,12 @@ its window.
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] In `tests/f008_readings_window.rs`: `f008_us2_as1_…` (back by its length), `f008_us2_as2_…` (a day back and forward, same local times of day), `f008_us2_as3_…` (forward and day-forward null when live; a forward step that would pass now ends at now as a `last=` link), `f008_us2_as4_…` (`now` is the default window)
+- [X] T018 [P] [US2] In `tests/f008_readings_window.rs`: `f008_us2_as1_…` (back by its length), `f008_us2_as2_…` (a day back and forward, same local times of day), `f008_us2_as3_…` (forward and day-forward null when live; a forward step that would pass now ends at now as a `last=` link), `f008_us2_as4_…` (`now` is the default window)
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] Build data-model.md WindowLinks.back/forward/day_back/day_forward/now in `src/http/resources/readings_window.rs` (days in the shop's zone via `src/support/shop_time.rs`) and send `links` always from `src/http/resources/machine_readings.rs`
-- [ ] T020 [US2] Render the links in `resources/js/components/ReadingsWindowBar.tsx` as plain Inertia links with visible names, at least 44 px tall, hidden when null; each pushes a history entry
+- [X] T019 [US2] Build data-model.md WindowLinks.back/forward/day_back/day_forward/now in `src/http/resources/readings_window.rs` (days in the shop's zone via `src/support/shop_time.rs`) and send `links` always from `src/http/resources/machine_readings.rs`
+- [X] T020 [US2] Render the links in `resources/js/components/ReadingsWindowBar.tsx` as plain Inertia links with visible names, at least 44 px tall, hidden when null; each pushes a history entry
 
 **Checkpoint**: US1 and US2 tests green; quickstart step 4 works.
 

@@ -9,7 +9,7 @@ import ReadingStats from '@/components/ReadingStats';
 import ReadingsTable from '@/components/ReadingsTable';
 import type { Row } from '@/components/ReadingsTable';
 import ReadingsWindowBar from '@/components/ReadingsWindowBar';
-import type { WindowFields } from '@/components/ReadingsWindowBar';
+import type { WindowFields, WindowLinks } from '@/components/ReadingsWindowBar';
 import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
@@ -31,6 +31,7 @@ export default function MachineReadings(props: {
     series: Series;
     totals: Totals;
     latest: Row[];
+    links: WindowLinks;
     server_now_ms: number;
     threshold_ms: number;
     cycles_in_window: Cycle[];
@@ -75,6 +76,7 @@ export default function MachineReadings(props: {
     const view = useReadingsView(
         {
             window: props.window,
+            links: props.links,
             series: props.series,
             totals: props.totals,
             latest: props.latest,
@@ -149,6 +151,7 @@ export default function MachineReadings(props: {
                 toMs={view.window.to_ms}
                 tz={tz}
                 fields={fields}
+                links={view.links}
                 onSubmit={show}
             />
 

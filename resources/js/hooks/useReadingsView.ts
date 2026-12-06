@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Gap } from '@/components/PowerChart';
 import type { Row } from '@/components/ReadingsTable';
+import type { WindowLinks } from '@/components/ReadingsWindowBar';
 import type { LiveReading } from '@/hooks/useLiveShop';
 import type { Cycle } from '@/types';
 
@@ -26,6 +27,7 @@ export type Totals = {
 /** What the page shows: one window and everything drawn over it. */
 export type View = {
     window: ReadingWindow;
+    links: WindowLinks;
     series: Series;
     totals: Totals;
     latest: Row[];
