@@ -74,3 +74,23 @@ impl ReconciliationFilter {
         people.iter().any(|u| u.id == id).then_some(Some(id))
     }
 }
+
+/// One machine's page keeps the period it was opened from: a shift, or a range of days.
+#[laravel::query]
+#[derive(serde::Serialize)]
+pub struct MachinePeriodQuery {
+    pub shift: Option<String>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+impl MachinePeriodQuery {
+    /// The days part, as the shop's days filter reads it.
+    pub fn days(&self) -> ReconciliationFilter {
+        ReconciliationFilter {
+            attendant: None,
+            from: self.from.clone(),
+            to: self.to.clone(),
+        }
+    }
+}

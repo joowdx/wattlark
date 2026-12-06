@@ -22,6 +22,7 @@ mod shop_statuses;
 mod shops;
 mod status_pages;
 mod system;
+mod timeline_entries;
 mod users;
 mod void_requests;
 
@@ -51,5 +52,6 @@ pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};
 pub use system::{HistoryRow, StorageSummary, VerifyResult};
+pub use timeline_entries::TimelineEntryResource;
 pub use users::{AttendantRow, SessionResource, UserResource};
 pub use void_requests::VoidRequestRow;

@@ -127,6 +127,10 @@ export const reconciliations = {
     index: route('get', '/shops/{shop}/reconciliations'),
 };
 
+export const machineReconciliations = {
+    show: route('get', '/machines/{machine}/reconciliation'),
+};
+
 export const shiftReconciliations = {
     show: route('get', '/shifts/{shift}/reconciliation'),
 };

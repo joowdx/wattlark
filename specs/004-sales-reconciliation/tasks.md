@@ -258,7 +258,7 @@ order, with nothing paired.
 
 ### Tests (write first, see them fail)
 
-- [ ] T033 [P] [US4] In `tests/f004_timeline.rs`, write:
+- [X] T033 [P] [US4] In `tests/f004_timeline.rs`, write:
   - `f004_as4_1_six_entries_in_time_order`;
   - `f004_as4_2_wash_times_two_is_one_entry_of_two`;
   - `f004_as4_3_nothing_is_paired_and_no_mode_is_named` (no entry field refers to another entry;
@@ -266,18 +266,18 @@ order, with nothing paired.
   - `f004_as4_4_a_running_cycle_is_shown_and_counted`;
   - and, with plain names: the page opened from a days view keeps those days; `shift` together
     with `from` is refused on `shift`; another shop's machine is `404`.
-- [ ] T034 [P] [US4] Write `f004_sc005_ten_machines_two_hundred_sales_under_two_seconds` in
+- [X] T034 [P] [US4] Write `f004_sc005_ten_machines_two_hundred_sales_under_two_seconds` in
   `tests/f004_timeline.rs`: one shift with 10 machines, 200 sales and their cycles; the shift's
   reconciliation and one timeline each answer in under 2 s.
 
 ### Implementation
 
-- [ ] T035 [US4] Create `src/actions/reconciliations/timeline.rs`: entries per data-model.md
+- [X] T035 [US4] Create `src/actions/reconciliations/timeline.rs`: entries per data-model.md
   `TimelineEntry`, sorted by time, then stretch, sale, cycle, unrecognised.
-- [ ] T036 [US4] Create `src/http/handlers/machine_reconciliations.rs` (`show`) with the `shift`
+- [X] T036 [US4] Create `src/http/handlers/machine_reconciliations.rs` (`show`) with the `shift`
   or days query (T029), and add `GET /machines/{machine}/reconciliation` inside `owner_only` and
   to `resources/js/lib/routes.ts`. Fill each row's `href` with the same period. T033–T034 pass.
-- [ ] T037 [US4] Create `resources/js/pages/Reconciliation/Machine.tsx`: the machine's row at the
+- [X] T037 [US4] Create `resources/js/pages/Reconciliation/Machine.tsx`: the machine's row at the
   top (same `VerdictBadge`), the shop stretches, then the entries as one vertical list with time,
   kind and labels (shadcn `Card`, `Badge`, `Separator`); a running cycle reads "Running".
 

@@ -141,7 +141,7 @@ async fn f004_sc004_every_reconciliation_route_refuses_an_attendant(app: Applica
         .into_iter()
         .filter(|(_, uri)| uri.contains("reconciliation"))
         .collect();
-    assert!(!ours.is_empty(), "no reconciliation routes");
+    assert_eq!(ours.len(), 3, "the shift, days and machine pages: {ours:?}");
     for (method, uri) in ours {
         let path = uri
             .replace("{shop}", &p.shop.id.to_string())

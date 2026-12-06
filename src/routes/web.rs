@@ -4,10 +4,10 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
-    catalogue_items, counters, home, item_sales, machine_plugs, machine_readings, machines,
-    plug_enablements, plug_scans, plugs, reconciliations, sales, sessions, setup, shift_closings,
-    shift_reconciliations, shifts, shop_events, shop_live_feeds, shop_statuses, shops, system,
-    void_decisions, void_requests,
+    catalogue_items, counters, home, item_sales, machine_plugs, machine_readings,
+    machine_reconciliations, machines, plug_enablements, plug_scans, plugs, reconciliations, sales,
+    sessions, setup, shift_closings, shift_reconciliations, shifts, shop_events, shop_live_feeds,
+    shop_statuses, shops, system, void_decisions, void_requests,
 };
 use crate::http::middleware::{
     attendant_idle, audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
@@ -62,6 +62,10 @@ pub fn routes(route: &mut Router) {
                 route.get(
                     "/shifts/{shift}/reconciliation",
                     shift_reconciliations::show,
+                );
+                route.get(
+                    "/machines/{machine}/reconciliation",
+                    machine_reconciliations::show,
                 );
                 route.get("/shops/{shop}/item-sales", item_sales::index);
                 route.get("/shops/{shop}/plugs", plugs::index);

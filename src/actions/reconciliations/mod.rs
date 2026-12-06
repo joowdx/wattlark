@@ -5,7 +5,9 @@
 pub mod attribution;
 pub mod counts;
 mod reconcile;
+mod scope;
 pub mod stretches;
+pub mod timeline;
 pub mod verdict;
 
 use std::collections::BTreeMap;

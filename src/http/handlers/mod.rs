@@ -13,6 +13,7 @@ pub mod home;
 pub mod item_sales;
 pub mod machine_plugs;
 pub mod machine_readings;
+pub mod machine_reconciliations;
 pub mod machines;
 pub mod plug_enablements;
 pub mod plug_scans;
