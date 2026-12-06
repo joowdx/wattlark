@@ -28,7 +28,12 @@ export default function VerdictBadge({
             data-verdict={row.verdict}
             className="flex flex-col items-start gap-1"
         >
-            <Badge variant={variants[row.verdict]}>{row.verdict_label}</Badge>
+            <Badge
+                variant={variants[row.verdict]}
+                className="h-auto whitespace-normal"
+            >
+                {row.verdict_label}
+            </Badge>
             {row.causes_label && (
                 <span className="text-sm text-muted-foreground">
                     {row.causes_label}

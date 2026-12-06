@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import Heading from '@/components/Heading';
 import ReconciliationRows from '@/components/ReconciliationRows';
 import SalesNav from '@/components/SalesNav';
+import StretchList from '@/components/StretchList';
 import { ShopTime } from '@/components/ShopTime';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import AppLayout from '@/layouts/AppLayout';
@@ -57,6 +58,7 @@ function Totals({ totals }: { totals: ReconciliationTotals }) {
 export default function ReconciliationIndex({
     period,
     rows,
+    shop_stretches,
     totals,
     open,
     grace_minutes,
@@ -108,6 +110,15 @@ export default function ReconciliationIndex({
                     </AlertDescription>
                 </Alert>
             )}
+            {shop_stretches.length > 0 && (
+                <Alert>
+                    <AlertTitle>No plug could be read for a while</AlertTitle>
+                    <AlertDescription>
+                        <p>Every machine's count is at least what is shown.</p>
+                        <StretchList stretches={shop_stretches} tz={tz} />
+                    </AlertDescription>
+                </Alert>
+            )}
             {rows.length === 0 ? (
                 <p className="rounded-xl border bg-card p-6 text-muted-foreground">
                     No machine sales or cycles in this period.
@@ -115,7 +126,7 @@ export default function ReconciliationIndex({
             ) : (
                 <>
                     <Totals totals={totals} />
-                    <ReconciliationRows rows={rows} />
+                    <ReconciliationRows rows={rows} tz={tz} />
                 </>
             )}
             <p className="text-sm text-muted-foreground">

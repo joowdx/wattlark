@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use laravel::str::Uuid;
 
 use super::attribution::{Attributed, attribute};
+use super::verdict::{Facts, decide};
 use super::{
-    Inputs, MachineRow, Period, Reconciliation, ShiftIn, Totals, Verdict, counts, verdict,
+    Inputs, MachineRow, Period, Reconciliation, ShiftIn, Totals, Verdict, counts, stretches,
 };
 
 /// The shifts the period is about; `inputs.shifts` also holds their neighbours.
@@ -39,6 +40,8 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
     };
     let open = shifts.iter().any(|s| s.closed_ms.is_none())
         || matches!(*period, Period::Days { to_ms, .. } if to_ms.is_none_or(|t| t > now_ms));
+    let windows = stretches::windows(shifts.iter().copied(), now_ms);
+    let shop_stretches = stretches::shop(&inputs.events, &windows, now_ms);
 
     let mut rows: Vec<MachineRow> = inputs
         .machines
@@ -61,11 +64,21 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
                 .filter(|u| u.machine_id == m.id && ours(u.started_ms).is_some())
                 .map(|u| u.started_ms)
                 .collect();
+            let own =
+                stretches::machine(m.id, &inputs.events, &inputs.assignments, &windows, now_ms);
             let seen = sold.sold + sold.voided + counted.counted > 0 || !unrecognised_ms.is_empty();
             if !(m.active || seen) {
                 return None;
             }
-            let (verdict, by) = verdict::decide(sold.sold, counted.counted);
+            let unknown = !(own.is_empty() && shop_stretches.is_empty());
+            let (verdict, by) = decide(&Facts {
+                sold: sold.sold,
+                low: counted.low,
+                high: counted.counted,
+                unknown,
+                not_metered: stretches::not_metered(&own, &windows),
+                not_validated: !m.validated || counted.not_validated,
+            });
             Some(MachineRow {
                 machine: m.clone(),
                 sold: sold.sold,
@@ -73,13 +86,13 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
                 voided_after_close: sold.voided_after_close,
                 pending: sold.pending,
                 counted: counted.counted,
-                counted_low: counted.counted,
-                at_least: false,
+                counted_low: counted.low,
+                at_least: unknown,
                 uncertain_cycles: counted.uncertain_cycles,
                 in_grace: counted.in_grace,
                 unrecognised_ms,
-                stretches: Vec::new(),
-                unknown_ms: 0,
+                unknown_ms: stretches::covered_ms(own.iter().chain(&shop_stretches)),
+                stretches: own,
                 verdict,
                 by,
             })
@@ -95,7 +108,7 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
     Reconciliation {
         totals: totals(&rows),
         rows,
-        shop_stretches: Vec::new(),
+        shop_stretches,
         no_shift: Vec::new(),
         open,
     }

@@ -1,0 +1,197 @@
+//! What the plug could not see, per machine and once for the whole shop (research R5). Every
+//! stretch is clipped to the period's windows, and a machine's own to each plug's assignment.
+
+use std::collections::BTreeMap;
+
+use laravel::str::Uuid;
+
+use super::{AssignmentIn, Cause, EventIn, ShiftIn, Stretch};
+use crate::models::EventKind;
+
+/// Half-open epoch-ms time, `[from, to)`.
+pub type Span = (i64, i64);
+
+const FOREVER: i64 = i64::MAX;
+
+/// The chosen shifts' times, merged; a shift still open runs to now.
+pub fn windows<'a>(shifts: impl IntoIterator<Item = &'a ShiftIn>, now_ms: i64) -> Vec<Span> {
+    merge(
+        shifts
+            .into_iter()
+            .map(|s| (s.opened_ms, s.closed_ms.unwrap_or(now_ms)))
+            .collect(),
+    )
+}
+
+/// `machine_id`'s own stretches: its plugs' gaps (not shop-wide ones), relay-off and disabled
+/// time, each only while that plug held the machine, and "no plug fitted" for the rest.
+pub fn machine(
+    machine_id: Uuid,
+    events: &[EventIn],
+    assignments: &[AssignmentIn],
+    windows: &[Span],
+    now_ms: i64,
+) -> Vec<Stretch> {
+    let mine: Vec<&AssignmentIn> = assignments
+        .iter()
+        .filter(|a| a.machine_id == machine_id)
+        .collect();
+    let mut out = Vec::new();
+    for a in &mine {
+        let held: Vec<Span> = clip((a.from_ms, a.to_ms.unwrap_or(FOREVER)), windows).collect();
+        let plug: Vec<&EventIn> = events
+            .iter()
+            .filter(|e| e.device_id == a.device_id)
+            .collect();
+        for e in &plug {
+            let cause = match (e.kind, e.cause) {
+                (EventKind::Gap, Some(c)) if c.is_shop_wide() => continue,
+                (EventKind::Gap, Some(c)) => Cause::from(c),
+                (EventKind::Gap, None) => Cause::PlugUnreachable,
+                (EventKind::RelayOff, _) => Cause::RelayOff,
+                _ => continue,
+            };
+            let span = (e.started_ms, e.ended_ms.unwrap_or(FOREVER));
+            let open = e.ended_ms.is_none();
+            out.extend(clip(span, &held).map(|s| stretch(s, cause, open, now_ms, false)));
+        }
+        for (span, open) in disabled(&plug) {
+            out.extend(
+                clip(span, &held).map(|s| stretch(s, Cause::PlugDisabled, open, now_ms, false)),
+            );
+        }
+    }
+    let assigned = merge(
+        mine.iter()
+            .map(|a| (a.from_ms, a.to_ms.unwrap_or(FOREVER)))
+            .collect(),
+    );
+    out.extend(
+        uncovered(windows, &assigned)
+            .into_iter()
+            .map(|s| stretch(s, Cause::NoPlug, true, now_ms, false)),
+    );
+    out.sort_by_key(|s| (s.from_ms, s.to_ms));
+    out
+}
+
+/// Gaps the server caused, merged across every plug of the shop, one list per cause.
+pub fn shop(events: &[EventIn], windows: &[Span], now_ms: i64) -> Vec<Stretch> {
+    let mut by_cause: BTreeMap<Cause, (Vec<Span>, bool)> = BTreeMap::new();
+    for e in events {
+        let Some(c) = e
+            .cause
+            .filter(|c| e.kind == EventKind::Gap && c.is_shop_wide())
+        else {
+            continue;
+        };
+        let entry = by_cause.entry(c.into()).or_default();
+        entry
+            .0
+            .extend(clip((e.started_ms, e.ended_ms.unwrap_or(FOREVER)), windows));
+        entry.1 |= e.ended_ms.is_none();
+    }
+    let mut out: Vec<Stretch> = by_cause
+        .into_iter()
+        .flat_map(|(cause, (spans, open))| {
+            merge(spans)
+                .into_iter()
+                .map(move |s| stretch(s, cause, open, now_ms, true))
+        })
+        .collect();
+    out.sort_by_key(|s| (s.from_ms, s.to_ms));
+    out
+}
+
+/// The time the stretches cover, overlaps counted once.
+pub fn covered_ms<'a>(stretches: impl IntoIterator<Item = &'a Stretch>) -> i64 {
+    total(&merge(
+        stretches
+            .into_iter()
+            .map(|s| (s.from_ms, s.to_ms))
+            .collect(),
+    ))
+}
+
+/// No plug, or a disabled one, for the whole period (research R7 row 1).
+pub fn not_metered(stretches: &[Stretch], windows: &[Span]) -> bool {
+    let blind = stretches
+        .iter()
+        .filter(|s| matches!(s.cause, Cause::NoPlug | Cause::PlugDisabled));
+    let period = total(windows);
+    period > 0 && covered_ms(blind) >= period
+}
+
+fn stretch(span: Span, cause: Cause, open: bool, now_ms: i64, shop_wide: bool) -> Stretch {
+    Stretch {
+        from_ms: span.0,
+        to_ms: span.1,
+        open: open && span.1 == now_ms,
+        cause,
+        shop_wide,
+    }
+}
+
+/// From each `device_disabled` to the next `device_enabled`; still open when none follows.
+fn disabled(plug: &[&EventIn]) -> Vec<(Span, bool)> {
+    let mut toggles: Vec<&&EventIn> = plug
+        .iter()
+        .filter(|e| matches!(e.kind, EventKind::DeviceDisabled | EventKind::DeviceEnabled))
+        .collect();
+    toggles.sort_by_key(|e| e.started_ms);
+    let (mut out, mut since) = (Vec::new(), None);
+    for e in toggles {
+        match (e.kind, since) {
+            (EventKind::DeviceDisabled, None) => since = Some(e.started_ms),
+            (EventKind::DeviceEnabled, Some(from)) => {
+                out.push(((from, e.started_ms), false));
+                since = None;
+            }
+            _ => {}
+        }
+    }
+    out.extend(since.map(|from| ((from, FOREVER), true)));
+    out
+}
+
+fn clip(span: Span, windows: &[Span]) -> impl Iterator<Item = Span> + '_ {
+    windows.iter().filter_map(move |&(a, b)| {
+        let (from, to) = (span.0.max(a), span.1.min(b));
+        (from < to).then_some((from, to))
+    })
+}
+
+fn merge(mut spans: Vec<Span>) -> Vec<Span> {
+    spans.retain(|(a, b)| a < b);
+    spans.sort_unstable();
+    let mut out: Vec<Span> = Vec::new();
+    for (a, b) in spans {
+        match out.last_mut() {
+            Some(last) if a <= last.1 => last.1 = last.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
+/// The parts of `windows` that `covered` (merged) leaves out.
+fn uncovered(windows: &[Span], covered: &[Span]) -> Vec<Span> {
+    let mut out = Vec::new();
+    for &(a, b) in windows {
+        let mut at = a;
+        for &(from, to) in covered.iter().filter(|(f, t)| *t > a && *f < b) {
+            if from > at {
+                out.push((at, from));
+            }
+            at = at.max(to);
+        }
+        if at < b {
+            out.push((at, b));
+        }
+    }
+    out
+}
+
+fn total(spans: &[Span]) -> i64 {
+    spans.iter().map(|(a, b)| b - a).sum()
+}

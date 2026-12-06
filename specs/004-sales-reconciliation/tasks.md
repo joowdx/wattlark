@@ -169,7 +169,7 @@ was off for half an hour, and the server was stopped for 20 minutes.
 
 ### Tests (write first, see them fail)
 
-- [ ] T020 [P] [US2] In `tests/f004_unknown.rs`, write:
+- [X] T020 [P] [US2] In `tests/f004_unknown.rs`, write:
   - `f004_as2_1_a_gap_gives_at_least_and_cannot_be_checked`;
   - `f004_as2_2_more_counted_than_sold_survives_a_gap`;
   - `f004_as2_3_a_server_outage_is_listed_once_for_the_shop`;
@@ -177,10 +177,10 @@ was off for half an hour, and the server was stopped for 20 minutes.
   - `f004_as2_5_boundary_uncertain_cycles_make_a_range`;
   - `f004_as2_6_no_plug_disabled_plug_and_unvalidated_profile`;
   - `f004_as2_7_unrecognised_activity_is_noted_not_counted`.
-- [ ] T021 [P] [US2] In `tests/f004_unknown.rs`, write the edge cases: a machine moved to another
+- [X] T021 [P] [US2] In `tests/f004_unknown.rs`, write the edge cases: a machine moved to another
   plug mid-shift counts cycles from both plugs, each only over its assignment, and a gap on the
   old plug after the move does not touch the machine; an open gap runs to now on an open shift.
-- [ ] T022 [P] [US2] In `tests/f004_core.rs`, write pure tests:
+- [X] T022 [P] [US2] In `tests/f004_core.rs`, write pure tests:
   - stretches clipped to the period and to each assignment; disabled from `device_disabled` to
     the next `device_enabled`; "no plug fitted" for unassigned parts of the period;
   - shop-wide gaps on three plugs at the same time merge into one shop stretch;
@@ -191,20 +191,20 @@ was off for half an hour, and the server was stopped for 20 minutes.
 
 ### Implementation
 
-- [ ] T023 [US2] Create `src/actions/reconciliations/stretches.rs`: per machine stretches and
+- [X] T023 [US2] Create `src/actions/reconciliations/stretches.rs`: per machine stretches and
   shop stretches from events, assignments and disabled pairs (research R5; data-model.md
   `UnknownStretch.from_ms`, `UnknownStretch.to_ms`, `UnknownStretch.cause`,
   `UnknownStretch.shop_wide`), and the total unknown time per machine, overlaps counted once.
-- [ ] T024 [US2] In `counts.rs`, compute `counted_low` from uncertain splits (data-model.md
+- [X] T024 [US2] In `counts.rs`, compute `counted_low` from uncertain splits (data-model.md
   `MachineRow.counted_low`) and `at_least` (data-model.md `MachineRow.at_least`) when any machine
   or shop stretch overlaps the machine's period.
-- [ ] T025 [US2] Complete `verdict.rs` with all seven verdicts in the research R7 order:
+- [X] T025 [US2] Complete `verdict.rs` with all seven verdicts in the research R7 order:
   `NotMetered` (no assignment or disabled for the whole period), `NotValidated` (profile not
   validated or any cycle `profile_not_validated`), `MoreCounted` on the lower bound,
   `CannotCheck`, `MoreSold`, `Uncertain`, `Matches`. T022 passes.
-- [ ] T026 [US2] Pass stretches, `shop_stretches`, `at_least`, the range and the unknown time
+- [X] T026 [US2] Pass stretches, `shop_stretches`, `at_least`, the range and the unknown time
   through `src/http/resources/reconciliations.rs` with their labels.
-- [ ] T027 [US2] In `Reconciliation/Index.tsx`: the shop-wide stretches once at the top (shadcn
+- [X] T027 [US2] In `Reconciliation/Index.tsx`: the shop-wide stretches once at the top (shadcn
   `Alert`), each row's stretches with start, end and cause, the counted figure as "at least N" or
   "N or M", and the uncertain and unrecognised notes. T020–T021 pass.
 

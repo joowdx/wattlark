@@ -40,20 +40,43 @@ pub fn sold<'a>(
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Counted {
     pub counted: i64,
+    /// `counted` less the uncertain splits (research R6).
+    pub low: i64,
     pub in_grace: i64,
     pub uncertain_cycles: i64,
+    pub not_validated: bool,
 }
 
 /// Every attributed cycle counts once, running or not; `in_grace` marks those the grace window
 /// moved into a shift.
 pub fn counted<'a>(cycles: impl IntoIterator<Item = (&'a CycleIn, bool)>) -> Counted {
-    cycles
-        .into_iter()
-        .fold(Counted::default(), |mut t, (cycle, in_grace)| {
+    let cycles: Vec<(&CycleIn, bool)> = cycles.into_iter().collect();
+    let mut t = cycles
+        .iter()
+        .fold(Counted::default(), |mut t, &(cycle, in_grace)| {
             t.counted += 1;
             t.in_grace += i64::from(in_grace);
             t.uncertain_cycles +=
                 i64::from(cycle.status == CycleStatus::Incomplete || cycle.spans_gap);
+            t.not_validated |= cycle.profile_not_validated;
             t
-        })
+        });
+    t.low = t.counted - uncertain_splits(cycles.iter().map(|(c, _)| *c));
+    t
+}
+
+/// A run of k consecutive `boundary_uncertain` cycles may be as few as one: k − 1 splits each.
+pub fn uncertain_splits<'a>(cycles: impl IntoIterator<Item = &'a CycleIn>) -> i64 {
+    let mut cycles: Vec<&CycleIn> = cycles.into_iter().collect();
+    cycles.sort_by_key(|c| c.started_ms);
+    let (mut splits, mut run) = (0, 0);
+    for c in cycles {
+        if c.boundary_uncertain {
+            splits += i64::from(run > 0);
+            run += 1;
+        } else {
+            run = 0;
+        }
+    }
+    splits
 }

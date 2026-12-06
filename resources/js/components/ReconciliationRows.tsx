@@ -8,6 +8,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import StretchList from '@/components/StretchList';
 import VerdictBadge from '@/components/VerdictBadge';
 import type { MachineRow } from '@/types';
 
@@ -26,15 +27,20 @@ export function rowNotes(row: MachineRow): string[] {
     ].filter((n): n is string => Boolean(n));
 }
 
-function Notes({ row }: { row: MachineRow }) {
+function Notes({ row, tz }: { row: MachineRow; tz: string }) {
     const notes = rowNotes(row);
 
-    return notes.length === 0 ? null : (
-        <ul className="flex flex-col gap-0.5 text-sm text-muted-foreground">
-            {notes.map((n) => (
-                <li key={n}>{n}</li>
-            ))}
-        </ul>
+    return (
+        <div className="flex flex-col gap-1">
+            <StretchList stretches={row.stretches} tz={tz} />
+            {notes.length > 0 && (
+                <ul className="flex flex-col gap-0.5 text-sm text-muted-foreground">
+                    {notes.map((n) => (
+                        <li key={n}>{n}</li>
+                    ))}
+                </ul>
+            )}
+        </div>
     );
 }
 
@@ -50,12 +56,18 @@ function MachineLink({ row }: { row: MachineRow }) {
 }
 
 /**
- * One row per machine, sold against counted (004 US1): a table on wide screens, cards on a phone.
+ * One row per machine, sold against counted (004 US1): a table on wide screens, cards on a phone or tablet.
  */
-export default function ReconciliationRows({ rows }: { rows: MachineRow[] }) {
+export default function ReconciliationRows({
+    rows,
+    tz,
+}: {
+    rows: MachineRow[];
+    tz: string;
+}) {
     return (
         <>
-            <div className="hidden rounded-xl border bg-card md:block">
+            <div className="hidden rounded-xl border bg-card lg:block">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -78,18 +90,18 @@ export default function ReconciliationRows({ rows }: { rows: MachineRow[] }) {
                                 <TableCell className="tabular-nums">
                                     {row.counted_label}
                                 </TableCell>
-                                <TableCell className="whitespace-normal">
+                                <TableCell className="max-w-64 whitespace-normal">
                                     <VerdictBadge row={row} />
                                 </TableCell>
-                                <TableCell className="whitespace-normal">
-                                    <Notes row={row} />
+                                <TableCell className="min-w-56 whitespace-normal">
+                                    <Notes row={row} tz={tz} />
                                 </TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
             </div>
-            <ul className="flex flex-col gap-3 md:hidden">
+            <ul className="flex flex-col gap-3 lg:hidden">
                 {rows.map((row) => (
                     <li key={row.machine.id}>
                         <Card className="gap-3 py-4">
@@ -103,7 +115,7 @@ export default function ReconciliationRows({ rows }: { rows: MachineRow[] }) {
                                     {row.sold} sold, {row.counted_label}
                                 </p>
                                 <VerdictBadge row={row} />
-                                <Notes row={row} />
+                                <Notes row={row} tz={tz} />
                             </CardContent>
                         </Card>
                     </li>

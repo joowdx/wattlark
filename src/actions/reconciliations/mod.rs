@@ -3,9 +3,10 @@
 //! Everything here is pure, so the generated suite (SC-001) runs it with no database.
 
 pub mod attribution;
-mod counts;
+pub mod counts;
 mod reconcile;
-mod verdict;
+pub mod stretches;
+pub mod verdict;
 
 use std::collections::BTreeMap;
 
