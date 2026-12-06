@@ -163,8 +163,8 @@ minute passes and the window has not moved; a reload of a live address is live a
 - [X] T034 [P] SC-002 in `tests/browser_readings.rs`: `f008_sc002_…` each wheel step redraws the chart within 100 ms (measured in the page with `performance.now()` around the step)
 - [X] T035 [P] Extend `tests/parity.rs` (and the doc line in `src/console/parity.rs`) so spec 008's acceptance IDs must each have a test named after them
 - [X] T036 FR-015 check in `tests/f008_readings_window.rs`: `f008_fr015_…` moving the window issues no write (readings, cycles and audit counts unchanged after every query shape)
-- [ ] T037 Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `npm run types`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build && cargo test`; `tests/structure.rs` keeps every file at 300 lines or fewer
-- [ ] T038 Walk quickstart.md "By hand" steps 1–8 in the preview pane (desktop and phone width, screenshots at 0.5 scale); fix anything found
+- [X] T037 Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `npm run types`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build && cargo test`; `tests/structure.rs` keeps every file at 300 lines or fewer
+- [X] T038 Walk quickstart.md "By hand" steps 1–8 in the preview pane (desktop and phone width, screenshots at 0.5 scale); fix anything found
 
 ---
 
