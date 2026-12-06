@@ -118,7 +118,7 @@ pub fn derive(i: &StatusInputs, now_ms: i64) -> MachineStatus {
         }
         _ => {}
     }
-    if !read_this_run {
+    if i.state == StatusState::Recording && !read_this_run {
         return status(StatusCode::Connecting, i.run_start_ms.unwrap_or(i.since_ms));
     }
     match i.state {

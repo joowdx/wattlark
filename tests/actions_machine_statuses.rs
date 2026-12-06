@@ -281,3 +281,15 @@ fn absent_fields_are_left_out_of_the_json() {
     let json = serde_json::to_value(&s).unwrap();
     assert_eq!(json, serde_json::json!({ "code": "idle", "since_ms": RUN }));
 }
+
+#[test]
+fn only_a_recording_plug_is_connecting() {
+    let not_yet = |state| StatusInputs {
+        state,
+        last_reading_ms: None,
+        ..gap(GapCause::PlugUnreachable)
+    };
+    assert_eq!(code(&not_yet(StatusState::Gap)), StatusCode::Offline);
+    assert_eq!(code(&not_yet(StatusState::RelayOff)), StatusCode::SwitchedOff);
+    assert_eq!(code(&not_yet(StatusState::Recording)), StatusCode::Connecting);
+}
