@@ -31,6 +31,13 @@ pub enum GapCause {
     PlugRestarted,
 }
 
+impl GapCause {
+    /// The server lost its own network, so no plug could be read (009 R5).
+    pub fn is_server_side(self) -> bool {
+        matches!(self, Self::ServerOffline | Self::RouterUnreachable)
+    }
+}
+
 /// A witness event. The store refuses deletes and every update except closing an open event
 /// (`ended_ms`, `cause`, `detail`).
 #[model]

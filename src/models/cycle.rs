@@ -127,6 +127,16 @@ impl Cycle {
             .await
     }
 
+    /// The latest closed cycle; a machine's cycles never overlap, so it also ended last.
+    pub async fn last_ended_of_machine(machine_id: Uuid) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::machine_id.eq(machine_id))
+            .filter(Self::ended_ms.is_not_null())
+            .order_by(Self::started_ms.desc())
+            .first()
+            .await
+    }
+
     pub async fn find_started(machine_id: Uuid, started_ms: i64) -> laravel::Result<Option<Self>> {
         Self::query()
             .filter(Self::machine_id.eq(machine_id))

@@ -21,8 +21,8 @@ Each test is written first and seen failing before the code that makes it pass.
 
 **Purpose**: The two model helpers the derivation reads.
 
-- [ ] T001 [P] Test then add `GapCause::is_server_side()` in `src/models/event.rs`: true for `server_offline` and `router_unreachable` only (data-model.md GapCause; research R5); test in a new `tests/models_gap_cause.rs`, covering all seven causes
-- [ ] T002 [P] Test then add `Cycle::last_ended_of_machine(machine)` in `src/models/cycle.rs`: the latest row by `started_ms` with `ended_ms` set, using `cycles_machine_started` (data-model.md "Inputs read"); test in a new `tests/models_cycle_last_ended.rs` (open cycle ignored, latest of several, none)
+- [X] T001 [P] Test then add `GapCause::is_server_side()` in `src/models/event.rs`: true for `server_offline` and `router_unreachable` only (data-model.md GapCause; research R5); test in a new `tests/models_gap_cause.rs`, covering all seven causes
+- [X] T002 [P] Test then add `Cycle::last_ended_of_machine(machine)` in `src/models/cycle.rs`: the latest row by `started_ms` with `ended_ms` set, using `cycles_machine_started` (data-model.md "Inputs read"); test in a new `tests/models_cycle_last_ended.rs` (open cycle ignored, latest of several, none)
 
 **Checkpoint**: `cargo test` green.
 
