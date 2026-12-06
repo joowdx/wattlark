@@ -5,12 +5,15 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
+use super::labels;
 use crate::models::{Event, EventKind, GapCause, Machine, Plug};
 
 #[derive(Debug, Serialize)]
 pub struct EventRow {
     pub id: Uuid,
     pub kind: EventKind,
+    /// The kind in words, by the cause's side (009 US5).
+    pub word: &'static str,
     pub cause: Option<GapCause>,
     pub machine_id: Option<Uuid>,
     pub device_id: Option<Uuid>,
@@ -38,6 +41,7 @@ impl EventRow {
                 Self {
                     id: e.id,
                     kind: e.kind,
+                    word: labels::event(e.kind, e.cause),
                     cause: e.cause,
                     machine_id: e.machine_id,
                     device_id: e.device_id,

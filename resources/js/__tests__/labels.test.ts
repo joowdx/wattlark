@@ -7,8 +7,8 @@ import type { Labels } from '@/types';
 
 const labels: Labels = {
     causes: { plug_unreachable: 'Plug not answering on the network' },
-    kinds: { gap: 'Not recording' },
-    states: { gap: 'Not recording', recording: 'Recording' },
+    kinds: { gap: 'Plug offline' },
+    states: { gap: 'Offline', recording: 'Online', relay_off: 'Switched off' },
     account_status: {},
     machine_kinds: {},
     cycles: {},
@@ -20,8 +20,10 @@ describe('labels', () => {
         expect(causeText(labels, 'plug_unreachable')).toBe(
             'Plug not answering on the network',
         );
-        expect(kindText(labels, 'gap')).toBe('Not recording');
-        expect(stateText(labels, 'recording')).toBe('Recording');
+        expect(kindText(labels, 'gap')).toBe('Plug offline');
+        expect(stateText(labels, 'recording')).toBe('Online');
+        expect(stateText(labels, 'gap')).toBe('Offline');
+        expect(stateText(labels, 'relay_off')).toBe('Switched off');
         expect(statusText(labels, 'no_reading')).toBe('No reading');
     });
 

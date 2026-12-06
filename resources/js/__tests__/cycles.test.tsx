@@ -32,7 +32,7 @@ vi.mock('@inertiajs/react', () => ({
             labels: {
                 causes: { plug_restarted: 'The plug restarted' },
                 kinds: {},
-                states: { recording: 'Recording' },
+                states: { recording: 'Online' },
                 statuses: {
                     running: 'Running',
                     finished: 'Finished',
@@ -256,7 +256,7 @@ describe('MachineCard cycles', () => {
             .querySelectorAll('[data-status]');
     }
 
-    it('gives each card one status badge (SC-001)', () => {
+    it('f009 SC-001 gives each card one status badge', () => {
         render(
             <>
                 <MachineCard

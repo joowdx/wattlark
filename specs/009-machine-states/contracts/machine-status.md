@@ -41,9 +41,9 @@ Absent fields are omitted, not `null`.
 | Page | Prop | Change |
 |---|---|---|
 | `Status` (`GET /shops/{shop}/status`) | `machines[].status` | new, `MachineStatus` |
-| `MachineReadings` (`GET /shops/{shop}/machines/{machine}/readings`) | `status` | new, `MachineStatus` |
-| `Plugs` (`GET /shops/{shop}/plugs`) | none | the badge word comes from the new plug labels (below) |
-| `Events` (`GET /shops/{shop}/events`) | none | a Gap event's word comes from its cause side (below) |
+| `MachineReadings` (`GET /shops/{shop}/machines/{machine}/readings`) | `machine.status` | new, `MachineStatus` (the page's `machine` is the status page's) |
+| `Plugs` (`GET /shops/{shop}/plugs`) | `devices[].word` | new: the badge word, from the plug labels (below), No reading for a server-side gap |
+| `Events` (`GET /shops/{shop}/events`) | `events[].word` | new: the kind in words; a Gap event's word comes from its cause side (below) |
 
 `machines[].device.state` and `gap_cause` stay in the props for the plug details; the browser no
 longer derives a machine's word from them.

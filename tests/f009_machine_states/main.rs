@@ -115,7 +115,30 @@ async fn open_cycle(f: &Fixture, started_ms: i64) {
     Cycle::open(f.witness(), started_ms).await.unwrap();
 }
 
+/// 009 SC-006: no screen says "Not recording", whatever the plug's state.
+#[laravel::test]
+async fn f009_sc006_no_screen_says_not_recording(app: Application) {
+    let f = fixture(&app).await;
+    let live = PlugLive {
+        gap_cause: Some(app::models::GapCause::PlugUnreachable),
+        ..f.live(PollState::Gap, f.now - 5 * MIN)
+    };
+    publish(&app, f.plug.id, live).await;
+    let shop = f.shop.id;
+    for path in [
+        format!("/shops/{shop}/status"),
+        format!("/shops/{shop}/machines/{}/readings", f.machine.id),
+        format!("/shops/{shop}/plugs"),
+        format!("/shops/{shop}/events"),
+    ] {
+        let html = app.get(&path).acting_as(&f.owner).await.text();
+        assert!(html.contains("Offline"), "{path} says no Offline");
+        assert!(!html.contains("Not recording"), "{path} says Not recording");
+    }
+}
+
 mod us1;
 mod us2;
 mod us3;
 mod us4;
+mod us5;

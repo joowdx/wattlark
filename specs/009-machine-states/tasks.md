@@ -210,23 +210,23 @@ readings page and the plugs page.
 
 ### Tests for User Story 5 (write first, see them fail)
 
-- [ ] T027 [P] [US5] In `tests/f009_machine_states/us5.rs`, add the feature tests below.
+- [X] T027 [P] [US5] In `tests/f009_machine_states/us5.rs`, add the feature tests below.
   - `f009_as5_1_…`: the readings page's `status` prop equals the status page's for the same Offline machine.
   - `f009_as5_2_…`: a Gap event reads "Plug offline" with its cause, or "No reading" for a server-side cause.
   - `f009_as5_3_…`: `labels.states` gives Online, Switched off, Offline and Disabled.
 
   Update the asserted words in `tests/f005_shops_status_events/events.rs:99-100`.
-- [ ] T028 [P] [US5] Update `resources/js/__tests__/labels.test.ts` to the new plug words and event words.
+- [X] T028 [P] [US5] Update `resources/js/__tests__/labels.test.ts` to the new plug words and event words.
 
 ### Implementation for User Story 5
 
-- [ ] T029 [US5] In `src/http/resources/labels.rs`:
+- [X] T029 [US5] In `src/http/resources/labels.rs`:
   - change the plug-level `state()` words and the Gap `kind()` word (contracts/machine-status.md "Labels");
   - add a way for the event list to pick "No reading" for a server-side cause.
 
   Then use it in `src/http/resources/event_rows.rs`.
-- [ ] T030 [US5] In `src/http/resources/machine_readings.rs`, pass the shown machine's `status` from `StatusPage` as a prop. In `resources/js/pages/MachineReadings.tsx`, replace the header's state and `GapBadge` (lines 104–108 and 151) with `MachineStatusBadge` and its Offline detail.
-- [ ] T031 [US5] In `resources/js/pages/Plugs.tsx`, show the plug badge with the new `states` words. Remove `GapBadge` if nothing else uses it.
+- [X] T030 [US5] In `src/http/resources/machine_readings.rs`, pass the shown machine's `status` from `StatusPage` as a prop. In `resources/js/pages/MachineReadings.tsx`, replace the header's state and `GapBadge` (lines 104–108 and 151) with `MachineStatusBadge` and its Offline detail.
+- [X] T031 [US5] In `resources/js/pages/Plugs.tsx`, show the plug badge with the new `states` words. Remove `GapBadge` if nothing else uses it.
 
 **Checkpoint**: T027 and T028 green; quickstart step 7 works.
 
@@ -245,6 +245,7 @@ readings page and the plugs page.
 
   `tests/structure.rs` keeps every file at 300 lines or fewer, and `MachineCard.tsx`, `useLiveShop.ts` and `poller.rs` stay at 300 lines or fewer.
 - [ ] T036 Walk quickstart.md "By hand" steps 1–7 in the preview pane, at desktop and phone width, with screenshots at 0.5 scale, and fix anything found. Steps 4–6 need the owner's real plugs and network, so record any step that could not be done as an owner gate.
+  - **Owner gate (2026-12-06)**: not walked by hand. The owner's server on 127.0.0.1:8720 runs code from before US4–US5 and is theirs to restart; a second instance would poll the same real plugs. The browser tests cover steps 2–4 (`f009_as1_6_…`, `f009_sc003_…`, `f009_sc004_…`), and the feature tests cover steps 1 and 5–7. After a restart, the owner walks steps 1–7.
 
 ---
 

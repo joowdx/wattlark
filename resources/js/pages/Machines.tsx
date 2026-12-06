@@ -182,7 +182,7 @@ function MachineItem({
     const state = !machine.active
         ? 'Not in use'
         : !plug
-          ? 'Not recording: no plug assigned'
+          ? 'No plug'
           : !plug.enabled
             ? 'Plug disabled'
             : 'Plug assigned';

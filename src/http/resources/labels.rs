@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::actions::machine_statuses::StatusCode;
+use crate::actions::plug_states::StatusState;
 use crate::models::{EventKind, GapCause};
 
 const STATES: [&str; 5] = ["recording", "gap", "relay_off", "disabled", "unassigned"];
@@ -98,9 +99,9 @@ fn code(value: &impl Serialize) -> String {
 
 pub fn state(s: &str) -> &'static str {
     match s {
-        "recording" => "Recording",
-        "gap" => "Not recording",
-        "relay_off" => "Relay switched off",
+        "recording" => "Online",
+        "gap" => "Offline",
+        "relay_off" => "Switched off",
         "disabled" => "Disabled",
         "unassigned" => "No plug",
         _ => "Unknown state",
@@ -123,8 +124,8 @@ pub fn status(s: StatusCode) -> &'static str {
 
 pub fn kind(k: EventKind) -> &'static str {
     match k {
-        EventKind::Gap => "Not recording",
-        EventKind::RelayOff => "Relay switched off",
+        EventKind::Gap => "Plug offline",
+        EventKind::RelayOff => "Switched off",
         EventKind::PlugRestarted => "Plug restarted",
         EventKind::AddressChanged => "Plug address changed",
         EventKind::WrongDevice => "A different plug answered",
@@ -133,6 +134,29 @@ pub fn kind(k: EventKind) -> &'static str {
         EventKind::ClockAdjusted => "Server clock adjusted",
         EventKind::StorageLow => "Storage low",
     }
+}
+
+/// A plug-level state as the plugs page words it: a gap with a server-side cause is no fault of
+/// the plug (009 FR-007).
+pub fn plug_state(state: StatusState, cause: Option<GapCause>) -> &'static str {
+    match state {
+        StatusState::Gap if cause.is_some_and(GapCause::is_server_side) => {
+            status(StatusCode::NoReading)
+        }
+        StatusState::Recording => self::state("recording"),
+        StatusState::Gap => self::state("gap"),
+        StatusState::RelayOff => self::state("relay_off"),
+        StatusState::Disabled => self::state("disabled"),
+        StatusState::Unassigned => self::state("unassigned"),
+    }
+}
+
+/// An event as the event list words it; a gap with a server-side cause reads No reading.
+pub fn event(k: EventKind, cause: Option<GapCause>) -> &'static str {
+    if k == EventKind::Gap && cause.is_some_and(GapCause::is_server_side) {
+        return status(StatusCode::NoReading);
+    }
+    kind(k)
 }
 
 pub fn cause(c: GapCause) -> &'static str {

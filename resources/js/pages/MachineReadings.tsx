@@ -2,8 +2,10 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
 import ConnectionBanner from '@/components/ConnectionBanner';
 import CycleHistory from '@/components/CycleHistory';
-import GapBadge from '@/components/GapBadge';
 import Heading from '@/components/Heading';
+import MachineStatusBadge, {
+    OfflineDetail,
+} from '@/components/MachineStatusBadge';
 import PowerChart, { wattsText } from '@/components/PowerChart';
 import ReadingStats from '@/components/ReadingStats';
 import ReadingsTable from '@/components/ReadingsTable';
@@ -59,11 +61,12 @@ export default function MachineReadings(props: {
                               state: device.state,
                               gap_cause: device.gap_cause,
                               since_ms: device.since_ms,
+                              status: machine.status,
                           },
                       },
                   }
                 : {},
-        [device],
+        [device, machine.status],
     );
     const live = useLiveShop(shopId, {
         serverNowMs: server_now_ms,
@@ -106,6 +109,8 @@ export default function MachineReadings(props: {
         : device.enabled
           ? (live.device(device.id).state?.state ?? device.state)
           : 'disabled';
+    const status =
+        (device && live.device(device.id).state?.status) || machine.status;
     const { fromMs, toMs, onGesture, said } = useShownWindow(
         view.window,
         props.limits,
@@ -148,8 +153,17 @@ export default function MachineReadings(props: {
                     ← All machines
                 </Link>
                 <Heading title={machine.name} description={description}>
-                    <GapBadge state={state} />
+                    <MachineStatusBadge
+                        status={status}
+                        nowMs={live.now}
+                        tz={tz}
+                    />
                 </Heading>
+                {status.code === 'offline' && (
+                    <div className="text-sm text-muted-foreground">
+                        <OfflineDetail status={status} />
+                    </div>
+                )}
                 <ConnectionBanner connected={live.connected} />
             </div>
 

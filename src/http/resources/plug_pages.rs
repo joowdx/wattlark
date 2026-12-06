@@ -3,7 +3,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{PlugResource, StatusState};
+use super::{PlugResource, StatusState, labels};
 use crate::actions::plug_scans::LatestScan;
 use crate::actions::plug_states::ShopPlugs;
 
@@ -14,6 +14,8 @@ pub struct PlugRow {
     pub plug: PlugResource,
     pub ip: Option<String>,
     pub state: StatusState,
+    /// The state in words, by the gap cause's side (009 US5).
+    pub word: &'static str,
 }
 
 impl PlugRow {
@@ -23,6 +25,7 @@ impl PlugRow {
             .map(|(p, s)| Self {
                 plug: PlugResource::new(p, &shop.fitted),
                 ip: s.ip,
+                word: labels::plug_state(s.state, s.gap_cause),
                 state: s.state,
             })
             .collect()

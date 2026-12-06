@@ -96,8 +96,8 @@ async fn f005_as4_1_newest_first_with_duration_in_shop_zone(app: Application) {
             &json!(now - 480_000)
         )
     );
-    page.equals("labels.kinds.gap", "Not recording")
-        .equals("labels.kinds.relay_off", "Relay switched off");
+    page.equals("labels.kinds.gap", "Plug offline")
+        .equals("labels.kinds.relay_off", "Switched off");
 
     // An ongoing event has no end; its duration runs to the server's now.
     let o = event_row(&page, open_one);

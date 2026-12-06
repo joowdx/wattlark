@@ -130,7 +130,7 @@ function Row({ item, tz }: { item: HistoryItem; tz: string }) {
                         {span(item.started_ms, item.ended_ms, tz)}
                     </span>
                     <span>
-                        Not recording:{' '}
+                        No reading:{' '}
                         {item.cause ? (
                             <CauseText code={item.cause} />
                         ) : (

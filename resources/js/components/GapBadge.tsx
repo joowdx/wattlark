@@ -2,14 +2,17 @@ import { Badge } from '@/components/ui/badge';
 import { stateText, useLabels } from '@/lib/labels';
 
 /**
- * A machine or plug state in words ("Recording", "Not recording", "Relay off") as a badge: a gap
- * is destructive, recording is quiet, anything else is secondary.
+ * A plug's own state in words ("Online", "Offline", "Switched off") as a badge: a gap is
+ * destructive, online is quiet, anything else is secondary. `word` overrides the label, as the
+ * plugs page does for a server-side gap.
  */
 export default function GapBadge({
     state,
+    word,
     className,
 }: {
     state: string;
+    word?: string;
     className?: string;
 }) {
     const labels = useLabels();
@@ -26,7 +29,7 @@ export default function GapBadge({
             }
             className={className}
         >
-            {stateText(labels, state)}
+            {word ?? stateText(labels, state)}
         </Badge>
     );
 }

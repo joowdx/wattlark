@@ -24,7 +24,7 @@ vi.mock('@inertiajs/react', () => ({
                     plug_unreachable: 'Plug not answering on the network',
                 },
                 kinds: {},
-                states: { gap: 'Not recording', recording: 'Recording' },
+                states: { gap: 'Offline', recording: 'Online' },
                 statuses: {
                     running: 'Running',
                     finished: 'Finished',
@@ -79,7 +79,7 @@ describe('MachineCard', () => {
         expect(card.className).not.toContain('border-destructive');
         expect(card.querySelectorAll('[data-status]')).toHaveLength(1);
         expect(card.querySelector('[data-status]')?.textContent).toBe('Idle');
-        expect(card.textContent).not.toContain('Recording');
+        expect(card.textContent).not.toContain('Online');
         expect(card.textContent).toContain('1.5 s ago');
         expect(card.querySelectorAll('[data-strip] > span')).toHaveLength(60);
         expect(card.querySelectorAll('[data-missed]')).toHaveLength(2);
@@ -188,7 +188,7 @@ describe('MachineCard', () => {
         const card = screen.getByRole('article', { name: 'Plug A' });
 
         expect(card.querySelector('[data-status]')).toBeNull();
-        expect(card.textContent).toContain('Recording');
+        expect(card.textContent).toContain('Online');
     });
 });
 

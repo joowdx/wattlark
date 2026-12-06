@@ -25,6 +25,8 @@ export type PlugRow = {
     machine_id: string | null;
     enabled: boolean;
     state: string;
+    /** The state in words; a server-side gap reads No reading (spec 009). */
+    word: string;
 };
 
 type Old = Partial<
@@ -154,7 +156,7 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
                         .filter(Boolean)
                         .join(' · ')}
                 </div>
-                <GapBadge state={plug.state} />
+                <GapBadge state={plug.state} word={plug.word} />
             </div>
             {off ? (
                 <Button

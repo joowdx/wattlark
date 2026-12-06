@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/useNow';
 import AppLayout from '@/layouts/AppLayout';
-import { causeText, kindText, useLabels } from '@/lib/labels';
+import { causeText, useLabels } from '@/lib/labels';
 import {
     durationText,
     fmtInZone,
@@ -23,6 +23,8 @@ import type { SharedProps } from '@/types';
 type Event = {
     id: string;
     kind: string;
+    /** The kind in words, by the gap cause's side (spec 009). */
+    word: string;
     cause: string | null;
     machine_id: string | null;
     device_id: string | null;
@@ -334,8 +336,7 @@ function EventList({
                                     >
                                         <div className="flex justify-between gap-3">
                                             <strong className="font-medium">
-                                                {kindText(labels, e.kind)} ·{' '}
-                                                {e.place}
+                                                {e.word} · {e.place}
                                             </strong>
                                             <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                                                 {span(e, tz)}
@@ -415,7 +416,7 @@ function EventList({
                                 </td>
                                 <td className="p-4 font-medium">{e.place}</td>
                                 <td className="p-4">
-                                    {kindText(labels, e.kind)}
+                                    {e.word}
                                     {e.ended_ms === null && (
                                         <Badge
                                             variant="destructive"
