@@ -181,3 +181,42 @@ async fn f008_us4_as1_a_sideways_wheel_moves_the_window_earlier(app: Application
     .await;
     chrome.close().await;
 }
+
+/// The chart heading's reading count.
+const COUNT: &str = "+document.querySelector('[aria-labelledby=chart-heading]').textContent.match(/([\\d,]+) readings/)[1].replace(/,/g, '')";
+const NEWEST: &str = "document.querySelector('table tbody tr')?.textContent";
+
+#[laravel::test(app = browser_common::create)]
+async fn f008_us5_as3_a_live_window_zoomed_at_now_stays_live(app: Application) {
+    let Some(chrome) = chrome("f008_us5_as3").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = open_readings(&chrome, &server, &f, DESKTOP).await;
+    let before = length(&tab).await;
+
+    let at = tab.centre(CHART).await;
+    tab.wheel(at, 0.0, 300.0, 0).await;
+    let wider = format!("{CHART}.dataset.toMs - {CHART}.dataset.fromMs > {before}");
+    tab.must(wider, "the window did not widen").await;
+    tab.must(
+        "new URLSearchParams(location.search).has('last') && !location.search.includes('from')",
+        "the address is not on last=",
+    )
+    .await;
+
+    let newest = tab.js(NEWEST).await;
+    let count = tab.js(COUNT).await.as_f64().unwrap();
+    tab.must(
+        format!("{NEWEST} !== {newest}"),
+        "no new reading streamed in",
+    )
+    .await;
+    let counted = format!("{COUNT} > {count}");
+    let polled = tab.wait_for(&counted, Duration::from_secs(8)).await;
+    assert!(polled.is_some(), "the window's totals were not refreshed");
+    chrome.close().await;
+}

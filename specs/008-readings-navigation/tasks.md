@@ -145,13 +145,13 @@ minute passes and the window has not moved; a reload of a live address is live a
 
 ### Tests for User Story 5
 
-- [ ] T029 [P] [US5] In `tests/f008_readings_window.rs`: `f008_us5_as1_…` (`?last=1800` is live, ends at now and moves with the clock), `f008_us5_as2_…` (a fixed window's props are the same after the clock advances and readings arrive), `f008_us5_as3_…` (`?last=` reloads as live; a `last` outside 60–43,200 or not whole is refused with "Choose 1 minute to 12 hours.")
-- [ ] T030 [P] [US5] In `tests/browser_readings.rs`: `f008_us5_as3_…` zooming a live window with its end at now keeps the URL on `last=` and new streamed readings still appear
+- [X] T029 [P] [US5] In `tests/f008_readings_window.rs`: `f008_us5_as1_…` (`?last=1800` is live, ends at now and moves with the clock), `f008_us5_as2_…` (a fixed window's props are the same after the clock advances and readings arrive), `f008_us5_as3_…` (`?last=` reloads as live; a `last` outside 60–43,200 or not whole is refused with "Choose 1 minute to 12 hours.")
+- [X] T030 [P] [US5] In `tests/browser_readings.rs`: `f008_us5_as3_…` zooming a live window with its end at now keeps the URL on `last=` and new streamed readings still appear
 
 ### Implementation for User Story 5
 
-- [ ] T031 [US5] Accept `last` in `src/http/handlers/machine_readings.rs` and build a live data-model.md ReadingWindow.live window in `src/http/resources/readings_window.rs`; live windows' `forward`/`day_forward` links are null (data-model.md WindowLinks.forward/day_forward)
-- [ ] T032 [US5] In `resources/js/pages/MachineReadings.tsx`: while `window.live`, append streamed readings at the right edge and drop those leaving on the left (today's live-append effect, kept), and `usePoll(5000, { only: [...] })` the window's props; a fixed window ignores the stream and does not poll (research R6)
+- [X] T031 [US5] Accept `last` in `src/http/handlers/machine_readings.rs` and build a live data-model.md ReadingWindow.live window in `src/http/resources/readings_window.rs`; live windows' `forward`/`day_forward` links are null (data-model.md WindowLinks.forward/day_forward)
+- [X] T032 [US5] In `resources/js/pages/MachineReadings.tsx`: while `window.live`, append streamed readings at the right edge and drop those leaving on the left (today's live-append effect, kept), and `usePoll(5000, { only: [...] })` the window's props; a fixed window ignores the stream and does not poll (research R6)
 
 **Checkpoint**: all story tests green; quickstart step 8 works.
 

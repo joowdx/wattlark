@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReadingWindow } from '@/hooks/useReadingsView';
 import { panBy, zoomAt } from '@/lib/chartWindow';
@@ -17,11 +17,14 @@ export const WINDOW_PROPS = [
 ];
 /** How long after the last gesture step the page asks for the settled window. */
 const SETTLE_MS = 250;
+/** How often a window ending at now asks again for its totals, cycles and points (research R6). */
+const POLL_MS = 5000;
 
 /**
  * The window the chart shows: the server's, or one a gesture moved to. Gestures redraw at once
  * from the loaded points; 250 ms after the last one the page asks for that window, replacing
- * the address, and says what it now shows (008 research R4, R5).
+ * the address, and says what it now shows (008 research R4, R5). A window ending at now polls
+ * for its props while no gesture is under way; one ending before now stays put.
  */
 export function useShownWindow(
     server: ReadingWindow,
@@ -39,6 +42,22 @@ export function useShownWindow(
         return { from_ms: to_ms - (b.to_ms - b.from_ms), to_ms };
     };
     const { from_ms: fromMs, to_ms: toMs } = shownOf(moved);
+    const following = server.live && moved === null;
+    const { start, stop } = usePoll(
+        POLL_MS,
+        { only: WINDOW_PROPS },
+        { autoStart: false },
+    );
+
+    useEffect(() => {
+        if (!following) {
+            return;
+        }
+
+        start();
+
+        return stop;
+    }, [following, start, stop]);
 
     const onGesture = (g: Gesture) =>
         setMoved((m) => {

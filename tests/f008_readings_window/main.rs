@@ -2,6 +2,7 @@
 //! (US2), live windows (US5), read-only (FR-015) and a 12-hour window's speed (SC-001).
 mod us1;
 mod us2;
+mod us5;
 
 use std::sync::Arc;
 
