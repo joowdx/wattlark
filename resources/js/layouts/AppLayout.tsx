@@ -3,6 +3,7 @@ import {
     Activity,
     ChevronsUpDown,
     HistoryIcon,
+    Receipt,
     Server,
     SlidersHorizontal,
 } from 'lucide-react';
@@ -41,11 +42,12 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { sectionHref, SECTIONS } from '@/lib/nav';
+import { sectionHref, sectionsFor } from '@/lib/nav';
 import type { Section } from '@/lib/nav';
 import type { SharedProps } from '@/types';
 
 const ICONS: Record<Section, LucideIcon> = {
+    sales: Receipt,
     status: Activity,
     events: HistoryIcon,
     setup: SlidersHorizontal,
@@ -67,10 +69,10 @@ export default function AppLayout({
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { owner, shops, currentShop, banners } = page.props;
+    const { role, owner, shops, currentShop, banners } = page.props;
     const { flash } = page;
     const items = currentShop
-        ? SECTIONS.flatMap(({ section: s, label }) => {
+        ? sectionsFor(role ?? null).flatMap(({ section: s, label }) => {
               const href = sectionHref(s, currentShop.id);
 
               return href ? [{ section: s, label, href }] : [];

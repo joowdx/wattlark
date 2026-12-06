@@ -1,0 +1,72 @@
+//! Closing a shift with the counted cash (003 AS1-5). The expected cash and the GCash total are
+//! fixed at the close; a void approved later shows as an adjustment, never a change (AS3-7).
+
+use laravel::db;
+use laravel::model::update;
+use laravel::prelude::*;
+use serde_json::json;
+
+use crate::models::{
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleState, Shift, User, VoidHistory,
+};
+use crate::services::sales_ledger;
+use crate::support::Money;
+
+pub async fn close(
+    actor: &User,
+    shift: &Shift,
+    counted: Money,
+    now_ms: i64,
+) -> laravel::Result<Shift> {
+    db::transaction(async |_| {
+        let shift = Shift::find(shift.id)
+            .await?
+            .filter(Shift::is_open)
+            .or_abort(404)?;
+        let totals = Shift::totals(std::slice::from_ref(&shift))
+            .await?
+            .remove(&shift.id)
+            .unwrap_or_default();
+        update!(Shift::query().filter(Shift::id.eq(shift.id)) {
+            closed_by: Some(actor.id),
+            closed_ms: Some(now_ms),
+            counted_minor: Some(counted.0),
+            expected_minor: Some(totals.expected_minor),
+            gcash_minor: Some(totals.gcash_minor),
+        })
+        .await?;
+        let closed = Shift::find(shift.id)
+            .await?
+            .expect("the shift was just closed");
+        let mut data = sales_ledger::shift_close_data(&closed);
+        data["pending"] = json!(pending_requests(&closed).await?);
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor.id),
+            shop: Some(closed.shop_id),
+            entity: AuditEntity::Shift,
+            entity_id: closed.id,
+            action: AuditAction::Close,
+            data,
+        })
+        .await?;
+        Ok(closed)
+    })
+    .await
+}
+
+/// The void requests still waiting for the owner when the shift closes.
+async fn pending_requests(shift: &Shift) -> laravel::Result<Vec<laravel::str::Uuid>> {
+    let sales: Vec<_> = Sale::query()
+        .filter(Sale::shift_id.eq(shift.id))
+        .get()
+        .await?
+        .into_iter()
+        .map(|s| s.id)
+        .collect();
+    Ok(VoidHistory::of(&sales)
+        .await?
+        .into_values()
+        .filter(|h| h.state() == SaleState::VoidPending)
+        .filter_map(|h| h.0.first().map(|(r, _)| r.id))
+        .collect())
+}

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::model::model;
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -39,5 +41,65 @@ impl VoidRequest {
             .filter(VoidDecision::request_id.eq(self.id))
             .first()
             .await
+    }
+}
+
+/// A sale's state, derived from its newest void request and that request's decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SaleState {
+    Recorded,
+    VoidPending,
+    Voided,
+    VoidRejected,
+}
+
+/// A sale's void requests with their decisions, newest first.
+#[derive(Clone, Debug, Default)]
+pub struct VoidHistory(pub Vec<(VoidRequest, Option<VoidDecision>)>);
+
+impl VoidHistory {
+    /// The histories of `sales`, read with two queries; a sale with no request has none.
+    pub async fn of(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, Self>> {
+        let requests = VoidRequest::query()
+            .filter(VoidRequest::sale_id.is_in(sales.iter().copied()))
+            .order_by(VoidRequest::ts_ms.desc())
+            .order_by(VoidRequest::id.desc())
+            .get()
+            .await?;
+        let mut decisions: HashMap<Uuid, VoidDecision> = VoidDecision::query()
+            .filter(VoidDecision::request_id.is_in(requests.iter().map(|r| r.id)))
+            .get()
+            .await?
+            .into_iter()
+            .map(|d| (d.request_id, d))
+            .collect();
+        let mut histories: HashMap<Uuid, Self> = HashMap::new();
+        for request in requests {
+            let decision = decisions.remove(&request.id);
+            histories
+                .entry(request.sale_id)
+                .or_default()
+                .0
+                .push((request, decision));
+        }
+        Ok(histories)
+    }
+
+    pub fn state(&self) -> SaleState {
+        match self.0.first() {
+            None => SaleState::Recorded,
+            Some((_, None)) => SaleState::VoidPending,
+            Some((_, Some(d))) if d.outcome == Outcome::Approve => SaleState::Voided,
+            Some(_) => SaleState::VoidRejected,
+        }
+    }
+
+    /// When the void was approved, for a voided sale.
+    pub fn approved_ms(&self) -> Option<i64> {
+        match self.0.first() {
+            Some((_, Some(d))) if d.outcome == Outcome::Approve => Some(d.ts_ms),
+            _ => None,
+        }
     }
 }

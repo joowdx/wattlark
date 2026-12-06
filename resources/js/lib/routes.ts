@@ -105,6 +105,22 @@ export const catalogueItems = {
     update: route('patch', '/items/{catalogue_item}'),
 };
 
+export const counters = {
+    show: route('get', '/shops/{shop}/counter'),
+};
+
+export const shifts = {
+    store: route('post', '/shops/{shop}/shifts'),
+};
+
+export const sales = {
+    store: route('post', '/shifts/{shift}/sales'),
+};
+
+export const shiftClosings = {
+    store: route('post', '/shifts/{shift}/closing'),
+};
+
 export const plugs = {
     index: route('get', '/shops/{shop}/plugs'),
     store: route('post', '/shops/{shop}/plugs'),

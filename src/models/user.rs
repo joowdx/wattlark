@@ -31,6 +31,14 @@ pub struct User {
 }
 
 impl User {
+    /// The usernames of `ids`, for the rows that name who did something.
+    pub async fn names(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<std::collections::HashMap<Uuid, String>> {
+        let users = Self::query().filter(Self::id.is_in(ids)).get().await?;
+        Ok(users.into_iter().map(|u| (u.id, u.username)).collect())
+    }
+
     pub fn is_owner(&self) -> bool {
         self.role == Role::Owner
     }

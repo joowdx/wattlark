@@ -1,0 +1,160 @@
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+use serde::Serialize;
+
+use super::MoneyResource;
+use crate::models::{
+    ItemKind, Machine, Outcome, Payment, Sale, SaleLine, SaleState, Shift, User, VoidHistory,
+};
+use crate::support::Money;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct MachineRef {
+    pub id: Uuid,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct SaleLineResource {
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    pub machine: Option<MachineRef>,
+    pub quantity: i64,
+    pub unit_price: MoneyResource,
+    pub line_total: MoneyResource,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct DecisionInfo {
+    pub outcome: Outcome,
+    pub note: Option<String>,
+    pub by: String,
+    pub ts_ms: i64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct VoidInfo {
+    pub id: Uuid,
+    pub reason: String,
+    pub requested_by: String,
+    pub requested_ms: i64,
+    pub decision: Option<DecisionInfo>,
+    pub after_close: bool,
+}
+
+/// A sale as the counter and the owner's screens show it (003 contracts/ui-props.md `Sale`).
+#[derive(Clone, Debug, Serialize)]
+pub struct SaleResource {
+    pub id: Uuid,
+    pub ts_ms: i64,
+    pub recorded_by: String,
+    pub payment: Payment,
+    pub gcash_ref: Option<String>,
+    pub total: MoneyResource,
+    pub lines: Vec<SaleLineResource>,
+    pub state: SaleState,
+    pub voids: Vec<VoidInfo>,
+    pub can_request_void: bool,
+}
+
+impl SaleResource {
+    /// `sales` with their lines, machines, voids and names. `viewer` decides `can_request_void`:
+    /// a sale with no pending or approved void, within the viewer's reach (research R12).
+    pub async fn many(
+        sales: Vec<Sale>,
+        shifts: &[Shift],
+        viewer: &User,
+        currency: &str,
+    ) -> laravel::Result<Vec<Self>> {
+        let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+        let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
+        for line in SaleLine::query()
+            .filter(SaleLine::sale_id.is_in(ids.iter().copied()))
+            .order_by(SaleLine::line_no)
+            .get()
+            .await?
+        {
+            lines.entry(line.sale_id).or_default().push(line);
+        }
+        let machines: HashMap<Uuid, String> = Machine::query()
+            .filter(Machine::id.is_in(lines.values().flatten().filter_map(|l| l.machine_id)))
+            .get()
+            .await?
+            .into_iter()
+            .map(|m| (m.id, m.name))
+            .collect();
+        let mut voids = VoidHistory::of(&ids).await?;
+        let people = sales
+            .iter()
+            .map(|s| s.recorded_by)
+            .chain(voids.values().flat_map(|h| {
+                h.0.iter()
+                    .flat_map(|(r, d)| [Some(r.requested_by), d.as_ref().map(|d| d.decided_by)])
+                    .flatten()
+            }));
+        let names = User::names(people.collect::<Vec<_>>()).await?;
+        let name = |id: &Uuid| names.get(id).cloned().unwrap_or_default();
+        let money = |minor: i64| MoneyResource::new(Money(minor), currency);
+
+        Ok(sales
+            .into_iter()
+            .map(|sale| {
+                let history = voids.remove(&sale.id).unwrap_or_default();
+                let state = history.state();
+                let shift = shifts.iter().find(|s| s.id == sale.shift_id);
+                let closed_ms = shift.and_then(|s| s.closed_ms);
+                let reachable = viewer.is_owner()
+                    || shift
+                        .is_some_and(|s| crate::models::ShiftPolicy::reach(viewer, s).allowed());
+                Self {
+                    id: sale.id,
+                    ts_ms: sale.ts_ms,
+                    recorded_by: name(&sale.recorded_by),
+                    payment: sale.payment,
+                    gcash_ref: sale.gcash_ref,
+                    total: money(sale.total_minor),
+                    lines: lines
+                        .remove(&sale.id)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|l| SaleLineResource {
+                            machine: l.machine_id.map(|id| MachineRef {
+                                id,
+                                name: machines.get(&id).cloned().unwrap_or_default(),
+                            }),
+                            item_name: l.item_name,
+                            item_kind: l.item_kind,
+                            quantity: l.quantity,
+                            unit_price: money(l.unit_price_minor),
+                            line_total: money(l.line_total_minor),
+                        })
+                        .collect(),
+                    can_request_void: reachable
+                        && matches!(state, SaleState::Recorded | SaleState::VoidRejected),
+                    state,
+                    voids: history
+                        .0
+                        .into_iter()
+                        .map(|(r, d)| VoidInfo {
+                            id: r.id,
+                            reason: r.reason,
+                            requested_by: name(&r.requested_by),
+                            requested_ms: r.ts_ms,
+                            after_close: d
+                                .as_ref()
+                                .zip(closed_ms)
+                                .is_some_and(|(d, closed)| d.ts_ms > closed),
+                            decision: d.map(|d| DecisionInfo {
+                                by: name(&d.decided_by),
+                                outcome: d.outcome,
+                                note: d.note,
+                                ts_ms: d.ts_ms,
+                            }),
+                        })
+                        .collect(),
+                }
+            })
+            .collect())
+    }
+}

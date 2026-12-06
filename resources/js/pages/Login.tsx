@@ -1,20 +1,31 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
+import ShiftSummary from '@/components/ShiftSummary';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/AuthLayout';
 import { sessions } from '@/lib/routes';
+import type { Flash } from '@/types';
 
 /**
- * Sign in (005 US6). One message for a wrong username or a wrong password; after five failures in a
+ * Sign in (005 US6); after an attendant closes a shift, its summary (003 AS1-5). One message for a wrong username or a wrong password; after five failures in a
  * minute, a wait. The server returns to the page that asked for sign-in.
  */
 export default function Login() {
+    const { closing, closing_zone } = usePage().flash as Flash;
+
     return (
         <AuthLayout
             title="Sign in"
-            description="Owner of the shops on this server."
+            description="The owner and the counter staff of the shops on this server."
         >
+            {closing && (
+                <ShiftSummary
+                    shift={closing}
+                    tz={closing_zone ?? 'UTC'}
+                    title="Shift closed"
+                />
+            )}
             <Form
                 {...sessions.store.form()}
                 resetOnError={['password']}

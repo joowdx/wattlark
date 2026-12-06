@@ -4,8 +4,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
-    catalogue_items, home, machine_plugs, machine_readings, machines, plug_enablements, plug_scans,
-    plugs, sessions, setup, shop_events, shop_live_feeds, shop_statuses, shops, system,
+    catalogue_items, counters, home, machine_plugs, machine_readings, machines, plug_enablements,
+    plug_scans, plugs, sales, sessions, setup, shift_closings, shifts, shop_events,
+    shop_live_feeds, shop_statuses, shops, system,
 };
 use crate::http::middleware::{
     audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
@@ -30,6 +31,12 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.get("/", home::show);
             route.post("/logout", sessions::destroy);
+            route.get("/shops/{shop}/counter", counters::show);
+            route.middleware(audit_ok).group(|route| {
+                route.post("/shops/{shop}/shifts", shifts::store);
+                route.post("/shifts/{shift}/sales", sales::store);
+                route.post("/shifts/{shift}/closing", shift_closings::store);
+            });
 
             // Everything below is the owner's (003 research R12).
             route.middleware(owner_only).group(|route| {

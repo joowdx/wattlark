@@ -5,6 +5,8 @@ pub mod attendants;
 pub mod catalogue;
 pub mod machine_plugs;
 pub mod plugs;
+pub mod sales;
 pub mod sessions;
 pub mod setup;
+pub mod shifts;
 pub mod shops;

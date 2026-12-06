@@ -1,0 +1,49 @@
+//! Opening a shift (003 AS1-1, AS1-7). One shift per shop is open at a time; the refusal names
+//! who has it (research R5), and the unique index makes the race safe.
+
+use laravel::db;
+use laravel::model::create;
+use laravel::str::Uuid;
+
+use super::Refusal;
+use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Shift, User};
+use crate::services::sales_ledger;
+use crate::support::Money;
+
+pub async fn open(actor: &User, shop: Uuid, float: Money, now_ms: i64) -> laravel::Result<Shift> {
+    db::transaction(async |_| {
+        if let Some(open) = Shift::open_in(shop).await? {
+            return Err(refuse_open(&open).await);
+        }
+        let shift = create!(Shift {
+            shop_id: shop,
+            opened_by: actor.id,
+            opened_ms: now_ms,
+            float_minor: float.0,
+        })
+        .await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor.id),
+            shop: Some(shop),
+            entity: AuditEntity::Shift,
+            entity_id: shift.id,
+            action: AuditAction::Open,
+            data: sales_ledger::shift_open_data(&shift),
+        })
+        .await?;
+        Ok(shift)
+    })
+    .await
+}
+
+async fn refuse_open(open: &Shift) -> laravel::Error {
+    let who = match User::find(open.opened_by).await {
+        Ok(Some(user)) => user.username,
+        _ => "Someone".to_owned(),
+    };
+    Refusal::conflict(
+        "shift_open",
+        "_form",
+        format!("{who} has the open shift. It must be closed before another one opens."),
+    )
+}

@@ -4,9 +4,12 @@
 #![allow(dead_code)]
 
 use app::models::{
-    ApplianceProfile, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Sale, Shift, Shop,
-    User,
+    ApplianceProfile, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Outcome, Sale,
+    Shift, Shop, User, VoidDecision, VoidRequest,
 };
+use laravel::model::create;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
 
 pub struct Pos {
     pub shop: Shop,
@@ -121,4 +124,164 @@ pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> 
         .create()
         .await
         .unwrap()
+}
+
+/// One posted sale line: what the counter's form sends.
+#[derive(Clone)]
+pub struct Line {
+    pub item: laravel::str::Uuid,
+    pub machine: Option<laravel::str::Uuid>,
+    pub quantity: i64,
+    pub shown_minor: i64,
+}
+
+impl Pos {
+    pub fn counter(&self) -> String {
+        self.path("/counter")
+    }
+
+    /// `quantity` of `item` at its current price, on the shop's machine of its kind.
+    pub async fn line(&self, item: &CatalogueItem, quantity: i64) -> Line {
+        let price = item.current_price().await.unwrap().unwrap();
+        Line {
+            item: item.id,
+            machine: match item.kind {
+                ItemKind::Washer => Some(self.washer.id),
+                ItemKind::Dryer => Some(self.dryer.id),
+                ItemKind::Other => None,
+            },
+            quantity,
+            shown_minor: price.price_minor,
+        }
+    }
+}
+
+/// The form body of a sale; `gcash_ref` makes it a GCash sale.
+pub fn sale_form(key: &str, gcash_ref: Option<&str>, lines: &[Line]) -> Vec<(String, String)> {
+    let mut form = vec![
+        ("submit_key".to_owned(), key.to_owned()),
+        (
+            "payment".to_owned(),
+            if gcash_ref.is_some() { "gcash" } else { "cash" }.to_owned(),
+        ),
+    ];
+    if let Some(reference) = gcash_ref {
+        form.push(("gcash_ref".to_owned(), reference.to_owned()));
+    }
+    for (i, line) in lines.iter().enumerate() {
+        let mut field = |name: &str, value: String| {
+            form.push((format!("lines[{i}][{name}]"), value));
+        };
+        field("item_id", line.item.to_string());
+        if let Some(machine) = line.machine {
+            field("machine_id", machine.to_string());
+        }
+        field("quantity", line.quantity.to_string());
+        field("shown_minor", line.shown_minor.to_string());
+    }
+    form
+}
+
+/// `user` opens the shop's shift with a float of 500.00.
+pub async fn open_shift(app: &Application, user: &User, p: &Pos) -> Shift {
+    app.post(p.path("/shifts"))
+        .acting_as(user)
+        .from(&p.counter())
+        .form([("float", "500.00")])
+        .await
+        .assert_redirect_to(p.counter());
+    Shift::open_in(p.shop.id).await.unwrap().unwrap()
+}
+
+/// The `submit_key` the counter gives `user` now.
+pub async fn submit_key(app: &Application, user: &User, p: &Pos) -> String {
+    let page = app.get(p.counter()).acting_as(user).await.assert_inertia();
+    page.prop("submit_key")
+        .and_then(|key| key.as_str())
+        .expect("the counter gives a submit_key")
+        .to_owned()
+}
+
+pub async fn record(
+    app: &Application,
+    user: &User,
+    p: &Pos,
+    shift: &Shift,
+    form: Vec<(String, String)>,
+) -> TestResponse {
+    app.post(format!("/shifts/{}/sales", shift.id))
+        .acting_as(user)
+        .from(&p.counter())
+        .form(form)
+        .await
+}
+
+/// Records a sale with a fresh key and returns it.
+pub async fn sell(
+    app: &Application,
+    user: &User,
+    p: &Pos,
+    shift: &Shift,
+    gcash_ref: Option<&str>,
+    lines: &[Line],
+) -> Sale {
+    let key = submit_key(app, user, p).await;
+    record(app, user, p, shift, sale_form(&key, gcash_ref, lines))
+        .await
+        .assert_redirect_to(p.counter());
+    Sale::query()
+        .filter(Sale::submit_key.eq(key))
+        .first()
+        .await
+        .unwrap()
+        .expect("the sale is stored")
+}
+
+/// Posts a sale and returns the counter it lands on, errors and all.
+pub async fn record_page(
+    app: &Application,
+    user: &User,
+    p: &Pos,
+    shift: &Shift,
+    form: Vec<(String, String)>,
+) -> laravel::inertia::AssertablePage {
+    app.post(format!("/shifts/{}/sales", shift.id))
+        .acting_as(user)
+        .from(&p.counter())
+        .form(form)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+}
+
+/// The error on a sale line field, like `lines.1.item_id`; line errors are flat keys.
+pub fn line_error(page: &laravel::inertia::AssertablePage, key: &str) -> Option<String> {
+    page.prop("errors")
+        .and_then(|errors| errors.get(key))
+        .and_then(|message| message.as_str())
+        .map(str::to_owned)
+}
+
+/// A void request on `sale` by ana, decided by the owner when `outcome` is given.
+pub async fn void(p: &Pos, sale: &Sale, outcome: Option<Outcome>) {
+    let request = create!(VoidRequest {
+        shop_id: p.shop.id,
+        sale_id: sale.id,
+        reason: "wrong item".to_owned(),
+        requested_by: p.ana.id,
+        ts_ms: app::support::now_ms(),
+    })
+    .await
+    .unwrap();
+    if let Some(outcome) = outcome {
+        create!(VoidDecision {
+            shop_id: p.shop.id,
+            request_id: request.id,
+            outcome,
+            decided_by: p.owner.id,
+            ts_ms: app::support::now_ms(),
+        })
+        .await
+        .unwrap();
+    }
 }

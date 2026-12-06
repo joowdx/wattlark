@@ -35,6 +35,10 @@ export type Flash = {
     success?: string;
     error?: string;
     verify?: VerifyResult;
+    /** The shift an attendant just closed, shown on the sign-in page (003 AS1-5). */
+    closing?: ShiftSummary;
+    /** The shop's time zone, for `closing`'s times. */
+    closing_zone?: string;
 };
 
 /** The result of re-walking the change history (`POST /system/verify`). */
@@ -201,4 +205,80 @@ export type CycleHistory = {
     days: HistoryDay[];
     /** Pass as `?before=` for the older days. */
     before: string | null;
+};
+
+// The counter (spec 003 contracts/ui-props.md).
+
+export type Payment = 'cash' | 'gcash';
+export type SaleState =
+    'recorded' | 'void_pending' | 'voided' | 'void_rejected';
+
+export type SaleLine = {
+    item_name: string;
+    item_kind: ItemKind;
+    machine: { id: string; name: string } | null;
+    quantity: number;
+    unit_price: Money;
+    line_total: Money;
+};
+
+export type VoidInfo = {
+    id: string;
+    reason: string;
+    requested_by: string;
+    requested_ms: number;
+    decision: {
+        outcome: 'approve' | 'reject';
+        note: string | null;
+        by: string;
+        ts_ms: number;
+    } | null;
+    after_close: boolean;
+};
+
+export type Sale = {
+    id: string;
+    ts_ms: number;
+    recorded_by: string;
+    payment: Payment;
+    gcash_ref: string | null;
+    total: Money;
+    lines: SaleLine[];
+    state: SaleState;
+    voids: VoidInfo[];
+    can_request_void: boolean;
+};
+
+export type ShiftSummary = {
+    id: string;
+    attendant: string;
+    opened_ms: number;
+    closed_ms: number | null;
+    closed_by: string | null;
+    age_ms: number | null;
+    float: Money;
+    cash: Money;
+    gcash: Money;
+    voided: Money;
+    pending_count: number;
+    expected: Money;
+    counted: Money | null;
+    difference: Money | null;
+    adjustment: Money | null;
+    clock_flag: boolean;
+};
+
+/** Another attendant's open shift: who and since when only. */
+export type OtherShift = { id: string; attendant: string; opened_ms: number };
+
+export type CounterItem = {
+    id: string;
+    name: string;
+    kind: ItemKind;
+    price: Money;
+};
+export type CounterMachine = {
+    id: string;
+    name: string;
+    kind: 'washer' | 'dryer';
 };

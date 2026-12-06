@@ -204,63 +204,63 @@ difference.
 
 ### Tests first (`tests/f003_counter.rs`)
 
-- [ ] T035 [P] [US1] `f003_as1_1_opening_a_shift`: float 500.00, server time, `shift/open`
+- [X] T035 [P] [US1] `f003_as1_1_opening_a_shift`: float 500.00, server time, `shift/open`
   audited, the counter in state `own_open`.
-- [ ] T036 [P] [US1] `f003_as1_2_a_cash_sale_with_two_lines`: Wash on the washer plus Detergent
+- [X] T036 [P] [US1] `f003_as1_2_a_cash_sale_with_two_lines`: Wash on the washer plus Detergent
   ×2; lines keep the catalogue price, the total is their sum, `sale/record` carries the lines.
-- [ ] T037 [P] [US1] `f003_as1_3_gcash_needs_a_reference_and_is_not_cash`; plus
+- [X] T037 [P] [US1] `f003_as1_3_gcash_needs_a_reference_and_is_not_cash`; plus
   `f003_as1_3_a_used_gcash_reference_is_refused` naming the sale, allowed again once that sale has
   a pending or approved void.
-- [ ] T038 [P] [US1] `f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind`: missing,
+- [X] T038 [P] [US1] `f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind`: missing,
   wrong kind, retired and another shop's machine are refused on the line; Detergent needs none.
-- [ ] T039 [P] [US1] `f003_as1_5_closing_computes_expected_and_difference`: float 500.00, cash
+- [X] T039 [P] [US1] `f003_as1_5_closing_computes_expected_and_difference`: float 500.00, cash
   sales 1,180.00, GCash 300.00, counted 1,700.00 → expected 1,680.00, difference +20.00, GCash
   300.00; then no more sales in the shift. (The spec's voided 60.00 sale is T055, once voids
   exist.)
-- [ ] T040 [P] [US1] `f003_as1_6_no_open_shift_means_no_sale`.
-- [ ] T041 [P] [US1] `f003_as1_7_a_second_shift_is_refused_naming_who_has_it`.
-- [ ] T042 [P] [US1] `f003_as1_8_a_double_tap_stores_one_sale` and
+- [X] T040 [P] [US1] `f003_as1_6_no_open_shift_means_no_sale`.
+- [X] T041 [P] [US1] `f003_as1_7_a_second_shift_is_refused_naming_who_has_it`.
+- [X] T042 [P] [US1] `f003_as1_8_a_double_tap_stores_one_sale` and
   `f003_sc005_a_retried_submission_stores_one_sale`: the same `submit_key` twice, and after the
   first response is lost.
-- [ ] T043 [P] [US1] Edge cases: `f003_as1_2_a_changed_price_records_nothing` (research R7),
+- [X] T043 [P] [US1] Edge cases: `f003_as1_2_a_changed_price_records_nothing` (research R7),
   `f003_as1_2_an_empty_catalogue_is_explained`, `f003_as1_5_counted_cash_is_required`,
   `f003_as1_1_amounts_with_commas_are_refused`, `f003_as1_1_sales_stop_while_history_is_broken`
   (FR-021: `503 audit_broken` and `recording_stopped` on the counter).
-- [ ] T044 [P] [US1] `f003_sc006_every_machine_line_names_one_machine`: over many generated
+- [X] T044 [P] [US1] `f003_sc006_every_machine_line_names_one_machine`: over many generated
   sales, every washer or dryer line has exactly one machine of its kind, every other line none.
 
 ### Implementation
 
-- [ ] T045 [US1] `src/actions/shifts.rs::open` (data-model.md `shifts.float_minor`,
+- [X] T045 [US1] `src/actions/shifts.rs::open` (data-model.md `shifts.float_minor`,
   `shifts.opened_ms`; `409 shift_open` naming the open shift's attendant, research R5).
-- [ ] T046 [US1] `ShiftTotals` in `src/models/shift.rs`: one grouped query per list of shifts
+- [X] T046 [US1] `ShiftTotals` in `src/models/shift.rs`: one grouped query per list of shifts
   giving cash, GCash, voided, pending count, expected and difference (data-model.md "Derived
   states and totals"); voids are read through `src/models/void.rs`.
-- [ ] T047 [US1] `src/actions/sales.rs::record` (research R6, R7, R10): replay of a known
+- [X] T047 [US1] `src/actions/sales.rs::record` (research R6, R7, R10): replay of a known
   `sales.submit_key`; open-shift and policy check; each line's item active and
   `sale_lines.unit_price_minor` equal to the shown price; `sale_lines.machine_id` active, in the
   shop and of `sale_lines.item_kind`; `sales.gcash_ref` reuse rule; copy `sale_lines.item_name`
   and `sale_lines.item_kind`; `sale_lines.line_total_minor` and `sales.total_minor` via checked
   `Money`; one `sale/record` entry with every stored column (research R4a).
-- [ ] T048 [US1] `src/actions/shift_closings.rs::close`: data-model.md `shifts.counted_minor`,
+- [X] T048 [US1] `src/actions/shift_closings.rs::close`: data-model.md `shifts.counted_minor`,
   `shifts.expected_minor`, `shifts.gcash_minor`, `shifts.closed_by`, `shifts.closed_ms`; the
   `shift/close` entry lists the pending requests.
-- [ ] T049 [US1] `src/http/requests/shifts.rs` (`OpenShift { float }`, `CloseShift { counted }`)
+- [X] T049 [US1] `src/http/requests/shifts.rs` (`OpenShift { float }`, `CloseShift { counted }`)
   and `src/http/requests/sales.rs` (`StoreSale` with `lines[]`, `payment`, `gcash_ref`,
   `submit_key`), amounts through the `amount` rule.
-- [ ] T050 [US1] `src/http/resources/shifts.rs` and `src/http/resources/sales.rs`
+- [X] T050 [US1] `src/http/resources/shifts.rs` and `src/http/resources/sales.rs`
   (`ShiftSummary`, `Sale`, `SaleLine`, `Money` per [contracts/ui-props.md](contracts/ui-props.md)).
-- [ ] T051 [US1] Handlers: `src/http/handlers/counters.rs` (`show`, the three states and a fresh
+- [X] T051 [US1] Handlers: `src/http/handlers/counters.rs` (`show`, the three states and a fresh
   `submit_key`), `shifts.rs` (`store`), `sales.rs` (`store`), `shift_closings.rs` (`store`; an
   attendant is logged out and the summary flashed to `/login`); `src/http/handlers/home.rs` sends
   an attendant to their counter; routes in the both-roles group (writes under `audit_ok`).
-- [ ] T052 [P] [US1] Frontend: `resources/js/layouts/CounterLayout.tsx`,
+- [X] T052 [P] [US1] Frontend: `resources/js/layouts/CounterLayout.tsx`,
   `resources/js/pages/Counter.tsx`, `resources/js/components/SaleForm.tsx` (lines in `useForm`,
   machine select only for machine services and only machines of that kind, payment and GCash
   reference, button disabled while processing), `SaleList.tsx`, `ShiftSummary.tsx`; the closing
   summary on `resources/js/pages/Login.tsx`; a "Sales" section with Counter in
   `resources/js/lib/nav.ts`; routes, labels and types.
-- [ ] T053 [P] [US1] `resources/js/__tests__/counter.test.tsx`: the machine select follows the
+- [X] T053 [P] [US1] `resources/js/__tests__/counter.test.tsx`: the machine select follows the
   item's kind, server errors show on their line, the button is disabled while processing.
 
 **Checkpoint**: `cargo test -- f003_as1 f003_sc005 f003_sc006`, `npm test` and `npm run types` are

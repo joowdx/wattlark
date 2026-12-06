@@ -1,8 +1,10 @@
+use std::collections::HashMap;
+
 use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
-use crate::models::{Shop, User};
+use crate::models::{Payment, Sale, SaleState, Shop, User, VoidHistory};
 
 /// A cash-drawer period at one shop. Open until closed; closing is the only change the store
 /// allows (003 research R4), and only one shift per shop is open at a time.
@@ -40,6 +42,67 @@ impl Shift {
     }
 }
 
+/// What a shift took (003 data-model.md "Derived states and totals"). Voided sales count in
+/// `voided_minor` only; a pending void still counts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShiftTotals {
+    pub cash_minor: i64,
+    pub gcash_minor: i64,
+    pub voided_minor: i64,
+    pub pending_count: i64,
+    /// While open: float plus cash. Once closed: the amount stored at the close.
+    pub expected_minor: i64,
+    /// Once closed: cash sales whose void was approved after the close (AS3-7).
+    pub adjustment_minor: Option<i64>,
+    pub difference_minor: Option<i64>,
+}
+
+impl Shift {
+    /// The totals of each of `shifts`, from one read of their sales and their voids.
+    pub async fn totals(shifts: &[Shift]) -> laravel::Result<HashMap<Uuid, ShiftTotals>> {
+        let sales = Sale::query()
+            .filter(Sale::shift_id.is_in(shifts.iter().map(|s| s.id)))
+            .get()
+            .await?;
+        let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+        let voids = VoidHistory::of(&ids).await?;
+        let none = VoidHistory::default();
+        let mut totals: HashMap<Uuid, ShiftTotals> = HashMap::new();
+        for sale in &sales {
+            let shift = shifts.iter().find(|s| s.id == sale.shift_id);
+            let t = totals.entry(sale.shift_id).or_default();
+            let history = voids.get(&sale.id).unwrap_or(&none);
+            match history.state() {
+                SaleState::Voided => {
+                    t.voided_minor += sale.total_minor;
+                    let after_close = shift
+                        .and_then(|s| s.closed_ms)
+                        .zip(history.approved_ms())
+                        .is_some_and(|(closed, approved)| approved > closed);
+                    if after_close && sale.payment == Payment::Cash {
+                        *t.adjustment_minor.get_or_insert(0) += sale.total_minor;
+                    }
+                }
+                state => {
+                    t.pending_count += i64::from(state == SaleState::VoidPending);
+                    match sale.payment {
+                        Payment::Cash => t.cash_minor += sale.total_minor,
+                        Payment::Gcash => t.gcash_minor += sale.total_minor,
+                    }
+                }
+            }
+        }
+        for shift in shifts {
+            let t = totals.entry(shift.id).or_default();
+            t.expected_minor = shift
+                .expected_minor
+                .unwrap_or(shift.float_minor + t.cash_minor);
+            t.difference_minor = shift.counted_minor.map(|c| c - t.expected_minor);
+        }
+        Ok(totals)
+    }
+}
+
 #[factory(Shift)]
 pub struct ShiftFactory;
 
@@ -50,6 +113,18 @@ impl ShiftFactory {
             opener: User::factory(),
             opened_ms: crate::support::now_ms(),
             float_minor: 0,
+        })
+    }
+
+    /// A shift `by` closed now with nothing taken and nothing counted.
+    pub fn closed(self, by: Uuid) -> Self {
+        self.state(move |shift, _| {
+            shift
+                .closed_by(Some(by))
+                .closed_ms(Some(crate::support::now_ms()))
+                .counted_minor(Some(0))
+                .expected_minor(Some(0))
+                .gcash_minor(Some(0))
         })
     }
 }
