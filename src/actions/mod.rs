@@ -5,6 +5,7 @@ pub mod accounts;
 pub mod logins;
 pub mod machine_plugs;
 pub mod machine_profiles;
+pub mod machine_statuses;
 pub mod machines;
 pub mod plug_enablements;
 pub mod plug_registrations;

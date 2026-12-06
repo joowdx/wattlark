@@ -33,7 +33,7 @@ Each test is written first and seen failing before the code that makes it pass.
 **Purpose**: The one status rule, its words, and its trip through the live feed. Every story
 needs these, so no story starts before this phase is done.
 
-- [ ] T003 Write failing tests in `tests/actions_machine_statuses.rs`. Cover:
+- [X] T003 Write failing tests in `tests/actions_machine_statuses.rs`. Cover:
   - each data-model.md MachineStatus.code from minimal inputs, with data-model.md MachineStatus.since_ms as the "`since_ms` by status" table gives it;
   - every adjacent pair of the FR-001 order, each resolved to the higher status;
   - Finished at 14:59 after the end and Idle at 15:00 (FR-004);
@@ -41,7 +41,7 @@ needs these, so no story starts before this phase is done.
   - no cycles at all giving only Idle or connection statuses (edge case 5);
   - Offline during an open cycle carrying data-model.md MachineStatus.cycle (edge case 3);
   - data-model.md MachineStatus.cause set for `offline` and `no_reading` only.
-- [ ] T004 Implement `src/actions/machine_statuses.rs`:
+- [X] T004 Implement `src/actions/machine_statuses.rs`:
   - `MachineStatus` (data-model.md MachineStatus.code/since_ms/cause/cycle/next) as a serde struct that omits absent fields (contracts/machine-status.md);
   - `StatusInputs` with the fields in research R2;
   - `FINISHED_FOR_MS = 15 * 60 * 1000`;
