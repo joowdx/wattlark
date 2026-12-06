@@ -17,6 +17,7 @@ pub mod machines;
 pub mod plug_enablements;
 pub mod plug_scans;
 pub mod plugs;
+pub mod reconciliations;
 pub mod sales;
 pub mod sessions;
 pub mod setup;

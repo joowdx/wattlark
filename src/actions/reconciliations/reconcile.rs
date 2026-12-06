@@ -7,7 +7,8 @@ use laravel::str::Uuid;
 use super::attribution::{Attributed, attribute};
 use super::verdict::{Facts, decide};
 use super::{
-    Inputs, MachineRow, Period, Reconciliation, ShiftIn, Totals, Verdict, counts, stretches,
+    Inputs, MachineRow, NoShift, Period, Reconciliation, ShiftIn, Totals, Verdict, counts,
+    stretches,
 };
 
 /// The shifts the period is about; `inputs.shifts` also holds their neighbours.
@@ -109,9 +110,41 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
         totals: totals(&rows),
         rows,
         shop_stretches,
-        no_shift: Vec::new(),
+        no_shift: no_shift(inputs, period, grace_ms),
         open,
     }
+}
+
+/// Cycles of the days that no shift owns, per machine; none once an attendant is chosen (R4).
+fn no_shift(inputs: &Inputs, period: &Period, grace_ms: i64) -> Vec<NoShift> {
+    let Period::Days {
+        from_ms,
+        to_ms,
+        attendant: None,
+    } = *period
+    else {
+        return Vec::new();
+    };
+    inputs
+        .machines
+        .iter()
+        .filter_map(|m| {
+            let mut times_ms: Vec<i64> = inputs
+                .cycles
+                .iter()
+                .filter(|c| c.machine_id == m.id)
+                .map(|c| c.started_ms)
+                .filter(|&t| from_ms.is_none_or(|f| t >= f) && to_ms.is_none_or(|e| t < e))
+                .filter(|&t| attribute(t, &inputs.shifts, grace_ms) == Attributed::NoShift)
+                .collect();
+            times_ms.sort_unstable();
+            (!times_ms.is_empty()).then(|| NoShift {
+                machine_id: m.id,
+                name: m.name.clone(),
+                times_ms,
+            })
+        })
+        .collect()
 }
 
 /// Nothing sold, voided, counted or noticed: an empty period shows no rows at all.

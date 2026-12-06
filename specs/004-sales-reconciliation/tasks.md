@@ -221,7 +221,7 @@ Commit.
 
 ### Tests (write first, see them fail)
 
-- [ ] T028 [P] [US3] In `tests/f004_days.rs`, write:
+- [X] T028 [P] [US3] In `tests/f004_days.rs`, write:
   - `f004_as3_1_two_days_sum_to_the_per_day_views`;
   - `f004_as3_2_the_attendant_filter_keeps_only_her_shifts`;
   - `f004_as3_3_cycles_with_no_shift_open_are_listed_apart`;
@@ -232,15 +232,15 @@ Commit.
 
 ### Implementation
 
-- [ ] T029 [US3] Create `src/http/requests/reconciliations.rs`: the `from`, `to`, `attendant`
+- [X] T029 [US3] Create `src/http/requests/reconciliations.rs`: the `from`, `to`, `attendant`
   query, validated with `requests::days::local_days`, and the shop's attendant check.
-- [ ] T030 [US3] Extend `reconcile` and the loader for `Period::Days`: the shifts opened in the
+- [X] T030 [US3] Extend `reconcile` and the loader for `Period::Days`: the shifts opened in the
   days (`shop_time::local_range_ms`), the attendant filter, and `no_shift` per machine when no
   attendant is chosen (research R4).
-- [ ] T031 [US3] Create `src/http/handlers/reconciliations.rs` (`index`) and add
+- [X] T031 [US3] Create `src/http/handlers/reconciliations.rs` (`index`) and add
   `GET /shops/{shop}/reconciliations` inside `owner_only` and to `resources/js/lib/routes.ts`.
   T028 passes.
-- [ ] T032 [US3] In `Reconciliation/Index.tsx`, add the filter for the days period, reusing the
+- [X] T032 [US3] In `Reconciliation/Index.tsx`, add the filter for the days period, reusing the
   Shifts page's `DateField` and `Choice` (attendant), with field errors kept beside the fields,
   and the "counted with no shift open" list. Add "Machines" to `resources/js/components/SalesNav.tsx`
   (and its page union).

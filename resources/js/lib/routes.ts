@@ -123,6 +123,10 @@ export const sales = {
     store: route('post', '/shifts/{shift}/sales'),
 };
 
+export const reconciliations = {
+    index: route('get', '/shops/{shop}/reconciliations'),
+};
+
 export const shiftReconciliations = {
     show: route('get', '/shifts/{shift}/reconciliation'),
 };

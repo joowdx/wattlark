@@ -24,17 +24,23 @@ impl ReconciliationInputs {
         now_ms: i64,
     ) -> laravel::Result<Inputs> {
         let chosen = chosen(shop, period).await?;
-        let (from_ms, to_ms) = match *period {
-            Period::Shift(_) => (None, None),
-            Period::Days { from_ms, to_ms, .. } => (from_ms, to_ms),
-        };
-        let first = chosen.first().map(|s| s.opened_ms);
-        let start = [from_ms, first].into_iter().flatten().min();
         let ends = chosen
             .iter()
             .map(|s| s.closed_ms.map_or(now_ms, |c| c + grace_ms));
-        let end = ends.chain(to_ms).max().unwrap_or(now_ms);
-        let (start_ms, end_ms) = (start.unwrap_or(0), end);
+        // Days read every cycle of the days, for the ones counted with no shift open (R4).
+        let (start, end_ms) = match *period {
+            Period::Shift(_) => (
+                chosen.first().map(|s| s.opened_ms),
+                ends.max().unwrap_or(now_ms),
+            ),
+            Period::Days { from_ms, to_ms, .. } => (
+                Some(from_ms.unwrap_or(0)),
+                ends.chain([to_ms.unwrap_or(now_ms)])
+                    .max()
+                    .unwrap_or(now_ms),
+            ),
+        };
+        let start_ms = start.unwrap_or(0);
 
         let mut shifts = chosen;
         if let Some(before) = neighbour(shop, start, true).await? {

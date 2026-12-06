@@ -6,6 +6,7 @@ pub mod catalogue;
 pub mod days;
 pub mod machine_plugs;
 pub mod plugs;
+pub mod reconciliations;
 pub mod sales;
 pub mod sessions;
 pub mod setup;

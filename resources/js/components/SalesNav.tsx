@@ -1,12 +1,18 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { counters, itemSales, shifts, voidRequests } from '@/lib/routes';
+import {
+    counters,
+    itemSales,
+    reconciliations,
+    shifts,
+    voidRequests,
+} from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
-export type SalesPage = 'counter' | 'voids' | 'shifts' | 'items';
+export type SalesPage = 'counter' | 'voids' | 'shifts' | 'items' | 'machines';
 
-/** The owner's pages in the Sales section: the counter, the voids waiting for an answer, the shifts and the item totals (003 AS3-8, US4). */
+/** The owner's pages in the Sales section: the counter, the voids waiting for an answer, the shifts, the item totals and the machines' counts (003 AS3-8, US4; 004 US3). */
 export default function SalesNav({ current }: { current: SalesPage }) {
     const { role, currentShop, pendingVoids } = usePage<SharedProps>().props;
 
@@ -34,6 +40,11 @@ export default function SalesNav({ current }: { current: SalesPage }) {
             page: 'items',
             label: 'Item totals',
             href: itemSales.index.url(currentShop.id),
+        },
+        {
+            page: 'machines',
+            label: 'Machines',
+            href: reconciliations.index.url(currentShop.id),
         },
     ] as const;
 
