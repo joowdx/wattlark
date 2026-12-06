@@ -141,3 +141,43 @@ async fn f008_us3_as6_a_pinch_zooms_and_one_finger_scrolls_the_page(app: Applica
         .await;
     chrome.close().await;
 }
+
+#[laravel::test(app = browser_common::create)]
+async fn f008_us4_as1_a_sideways_wheel_moves_the_window_earlier(app: Application) {
+    let Some(chrome) = chrome("f008_us4_as1").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = open_readings(&chrome, &server, &f, DESKTOP).await;
+    let before = length(&tab).await;
+    let to = tab
+        .js(format!("+{CHART}.dataset.toMs"))
+        .await
+        .as_f64()
+        .unwrap();
+
+    let at = tab.centre(CHART).await;
+    tab.wheel(at, -200.0, 0.0, 0).await;
+    let earlier = format!("+{CHART}.dataset.toMs < {to} - 60000");
+    tab.must(earlier, "the window did not move earlier").await;
+    tokio::time::sleep(SETTLE).await;
+
+    assert!(
+        (length(&tab).await - before).abs() < 1.0,
+        "the length changed"
+    );
+    assert_eq!(
+        tab.js("window.scrollX").await,
+        0,
+        "the page scrolled sideways"
+    );
+    tab.must(
+        "new URLSearchParams(location.search).has('from')",
+        "the address does not hold the window",
+    )
+    .await;
+    chrome.close().await;
+}

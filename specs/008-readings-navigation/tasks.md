@@ -125,12 +125,12 @@ it stops at now.
 
 ### Tests for User Story 4
 
-- [ ] T026 [P] [US4] In `resources/js/__tests__/chartWindow.test.ts`: `AS4-1` (pan by a fraction keeps the length), `AS4-2` (shift + vertical delta maps to the same pan as `deltaX`, through the hook's pure delta-to-gesture mapping), `AS4-3` (panning later from now does not move the end past now)
-- [ ] T027 [P] [US4] In `tests/browser_readings.rs`: `f008_us4_as1_…` a sideways wheel over the chart moves the window earlier, same length, and the page does not scroll horizontally
+- [X] T026 [P] [US4] In `resources/js/__tests__/chartWindow.test.ts`: `AS4-1` (pan by a fraction keeps the length), `AS4-2` (shift + vertical delta maps to the same pan as `deltaX`, through the hook's pure delta-to-gesture mapping), `AS4-3` (panning later from now does not move the end past now)
+- [X] T027 [P] [US4] In `tests/browser_readings.rs`: `f008_us4_as1_…` a sideways wheel over the chart moves the window earlier, same length, and the page does not scroll horizontally
 
 ### Implementation for User Story 4
 
-- [ ] T028 [US4] Add `panBy(window, fraction, limits, now)` to `resources/js/lib/chartWindow.ts` and export the delta-to-gesture mapping (`deltaX`, or `deltaY` with `shiftKey`, pans) used by `resources/js/hooks/useChartGestures.ts`; two-pointer midpoint movement pans
+- [X] T028 [US4] Add `panBy(window, fraction, limits, now)` to `resources/js/lib/chartWindow.ts` and export the delta-to-gesture mapping (`deltaX`, or `deltaY` with `shiftKey`, pans) used by `resources/js/hooks/useChartGestures.ts`; two-pointer midpoint movement pans
 
 **Checkpoint**: US4 tests green; quickstart step 6 works.
 

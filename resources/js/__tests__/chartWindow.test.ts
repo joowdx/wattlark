@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, panBy, zoomAt } from '@/lib/chartWindow';
+import { clamp, panBy, wheelGesture, zoomAt } from '@/lib/chartWindow';
 
 // 008 research R5: the window maths behind wheel, trackpad and pinch gestures.
 const MIN = 60_000;
@@ -52,6 +52,38 @@ describe('zoom', () => {
             live: true,
         });
         expect(clamp(past, limits, now).live).toBe(false);
+    });
+});
+
+describe('pan', () => {
+    const wheel = (deltaX: number, deltaY: number, shiftKey = false) =>
+        wheelGesture(
+            { deltaX, deltaY, deltaMode: 0, shiftKey, ctrlKey: false },
+            400,
+            0.5,
+        );
+
+    it('AS4-1 a sideways scroll moves the window in proportion and keeps its length', () => {
+        expect(wheel(-100, 0)).toEqual({ kind: 'pan', fraction: -0.25 });
+        expect(wheel(-200, 0)).toEqual({ kind: 'pan', fraction: -0.5 });
+        const w = panBy(past, -0.25, limits, now);
+        expect(w.to_ms - w.from_ms).toBe(HOUR);
+        expect(w.from_ms).toBe(past.from_ms - HOUR / 4);
+        expect(w.live).toBe(false);
+    });
+
+    it('AS4-2 shift and the wheel pan as a sideways scroll does', () => {
+        expect(wheel(0, -100, true)).toEqual(wheel(-100, 0));
+        expect(wheel(0, 80, true)).toEqual(wheel(80, 0));
+    });
+
+    it('AS4-3 panning later from now does not pass now', () => {
+        const live = { from_ms: now - HOUR, to_ms: now };
+        const w = panBy(live, 0.5, limits, now);
+        expect(w).toEqual({ ...live, live: true });
+        const back = panBy(past, 10, limits, now);
+        expect(back.to_ms).toBe(now);
+        expect(back.to_ms - back.from_ms).toBe(HOUR);
     });
 });
 

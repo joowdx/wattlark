@@ -88,14 +88,26 @@ const WHEEL_K = 0.002;
 /** Zoom per pixel of a trackpad pinch, which browsers report as a wheel with ctrl. */
 const PINCH_K = 0.01;
 
-/** The gesture a wheel event over the chart makes, `anchor` being where the pointer is. */
+/**
+ * The gesture a wheel event over a chart `width` pixels wide makes, `anchor` being where the
+ * pointer is. A pinch (ctrl) zooms; shift, or a mostly sideways scroll, pans by the distance
+ * scrolled as a share of the width; otherwise the vertical wheel zooms.
+ */
 export function wheelGesture(
     e: WheelDelta,
-    _width: number,
+    width: number,
     anchor: number,
 ): Gesture | null {
     const px = e.deltaMode === 1 ? LINE_PX : e.deltaMode === 2 ? PAGE_PX : 1;
+    const dx = e.deltaX * px;
     const dy = e.deltaY * px;
+    const sideways = e.shiftKey ? dx || dy : dx;
+
+    if (!e.ctrlKey && (e.shiftKey || Math.abs(dx) > Math.abs(dy))) {
+        return sideways === 0 || width <= 0
+            ? null
+            : { kind: 'pan', fraction: sideways / width };
+    }
 
     if (dy === 0) {
         return null;
