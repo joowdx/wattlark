@@ -1,0 +1,55 @@
+//! Asking to void a sale (003 AS3-1, AS3-5, AS3-6). A void is new entries only: the request, then
+//! the owner's answer. The owner's own request is approved at once (FR-011).
+
+use laravel::db;
+use laravel::model::create;
+
+use super::{Refusal, void_decisions};
+use crate::models::{
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, Sale, SaleState, User,
+    VoidHistory, VoidRequest,
+};
+use crate::services::sales_ledger;
+
+pub async fn request(
+    actor: &User,
+    sale: &Sale,
+    reason: &str,
+    now_ms: i64,
+) -> laravel::Result<VoidRequest> {
+    db::transaction(async |_| {
+        let history = VoidHistory::of(&[sale.id])
+            .await?
+            .remove(&sale.id)
+            .unwrap_or_default();
+        if matches!(history.state(), SaleState::VoidPending | SaleState::Voided) {
+            return Err(Refusal::conflict(
+                "void_live",
+                "reason",
+                "This sale already has a void waiting for the owner or approved.",
+            ));
+        }
+        let request = create!(VoidRequest {
+            shop_id: sale.shop_id,
+            sale_id: sale.id,
+            reason: reason.trim().to_owned(),
+            requested_by: actor.id,
+            ts_ms: now_ms,
+        })
+        .await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor.id),
+            shop: Some(sale.shop_id),
+            entity: AuditEntity::Void,
+            entity_id: request.id,
+            action: AuditAction::Request,
+            data: sales_ledger::void_request_data(&request),
+        })
+        .await?;
+        if actor.is_owner() {
+            void_decisions::store(actor, &request, Outcome::Approve, None, now_ms).await?;
+        }
+        Ok(request)
+    })
+    .await
+}

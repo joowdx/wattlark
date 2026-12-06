@@ -25,5 +25,7 @@ pub mod shifts;
 pub mod shop_events;
 pub mod shops;
 pub mod storage_warnings;
+pub mod void_decisions;
+pub mod void_requests;
 
 pub use refusal::Refusal;

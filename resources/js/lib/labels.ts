@@ -63,3 +63,9 @@ export const SALE_STATES: Record<SaleState, string> = {
     voided: 'Voided',
     void_rejected: 'Void rejected',
 };
+
+/** The owner's answer to a void request. */
+export const VOID_OUTCOMES: Record<'approve' | 'reject', string> = {
+    approve: 'Approved',
+    reject: 'Rejected',
+};

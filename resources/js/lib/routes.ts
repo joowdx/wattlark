@@ -121,6 +121,15 @@ export const shiftClosings = {
     store: route('post', '/shifts/{shift}/closing'),
 };
 
+export const voidRequests = {
+    index: route('get', '/shops/{shop}/void-requests'),
+    store: route('post', '/sales/{sale}/void-requests'),
+};
+
+export const voidDecisions = {
+    store: route('post', '/void-requests/{void_request}/decision'),
+};
+
 export const plugs = {
     index: route('get', '/shops/{shop}/plugs'),
     store: route('post', '/shops/{shop}/plugs'),

@@ -6,7 +6,7 @@ use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
     catalogue_items, counters, home, machine_plugs, machine_readings, machines, plug_enablements,
     plug_scans, plugs, sales, sessions, setup, shift_closings, shifts, shop_events,
-    shop_live_feeds, shop_statuses, shops, system,
+    shop_live_feeds, shop_statuses, shops, system, void_decisions, void_requests,
 };
 use crate::http::middleware::{
     audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
@@ -36,6 +36,7 @@ pub fn routes(route: &mut Router) {
                 route.post("/shops/{shop}/shifts", shifts::store);
                 route.post("/shifts/{shift}/sales", sales::store);
                 route.post("/shifts/{shift}/closing", shift_closings::store);
+                route.post("/sales/{sale}/void-requests", void_requests::store);
             });
 
             // Everything below is the owner's (003 research R12).
@@ -53,6 +54,7 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/accounts", accounts::index);
                 route.get("/shops/{shop}/attendants", attendants::index);
                 route.get("/shops/{shop}/items", catalogue_items::index);
+                route.get("/shops/{shop}/void-requests", void_requests::index);
                 route.get("/shops/{shop}/plugs", plugs::index);
                 route.get("/shops/{shop}/plugs/scan", plug_scans::show);
                 route.post("/shops/{shop}/scan", plug_scans::store);
@@ -76,6 +78,10 @@ pub fn routes(route: &mut Router) {
                     route.put("/users/{user}/password", attendant_passwords::update);
                     route.post("/shops/{shop}/items", catalogue_items::store);
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
+                    route.post(
+                        "/void-requests/{void_request}/decision",
+                        void_decisions::store,
+                    );
                 });
             });
         });

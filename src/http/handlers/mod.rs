@@ -26,3 +26,5 @@ pub mod shop_live_feeds;
 pub mod shop_statuses;
 pub mod shops;
 pub mod system;
+pub mod void_decisions;
+pub mod void_requests;

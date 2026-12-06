@@ -1,0 +1,218 @@
+//! 003 AS1-5 with a voided sale and AS3-6 to AS3-8: who may void what, approvals after the
+//! close, and the owner's count of what is waiting.
+
+mod f003_common;
+
+use app::models::{AuditEntry, Outcome, Sale, Shift, VoidDecision};
+use f003_common::voids::*;
+use f003_common::*;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+async fn close(app: &Application, p: &Pos, shift: &Shift, counted: &str) {
+    app.post(format!("/shifts/{}/closing", shift.id))
+        .acting_as(&p.ana)
+        .from(&p.counter())
+        .form([("counted", counted)])
+        .await
+        .assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn f003_as1_5_an_approved_void_leaves_expected_cash(app: Application) {
+    let p = pos().await;
+    let shift = open_shift(&app, &p.ana, &p).await;
+    // Cash sales of 1,240.00, one of them the voided 60.00; GCash 300.00.
+    let mut mistake = None;
+    for (item, n) in [(&p.wash, 10), (&p.dry, 8), (&p.wash, 3), (&p.wash, 1)] {
+        let lines = [p.line(item, n).await];
+        mistake = Some(sell(&app, &p.ana, &p, &shift, None, &lines).await);
+    }
+    let gcash = [p.line(&p.dry, 6).await];
+    sell(&app, &p.ana, &p, &shift, Some("GC20261206"), &gcash).await;
+    let mistake = mistake.unwrap();
+    request_void(&app, &p.ana, &p, &mistake, "rang up twice").await;
+    decide(&app, &p, &latest_request(&mistake).await, "approve", "").await;
+
+    close(&app, &p, &shift, "1700.00").await;
+    let closed = Shift::find(shift.id).await.unwrap().unwrap();
+    assert_eq!(
+        (
+            closed.expected_minor,
+            closed.gcash_minor,
+            closed.counted_minor
+        ),
+        (Some(168_000), Some(30_000), Some(170_000))
+    );
+    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
+    assert_eq!(
+        (
+            totals.cash_minor,
+            totals.voided_minor,
+            totals.difference_minor
+        ),
+        (118_000, 6_000, Some(2_000))
+    );
+    assert_eq!(totals.adjustment_minor, None);
+}
+
+#[laravel::test]
+async fn f003_as3_6_attendants_void_only_in_their_open_shift(app: Application) {
+    let p = pos().await;
+    let anas = open_shift(&app, &p.ana, &p).await;
+    let lines = [p.line(&p.wash, 1).await];
+    let sale = sell(&app, &p.ana, &p, &anas, None, &lines).await;
+    close(&app, &p, &anas, "560.00").await;
+
+    // Her own sale, once her shift is closed.
+    request_void(&app, &p.ana, &p, &sale, "wrong item")
+        .await
+        .assert_status(404);
+    // Another attendant's sale, and another shop's attendant.
+    let bens = open_shift(&app, &p.ben, &p).await;
+    let bens_sale = sell(&app, &p.ben, &p, &bens, None, &lines).await;
+    for user in [&p.ana, &p.stranger] {
+        request_void(&app, user, &p, &bens_sale, "wrong item")
+            .await
+            .assert_status(404);
+    }
+    assert_eq!(count("void_requests").await, 0);
+    app.get(p.counter())
+        .acting_as(&p.ben)
+        .await
+        .assert_inertia()
+        .equals("sales.0.can_request_void", true);
+}
+
+#[laravel::test]
+async fn f003_as3_6_the_owner_voids_any_sale_directly(app: Application) {
+    let p = pos().await;
+    let shift = open_shift(&app, &p.ana, &p).await;
+    let lines = [p.line(&p.wash, 1).await];
+    let sale = sell(&app, &p.ana, &p, &shift, None, &lines).await;
+    close(&app, &p, &shift, "560.00").await;
+
+    request_void(&app, &p.owner, &p, &sale, "customer refunded")
+        .await
+        .assert_redirect_to(p.counter());
+    let request = latest_request(&sale).await;
+    let decision = VoidDecision::query().first().await.unwrap().unwrap();
+    assert_eq!(
+        (request.requested_by, decision.request_id, decision.outcome),
+        (p.owner.id, request.id, Outcome::Approve)
+    );
+    assert_eq!(decision.decided_by, p.owner.id);
+    for (id, action) in [(request.id, "request"), (decision.id, "approve")] {
+        let entry = AuditEntry::query()
+            .filter(AuditEntry::entity_id.eq(id))
+            .first()
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (entry.entity.as_str(), entry.action.as_str()),
+            ("void", action)
+        );
+    }
+    // The close stays as counted; the void shows as an adjustment beside it.
+    let closed = Shift::find(shift.id).await.unwrap().unwrap();
+    assert_eq!(closed.expected_minor, Some(56_000));
+    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
+    assert_eq!(totals.adjustment_minor, Some(6_000));
+}
+
+#[laravel::test]
+async fn f003_as3_7_an_approval_after_close_is_an_adjustment(app: Application) {
+    let p = pos().await;
+    let shift = open_shift(&app, &p.ana, &p).await;
+    let lines = [p.line(&p.wash, 1).await];
+    let sale = sell(&app, &p.ana, &p, &shift, None, &lines).await;
+    request_void(&app, &p.ana, &p, &sale, "wrong item").await;
+    let request = latest_request(&sale).await;
+    close(&app, &p, &shift, "560.00").await;
+
+    let close_entry = AuditEntry::query()
+        .filter(AuditEntry::entity_id.eq(shift.id))
+        .order_by(AuditEntry::id.desc())
+        .first()
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(close_entry.data_json()["pending"], json!([request.id]));
+    assert_eq!(close_entry.data_json()["expected_minor"], json!(56_000));
+
+    decide(&app, &p, &request, "approve", "").await;
+    let closed = Shift::find(shift.id).await.unwrap().unwrap();
+    assert_eq!(
+        (closed.expected_minor, closed.counted_minor),
+        (Some(56_000), Some(56_000)),
+        "the close is never changed"
+    );
+    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
+    assert_eq!(
+        (totals.adjustment_minor, totals.difference_minor),
+        (Some(6_000), Some(0))
+    );
+    app.get(p.voids())
+        .acting_as(&p.owner)
+        .await
+        .assert_inertia()
+        .component("VoidRequests")
+        .equals("requests.0.id", json!(request.id))
+        .equals("requests.0.shift_id", json!(shift.id))
+        .equals("requests.0.after_close", true)
+        .equals("requests.0.sale.state", "voided");
+}
+
+#[laravel::test]
+async fn f003_as3_8_the_owner_sees_the_pending_count(app: Application) {
+    let p = pos().await;
+    let shift = open_shift(&app, &p.ana, &p).await;
+    let lines = [p.line(&p.wash, 1).await];
+    let first = sell(&app, &p.ana, &p, &shift, None, &lines).await;
+    let second = sell(&app, &p.ana, &p, &shift, None, &lines).await;
+    for sale in [&first, &second] {
+        request_void(&app, &p.ana, &p, sale, "wrong item").await;
+    }
+    decide(&app, &p, &latest_request(&second).await, "reject", "").await;
+
+    let pending = |n: Option<i64>| {
+        let p = &p;
+        let app = &app;
+        async move {
+            app.get(p.path("/status"))
+                .acting_as(&p.owner)
+                .await
+                .assert_inertia()
+                .equals("pendingVoids", json!(n));
+        }
+    };
+    pending(Some(1)).await;
+    app.get(p.counter())
+        .acting_as(&p.ana)
+        .await
+        .assert_inertia()
+        .equals("pendingVoids", json!(null));
+
+    // The list puts the waiting one first, and still answers it once ana is disabled.
+    let list = p.voids();
+    app.patch(format!("/users/{}", p.ana.id))
+        .acting_as(&p.owner)
+        .from(&p.path("/attendants"))
+        .form([("enabled", "0")])
+        .await;
+    app.get(&list)
+        .acting_as(&p.owner)
+        .await
+        .assert_inertia()
+        .has_count("requests", 2)
+        .equals("requests.0.sale.id", json!(first.id))
+        .equals("requests.0.requested_by", "ana")
+        .equals("requests.0.decision", json!(null))
+        .equals("requests.1.decision.outcome", "reject");
+    decide(&app, &p, &latest_request(&first).await, "approve", "")
+        .await
+        .assert_redirect_to(&list);
+    pending(Some(0)).await;
+    assert!(Sale::find(first.id).await.unwrap().is_some());
+}

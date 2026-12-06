@@ -39,4 +39,4 @@ pub use server_run::ServerRun;
 pub use shift::{Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shop::{Shop, ShopFactory};
 pub use user::{Role, User, UserFactory};
-pub use void::{Outcome, SaleState, VoidDecision, VoidHistory, VoidRequest};
+pub use void::{Outcome, SaleState, VoidDecision, VoidHistory, VoidRequest, VoidRequestPolicy};

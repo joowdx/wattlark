@@ -3,6 +3,8 @@
 //! active washer and dryer.
 #![allow(dead_code)]
 
+pub mod voids;
+
 use app::models::{
     ApplianceProfile, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Outcome, Sale,
     Shift, Shop, User, VoidDecision, VoidRequest,

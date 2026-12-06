@@ -134,4 +134,9 @@ impl SalePolicy {
             None => Access::deny_as_not_found(),
         })
     }
+
+    /// An attendant voids only in their own open shift; the owner voids any sale (AS3-6).
+    pub async fn request_void(user: &User, sale: &Sale) -> laravel::Result<Access> {
+        Self::view(user, sale).await
+    }
 }

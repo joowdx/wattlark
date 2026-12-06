@@ -22,6 +22,7 @@ mod shops;
 mod status_pages;
 mod system;
 mod users;
+mod void_requests;
 
 pub use accounts::AccountResource;
 pub use audit_entries::AuditEntryResource;
@@ -47,3 +48,4 @@ pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};
 pub use system::{HistoryRow, StorageSummary, VerifyResult};
 pub use users::{AttendantRow, SessionResource, UserResource};
+pub use void_requests::VoidRequestRow;

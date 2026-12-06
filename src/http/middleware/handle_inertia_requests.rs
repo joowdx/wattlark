@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::http::resources::{Banner, Labels, ShopChoice, UserResource};
-use crate::models::{Shop, User};
+use crate::models::{Shop, User, VoidRequest};
 
 const LAST_SHOP: &str = "last_shop";
 
@@ -36,6 +36,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let current_id = current.map(|shop| shop.id);
         let signed_in = owner.is_some();
         let role = owner.as_ref().map(|user| user.role);
+        let is_owner = owner.as_ref().is_some_and(User::is_owner);
         Ok(props! {
             role => role,
             owner => owner.map(UserResource::from),
@@ -51,6 +52,13 @@ impl inertia::Middleware for HandleInertiaRequests {
                 if signed_in { Banner::current(current_id).await } else { Ok(Vec::new()) }
             }),
             labels => inertia::once(async || Labels::shared()),
+            // The owner's count of void requests waiting in this shop (AS3-8).
+            pendingVoids => inertia::try_lazy(move || async move {
+                match current_id {
+                    Some(shop) if is_owner => VoidRequest::pending_in(shop).await.map(Some),
+                    _ => Ok(None),
+                }
+            }),
         })
     }
 

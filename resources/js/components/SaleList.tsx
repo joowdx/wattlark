@@ -1,10 +1,17 @@
+import { usePage } from '@inertiajs/react';
+import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { PAYMENTS, SALE_STATES } from '@/lib/labels';
-import type { Sale } from '@/types';
+import type { Sale, SharedProps } from '@/types';
 
-/** The shift's sales, newest first (003 AS1-2): what was sold, on which machine, and how paid. */
+/**
+ * The shift's sales, newest first (003 AS1-2): what was sold, on which machine, and how paid, with
+ * the latest void and a way to ask for one (003 AS3-1).
+ */
 export default function SaleList({ sales, tz }: { sales: Sale[]; tz: string }) {
+    const owner = usePage<SharedProps>().props.role === 'owner';
+
     if (sales.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
@@ -59,6 +66,10 @@ export default function SaleList({ sales, tz }: { sales: Sale[]; tz: string }) {
                         <p className="text-xs text-muted-foreground">
                             GCash ref {sale.gcash_ref}
                         </p>
+                    )}
+                    {sale.voids.length > 0 && <VoidNote info={sale.voids[0]} />}
+                    {sale.can_request_void && (
+                        <RequestVoid sale={sale} owner={owner} />
                     )}
                 </li>
             ))}

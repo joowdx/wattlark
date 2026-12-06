@@ -36,6 +36,7 @@ import {
     SidebarHeader,
     SidebarInset,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarProvider,
@@ -69,7 +70,8 @@ export default function AppLayout({
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { role, owner, shops, currentShop, banners } = page.props;
+    const { role, owner, shops, currentShop, banners, pendingVoids } =
+        page.props;
     const { flash } = page;
     const items = currentShop
         ? sectionsFor(role ?? null).flatMap(({ section: s, label }) => {
@@ -138,6 +140,14 @@ export default function AppLayout({
                                                             </span>
                                                         </Link>
                                                     </SidebarMenuButton>
+                                                    {item.section === 'sales' &&
+                                                        !!pendingVoids && (
+                                                            <SidebarMenuBadge
+                                                                aria-label={`${pendingVoids} voids waiting`}
+                                                            >
+                                                                {pendingVoids}
+                                                            </SidebarMenuBadge>
+                                                        )}
                                                 </SidebarMenuItem>
                                             );
                                         })}

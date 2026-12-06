@@ -71,6 +71,8 @@ export type SharedProps = {
     currentShop: CurrentShop | null;
     banners: Banner[];
     labels: Labels;
+    /** The owner's count of void requests waiting in this shop; null for an attendant. */
+    pendingVoids: number | null;
 };
 
 // Records as the owner screens get them (src/http/resources).
@@ -248,6 +250,9 @@ export type Sale = {
     voids: VoidInfo[];
     can_request_void: boolean;
 };
+
+/** A void request on the owner's list, with its sale. */
+export type VoidRequestRow = VoidInfo & { sale: Sale; shift_id: string };
 
 export type ShiftSummary = {
     id: string;

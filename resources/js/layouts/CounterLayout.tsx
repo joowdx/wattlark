@@ -1,5 +1,6 @@
 import { AlertCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
+import SalesNav from '@/components/SalesNav';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -13,6 +14,7 @@ export default function CounterLayout({
 }) {
     return (
         <AppLayout title="Counter" section="sales">
+            <SalesNav current="counter" />
             {recordingStopped && (
                 <Alert variant="destructive">
                     <AlertCircle />

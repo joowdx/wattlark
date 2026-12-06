@@ -10,3 +10,4 @@ pub mod sessions;
 pub mod setup;
 pub mod shifts;
 pub mod shops;
+pub mod voids;

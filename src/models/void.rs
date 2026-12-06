@@ -1,9 +1,12 @@
 use std::collections::HashMap;
 
+use laravel::auth::{Access, policy};
 use laravel::model::model;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
+
+use crate::models::User;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -36,6 +39,22 @@ pub struct VoidDecision {
 }
 
 impl VoidRequest {
+    /// How many of the shop's requests wait for the owner's answer.
+    pub async fn pending_in(shop: Uuid) -> laravel::Result<usize> {
+        let ids: Vec<Uuid> = Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .get()
+            .await?
+            .into_iter()
+            .map(|r| r.id)
+            .collect();
+        let decided = VoidDecision::query()
+            .filter(VoidDecision::request_id.is_in(ids.iter().copied()))
+            .count()
+            .await?;
+        Ok(ids.len() - decided as usize)
+    }
+
     pub async fn decision(&self) -> laravel::Result<Option<VoidDecision>> {
         VoidDecision::query()
             .filter(VoidDecision::request_id.eq(self.id))
@@ -100,6 +119,20 @@ impl VoidHistory {
         match self.0.first() {
             Some((_, Some(d))) if d.outcome == Outcome::Approve => Some(d.ts_ms),
             _ => None,
+        }
+    }
+}
+
+/// Only the owner answers a void request, also once its attendant is disabled (AS3-8).
+pub struct VoidRequestPolicy;
+
+#[policy]
+impl VoidRequestPolicy {
+    pub fn decide(user: &User, _request: &VoidRequest) -> Access {
+        if user.is_owner() {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
         }
     }
 }

@@ -278,34 +278,34 @@ original is unchanged, the void names it, and the shift totals exclude it.
 
 ### Tests first (`tests/f003_voids.rs`)
 
-- [ ] T054 [P] [US3] `f003_as3_1_a_void_request_is_pending_and_still_counts`.
-- [ ] T055 [P] [US3] `f003_as3_2_an_approval_takes_the_sale_out_of_totals`, and
+- [X] T054 [P] [US3] `f003_as3_1_a_void_request_is_pending_and_still_counts`.
+- [X] T055 [P] [US3] `f003_as3_2_an_approval_takes_the_sale_out_of_totals`, and
   `f003_as1_5_an_approved_void_leaves_expected_cash` with the spec's exact AS1-5 numbers (cash
   1,240.00 including a voided 60.00).
-- [ ] T056 [P] [US3] `f003_as3_3_a_rejection_keeps_the_sale_counting` (the attendant sees it).
-- [ ] T057 [P] [US3] `f003_as3_4_a_reason_is_required`.
-- [ ] T058 [P] [US3] `f003_as3_5_one_live_void_per_sale` (a new request after a rejection is
+- [X] T056 [P] [US3] `f003_as3_3_a_rejection_keeps_the_sale_counting` (the attendant sees it).
+- [X] T057 [P] [US3] `f003_as3_4_a_reason_is_required`.
+- [X] T058 [P] [US3] `f003_as3_5_one_live_void_per_sale` (a new request after a rejection is
   allowed).
-- [ ] T059 [P] [US3] `f003_as3_6_attendants_void_only_in_their_open_shift` and
+- [X] T059 [P] [US3] `f003_as3_6_attendants_void_only_in_their_open_shift` and
   `f003_as3_6_the_owner_voids_any_sale_directly`.
-- [ ] T060 [P] [US3] `f003_as3_7_an_approval_after_close_is_an_adjustment`: the stored close is
+- [X] T060 [P] [US3] `f003_as3_7_an_approval_after_close_is_an_adjustment`: the stored close is
   unchanged; the shift page shows the pending request and the adjustment.
-- [ ] T061 [P] [US3] `f003_as3_8_the_owner_sees_the_pending_count`, also after the requesting
+- [X] T061 [P] [US3] `f003_as3_8_the_owner_sees_the_pending_count`, also after the requesting
   attendant is disabled.
 
 ### Implementation
 
-- [ ] T062 [US3] `SaleState` derivation in `src/models/sale.rs` and `VoidRequestPolicy` in
+- [X] T062 [US3] `SaleState` derivation in `src/models/sale.rs` and `VoidRequestPolicy` in
   `src/models/void.rs`; make `ShiftTotals` (T046) exclude voided sales and report
   `adjustment_minor` for approvals after close.
-- [ ] T063 [US3] `src/actions/void_requests.rs::request` (data-model.md `void_requests.reason`;
+- [X] T063 [US3] `src/actions/void_requests.rs::request` (data-model.md `void_requests.reason`;
   an owner's request is approved in the same transaction) and
   `src/actions/void_decisions.rs::decide` (data-model.md `void_decisions.outcome`,
   `void_decisions.note`; `409 decided`). Audit `void/request`, `void/approve`, `void/reject`.
-- [ ] T064 [US3] Requests, `src/http/handlers/void_requests.rs` (`index`, `store`) and
+- [X] T064 [US3] Requests, `src/http/handlers/void_requests.rs` (`index`, `store`) and
   `src/http/handlers/void_decisions.rs` (`store`); `pendingVoids` in
   `src/http/middleware/handle_inertia_requests.rs`; routes.
-- [ ] T065 [P] [US3] `resources/js/pages/VoidRequests.tsx`; "Request void" and the void state in
+- [X] T065 [P] [US3] `resources/js/pages/VoidRequests.tsx`; "Request void" and the void state in
   `SaleList.tsx`; "Voids (n)" in the Sales section of `resources/js/lib/nav.ts`; labels.
 
 **Checkpoint**: `cargo test f003_as3` and the whole `f003_` suite are green. Commit.
