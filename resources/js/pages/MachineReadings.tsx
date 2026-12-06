@@ -13,12 +13,14 @@ import type { WindowFields, WindowLinks } from '@/components/ReadingsWindowBar';
 import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
+import { useShownWindow } from '@/hooks/useShownWindow';
 import type { ReadingWindow, Series, Totals } from '@/hooks/useReadingsView';
 import AppLayout from '@/layouts/AppLayout';
 import { cycleText, useLabels } from '@/lib/labels';
 import { machineReadings, shopStatuses } from '@/lib/routes';
 import { fmtInZone } from '@/lib/time';
 import type { StatusMachine } from '@/pages/Status';
+import type { Limits } from '@/lib/chartWindow';
 import type { Cycle, CycleHistory as History, SharedProps } from '@/types';
 
 /**
@@ -32,6 +34,7 @@ export default function MachineReadings(props: {
     totals: Totals;
     latest: Row[];
     links: WindowLinks;
+    limits: Limits;
     server_now_ms: number;
     threshold_ms: number;
     cycles_in_window: Cycle[];
@@ -103,9 +106,13 @@ export default function MachineReadings(props: {
         : device.enabled
           ? (live.device(device.id).state?.state ?? device.state)
           : 'disabled';
-    const len = view.window.to_ms - view.window.from_ms;
-    const toMs = view.window.live ? live.now : view.window.to_ms;
-    const fromMs = toMs - len;
+    const { fromMs, toMs, onGesture, said } = useShownWindow(
+        view.window,
+        props.limits,
+        live.now,
+        path,
+        tz,
+    );
     const points = useMemo(
         () =>
             view.series.points.map(([ts_ms, power_w]) => ({ ts_ms, power_w })),
@@ -180,12 +187,16 @@ export default function MachineReadings(props: {
                         gaps={view.series.gaps}
                         tz={tz}
                         bands={bands}
+                        onGesture={onGesture}
                         label={
                             count
                                 ? `Power from ${fmtInZone(fromMs, tz)} to ${fmtInZone(toMs, tz)}${peak !== null ? `, peak ${wattsText(peak)}` : ''}`
                                 : 'No readings in this window'
                         }
                     />
+                    <p aria-live="polite" className="sr-only">
+                        {said}
+                    </p>
                 </div>
             </section>
 

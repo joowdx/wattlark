@@ -1,5 +1,7 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
+import { useChartGestures } from '@/hooks/useChartGestures';
+import type { Gesture } from '@/lib/chartWindow';
 import { timeOfDay } from '@/lib/time';
 
 export type PowerPoint = { ts_ms: number; power_w: number };
@@ -102,6 +104,7 @@ export default function PowerChart({
     tz,
     label,
     bands = [],
+    onGesture = () => {},
 }: {
     points: readonly PowerPoint[];
     fromMs: number;
@@ -110,9 +113,13 @@ export default function PowerChart({
     tz: string;
     label: string;
     bands?: readonly ChartBand[];
+    /** Wheel, trackpad and pinch steps over the plot (008). */
+    onGesture?: (g: Gesture) => void;
 }) {
     const [hover, setHover] = useState<PowerPoint | null>(null);
     const clip = useId();
+    const plot = useRef<HTMLDivElement>(null);
+    useChartGestures(plot, onGesture);
     const span = Math.max(1, toMs - fromMs);
     const top = scaleTop(
         points.reduce(
@@ -193,7 +200,11 @@ export default function PowerChart({
             </div>
 
             <div
-                className="relative h-56 touch-none md:h-72"
+                ref={plot}
+                data-chart
+                data-from-ms={Math.round(fromMs)}
+                data-to-ms={Math.round(toMs)}
+                className="relative h-56 touch-pan-y md:h-72"
                 onPointerMove={pick}
                 onPointerDown={pick}
                 onPointerLeave={() => setHover(null)}

@@ -6,6 +6,7 @@ use laravel::str::Uuid;
 
 #[path = "../f001_api_common/mod.rs"]
 mod api;
+mod gesture;
 mod input;
 mod tab;
 
@@ -23,6 +24,7 @@ use tokio::sync::{Mutex, MutexGuard};
 use tokio::task::{JoinHandle, JoinSet};
 
 pub use api::*;
+pub use gesture::SHIFT;
 pub use input::{button, q};
 pub use tab::Tab;
 

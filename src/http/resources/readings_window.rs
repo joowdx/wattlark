@@ -86,7 +86,7 @@ impl ReadingWindow {
         }
     }
 
-    pub fn len(&self) -> i64 {
+    pub fn length_ms(&self) -> i64 {
         self.to_ms - self.from_ms
     }
 
@@ -99,7 +99,7 @@ impl ReadingWindow {
 
     /// Half a window each side, never past now, so a gesture redraws from loaded points (R4).
     pub fn padded(&self) -> Span {
-        let half = self.len() / 2;
+        let half = self.length_ms() / 2;
         Span {
             from_ms: self.from_ms - half,
             to_ms: (self.to_ms + half).min(self.now_ms.max(self.to_ms)),
@@ -119,7 +119,7 @@ pub struct WindowLinks {
 
 impl WindowLinks {
     pub fn new(path: &str, w: &ReadingWindow, zone: &str) -> laravel::Result<Self> {
-        let len = w.len();
+        let len = w.length_ms();
         let link = |from: i64, to: i64| address(path, from, to, w.now_ms, zone);
         let day = |ms: i64, days: i64| shop_time::add_days(ms, days, zone);
         let (forward, day_forward) = if w.live {
