@@ -33,6 +33,12 @@ vi.mock('@inertiajs/react', () => ({
                 causes: { plug_restarted: 'The plug restarted' },
                 kinds: {},
                 states: { recording: 'Recording' },
+                statuses: {
+                    running: 'Running',
+                    finished: 'Finished',
+                    idle: 'Idle',
+                    offline: 'Offline',
+                },
                 cycles: CYCLES,
             },
         },
@@ -150,112 +156,104 @@ describe('applyCycle', () => {
 });
 
 describe('MachineCard cycles', () => {
-    it('shows the cycle in progress and the count today', () => {
+    const notes = {
+        status: 'in_progress',
+        incomplete_reason: null,
+        spans_gap: true,
+        boundary_uncertain: false,
+        profile_not_validated: false,
+    } as const;
+
+    it("shows a running cycle's notes and the count today", () => {
         render(
             <MachineCard
                 name="Washer 1"
-                state="recording"
+                status={{ code: 'running', since_ms: T0, cycle: notes }}
                 watts={500}
                 nowMs={T0 + 60_000}
                 tz={TZ}
                 strip={[]}
-                cycle={cycle({ spans_gap: true })}
                 cyclesToday={3}
             />,
         );
         const card = screen.getByRole('article', { name: 'Washer 1' });
 
-        expect(card.textContent).toContain(
-            'Cycle in progress since 9:00:00 AM',
-        );
         expect(card.textContent).toContain('3 cycles today');
         expect(card.textContent).toContain(CYCLES.spans_gap);
     });
 
-    it('says when no cycle runs', () => {
+    it('says the count today without a cycle', () => {
         render(
             <MachineCard
                 name="Dryer 1"
-                state="recording"
+                status={{ code: 'idle', since_ms: T0 }}
                 watts={3}
                 nowMs={T0}
                 tz={TZ}
                 strip={[]}
-                cycle={null}
                 cyclesToday={1}
             />,
         );
         const card = screen.getByRole('article', { name: 'Dryer 1' });
 
-        expect(card.textContent).toContain('No cycle running');
         expect(card.textContent).toContain('1 cycle today');
     });
 
-    function activity(name: string) {
+    function badges(name: string) {
         return screen
             .getByRole('article', { name })
-            .querySelector('[data-activity]');
+            .querySelectorAll('[data-status]');
     }
 
-    it('marks a machine running while its cycle is open, idle otherwise', () => {
+    it('gives each card one status badge (SC-001)', () => {
         render(
             <>
                 <MachineCard
                     name="Washer 1"
+                    status={{ code: 'running', since_ms: T0, cycle: notes }}
                     state="recording"
                     watts={10}
                     nowMs={T0}
                     tz={TZ}
                     strip={[]}
-                    cycle={cycle()}
                     cyclesToday={1}
                 />
                 <MachineCard
                     name="Washer 2"
+                    status={{ code: 'idle', since_ms: T0 }}
                     state="recording"
                     watts={2}
                     nowMs={T0}
                     tz={TZ}
                     strip={[]}
-                    cycle={null}
                     cyclesToday={0}
                 />
-            </>,
-        );
-
-        expect(activity('Washer 1')?.textContent).toBe('Running');
-        expect(activity('Washer 1')?.getAttribute('data-activity')).toBe(
-            'running',
-        );
-        expect(activity('Washer 2')?.textContent).toBe('Idle');
-    });
-
-    it('claims neither while not recording or where cycles are not shown', () => {
-        render(
-            <>
                 <MachineCard
-                    name="Washer 1"
+                    name="Washer 3"
+                    status={{
+                        code: 'offline',
+                        since_ms: T0,
+                        cause: 'plug_restarted',
+                        cycle: notes,
+                    }}
                     state="gap"
                     watts={null}
                     nowMs={T0}
                     tz={TZ}
                     strip={[]}
-                    cycle={cycle()}
                     cyclesToday={1}
-                />
-                <MachineCard
-                    name="Plug A"
-                    state="recording"
-                    watts={2}
-                    nowMs={T0}
-                    tz={TZ}
-                    strip={[]}
                 />
             </>,
         );
 
-        expect(activity('Washer 1')).toBeNull();
-        expect(activity('Plug A')).toBeNull();
+        for (const [name, word] of [
+            ['Washer 1', 'Running'],
+            ['Washer 2', 'Idle'],
+            ['Washer 3', 'Offline'],
+        ]) {
+            expect(badges(name)).toHaveLength(1);
+            expect(badges(name)[0].textContent).toBe(word);
+        }
     });
 });
 

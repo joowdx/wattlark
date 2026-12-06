@@ -89,19 +89,19 @@ card shows exactly one word and that the word matches.
 
 ### Tests for User Story 1 (write first, see them fail)
 
-- [ ] T010 [P] [US1] In `tests/f009_machine_states/us1.rs`, add the feature tests below. They need a test root at `tests/f009_machine_states/main.rs`, which cargo finds on its own, following the existing `tests/f005_shops_status_events/` layout. Each test asserts `machines[].status.code` and `since_ms` on `GET /shops/{shop}/status`.
+- [X] T010 [P] [US1] In `tests/f009_machine_states/us1.rs`, add the feature tests below. They need a test root at `tests/f009_machine_states/main.rs`, which cargo finds on its own, following the existing `tests/f005_shops_status_events/` layout. Each test asserts `machines[].status.code` and `since_ms` on `GET /shops/{shop}/status`.
   - `f009_as1_1_…`: running, `since_ms` the cycle start.
   - `f009_as1_2_…`: idle.
   - `f009_as1_3_…`: offline and nothing else.
   - `f009_as1_4_…`: switched_off.
   - `f009_as1_5_…`: disabled and no_plug.
-- [ ] T011 [P] [US1] In `tests/browser_live.rs`, add `f009_as1_6_…`: with the status page open, a cycle opening on a seeded plug changes the card from Idle to Running without a reload, within 2 s of the reading (SC-003). Update the existing assertions on "Recording", "Not recording", "Running" and "Idle" to the new words in that file and in `tests/browser_a11y.rs` and `tests/browser_setup.rs`.
+- [X] T011 [P] [US1] In `tests/browser_live.rs`, add `f009_as1_6_…`: with the status page open, a cycle opening on a seeded plug changes the card from Idle to Running without a reload, within 2 s of the reading (SC-003). Update the existing assertions on "Recording", "Not recording", "Running" and "Idle" to the new words in that file and in `tests/browser_a11y.rs` and `tests/browser_setup.rs`.
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] Add `status: MachineStatus` to `StatusMachine` in `src/http/resources/status_pages.rs`. Derive it in `StatusMachine::new` from the plug state (live, or the open gap when there is no live data), the last reading, the run start, and the two cycles (data-model.md "Inputs read"). Time comes from the page's `now_ms`.
-- [ ] T013 [US1] In `resources/js/components/MachineCard.tsx`, replace `GapBadge` and `ActivityBadge` with `MachineStatusBadge`, and drop the props only they used. Update `resources/js/__tests__/components.test.tsx` and `cycles.test.tsx`: one status badge per card (SC-001), with the new words.
-- [ ] T014 [US1] In `resources/js/pages/Status.tsx`, remove the card's state working-out (the view at lines 95–113) and the "Scan its IP" hint. Pass `machine.status` to the card. In `resources/js/hooks/useLiveShop.ts`, a `state` event replaces the machine's `status` with the one received. If the file passes 300 lines, move the merge into `resources/js/lib/liveStatus.ts` (plan Structure Decision).
+- [X] T012 [US1] Add `status: MachineStatus` to `StatusMachine` in `src/http/resources/status_pages.rs`. Derive it in `StatusMachine::new` from the plug state (live, or the open gap when there is no live data), the last reading, the run start, and the two cycles (data-model.md "Inputs read"). Time comes from the page's `now_ms`.
+- [X] T013 [US1] In `resources/js/components/MachineCard.tsx`, replace `GapBadge` and `ActivityBadge` with `MachineStatusBadge`, and drop the props only they used. Update `resources/js/__tests__/components.test.tsx` and `cycles.test.tsx`: one status badge per card (SC-001), with the new words.
+- [X] T014 [US1] In `resources/js/pages/Status.tsx`, remove the card's state working-out (the view at lines 95–113) and the "Scan its IP" hint. Pass `machine.status` to the card. In `resources/js/hooks/useLiveShop.ts`, a `state` event replaces the machine's `status` with the one received. If the file passes 300 lines, move the merge into `resources/js/lib/liveStatus.ts` (plan Structure Decision).
 
 **Checkpoint**: T010 and T011 green; quickstart "By hand" steps 1–2 work.
 

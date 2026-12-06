@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::actions::plug_states::StatusState;
-use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason};
+use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason, ServerRun};
 
 /// How long a machine says Finished after its cycle ended (009 R4).
 pub const FINISHED_FOR_MS: i64 = 15 * 60_000;
@@ -75,6 +75,14 @@ impl MachineStatus {
     pub fn key(&self) -> (StatusCode, i64, Option<GapCause>) {
         (self.code, self.since_ms, self.cause)
     }
+
+    /// Adds what the owner can do about an Offline plug (contract `next` by cause).
+    pub fn with_next(mut self, shop: Uuid, account: Option<Uuid>) -> Self {
+        if let (StatusCode::Offline, Some(cause)) = (self.code, self.cause) {
+            self.next = next_step(cause, shop, account);
+        }
+        self
+    }
 }
 
 /// Everything the status depends on, gathered by a page or by the live feed.
@@ -89,6 +97,20 @@ pub struct StatusInputs {
     pub run_start_ms: Option<i64>,
     pub open_cycle: Option<CycleNote>,
     pub last_ended: Option<CycleNote>,
+}
+
+impl StatusInputs {
+    /// Reads what a plug's state leaves out: the machine's two cycles and this run's start.
+    pub async fn with_stored(self, machine: Uuid) -> laravel::Result<Self> {
+        let open = Cycle::open_of_machine(machine).await?;
+        let last_ended = Cycle::last_ended_of_machine(machine).await?;
+        Ok(Self {
+            run_start_ms: ServerRun::latest_start().await?,
+            open_cycle: open.as_ref().map(CycleNote::from),
+            last_ended: last_ended.as_ref().map(CycleNote::from),
+            ..self
+        })
+    }
 }
 
 /// The status in the FR-001 order: the first that holds wins.

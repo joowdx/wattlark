@@ -13,12 +13,13 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 5] = [
+pub const SPECS: [(&str, &str); 6] = [
     ("001", "001"),
     ("002", "002"),
     ("005", "005"),
     ("007", "006"),
     ("008", "008"),
+    ("009", "009"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.

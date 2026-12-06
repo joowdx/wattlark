@@ -8,7 +8,7 @@ import type { DeviceLive, LiveReading, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import AppLayout from '@/layouts/AppLayout';
 import { machineReadings, plugs } from '@/lib/routes';
-import type { Cycle, SharedProps } from '@/types';
+import type { Cycle, MachineStatus, SharedProps } from '@/types';
 
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
 
@@ -32,6 +32,8 @@ export type StatusMachine = {
     /** The open cycle and today's count (spec 002). */
     cycle: Cycle | null;
     cycles_today: number;
+    /** The machine's one status (spec 009). */
+    status: MachineStatus;
 };
 
 /** Every machine as it is now, then the plugs on no machine (005 AS2-1 to AS2-5). */
@@ -57,23 +59,28 @@ export default function Status({
         ],
         [machines, unassigned],
     );
-    const initial = useMemo(
-        () =>
-            Object.fromEntries(
-                devices.map((d): [string, DeviceLive] => [
-                    d.id,
-                    {
-                        state: {
-                            state: d.state,
-                            gap_cause: d.gap_cause,
-                            since_ms: d.since_ms,
-                        },
-                        reading: d.last_reading ?? undefined,
-                    },
-                ]),
+    const initial = useMemo(() => {
+        const statusOf = new Map(
+            machines.flatMap((m) =>
+                m.device ? [[m.device.id, m.status]] : [],
             ),
-        [devices],
-    );
+        );
+
+        return Object.fromEntries(
+            devices.map((d): [string, DeviceLive] => [
+                d.id,
+                {
+                    state: {
+                        state: d.state,
+                        gap_cause: d.gap_cause,
+                        since_ms: d.since_ms,
+                        status: statusOf.get(d.id),
+                    },
+                    reading: d.last_reading ?? undefined,
+                },
+            ]),
+        );
+    }, [machines, devices]);
     const initialMachines = useMemo(
         () =>
             Object.fromEntries(
@@ -91,7 +98,7 @@ export default function Status({
         initialMachines,
     });
 
-    /** The live view of a plug: its state, and its reading unless it is old or not recording. */
+    /** The live view of a plug: its state and status, and its reading unless old or not recording. */
     const view = (d: StatusDevice) => {
         const l = live.device(d.id);
         const state = d.enabled ? (l.state?.state ?? d.state) : 'disabled';
@@ -106,8 +113,7 @@ export default function Status({
 
         return {
             state,
-            cause: l.state?.gap_cause ?? null,
-            since: l.state?.since_ms ?? d.since_ms,
+            status: l.state?.status ?? null,
             reading: shown,
             ageMs: shown ? live.ageMs(d.id) : null,
         };
@@ -121,9 +127,11 @@ export default function Status({
         },
     );
 
-    const states = devices.map((d) => view(d).state);
-    const recording = states.filter((s) => s === 'recording').length;
-    const gaps = states.filter((s) => s === 'gap').length;
+    const codes = machines.map(
+        (m) => (m.device && view(m.device).status?.code) || m.status.code,
+    );
+    const running = codes.filter((c) => c === 'running').length;
+    const offline = codes.filter((c) => c === 'offline').length;
 
     const card = (
         d: StatusDevice,
@@ -141,28 +149,16 @@ export default function Status({
                 id={`device-${d.id}`}
                 name={name}
                 href={href}
+                status={machineId ? v.status : null}
                 state={v.state}
                 watts={v.reading?.power_w ?? null}
                 volts={v.reading?.voltage_v}
                 amps={v.reading?.current_a}
                 ageMs={v.ageMs}
-                cause={v.cause}
-                sinceMs={v.since}
                 nowMs={live.now}
                 tz={tz}
                 strip={strip(d.id)}
-                cycle={m?.cycle}
                 cyclesToday={m?.cycles_today}
-                hint={
-                    v.state === 'gap' && v.cause === 'plug_unreachable' ? (
-                        <Link
-                            href={`${plugs.index.url(shopId)}#scan`}
-                            className="mt-1 inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4"
-                        >
-                            Scan its IP
-                        </Link>
-                    ) : undefined
-                }
             />
         );
     };
@@ -175,9 +171,9 @@ export default function Status({
                     description={
                         <>
                             <strong className="font-medium text-foreground">
-                                {recording} recording
+                                {running} running
                             </strong>
-                            {gaps > 0 && `, ${gaps} not recording`}
+                            {offline > 0 && `, ${offline} offline`}
                         </>
                     }
                 />
@@ -212,9 +208,9 @@ export default function Status({
                                 id={`machine-${m.id}`}
                                 name={m.name}
                                 href={machineReadings.index.url(shopId, m.id)}
+                                status={m.status}
                                 state="unassigned"
                                 watts={null}
-                                cycle={live.machine(m.id).cycle}
                                 cyclesToday={live.machine(m.id).cycles_today}
                                 nowMs={live.now}
                                 tz={tz}

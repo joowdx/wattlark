@@ -138,6 +138,15 @@ export function timeOfDay(ms: number, tz: string, seconds = true): string {
     return clockText(partsIn(ms, tz), seconds);
 }
 
+/** `Dec 3` in the zone, for a time that is not today. */
+export function dayText(ms: number, tz: string): string {
+    return new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: tz,
+    }).format(ms);
+}
+
 /** `45 s`, `12 min 5 s`, `3 h 20 min`, `2 d 4 h`. */
 export function durationText(ms: number): string {
     const s = Math.floor(Math.max(0, ms) / 1000);

@@ -25,18 +25,18 @@ one state word from the list, and the word matches the seeded state.
 
 **Acceptance Scenarios**:
 
-1. **Given** a machine whose plug is answering and whose cycle is open, **When** the owner opens the
+1. **AS1-1** **Given** a machine whose plug is answering and whose cycle is open, **When** the owner opens the
    status page, **Then** its card says Running and how long the cycle has run (for example "Running ·
    32 min").
-2. **Given** a machine whose plug is answering with no cycle open and none ended recently, **When** the
+2. **AS1-2** **Given** a machine whose plug is answering with no cycle open and none ended recently, **When** the
    owner opens the status page, **Then** its card says Idle.
-3. **Given** a machine whose plug has not answered for longer than the shop's gap threshold, **When**
+3. **AS1-3** **Given** a machine whose plug has not answered for longer than the shop's gap threshold, **When**
    the owner opens the status page, **Then** its card says Offline and no other state word.
-4. **Given** a machine whose plug answers with its relay off, **When** the owner opens the status page,
+4. **AS1-4** **Given** a machine whose plug answers with its relay off, **When** the owner opens the status page,
    **Then** its card says Switched off.
-5. **Given** a disabled plug, or a machine with no plug assigned, **When** the owner opens the status
+5. **AS1-5** **Given** a disabled plug, or a machine with no plug assigned, **When** the owner opens the status
    page, **Then** its card says Disabled or No plug.
-6. **Given** a machine that is Idle, **When** a cycle starts, **Then** its card changes to Running
+6. **AS1-6** **Given** a machine that is Idle, **When** a cycle starts, **Then** its card changes to Running
    without a reload, within the time a new reading already takes to show.
 
 ---
@@ -53,13 +53,13 @@ owner guessing, which is the problem this feature exists to fix.
 
 **Acceptance Scenarios**:
 
-1. **Given** a plug that stopped answering on the network at 6:40 PM, **When** the owner views its
+1. **AS2-1** **Given** a plug that stopped answering on the network at 6:40 PM, **When** the owner views its
    card, **Then** it reads Offline, "since 6:40 PM" (with the day when it was not today), the cause
    "Plug not answering on the network", and a next step such as checking the plug has power and the
    link to scan for its address.
-2. **Given** a plug that refused the account password, **When** the owner views its card, **Then** the
+2. **AS2-2** **Given** a plug that refused the account password, **When** the owner views its card, **Then** the
    cause says so and the next step links to re-entering the account password.
-3. **Given** an Offline machine whose plug answers again, **When** the next reading arrives, **Then**
+3. **AS2-3** **Given** an Offline machine whose plug answers again, **When** the next reading arrives, **Then**
    the card leaves Offline for Running, Finished or Idle, as the readings say.
 
 ---
@@ -77,12 +77,12 @@ then to Idle once the finished window passes.
 
 **Acceptance Scenarios**:
 
-1. **Given** a Running machine, **When** its cycle ends, **Then** the card says Finished and how long
+1. **AS3-1** **Given** a Running machine, **When** its cycle ends, **Then** the card says Finished and how long
    ago (for example "Finished · 4 min ago").
-2. **Given** a Finished machine, **When** the finished window passes with no new cycle, **Then** the
+2. **AS3-2** **Given** a Finished machine, **When** the finished window passes with no new cycle, **Then** the
    card says Idle.
-3. **Given** a Finished machine, **When** a new cycle starts, **Then** the card says Running.
-4. **Given** a cycle that ended incomplete (for example stopped before the final spin), **When** the
+3. **AS3-3** **Given** a Finished machine, **When** a new cycle starts, **Then** the card says Running.
+4. **AS3-4** **Given** a cycle that ended incomplete (for example stopped before the final spin), **When** the
    card says Finished, **Then** it also shows the cycle's existing note, so staff know the load may
    need another run.
 
@@ -101,14 +101,14 @@ card says Offline.
 
 **Acceptance Scenarios**:
 
-1. **Given** the server has lost its network since 9:12 AM, **When** the owner opens the status page,
+1. **AS4-1** **Given** the server has lost its network since 9:12 AM, **When** the owner opens the status page,
    **Then** one notice says "The server lost its network at 9:12 AM; no machine can be read", and each
    card says No reading instead of Offline.
-2. **Given** the server cannot reach the router, **When** the owner opens the status page, **Then** the
+2. **AS4-2** **Given** the server cannot reach the router, **When** the owner opens the status page, **Then** the
    notice names that cause and suggests checking the router and the server's cable or Wi-Fi.
-3. **Given** the network comes back, **When** readings arrive again, **Then** the notice goes away and
+3. **AS4-3** **Given** the network comes back, **When** readings arrive again, **Then** the notice goes away and
    each card shows its own state again.
-4. **Given** the server was stopped overnight and has started again, **When** the owner opens the
+4. **AS4-4** **Given** the server was stopped overnight and has started again, **When** the owner opens the
    status page, **Then** the cards show their current states; the time the server was down stays in
    the event list and the readings, not as a state.
 
@@ -127,11 +127,11 @@ readings page and the plugs page.
 
 **Acceptance Scenarios**:
 
-1. **Given** an Offline machine, **When** the owner opens its readings page, **Then** the header shows
+1. **AS5-1** **Given** an Offline machine, **When** the owner opens its readings page, **Then** the header shows
    the same Offline state, since when and the cause as its status card.
-2. **Given** a plug that stopped answering, **When** the owner opens the event list, **Then** the
+2. **AS5-2** **Given** a plug that stopped answering, **When** the owner opens the event list, **Then** the
    event reads "Plug offline" (not "Not recording"), with its cause.
-3. **Given** a plug on the plugs page, **When** it is answering, switched off, offline or disabled,
+3. **AS5-3** **Given** a plug on the plugs page, **When** it is answering, switched off, offline or disabled,
    **Then** its badge reads Online, Switched off, Offline or Disabled.
 
 ---

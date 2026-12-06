@@ -9,6 +9,7 @@ use serde::Serialize;
 use super::ShopStatusResource;
 use super::cycles::{CycleView, cycles_today};
 use super::shop_statuses::PlugStatus;
+use crate::actions::machine_statuses::{self, MachineStatus, StatusInputs};
 use crate::models::{Cycle, MachineKind, Plug, Shop};
 use crate::services::PlugLive;
 
@@ -22,6 +23,18 @@ pub struct StatusDevice {
     pub status: PlugStatus,
 }
 
+impl StatusDevice {
+    fn new(plug: &Plug, status: PlugStatus) -> Self {
+        Self {
+            id: plug.id,
+            mac: plug.mac.clone(),
+            model: plug.model.clone(),
+            enabled: plug.enabled,
+            status,
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct StatusMachine {
     pub id: Uuid,
@@ -32,16 +45,33 @@ pub struct StatusMachine {
     pub cycle: Option<CycleView>,
     /// Cycles started since local midnight in the shop's time zone.
     pub cycles_today: i64,
+    /// The machine's one status (009).
+    pub status: MachineStatus,
 }
 
 impl StatusMachine {
     pub async fn new(
         shop: &Shop,
         machine: (Uuid, String, MachineKind),
-        device: Option<StatusDevice>,
+        plug: (PlugStatus, Option<&Plug>),
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let (id, name, kind) = machine;
+        let (state, fitted) = plug;
+        let inputs = StatusInputs {
+            state: state.state,
+            gap_cause: state.gap_cause,
+            since_ms: state.since_ms,
+            last_reading_ms: state.last_reading.as_ref().map(|r| r.ts_ms),
+            run_start_ms: None,
+            open_cycle: None,
+            last_ended: None,
+        }
+        .with_stored(id)
+        .await?;
+        let status = machine_statuses::derive(&inputs, now_ms)
+            .with_next(shop.id, fitted.map(|p| p.account_id));
+        let device = fitted.map(|p| StatusDevice::new(p, state));
         let cycle = match Cycle::open_of_machine(id).await? {
             Some(c) => Some(CycleView::one(c).await?),
             None => None,
@@ -53,6 +83,7 @@ impl StatusMachine {
             device,
             cycle,
             cycles_today: cycles_today(shop, id, now_ms).await?,
+            status,
         })
     }
 }
@@ -79,25 +110,16 @@ impl StatusPage {
             .into_iter()
             .map(|p| (p.id, p))
             .collect();
-        let device = |id: Uuid, status: PlugStatus| {
-            plugs.get(&id).map(|p| StatusDevice {
-                id,
-                mac: p.mac.clone(),
-                model: p.model.clone(),
-                enabled: p.enabled,
-                status,
-            })
-        };
         let mut machines = Vec::with_capacity(status.machines.len());
         for m in status.machines {
-            let shown = m.device_id.and_then(|id| device(id, m.status));
+            let fitted = m.device_id.and_then(|id| plugs.get(&id));
             let named = (m.machine_id, m.machine_name, m.kind);
-            machines.push(StatusMachine::new(shop, named, shown, now_ms).await?);
+            machines.push(StatusMachine::new(shop, named, (m.status, fitted), now_ms).await?);
         }
         let unassigned = status
             .unassigned
             .into_iter()
-            .filter_map(|p| device(p.device_id, p.status))
+            .filter_map(|p| Some(StatusDevice::new(plugs.get(&p.device_id)?, p.status)))
             .collect();
         Ok(Self {
             machines,

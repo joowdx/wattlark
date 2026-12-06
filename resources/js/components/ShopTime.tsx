@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNow } from '@/hooks/useNow';
-import { timeOfDay, zone } from '@/lib/time';
+import { dayText, localDate, timeOfDay, zone } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
 /**
@@ -11,22 +11,30 @@ export function ShopTime({
     tz,
     seconds = true,
     showZone = true,
+    nowMs,
     className,
 }: {
     ms: number;
     tz: string;
     seconds?: boolean;
     showZone?: boolean;
+    /** When given, a time on another day than this one gets its day: `Dec 3, 6:40 PM`. */
+    nowMs?: number;
     className?: string;
 }) {
     const z = zone(tz);
     const valid = Number.isFinite(ms);
+    const otherDay =
+        valid &&
+        nowMs !== undefined &&
+        localDate(ms, z) !== localDate(nowMs, z);
 
     return (
         <time
             dateTime={valid ? new Date(ms).toISOString() : undefined}
             className={cn('tabular-nums', className)}
         >
+            {otherDay && `${dayText(ms, z)}, `}
             {timeOfDay(ms, z, seconds)}
             {showZone ? ` ${z}` : ''}
         </time>

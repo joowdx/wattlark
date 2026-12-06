@@ -93,19 +93,16 @@ async fn f005_fr019_live_regions(app: Application) {
     let announced =
         "(el => el !== null && el.closest('[aria-live], [role=status], [role=alert]') !== null)";
     let state = format!(
-        "document.querySelector('#device-{} [data-state]')",
+        "document.querySelector('#device-{} [data-status]')",
         f.device
     );
-    tab.must(
-        format!("{state}?.textContent === 'Recording'"),
-        "not recording",
-    )
-    .await;
+    tab.must(format!("{state}?.textContent === 'Idle'"), "not idle")
+        .await;
     assert_eq!(tab.js(format!("{announced}({state})")).await, true);
 
     f.plug
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("gone".into())));
-    let gap = format!("{state}.textContent.includes('Not recording')");
+    let gap = format!("{state}?.textContent === 'Offline'");
     let within = std::time::Duration::from_secs(THRESHOLD_S + 3);
     assert!(tab.wait_for(&gap, within).await.is_some(), "gap not shown");
     assert_eq!(tab.js(format!("{announced}({state})")).await, true);

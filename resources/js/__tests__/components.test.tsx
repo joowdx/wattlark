@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -51,10 +57,13 @@ function strip(missed: number[]): (number | null)[] {
 }
 
 describe('MachineCard', () => {
-    it('shows a recording machine with its 60-second strip', () => {
+    const MIN = 60_000;
+
+    it('shows a machine with its one status and its 60-second strip', () => {
         render(
             <MachineCard
                 name="Washer 1"
+                status={{ code: 'idle', since_ms: NOW - 30 * MIN }}
                 state="recording"
                 watts={1234}
                 volts={230.4}
@@ -67,9 +76,10 @@ describe('MachineCard', () => {
         );
         const card = screen.getByRole('article', { name: 'Washer 1' });
 
-        expect(card.dataset.state).toBe('recording');
         expect(card.className).not.toContain('border-destructive');
-        expect(card.textContent).toContain('Recording');
+        expect(card.querySelectorAll('[data-status]')).toHaveLength(1);
+        expect(card.querySelector('[data-status]')?.textContent).toBe('Idle');
+        expect(card.textContent).not.toContain('Recording');
         expect(card.textContent).toContain('1.5 s ago');
         expect(card.querySelectorAll('[data-strip] > span')).toHaveLength(60);
         expect(card.querySelectorAll('[data-missed]')).toHaveLength(2);
@@ -82,7 +92,7 @@ describe('MachineCard', () => {
         render(
             <MachineCard
                 name="Dryer 1"
-                state="recording"
+                status={{ code: 'running', since_ms: NOW - MIN }}
                 watts={300}
                 nowMs={NOW}
                 tz={TZ}
@@ -97,14 +107,25 @@ describe('MachineCard', () => {
         expect(bars[0].style.height).toBe('max(1px, 0.6%)');
     });
 
-    it('marks a gap with its cause and since', () => {
+    const offline = (over = {}) => ({
+        code: 'offline',
+        since_ms: NOW - 125_000,
+        cause: 'plug_unreachable',
+        ...over,
+    });
+
+    it('says since when, why and what to do for an Offline machine', () => {
         render(
             <MachineCard
                 name="Dryer"
+                status={offline({
+                    next: {
+                        text: 'Check the plug has power, then scan for its address.',
+                        href: '/shops/s1/plugs#scan',
+                    },
+                })}
                 state="gap"
                 watts={null}
-                cause="plug_unreachable"
-                sinceMs={NOW - 125_000}
                 nowMs={NOW}
                 tz={TZ}
                 strip={strip([])}
@@ -113,10 +134,61 @@ describe('MachineCard', () => {
         const card = screen.getByRole('article', { name: 'Dryer' });
 
         expect(card.className).toContain('border-destructive');
-        expect(card.textContent).toContain('Not recording');
-        expect(card.textContent).toContain('No reading');
+        expect(card.querySelector('[data-status]')?.textContent).toBe(
+            'Offline',
+        );
+        expect(card.textContent).toContain('since 2:05 PM');
         expect(card.textContent).toContain('Plug not answering on the network');
-        expect(card.textContent).toContain('Since');
+        const link = within(card).getByRole('link', {
+            name: 'Check the plug has power, then scan for its address.',
+        });
+        expect(link.getAttribute('href')).toBe('/shops/s1/plugs#scan');
+        expect(card.textContent).not.toContain('A cycle was running');
+    });
+
+    it('adds the day to an Offline since that is not today, and no link without a next step', () => {
+        render(
+            <MachineCard
+                name="Dryer"
+                status={offline({
+                    since_ms: NOW - 24 * 60 * MIN,
+                    cycle: {
+                        status: 'in_progress',
+                        incomplete_reason: null,
+                        spans_gap: false,
+                        boundary_uncertain: false,
+                        profile_not_validated: false,
+                    },
+                })}
+                watts={null}
+                nowMs={NOW}
+                tz={TZ}
+                strip={strip([])}
+            />,
+        );
+        const card = screen.getByRole('article', { name: 'Dryer' });
+
+        expect(card.textContent).toContain('since Dec 3, 2:07 PM');
+        expect(within(card).queryByRole('link')).toBeNull();
+        expect(card.textContent).toContain('A cycle was running');
+    });
+
+    it('words a plug on no machine by its plug state', () => {
+        render(
+            <MachineCard
+                name="Plug A"
+                status={null}
+                state="recording"
+                watts={2}
+                nowMs={NOW}
+                tz={TZ}
+                strip={strip([])}
+            />,
+        );
+        const card = screen.getByRole('article', { name: 'Plug A' });
+
+        expect(card.querySelector('[data-status]')).toBeNull();
+        expect(card.textContent).toContain('Recording');
     });
 });
 

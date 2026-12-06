@@ -5,6 +5,7 @@ mod browser_common;
 
 use std::time::{Duration, Instant};
 
+use app::models::{Cycle, Machine, Witness};
 use app::services::DriverError;
 use app::support::fake::Behaviour;
 use browser_common::*;
@@ -89,11 +90,7 @@ async fn unplugged_shows_the_gap(app: Application, test: &str) {
         took.is_some(),
         "no gap on screen within threshold + 3 s: {now}"
     );
-    for part in [
-        "Not recording",
-        "Plug not answering on the network",
-        "Since ",
-    ] {
+    for part in ["Offline", "Plug not answering on the network", "since "] {
         assert!(now.contains(part), "{part:?} missing: {now}");
     }
     let hint = format!(
@@ -101,6 +98,45 @@ async fn unplugged_shows_the_gap(app: Application, test: &str) {
         card(&f)
     );
     assert_eq!(tab.js(hint).await, true, "no scan hint");
+    assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");
+    chrome.close().await;
+}
+
+/// 009 AS1-6, SC-003: a cycle opening turns the card from Idle to Running without a reload.
+#[laravel::test(app = browser_common::create)]
+async fn f009_as1_6_a_cycle_opening_turns_the_card_running_within_2s(app: Application) {
+    let Some(chrome) = chrome("f009_as1_6_a_cycle_opening_turns_the_card_running_within_2s").await
+    else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = open_status(&chrome, &server, &f).await;
+    let badge = format!("{}.querySelector('[data-status]')?.textContent", card(&f));
+    tab.must(format!("{badge} === 'Idle'"), "not idle").await;
+
+    // What the recorder does when its detector opens a cycle: store it, then tell the screens.
+    let machine = Machine::find(f.machine).await.unwrap().unwrap();
+    let witness = Witness {
+        shop_id: f.shop,
+        machine_id: f.machine,
+        device_id: f.device,
+        profile_id: machine.profile_id,
+        profile_validated: true,
+    };
+    let started = t.now();
+    Cycle::open(witness, started).await.unwrap();
+    t.recorder.live().cycle(f.device, f.machine, started).await;
+
+    let running = format!("{badge} === 'Running'");
+    let took = tab.wait_for(&running, Duration::from_secs(2)).await;
+    assert!(
+        took.is_some(),
+        "not running within 2 s: {}",
+        text(&tab, &f).await
+    );
     assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");
     chrome.close().await;
 }

@@ -31,6 +31,15 @@ impl ServerRun {
         Ok(last.map(|r| r.heartbeat_ms))
     }
 
+    /// When the current run started.
+    pub async fn latest_start() -> laravel::Result<Option<i64>> {
+        let last = Self::query()
+            .order_by(Self::started_ms.desc())
+            .first()
+            .await?;
+        Ok(last.map(|r| r.started_ms))
+    }
+
     pub async fn beat(id: Uuid, now_ms: i64) -> laravel::Result<()> {
         db::query!("UPDATE server_runs SET heartbeat_ms = {now_ms} WHERE id = {id}")
             .update()

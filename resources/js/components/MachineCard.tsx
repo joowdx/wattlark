@@ -1,13 +1,11 @@
 import { Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import CauseText from '@/components/CauseText';
 import CycleBadge from '@/components/CycleBadge';
 import GapBadge from '@/components/GapBadge';
-import { ShopTime } from '@/components/ShopTime';
-import { Badge } from '@/components/ui/badge';
-import { durationText } from '@/lib/time';
+import MachineStatusBadge, {
+    OfflineDetail,
+} from '@/components/MachineStatusBadge';
 import { cn } from '@/lib/utils';
-import type { Cycle } from '@/types';
+import type { MachineStatus } from '@/types';
 
 /** Seconds in the strip under each machine. */
 export const STRIP_SECONDS = 60;
@@ -19,27 +17,22 @@ export type MachineCardProps = {
     name: string;
     /** The machine's readings page; the name links there. */
     href?: string;
-    /** `recording`, `gap`, `relay_off`, `disabled` or `unassigned` (src/http/resources/labels.rs). */
-    state: string;
+    /** The machine's one status from the server (spec 009); `null` for a plug on no machine. */
+    status: MachineStatus | null;
+    /** The plug-level state code; it words only a plug on no machine. */
+    state?: string;
     /** The live reading; `null` when there is none to show (a gap, a stale value, no plug). */
     watts: number | null;
     volts?: number | null;
     amps?: number | null;
     /** How old the reading is, in ms. */
     ageMs?: number | null;
-    /** While in a gap: its cause code and its start. */
-    cause?: string | null;
-    sinceMs?: number | null;
-    /** The server clock, for the running length of a gap. */
+    /** The server clock, for the running durations. */
     nowMs: number;
     /** The shop's time zone. */
     tz: string;
     /** Watts for each of the last 60 seconds, oldest first; `null` is a missed second. */
     strip: readonly (number | null)[];
-    /** A next step under a gap's cause, e.g. the "Scan its IP" link. */
-    hint?: ReactNode;
-    /** The open cycle, if any (spec 002). */
-    cycle?: Cycle | null;
     /** Cycles started since local midnight; omitted where cycles are not shown. */
     cyclesToday?: number | null;
     id?: string;
@@ -47,36 +40,28 @@ export type MachineCardProps = {
 };
 
 /**
- * A machine as a card: the state badge beside the reading that proves it, and a 60-second strip
- * where a blank is a missed second. A machine in a gap gets a destructive border.
+ * A machine as a card: its one status beside the reading that proves it, and a 60-second strip
+ * where a blank is a missed second. An Offline machine gets a destructive border.
  */
 export default function MachineCard({
     name,
     href,
+    status,
     state,
     watts,
     volts,
     amps,
     ageMs,
-    cause,
-    sinceMs,
     nowMs,
     tz,
     strip,
-    hint,
-    cycle,
     cyclesToday,
     id,
     className,
 }: MachineCardProps) {
-    const gap = state === 'gap';
-    // Only a recording machine whose cycles are followed can say whether it runs.
-    const activity =
-        state === 'recording' && (cycle !== undefined || cyclesToday != null)
-            ? cycle
-                ? 'running'
-                : 'idle'
-            : null;
+    const offline = status ? status.code === 'offline' : state === 'gap';
+    const notes =
+        status?.cycle && status.code !== 'offline' ? status.cycle : null;
 
     return (
         <article
@@ -85,7 +70,7 @@ export default function MachineCard({
             data-state={state}
             className={cn(
                 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 rounded-xl border bg-card p-4 text-card-foreground shadow-xs',
-                gap && 'border-destructive/60 dark:border-destructive',
+                offline && 'border-destructive/60 dark:border-destructive',
                 className,
             )}
         >
@@ -102,14 +87,19 @@ export default function MachineCard({
                         name
                     )}
                 </h2>
-                {/* State changes are announced; readings ticking every second are not. */}
-                <span
-                    aria-live="polite"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
-                >
-                    <GapBadge state={state} />
-                    {activity && <ActivityBadge activity={activity} />}
-                </span>
+                <div className="mt-2">
+                    {status ? (
+                        <MachineStatusBadge
+                            status={status}
+                            nowMs={nowMs}
+                            tz={tz}
+                        />
+                    ) : (
+                        <span aria-live="polite">
+                            <GapBadge state={state ?? 'unassigned'} />
+                        </span>
+                    )}
+                </div>
             </div>
 
             <div className="text-right whitespace-nowrap">
@@ -132,56 +122,25 @@ export default function MachineCard({
 
             <div className="col-span-2 flex justify-between gap-4 text-sm text-muted-foreground">
                 <span className="min-w-0">
-                    {gap && cause ? (
-                        <>
-                            <CauseText code={cause} />
-                            {sinceMs != null && (
-                                <span className="block">
-                                    Since{' '}
-                                    <ShopTime
-                                        ms={sinceMs}
-                                        tz={tz}
-                                        showZone={false}
-                                    />
-                                    , {durationText(nowMs - sinceMs)}
-                                </span>
-                            )}
-                            {hint}
-                        </>
+                    {status?.code === 'offline' ? (
+                        <OfflineDetail status={status} />
                     ) : (
                         electrical(volts, amps)
                     )}
                 </span>
-                {!gap && ageMs != null && (
+                {!offline && ageMs != null && (
                     <span className="whitespace-nowrap">
                         {(ageMs / 1000).toFixed(1)} s ago
                     </span>
                 )}
             </div>
 
-            {(cycle || cyclesToday != null) && (
+            {(notes || cyclesToday != null) && (
                 <div
                     data-cycles
-                    aria-live="polite"
                     className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
                 >
-                    {cycle ? (
-                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <span>
-                                Cycle in progress since{' '}
-                                <ShopTime
-                                    ms={cycle.started_ms}
-                                    tz={tz}
-                                    showZone={false}
-                                />
-                            </span>
-                            <CycleBadge cycle={cycle} notesOnly />
-                        </span>
-                    ) : (
-                        <span className="text-muted-foreground">
-                            No cycle running
-                        </span>
-                    )}
+                    {notes ? <CycleBadge cycle={notes} notesOnly /> : <span />}
                     {cyclesToday != null && (
                         <span className="whitespace-nowrap text-muted-foreground">
                             {cyclesToday === 1
@@ -192,32 +151,8 @@ export default function MachineCard({
                 </div>
             )}
 
-            <Strip values={strip} gap={gap} />
+            <Strip values={strip} gap={offline} />
         </article>
-    );
-}
-
-/** Running while a cycle is open, idle between cycles; the word carries it, not the colour. */
-function ActivityBadge({ activity }: { activity: 'running' | 'idle' }) {
-    const running = activity === 'running';
-
-    return (
-        <Badge
-            data-activity={activity}
-            variant={running ? 'default' : 'secondary'}
-            className="gap-1.5"
-        >
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'size-1.5 rounded-full',
-                    running
-                        ? 'bg-primary-foreground motion-safe:animate-pulse'
-                        : 'bg-muted-foreground',
-                )}
-            />
-            {running ? 'Running' : 'Idle'}
-        </Badge>
     );
 }
 

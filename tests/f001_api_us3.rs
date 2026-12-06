@@ -80,7 +80,14 @@ async fn live_route_sends_state_then_readings(app: Application) {
     let first = serde_json::to_value(first).unwrap();
     assert_eq!(
         keys(&first),
-        ["device_id", "gap_cause", "machine_id", "since_ms", "state"]
+        [
+            "device_id",
+            "gap_cause",
+            "machine_id",
+            "since_ms",
+            "state",
+            "status"
+        ]
     );
     assert_eq!(first["device_id"], json!(f.device));
     assert_eq!(first["state"], "recording");
@@ -218,6 +225,7 @@ async fn disabling_a_device_sends_disabled(app: Application) {
         [json!({
             "device_id": f.device, "gap_cause": null, "machine_id": f.machine,
             "since_ms": at, "state": "disabled",
+            "status": { "code": "disabled", "since_ms": at },
         })]
     );
 }

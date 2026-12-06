@@ -1,0 +1,118 @@
+//! 009: one plain status per machine, on every page that shows a machine.
+use std::sync::Arc;
+
+use app::models::{Assignment, Cycle, Machine, Plug, Reading, Shop, User, Witness};
+use app::services::{Clock, LiveFeed, PlugLive, PollState};
+use app::support::fake::ManualClock;
+use laravel::inertia::AssertablePage;
+use laravel::model::create;
+use laravel::str::Uuid;
+use laravel::testing::prelude::*;
+use serde_json::Value;
+
+const MIN: i64 = 60_000;
+
+struct Fixture {
+    owner: User,
+    shop: Shop,
+    machine: Machine,
+    plug: Plug,
+    now: i64,
+}
+
+/// An owner, a shop with "Washer 1" and its plug, and a clock the test holds still.
+async fn fixture(app: &Application) -> Fixture {
+    let now = laravel::now().timestamp().as_millisecond();
+    app.swap_as(Arc::new(ManualClock::new(now)) as Arc<dyn Clock>);
+    let owner = User::factory().create().await.unwrap();
+    let shop = Shop::factory().create().await.unwrap();
+    let machine = Machine::factory()
+        .recycle(&shop)
+        .state(|m, _| m.name("Washer 1"))
+        .create()
+        .await
+        .unwrap();
+    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    create!(Assignment {
+        shop_id: shop.id,
+        machine_id: machine.id,
+        device_id: plug.id,
+        from_ms: now - 120 * MIN,
+    })
+    .await
+    .unwrap();
+    Fixture {
+        owner,
+        shop,
+        machine,
+        plug,
+        now,
+    }
+}
+
+impl Fixture {
+    fn witness(&self) -> Witness {
+        Witness {
+            shop_id: self.shop.id,
+            machine_id: self.machine.id,
+            device_id: self.plug.id,
+            profile_id: self.machine.profile_id,
+            profile_validated: true,
+        }
+    }
+
+    fn reading(&self, ts_ms: i64) -> Reading {
+        Reading {
+            device_id: self.plug.id,
+            ts_ms,
+            shop_id: self.shop.id,
+            machine_id: Some(self.machine.id),
+            power_w: 2.0,
+            voltage_v: Some(230.0),
+            current_a: Some(0.01),
+            relay_on: true,
+        }
+    }
+
+    /// The plug as its poller would publish it.
+    fn live(&self, state: PollState, since_ms: i64) -> PlugLive {
+        PlugLive {
+            shop: self.shop.id,
+            account: Some(self.plug.account_id),
+            machine: Some(self.machine.id),
+            state,
+            gap_cause: None,
+            since_ms,
+            ip: None,
+            last_reading: Some(self.reading(self.now - 1_000)),
+            tick_mono: 0,
+            status: None,
+        }
+    }
+}
+
+async fn publish(app: &Application, plug: Uuid, live: PlugLive) {
+    let feed = app.resolve::<LiveFeed>().await;
+    feed.update(plug, || live, |_| {});
+}
+
+async fn open(app: &Application, user: &User, path: &str) -> AssertablePage {
+    app.get(path).acting_as(user).await.assert_inertia()
+}
+
+/// The status page's `status` of the machine named `name`.
+async fn status_of(app: &Application, f: &Fixture, name: &str) -> Value {
+    let page = open(app, &f.owner, &format!("/shops/{}/status", f.shop.id)).await;
+    let machines = page.prop("machines").unwrap().as_array().unwrap().clone();
+    machines
+        .into_iter()
+        .find(|m| m["name"] == name)
+        .unwrap_or_else(|| panic!("{name} not on the page"))["status"]
+        .clone()
+}
+
+async fn open_cycle(f: &Fixture, started_ms: i64) {
+    Cycle::open(f.witness(), started_ms).await.unwrap();
+}
+
+mod us1;

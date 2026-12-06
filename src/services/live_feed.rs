@@ -239,11 +239,8 @@ impl LiveFeed {
             open_cycle: cycles.open,
             last_ended: cycles.last_ended,
         };
-        let mut status = machine_statuses::derive(&inputs, self.clock.wall_ms());
-        if let (machine_statuses::StatusCode::Offline, Some(cause)) = (status.code, status.cause) {
-            status.next = machine_statuses::next_step(cause, live.shop, live.account);
-        }
-        Some(status)
+        let status = machine_statuses::derive(&inputs, self.clock.wall_ms());
+        Some(status.with_next(live.shop, live.account))
     }
 
     fn lock_cycles(&self) -> MutexGuard<'_, HashMap<Uuid, MachineCycles>> {

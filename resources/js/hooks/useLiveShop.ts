@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { shopLiveFeeds } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';
-import type { Cycle } from '@/types';
+import type { Cycle, MachineStatus } from '@/types';
 
 // Live values on the status page (research R21) from `GET /shops/{id}/live`.
 // This hook is the only client of that stream.
 
-/** A `state` event: `recording`, `gap`, `relay_off` or `disabled` since `since_ms`. */
+/**
+ * A `state` event: `recording`, `gap`, `relay_off` or `disabled` since `since_ms`, with the
+ * machine's status as the server derived it (spec 009; absent for a plug on no machine).
+ */
 export type LiveState = {
     device_id?: string;
     gap_cause: string | null;
     machine_id?: string | null;
     since_ms: number;
     state: string;
+    status?: MachineStatus;
 };
 
 /** A `reading` event; the page props seed only `ts_ms` and `power_w`. */
