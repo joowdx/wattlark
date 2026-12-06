@@ -1,0 +1,66 @@
+//! The status page in a real browser: open it signed in, read a card, unplug its plug.
+
+use std::time::Duration;
+
+use app::services::DriverError;
+use app::support::fake::Behaviour;
+use laravel::Application;
+
+use super::*;
+
+pub const GAP_WITHIN: Duration = Duration::from_secs(THRESHOLD_S + 3);
+
+pub fn card(f: &Fixture) -> String {
+    format!("document.getElementById('device-{}')", f.device)
+}
+
+/// Opens the status page signed in, and waits for the plug's first reading on it.
+pub async fn open_status(chrome: &Chrome, server: &Server, f: &Fixture) -> Tab {
+    let tab = chrome.tab(server, PHONE).await;
+    tab.sign_in(&format!("/shops/{}/status", f.shop)).await;
+    let c = card(f);
+    let reading = format!("{c}?.dataset.state === 'recording' && /\\d W/.test({c}.textContent)");
+    tab.must(reading, "no reading on the status page").await;
+    tab.js("window.__same_page = 1").await;
+    tab
+}
+
+pub async fn text(tab: &Tab, f: &Fixture) -> String {
+    let t = tab.js(format!("{}.textContent", card(f))).await;
+    t.as_str().unwrap_or_default().to_owned()
+}
+
+/// Unplugs the plug and checks its card shows the gap with its cause within threshold + 3 s.
+pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
+    let Some(chrome) = chrome(test).await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = open_status(&chrome, &server, &f).await;
+
+    f.plug
+        .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
+    let gap = format!(
+        "{}.querySelector('[data-status]')?.textContent === 'Offline'",
+        card(&f)
+    );
+    let took = tab.wait_for(&gap, GAP_WITHIN).await;
+    let now = text(&tab, &f).await;
+    assert!(
+        took.is_some(),
+        "no gap on screen within threshold + 3 s: {now}"
+    );
+    for part in ["Offline", "Plug not answering on the network", "since "] {
+        assert!(now.contains(part), "{part:?} missing: {now}");
+    }
+    let hint = format!(
+        "{}.querySelector('a[href$=\"/plugs#scan\"]') !== null",
+        card(&f)
+    );
+    assert_eq!(tab.js(hint).await, true, "no scan hint");
+    assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");
+    chrome.close().await;
+}

@@ -8,6 +8,7 @@ use laravel::str::Uuid;
 mod api;
 mod gesture;
 mod input;
+mod status;
 mod tab;
 
 use std::net::SocketAddr;
@@ -26,6 +27,7 @@ use tokio::task::{JoinHandle, JoinSet};
 pub use api::*;
 pub use gesture::SHIFT;
 pub use input::{button, q};
+pub use status::*;
 pub use tab::Tab;
 
 pub const WAIT: Duration = Duration::from_secs(5);

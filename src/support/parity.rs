@@ -1,5 +1,5 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 005 and 007 against the test functions named after it.
+//! 005, 007, 008 and 009 against the test functions named after it.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
@@ -24,7 +24,7 @@ pub const SPECS: [(&str, &str); 6] = [
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 11] = [
+pub const OWNER_GATES: [(&str, &str); 12] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -36,6 +36,7 @@ pub const OWNER_GATES: [(&str, &str); 11] = [
     ("006/SC-005", "needs the owner's approval of this report, then T044"),
     ("002/SC-006", "owner gate: supervised session on real machines with a real plug"),
     ("008/SC-003", "walk-through: the owner timed finding a heater burst from a day ago (T038)"),
+    ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

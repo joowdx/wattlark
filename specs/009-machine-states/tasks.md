@@ -234,17 +234,17 @@ readings page and the plugs page.
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T032 [P] SC-004 in `tests/browser_live.rs`, `f009_sc004_…`: a plug that stops answering shows Offline within the shop's gap threshold plus 3 s.
-- [ ] T033 [P] SC-006 in `tests/f009_machine_states/main.rs`, `f009_sc006_…`: no page's props, `labels` or rendered HTML (status, readings, plugs, events) contain "Not recording". `git grep -n "Not recording" src resources/js` returns nothing.
-- [ ] T034 [P] Extend `tests/parity.rs`, and the doc line in `src/console/parity.rs`, so that each of spec 009's acceptance IDs must have a test named after it.
-- [ ] T035 Run all checks:
+- [X] T032 [P] SC-004 in `tests/browser_live.rs`, `f009_sc004_…`: a plug that stops answering shows Offline within the shop's gap threshold plus 3 s.
+- [X] T033 [P] SC-006 in `tests/f009_machine_states/main.rs`, `f009_sc006_…`: no page's props, `labels` or rendered HTML (status, readings, plugs, events) contain "Not recording". `git grep -n "Not recording" src resources/js` returns nothing.
+- [X] T034 [P] Extend `tests/parity.rs`, and the doc line in `src/console/parity.rs`, so that each of spec 009's acceptance IDs must have a test named after it.
+- [X] T035 Run all checks:
   - `cargo fmt`;
   - `cargo clippy --all-targets -- -D warnings`;
   - `npm run types`, `npm run lint`, `npm run format:check`, `npm test`;
   - `npm run build && cargo test`.
 
   `tests/structure.rs` keeps every file at 300 lines or fewer, and `MachineCard.tsx`, `useLiveShop.ts` and `poller.rs` stay at 300 lines or fewer.
-- [ ] T036 Walk quickstart.md "By hand" steps 1–7 in the preview pane, at desktop and phone width, with screenshots at 0.5 scale, and fix anything found. Steps 4–6 need the owner's real plugs and network, so record any step that could not be done as an owner gate.
+- [X] T036 Walk quickstart.md "By hand" steps 1–7 in the preview pane, at desktop and phone width, with screenshots at 0.5 scale, and fix anything found. Steps 4–6 need the owner's real plugs and network, so record any step that could not be done as an owner gate.
   - **Owner gate (2026-12-06)**: not walked by hand. The owner's server on 127.0.0.1:8720 runs code from before US4–US5 and is theirs to restart; a second instance would poll the same real plugs. The browser tests cover steps 2–4 (`f009_as1_6_…`, `f009_sc003_…`, `f009_sc004_…`), and the feature tests cover steps 1 and 5–7. After a restart, the owner walks steps 1–7.
 
 ---

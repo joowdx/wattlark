@@ -1,6 +1,7 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 005 and 007 has a test named after it, or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of
-//! quoted lines, so the check of this very file does not read them as tests.
+//! 005, 007, 008 and 009 has a test named after it, or is an owner gate. Then `wattlark:parity`
+//! itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
+//! not read them as tests.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -64,6 +65,12 @@ fn f006_sc001_every_001_and_005_id_is_tested_or_an_owner_gate() {
     let report = real();
     assert_eq!(ids_of(&report, "001", false, missing), Vec::<String>::new());
     assert_eq!(ids_of(&report, "005", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_every_009_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "009", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "009", false, missing), Vec::<String>::new());
 }
 
 #[test]
@@ -224,12 +231,13 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 5] = [
+const SPECS: [(&str, &str); 6] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("005-ui", SPEC_005),
     ("007-rust", SPEC_007),
     ("008-nav", "# Fixture spec 008\n"),
+    ("009-states", "# Fixture spec 009\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {

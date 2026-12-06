@@ -80,13 +80,12 @@ fn shop_time(f: &Fixture, ms: i64) -> String {
 }
 
 #[laravel::test]
-async fn f009_as4_1_a_lost_network_is_one_notice_and_no_card_says_offline(app: Application) {
+async fn f009_as4_1_a_lost_network_is_named_once_with_its_time(app: Application) {
     let f = fixture(&app).await;
     let dryer = dryer(&f).await;
     server_side(&app, &f, dryer.id, GapCause::ServerOffline).await;
 
     let notices = banners(&app, &f).await;
-    assert_eq!(notices.len(), 1, "{notices:?}");
     let at = shop_time(&f, f.now - 10 * MIN);
     assert_eq!(
         notices[0]["text"],
@@ -95,6 +94,15 @@ async fn f009_as4_1_a_lost_network_is_one_notice_and_no_card_says_offline(app: A
         )
     );
     assert!(notices[0].get("href").is_none(), "{notices:?}");
+}
+
+#[laravel::test]
+async fn f009_sc005_a_server_outage_is_one_notice_and_no_card_says_offline(app: Application) {
+    let f = fixture(&app).await;
+    let dryer = dryer(&f).await;
+    server_side(&app, &f, dryer.id, GapCause::ServerOffline).await;
+
+    assert_eq!(banners(&app, &f).await.len(), 1);
     for name in ["Washer 1", "Dryer 1"] {
         assert_eq!(status_of(&app, &f, name).await["code"], "no_reading");
     }
