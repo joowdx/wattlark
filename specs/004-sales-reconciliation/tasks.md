@@ -287,23 +287,23 @@ order, with nothing paired.
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T038 [P] Write `tests/f004_generated.rs` with `rand` and fixed seeds:
+- [X] T038 [P] Write `tests/f004_generated.rs` with `rand` and fixed seeds:
   - `f004_sc001_counts_and_verdicts_equal_an_independent_count`: generated shops with random
     shifts, sales, voids in every state (some after close), cycles of every status and flag,
     gaps of every cause, assignments that change, and cycles near shift edges. Every row's sold,
     counted, range and verdict equal a naive count written in the test, not from the core;
   - `f004_sc002_an_overlapping_stretch_is_never_certain`: whenever a stretch overlaps a
     machine's period, `at_least` is true and the verdict is never `MoreSold` or `Matches`.
-- [ ] T039 [P] Write `tests/browser_reconciliation.rs` on `tests/browser_common`:
+- [X] T039 [P] Write `tests/browser_reconciliation.rs` on `tests/browser_common`:
   - `f004_as4_5_reconciliation_and_timeline_at_360_px`: no sideways overflow, 44 px targets, no
     serious axe finding on both pages;
   - `f004_sc006_no_foreign_loads_and_no_csp_violations` on both pages.
-- [ ] T040 Merge 004 into `parity_every_003_and_008_acceptance_id_has_a_test_or_is_an_owner_gate`
+- [X] T040 Merge 004 into `parity_every_003_and_008_acceptance_id_has_a_test_or_is_an_owner_gate`
   in `tests/parity.rs` (loop over `["003", "004", "008"]`, rename to match).
-- [ ] T041 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
+- [X] T041 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
   `npm run types`, `npm run lint`, `npm run format:check`, `npm test` and `npm run build`. Run
   `cargo test`, including parity, with no missing 004 ID except SC-003.
-- [ ] T042 Run [quickstart.md](quickstart.md) "By hand" steps 1–8 in the preview pane at 0.5
+- [X] T042 Run [quickstart.md](quickstart.md) "By hand" steps 1–8 in the preview pane at 0.5
   scale, then reset the viewport. Fix any drift between the docs and the behaviour in the same
   commit.
 - [ ] T043 Owner gate SC-003: ask the owner to find the shift and machine of a possible unpaid

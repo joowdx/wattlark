@@ -1,5 +1,5 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 005, 007, 008 and 009 has a test named after it, or is an owner gate. Then `wattlark:parity`
+//! 003, 004, 005, 007, 008 and 009 has a test named after it, or is an owner gate. Then `wattlark:parity`
 //! itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
 //! not read them as tests.
 
@@ -74,8 +74,8 @@ fn parity_every_009_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
-fn parity_every_003_and_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
-    for spec in ["003", "008"] {
+fn parity_every_003_004_and_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    for spec in ["003", "004", "008"] {
         assert_eq!(ids_of(&real(), spec, true, untested), Vec::<String>::new());
         assert_eq!(ids_of(&real(), spec, false, missing), Vec::<String>::new());
     }
