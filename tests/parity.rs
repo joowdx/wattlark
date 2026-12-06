@@ -74,9 +74,11 @@ fn parity_every_009_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
-fn parity_every_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
-    assert_eq!(ids_of(&real(), "008", true, untested), Vec::<String>::new());
-    assert_eq!(ids_of(&real(), "008", false, missing), Vec::<String>::new());
+fn parity_every_003_and_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    for spec in ["003", "008"] {
+        assert_eq!(ids_of(&real(), spec, true, untested), Vec::<String>::new());
+        assert_eq!(ids_of(&real(), spec, false, missing), Vec::<String>::new());
+    }
 }
 
 #[test]

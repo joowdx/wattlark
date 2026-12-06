@@ -16,14 +16,19 @@ cargo test f003_
 ```
 
 Expected:
-- `f003_setup`: attendants, password reset, disable, the price list and price history (US2).
-- `f003_counter`: open, sell (cash and GCash), machine choice, close, retries (US1).
-- `f003_voids`: request, approve, reject, owner void, after-close adjustment (US3).
-- `f003_shifts`: the shifts list, filters, the shift page, owner close, item totals (US4).
-- `f003_boundaries`: attendant scope, idle limit, sign-out at close, and the SC-004 sweep of every
-  owner route from `laravel route:list --json` (US5).
-- `f003_append_only`: direct UPDATE/DELETE on the new tables is refused, and a direct change is
-  reported by history verification (AS3-9, SC-003).
+- `f003_attendants`, `f003_catalogue`: attendants, password reset, disable, the price list and
+  price history (US2).
+- `f003_counter`, `f003_sales`, `f003_sales_once`: open, sell (cash and GCash), machine choice,
+  close, retries (US1).
+- `f003_voids`, `f003_voids_scope`: request, approve, reject, owner void, after-close adjustment
+  (US3).
+- `f003_shifts`, `f003_shift_detail`: the shifts list, filters, the shift page, owner close, item
+  totals (US4).
+- `f003_boundaries`, `f003_lanes`: attendant scope, idle limit, sign-out at close, and the SC-004
+  sweep of every owner route from `laravel route:list --json` (US5).
+- `f003_append_only`: direct UPDATE/DELETE on the new tables is refused (AS3-9).
+- `f003_ledger_check`: a direct change past the triggers is reported by history verification
+  (SC-003).
 - `f003_money`: amount parsing and formatting, and the SC-002 hand-count suite.
 
 ```bash
@@ -53,12 +58,13 @@ npm run types && npm run lint && npm test
 ## 3. By hand (no plug needed)
 
 1. Start the app and finish setup as the owner; add a shop with one washer and one dryer.
-2. Setup → Catalogue: add "Wash" (washer, 60), "Dry" (dryer, 50), "Detergent" (other, 15).
+2. Setup → Price list: add "Wash" (washer, 60), "Dry" (dryer, 50), "Detergent" (other, 15).
    Setup → Attendants: add `ana` with a password.
 3. Sign in as `ana` in a private window at 360 px wide. Expected: the counter, with no owner
    navigation. Open a shift with a float of 500.
 4. Ring up Wash on the washer plus Detergent ×2, cash; then Dry, GCash with a reference.
-   Expected: both in the shift's list; the GCash reference is refused on a third sale.
+   Expected: both in the shift's list; the same GCash reference on a third sale is refused,
+   naming the sale that has it.
 5. Request a void of the first sale with a reason. As the owner, the sidebar shows "Voids (1)";
    approve it. Expected: the sale shows as voided on the counter and leaves the totals.
 6. As the owner, change the price of "Wash" to 70 while `ana`'s counter is open, then record a

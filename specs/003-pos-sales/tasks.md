@@ -378,19 +378,19 @@ filtering by one attendant and one day lists only that shift, and the totals mat
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T080 Write `f003_sc002_totals_equal_a_hand_count` in `tests/f003_money.rs`: generated
+- [X] T080 Write `f003_sc002_totals_equal_a_hand_count` in `tests/f003_money.rs`: generated
   shifts with random cash and GCash sales, pending, approved and rejected voids, some after close;
   expected cash, sales totals and per-item totals equal an independent count to the centavo, in
   every case.
-- [ ] T081 [P] Write `tests/browser_counter.rs` on `tests/browser_common`:
+- [X] T081 [P] Write `tests/browser_counter.rs` on `tests/browser_common`:
   - `f003_sc005_double_tap_records_one_sale`;
   - `f003_sc008_the_counter_works_without_the_internet`: open, sell and close with every request
     to the app's own origin;
   - the counter at 360 px with axe and a keyboard-only sale (FR-019).
-- [ ] T082 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
+- [X] T082 [P] Run the whole check: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`,
   `npm run types`, `npm run lint`, `npm test` and `npm run build`. Run `cargo test`, including
   parity, with no missing 003 ID except SC-001.
-- [ ] T083 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
+- [X] T083 Run [quickstart.md](quickstart.md) sections 1–3. Fix any drift between the docs and
   the behaviour in the same commit.
 - [ ] T084 Owner gate SC-001: ask the owner to time a two-item sale on a phone (quickstart
   section 4) and record it in `specs/003-pos-sales/owner-gate.md`. Only the owner's result counts.

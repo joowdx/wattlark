@@ -1,0 +1,159 @@
+//! The attendant's counter in a real browser (003 SC-005, SC-008, FR-019): a double tap records one
+//! sale, a whole shift runs with no request leaving the app's own origin, and the counter at
+//! 360 px passes axe and takes a sale from the keyboard alone.
+
+mod browser_common;
+mod f003_common;
+
+use browser_common::*;
+use f003_common::{Pos, pos};
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+const SALES: &str = "SELECT count(*) FROM sales";
+const OPEN_SHIFTS: &str = "SELECT count(*) FROM shifts WHERE closed_ms IS NULL";
+
+/// Signs `username` in through the sign-in page and waits for their counter.
+async fn sign_in_as(tab: &Tab, p: &Pos, username: &str) {
+    tab.open("/login").await;
+    tab.js(format!(
+        "(() => {{ document.getElementById('login-username').value = {username:?};
+          const pw = document.getElementById('login-password');
+          pw.value = 'password'; pw.form.requestSubmit(); }})()"
+    ))
+    .await;
+    let counter = p.counter();
+    tab.must(
+        format!(
+            "location.pathname === {counter:?} && document.getElementById('shift-float') !== null"
+        ),
+        "not at the counter",
+    )
+    .await;
+}
+
+async fn open_the_shift(tab: &Tab) {
+    tab.fill("#shift-float", "500").await;
+    tab.click(&button("main", "Open shift")).await;
+    tab.must(
+        "document.querySelector('form[aria-label=\"New sale\"]') !== null",
+        "the shift did not open",
+    )
+    .await;
+}
+
+fn record_sale() -> String {
+    button("form[aria-label=\"New sale\"]", "Record sale")
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f003_sc005_double_tap_records_one_sale(app: Application) {
+    let Some(chrome) = chrome("f003_sc005_double_tap_records_one_sale").await else {
+        return;
+    };
+    let p = pos().await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_as(&tab, &p, "ana").await;
+    open_the_shift(&tab).await;
+    tab.hold_writes(700).await;
+
+    tab.double_click(&record_sale()).await;
+    assert_eq!(eventually(SALES, 1).await, 1);
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    let writes = tab.js("window.__writes").await;
+    let posts = writes
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w.as_str().is_some_and(|w| w.ends_with("/sales")))
+        .count();
+    assert_eq!(posts, 1, "sale sent {posts} times: {writes}");
+    assert_eq!(eventually(SALES, 1).await, 1);
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f003_sc008_the_counter_works_without_the_internet(app: Application) {
+    let Some(chrome) = chrome("f003_sc008_the_counter_works_without_the_internet").await else {
+        return;
+    };
+    let p = pos().await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_as(&tab, &p, "ana").await;
+    open_the_shift(&tab).await;
+
+    tab.click(&record_sale()).await;
+    assert_eq!(eventually(SALES, 1).await, 1);
+    assert_eq!(tab.foreign_loads().await, json!([]), "left the shop LAN");
+
+    tab.fill("#shift-counted", "560").await;
+    tab.click(&button("main", "Close shift")).await;
+    tab.must(
+        "document.querySelector('[role=alertdialog]') !== null",
+        "no confirm",
+    )
+    .await;
+    // Headless Chrome delivers no synthetic input to this page once the confirm is up, so the
+    // confirm is clicked from the page itself.
+    tab.js(format!(
+        "{}.click()",
+        button("[role=alertdialog]", "Close shift")
+    ))
+    .await;
+    tab.must(
+        "location.pathname === '/login'",
+        "not signed out at the close",
+    )
+    .await;
+    assert_eq!(eventually(OPEN_SHIFTS, 0).await, 0);
+    assert_eq!(tab.foreign_loads().await, json!([]), "left the shop LAN");
+    assert_eq!(tab.failed_loads().await, json!([]), "files failed to load");
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+/// FR-019: no serious axe finding at 360 px, before and after the shift opens, and a sale of two
+/// rung up with the keyboard alone.
+#[laravel::test(app = browser_common::create)]
+async fn f003_fr019_the_counter_at_360_px_by_keyboard(app: Application) {
+    let Some(chrome) = chrome("f003_fr019_the_counter_at_360_px_by_keyboard").await else {
+        return;
+    };
+    let axe = axe_source();
+    let p = pos().await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_as(&tab, &p, "ana").await;
+    let counter = p.counter();
+    tab.fits(&counter, PHONE.0).await;
+    tab.axe_clean(&counter, &axe).await;
+
+    tab.tab_to(&q("#shift-float")).await;
+    tab.type_keys("500").await;
+    tab.enter().await;
+    tab.must(
+        "document.querySelector('form[aria-label=\"New sale\"]') !== null",
+        "the shift did not open from the keyboard",
+    )
+    .await;
+    tab.fits(&counter, PHONE.0).await;
+    tab.axe_clean(&counter, &axe).await;
+
+    tab.tab_to(&button("form[aria-label=\"New sale\"]", "One more"))
+        .await;
+    tab.enter().await;
+    tab.must(
+        "document.querySelector('form[aria-label=\"New sale\"] input[inputmode=numeric], form[aria-label=\"New sale\"] input[id$=-quantity]')?.value === '2'",
+        "quantity not raised",
+    )
+    .await;
+    tab.tab_to(&record_sale()).await;
+    tab.enter().await;
+    assert_eq!(eventually(SALES, 1).await, 1);
+    let quantity = "SELECT sum(quantity) FROM sale_lines";
+    assert_eq!(eventually(quantity, 2).await, 2);
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
