@@ -1,5 +1,5 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 005, 007, 008 and 009 against the test functions named after it.
+//! 003, 005, 007, 008 and 009 against the test functions named after it.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
@@ -13,9 +13,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 6] = [
+pub const SPECS: [(&str, &str); 7] = [
     ("001", "001"),
     ("002", "002"),
+    ("003", "003"),
     ("005", "005"),
     ("007", "006"),
     ("008", "008"),
@@ -24,7 +25,7 @@ pub const SPECS: [(&str, &str); 6] = [
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 12] = [
+pub const OWNER_GATES: [(&str, &str); 13] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -36,6 +37,7 @@ pub const OWNER_GATES: [(&str, &str); 12] = [
     ("006/SC-005", "needs the owner's approval of this report, then T044"),
     ("002/SC-006", "owner gate: supervised session on real machines with a real plug"),
     ("008/SC-003", "walk-through: the owner timed finding a heater burst from a day ago (T038)"),
+    ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
     ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
 ];
 

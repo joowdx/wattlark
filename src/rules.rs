@@ -2,7 +2,7 @@
 
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
 
-use crate::support::shop_time;
+use crate::support::{Money, shop_time};
 
 /// The end of a span at most `max` past the start in field `from`.
 pub struct SpanAtMost {
@@ -186,6 +186,36 @@ impl ValidationRule for WholeBetween {
         match text.trim().parse::<i64>() {
             Ok(n) if (self.0..=self.1).contains(&n) => Ok(()),
             _ => Err(field.reject("The :attribute field is out of range.")),
+        }
+    }
+}
+
+/// An amount typed like `1240.50` (003 research R3); `positive` also refuses zero. Blank passes.
+pub struct Amount {
+    positive: bool,
+}
+
+impl Amount {
+    pub const fn any() -> Self {
+        Self { positive: false }
+    }
+
+    pub const fn positive() -> Self {
+        Self { positive: true }
+    }
+}
+
+impl ValidationRule for Amount {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let Some(text) = given(field.value) else {
+            return Ok(());
+        };
+        match Money::parse(text) {
+            None => Err(field.reject("Type the amount like 1240.50, without commas")),
+            Some(Money(0)) if self.positive => {
+                Err(field.reject("The :attribute must be more than zero."))
+            }
+            Some(_) => Ok(()),
         }
     }
 }

@@ -23,15 +23,15 @@ attendants and items. US5's route guard is foundational, since attendants can si
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `("003", "003")` to `SPECS` in `src/support/parity.rs` and to the copy of `SPECS`
+- [X] T001 Add `("003", "003")` to `SPECS` in `src/support/parity.rs` and to the copy of `SPECS`
   in `tests/parity.rs` (both become length 5). Add `003/SC-001` to `OWNER_GATES`, with the reason
   "walk-through: an attendant timed on a phone (quickstart section 4)".
-- [ ] T002 [P] Write `tests/f003_money.rs`, unit tests first:
+- [X] T002 [P] Write `tests/f003_money.rs`, unit tests first:
   - parse: `"0"`, `"1240"`, `"1240.5"`, `"1240.50"` accepted; `"1,240"`, `"-5"`, `"1.234"`,
     `"₱5"`, `""`, `" 5 "` refused;
   - format: `Money(124050)` with `PHP` is `"₱1,240.50"`; zero and large values;
   - checked add and multiply refuse overflow.
-- [ ] T003 Create `src/support/money.rs` (`Money(i64)`, parse, checked math, `format(currency)`)
+- [X] T003 Create `src/support/money.rs` (`Money(i64)`, parse, checked math, `format(currency)`)
   and add the `amount` rule to `src/rules.rs` with the message "Type the amount like 1240.50,
   without commas" (research R3). T002 passes.
 

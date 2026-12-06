@@ -4,8 +4,8 @@ use laravel::console::{Console, command};
 
 use crate::support::parity::{Coverage, read};
 
-/// List every acceptance ID of specs 001, 002, 005, 007, 008 and 009 with the tests named after
-/// it, and fail on any that has none.
+/// List every acceptance ID of specs 001, 002, 003, 005, 007, 008 and 009 with the tests named
+/// after it, and fail on any that has none.
 #[command("wattlark:parity")]
 pub async fn parity(
     /// Folder holding the spec folders.
