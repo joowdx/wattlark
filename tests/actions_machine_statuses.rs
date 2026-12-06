@@ -1,9 +1,10 @@
 //! 009 FR-001, FR-004 and R2: one status per machine from what the server already records.
 use app::actions::machine_statuses::{
-    CycleNote, FINISHED_FOR_MS, MachineStatus, StatusCode, StatusInputs, derive,
+    CycleNote, FINISHED_FOR_MS, MachineStatus, StatusCode, StatusInputs, derive, next_step,
 };
 use app::actions::plug_states::StatusState;
 use app::models::{CycleStatus, GapCause, IncompleteReason};
+use laravel::str::Uuid;
 
 const NOW: i64 = 1_000_000_000;
 const RUN: i64 = NOW - 3_600_000;
@@ -298,4 +299,28 @@ fn only_a_recording_plug_is_connecting() {
         code(&not_yet(StatusState::Recording)),
         StatusCode::Connecting
     );
+}
+
+#[test]
+fn each_offline_cause_has_its_next_step_or_none() {
+    let shop = Uuid::from_u128(1);
+    let account = Uuid::from_u128(2);
+    let href = |c| next_step(c, shop, Some(account)).map(|n| n.href);
+    let scan = Some(format!("/shops/{shop}/plugs#scan"));
+    assert_eq!(href(GapCause::PlugUnreachable), scan);
+    assert_eq!(href(GapCause::PlugRestarted), scan);
+    assert_eq!(
+        href(GapCause::AuthFailed),
+        Some(format!("/shops/{shop}/accounts#account-{account}"))
+    );
+    assert_eq!(href(GapCause::PlugError), None);
+    assert_eq!(next_step(GapCause::AuthFailed, shop, None), None);
+
+    let offline = derive(&gap(GapCause::PlugRestarted), NOW).with_next(shop, Some(account));
+    assert_eq!(
+        offline.next.unwrap().text,
+        "Check the plug has power, then scan for its address."
+    );
+    let no_reading = derive(&gap(GapCause::ServerOffline), NOW).with_next(shop, Some(account));
+    assert_eq!(no_reading.next, None);
 }

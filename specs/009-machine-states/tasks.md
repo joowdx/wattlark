@@ -117,11 +117,11 @@ and link.
 
 ### Tests for User Story 2 (write first, see them fail)
 
-- [ ] T015 [P] [US2] In `tests/f009_machine_states/us2.rs`, add the feature tests below.
+- [X] T015 [P] [US2] In `tests/f009_machine_states/us2.rs`, add the feature tests below.
   - `f009_as2_1_…`: `plug_unreachable` gives status offline, `since_ms` the gap start, and data-model.md MachineStatus.next pointing to `/shops/{shop}/plugs#scan` with the text from contracts/machine-status.md.
   - `f009_as2_2_…`: `auth_failed` gives the cause, and `next` pointing to `/shops/{shop}/accounts#account-{id}`.
   - `f009_as2_3_…`: after a new reading, the status leaves offline for idle, running or finished as the cycles say.
-- [ ] T016 [P] [US2] In `resources/js/__tests__/components.test.tsx`, test an Offline card:
+- [X] T016 [P] [US2] In `resources/js/__tests__/components.test.tsx`, test an Offline card:
   - "since 6:40 PM" today, and the day added on another day, in the shop's zone;
   - the cause word;
   - the `next` link rendered with its text and href;
@@ -129,8 +129,8 @@ and link.
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] In `src/actions/machine_statuses.rs`, add `NextStep { text, href }` and `next_step(cause, shop, account) -> Option<NextStep>`, following the contracts/machine-status.md "`next` by cause" table. `derive` sets data-model.md MachineStatus.next for `offline`. `StatusInputs` gains the shop id and the plug's account id. Extend `tests/actions_machine_statuses.rs` to cover each cause.
-- [ ] T018 [US2] In `resources/js/components/MachineStatusBadge.tsx`, or a small `OfflineDetail` beside it, show the following under an Offline badge:
+- [X] T017 [US2] In `src/actions/machine_statuses.rs`, add `NextStep { text, href }` and `next_step(cause, shop, account) -> Option<NextStep>`, following the contracts/machine-status.md "`next` by cause" table. `derive` sets data-model.md MachineStatus.next for `offline`. `StatusInputs` gains the shop id and the plug's account id. Extend `tests/actions_machine_statuses.rs` to cover each cause.
+- [X] T018 [US2] In `resources/js/components/MachineStatusBadge.tsx`, or a small `OfflineDetail` beside it, show the following under an Offline badge:
   - "since {time}", with the day when not today (`ShopTime`);
   - the cause word, from `labels.causes`;
   - the `next` link as a 44 px target;
