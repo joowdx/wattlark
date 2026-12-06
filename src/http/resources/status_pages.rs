@@ -10,8 +10,11 @@ use super::ShopStatusResource;
 use super::cycles::{CycleView, cycles_today};
 use super::shop_statuses::PlugStatus;
 use crate::actions::machine_statuses::{self, MachineStatus, StatusInputs};
-use crate::models::{Cycle, MachineKind, Plug, Shop};
+use crate::models::{Cycle, MachineKind, Plug, Reading, Shop};
 use crate::services::PlugLive;
+
+/// How far back the card's strip reaches, one bar a second.
+const STRIP_SECONDS: i64 = 60;
 
 #[derive(Debug, Serialize)]
 pub struct StatusDevice {
@@ -21,18 +24,31 @@ pub struct StatusDevice {
     pub enabled: bool,
     #[serde(flatten)]
     pub status: PlugStatus,
+    /// The last minute's watts, one value a second, oldest first; `None` where nothing was read.
+    pub strip: Vec<Option<f64>>,
 }
 
 impl StatusDevice {
-    fn new(plug: &Plug, status: PlugStatus) -> Self {
-        Self {
+    async fn new(plug: &Plug, status: PlugStatus, now_ms: i64) -> laravel::Result<Self> {
+        Ok(Self {
             id: plug.id,
             mac: plug.mac.clone(),
             model: plug.model.clone(),
             enabled: plug.enabled,
             status,
-        }
+            strip: strip(plug.id, now_ms).await?,
+        })
     }
+}
+
+/// The newest reading of each second of the last minute.
+async fn strip(device_id: Uuid, now_ms: i64) -> laravel::Result<Vec<Option<f64>>> {
+    let from_ms = now_ms - STRIP_SECONDS * 1000;
+    let mut bars = vec![None; STRIP_SECONDS as usize];
+    for r in Reading::between(device_id, from_ms, now_ms).await? {
+        bars[((r.ts_ms - from_ms) / 1000) as usize] = Some(r.power_w);
+    }
+    Ok(bars)
 }
 
 #[derive(Debug, Serialize)]
@@ -71,7 +87,10 @@ impl StatusMachine {
         .await?;
         let status = machine_statuses::derive(&inputs, now_ms)
             .with_next(shop.id, fitted.map(|p| p.account_id));
-        let device = fitted.map(|p| StatusDevice::new(p, state));
+        let device = match fitted {
+            Some(p) => Some(StatusDevice::new(p, state, now_ms).await?),
+            None => None,
+        };
         let cycle = match Cycle::open_of_machine(id).await? {
             Some(c) => Some(CycleView::one(c).await?),
             None => None,
@@ -116,11 +135,12 @@ impl StatusPage {
             let named = (m.machine_id, m.machine_name, m.kind);
             machines.push(StatusMachine::new(shop, named, (m.status, fitted), now_ms).await?);
         }
-        let unassigned = status
-            .unassigned
-            .into_iter()
-            .filter_map(|p| Some(StatusDevice::new(plugs.get(&p.device_id)?, p.status)))
-            .collect();
+        let mut unassigned = Vec::with_capacity(status.unassigned.len());
+        for p in status.unassigned {
+            if let Some(plug) = plugs.get(&p.device_id) {
+                unassigned.push(StatusDevice::new(plug, p.status, now_ms).await?);
+            }
+        }
         Ok(Self {
             machines,
             unassigned,

@@ -22,6 +22,8 @@ export type StatusDevice = {
     gap_cause: string | null;
     since_ms: number;
     last_reading: Reading | null;
+    /** The last minute's stored watts, one a second, oldest first. */
+    strip: (number | null)[];
 };
 
 export type StatusMachine = {
@@ -125,6 +127,7 @@ export default function Status({
 
             return d ? (view(d).reading?.power_w ?? null) : null;
         },
+        (id) => devices.find((d) => d.id === id)?.strip ?? [],
     );
 
     const codes = machines.map(
