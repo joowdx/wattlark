@@ -21,7 +21,7 @@ Each test is written first and seen failing before the code that makes it pass.
 
 **Purpose**: The two model helpers the derivation reads.
 
-- [ ] T001 [P] Test then add `GapCause::is_server_side()` in `src/models/event.rs`: true for `server_offline` and `router_unreachable` only (data-model.md GapCause; research R5); test in `tests/f001_netdiag.rs` or a new `tests/models_gap_cause.rs`, covering all seven causes
+- [ ] T001 [P] Test then add `GapCause::is_server_side()` in `src/models/event.rs`: true for `server_offline` and `router_unreachable` only (data-model.md GapCause; research R5); test in a new `tests/models_gap_cause.rs`, covering all seven causes
 - [ ] T002 [P] Test then add `Cycle::last_ended_of_machine(machine)` in `src/models/cycle.rs`: the latest row by `started_ms` with `ended_ms` set, using `cycles_machine_started` (data-model.md "Inputs read"); test in a new `tests/models_cycle_last_ended.rs` (open cycle ignored, latest of several, none)
 
 **Checkpoint**: `cargo test` green.
@@ -51,11 +51,12 @@ needs these, so no story starts before this phase is done.
 - [ ] T005 Give `LiveFeed` the inputs it lacks, in `src/services/live_feed.rs`:
   - the injected `SharedClock`;
   - the current server run's start;
-  - per machine, the open cycle and the last ended cycle.
+  - per machine, the open cycle and the last ended cycle;
+- per plug, the shop id and the account id, so `next` can be built live (analysis C1).
 
   Build it with `LiveFeed::new(clock)` in `src/app.rs:49` instead of `default()`. The recorder sets the run start where it starts the `ServerRun` (`src/services/recorder.rs`). `LiveFeed::cycle` refreshes the machine's two cycles from `Cycle::open_of_machine` and `Cycle::last_ended_of_machine` before it broadcasts (research R3).
 - [ ] T006 In `src/services/live_feed.rs`:
-  - `update` and `cycle` call `machine_statuses::derive` and keep the result on `PlugLive` as `status: Option<MachineStatus>`;
+  - `update`, `cycle` and `announce` call `machine_statuses::derive` (`announce` carries Disabled, analysis C2) and keep the result on `PlugLive` as `status: Option<MachineStatus>`;
   - `StateKey` gains the status key (`code`, `since_ms`, `cause`), so a status change alone sends `LiveKind::State`.
 
   Test in `tests/f001_live.rs` style, in a new `tests/services_live_status.rs`, with a frozen clock:
@@ -94,7 +95,7 @@ card shows exactly one word and that the word matches.
   - `f009_as1_3_…`: offline and nothing else.
   - `f009_as1_4_…`: switched_off.
   - `f009_as1_5_…`: disabled and no_plug.
-- [ ] T011 [P] [US1] In `tests/browser_live.rs`, add `f009_as1_6_…`: with the status page open, a cycle opening on a seeded plug changes the card from Idle to Running without a reload. Update the existing assertions on "Recording", "Not recording", "Running" and "Idle" to the new words in that file and in `tests/browser_a11y.rs` and `tests/browser_setup.rs`.
+- [ ] T011 [P] [US1] In `tests/browser_live.rs`, add `f009_as1_6_…`: with the status page open, a cycle opening on a seeded plug changes the card from Idle to Running without a reload, within 2 s of the reading (SC-003). Update the existing assertions on "Recording", "Not recording", "Running" and "Idle" to the new words in that file and in `tests/browser_a11y.rs` and `tests/browser_setup.rs`.
 
 ### Implementation for User Story 1
 
@@ -186,7 +187,7 @@ says Offline.
 
 - [ ] T025 [US4] In `src/http/resources/banners.rs`:
   - make `Banner.href` an `Option<String>`, skipped when absent;
-  - add the `server_network` kind, built when any open gap in the shop has a server-side cause, with the text and time from contracts/machine-status.md "Banner `server_network`".
+  - add the `server_network` kind, built when any open gap in the shop has a server-side cause, with data-model.md Shop notice.kind/text/href, using the per-cause text and time from contracts/machine-status.md "Banner `server_network`".
 
   Update the existing banners to `Some(...)`.
 - [ ] T026 [US4] In `resources/js/layouts/AppLayout.tsx`:

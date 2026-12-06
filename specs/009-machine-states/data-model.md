@@ -61,7 +61,7 @@ The enum gains `is_server_side()`. It is true for `server_offline` and `router_u
 | Field | Value |
 |---|---|
 | `kind` | `server_network` |
-| `text` | "The server lost its network at 9:12 AM; no machine can be read. Check the router and the server's cable or Wi-Fi." The wording follows the cause, `server_offline` or `router_unreachable`. |
+| `text` | names the cause and its time; one text per cause, `server_offline` or `router_unreachable`, as in contracts/machine-status.md |
 | `href` | none |
 
 It is built by `Banner::current` while any open gap in the shop has a server-side cause, using the

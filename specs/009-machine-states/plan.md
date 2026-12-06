@@ -54,7 +54,7 @@ its own component and the poller is not edited)
 | IV. Adapters and profiles | Untouched; a machine without a profile has no cycles, so it is never Running or Finished | Pass |
 | V. Test-first | Each AS gets a test named after its ID, seen failing first; the precedence table is tested directly in `actions_machine_statuses` | Pass |
 | VI. Shop-local, multi-shop | Statuses and the banner are keyed by shop; nothing leaves the LAN | Pass |
-| VII. Laravel structure, SOLID | The rule is one action (`src/actions/machine_statuses.rs`); resources only shape props; handlers unchanged; time from `laravel::now()` and the live feed's tick; the browser's own state logic in `Status.tsx` is removed | Pass |
+| VII. Laravel structure, SOLID | The rule is one action (`src/actions/machine_statuses.rs`); resources only shape props; handlers unchanged; time from the injected `Clock`, as the pages and recorder already read it (001 R7), and the live feed's tick; the browser's own state logic in `Status.tsx` is removed | Pass |
 | Security | Owner session as spec 005; no new route; no secrets in props or the stream | Pass |
 
 Post-design re-check (after Phase 1): unchanged, all pass. The 001 API codes stay; only words and a
@@ -84,18 +84,22 @@ src/
 ├── models/
 │   ├── cycle.rs                   # last_ended_of_machine
 │   └── event.rs                   # GapCause::is_server_side (R5)
-├── services/live_feed.rs          # per-machine open/last cycle; re-derive in update and cycle (R3)
+├── services/live_feed.rs          # clock, run start, per-machine cycles; re-derive in update, cycle, announce (R3)
+├── services/recorder.rs           # sets the run start on the feed
+├── app.rs                         # LiveFeed::new(clock)
 └── http/resources/
     ├── live_events.rs             # LiveState.status; snapshot carries it
     ├── status_pages.rs            # StatusMachine.status
     ├── machine_readings.rs        # status prop
     ├── banners.rs                 # server_network; href optional (R6)
+    ├── event_rows.rs              # Gap word by cause side
     └── labels.rs                  # statuses map, plug words, Gap word by cause side (R7)
 
 resources/js/
 ├── components/
 │   ├── MachineStatusBadge.tsx     # new: one badge, word + variant + duration (R8, R9)
 │   └── MachineCard.tsx            # uses MachineStatusBadge; GapBadge and ActivityBadge go
+├── components/Notices.tsx         # banners, moved out of AppLayout.tsx
 ├── pages/
 │   ├── Status.tsx                 # drops its state logic and the "Scan its IP" hint
 │   ├── MachineReadings.tsx        # header shows the status
