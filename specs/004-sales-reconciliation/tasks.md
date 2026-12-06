@@ -45,7 +45,7 @@ and the shift page that US2 extends.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Create `src/actions/reconciliations/mod.rs` with the plain input and output types, no
+- [X] T004 Create `src/actions/reconciliations/mod.rs` with the plain input and output types, no
   database access:
   - inputs: `Inputs { shifts, lines, cycles, unrecognised, events, assignments, machines }` as
     small structs holding only the fields in data-model.md "What is read";
@@ -57,7 +57,7 @@ and the shift page that US2 extends.
     per data-model.md "Totals";
   - `pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) ->
     Reconciliation`, returning empty rows for now.
-- [ ] T005 Create `src/models/reconciliation.rs`: `ReconciliationInputs::load(shop, period, now)`
+- [X] T005 Create `src/models/reconciliation.rs`: `ReconciliationInputs::load(shop, period, now)`
   returns `Inputs`. Use about seven queries on existing indexes (research R10):
   - the shifts of the period, plus the shift before the first one, for the grace window;
   - machine sale lines of those shifts, joined to their sales, with `VoidHistory::of` for state
@@ -71,7 +71,7 @@ and the shift page that US2 extends.
   Test first in `tests/f004_core.rs` → `f004_loader_reads_only_this_shop`: two shops with sales,
   cycles and events each; the loaded inputs hold only the first shop's rows (spec edge case "Two
   shops").
-- [ ] T006 Create the test kit `tests/f004_common/mod.rs`, reusing `tests/f003_common` (`Kit`,
+- [X] T006 Create the test kit `tests/f004_common/mod.rs`, reusing `tests/f003_common` (`Kit`,
   `record`) so sales go through the 003 actions and the audit ledger stays whole:
   - a shop with Washer 1, Washer 2 and Dryer 1, each with a plug assigned and a validated
     profile; attendants `ana` and `ben`; items Wash and Dry; a phone-sized owner session;
@@ -80,7 +80,7 @@ and the shift page that US2 extends.
     `relay_off(plug, from, to)`, `disable(plug, at)`, `enable(plug, at)`, `unassign(machine, at)`,
     `unrecognised(machine, from, to)`;
   - `reconciliation(app, url) -> Value` returning the Inertia props.
-- [ ] T007 [P] Add the reconciliation wording to `src/http/resources/labels.rs`, one function per
+- [X] T007 [P] Add the reconciliation wording to `src/http/resources/labels.rs`, one function per
   shape, with unit tests in `tests/f004_core.rs`:
   - verdicts with their possible causes, word for word from the spec: "Matches"; "1 more counted
     than sold — a possible unpaid run"; "1 more sold than counted — a machine fault, a customer
@@ -88,7 +88,7 @@ and the shift page that US2 extends.
     "Uncertain"; "Not metered" with its reason; "Count not validated";
   - the counted figure: "3 counted", "at least 2 counted", "3 or 4 counted";
   - stretch causes (data-model.md `UnknownStretch.cause`), cycle flags, and sale states.
-- [ ] T008 [P] Add `Period`, `Verdict`, `Stretch`, `MachineRow` and the two page prop types to
+- [X] T008 [P] Add `Period`, `Verdict`, `Stretch`, `MachineRow` and the two page prop types to
   `resources/js/types/index.ts`, per [ui-props.md](contracts/ui-props.md).
 
 ---

@@ -1,6 +1,8 @@
 //! The words the owner reads for codes (005 contracts/ui-pages.md). The screens get the shared
 //! part as the `labels` prop so the live view uses the same words.
 
+mod reconciliation;
+
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -8,6 +10,10 @@ use serde::Serialize;
 use crate::actions::machine_statuses::StatusCode;
 use crate::actions::plug_states::StatusState;
 use crate::models::{EventKind, GapCause};
+
+pub use reconciliation::{
+    IN_GRACE, counted, cycle_flags, sale_state, stretch_cause, verdict, verdict_causes,
+};
 
 const STATES: [&str; 5] = ["recording", "gap", "relay_off", "disabled", "unassigned"];
 /// Machine status codes (009 FR-001), in precedence order.

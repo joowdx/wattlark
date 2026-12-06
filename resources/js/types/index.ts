@@ -287,3 +287,5 @@ export type CounterMachine = {
     name: string;
     kind: 'washer' | 'dryer';
 };
+
+export type * from './reconciliation';
