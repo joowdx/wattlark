@@ -31,7 +31,9 @@ pub use machines::{MachineResource, ProfileOption};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};
-pub use readings_window::{Asked, ReadingWindow, WindowLimits, WindowLinks};
+pub use readings_window::{
+    Asked, LATE_MS, MAX_MS, MIN_MS, ReadingWindow, WindowLimits, WindowLinks,
+};
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};

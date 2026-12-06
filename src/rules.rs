@@ -93,6 +93,10 @@ impl ValidationRule for LocalDateTime {
 pub struct Paired(pub &'static str);
 
 impl ValidationRule for Paired {
+    fn implicit(&self) -> bool {
+        true
+    }
+
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
         match given(field.value).is_some() == given(field.get(self.0)).is_some() {
             true => Ok(()),
