@@ -321,19 +321,19 @@ screen and action is refused, and every other record is not found.
 
 ### Tests first (`tests/f003_boundaries.rs`)
 
-- [ ] T066 [P] [US5] `f003_as5_2_another_attendants_shift_or_sale_is_not_found`: recording into,
+- [X] T066 [P] [US5] `f003_as5_2_another_attendants_shift_or_sale_is_not_found`: recording into,
   closing, or requesting a void on `ben`'s shift or sale as `ana` gives `404`.
-- [ ] T067 [P] [US5] `f003_as5_3_closing_signs_the_attendant_out`.
-- [ ] T068 [P] [US5] `f003_as5_4_an_idle_attendant_signs_in_again`: `app.travel` 15 minutes; the
+- [X] T067 [P] [US5] `f003_as5_3_closing_signs_the_attendant_out`.
+- [X] T068 [P] [US5] `f003_as5_4_an_idle_attendant_signs_in_again`: `app.travel` 15 minutes; the
   shift stays open; the owner idle for the same time stays signed in.
-- [ ] T069 [P] [US5] `f003_as5_5_another_shop_is_not_found` (counter, shift, sale) and
+- [X] T069 [P] [US5] `f003_as5_5_another_shop_is_not_found` (counter, shift, sale) and
   `f003_as5_2_two_devices_share_the_open_shift`.
 
 ### Implementation
 
-- [ ] T070 [US5] `attendant_idle` in `src/http/middleware/roles.rs` (research R11), added to the
+- [X] T070 [US5] `attendant_idle` in `src/http/middleware/roles.rs` (research R11), added to the
   signed-in group in `src/routes/web.rs`.
-- [ ] T071 [US5] Tighten whatever T066–T069 expose in the policies (`ShiftPolicy`, `SalePolicy`,
+- [X] T071 [US5] Tighten whatever T066–T069 expose in the policies (`ShiftPolicy`, `SalePolicy`,
   `VoidRequestPolicy`) and the counter handler; never answer `403` for a record outside an
   attendant's reach.
 

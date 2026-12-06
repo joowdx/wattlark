@@ -9,7 +9,7 @@ use crate::http::handlers::{
     shop_live_feeds, shop_statuses, shops, system, void_decisions, void_requests,
 };
 use crate::http::middleware::{
-    audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
+    attendant_idle, audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
 };
 
 pub fn routes(route: &mut Router) {
@@ -27,7 +27,7 @@ pub fn routes(route: &mut Router) {
     });
 
     route
-        .middleware((setup_done, Authenticate, enabled_only))
+        .middleware((setup_done, Authenticate, enabled_only, attendant_idle))
         .group(|route| {
             route.get("/", home::show);
             route.post("/logout", sessions::destroy);

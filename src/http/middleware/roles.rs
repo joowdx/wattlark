@@ -42,3 +42,28 @@ pub async fn enabled_only(
     }
     Ok(next.run(request).await)
 }
+
+const LAST_ACTIVE: &str = "attendant_last_active_ms";
+const ATTENDANT_IDLE_MS: i64 = 15 * 60 * 1000;
+
+/// Signs out an attendant idle for 15 minutes (003 AS5-4, research R11); their open shift stays
+/// open. The owner keeps the session lifetime.
+#[middleware]
+pub async fn attendant_idle(
+    auth: Auth<User>,
+    session: Session,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    if auth.user().await?.is_some_and(|u| u.is_attendant()) {
+        let now = laravel::now().timestamp().as_millisecond();
+        let last: Option<i64> = session.get(LAST_ACTIVE);
+        if last.is_some_and(|t| now - t >= ATTENDANT_IDLE_MS) {
+            session.forget(LAST_ACTIVE);
+            auth.logout().await?;
+            return Ok(Redirect::route(sessions::create, ()).into_response());
+        }
+        session.put(LAST_ACTIVE, now);
+    }
+    Ok(next.run(request).await)
+}
