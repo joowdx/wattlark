@@ -1,0 +1,128 @@
+import { usePage } from '@inertiajs/react';
+import Heading from '@/components/Heading';
+import ReconciliationRows from '@/components/ReconciliationRows';
+import SalesNav from '@/components/SalesNav';
+import { ShopTime } from '@/components/ShopTime';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import AppLayout from '@/layouts/AppLayout';
+import type {
+    MachineRow,
+    NoShiftCycles,
+    ReconciliationPeriod,
+    ReconciliationTotals,
+    SharedProps,
+    Stretch,
+} from '@/types';
+
+function title(period: ReconciliationPeriod): string {
+    return period.kind === 'shift'
+        ? `${period.attendant}'s shift against the machines`
+        : 'Sales against the machines';
+}
+
+function Totals({ totals }: { totals: ReconciliationTotals }) {
+    const mismatched =
+        totals.by_verdict.more_counted + totals.by_verdict.more_sold;
+
+    return (
+        <dl className="grid grid-cols-3 gap-3 rounded-xl border bg-card p-4 shadow-xs">
+            <div>
+                <dt className="text-sm text-muted-foreground">Sold</dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                    {totals.sold}
+                </dd>
+            </div>
+            <div>
+                <dt className="text-sm text-muted-foreground">Counted</dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                    {totals.at_least
+                        ? `at least ${totals.counted}`
+                        : totals.counted}
+                </dd>
+            </div>
+            <div>
+                <dt className="text-sm text-muted-foreground">Do not match</dt>
+                <dd className="text-2xl font-semibold tabular-nums">
+                    {mismatched}
+                </dd>
+            </div>
+        </dl>
+    );
+}
+
+/**
+ * Sales against what the plugs counted, per machine (004 US1, US3): one shift, or the shifts of
+ * some days. Disagreements come first. Every verdict is worded by the server.
+ */
+export default function ReconciliationIndex({
+    period,
+    rows,
+    totals,
+    open,
+    grace_minutes,
+}: {
+    period: ReconciliationPeriod;
+    rows: MachineRow[];
+    shop_stretches: Stretch[];
+    no_shift: NoShiftCycles[];
+    totals: ReconciliationTotals;
+    open: boolean;
+    grace_minutes: number;
+}) {
+    const tz = usePage<SharedProps>().props.currentShop!.time_zone;
+
+    return (
+        <AppLayout title={title(period)} section="sales">
+            <SalesNav current="shifts" />
+            <Heading
+                title={title(period)}
+                description={
+                    period.kind === 'shift' ? (
+                        <>
+                            Opened{' '}
+                            <ShopTime
+                                ms={period.opened_ms}
+                                tz={tz}
+                                seconds={false}
+                            />
+                            {period.closed_ms !== null && (
+                                <>
+                                    , closed{' '}
+                                    <ShopTime
+                                        ms={period.closed_ms}
+                                        tz={tz}
+                                        seconds={false}
+                                    />
+                                </>
+                            )}
+                            .
+                        </>
+                    ) : undefined
+                }
+            />
+            {open && (
+                <Alert>
+                    <AlertTitle>Still running</AlertTitle>
+                    <AlertDescription>
+                        These numbers will change.
+                    </AlertDescription>
+                </Alert>
+            )}
+            {rows.length === 0 ? (
+                <p className="rounded-xl border bg-card p-6 text-muted-foreground">
+                    No machine sales or cycles in this period.
+                </p>
+            ) : (
+                <>
+                    <Totals totals={totals} />
+                    <ReconciliationRows rows={rows} />
+                </>
+            )}
+            <p className="text-sm text-muted-foreground">
+                A cycle that starts within {grace_minutes} minutes after a shift
+                closes counts in that shift. Counts only: no sale is matched to
+                a particular cycle.
+            </p>
+        </AppLayout>
+    );
+}

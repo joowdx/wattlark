@@ -4,11 +4,13 @@
 mod f003_common;
 mod f004_common;
 
-use app::actions::reconciliations::Period;
+use app::actions::reconciliations::attribution::{Attributed, attribute};
+use app::actions::reconciliations::{Period, ShiftIn};
 use app::http::resources::labels;
 use app::models::{
     CatalogueItem, GapCause, ItemKind, Machine, Plug, ReconciliationInputs, SaleState,
 };
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 
 use f004_common::{assign, close_shift, kit, open_shift, sale};
@@ -187,5 +189,106 @@ fn stretch_causes_flags_and_sale_states_have_words() {
     assert_eq!(
         labels::IN_GRACE,
         "Started after the close, counted in this shift"
+    );
+}
+
+const MIN: i64 = 60_000;
+const GRACE: i64 = 15 * MIN;
+
+fn shift(opened: i64, closed: Option<i64>) -> ShiftIn {
+    ShiftIn {
+        id: laravel::str::uuid7(),
+        opened_by: Uuid::nil(),
+        opened_ms: opened * MIN,
+        closed_ms: closed.map(|c| c * MIN),
+    }
+}
+
+#[test]
+fn a_cycle_starting_in_an_open_shift_is_that_shifts() {
+    let a = shift(0, Some(60));
+    let open = shift(100, None);
+    let shifts = [a.clone(), open.clone()];
+    assert_eq!(
+        attribute(30 * MIN, &shifts, GRACE),
+        Attributed::Shift {
+            id: a.id,
+            in_grace: false
+        }
+    );
+    assert_eq!(
+        attribute(0, &shifts, GRACE),
+        Attributed::Shift {
+            id: a.id,
+            in_grace: false
+        }
+    );
+    assert_eq!(
+        attribute(500 * MIN, &shifts, GRACE),
+        Attributed::Shift {
+            id: open.id,
+            in_grace: false
+        }
+    );
+}
+
+#[test]
+fn the_grace_window_holds_exactly_grace_and_no_more() {
+    let a = shift(0, Some(60));
+    let shifts = [a.clone()];
+    let in_grace = Attributed::Shift {
+        id: a.id,
+        in_grace: true,
+    };
+    assert_eq!(attribute(60 * MIN, &shifts, GRACE), in_grace);
+    assert_eq!(attribute(60 * MIN + GRACE, &shifts, GRACE), in_grace);
+    assert_eq!(
+        attribute(60 * MIN + GRACE + 1, &shifts, GRACE),
+        Attributed::NoShift
+    );
+}
+
+#[test]
+fn with_no_shift_open_or_closed_before_a_cycle_has_no_shift() {
+    assert_eq!(attribute(5 * MIN, &[], GRACE), Attributed::NoShift);
+    assert_eq!(
+        attribute(5 * MIN, &[shift(10, Some(20))], GRACE),
+        Attributed::NoShift
+    );
+}
+
+#[test]
+fn back_to_back_shifts_hand_over_at_the_next_opening() {
+    let a = shift(0, Some(60));
+    let b = shift(60, Some(120));
+    let c = shift(125, None);
+    let shifts = [c.clone(), a.clone(), b.clone()];
+    assert_eq!(
+        attribute(60 * MIN, &shifts, GRACE),
+        Attributed::Shift {
+            id: b.id,
+            in_grace: false
+        }
+    );
+    assert_eq!(
+        attribute(59 * MIN, &shifts, GRACE),
+        Attributed::Shift {
+            id: a.id,
+            in_grace: false
+        }
+    );
+    assert_eq!(
+        attribute(122 * MIN, &shifts, GRACE),
+        Attributed::Shift {
+            id: b.id,
+            in_grace: true
+        }
+    );
+    assert_eq!(
+        attribute(125 * MIN, &shifts, GRACE),
+        Attributed::Shift {
+            id: c.id,
+            in_grace: false
+        }
     );
 }

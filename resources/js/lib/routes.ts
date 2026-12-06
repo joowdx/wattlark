@@ -123,6 +123,10 @@ export const sales = {
     store: route('post', '/shifts/{shift}/sales'),
 };
 
+export const shiftReconciliations = {
+    show: route('get', '/shifts/{shift}/reconciliation'),
+};
+
 export const shiftClosings = {
     store: route('post', '/shifts/{shift}/closing'),
 };

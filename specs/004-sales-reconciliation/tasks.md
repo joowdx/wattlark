@@ -102,7 +102,7 @@ Dryer 1 has one more sold; read each row on the shift's reconciliation.
 
 ### Tests (write first, see them fail)
 
-- [ ] T009 [P] [US1] In `tests/f004_shift.rs`, write:
+- [X] T009 [P] [US1] In `tests/f004_shift.rs`, write:
   - `f004_as1_1_three_sold_three_counted_matches`;
   - `f004_as1_2_one_more_counted_is_a_possible_unpaid_run`;
   - `f004_as1_3_one_more_sold_is_a_fault_a_walkout_or_a_mistake`;
@@ -110,7 +110,7 @@ Dryer 1 has one more sold; read each row on the shift's reconciliation.
   - `f004_as1_5_approved_void_is_left_out_and_reported`;
   - `f004_as1_6_pending_void_still_counts_and_is_marked`;
   - `f004_as1_7_the_shift_totals_sold_counted_and_mismatches`.
-- [ ] T010 [P] [US1] In `tests/f004_shift.rs`, write the spec edge cases (no ID, plain names):
+- [X] T010 [P] [US1] In `tests/f004_shift.rs`, write the spec edge cases (no ID, plain names):
   - a cycle starting 10 min after the close counts in that shift, marked in grace; one starting
     20 min after does not;
   - a cycle that starts in the shift and ends after the close counts in the shift;
@@ -119,39 +119,39 @@ Dryer 1 has one more sold; read each row on the shift's reconciliation.
   - a machine sold with no cycle and no gap reads "more sold than counted";
   - an empty shift reads "No machine sales or cycles in this period.";
   - another shop's shift is `404`.
-- [ ] T011 [P] [US1] Write `f004_as1_8_an_attendant_is_refused` in `tests/f004_shift.rs`, and add
+- [X] T011 [P] [US1] Write `f004_as1_8_an_attendant_is_refused` in `tests/f004_shift.rs`, and add
   the three reconciliation paths to the owner-route sweep in `tests/f003_boundaries.rs`, with
   `f004_sc004_every_reconciliation_route_refuses_an_attendant` beside it.
-- [ ] T012 [P] [US1] In `tests/f004_core.rs`, write pure tests for attribution: open shift at the
+- [X] T012 [P] [US1] In `tests/f004_core.rs`, write pure tests for attribution: open shift at the
   start, grace window edges (exactly `grace` counts, one ms more does not), no shift open, two
   shifts back to back.
 
 ### Implementation
 
-- [ ] T013 [US1] Create `src/actions/reconciliations/attribution.rs`: `attribute(started_ms,
+- [X] T013 [US1] Create `src/actions/reconciliations/attribution.rs`: `attribute(started_ms,
   shifts, grace_ms) -> Attributed::{Shift(id, in_grace), NoShift}` (research R3, data-model.md
   "Attribution"). T012 passes.
-- [ ] T014 [US1] Create `src/actions/reconciliations/counts.rs`: per machine `sold`, `voided`,
+- [X] T014 [US1] Create `src/actions/reconciliations/counts.rs`: per machine `sold`, `voided`,
   `voided_after_close`, `pending` from the lines (data-model.md `MachineRow.sold`,
   `MachineRow.voided`, `MachineRow.pending`; research R8), and `counted`, `in_grace`,
   `uncertain_cycles`, `unrecognised` from the attributed cycles (data-model.md `MachineRow.counted`,
   `MachineRow.in_grace`). `counted_low` equals `counted` until T024.
-- [ ] T015 [US1] Create `src/actions/reconciliations/verdict.rs` with `Matches`, `MoreCounted(by)`
+- [X] T015 [US1] Create `src/actions/reconciliations/verdict.rs` with `Matches`, `MoreCounted(by)`
   and `MoreSold(by)` (research R7 rows 3, 5, 7), then fill `reconcile` in `mod.rs`: rows for the
   shop's active machines, plus inactive ones that have a sale or a cycle in the period;
   disagreements first, then by name; totals per data-model.md "Totals".
-- [ ] T016 [US1] Create `src/http/resources/reconciliations.rs`: `MachineRow` and page props per
+- [X] T016 [US1] Create `src/http/resources/reconciliations.rs`: `MachineRow` and page props per
   [ui-props.md](contracts/ui-props.md), with the T007 labels.
-- [ ] T017 [US1] Create `src/http/handlers/shift_reconciliations.rs` (`show`): the shift's shop
+- [X] T017 [US1] Create `src/http/handlers/shift_reconciliations.rs` (`show`): the shift's shop
   check (`404`), `ReconciliationInputs::load`, `reconcile` with the T002 grace and `now`, and the
   `Reconciliation/Index` page. Add `GET /shifts/{shift}/reconciliation` inside `owner_only` in
   `src/routes/web.rs` and to `resources/js/lib/routes.ts`. T009–T011 pass.
-- [ ] T018 [US1] Create `resources/js/components/VerdictBadge.tsx` (shadcn `Badge`, variant per
+- [X] T018 [US1] Create `resources/js/components/VerdictBadge.tsx` (shadcn `Badge`, variant per
   verdict, words from props) and `resources/js/pages/Reconciliation/Index.tsx` for the shift
   period: heading with attendant and times (`ShopTime`), the "Still running" `Alert` when `open`,
   totals, and one row per machine (shadcn `Table` on desktop, `Card` list under 768 px) with
   sold, counted, voided and pending notes, grace notes and the verdict.
-- [ ] T019 [US1] In `resources/js/pages/Shifts/Show.tsx`, add a "Check against the machines"
+- [X] T019 [US1] In `resources/js/pages/Shifts/Show.tsx`, add a "Check against the machines"
   link button to the shift's reconciliation (FR-017).
 
 **Checkpoint**: `cargo test f004_as1 f004_sc004` passes; the shift page opens in the preview at

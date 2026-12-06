@@ -131,3 +131,26 @@ async fn f003_sc004_every_owner_route_refuses_an_attendant(app: Application) {
     }
     assert!(checked > 40, "only {checked} routes checked");
 }
+
+/// 004 SC-004: every reconciliation page, by its route, refuses an attendant.
+#[laravel::test]
+async fn f004_sc004_every_reconciliation_route_refuses_an_attendant(app: Application) {
+    let p = pos().await;
+    let any = laravel::str::uuid7().to_string();
+    let ours: Vec<_> = routes()
+        .into_iter()
+        .filter(|(_, uri)| uri.contains("reconciliation"))
+        .collect();
+    assert!(!ours.is_empty(), "no reconciliation routes");
+    for (method, uri) in ours {
+        let path = uri
+            .replace("{shop}", &p.shop.id.to_string())
+            .replace("{shift}", &any)
+            .replace("{machine}", &any);
+        let status = send(&app, &method, &path, &p.ana).await;
+        assert_eq!(
+            status, 403,
+            "{method} {uri} answered {status} to an attendant"
+        );
+    }
+}

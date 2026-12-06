@@ -15,6 +15,7 @@ mod plug_pages;
 mod plugs;
 mod readings;
 mod readings_window;
+mod reconciliations;
 mod sales;
 mod shifts;
 mod shop_statuses;
@@ -40,6 +41,9 @@ pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};
 pub use readings_window::{
     Asked, LATE_MS, MAX_MS, MIN_MS, ReadingWindow, WindowLimits, WindowLinks,
+};
+pub use reconciliations::{
+    AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
 };
 pub use sales::{SaleResource, VoidInfo};
 pub use shifts::ShiftSummary;

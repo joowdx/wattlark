@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import CloseShift from '@/components/CloseShift';
 import Heading from '@/components/Heading';
 import SaleList from '@/components/SaleList';
@@ -6,7 +6,9 @@ import SalesNav from '@/components/SalesNav';
 import ShiftSummary from '@/components/ShiftSummary';
 import { VoidNote } from '@/components/SaleVoid';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
+import { shiftReconciliations } from '@/lib/routes';
 import type {
     Sale,
     SharedProps,
@@ -61,6 +63,11 @@ export default function ShiftShow({
                     <SaleList sales={sales} tz={tz} allVoids />
                 </section>
                 <div className="flex flex-col gap-6">
+                    <Button variant="outline" asChild className="min-h-11">
+                        <Link href={shiftReconciliations.show.url(shift.id)}>
+                            Check against the machines
+                        </Link>
+                    </Button>
                     <ShiftSummary
                         shift={shift}
                         tz={tz}

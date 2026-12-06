@@ -19,6 +19,22 @@
         "serve"
       ],
       "port": 8720
+    },
+    {
+      "name": "wattlark-check",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DATABASE_URL=sqlite://data/check/check.db?mode=rwc&journal_mode=wal",
+        "WATTLARK_DATA=data/check",
+        "WATTLARK_KEY=data/check/master.key",
+        "WATTLARK_LOCK=data/check/wattlark.lock",
+        "SERVER_PORT=8730",
+        "cargo",
+        "run",
+        "--",
+        "serve"
+      ],
+      "port": 8730
     }
   ]
 }

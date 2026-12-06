@@ -1,0 +1,59 @@
+//! What was sold and what was counted, per machine (data-model.md `MachineRow`, research R8).
+
+use super::{CycleIn, LineIn};
+use crate::models::{CycleStatus, SaleState};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Sold {
+    pub sold: i64,
+    pub voided: i64,
+    pub voided_after_close: bool,
+    pub pending: i64,
+}
+
+/// Voided lines are left out; pending and rejected voids still count. `closed_ms` gives the
+/// close of a line's shift, to tell a void approved after the close.
+pub fn sold<'a>(
+    lines: impl IntoIterator<Item = &'a LineIn>,
+    closed_ms: impl Fn(&LineIn) -> Option<i64>,
+) -> Sold {
+    lines.into_iter().fold(Sold::default(), |mut t, line| {
+        match line.state {
+            SaleState::Recorded | SaleState::VoidRejected => t.sold += line.quantity,
+            SaleState::VoidPending => {
+                t.sold += line.quantity;
+                t.pending += line.quantity;
+            }
+            SaleState::Voided => {
+                t.voided += line.quantity;
+                let after = line
+                    .approved_ms
+                    .zip(closed_ms(line))
+                    .is_some_and(|(a, c)| a > c);
+                t.voided_after_close |= after;
+            }
+        }
+        t
+    })
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counted {
+    pub counted: i64,
+    pub in_grace: i64,
+    pub uncertain_cycles: i64,
+}
+
+/// Every attributed cycle counts once, running or not; `in_grace` marks those the grace window
+/// moved into a shift.
+pub fn counted<'a>(cycles: impl IntoIterator<Item = (&'a CycleIn, bool)>) -> Counted {
+    cycles
+        .into_iter()
+        .fold(Counted::default(), |mut t, (cycle, in_grace)| {
+            t.counted += 1;
+            t.in_grace += i64::from(in_grace);
+            t.uncertain_cycles +=
+                i64::from(cycle.status == CycleStatus::Incomplete || cycle.spans_gap);
+            t
+        })
+}

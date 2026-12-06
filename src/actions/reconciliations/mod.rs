@@ -2,10 +2,17 @@
 //! Counts only: no sale is paired with a cycle, no mode is named and no duration is used (R2).
 //! Everything here is pure, so the generated suite (SC-001) runs it with no database.
 
+pub mod attribution;
+mod counts;
+mod reconcile;
+mod verdict;
+
 use std::collections::BTreeMap;
 
 use laravel::str::Uuid;
 use serde::Serialize;
+
+pub use reconcile::reconcile;
 
 use crate::models::{CycleStatus, EventKind, GapCause, IncompleteReason, MachineKind, SaleState};
 
@@ -218,14 +225,4 @@ pub struct Reconciliation {
     pub totals: Totals,
     /// A chosen shift is still open, so the numbers will change.
     pub open: bool,
-}
-
-/// The reconciliation of `period` from `inputs`, with the closing grace window and the time now.
-pub fn reconcile(
-    _inputs: &Inputs,
-    _period: &Period,
-    _grace_ms: i64,
-    _now_ms: i64,
-) -> Reconciliation {
-    Reconciliation::default()
 }
