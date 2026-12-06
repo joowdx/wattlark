@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     durationText,
+    spanText,
     fmtInZone,
     localDate,
     localDateTime,
@@ -66,6 +67,14 @@ describe('time', () => {
         expect(durationText(12_000_000)).toBe('3 h 20 min');
         expect(durationText(187_200_000)).toBe('2 d 4 h');
         expect(durationText(-5)).toBe('0 s');
+    });
+
+    it('a window length is said in whole hours and minutes', () => {
+        expect(spanText(43_200_000)).toBe('12 hours');
+        expect(spanText(3_600_000)).toBe('1 hour');
+        expect(spanText(5_400_000)).toBe('1 hour 30 minutes');
+        expect(spanText(487_000)).toBe('8 minutes');
+        expect(spanText(60_000)).toBe('1 minute');
     });
 
     it('date range is local midnight to next midnight', () => {

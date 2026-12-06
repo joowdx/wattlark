@@ -161,6 +161,19 @@ export function durationText(ms: number): string {
     return `${sec} s`;
 }
 
+/** A window's length to the nearest minute: `12 hours`, `1 hour 30 minutes`, `8 minutes`. */
+export function spanText(ms: number): string {
+    const total = Math.round(Math.max(0, ms) / 60_000);
+    const unit = (n: number, word: string) =>
+        n === 0 ? null : `${n} ${word}${n === 1 ? '' : 's'}`;
+    const parts = [
+        unit(Math.floor(total / 60), 'hour'),
+        unit(total % 60, 'minute'),
+    ];
+
+    return parts.filter(Boolean).join(' ') || '0 minutes';
+}
+
 function parseDate(date: string): number | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
 

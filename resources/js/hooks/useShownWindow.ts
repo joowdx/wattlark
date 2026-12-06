@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ReadingWindow } from '@/hooks/useReadingsView';
 import { panBy, zoomAt } from '@/lib/chartWindow';
 import type { Gesture, Limits, Shown } from '@/lib/chartWindow';
-import { fmtInZone, localDateTime } from '@/lib/time';
+import { fmtInZone, localDateTime, spanText } from '@/lib/time';
 
 /** The window's props, reloaded once a gesture settles; the cycle history stays as it is. */
 export const WINDOW_PROPS = [
@@ -90,7 +90,7 @@ export function useShownWindow(
                     setMoved((m) => (m === moved ? null : m));
                     setSaid(
                         moved.live
-                            ? `Showing the last ${Math.round(len / 60_000)} minutes`
+                            ? `Showing the last ${spanText(len)}`
                             : `Showing ${fmtInZone(moved.from_ms, tz)} to ${fmtInZone(moved.to_ms, tz)}`,
                     );
                 },
