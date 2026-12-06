@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{Shift, ShiftTotals};
+use crate::models::{Event, EventKind, Shift, ShiftTotals};
 use crate::support::Money;
 
 /// A shift and what it took (003 contracts/ui-props.md `ShiftSummary`).
@@ -35,6 +35,7 @@ impl ShiftSummary {
         names: &HashMap<Uuid, String>,
         currency: &str,
         now_ms: i64,
+        clock_flag: bool,
     ) -> Self {
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
         let name = |id: &Uuid| names.get(id).cloned().unwrap_or_default();
@@ -54,11 +55,12 @@ impl ShiftSummary {
             counted: shift.counted_minor.map(money),
             difference: totals.difference_minor.map(money),
             adjustment: totals.adjustment_minor.map(money),
-            clock_flag: false,
+            clock_flag,
         }
     }
 
-    /// Summaries of `shifts`, with their totals and names read in a few queries.
+    /// Summaries of `shifts`, with their totals and names read in a few queries. A shift is flagged
+    /// when the shop's wall clock was adjusted while it was open (003 AS4-1).
     pub async fn many(shifts: &[Shift], currency: &str, now_ms: i64) -> laravel::Result<Vec<Self>> {
         let totals = Shift::totals(shifts).await?;
         let people: Vec<Uuid> = shifts
@@ -67,11 +69,20 @@ impl ShiftSummary {
             .flatten()
             .collect();
         let names = crate::models::User::names(people).await?;
+        let adjusted = Event::query()
+            .filter(Event::shop_id.is_in(shifts.iter().map(|s| s.shop_id)))
+            .filter(Event::kind.eq(EventKind::ClockAdjusted))
+            .get()
+            .await?;
         Ok(shifts
             .iter()
             .map(|s| {
                 let t = totals.get(&s.id).copied().unwrap_or_default();
-                Self::new(s, t, &names, currency, now_ms)
+                let end = s.closed_ms.unwrap_or(now_ms);
+                let flag = adjusted
+                    .iter()
+                    .any(|e| e.shop_id == s.shop_id && (s.opened_ms..=end).contains(&e.started_ms));
+                Self::new(s, t, &names, currency, now_ms, flag)
             })
             .collect())
     }

@@ -6,10 +6,19 @@ import { PAYMENTS, SALE_STATES } from '@/lib/labels';
 import type { Sale, SharedProps } from '@/types';
 
 /**
- * The shift's sales, newest first (003 AS1-2): what was sold, on which machine, and how paid, with
- * the latest void and a way to ask for one (003 AS3-1).
+ * A shift's sales in the order given (003 AS1-2): what was sold, on which machine, and how paid,
+ * with the latest void, or every void with `allVoids` (003 AS4-3), and a way to ask for one
+ * (003 AS3-1).
  */
-export default function SaleList({ sales, tz }: { sales: Sale[]; tz: string }) {
+export default function SaleList({
+    sales,
+    tz,
+    allVoids = false,
+}: {
+    sales: Sale[];
+    tz: string;
+    allVoids?: boolean;
+}) {
     const owner = usePage<SharedProps>().props.role === 'owner';
 
     if (sales.length === 0) {
@@ -67,7 +76,11 @@ export default function SaleList({ sales, tz }: { sales: Sale[]; tz: string }) {
                             GCash ref {sale.gcash_ref}
                         </p>
                     )}
-                    {sale.voids.length > 0 && <VoidNote info={sale.voids[0]} />}
+                    {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
+                        (v) => (
+                            <VoidNote key={v.id} info={v} />
+                        ),
+                    )}
                     {sale.can_request_void && (
                         <RequestVoid sale={sale} owner={owner} />
                     )}

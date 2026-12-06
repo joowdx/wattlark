@@ -3,6 +3,7 @@
 //! active washer and dryer.
 #![allow(dead_code)]
 
+pub mod shifts;
 pub mod voids;
 
 use app::models::{

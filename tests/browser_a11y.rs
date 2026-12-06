@@ -65,12 +65,14 @@ async fn f006_every_page_phone_and_desktop(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
 
+    let pages = owner_pages(&app, &f).await;
     for (width, height) in [PHONE, DESKTOP] {
         tab.resize(width, height).await;
-        for path in owner_pages(&app, &f) {
-            tab.visit(&path).await;
-            tab.fits(&path, width).await;
-            tab.axe_clean(&path, &axe).await;
+        for path in &pages {
+            let path = path.as_str();
+            tab.visit(path).await;
+            tab.fits(path, width).await;
+            tab.axe_clean(path, &axe).await;
         }
     }
     assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");

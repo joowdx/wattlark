@@ -148,9 +148,10 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Every signed-in page of the web routes, `{shop}` and `{machine}` filled in, so a new page cannot skip the
-/// checks. The live stream is not a page.
-pub fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
+/// Every signed-in page of the web routes, `{shop}`, `{machine}` and `{shift}` filled in, so a new
+/// page cannot skip the checks. The live stream is not a page.
+pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
+    let shift = a_closed_shift(f.shop).await;
     let mut pages: Vec<String> = app
         .routes()
         .iter()
@@ -161,6 +162,7 @@ pub fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
             r.uri
                 .replace("{shop}", &f.shop.to_string())
                 .replace("{machine}", &f.machine.to_string())
+                .replace("{shift}", &shift.to_string())
         })
         .collect();
     for p in &pages {
@@ -168,6 +170,21 @@ pub fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     }
     pages.sort();
     pages
+}
+
+/// A shift an attendant of `shop` opened and closed, for the shift page.
+async fn a_closed_shift(shop: Uuid) -> Uuid {
+    use app::models::{Shift, Shop, User};
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let attendant = User::factory().attendant(shop.id).create().await.unwrap();
+    Shift::factory()
+        .recycle(&shop)
+        .recycle(&attendant)
+        .closed(attendant.id)
+        .create()
+        .await
+        .unwrap()
+        .id
 }
 
 /// Chrome or Chromium on this machine: `CHROME` if set, else the usual install places.

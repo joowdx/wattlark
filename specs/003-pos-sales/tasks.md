@@ -351,23 +351,23 @@ filtering by one attendant and one day lists only that shift, and the totals mat
 
 ### Tests first (`tests/f003_shifts.rs`)
 
-- [ ] T072 [P] [US4] `f003_as4_1_shifts_are_listed_newest_first_with_totals`, including an open
+- [X] T072 [P] [US4] `f003_as4_1_shifts_are_listed_newest_first_with_totals`, including an open
   shift's age and the clock flag for a shift spanning a `clock_adjusted` event.
-- [ ] T073 [P] [US4] `f003_as4_2_filters_narrow_the_list_and_the_totals` (shop-local dates; the
+- [X] T073 [P] [US4] `f003_as4_2_filters_narrow_the_list_and_the_totals` (shop-local dates; the
   filters come back in `filters`).
-- [ ] T074 [P] [US4] `f003_as4_3_a_shift_shows_every_sale_and_void`.
-- [ ] T075 [P] [US4] `f003_as4_4_the_owner_closes_an_abandoned_shift`, also for a disabled
+- [X] T074 [P] [US4] `f003_as4_3_a_shift_shows_every_sale_and_void`.
+- [X] T075 [P] [US4] `f003_as4_4_the_owner_closes_an_abandoned_shift`, also for a disabled
   attendant; the next attendant can then open one.
-- [ ] T076 [P] [US4] `f003_as4_5_item_totals_exclude_voided_sales`.
+- [X] T076 [P] [US4] `f003_as4_5_item_totals_exclude_voided_sales`.
 
 ### Implementation
 
-- [ ] T077 [US4] `src/http/handlers/shifts.rs` (`index` with a `Query<ShiftFilter>` in
+- [X] T077 [US4] `src/http/handlers/shifts.rs` (`index` with a `Query<ShiftFilter>` in
   `src/http/requests/shifts.rs`, dates through `src/support/shop_time.rs`; `show`), using
   `ShiftTotals` and the clock flag from `src/models/shift.rs`; routes in the owner group.
-- [ ] T078 [US4] Item totals: a query in `src/models/sale.rs` (data-model.md "Item totals") and
+- [X] T078 [US4] Item totals: a query in `src/models/sale.rs` (data-model.md "Item totals") and
   `src/http/handlers/item_sales.rs` (`index`); route.
-- [ ] T079 [P] [US4] `resources/js/pages/Shifts/Index.tsx` (filters in the URL, totals row),
+- [X] T079 [P] [US4] `resources/js/pages/Shifts/Index.tsx` (filters in the URL, totals row),
   `resources/js/pages/Shifts/Show.tsx` (sales, voids, pending at close, adjustment, close form),
   `resources/js/pages/ItemSales.tsx`; Shifts and Item totals in the Sales section of
   `resources/js/lib/nav.ts`; routes, labels and types.

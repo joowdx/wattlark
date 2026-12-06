@@ -3,6 +3,7 @@
 
 pub mod attendants;
 pub mod catalogue;
+pub mod days;
 pub mod machine_plugs;
 pub mod plugs;
 pub mod sales;

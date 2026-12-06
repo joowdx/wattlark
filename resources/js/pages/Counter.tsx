@@ -1,5 +1,5 @@
-import { Form, useForm, usePage } from '@inertiajs/react';
-import ConfirmButton from '@/components/ConfirmButton';
+import { Form, usePage } from '@inertiajs/react';
+import CloseShift from '@/components/CloseShift';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
@@ -17,7 +17,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import CounterLayout from '@/layouts/CounterLayout';
-import { shiftClosings, shifts } from '@/lib/routes';
+import { shifts } from '@/lib/routes';
 import type {
     CounterItem,
     CounterMachine,
@@ -140,53 +140,11 @@ function OwnShift({
             </div>
             <div className="flex flex-col gap-6">
                 <ShiftSummary shift={shift} tz={tz} />
-                <CloseShift shiftId={shift.id} />
+                <CloseShift
+                    shiftId={shift.id}
+                    description="Count the cash in the drawer, then close. You are signed out after."
+                />
             </div>
         </div>
-    );
-}
-
-function CloseShift({ shiftId }: { shiftId: string }) {
-    const form = useForm({ counted: '' });
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Close the shift</CardTitle>
-                <CardDescription>
-                    Count the cash in the drawer, then close. You are signed out
-                    after.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-                <FormError errors={form.errors} />
-                <Field
-                    id="shift-counted"
-                    label="Cash counted"
-                    hint="Like 1700 or 1700.00."
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={form.data.counted}
-                    onChange={(e) => form.setData('counted', e.target.value)}
-                    error={form.errors.counted}
-                />
-                <ConfirmButton
-                    title="Close the shift?"
-                    description={`No more sales go into this shift. You counted ${form.data.counted || 'nothing yet'}.`}
-                    confirmLabel="Close shift"
-                    busyLabel="Closing…"
-                    processing={form.processing}
-                    variant="outline"
-                    className="self-start"
-                    onConfirm={() =>
-                        form.post(shiftClosings.store.url(shiftId), {
-                            preserveScroll: true,
-                        })
-                    }
-                >
-                    Close shift
-                </ConfirmButton>
-            </CardContent>
-        </Card>
     );
 }

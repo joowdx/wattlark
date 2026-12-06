@@ -15,7 +15,7 @@ async fn f005_sc006_every_page_fits_phone_and_desktop_width(app: Application) {
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
     let server = serve(&app).await;
-    let pages = owner_pages(&app, &f);
+    let pages = owner_pages(&app, &f).await;
     assert!(
         pages.contains(&format!("/shops/{}/status", f.shop)),
         "{pages:?}"
@@ -45,7 +45,7 @@ async fn f005_sc006_phone_tap_targets_at_least_44px(app: Application) {
 
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
-    for path in owner_pages(&app, &f) {
+    for path in owner_pages(&app, &f).await {
         tab.visit(&path).await;
         let small = tab.small_targets().await;
         assert_eq!(small, json!([]), "{path}: controls under 44 px on a phone");
@@ -78,7 +78,7 @@ async fn f005_sc007_every_screen_loads_from_the_server_alone(app: Application) {
         "/login loads from another host"
     );
     tab.sign_in("/system").await;
-    for path in owner_pages(&app, &f) {
+    for path in owner_pages(&app, &f).await {
         tab.visit(&path).await;
         assert_eq!(tab.js("location.pathname").await, path.as_str());
         assert_eq!(

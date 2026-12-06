@@ -41,7 +41,7 @@ pub use readings::{ReadingMinuteResource, ReadingResource};
 pub use readings_window::{
     Asked, LATE_MS, MAX_MS, MIN_MS, ReadingWindow, WindowLimits, WindowLinks,
 };
-pub use sales::SaleResource;
+pub use sales::{SaleResource, VoidInfo};
 pub use shifts::ShiftSummary;
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;

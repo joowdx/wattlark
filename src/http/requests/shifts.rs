@@ -30,3 +30,27 @@ impl CloseShift {
         Money::parse(&self.counted).expect("checked by the amount rule")
     }
 }
+
+/// The owner's shift list filters as typed (003 AS4-2): one person and a range of the shop's
+/// days, kept so the form shows what the address says.
+#[laravel::query]
+#[derive(serde::Serialize)]
+pub struct ShiftFilter {
+    pub attendant: Option<String>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+impl ShiftFilter {
+    pub fn attendant(&self) -> Option<laravel::str::Uuid> {
+        self.attendant.as_deref()?.trim().parse().ok()
+    }
+}
+
+/// The item totals' range of the shop's days as typed (003 AS4-5).
+#[laravel::query]
+#[derive(serde::Serialize)]
+pub struct ItemSalesFilter {
+    pub from: Option<String>,
+    pub to: Option<String>,
+}

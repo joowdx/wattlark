@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ItemKind, Shift, ShiftPolicy, Shop, User};
+use crate::models::{ItemKind, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -57,6 +57,70 @@ impl Sale {
             .order_by(SaleLine::line_no.asc())
             .get()
             .await
+    }
+}
+
+/// What one item sold over a range (003 data-model.md "Item totals").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ItemTotal {
+    pub item_id: Uuid,
+    /// The name on the item's newest line in the range.
+    pub name: String,
+    pub kind: ItemKind,
+    pub quantity: i64,
+    pub amount_minor: i64,
+}
+
+impl Sale {
+    /// Each item's quantity and amount over `shop`'s sales from `from_ms` until `to_ms`, voided
+    /// sales left out, sorted by name.
+    pub async fn item_totals(
+        shop: Uuid,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+    ) -> laravel::Result<Vec<ItemTotal>> {
+        let mut sales = Sale::query().filter(Sale::shop_id.eq(shop));
+        if let Some(from) = from_ms {
+            sales = sales.filter(Sale::ts_ms.ge(from));
+        }
+        if let Some(to) = to_ms {
+            sales = sales.filter(Sale::ts_ms.lt(to));
+        }
+        let sales = sales.get().await?;
+        let voids = VoidHistory::of(&sales.iter().map(|s| s.id).collect::<Vec<_>>()).await?;
+        let counted: std::collections::HashMap<Uuid, i64> = sales
+            .iter()
+            .filter(|s| {
+                voids
+                    .get(&s.id)
+                    .is_none_or(|h| h.state() != SaleState::Voided)
+            })
+            .map(|s| (s.id, s.ts_ms))
+            .collect();
+        let mut lines = SaleLine::query()
+            .filter(SaleLine::sale_id.is_in(counted.keys().copied()))
+            .get()
+            .await?;
+        lines.sort_by_key(|l| (counted[&l.sale_id], l.line_no));
+        let mut totals: Vec<ItemTotal> = Vec::new();
+        for line in lines {
+            match totals.iter_mut().find(|t| t.item_id == line.item_id) {
+                Some(t) => {
+                    t.name = line.item_name;
+                    t.quantity += line.quantity;
+                    t.amount_minor += line.line_total_minor;
+                }
+                None => totals.push(ItemTotal {
+                    item_id: line.item_id,
+                    name: line.item_name,
+                    kind: line.item_kind,
+                    quantity: line.quantity,
+                    amount_minor: line.line_total_minor,
+                }),
+            }
+        }
+        totals.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(totals)
     }
 }
 

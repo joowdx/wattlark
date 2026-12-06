@@ -110,7 +110,13 @@ export const counters = {
 };
 
 export const shifts = {
+    index: route('get', '/shops/{shop}/shifts'),
     store: route('post', '/shops/{shop}/shifts'),
+    show: route('get', '/shifts/{shift}'),
+};
+
+export const itemSales = {
+    index: route('get', '/shops/{shop}/item-sales'),
 };
 
 export const sales = {

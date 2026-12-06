@@ -10,6 +10,7 @@ pub mod audit_verifications;
 pub mod catalogue_items;
 pub mod counters;
 pub mod home;
+pub mod item_sales;
 pub mod machine_plugs;
 pub mod machine_readings;
 pub mod machines;
