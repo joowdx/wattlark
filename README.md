@@ -22,6 +22,24 @@ is `DATABASE_URL` (`data/wattlark.db`); the master key that seals plug passwords
 `WATTLARK_KEY` (`data/master.key`, mode 0600) on first start. Only one server may run per data
 directory (`WATTLARK_LOCK`). A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
 
+## Docker
+
+The image is `joowdx/wattlark` on Docker Hub and `ghcr.io/joowdx/wattlark` on GitHub (linux/amd64).
+
+```bash
+docker compose up -d
+```
+
+The container uses host networking, because plug discovery broadcasts on the LAN and setup answers
+only the server machine. Everything it keeps (database, master key, app key in `app.key`) lives in
+the `wattlark-data` volume. It migrates on start; other commands run as
+`docker compose run --rm wattlark <command>`. Settings come from the image's defaults, overridden by
+an optional `.env` next to `compose.yaml`.
+
+To release: bump `version` in `Cargo.toml`, commit, then tag `v<version>` and push the tag. Pushes
+to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major>.<minor>` and
+`latest`.
+
 ## Using the screens
 
 1. On the server machine, open `http://127.0.0.1:8720/` and create the owner. Setup works only

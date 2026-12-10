@@ -1,0 +1,17 @@
+services:
+  wattlark:
+    image: joowdx/wattlark:latest
+    # Plug discovery is a UDP broadcast on the shop LAN, and setup answers only loopback, so the
+    # container shares the host's network instead of mapping a port.
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - wattlark-data:/app/data
+
+volumes:
+  wattlark-data:
