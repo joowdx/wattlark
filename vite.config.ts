@@ -5,9 +5,14 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 
 // Links that libraries put in their output, none of which the app ever loads: React's
-// production error messages and Tailwind's licence banner. They keep their text without the
-// scheme, so build/check-offline.mjs can refuse every http(s) URL left in public/build (R19).
-const UNLOADED_LINKS = ['https://react.dev/errors/', 'https://tailwindcss.com'];
+// production error messages, date-fns's format-token error message and Tailwind's licence
+// banner. They keep their text without the scheme, so build/check-offline.mjs can refuse every
+// http(s) URL left in public/build (R19).
+const UNLOADED_LINKS = [
+    'https://react.dev/errors/',
+    'https://github.com/date-fns/date-fns/blob/master/docs/',
+    'https://tailwindcss.com',
+];
 
 function offlineLinks(): Plugin {
     const strip = (text: string) =>
