@@ -153,17 +153,17 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
 **Independent Test**: owner adds one item of each kind; `GET /catalogue` (and later the app)
 shows them grouped with the product's 24 on hand.
 
-- [ ] T031 [P] [US2] Write `tests/f010_kinds.rs`: `f010_as2_1` kind required (four choices),
+- [X] T031 [P] [US2] Write `tests/f010_kinds.rs`: `f010_as2_1` kind required (four choices),
   `f010_as2_2` product with unit and opening 24 writes an `opening` entry by the owner,
   `f010_as2_3` kind change refused after a sale or stock entry, `f010_as2_4` low flag at ≤ level,
   `f010_as2_5` retired product keeps on-hand on stock screen and leaves the sale list
-- [ ] T032 [US2] Extend the catalogue actions for kind, `data-model.md` catalogue_items.unit and
+- [X] T032 [US2] Extend the catalogue actions for kind, `data-model.md` catalogue_items.unit and
   catalogue_items.low_stock, and the opening entry in the same transaction (audited `stock.opening`)
   in `src/actions/catalogue_items.rs`
-- [ ] T033 [US2] Extend catalogue input validation in `src/http/requests/catalogue.rs` and
+- [X] T033 [US2] Extend catalogue input validation in `src/http/requests/catalogue.rs` and
   handler `src/http/handlers/catalogue_items.rs` (unit required for product only; opening units on
   create only; kind read-only once used)
-- [ ] T034 [US2] Update `resources/js/pages/Catalogue.tsx`: kind select with plain labels
+- [X] T034 [US2] Update `resources/js/pages/Catalogue.tsx`: kind select with plain labels
   (washer service, dryer service, product, service), product fields, kind locked after use
 
 **Checkpoint**: price list with kinds works in the browser; commit.

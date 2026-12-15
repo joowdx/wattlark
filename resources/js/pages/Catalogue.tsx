@@ -70,6 +70,8 @@ function AddItem({
     onDone: () => void;
     onCancel?: () => void;
 }) {
+    const [kind, setKind] = useState<ItemKind>(kinds[0]);
+
     return (
         <Form
             {...routes.store.form(shopId)}
@@ -92,6 +94,8 @@ function AddItem({
                         <Choice
                             id="item-kind"
                             name="kind"
+                            value={kind}
+                            onValueChange={(k) => setKind(k as ItemKind)}
                             aria-invalid={errors.kind ? true : undefined}
                             options={kinds.map((k) => ({
                                 value: k,
@@ -100,6 +104,31 @@ function AddItem({
                         />
                     </Field>
                     <PriceField id="item-price" error={errors.price} />
+                    {kind === 'product' && (
+                        <>
+                            <Field
+                                id="item-unit"
+                                name="unit"
+                                label="Sold by the"
+                                hint="What one unit is, like sachet or bottle."
+                                autoComplete="off"
+                                error={errors.unit}
+                            />
+                            <Field
+                                id="item-opening"
+                                name="opening"
+                                label="Units on the shelf now"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                defaultValue="0"
+                                error={errors.opening}
+                            />
+                            <LowStockField
+                                id="item-low"
+                                error={errors.low_stock}
+                            />
+                        </>
+                    )}
                     <div className="flex gap-3">
                         <Button
                             type="submit"
@@ -147,6 +176,29 @@ function PriceField({
     );
 }
 
+function LowStockField({
+    id,
+    error,
+    defaultValue,
+}: {
+    id: string;
+    error?: string;
+    defaultValue?: number | null;
+}) {
+    return (
+        <Field
+            id={id}
+            name="low_stock"
+            label="Low at"
+            hint="Marked low at this many units or fewer. Leave empty for no warning."
+            inputMode="numeric"
+            autoComplete="off"
+            defaultValue={defaultValue?.toString() ?? ''}
+            error={error}
+        />
+    );
+}
+
 function ItemRow({ item }: { item: CatalogueItem }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
     const [open, setOpen] = useState(false);
@@ -174,9 +226,15 @@ function ItemRow({ item }: { item: CatalogueItem }) {
                         {!item.active && (
                             <Badge variant="secondary">Retired</Badge>
                         )}
+                        {item.low && <Badge variant="destructive">Low</Badge>}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                        {item.price.text} · {ITEM_KINDS[item.kind]} · since{' '}
+                        {item.price.text}
+                        {item.unit && ` per ${item.unit}`} ·{' '}
+                        {ITEM_KINDS[item.kind]}
+                        {item.on_hand !== null &&
+                            ` · ${item.on_hand} on hand`}{' '}
+                        · since{' '}
                         <ShopTime
                             ms={item.price_from_ms}
                             tz={tz}
@@ -245,6 +303,28 @@ function ItemRow({ item }: { item: CatalogueItem }) {
                                 )}
                                 error={errors.price}
                             />
+                            {item.kind === 'product' && (
+                                <>
+                                    <Field
+                                        id={`${id}-unit`}
+                                        name="unit"
+                                        label="Sold by the"
+                                        defaultValue={item.unit ?? ''}
+                                        autoComplete="off"
+                                        error={errors.unit}
+                                    />
+                                    <LowStockField
+                                        id={`${id}-low`}
+                                        defaultValue={item.low_stock}
+                                        error={errors.low_stock}
+                                    />
+                                </>
+                            )}
+                            <p className="text-sm text-muted-foreground">
+                                {ITEM_KINDS[item.kind]} stays as it is. To sell
+                                it as another kind, retire it and add a new
+                                item.
+                            </p>
                             <Button
                                 type="submit"
                                 className="self-start"

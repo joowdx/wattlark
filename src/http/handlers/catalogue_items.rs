@@ -6,10 +6,11 @@ use laravel::prelude::*;
 use crate::actions::catalogue_items;
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
 use crate::http::resources::CatalogueRow;
-use crate::models::{CatalogueItem, ItemKind, Shop, User};
+use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
 use crate::services::Clock;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
+    let on_hand = StockEntry::on_hand_all(shop.id).await?;
     let mut items = Vec::new();
     for item in CatalogueItem::query()
         .filter(CatalogueItem::shop_id.eq(shop.id))
@@ -18,14 +19,15 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .await?
     {
         if let Some(price) = item.current_price().await? {
-            items.push(CatalogueRow::new(item, price, &shop.currency));
+            let units = on_hand.get(&item.id).copied();
+            items.push(CatalogueRow::new(item, price, units, &shop.currency));
         }
     }
     Ok(inertia::render(
         "Catalogue",
         props! {
             items,
-            kinds => [ItemKind::Washer, ItemKind::Dryer, ItemKind::Service],
+            kinds => [ItemKind::Washer, ItemKind::Dryer, ItemKind::Product, ItemKind::Service],
         },
     ))
 }

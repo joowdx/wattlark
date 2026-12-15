@@ -144,7 +144,8 @@ describe('ItemSales', () => {
             />,
         );
 
-        expect(screen.getAllByText('Wash')).toHaveLength(2);
+        expect(screen.getByText('Wash')).toBeTruthy();
+        expect(screen.getByText('Washer service')).toBeTruthy();
         expect(screen.getByText('3')).toBeTruthy();
         expect(screen.getAllByText('₱180.00')).toHaveLength(2);
     });

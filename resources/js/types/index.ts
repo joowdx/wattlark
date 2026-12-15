@@ -106,6 +106,11 @@ export type CatalogueItem = {
     active: boolean;
     price: Money;
     price_from_ms: number;
+    /** Products only (010 US2). */
+    unit: string | null;
+    on_hand: number | null;
+    low_stock: number | null;
+    low: boolean;
 };
 
 export type Machine = {

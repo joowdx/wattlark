@@ -64,6 +64,11 @@ pub struct ItemPrice {
 }
 
 impl CatalogueItem {
+    /// A product at or below its low-stock level (AS2-4).
+    pub fn is_low(&self, on_hand: i64) -> bool {
+        self.low_stock.is_some_and(|level| on_hand <= level)
+    }
+
     pub async fn current_price(&self) -> laravel::Result<Option<ItemPrice>> {
         ItemPrice::query()
             .filter(ItemPrice::item_id.eq(self.id))
