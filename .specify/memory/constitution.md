@@ -11,7 +11,12 @@ unrecorded sales become visible to the owner.
 - The production server, the plug recorder and every POS feature MUST be written in Rust as one
   application on the Laravel for Rust framework (crate `laravel-rust`). Browser code served by
   the app (Inertia pages in TypeScript and React) is allowed; every rule, validation and write
-  stays on the Rust side.
+  stays on the Rust side. Transport pieces such as the in-process TLS front are part of the Rust
+  application, not separate programs.
+- The Android attendant app in `android/` (Kotlin, Jetpack Compose) is a client under the same
+  rule as browser code: it MUST hold no business rule, MUST NOT record anything on the device
+  for later, and MUST talk only to the shop's server on the shop network. It is the only
+  non-browser client allowed; another requires an amendment.
 - The earlier Rust crates and the PHP Laravel app were removed on 2026-12-05, once the same
   acceptance tests passed on the Laravel for Rust app (spec 007 T043, T044); they MUST NOT come back.
 - Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
@@ -125,4 +130,4 @@ hardware really varies.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 3.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-05
+**Version**: 3.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-15

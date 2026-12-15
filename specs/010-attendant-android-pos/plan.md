@@ -62,7 +62,7 @@ sales and stock entries a day. App: ~8 screens.
 
 | Principle | Check | Status |
 |---|---|---|
-| I. Laravel for Rust in production | Every rule, validation and write stays in the Rust app. The Kotlin app is a client like the browser pages, but the principle names only browser code as allowed. | **Deviation, justified below** |
+| I. Laravel for Rust in production | Every rule, validation and write stays in the Rust app. The Kotlin app in `android/` is the client v3.1.0 allows: no rule, nothing kept for later, shop server only. The TLS front is inside the Rust app. | Pass (v3.1.0) |
 | II. Append-only, tamper-evident | Stock entries are insert-only (triggers refuse UPDATE/DELETE), appended to the hash chain in the same transaction, server time only; corrections are reversal entries by the owner. Device enrolment/revocation audited. Session rows are auth state (like `sessions`), not records. | Pass |
 | III. Machines are the witness | Washer/dryer lines and 004 reconciliation unchanged; products get their own witness (ledger + counts). | Pass |
 | IV. Adapters and profiles | No hardware or machine-behaviour change. | N/A |
@@ -73,8 +73,8 @@ sales and stock entries a day. App: ~8 screens.
 
 **Post-design re-check (after Phase 1)**: unchanged. The data model keeps every POS and stock
 record insert-only with audit coverage (data-model.md); the API adds no rule on the client
-(contracts/attendant-api.md); the TLS front stays inside the binary (research R2). The Principle I
-deviation remains and needs the MINOR amendment before `/speckit-implement`.
+(contracts/attendant-api.md); the TLS front stays inside the binary (research R2). Principle I
+passes under constitution v3.1.0 (amended 2026-12-15 for the Android client).
 
 ## Project Structure
 
@@ -139,5 +139,4 @@ a single-module Gradle project in `android/` (no shared code with the server; th
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| Kotlin client outside the Rust app (Principle I names only browser code) | The user chose a native Android counter (spec Q3, 2026-12-15). It holds no rule: it renders server responses and sends user input, exactly the role browser code has. | A WebView shell around `Counter.tsx` still needs native code for enrolment, Keystore and pinning, and handles retries and unreachable states worse. Amend Principle I with `/speckit-constitution` (MINOR: "an Android attendant client in `android/` is allowed under the same rule as browser code") before implementation. |
 | In-process TLS front (second listener) | Passwords and tokens must not cross the shop LAN in clear; the framework serves HTTP only. | External proxy (Caddy) breaks the single-binary install; serving `into_router()` ourselves bypasses the framework's serve/shutdown path. See research R2. |
