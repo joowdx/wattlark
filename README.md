@@ -20,7 +20,8 @@ cargo run -- serve
 The server listens on `SERVER_HOST:SERVER_PORT` (`0.0.0.0:8720` in `.env.example`). The database
 is `DATABASE_URL` (`data/wattlark.db`); the master key that seals plug passwords is created at
 `WATTLARK_KEY` (`data/master.key`, mode 0600) on first start. Only one server may run per data
-directory (`WATTLARK_LOCK`). A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
+directory (`WATTLARK_LOCK`). The attendant app talks to the TLS front on `WATTLARK_TLS_PORT`
+(`8721`); its self-signed certificate is made on first start and pinned by each enrolled phone. A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
 
 ## Docker
 
@@ -54,6 +55,12 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
    machine, kind, cause and date.
 6. System shows the storage days left, checks the change history for tampering and lists who
    changed what.
+7. Under Setup → Attendants, add each attendant's login. Under Setup → Phones, enrol a phone and scan the
+   QR code (or type the code) in the Wattlark app on the shop's phone within 10 minutes; the
+   attendants then sign in on that phone. Attendants cannot use the web screens.
+8. Under Setup → Price list, add services and products; a product gets an opening stock count. Sales,
+   approved voids, deliveries, write-offs and counts move stock; Sales → Stock shows what is on
+   hand and what went missing over a range.
 
 From other devices on the LAN (a phone at the shop works), open `http://<server-ip>:8720/` after
 setup.

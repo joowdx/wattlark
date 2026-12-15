@@ -363,9 +363,10 @@ movements.
   scaling to 200 %, 360 dp portrait without horizontal scroll, both themes, TalkBack tile labels and
   no motion at animator scale 0 per contracts/app-ui.md (FR-021); Compose UI test
   `AccessibilityTest.kt` in `android/app/src/androidTest/java/app/wattlark/attendant/`
-- [ ] T075 [P] Browser accessibility and layout tests for `Phones` and `Stock` pages in
-  `tests/browser_a11y.rs` and `tests/browser_layout.rs`
-- [ ] T076 [P] Update `PRODUCT.md` (attendants now on the Android app; products and stock) and
+- [X] T075 [P] Browser accessibility and layout tests for `Phones` and `Stock` pages in
+  `tests/browser_a11y.rs` and `tests/browser_layout.rs` — covered by `owner_pages`, which now fills
+  `{catalogue_item}` so every Phones and Stock page runs through both files
+- [X] T076 [P] Update `PRODUCT.md` (attendants now on the Android app; products and stock) and
   `README.md` (TLS port, enrolling a phone)
 - [ ] T077 Run `cargo fmt`, `cargo clippy --all-targets`, `npm run types`, `npm run lint`,
   `cd android && ./gradlew lint testDebugUnitTest`; fix findings; un-ignore
