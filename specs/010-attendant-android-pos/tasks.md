@@ -136,7 +136,9 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   `android/app/src/main/java/app/wattlark/attendant/device/`
 - [ ] T029 [P] App session: `SessionHolder.kt` (in-memory token, clears on any 401 with the
   reason; 15-minute touch-idle timer) in `android/app/src/main/java/app/wattlark/attendant/session/`
-  and `AppContainer.kt` wiring in the app package
+  and `AppContainer.kt` wiring in the app package; shared `ConfirmSheet` and `StatusBanner` in
+  `android/app/src/main/java/app/wattlark/attendant/ui/components/` per contracts/app-ui.md
+  (US1 screens use them, so they exist before Phase 5)
 - [ ] T030 [P] Unit tests for `PinnedTls` (wrong key refused, right key accepted, no CA fallback)
   and `ApiResult` error mapping, including a missing or unknown `X-Wattlark-Api` refused, with
   MockWebServer in
@@ -247,8 +249,7 @@ next call refused.
   unreachable shown in `StatusBanner`, keeping the draft), components per contracts/app-ui.md in
   `ui/components/`
 - [ ] T052 [P] [US1] App void request: `ConfirmSheet` from a sale row with required reason in
-  `ui/shift/VoidRequestSheet.kt`; shared `ConfirmSheet` and `StatusBanner` in
-  `ui/components/` per contracts/app-ui.md
+  `ui/shift/VoidRequestSheet.kt`, using the shared `ConfirmSheet` from T029
 - [ ] T053 [US1] Navigation per contracts/app-ui.md "Navigation": enrol → sign-in → open shift →
   bottom tabs Sell and Shift (Stock tab added by T065); 401 → sign-in with reason; 426 → blocking
   Update needed screen; `audit_broken` → blocking "Recording has stopped. Call the owner." in

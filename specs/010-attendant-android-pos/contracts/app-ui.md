@@ -64,10 +64,10 @@ audit_broken ─▶ "Recording has stopped. Call the owner." (blocking)
 | Component | Behaviour |
 |---|---|
 | `KindChips` | All · Wash · Dry · Products · Services. One selected at a time. Filters the grid without a server call. |
-| `ItemTile` | Kind colour, icon, name, price, and on-hand for products ("22 sachets"). Shows a Low or Below zero badge when flagged. One tap adds one; washer and dryer tiles open `MachineSheet` first. |
+| `ItemTile` | Kind colour, icon, name, price, and on-hand for products as the stored unit, unchanged ("22 on hand · sachet"; no pluralising on the phone). Shows a Low or Below zero badge when flagged. One tap adds one; washer and dryer tiles open `MachineSheet` first. |
 | `MachineSheet` | Bottom sheet listing the shop's machines of that kind as 56 dp rows. Choosing one adds the line. |
-| `SaleBar` | Shown only while the draft has lines, above the tabs: "3 items · ₱ 245.00" and a Pay pill. Tap the bar to open `SaleSheet`; tap Pay to go straight to payment. |
-| `SaleSheet` | Full-height sheet with the lines and quantity steppers, swipe-to-remove with an undo snackbar, then payment (Cash or GCash; GCash needs a reference) and Confirm. Keeps one `submit_key` per draft. |
+| `SaleBar` | Shown only while the draft has lines, above the tabs: "3 items · ₱ 245.00" (amounts use the shop currency from `GET /me`; ₱ is an example) and a Pay pill. Tap the bar to open `SaleSheet`; tap Pay to go straight to payment. |
+| `SaleSheet` | Full-height sheet with the lines and quantity steppers, swipe-to-remove with an undo snackbar, then payment and Confirm. Cash is selected by default; choosing GCash opens the required reference field. Keeps one `submit_key` per draft. |
 | `StatusBanner` | Top banner. "Can't reach the shop server — nothing was recorded" (error colour; the draft is kept), or "Prices changed — check the sale" (on `price_changed`). |
 | `StockRow` | Product name, on hand, unit, flags and last count. Its actions are Stock in, Write off and Count, each opening a sheet. |
 | `ConfirmSheet` | Used for close shift, void request (reason required) and sign out. Destructive actions are never one tap. |
@@ -83,5 +83,5 @@ Unreachable shows `StatusBanner` and keeps what was typed.
 - Sheets slide and the sale bar fades, each in 150–250 ms. No animation runs when the system
   animator scale is 0 (Remove animations).
 - Every icon-only control has a `contentDescription`. Every tile reads as one TalkBack item, for
-  example "Detergent, product, ₱ 15.00, 22 sachets, low stock".
+  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock".
 - Layouts are portrait only and work at 360 dp width with no horizontal scroll at 200 % font size.

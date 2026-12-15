@@ -45,7 +45,7 @@ Each call stamps `last_active_ms` and the device's `last_seen_ms` / `app_version
 
 ### `GET /me` → `200`
 
-`{ "user": {id,name}, "device": {id,name}, "shop": {id,name,currency,time_zone}, "open_shift":
+`{ "user": {id,name}, "phone": {id,name}, "shop": {id,name,currency,time_zone}, "open_shift":
 Shift | null }`
 
 ### `GET /catalogue` → `200` (AS1-4)
