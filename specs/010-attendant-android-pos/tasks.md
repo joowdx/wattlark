@@ -27,31 +27,31 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
 
 **Purpose**: prove the riskiest piece, scaffold the app, wire parity.
 
-- [ ] T001 Spike the TLS front (research R2): a hyper server on tokio-rustls that terminates TLS
+- [X] T001 Spike the TLS front (research R2): a hyper server on tokio-rustls that terminates TLS
   and forwards to `127.0.0.1:SERVER_PORT` with overwritten `X-Forwarded-For`/`-Proto`, streaming
   responses (the live feed) and stopping with the server; record the result (go, or Caddy
   fallback) as a note at the end of research.md R2. Code in `src/support/tls_front/mod.rs`
-- [ ] T002 Add server dependencies (rcgen, qrcode, hyper/hyper-util/http-body-util matching
+- [X] T002 Add server dependencies (rcgen, qrcode, hyper/hyper-util/http-body-util matching
   axum's versions) in `Cargo.toml`
-- [ ] T003 [P] Add `android/` to `.dockerignore`; publish port 8721 and `WATTLARK_TLS_PORT` in
+- [X] T003 [P] Add `android/` to `.dockerignore`; publish port 8721 and `WATTLARK_TLS_PORT` in
   `Dockerfile` and `compose.yaml`; add `WATTLARK_TLS_PORT=8721` to `.env.example`
-- [ ] T004 [P] Scaffold the Android project: `android/settings.gradle.kts`,
+- [X] T004 [P] Scaffold the Android project: `android/settings.gradle.kts`,
   `android/build.gradle.kts`, `android/gradle/libs.versions.toml` (latest stable AGP, Kotlin,
   Compose BOM, Navigation, Lifecycle, coroutines, OkHttp, Retrofit, kotlinx.serialization,
   DataStore, CameraX, ML Kit barcode bundled), Gradle wrapper, `android/app/build.gradle.kts`
   (applicationId `app.wattlark.attendant`, minSdk 26, compile/target 37, JVM 17)
-- [ ] T005 [P] Create `android/app/src/main/AndroidManifest.xml` (INTERNET, CAMERA; no cleartext
+- [X] T005 [P] Create `android/app/src/main/AndroidManifest.xml` (INTERNET, CAMERA; no cleartext
   traffic; portrait), `android/app/src/main/java/app/wattlark/attendant/MainActivity.kt` and
   `AttendantApp.kt` with an empty Compose NavHost; Material 3 theme in `ui/theme/` built from the
   contracts/app-ui.md tokens (dark default, light following the system, Inter bundled under
   `res/font/`, no dynamic colour), with `ThemeContrastTest.kt` in
   `android/app/src/test/java/app/wattlark/attendant/ui/theme/` asserting every app-ui.md text
   pair is at least 4.5:1 in both themes
-- [ ] T006 [P] Add `android/.gitignore` (build/, .gradle/, local.properties) and an `android`
+- [X] T006 [P] Add `android/.gitignore` (build/, .gradle/, local.properties) and an `android`
   section to `README.md` (open in Android Studio, `./gradlew assembleDebug`)
-- [ ] T007 [P] Add Android lint/test commands to `AGENTS.md` Commands section
+- [X] T007 [P] Add Android lint/test commands to `AGENTS.md` Commands section
   (`cd android && ./gradlew lint testDebugUnitTest`)
-- [ ] T008 Extend acceptance-ID parity to spec 010 and Kotlin test names (`fun asN_M_…`, `fun scNNN_…`) under
+- [X] T008 Extend acceptance-ID parity to spec 010 and Kotlin test names (`fun asN_M_…`, `fun scNNN_…`) under
   `android/app/src/{test,androidTest}`: Kotlin names in `src/support/parity.rs` (`test_names`, `id_of`)
   and the extra source roots in `tests/parity.rs`
 
@@ -367,7 +367,9 @@ movements.
 - [ ] T076 [P] Update `PRODUCT.md` (attendants now on the Android app; products and stock) and
   `README.md` (TLS port, enrolling a phone)
 - [ ] T077 Run `cargo fmt`, `cargo clippy --all-targets`, `npm run types`, `npm run lint`,
-  `cd android && ./gradlew lint testDebugUnitTest`; fix findings
+  `cd android && ./gradlew lint testDebugUnitTest`; fix findings; un-ignore
+  `parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate` in `tests/parity.rs` and drop
+  its 010 exclusion there
 - [ ] T078 Run quickstart.md manual steps 1–10 on a real phone on the shop LAN with the internet
   off; record results in `specs/010-attendant-android-pos/quickstart.md` "Done when"
 

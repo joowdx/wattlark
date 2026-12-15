@@ -25,6 +25,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Typecheck frontend: `npm run types`
 - Lint/format frontend: `npm run lint` / `npm run format:check` (fix: `lint:fix`, `format`); unit tests: `npm test`
 - Build frontend assets: `npm run build` (the browser tests need it)
+- Android app (lint + unit tests): `cd android && ./gradlew lint testDebugUnitTest`
 
 ## Conventions
 

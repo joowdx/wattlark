@@ -46,6 +46,10 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
   encryption — reinventing TLS.
 - **Risk / spike**: first task proves the front (TLS handshake, forwarding, streaming the live feed,
   graceful stop with the server). Fallback if blocked: documented Caddy sidecar in `compose.yaml`.
+- **Spike result (2026-12-15, T001)**: go. `src/support/tls_front` (hyper 1 + tokio-rustls, ring)
+  terminates TLS, overwrites `X-Forwarded-For` with the real peer and sets `X-Forwarded-Proto:
+  https`, streams chunks as they come, and on stop drains open connections for at most 5 s before
+  cutting a live feed (`tests/f010_tls_front.rs`). No Caddy fallback needed.
 
 ## R3. Pin distribution at enrolment
 

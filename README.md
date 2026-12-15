@@ -74,3 +74,13 @@ npm run types && npm run lint && npm run format:check && npm test
 
 The browser tests (`tests/browser_*.rs`) need Google Chrome and the built assets; without Chrome
 they skip.
+
+## Android
+
+The attendant app lives in `android/`. Open that folder in Android Studio, or build from the
+command line (needs JDK 17+ and the Android SDK with platform 37):
+
+```bash
+cd android && ./gradlew assembleDebug
+cd android && ./gradlew lint testDebugUnitTest
+```

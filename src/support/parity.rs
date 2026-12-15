@@ -1,5 +1,6 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 005, 007, 008 and 009 against the test functions named after it.
+//! 003, 004, 005, 007, 008, 009 and 010 against the test functions named after it, in Rust,
+//! vitest and the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
@@ -13,7 +14,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 8] = [
+pub const SPECS: [(&str, &str); 9] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -22,6 +23,7 @@ pub const SPECS: [(&str, &str); 8] = [
     ("007", "006"),
     ("008", "008"),
     ("009", "009"),
+    ("010", "010"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
@@ -195,6 +197,38 @@ pub fn js_test_names(source: &str) -> Vec<String> {
         .collect()
 }
 
+/// The Android app is spec 010's, so its Kotlin tests carry 010 IDs without a prefix.
+const APP_SPEC: &str = "010";
+
+/// The `@Test` functions in a Kotlin source, leaving out `@Ignore`d ones, named as a Rust test
+/// carrying the same ID would be (`fun as1_5_retry()` gives `f010_as1_5_retry`).
+pub fn kotlin_test_names(source: &str) -> Vec<String> {
+    let (mut test, mut ignored, mut names) = (false, false, Vec::new());
+    for mut line in source.lines().map(str::trim_start) {
+        // Annotations may share the line with the function (`@Test fun sc001_…()`).
+        while let Some(rest) = line.strip_prefix('@') {
+            let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            match &rest[..end] {
+                "Test" => test = true,
+                "Ignore" => ignored = true,
+                _ => {}
+            }
+            line = rest[end..].trim_start();
+        }
+        let Some(rest) = line.strip_prefix("fun ") else {
+            continue;
+        };
+        let end = rest
+            .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .unwrap_or(rest.len());
+        if test && !ignored && end > 0 {
+            names.push(format!("f{APP_SPEC}_{}", &rest[..end]));
+        }
+        (test, ignored) = (false, false);
+    }
+    names
+}
+
 fn fn_name(line: &str) -> Option<&str> {
     let line = line.strip_prefix("pub ").unwrap_or(line);
     let line = line.strip_prefix("async ").unwrap_or(line);
@@ -237,9 +271,10 @@ pub fn check(ids: &[String], tests: &[String], gates: &[(&str, &str)]) -> Report
     report
 }
 
-/// The check over the spec folders under `specs`, every `.rs` file under `tests` and every
-/// `.test.ts(x)` file under `js_tests`, which may be absent.
-pub fn read(specs: &Path, tests: &Path, js_tests: &Path) -> io::Result<Report> {
+/// The check over the spec folders under `specs`, every `.rs` file under `tests`, every
+/// `.test.ts(x)` file under `js_tests` and every `.kt` file under `app_tests`; the last two may be
+/// absent.
+pub fn read(specs: &Path, tests: &Path, js_tests: &Path, app_tests: &Path) -> io::Result<Report> {
     let mut ids = Vec::new();
     for (folder, name) in SPECS {
         let spec = spec_file(specs, folder)?.ok_or_else(|| {
@@ -262,6 +297,11 @@ pub fn read(specs: &Path, tests: &Path, js_tests: &Path) -> io::Result<Report> {
     if js_tests.is_dir() {
         for file in files(js_tests, &[".test.ts", ".test.tsx"])? {
             names.extend(js_test_names(&fs::read_to_string(file)?));
+        }
+    }
+    if app_tests.is_dir() {
+        for file in files(app_tests, &[".kt"])? {
+            names.extend(kotlin_test_names(&fs::read_to_string(file)?));
         }
     }
     Ok(check(&ids, &names, &OWNER_GATES))

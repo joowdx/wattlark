@@ -1,5 +1,5 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008 and 009 has a test named after it, or is an owner gate. Then `wattlark:parity`
+//! 003, 004, 005, 007, 008, 009 and 010 has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity`
 //! itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
 //! not read them as tests.
 
@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use app::support::parity::{
-    Coverage, Report, check, id_of, js_test_names, read, spec_ids, test_names,
+    Coverage, Report, check, id_of, js_test_names, kotlin_test_names, read, spec_ids, test_names,
 };
 use laravel::testing::TestCommandResult;
 use laravel::testing::prelude::*;
@@ -18,6 +18,7 @@ fn real() -> Report {
         &root.join("specs"),
         &root.join("tests"),
         &root.join("resources/js/__tests__"),
+        &root.join("android/app/src"),
     )
     .expect("read the specs and tests")
 }
@@ -82,6 +83,41 @@ fn parity_every_003_004_and_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
+#[ignore = "010 is mid-implementation; un-ignore in T077"]
+fn parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "010", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "010", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_kotlin_tests_carry_010_ids() {
+    let source = [
+        "class SaleTest {",
+        "    @Test",
+        "    fun as1_5_retry_reuses_submit_key() = runTest {",
+        "    @Test fun sc001_sale_in_at_most_8_taps() {",
+        "    @Ignore",
+        "    @Test",
+        "    fun as1_6_ignored() {",
+        "    private fun as9_9_helper() {",
+        "    @Test",
+        "    fun plain_test() {",
+    ]
+    .join("\n");
+    let names = kotlin_test_names(&source);
+    assert_eq!(
+        names,
+        [
+            "f010_as1_5_retry_reuses_submit_key",
+            "f010_sc001_sale_in_at_most_8_taps",
+            "f010_plain_test",
+        ]
+    );
+    let ids: Vec<_> = names.iter().filter_map(|n| id_of(n)).collect();
+    assert_eq!(ids, ["010/AS1-5", "010/SC-001"]);
+}
+
+#[test]
 fn parity_vitest_titles_carry_their_spec_and_id() {
     let source = [
         "describe('zoom', () => {",
@@ -110,7 +146,13 @@ fn parity_vitest_titles_carry_their_spec_and_id() {
 fn f006_us4_as1_every_id_is_mapped_and_every_named_id_is_listed() {
     let report = real();
     assert!(report.rows.iter().any(|(id, _)| id == "006/US4-AS1"));
-    assert_eq!(report.missing(), Vec::<&str>::new());
+    // 010 is checked on its own once it is done (T077).
+    let missing: Vec<_> = report
+        .missing()
+        .into_iter()
+        .filter(|id| !id.starts_with("010/"))
+        .collect();
+    assert_eq!(missing, Vec::<&str>::new());
     assert_eq!(
         report.unknown,
         Vec::<String>::new(),
@@ -233,7 +275,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 8] = [
+const SPECS: [(&str, &str); 9] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -242,6 +284,7 @@ const SPECS: [(&str, &str); 8] = [
     ("007-rust", SPEC_007),
     ("008-nav", "# Fixture spec 008\n"),
     ("009-states", "# Fixture spec 009\n"),
+    ("010-app", "# Fixture spec 010\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {
@@ -254,6 +297,8 @@ async fn parity(app: &Application, dir: &Path) -> TestCommandResult {
         &at("tests"),
         "--js-tests",
         &at("js"),
+        "--app-tests",
+        &at("app"),
     ])
     .await
 }
