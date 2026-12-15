@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,6 +33,5 @@
 
 - Android is named because the platform is the user's requirement, not an implementation choice;
   no language, library or transport is named.
-- Three clarifications open: who records stock in (AS4-1), when counts are taken (AS5-3), whether
-  the 003 browser counter stays open to attendants (AS7-6).
+- Three clarifications answered in session 2026-12-15 (stock in, counts, browser counter).
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

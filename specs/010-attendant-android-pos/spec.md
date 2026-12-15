@@ -42,7 +42,14 @@ integrations (GCash stays recorded by hand, as in 003); iOS.
 
 ## Clarifications
 
-None answered yet. Three questions are open below, marked NEEDS CLARIFICATION.
+### Session 2026-12-15
+
+- Q: Who records stock coming in? → A: The attendant in the app and the owner in the browser;
+  every entry names who and which device, and only the owner can reverse one.
+- Q: When is the shelf counted? → A: Any time, on demand, by the attendant or the owner; counts
+  are never required at shift close.
+- Q: Does the 003 browser counter stay open to attendants? → A: No. Attendants sell only from the
+  app on an enrolled device; the owner keeps the browser counter for covering a shift.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -158,10 +165,10 @@ it and the server's time, and units on hand rise by 48.
 
 **Acceptance Scenarios**:
 
-1. **AS4-1** **Given** a product, **When** [NEEDS CLARIFICATION: who records stock in — the
-   attendant in the app, the owner in the browser, or both?] records 48 units in with a note,
-   **Then** a stock-in entry is stored with the quantity, note, who recorded it and the server's
-   time, and units on hand rise by 48.
+1. **AS4-1** **Given** a product, **When** an attendant in the app or the owner in the browser
+   records 48 units in with a note, **Then** a stock-in entry is stored with the quantity, note,
+   who recorded it, the device when from the app, and the server's time, and units on hand rise
+   by 48.
 2. **AS4-2** **Given** a stock-in quantity of zero, a negative number or a fraction, **When** it is
    submitted, **Then** it is refused next to the quantity.
 3. **AS4-3** **Given** a stock-in entry recorded by mistake, **When** the owner reverses it with a
@@ -191,9 +198,9 @@ shows the write-off of 1 and a count variance of −2, and units on hand show 19
 2. **AS5-2** **Given** 21 on hand, **When** a count of 19 is recorded, **Then** a count entry
    stores the counted 19, the 21 expected at that moment, a variance of −2, who counted and the
    server's time; units on hand become 19.
-3. **AS5-3** **Given** a count is due, **When** [NEEDS CLARIFICATION: when are counts taken — any
-   time on demand, at every shift close for all products, or both?], **Then** each product's
-   counted units are recorded as in AS5-2.
+3. **AS5-3** **Given** any time during or outside a shift, **When** an attendant in the app or
+   the owner in the browser counts one or more products, **Then** each product's counted units are
+   recorded as in AS5-2; closing a shift never requires a count.
 4. **AS5-4** **Given** a count that matches units on hand, **When** it is recorded, **Then** a
    count entry with variance 0 is stored, so the owner sees the product was checked.
 
@@ -255,8 +262,8 @@ the owner revokes it, the next action on that device is refused and it returns t
 5. **AS7-5** **Given** an enrolled device, **When** the owner revokes it, **Then** its session ends
    at once and its next action is refused.
 6. **AS7-6** **Given** a signed-in attendant, **When** they open the attendant counter screen in a
-   browser, **Then** [NEEDS CLARIFICATION: does the 003 browser counter stay open to attendants,
-   or is the app their only counter?].
+   browser or sends a counter action from a browser, **Then** it is refused with a message to use
+   the app; the owner can still use the browser counter.
 7. **AS7-7** **Given** every sale, void request, shift change and stock entry made from the app,
    **When** the owner views it, **Then** it names the device it came from as well as the
    attendant.
@@ -309,8 +316,8 @@ the owner revokes it, the next action on that device is refused and it returns t
   product line naming the void. A pending or rejected void MUST NOT move stock.
 - **FR-006**: A sale MUST be recorded even when it takes units on hand below zero, and the product
   MUST be flagged as sold below zero until units on hand are zero or more again.
-- **FR-007**: Stock-in entries MUST carry a positive whole quantity and MAY carry a note; they MUST
-  be recordable by the roles decided in AS4-1.
+- **FR-007**: Stock-in entries MUST carry a positive whole quantity and MAY carry a note; attendants
+  (from the app) and the owner (from the browser) MAY record them.
 - **FR-008**: Write-offs MUST carry a positive whole quantity and a reason from a fixed list
   (damaged, expired, shop use, other with a note).
 - **FR-009**: A count entry MUST store the counted units, the expected units at that moment and the
@@ -326,7 +333,7 @@ the owner revokes it, the next action on that device is refused and it returns t
   price) and closing units, plus the list of entries.
 - **FR-014**: The Android app MUST let an attendant sign in, open and close the shop's shift,
   record sales with lines of every kind, request voids of their own open shift's sales, see their
-  shift's sales, see products' units on hand, and record the stock actions their role allows.
+  shift's sales, see products' units on hand, and record stock in, write-offs and counts.
 - **FR-015**: The app MUST record nothing on the device for later: every action goes to the server
   when made, and an action the server did not confirm MUST be shown as not recorded.
 - **FR-016**: Every rule of 003 for attendants (one shop, one open shift per shop, own shift only,
@@ -344,6 +351,10 @@ the owner revokes it, the next action on that device is refused and it returns t
 - **FR-021**: The app MUST work one-handed on a phone of 360 dp width in portrait, with touch
   targets of at least 48 dp, readable text at the system font size, and screen-reader labels on
   every control.
+- **FR-022**: Counts MUST be recordable at any time by an attendant (app) or the owner (browser)
+  and MUST NOT be required to close a shift.
+- **FR-023**: Attendants MUST NOT be able to use the 003 browser counter or any counter action from
+  a browser; the app is their only counter. The owner keeps the browser counter.
 
 ### Key Entities
 
