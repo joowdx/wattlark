@@ -44,7 +44,9 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   traffic; portrait), `android/app/src/main/java/app/wattlark/attendant/MainActivity.kt` and
   `AttendantApp.kt` with an empty Compose NavHost; Material 3 theme in `ui/theme/` built from the
   contracts/app-ui.md tokens (dark default, light following the system, Inter bundled under
-  `res/font/`, no dynamic colour)
+  `res/font/`, no dynamic colour), with `ThemeContrastTest.kt` in
+  `android/app/src/test/java/app/wattlark/attendant/ui/theme/` asserting every app-ui.md text
+  pair is at least 4.5:1 in both themes
 - [ ] T006 [P] Add `android/.gitignore` (build/, .gradle/, local.properties) and an `android`
   section to `README.md` (open in Android Studio, `./gradlew assembleDebug`)
 - [ ] T007 [P] Add Android lint/test commands to `AGENTS.md` Commands section
@@ -236,16 +238,21 @@ next call refused.
   contracts/attendant-api.md "Shapes" as `Serialize` structs next to the handlers
   (`src/http/handlers/api/attendant/shapes.rs`)
 - [ ] T050 [P] [US1] App shift screen: `ui/shift/ShiftScreen.kt` + `ShiftViewModel.kt` (open with
-  float, list own sales with state, close with counted amount and summary, sign-out after close)
-- [ ] T051 [P] [US1] App sale screen: `ui/sale/SaleScreen.kt` + `SaleViewModel.kt` (`KindChips` + `ItemTile` grid,
+  float, list own sales with state, close with counted amount and summary in a `ConfirmSheet`,
+  sign-out after close; skeleton loading and empty state per contracts/app-ui.md)
+- [ ] T051 [P] [US1] App sale screen: `ui/sale/SaleScreen.kt` + `SaleViewModel.kt` (`KindChips` +
+  `ItemTile` grid,
   `MachineSheet` for washer/dryer, `SaleBar` and `SaleSheet` with quantity, cash/GCash with
   reference, total; one `submit_key` per draft kept until confirmed; `price_changed` and
   unreachable shown in `StatusBanner`, keeping the draft), components per contracts/app-ui.md in
   `ui/components/`
-- [ ] T052 [P] [US1] App void request: dialog from a sale row with required reason in
-  `ui/shift/VoidRequestDialog.kt`
-- [ ] T053 [US1] Navigation: enrol → sign-in → shift → sale, 401 → sign-in, 426 → update message,
-  `audit_broken` → "Recording has stopped. Call the owner." in `AttendantApp.kt`
+- [ ] T052 [P] [US1] App void request: `ConfirmSheet` from a sale row with required reason in
+  `ui/shift/VoidRequestSheet.kt`; shared `ConfirmSheet` and `StatusBanner` in
+  `ui/components/` per contracts/app-ui.md
+- [ ] T053 [US1] Navigation per contracts/app-ui.md "Navigation": enrol → sign-in → open shift →
+  bottom tabs Sell and Shift (Stock tab added by T065); 401 → sign-in with reason; 426 → blocking
+  Update needed screen; `audit_broken` → blocking "Recording has stopped. Call the owner." in
+  `AttendantApp.kt`
 - [ ] T054 [P] [US1] App tests: `as1_5_retry_reuses_submit_key` and `as1_6_unreachable_keeps_draft`
   in `android/app/src/test/java/app/wattlark/attendant/sale/SaleViewModelTest.kt`;
   `as1_9_idle_returns_to_sign_in` in
@@ -300,8 +307,9 @@ next call refused.
 - [ ] T064 [US4] Owner web `stock_entries::store` and `stock_entry_reversals::store` in
   `src/http/handlers/stock_entries.rs` and `src/http/handlers/stock_entry_reversals.rs`; routes in
   `src/routes/web.rs`; paths in `resources/js/lib/routes.ts`
-- [ ] T065 [P] [US4] App stock screen: `ui/stock/StockScreen.kt` + `StockViewModel.kt` (products
-  with on hand and flags) and `StockInSheet.kt` (quantity, note, submit key)
+- [ ] T065 [P] [US4] App stock screen: `ui/stock/StockScreen.kt` + `StockViewModel.kt` (`StockRow`
+  list with on hand, unit, Low / Below zero labels and last count; skeleton and empty states), the
+  Stock bottom tab, and `StockInSheet.kt` (quantity, note, submit key) per contracts/app-ui.md
 
 **Checkpoint**: deliveries recorded; commit.
 
