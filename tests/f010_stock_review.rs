@@ -117,7 +117,7 @@ async fn f010_sc008_missing_units_per_week_need_no_sums(app: Application) {
 }
 
 #[laravel::test]
-async fn f010_as6_4_no_route_changes_or_deletes_a_stock_entry(app: Application) {
+async fn f010_sc004_no_route_changes_or_deletes_a_stock_entry(app: Application) {
     let kit = kit().await;
     let entry = StockEntry::query().first().await.unwrap().unwrap();
     let path = format!("/stock-entries/{}", entry.id);
@@ -144,4 +144,29 @@ async fn f010_as6_4_no_route_changes_or_deletes_a_stock_entry(app: Application) 
         assert!(matches!(status.as_u16(), 404 | 405), "got {status}");
     }
     assert_eq!(StockEntry::on_hand(kit.product.id).await.unwrap(), 24);
+}
+
+#[laravel::test]
+async fn f010_as6_1_the_sales_badge_counts_low_products(app: Application) {
+    let kit = kit().await;
+    let alerts = |n: i64| {
+        let app = &app;
+        let kit = &kit;
+        async move {
+            app.get(format!("/shops/{}/stock", kit.pos.shop.id))
+                .acting_as(&kit.pos.owner)
+                .await
+                .assert_inertia()
+                .equals("stockAlerts", json!(n));
+        }
+    };
+    alerts(0).await;
+
+    let token = sign_in(&app, "ana").await;
+    let line = json!({ "quantity": 30, "reason": "damaged" });
+    let body = entries(&kit, "stock-0001-0002-01", "write_off", line);
+    api_post(&app, "/stock-entries", &token, body)
+        .await
+        .assert_status(201);
+    alerts(1).await;
 }

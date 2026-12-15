@@ -1,5 +1,5 @@
-//! Void requests (003 US3): an attendant or the owner asks to void a sale from the counter, and
-//! the owner lists what waits for an answer.
+//! Void requests (003 US3): the owner voids a sale from the counter and lists what waits for an
+//! answer; attendants ask from the app.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -25,11 +25,6 @@ pub async fn store(
     Valid(input): Valid<StoreVoidRequest>,
 ) -> laravel::Result<Redirect> {
     void_requests::request(&user, &sale, &input.reason, None, clock.wall_ms()).await?;
-    let done = if user.is_owner() {
-        "Sale voided."
-    } else {
-        "Void requested. The owner will answer it."
-    };
-    inertia::flash("success", done)?;
+    inertia::flash("success", "Sale voided.")?;
     Ok(Redirect::back())
 }

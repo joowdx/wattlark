@@ -351,7 +351,7 @@ movements.
   `src/http/handlers/stock.rs`; routes in `src/routes/web.rs`; paths in `resources/js/lib/routes.ts`
 - [X] T072 [P] [US6] `resources/js/pages/Stock/Index.tsx` and `resources/js/pages/Stock/Show.tsx`
   (shadcn starter-kit look; owner forms for stock in, write-off, count, reversal)
-- [ ] T073 [US6] Status/home badges for low and below-zero products next to pending voids; device
+- [X] T073 [US6] Status/home badges for low and below-zero products next to pending voids; device
   name on sales, void requests and shift actions in `resources/js/pages/Shifts/Show.tsx` and the
   shared props in `src/http/middleware/handle_inertia_requests.rs`
 
@@ -368,7 +368,7 @@ movements.
   `{catalogue_item}` so every Phones and Stock page runs through both files
 - [X] T076 [P] Update `PRODUCT.md` (attendants now on the Android app; products and stock) and
   `README.md` (TLS port, enrolling a phone)
-- [ ] T077 Run `cargo fmt`, `cargo clippy --all-targets`, `npm run types`, `npm run lint`,
+- [X] T077 Run `cargo fmt`, `cargo clippy --all-targets`, `npm run types`, `npm run lint`,
   `cd android && ./gradlew lint testDebugUnitTest`; fix findings; un-ignore
   `parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate` in `tests/parity.rs` and drop
   its 010 exclusion there

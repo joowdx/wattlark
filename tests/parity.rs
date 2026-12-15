@@ -83,7 +83,6 @@ fn parity_every_003_004_and_008_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
-#[ignore = "010 is mid-implementation; un-ignore in T077"]
 fn parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate() {
     assert_eq!(ids_of(&real(), "010", true, untested), Vec::<String>::new());
     assert_eq!(ids_of(&real(), "010", false, missing), Vec::<String>::new());
@@ -146,13 +145,7 @@ fn parity_vitest_titles_carry_their_spec_and_id() {
 fn f006_us4_as1_every_id_is_mapped_and_every_named_id_is_listed() {
     let report = real();
     assert!(report.rows.iter().any(|(id, _)| id == "006/US4-AS1"));
-    // 010 is checked on its own once it is done (T077).
-    let missing: Vec<_> = report
-        .missing()
-        .into_iter()
-        .filter(|id| !id.starts_with("010/"))
-        .collect();
-    assert_eq!(missing, Vec::<&str>::new());
+    assert_eq!(report.missing(), Vec::<&str>::new());
     assert_eq!(
         report.unknown,
         Vec::<String>::new(),

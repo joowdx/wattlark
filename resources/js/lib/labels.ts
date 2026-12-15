@@ -70,3 +70,8 @@ export const VOID_OUTCOMES: Record<'approve' | 'reject', string> = {
     approve: 'Approved',
     reject: 'Rejected',
 };
+
+/** Who did it, and on which shop phone when it came from the app (010 AS7-7). */
+export function withDevice(name: string, device?: string | null): string {
+    return device ? `${name} · ${device}` : name;
+}

@@ -18,6 +18,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout';
+import { withDevice } from '@/lib/labels';
 import { stock, stockEntryReversals } from '@/lib/routes';
 import type {
     ShopSummary,
@@ -290,7 +291,7 @@ function EntryLine({
                     )}
                     {row.recorded_by && (
                         <span className="block text-xs text-muted-foreground">
-                            by {row.recorded_by}
+                            by {withDevice(row.recorded_by, row.device)}
                         </span>
                     )}
                 </TableCell>

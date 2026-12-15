@@ -63,6 +63,7 @@ const sale: Sale = {
     id: 'sale-1',
     ts_ms: 1_765_000_000_000,
     recorded_by: 'ana',
+    device: null,
     payment: 'cash',
     gcash_ref: null,
     total: money(6_000),
@@ -85,6 +86,7 @@ const request = (decided: boolean): VoidRequestRow => ({
     id: decided ? 'req-2' : 'req-1',
     reason: 'wrong item',
     requested_by: 'ana',
+    device: null,
     requested_ms: sale.ts_ms,
     decision: decided
         ? { outcome: 'reject', note: 'It was a wash.', by: 'owner', ts_ms: 1 }

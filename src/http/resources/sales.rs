@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use super::MoneyResource;
 use crate::models::{
-    ItemKind, Machine, Outcome, Payment, Sale, SaleLine, SaleState, Shift, User, VoidHistory,
+    ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift, User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -39,6 +39,8 @@ pub struct VoidInfo {
     pub id: Uuid,
     pub reason: String,
     pub requested_by: String,
+    /// The phone it came from; none when made on the web.
+    pub device: Option<String>,
     pub requested_ms: i64,
     pub decision: Option<DecisionInfo>,
     pub after_close: bool,
@@ -50,6 +52,8 @@ pub struct SaleResource {
     pub id: Uuid,
     pub ts_ms: i64,
     pub recorded_by: String,
+    /// The phone it came from; none when made on the web.
+    pub device: Option<String>,
     pub payment: Payment,
     pub gcash_ref: Option<String>,
     pub total: MoneyResource,
@@ -96,6 +100,13 @@ impl SaleResource {
             }));
         let names = User::names(people.collect::<Vec<_>>()).await?;
         let name = |id: &Uuid| names.get(id).cloned().unwrap_or_default();
+        let phones = sales.iter().filter_map(|s| s.phone_id).chain(
+            voids
+                .values()
+                .flat_map(|h| h.0.iter().filter_map(|(r, _)| r.phone_id)),
+        );
+        let devices = Phone::names(phones.collect::<Vec<_>>()).await?;
+        let device = |id: Option<Uuid>| id.and_then(|id| devices.get(&id).cloned());
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
 
         Ok(sales
@@ -112,6 +123,7 @@ impl SaleResource {
                     id: sale.id,
                     ts_ms: sale.ts_ms,
                     recorded_by: name(&sale.recorded_by),
+                    device: device(sale.phone_id),
                     payment: sale.payment,
                     gcash_ref: sale.gcash_ref,
                     total: money(sale.total_minor),
@@ -142,6 +154,7 @@ impl SaleResource {
                             id: r.id,
                             reason: r.reason,
                             requested_by: name(&r.requested_by),
+                            device: device(r.phone_id),
                             requested_ms: r.ts_ms,
                             after_close: d
                                 .as_ref()

@@ -35,10 +35,6 @@ export type Flash = {
     success?: string;
     error?: string;
     verify?: VerifyResult;
-    /** The shift an attendant just closed, shown on the sign-in page (003 AS1-5). */
-    closing?: ShiftSummary;
-    /** The shop's time zone, for `closing`'s times. */
-    closing_zone?: string;
     /** A one-time phone enrolment code, shown once (010 AS7-1). */
     enrolment?: EnrolmentShown;
 };
@@ -74,15 +70,17 @@ export type Labels = {
 };
 
 export type SharedProps = {
-    /** The signed-in user's role; an attendant reaches only the counter (spec 003). */
+    /** The signed-in user's role; attendants have no web pages (010 FR-023). */
     role: Role | null;
     owner: Owner | null;
     shops: ShopSummary[];
     currentShop: CurrentShop | null;
     banners: Banner[];
     labels: Labels;
-    /** The owner's count of void requests waiting in this shop; null for an attendant. */
+    /** The owner's count of void requests waiting in this shop; null without one. */
     pendingVoids: number | null;
+    /** The owner's count of active products low or below zero in this shop; null without one. */
+    stockAlerts: number | null;
 };
 
 // Records as the owner screens get them (src/http/resources).
@@ -252,6 +250,8 @@ export type VoidInfo = {
     id: string;
     reason: string;
     requested_by: string;
+    /** The phone it came from; null when made on the web. */
+    device: string | null;
     requested_ms: number;
     decision: {
         outcome: 'approve' | 'reject';
@@ -266,6 +266,8 @@ export type Sale = {
     id: string;
     ts_ms: number;
     recorded_by: string;
+    /** The phone it came from; null when made on the web. */
+    device: string | null;
     payment: Payment;
     gcash_ref: string | null;
     total: Money;
@@ -284,6 +286,9 @@ export type ShiftSummary = {
     opened_ms: number;
     closed_ms: number | null;
     closed_by: string | null;
+    /** The phones that opened and closed it; null when done on the web. */
+    opened_device: string | null;
+    closed_device: string | null;
     age_ms: number | null;
     float: Money;
     cash: Money;
@@ -370,6 +375,8 @@ export type StockEntryRow = {
         ts_ms: number;
     };
     recorded_by: string | null;
+    /** The phone it came from; null when made on the web. */
+    device: string | null;
     reversed: boolean;
     reversible: boolean;
 };

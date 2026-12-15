@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
-import { PAYMENTS, SALE_STATES } from '@/lib/labels';
+import { PAYMENTS, SALE_STATES, withDevice } from '@/lib/labels';
 import type { Sale, SharedProps } from '@/types';
 
 /**
@@ -71,6 +71,11 @@ export default function SaleList({
                             </li>
                         ))}
                     </ul>
+                    {sale.device && (
+                        <p className="text-xs text-muted-foreground">
+                            {withDevice(sale.recorded_by, sale.device)}
+                        </p>
+                    )}
                     {sale.gcash_ref && (
                         <p className="text-xs text-muted-foreground">
                             GCash ref {sale.gcash_ref}

@@ -7,7 +7,7 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { VOID_OUTCOMES } from '@/lib/labels';
+import { VOID_OUTCOMES, withDevice } from '@/lib/labels';
 import { voidRequests } from '@/lib/routes';
 import type { Sale, VoidInfo } from '@/types';
 
@@ -18,7 +18,8 @@ export function VoidNote({ info }: { info: VoidInfo }) {
     return (
         <div className="text-sm text-muted-foreground">
             <p>
-                {info.requested_by} asked to void it: “{info.reason}”
+                {withDevice(info.requested_by, info.device)} asked to void it: “
+                {info.reason}”
             </p>
             {decision && (
                 <p>

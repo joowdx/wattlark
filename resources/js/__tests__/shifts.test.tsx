@@ -46,6 +46,8 @@ const open: ShiftSummary = {
     opened_ms: Date.UTC(2026, 11, 2, 1),
     closed_ms: null,
     closed_by: null,
+    opened_device: null,
+    closed_device: null,
     age_ms: 3 * 3_600_000,
     float: peso(50_000),
     cash: peso(6_000),

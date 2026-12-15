@@ -56,6 +56,14 @@ impl Phone {
             .first()
             .await
     }
+
+    /// The names of the phones `ids`, revoked ones included, in one query.
+    pub async fn names(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<std::collections::HashMap<Uuid, String>> {
+        let phones = Self::query().filter(Self::id.is_in(ids)).get().await?;
+        Ok(phones.into_iter().map(|p| (p.id, p.name)).collect())
+    }
 }
 
 /// A one-time code the owner shows to enrol a phone; expires after ten minutes.

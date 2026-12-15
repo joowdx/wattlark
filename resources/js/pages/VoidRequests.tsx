@@ -15,7 +15,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
-import { PAYMENTS } from '@/lib/labels';
+import { PAYMENTS, withDevice } from '@/lib/labels';
 import { voidDecisions } from '@/lib/routes';
 import type { SharedProps, VoidRequestRow } from '@/types';
 
@@ -103,7 +103,7 @@ function SaleLine({ request, tz }: { request: VoidRequestRow; tz: string }) {
                 )}
             </div>
             <span className="text-sm text-muted-foreground">
-                Sold by {sale.recorded_by},{' '}
+                Sold by {withDevice(sale.recorded_by, sale.device)},{' '}
                 <ShopTime
                     ms={sale.ts_ms}
                     tz={tz}

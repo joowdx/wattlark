@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ItemSalesFilter;
 use crate::http::resources::{MoneyResource, StockEntryResource, StockRow};
-use crate::models::{CatalogueItem, Shop, User, WriteOffReason};
+use crate::models::{CatalogueItem, Phone, Shop, User, WriteOffReason};
 use crate::services::stock_reports::{StockReport, shop_shrinkage};
 use crate::support::{Money, shop_time};
 
@@ -90,6 +90,14 @@ pub async fn show(
         .into_iter()
         .map(|u| (u.id, u.username))
         .collect();
+    let devices = Phone::names(
+        report
+            .entries
+            .iter()
+            .filter_map(|e| e.phone_id)
+            .collect::<Vec<_>>(),
+    )
+    .await?;
     let entries: Vec<_> = report
         .entries
         .iter()
@@ -98,6 +106,7 @@ pub async fn show(
             json!({
                 "entry": StockEntryResource::from(e),
                 "recorded_by": names.get(&e.recorded_by),
+                "device": e.phone_id.and_then(|id| devices.get(&id)),
                 "reversed": reversed.contains(&e.id),
                 "reversible": e.r#type.reversible(),
             })

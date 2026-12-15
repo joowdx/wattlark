@@ -8,6 +8,7 @@ import { VoidNote } from '@/components/SaleVoid';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
+import { withDevice } from '@/lib/labels';
 import { shiftReconciliations } from '@/lib/routes';
 import type {
     Sale,
@@ -42,7 +43,7 @@ export default function ShiftShow({
                 description={
                     open
                         ? 'Still open. Sales rung up at the counter appear here.'
-                        : `Closed by ${shift.closed_by}.`
+                        : `Closed by ${withDevice(shift.closed_by ?? '', shift.closed_device)}.`
                 }
             />
             {shift.clock_flag && (

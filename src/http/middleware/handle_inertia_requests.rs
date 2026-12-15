@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use crate::http::resources::{Banner, Labels, ShopChoice, UserResource};
+use crate::http::resources::{Banner, Labels, ShopChoice, StockRow, UserResource};
 use crate::models::{Shop, User, VoidRequest};
 
 const LAST_SHOP: &str = "last_shop";
@@ -37,6 +37,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let signed_in = owner.is_some();
         let role = owner.as_ref().map(|user| user.role);
         let is_owner = owner.as_ref().is_some_and(User::is_owner);
+        let stock_shop = current.filter(|_| is_owner).cloned();
         Ok(props! {
             role => role,
             owner => owner.map(UserResource::from),
@@ -57,6 +58,18 @@ impl inertia::Middleware for HandleInertiaRequests {
                 match current_id {
                     Some(shop) if is_owner => VoidRequest::pending_in(shop).await.map(Some),
                     _ => Ok(None),
+                }
+            }),
+            // The owner's count of active products low or below zero in this shop (AS6-1).
+            stockAlerts => inertia::try_lazy(move || {
+                let shop = stock_shop.clone();
+                async move {
+                    match shop {
+                        Some(shop) => StockRow::all(&shop).await.map(|rows| {
+                            Some(rows.iter().filter(|r| r.low || r.below_zero).count())
+                        }),
+                        None => Ok(None),
+                    }
                 }
             }),
         })

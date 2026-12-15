@@ -6,6 +6,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { withDevice } from '@/lib/labels';
 import type { Money, ShiftSummary as Summary } from '@/types';
 
 /**
@@ -46,7 +47,7 @@ export default function ShiftSummary({
             <CardHeader>
                 <CardTitle>{title}</CardTitle>
                 <CardDescription>
-                    {shift.attendant}, opened{' '}
+                    {withDevice(shift.attendant, shift.opened_device)}, opened{' '}
                     <ShopTime ms={shift.opened_ms} tz={tz} seconds={false} />
                     {shift.closed_ms !== null && (
                         <>

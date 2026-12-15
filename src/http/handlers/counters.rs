@@ -16,7 +16,6 @@ pub async fn show(
     clock: Inject<dyn Clock>,
     audit: Inject<AuditGate>,
 ) -> laravel::Result<Page> {
-    own_shop(&user, &shop)?;
     let now_ms = clock.wall_ms();
     let open = Shift::open_in(shop.id).await?;
     let (state, open_shift, sales) = match open {
@@ -74,12 +73,4 @@ pub async fn show(
             recording_stopped => !audit.ok(),
         },
     ))
-}
-
-/// An attendant reaches only their own shop; anything else is not found (003 research R12).
-pub fn own_shop(user: &User, shop: &Shop) -> laravel::Result<()> {
-    if user.is_attendant() && user.shop_id != Some(shop.id) {
-        return Err(laravel::abort(404));
-    }
-    Ok(())
 }

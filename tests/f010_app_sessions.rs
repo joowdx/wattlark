@@ -1,11 +1,11 @@
-//! US7 sign-in on a shop phone (AS7-2 to AS7-5, AS1-9, SC-005): who may sign in, and every way a
-//! session ends.
+//! US7 sign-in on a shop phone (AS7-2 to AS7-5, AS7-7, AS1-9, SC-005): who may sign in, every way
+//! a session ends, and the phone named on what it records.
 
 #[path = "f010_common/mod.rs"]
 mod common;
 
 use app::models::{AuditEntry, Phone};
-use common::{APP, PASSWORD, PHONE_TOKEN, api_get, kit, sign_in};
+use common::{APP, PASSWORD, PHONE_TOKEN, api_get, api_post, kit, sign_in};
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -190,4 +190,49 @@ async fn f010_sc005_every_wrong_party_is_refused(app: Application) {
         response.assert_json_path("code", json!(code));
         assert!(response.json().get("session_token").is_none());
     }
+}
+
+#[laravel::test]
+async fn f010_as7_7_owner_sees_the_device_on_app_records(app: Application) {
+    let kit = kit().await;
+    let token = sign_in(&app, "ana").await;
+    let shift = api_post(&app, "/shifts", &token, json!({ "float_minor": 0 }))
+        .await
+        .json();
+    let line = json!({ "item_id": kit.product.id, "quantity": 1, "shown_minor": 1_500 });
+    let sale = json!({ "submit_key": "draft-0007-0007-0001", "payment": "cash", "lines": [line] });
+    let sale = api_post(&app, "/sales", &token, sale).await.json();
+    let path = format!("/sales/{}/void-requests", sale["id"].as_str().unwrap());
+    api_post(&app, &path, &token, json!({ "reason": "wrong item" }))
+        .await
+        .assert_status(201);
+    let line = json!({ "item_id": kit.product.id, "quantity": 6 });
+    let stock_in =
+        json!({ "submit_key": "stock-0007-0007-01", "type": "stock_in", "entries": [line] });
+    api_post(&app, "/stock-entries", &token, stock_in)
+        .await
+        .assert_status(201);
+
+    let device = json!("Counter phone");
+    app.get(format!("/shifts/{}", shift["id"].as_str().unwrap()))
+        .acting_as(&kit.pos.owner)
+        .await
+        .assert_inertia()
+        .equals("shift.attendant", "ana")
+        .equals("shift.opened_device", device.clone())
+        .equals("sales.0.recorded_by", "ana")
+        .equals("sales.0.device", device.clone())
+        .equals("sales.0.voids.0.requested_by", "ana")
+        .equals("sales.0.voids.0.device", device.clone());
+    let page = app
+        .get(format!("/items/{}/stock", kit.product.id))
+        .acting_as(&kit.pos.owner)
+        .await
+        .assert_inertia();
+    let entries = page.prop("entries").unwrap().as_array().unwrap().clone();
+    assert_eq!(entries[0]["entry"]["type"], "stock_in");
+    assert_eq!(entries[0]["recorded_by"], "ana");
+    assert_eq!(entries[0]["device"], device);
+    let opening = entries.last().unwrap();
+    assert_eq!(opening["device"], json!(null), "made on the web");
 }

@@ -16,7 +16,8 @@ export type SalesPage =
 
 /** The owner's pages in the Sales section: the counter, the voids waiting for an answer, the shifts, the item totals, the product stock and the machines' counts (003 AS3-8, US4; 004 US3; 010 US3-5). */
 export default function SalesNav({ current }: { current: SalesPage }) {
-    const { role, currentShop, pendingVoids } = usePage<SharedProps>().props;
+    const { role, currentShop, pendingVoids, stockAlerts } =
+        usePage<SharedProps>().props;
 
     if (role !== 'owner' || !currentShop) {
         return null;
@@ -45,7 +46,7 @@ export default function SalesNav({ current }: { current: SalesPage }) {
         },
         {
             page: 'stock',
-            label: 'Stock',
+            label: stockAlerts ? `Stock (${stockAlerts})` : 'Stock',
             href: stock.index.url(currentShop.id),
         },
         {

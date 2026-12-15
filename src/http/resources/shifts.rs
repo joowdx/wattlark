@@ -15,6 +15,9 @@ pub struct ShiftSummary {
     pub opened_ms: i64,
     pub closed_ms: Option<i64>,
     pub closed_by: Option<String>,
+    /// The phones that opened and closed it; none when done on the web.
+    pub opened_device: Option<String>,
+    pub closed_device: Option<String>,
     pub age_ms: Option<i64>,
     pub float: MoneyResource,
     pub cash: MoneyResource,
@@ -33,18 +36,22 @@ impl ShiftSummary {
         shift: &Shift,
         totals: ShiftTotals,
         names: &HashMap<Uuid, String>,
+        devices: &HashMap<Uuid, String>,
         currency: &str,
         now_ms: i64,
         clock_flag: bool,
     ) -> Self {
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
         let name = |id: &Uuid| names.get(id).cloned().unwrap_or_default();
+        let device = |id: Option<Uuid>| id.and_then(|id| devices.get(&id).cloned());
         Self {
             id: shift.id,
             attendant: name(&shift.opened_by),
             opened_ms: shift.opened_ms,
             closed_ms: shift.closed_ms,
             closed_by: shift.closed_by.as_ref().map(name),
+            opened_device: device(shift.opened_phone_id),
+            closed_device: device(shift.closed_phone_id),
             age_ms: shift.is_open().then(|| (now_ms - shift.opened_ms).max(0)),
             float: money(shift.float_minor),
             cash: money(totals.cash_minor),
@@ -69,6 +76,11 @@ impl ShiftSummary {
             .flatten()
             .collect();
         let names = crate::models::User::names(people).await?;
+        let phones = shifts
+            .iter()
+            .flat_map(|s| [s.opened_phone_id, s.closed_phone_id])
+            .flatten();
+        let devices = crate::models::Phone::names(phones.collect::<Vec<_>>()).await?;
         let adjusted = Event::query()
             .filter(Event::shop_id.is_in(shifts.iter().map(|s| s.shop_id)))
             .filter(Event::kind.eq(EventKind::ClockAdjusted))
@@ -82,7 +94,7 @@ impl ShiftSummary {
                 let flag = adjusted
                     .iter()
                     .any(|e| e.shop_id == s.shop_id && (s.opened_ms..=end).contains(&e.started_ms));
-                Self::new(s, t, &names, currency, now_ms, flag)
+                Self::new(s, t, &names, &devices, currency, now_ms, flag)
             })
             .collect())
     }

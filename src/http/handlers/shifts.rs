@@ -1,5 +1,5 @@
-//! A shop's shifts: an attendant or the owner opens one from the counter (003 AS1-1, AS1-7), and
-//! the owner lists them with their totals and opens one to see every sale (003 AS4-1 to AS4-4).
+//! A shop's shifts: the owner opens one from the counter (003 AS1-1, AS1-7), lists them with
+//! their totals and opens one to see every sale (003 AS4-1 to AS4-4).
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -93,7 +93,6 @@ pub async fn store(
     clock: Inject<dyn Clock>,
     Valid(input): Valid<OpenShift>,
 ) -> laravel::Result<Redirect> {
-    counters::own_shop(&user, &shop)?;
     shifts::open(&user, shop.id, input.float(), None, clock.wall_ms()).await?;
     inertia::flash("success", "Shift opened.")?;
     Ok(redirect!(counters::show, shop.id))

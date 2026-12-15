@@ -43,7 +43,7 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { sectionHref, sectionsFor } from '@/lib/nav';
+import { SECTIONS, sectionHref } from '@/lib/nav';
 import type { Section } from '@/lib/nav';
 import type { SharedProps } from '@/types';
 
@@ -70,11 +70,12 @@ export default function AppLayout({
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { role, owner, shops, currentShop, banners, pendingVoids } =
+    const { owner, shops, currentShop, banners, pendingVoids, stockAlerts } =
         page.props;
+    const salesBadge = salesAlerts(pendingVoids ?? 0, stockAlerts ?? 0);
     const { flash } = page;
     const items = currentShop
-        ? sectionsFor(role ?? null).flatMap(({ section: s, label }) => {
+        ? SECTIONS.flatMap(({ section: s, label }) => {
               const href = sectionHref(s, currentShop.id);
 
               return href ? [{ section: s, label, href }] : [];
@@ -141,11 +142,15 @@ export default function AppLayout({
                                                         </Link>
                                                     </SidebarMenuButton>
                                                     {item.section === 'sales' &&
-                                                        !!pendingVoids && (
+                                                        salesBadge && (
                                                             <SidebarMenuBadge
-                                                                aria-label={`${pendingVoids} voids waiting`}
+                                                                aria-label={
+                                                                    salesBadge.label
+                                                                }
                                                             >
-                                                                {pendingVoids}
+                                                                {
+                                                                    salesBadge.count
+                                                                }
                                                             </SidebarMenuBadge>
                                                         )}
                                                 </SidebarMenuItem>
@@ -287,4 +292,19 @@ function ShopSwitcher({
             </SidebarMenuItem>
         </SidebarMenu>
     );
+}
+
+/** The sales badge: voids waiting plus products low or below zero, or none when both are zero. */
+function salesAlerts(voids: number, stock: number) {
+    if (voids + stock === 0) {
+        return null;
+    }
+
+    const parts = [
+        voids > 0 && `${voids} ${voids === 1 ? 'void' : 'voids'} waiting`,
+        stock > 0 &&
+            `${stock} ${stock === 1 ? 'product' : 'products'} low or below zero`,
+    ].filter(Boolean);
+
+    return { count: voids + stock, label: parts.join(', ') };
 }
