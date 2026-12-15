@@ -24,21 +24,24 @@ may change (audited as item updates).
 
 ### sales, void_requests
 
-NEW `device_id TEXT NULL` → `devices(id, shop_id)`.
+NEW `phone_id TEXT NULL` → `phones(id, shop_id)``.
 
 ### shifts
 
-NEW `opened_device_id`, `closed_device_id` (`TEXT NULL` → devices). `shifts_close_only` allows
-`closed_device_id` to be set with the other close columns.
+NEW `opened_phone_id`, `closed_phone_id` (`TEXT NULL` → phones). `shifts_close_only` allows
+`closed_phone_id` to be set with the other close columns.
 
 ## Changed table (edit `2026_12_04_000004_create_audit_log_table.rs`)
 
-- `entity` CHECK adds `device`, `stock`.
+- `entity` CHECK adds `phone`, `stock` (`device` is already taken by plugs).
 - `action` CHECK adds `enrol`, `revoke`, `stock_in`, `write_off`, `count`, `reverse`, `opening`.
 
-## New tables (`2026_12_15_000010_create_stock_and_device_tables.rs`)
+## New tables (`2026_12_15_000010_create_stock_and_phone_tables.rs`)
 
-### devices
+The shop's Android phones are `phones` in code: `devices`, `device_id` and audit entity `device`
+already mean metering plugs (migrations 0001–0007). Prose may still say "device" for the phone.
+
+### phones
 
 | Column | Type | Rules |
 |---|---|---|
@@ -63,21 +66,21 @@ Triggers: no DELETE; UPDATE may only set the revoke pair once, or change `last_s
 | id | TEXT PK | |
 | shop_id | TEXT | FK shops |
 | code_hash | TEXT | SHA-256 hex of the normalised code; UNIQUE |
-| device_name | TEXT | name the device will get |
+| phone_name | TEXT | name the device will get |
 | created_by | TEXT | FK users (owner) |
 | created_ms, expires_ms | INTEGER | `expires_ms = created_ms + 600 000` |
 | used_ms | INTEGER NULL | |
-| used_device_id | TEXT NULL | → devices; set with `used_ms`, once |
+| used_phone_id | TEXT NULL | → phones; set with `used_ms`, once |
 
-Not audited itself; redemption produces the audited `device.enrol` entry.
+Not audited itself; redemption produces the audited `phone.enrol` entry.
 
-### device_sessions
+### phone_sessions
 
 | Column | Type | Rules |
 |---|---|---|
 | id | TEXT PK | |
 | shop_id | TEXT | |
-| device_id | TEXT | → devices(id, shop_id) |
+| phone_id | TEXT | → `phones(id, shop_id)` |
 | user_id | TEXT | FK users; must be an attendant of `shop_id` (checked in the action) |
 | token_hash | TEXT | UNIQUE |
 | started_ms, last_active_ms | INTEGER | |
@@ -85,7 +88,7 @@ Not audited itself; redemption produces the audited `device.enrol` entry.
 | end_reason | TEXT NULL | `signed_out | idle | shift_closed | disabled | password_reset | revoked`; set with `ended_ms` |
 
 Auth state, not a record (like `sessions`): `last_active_ms` updates freely; once ended it never
-reopens (trigger). Indexed on `(device_id, ended_ms)`, `(user_id, ended_ms)`.
+reopens (trigger). Indexed on `(phone_id, ended_ms)`, `(user_id, ended_ms)`.
 
 ### stock_entries
 
@@ -105,7 +108,7 @@ reopens (trigger). Indexed on `(device_id, ended_ms)`, `(user_id, ended_ms)`.
 | submit_key | TEXT NULL | 16–64 chars; manual submissions only (retry-safe) |
 | line_no | INTEGER NULL | position in the submission; set with `submit_key`; UNIQUE (shop_id, submit_key, line_no) |
 | recorded_by | TEXT | FK users |
-| device_id | TEXT NULL | → devices |
+| phone_id | TEXT NULL | → phones |
 | ts_ms | INTEGER | server time |
 
 Delta rules (CHECKs): `opening >= 0`, `stock_in > 0`, `sold < 0`, `voided_back > 0`, `write_off <
@@ -116,7 +119,8 @@ Triggers: no UPDATE, no DELETE. Index `(item_id, ts_ms)`, `(shop_id, ts_ms)`.
 
 ## Derived values (computed, never stored)
 
-- **Units on hand** = `SUM(delta)` for the item (research R5).
+- **Units on hand** = `SUM(delta)` for the item (research R5). This equals FR-012's "entries since the
+  last count plus that count", because a count's delta is counted − expected.
 - **Low**: `low_stock IS NOT NULL AND on_hand <= low_stock`. **Below zero**: `on_hand < 0`.
 - **Last count**: max `ts_ms` of `count` entries not reversed.
 - **Range report** (owner, item, `[from, to)`): opening = sum before `from`; per-type sums inside;
@@ -129,29 +133,29 @@ Triggers: no UPDATE, no DELETE. Index `(item_id, ts_ms)`, `(shop_id, ts_ms)`.
   `stocked()` → true for Product.
 - `CatalogueItem` gains `unit: Option<String>`, `low_stock: Option<i64>`.
 - New models (one file each with factory and policy): `StockEntry` (`src/models/stock_entry.rs`),
-  `Device`, `EnrolmentCode`, `DeviceSession` (`src/models/device.rs`).
-- `AuditEntity::{Device, Stock}`, `AuditAction::{Enrol, Revoke, StockIn, WriteOff, Count, Reverse,
+  `Phone`, `EnrolmentCode`, `PhoneSession` (`src/models/phone.rs`).
+- `AuditEntity::{Phone, Stock}`, `AuditAction::{Enrol, Revoke, StockIn, WriteOff, Count, Reverse,
   Opening}`.
 
 ## Policies
 
 - `StockEntryPolicy::record(user, item)`: owner of the shop, or an attendant of the item's shop
   (via an app session) for `stock_in | write_off | count`. `reverse`: owner only.
-- `DevicePolicy::manage`: owner only. Attendants never see devices.
+- `PhonePolicy::manage`: owner only. Attendants never see devices.
 - Attendants still reach only their own open shift (`ShiftPolicy::reach`, unchanged).
 
 ## State transitions
 
 ```text
 EnrolmentCode: created ──redeem(before expiry)──▶ used        (expired = derived, no write)
-Device:        enrolled ──owner revokes──▶ revoked (final)
-DeviceSession: live ──sign-out | idle | shift close | disable | password reset | revoke──▶ ended (final)
+Phone:         enrolled ──owner revokes──▶ revoked (final)
+PhoneSession: live ──sign-out | idle | shift close | disable | password reset | revoke──▶ ended (final)
 StockEntry:    written ──owner reversal (allowed types)──▶ reversed (derived from the reversal row)
 ```
 
 ## Audit data
 
-`services/sales_ledger.rs` gains builders: `device_enrol_data`, `device_revoke_data`,
+`services/sales_ledger.rs` gains builders: `phone_enrol_data`, `phone_revoke_data`,
 `stock_entry_data` (manual entries and opening), and `sale_data` / `void_decision_data` include
-the ids, items and deltas of the stock entries they created plus `device_id`. The ledger check
+the ids, items and deltas of the stock entries they created plus `phone_id`. The ledger check
 (`check()`) also verifies every `stock_entries` row is covered by an audit entry.

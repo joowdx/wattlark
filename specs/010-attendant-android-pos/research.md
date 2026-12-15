@@ -11,7 +11,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
   - *Session token*: issued by `POST /sessions` (device token + username + password); sent as
     `Authorization: Bearer` on every other call; held in memory only.
   - A `RequestGuard` (`AttendantTokens` in `src/http/guards.rs`) hashes the bearer, loads the live
-    `device_sessions` row, and requires: session not ended, device not revoked, user enabled and an
+    `phone_sessions` row, and requires: session not ended, device not revoked, user enabled and an
     attendant of the device's shop, idle < 15 min. It then stamps `last_active_ms`. Routes use
     `Authenticate::via::<AttendantTokens>()`.
 - **Rationale**: The framework has no token tables, only `RequestGuard` + `bearer_token()` with a
@@ -49,7 +49,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 
 ## R3. Pin distribution at enrolment
 
-- **Decision**: The owner's devices screen shows a QR code (SVG via the `qrcode` crate, rendered
+- **Decision**: The owner's phones screen shows a QR code (SVG via the `qrcode` crate, rendered
   server-side, no internet) encoding `wattlark://enrol?h=<host:tlsport>&c=<code>&p=<spki-sha256>`.
   The app scans it with CameraX + ML Kit barcode scanning (bundled model, works offline). A typed
   fallback takes host and code; the app then shows the server's fingerprint in groups of four and
@@ -63,7 +63,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 ## R4. Enrolment codes
 
 - **Decision**: 8 characters from an unambiguous base32 alphabet, shown as `XXXX-XXXX`; stored as
-  SHA-256; expires 10 minutes after creation; single use (`used_by_device_id` set in the redeeming
+  SHA-256; expires 10 minutes after creation; single use (`used_by_phone_id` set in the redeeming
   transaction); redemption throttled 10/min per IP. Creating a new code for a shop does not void
   older unused ones (each expires on its own).
 - **Rationale**: 40 bits plus 10-minute expiry and throttling is far beyond guessable on a LAN, and
@@ -121,8 +121,8 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 
 ## R10. Device on records
 
-- **Decision**: Nullable `device_id` on `sales`, `void_requests`, `shifts` (`opened_device_id`,
-  `closed_device_id`) and `stock_entries`; set for app requests, NULL for the owner's browser.
+- **Decision**: Nullable `phone_id` on `sales`, `void_requests`, `shifts` (`opened_phone_id`,
+  `closed_phone_id`) and `stock_entries`; set for app requests, NULL for the owner's browser.
   Audit data includes it.
 - **Rationale**: FR-019 and AS7-7 without a separate join table.
 

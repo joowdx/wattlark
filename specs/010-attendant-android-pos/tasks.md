@@ -20,7 +20,7 @@
 - The app holds no rule and stores only host, port, pin and the encrypted device token.
 - Commit at the end of each phase.
 
-**Story order**: US2 (kinds) and US7 (devices, app sign-in) come before US1, because the app can
+**Story order**: US2 (kinds) and US7 (phones, app sign-in) come before US1, because the app can
 neither sign in nor sell products until both exist. US3–US6 follow in spec order.
 
 ## Phase 1: Setup
@@ -47,9 +47,9 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   section to `README.md` (open in Android Studio, `./gradlew assembleDebug`)
 - [ ] T007 [P] Add Android lint/test commands to `AGENTS.md` Commands section
   (`cd android && ./gradlew lint testDebugUnitTest`)
-- [ ] T008 Extend acceptance-ID parity to spec 010 and Kotlin test names (`fun asN_M_…`) under
-  `android/app/src/{test,androidTest}` in `src/support/parity.rs` (or wherever `tests/parity.rs`
-  gets `test_names`) and `tests/parity.rs`
+- [ ] T008 Extend acceptance-ID parity to spec 010 and Kotlin test names (`fun asN_M_…`, `fun scNNN_…`) under
+  `android/app/src/{test,androidTest}`: Kotlin names in `src/support/parity.rs` (`test_names`, `id_of`)
+  and the extra source roots in `tests/parity.rs`
 
 **Checkpoint**: TLS front decision recorded; `./gradlew assembleDebug` builds an empty app.
 
@@ -61,41 +61,43 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   actions per `data-model.md` audit_log.entity and audit_log.action
 - [ ] T010 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs`: `data-model.md`
   catalogue_items.kind, catalogue_items.unit, catalogue_items.low_stock; sale_lines.machine_id;
-  sales.device_id; void_requests.device_id; shifts.opened_device_id, shifts.closed_device_id
-  (and `shifts_close_only` allowing `closed_device_id`)
-- [ ] T011 Create `database/migrations/2026_12_15_000010_create_stock_and_device_tables.rs` with
-  tables, indexes and triggers per `data-model.md` (uuid7 `id` on every table): devices.shop_id,
-  devices.name, devices.token_hash, devices.enrolled_by, devices.enrolled_ms, devices.revoked_by,
-  devices.revoked_ms, devices.last_seen_ms, devices.app_version; enrolment_codes.shop_id,
-  enrolment_codes.code_hash, enrolment_codes.device_name, enrolment_codes.created_by,
+  sales.phone_id; void_requests.phone_id; shifts.opened_phone_id, shifts.closed_phone_id
+  (and `shifts_close_only` allowing `closed_phone_id`)
+- [ ] T011 Create `database/migrations/2026_12_15_000010_create_stock_and_phone_tables.rs` with
+  tables, indexes and triggers per `data-model.md` (uuid7 `id` on every table): phones.shop_id,
+  phones.name, phones.token_hash, phones.enrolled_by, phones.enrolled_ms, phones.revoked_by,
+  phones.revoked_ms, phones.last_seen_ms, phones.app_version; enrolment_codes.shop_id,
+  enrolment_codes.code_hash, enrolment_codes.phone_name, enrolment_codes.created_by,
   enrolment_codes.created_ms, enrolment_codes.expires_ms, enrolment_codes.used_ms,
-  enrolment_codes.used_device_id; device_sessions.shop_id, device_sessions.device_id,
-  device_sessions.user_id, device_sessions.token_hash, device_sessions.started_ms,
-  device_sessions.last_active_ms, device_sessions.ended_ms, device_sessions.end_reason;
+  enrolment_codes.used_phone_id; phone_sessions.shop_id, phone_sessions.phone_id,
+  phone_sessions.user_id, phone_sessions.token_hash, phone_sessions.started_ms,
+  phone_sessions.last_active_ms, phone_sessions.ended_ms, phone_sessions.end_reason;
   stock_entries.shop_id, stock_entries.item_id, stock_entries.type, stock_entries.delta,
   stock_entries.recorded_by, stock_entries.ts_ms, stock_entries.counted,
   stock_entries.expected, stock_entries.reason, stock_entries.note, stock_entries.sale_id,
   stock_entries.void_decision_id, stock_entries.reverses_id, stock_entries.submit_key,
-  stock_entries.line_no, stock_entries.device_id
+  stock_entries.line_no, stock_entries.phone_id
 - [ ] T012 [P] Write `tests/f010_schema.rs`: every trigger and CHECK from T009–T011 refuses the bad
   write (`ledger::refused` style), including UPDATE/DELETE on stock_entries (AS6-4 storage half)
-- [ ] T013 [P] Update `ItemKind` to `Washer | Dryer | Product | Service` with `machine()` and
+- [ ] T013 Update `ItemKind` to `Washer | Dryer | Product | Service` with `machine()` and
   `stocked()`, add `unit`, `low_stock` to `CatalogueItem` and its factory (`.product(unit)`,
-  `.service()`) in `src/models/catalogue_item.rs`
-- [ ] T014 [P] Add `AuditEntity::{Device, Stock}` and the new `AuditAction` variants in
+  `.service()`) in `src/models/catalogue_item.rs`, and in the same change rename every
+  `ItemKind::Other` use to `Service` across `src/`, `resources/js/` and `tests/f003_common/` so
+  the build never breaks (runs alone, before T012 and T014–T016)
+- [ ] T014 [P] Add `AuditEntity::{Phone, Stock}` and the new `AuditAction` variants in
   `src/models/audit_entry.rs`
-- [ ] T015 [P] Create `Device`, `EnrolmentCode`, `DeviceSession` models with factories and
-  `DevicePolicy` in `src/models/device.rs`; register in `src/models/mod.rs`
+- [ ] T015 [P] Create `Phone`, `EnrolmentCode`, `PhoneSession` models with factories and
+  `PhonePolicy` in `src/models/phone.rs`; register in `src/models/mod.rs`
 - [ ] T016 [P] Create `StockEntry` model, factory, `StockEntryPolicy` (`record`, `reverse`) and
   `on_hand(item)` / `on_hand_all(shop)` (SUM(delta), research R5) in `src/models/stock_entry.rs`
-- [ ] T017 Add `device_id` to the `Sale`, `VoidRequest` and `Shift` models and to the
+- [ ] T017 Add `phone_id` to the `Sale`, `VoidRequest` and `Shift` models and to the
   `sales_ledger` data builders in `src/models/sale.rs`, `src/models/void.rs`,
   `src/models/shift.rs`, `src/services/sales_ledger.rs`
 - [ ] T018 Thread `device: Option<Uuid>` through `actions::sales::record`,
   `actions::void_requests::request`, `actions::shifts` open and `actions::shift_closings` close
   (`src/actions/*.rs`); existing 003 tests stay green with `None`
-- [ ] T019 Rename every `ItemKind::Other` use to `Service` across `src/`, `resources/js/`, and
-  `tests/f003_common/` fixtures; run `cargo test f003` and `cargo test f004`
+- [ ] T019 With T013–T018 in place run `cargo test f003` and `cargo test f004` and fix any fallout
+  in `src/actions/` and `tests/f003_common/` before T020
 - [ ] T020 Implement the TLS front for real from the T001 spike: certificate generation and
   loading (`$WATTLARK_DATA/tls/{cert,key}.pem`, P-256, key mode 0600) and SPKI SHA-256 fingerprint
   in `src/support/tls_front/certificate.rs`; listener started at boot only once an owner exists,
@@ -106,7 +108,7 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   through the front is refused `not_local`, front not listening before an owner exists
 - [ ] T022 Create `AttendantTokens` (`RequestGuard`: hash bearer, live session, device not revoked,
   user enabled attendant of the device's shop, idle < 900 000 ms → end with `idle`; stamp
-  `last_active_ms`, device `last_seen_ms`/`app_version`) and `DeviceTokens` lookup in
+  `last_active_ms`, device `last_seen_ms`/`app_version`) and `PhoneTokens` lookup in
   `src/http/guards.rs`
 - [ ] T023 Create `app_version` middleware (`X-Wattlark-App` below minimum → 426 `app_outdated`;
   add `X-Wattlark-Api: 1` to responses) in `src/http/middleware/app_version.rs`; export in
@@ -122,7 +124,8 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   `enrol`, `sign_in` (returns session token), `api_post/api_get` with token and app header
 - [ ] T027 [P] App networking: `PinnedTls.kt` (X509TrustManager accepting only the pinned SPKI,
   HostnameVerifier for the enrolled host), `AttendantApi.kt` (Retrofit interface for
-  contracts/attendant-api.md), `Dto.kt`, `ApiResult.kt` (maps error `code`s, unreachable, 426) in
+  contracts/attendant-api.md), `Dto.kt`, `ApiResult.kt` (maps error `code`s, unreachable, 426; refuses any response whose
+  `X-Wattlark-Api` is missing or not a supported version, FR-020) in
   `android/app/src/main/java/app/wattlark/attendant/api/`
 - [ ] T028 [P] App device storage: `DeviceStore.kt` (DataStore for host, port, pin; device token
   encrypted with a non-exportable Keystore AES-256-GCM key) in
@@ -131,7 +134,8 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   reason; 15-minute touch-idle timer) in `android/app/src/main/java/app/wattlark/attendant/session/`
   and `AppContainer.kt` wiring in the app package
 - [ ] T030 [P] Unit tests for `PinnedTls` (wrong key refused, right key accepted, no CA fallback)
-  and `ApiResult` error mapping with MockWebServer in
+  and `ApiResult` error mapping, including a missing or unknown `X-Wattlark-Api` refused, with
+  MockWebServer in
   `android/app/src/test/java/app/wattlark/attendant/api/`
 
 **Checkpoint**: `cargo test` green; TLS front serves; app compiles with its plumbing tested.
@@ -149,8 +153,8 @@ shows them grouped with the product's 24 on hand.
   `f010_as2_5` retired product keeps on-hand on stock screen and leaves the sale list
 - [ ] T032 [US2] Extend the catalogue actions for kind, `data-model.md` catalogue_items.unit and
   catalogue_items.low_stock, and the opening entry in the same transaction (audited `stock.opening`)
-  in `src/actions/catalogue_items.rs` (or the existing catalogue action file)
-- [ ] T033 [US2] Extend catalogue input validation in `src/http/requests/catalogue_items.rs` and
+  in `src/actions/catalogue_items.rs`
+- [ ] T033 [US2] Extend catalogue input validation in `src/http/requests/catalogue.rs` and
   handler `src/http/handlers/catalogue_items.rs` (unit required for product only; opening units on
   create only; kind read-only once used)
 - [ ] T034 [US2] Update `resources/js/pages/Catalogue.tsx`: kind select with plain labels
@@ -176,26 +180,28 @@ next call refused.
   every web counter route; owner still uses the browser counter; `f010_as7_7` records name the
   device; 426 for an old app version (FR-020)
 - [ ] T038 [US7] Enrolment actions: create code (normalised base32, hashed, expiry) and redeem
-  (single use, create device, return token once, audit `device.enrol`) in
+  (single use, create device, return token once, audit `phone.enrol`) in
   `src/actions/enrolments.rs`; revoke (revoke pair, end sessions `revoked`, audit
-  `device.revoke`) in `src/actions/devices.rs`
+  `phone.revoke`) in `src/actions/phones.rs`
 - [ ] T039 [US7] Device session actions: sign in (device token + credentials via
   `actions::logins` rate limit, role/shop checks, create session token) and end (reason) in
-  `src/actions/device_sessions.rs`; extend `end_sessions` in `src/actions/attendants.rs` to end
+  `src/actions/phone_sessions.rs`; extend `end_sessions` in `src/actions/attendants.rs` to end
   device sessions with `disabled` / `password_reset`
 - [ ] T040 [US7] API handlers `enrolments::store`, `sessions::{store, destroy}`, `me::show` in
   `src/http/handlers/api/attendant/{enrolments,sessions,me}.rs`; routes in `src/routes/api.rs`
-- [ ] T041 [US7] Owner web: `devices::{index, destroy}`, `device_enrolments::store` (flash with
-  code, QR SVG via `qrcode`, expiry, fingerprint) in `src/http/handlers/devices.rs` and
-  `src/http/handlers/device_enrolments.rs`; routes in `src/routes/web.rs` owner group;
+- [ ] T041 [US7] Owner web: `phones::{index, destroy}`, `phone_enrolments::store` (flash with
+  code, QR SVG via `qrcode`, expiry, fingerprint) in `src/http/handlers/phones.rs` and
+  `src/http/handlers/phone_enrolments.rs`; routes in `src/routes/web.rs` owner group;
   paths in `resources/js/lib/routes.ts`
-- [ ] T042 [US7] `resources/js/pages/Devices.tsx`: device list, enrol dialog showing QR and code
+- [ ] T042 [US7] `resources/js/pages/Phones.tsx`: device list, enrol dialog showing QR and code
   once, fingerprint in groups of four, revoke with confirmation
 - [ ] T043 [US7] Move counter/shift/sale/void web routes into the owner group and refuse attendant
   web sign-in with "Use the Wattlark app on the shop's phone." in `src/routes/web.rs` and
   `src/actions/logins.rs`; remove `attendant_idle` from web groups; rewrite affected attendant web
   tests in `tests/f003_lanes.rs`, `tests/f003_boundaries.rs`, `tests/browser_counter.rs` to the
-  owner or the API
+  owner or the API, keeping every 003 acceptance ID that `tests/parity.rs` requires on a moved
+  test; add a "Superseded by 010 FR-023" note to each affected 003 scenario in
+  `specs/003-pos-sales/spec.md`
 - [ ] T044 [P] [US7] App enrolment: `ui/enrol/EnrolScreen.kt` + `EnrolViewModel.kt` (CameraX + ML
   Kit QR scan of `wattlark://enrol`, typed fallback showing the server fingerprint in groups of four
   for confirmation, redeem, store via `DeviceStore`) under
@@ -218,10 +224,11 @@ next call refused.
   `f010_as1_2` four-kind sale stored as a 003 sale with device, `f010_as1_3` machine required for
   washer/dryer only, `f010_as1_4` catalogue grouped with on-hand for products, `f010_as1_5` same
   `submit_key` twice → one sale (201 then 200), `f010_as1_7` close via API ends the session
-  `shift_closed`, `f010_as1_8` void request via API, `f010_sc006`, `f010_sc007` (no internet)
+  `shift_closed`, `f010_as1_8` void request via API, `f010_sc006`, `f010_sc007` (open, sell every kind, stock in, close through the API with
+  outbound HTTP faked to fail: the flow succeeds and makes no outbound request)
 - [ ] T048 [US1] API handlers `catalogue::index`, `shifts::{store, show}` (current),
-  `shift_closings::store`, `sales::{index, store}`, `void_requests::store` in
-  `src/http/handlers/api/attendant/`, each calling the existing 003 action with `device`; routes
+  `shift_closings::store`, `sales::store`, `void_requests::store` in
+  `src/http/handlers/api/attendant/`, each calling the existing 003 action with `phone`; routes
   in `src/routes/api.rs`
 - [ ] T049 [US1] JSON shapes for Shift, Sale (with state), catalogue item with stock fields per
   contracts/attendant-api.md "Shapes" as `Serialize` structs next to the handlers
@@ -240,8 +247,9 @@ next call refused.
   in `android/app/src/test/java/app/wattlark/attendant/sale/SaleViewModelTest.kt`;
   `as1_9_idle_returns_to_sign_in` in
   `android/app/src/test/java/app/wattlark/attendant/session/SessionHolderTest.kt`
-- [ ] T055 [US1] Compose UI test of the full sale flow against MockWebServer (`sc001` timing
-  budget noted, not asserted) in
+- [ ] T055 [US1] Compose UI test of the full sale flow against MockWebServer (`sc001_sale_in_at_most_8_taps`: wash +
+  machine, dry + machine, two products, pay, confirm within 8 taps from the open sale screen; the
+  25-second time is checked by hand in T078) in
   `android/app/src/androidTest/java/app/wattlark/attendant/SaleFlowTest.kt`
 
 **Checkpoint**: MVP — attendants sell from the app; commit.
@@ -265,8 +273,9 @@ next call refused.
 - [ ] T059 [US3] Return per-product `on_hand` in the `POST /sales` response
   (`src/http/handlers/api/attendant/sales.rs`) and refresh on-hand in the app after a sale
   (`SaleViewModel.kt`)
-- [ ] T060 [US3] Extend the ledger check so every `stock_entries` row is covered by an audit entry
-  in `src/services/sales_ledger.rs` (`check()`)
+- [ ] T060 [US3] Extend the ledger check in `src/services/sales_ledger.rs` (`check()`): every
+  `stock_entries` row has an audit entry, and its type, item, delta, sale, void decision and
+  reverses id equal the audit data, so a direct edit to a row is reported (AS6-4)
 
 **Checkpoint**: stock follows sales and voids; commit.
 
@@ -324,7 +333,7 @@ movements.
   with value at current price, `f010_as6_4` no change/delete action exists and a direct edit is
   caught by history verification, `f010_sc004`, `f010_sc008`
 - [ ] T070 [US6] Range report query (opening, per-type sums, missing, surplus, closing, value) in
-  `src/models/stock_entry.rs` (or `src/actions/stock_reports.rs` if over 300 lines)
+  `src/services/stock_reports.rs`
 - [ ] T071 [US6] Owner handlers `stock::{index, show}` with `?from&to` in
   `src/http/handlers/stock.rs`; routes in `src/routes/web.rs`; paths in `resources/js/lib/routes.ts`
 - [ ] T072 [P] [US6] `resources/js/pages/Stock/Index.tsx` and `resources/js/pages/Stock/Show.tsx`
@@ -340,7 +349,7 @@ movements.
 - [ ] T074 [P] App accessibility pass: 48 dp targets, `contentDescription` on every icon, font
   scaling to 200 %, 360 dp portrait without horizontal scroll (FR-021); Compose UI test
   `AccessibilityTest.kt` in `android/app/src/androidTest/java/app/wattlark/attendant/`
-- [ ] T075 [P] Browser accessibility and layout tests for `Devices` and `Stock` pages in
+- [ ] T075 [P] Browser accessibility and layout tests for `Phones` and `Stock` pages in
   `tests/browser_a11y.rs` and `tests/browser_layout.rs`
 - [ ] T076 [P] Update `PRODUCT.md` (attendants now on the Android app; products and stock) and
   `README.md` (TLS port, enrolling a phone)
@@ -356,7 +365,7 @@ Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─�
 ```
 
 - T001 gates T020 (TLS front); if the spike fails, T020 becomes the Caddy sidecar and T021 tests it.
-- T009–T011 gate every model task; T013–T016 gate all actions.
+- T009–T011 gate every model task; T013 (with its rename) runs alone; T013–T016 gate all actions.
 - US7 before US1: the app cannot reach sale routes without a session.
 - US3 needs US1's API sale path for its app half (T059); its server half (T057–T058) only needs
   Foundational.
@@ -366,7 +375,7 @@ Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─�
 ## Parallel examples
 
 - **Setup**: T003, T004, T005, T006, T007 together while T001 runs.
-- **Foundational**: T012, T013, T014, T015, T016 together after T011; T027, T028, T029, T030 (app)
+- **Foundational**: T013 alone after T011, then T012, T014, T015, T016 together; T027, T028, T029, T030 (app)
   alongside all server work.
 - **US7**: T035, T036, T037 (tests) together; T044, T045, T046 (app) alongside T038–T043.
 - **US1**: T047 first; then T050, T051, T052, T054 (app) alongside T048–T049.

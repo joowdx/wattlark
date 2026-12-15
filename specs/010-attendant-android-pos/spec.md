@@ -363,7 +363,7 @@ the owner revokes it, the next action on that device is refused and it returns t
 - **Stock entry**: product, type (opening, stock in, sold, voided back, write-off, count,
   reversal), whole quantity, linked sale, void or reversed entry, reason or note, counted and
   expected units for a count, user, device, server time.
-- **Enrolled device**: shop, name given by the owner, enrolled by and at, revoked by and at, last
+- **Enrolled device** (a shop phone running the app; not a metering plug): shop, name given by the owner, enrolled by and at, revoked by and at, last
   seen, app version.
 - **Enrolment code**: shop, one-time code, created by, expiry, used by which device.
 - **Sale, sale line, shift, void** (from 003): unchanged, plus the device each was recorded from.

@@ -27,13 +27,13 @@ carries `X-Wattlark-Api: 1`.
 
 ### `POST /enrolments` — redeem a code (AS7-1)
 
-Body `{ "code": "ABCD-EFGH", "app_version": 1 }` → `201 { "device_id", "device_token", "device_name",
-"shop": { "id", "name" } }`. `device_token` is returned only here. Throttled 10/min per IP.
+Body `{ "code": "ABCD-EFGH", "app_version": 1 }` → `201 { "phone_id", "phone_token", "phone_name",
+"shop": { "id", "name" } }`. `phone_token` is returned only here. Throttled 10/min per IP.
 Refusals: 409 `code_used` / `code_expired`, 422 unknown code (same message as expired, no oracle).
 
 ### `POST /sessions` — attendant sign-in (AS1-1, AS7-2..4)
 
-Header `X-Wattlark-Device: <device_token>`. Body `{ "username", "password" }` → `201 {
+Header `X-Wattlark-Phone: <phone_token>`. Body `{ "username", "password" }` → `201 {
 "session_token", "user": { "id", "name" }, "idle_limit_ms": 900000 }`. Throttled 5/min per
 username+IP (`login:` key, as 003). Ends no other session.
 

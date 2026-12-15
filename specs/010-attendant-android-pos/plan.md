@@ -16,7 +16,7 @@ token, both stored only as SHA-256 hashes. Sales from the app reuse the 003 `sal
 and its `submit_key` retry rule unchanged. The app reaches the server over HTTPS served by an
 in-process TLS front with a self-signed certificate whose public-key fingerprint the app pins at
 enrolment (scanned from a QR code on the owner's device screen). The owner gets browser screens
-for devices, stock and the widened price list. The app is Kotlin with Jetpack Compose in
+for phones, stock and the widened price list. The app is Kotlin with Jetpack Compose in
 `android/`; it holds no business rule and stores nothing but its device token and pin.
 
 ## Technical Context
@@ -63,7 +63,7 @@ sales and stock entries a day. App: ~8 screens.
 | Principle | Check | Status |
 |---|---|---|
 | I. Laravel for Rust in production | Every rule, validation and write stays in the Rust app. The Kotlin app in `android/` is the client v3.1.0 allows: no rule, nothing kept for later, shop server only. The TLS front is inside the Rust app. | Pass (v3.1.0) |
-| II. Append-only, tamper-evident | Stock entries are insert-only (triggers refuse UPDATE/DELETE), appended to the hash chain in the same transaction, server time only; corrections are reversal entries by the owner. Device enrolment/revocation audited. Session rows are auth state (like `sessions`), not records. | Pass |
+| II. Append-only, tamper-evident | Stock entries are insert-only (triggers refuse UPDATE/DELETE), appended to the hash chain in the same transaction, server time only; corrections are reversal entries by the owner. Phone enrolment/revocation audited. Session rows are auth state (like `sessions`), not records. | Pass |
 | III. Machines are the witness | Washer/dryer lines and 004 reconciliation unchanged; products get their own witness (ledger + counts). | Pass |
 | IV. Adapters and profiles | No hardware or machine-behaviour change. | N/A |
 | V. Test-first from ACs | Every AC in spec.md gets a test named after its ID (server `f010_*`, app tests for client-only ACs AS1-5, AS1-6, AS1-9, AS7-2), written failing first. | Pass (planned) |
@@ -97,23 +97,24 @@ specs/010-attendant-android-pos/
 ```text
 database/migrations/
 ├── 2026_12_04_000004_create_audit_log_table.rs   # edited: new entities/actions
-├── 2026_12_06_000009_create_pos_tables.rs        # edited: kinds, unit, low_stock, device_id cols
-└── 2026_12_15_000010_create_stock_and_device_tables.rs   # stock_entries, devices,
-                                                  # enrolment_codes, device_sessions + triggers
+├── 2026_12_06_000009_create_pos_tables.rs        # edited: kinds, unit, low_stock, phone_id cols
+└── 2026_12_15_000010_create_stock_and_phone_tables.rs   # stock_entries, phones,
+                                                  # enrolment_codes, phone_sessions + triggers
 src/
-├── actions/        stock.rs, devices.rs, enrolments.rs, device_sessions.rs;
-│                   sales.rs, void_decisions.rs, void_requests.rs, shifts*.rs gain device + stock
-├── models/         stock_entry.rs, device.rs (Device, EnrolmentCode, DeviceSession + factories,
+├── actions/        stock.rs, phones.rs, enrolments.rs, phone_sessions.rs;
+│                   sales.rs, void_decisions.rs, void_requests.rs, shifts*.rs gain phone + stock
+├── models/         stock_entry.rs, phone.rs (Phone, EnrolmentCode, PhoneSession + factories,
 │                   policies); catalogue_item.rs (ItemKind::Product/Service, unit, low_stock)
-├── http/guards.rs  AttendantTokens (RequestGuard) + DeviceTokens
-├── http/middleware/ app_version.rs, attendant_device_idle (in roles.rs)
-├── http/handlers/api/attendant/   enrolments, sessions, catalogue, shifts, shift_closings,
-│                   sales, void_requests, stock_entries, stock
-├── http/handlers/  devices.rs, device_enrolments.rs, stock.rs, stock_entries.rs (owner web)
-├── services/sales_ledger.rs        stock + device data builders, ledger check
+├── http/guards.rs  AttendantTokens (RequestGuard) + PhoneTokens
+├── http/middleware/ app_version.rs, attendant_phone_idle (in roles.rs)
+├── http/handlers/api/attendant/   enrolments, sessions, me, catalogue, shifts, shift_closings,
+│                   sales, void_requests, stock_entries, stock, shapes (JSON structs)
+├── http/handlers/  phones.rs, phone_enrolments.rs, stock.rs, stock_entries.rs,
+│                   stock_entry_reversals.rs (owner web)
+├── services/sales_ledger.rs        stock + phone data builders, ledger check
 ├── support/tls_front/              certificate (rcgen), fingerprint, hyper TLS front
 └── routes/         api.rs (owner group + attendant group), web.rs (counter → owner only)
-resources/js/pages/ Devices.tsx, Stock/Index.tsx, Stock/Show.tsx; Catalogue.tsx (kinds)
+resources/js/pages/ Phones.tsx, Stock/Index.tsx, Stock/Show.tsx; Catalogue.tsx (kinds)
 tests/              f010_common/, f010_enrolment.rs, f010_app_sessions.rs, f010_app_sales.rs,
                     f010_stock.rs, f010_stock_counts.rs, f010_stock_review.rs, f010_kinds.rs,
                     f010_lanes.rs, f010_tls.rs

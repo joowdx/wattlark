@@ -20,15 +20,15 @@ api /api/attendant/v1 . app_version, then:
   shop's phone." (AS7-6, FR-023). `attendant_idle` is no longer needed on web routes; its logic
   moves into the token guard.
 - `actions::attendants::end_sessions` (disable, password reset) also ends the attendant's
-  `device_sessions` with the matching reason.
+  `phone_sessions` with the matching reason.
 
 ## New owner screens
 
 | Method | Path | Handler | Input | Success | Notes |
 |---|---|---|---|---|---|
-| GET | `/devices` | `devices::index` | — | `Devices` page | enrolled devices (name, enrolled, last seen, app version, revoked), TLS fingerprint |
-| POST | `/devices/enrolments` | `device_enrolments::store` | `device_name` | 303 back, flash carries the one-time code + QR SVG + expiry | shown once; AS7-1 |
-| DELETE | `/devices/{device}` | `devices::destroy` | — | 303 | revoke: sets revoke pair, ends its sessions; confirmation dialog (principle 5) |
+| GET | `/phones` | `phones::index` | — | `Phones` page | enrolled devices (name, enrolled, last seen, app version, revoked), TLS fingerprint |
+| POST | `/phones/enrolments` | `phone_enrolments::store` | `phone_name` | 303 back, flash carries the one-time code + QR SVG + expiry | shown once; AS7-1 |
+| DELETE | `/phones/{phone}` | `phones::destroy` | — | 303 | revoke: sets revoke pair, ends its sessions; confirmation dialog (principle 5) |
 | GET | `/stock` | `stock::index` | `?from&to` | `Stock/Index` page | per product: on hand, low, below zero, last count; range totals of missing/surplus with value (AS6-1, AS6-3) |
 | GET | `/stock/{item}` | `stock::show` | `?from&to` | `Stock/Show` page | opening, per-type totals, closing, entry list (AS6-2) |
 | POST | `/stock/entries` | `stock_entries::store` | as API `POST /stock-entries` | 303 | owner stock in / write-off / count from the browser |

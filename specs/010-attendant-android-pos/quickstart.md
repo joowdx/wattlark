@@ -41,10 +41,10 @@ AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style chec
 
 1. **TLS front**: start the server (`laravel serve` or the Docker image with port 8721 published).
    `openssl s_client -connect <server-ip>:8721` shows a self-signed P-256 certificate; its SPKI
-   SHA-256 matches the fingerprint on the owner's `/devices` screen.
+   SHA-256 matches the fingerprint on the owner's `/phones` screen.
 2. **Kinds**: on `/catalogue` add Wash (washer service), Dry (dryer service), Detergent (product,
    unit "sachet", opening 24, low-stock 5) and Shoe cleaning (service). `/stock` shows Detergent 24.
-3. **Enrol**: on `/devices` create an enrolment for "Counter phone"; scan the QR with the app. The
+3. **Enrol**: on `/phones` create an enrolment for "Counter phone"; scan the QR with the app. The
    device appears as enrolled. A second scan of the same code is refused (`code_used`); a code
    older than 10 minutes is refused (`code_expired`).
 4. **Owner refused**: sign in on the app with the owner login → "use the browser". Sign in with the
@@ -59,7 +59,7 @@ AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style chec
 7. **Stock in / write-off / count**: in the app, stock in 48 (note "DR 1234") → 72; write off 1
    "damaged" → 71; count 69 → variance −2, on hand 69. `/stock` for today shows missing 2 and its
    value at the current price. Reverse the stock-in in the browser with a note → on hand 21.
-8. **Revoke**: revoke "Counter phone" on `/devices`; the app's next action returns to the
+8. **Revoke**: revoke "Counter phone" on `/phones`; the app's next action returns to the
    enrolment screen.
 9. **Close**: re-enrol, sign in, close the shift with a counted amount; the summary matches 003's
    rules and the app returns to sign-in.
