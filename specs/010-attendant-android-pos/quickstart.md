@@ -1,0 +1,73 @@
+# Quickstart: Attendant Android POS with Stock Tracking
+
+Validation guide. Shapes are in [contracts/attendant-api.md](contracts/attendant-api.md) and
+[data-model.md](data-model.md); this file only says how to prove the feature works.
+
+## Prerequisites
+
+- Server builds and migrates: `cargo build`, `laravel migrate:fresh` (migrations are edited in
+  place; there is no old data).
+- An owner account, one shop with a washer and a dryer on plugs, and one attendant (005/003 screens).
+- Android Studio with SDK 37 and its bundled JDK; a phone or emulator on the same LAN as the server.
+- Frontend assets built for browser tests: `npm run build`.
+
+## Automated checks
+
+```bash
+cargo test f010
+```
+
+```bash
+cargo clippy --all-targets
+```
+
+```bash
+npm run types && npm run lint
+```
+
+```bash
+cd android && ./gradlew lint testDebugUnitTest
+```
+
+```bash
+cd android && ./gradlew connectedDebugAndroidTest
+```
+
+Each AC ID in spec.md must appear in at least one test name (server `f010_*`, app tests for AS1-5,
+AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style checks are part of
+`/speckit-analyze`.
+
+## Manual end-to-end (shop LAN, internet off)
+
+1. **TLS front**: start the server (`laravel serve` or the Docker image with port 8721 published).
+   `openssl s_client -connect <server-ip>:8721` shows a self-signed P-256 certificate; its SPKI
+   SHA-256 matches the fingerprint on the owner's `/devices` screen.
+2. **Kinds**: on `/catalogue` add Wash (washer service), Dry (dryer service), Detergent (product,
+   unit "sachet", opening 24, low-stock 5) and Shoe cleaning (service). `/stock` shows Detergent 24.
+3. **Enrol**: on `/devices` create an enrolment for "Counter phone"; scan the QR with the app. The
+   device appears as enrolled. A second scan of the same code is refused (`code_used`); a code
+   older than 10 minutes is refused (`code_expired`).
+4. **Owner refused**: sign in on the app with the owner login → "use the browser". Sign in with the
+   attendant → shift screen. Sign in on the browser as the attendant → "Use the Wattlark app".
+5. **Sell**: open a shift with 500.00; record Wash (Washer 2), Dry (Dryer 1), Detergent ×2, Shoe
+   cleaning ×1, cash. The owner's `Shifts/Show` lists the sale with the device name; `/stock` shows
+   Detergent 22 with a `sold` entry naming the sale. Toggle airplane mode before tapping record:
+   the app says the server cannot be reached and the sale stays on screen; reconnect and record —
+   exactly one sale exists.
+6. **Void**: request a void of that sale from the app; Detergent stays 22. Approve it in the
+   browser; Detergent shows 24 with a `voided_back` entry.
+7. **Stock in / write-off / count**: in the app, stock in 48 (note "DR 1234") → 72; write off 1
+   "damaged" → 71; count 69 → variance −2, on hand 69. `/stock` for today shows missing 2 and its
+   value at the current price. Reverse the stock-in in the browser with a note → on hand 21.
+8. **Revoke**: revoke "Counter phone" on `/devices`; the app's next action returns to the
+   enrolment screen.
+9. **Close**: re-enrol, sign in, close the shift with a counted amount; the summary matches 003's
+   rules and the app returns to sign-in.
+10. **Tamper**: edit a `stock_entries` row directly in SQLite; the trigger refuses it. Drop the
+    trigger and edit again; `/system` history verification reports the mismatch and app writes get
+    `503 audit_broken` with "Recording has stopped. Call the owner."
+
+## Done when
+
+All automated checks pass, every manual step behaves as written, and the Docker image exposes 8721
+with `android/` excluded by `.dockerignore`.
