@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.enrol
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
@@ -91,7 +92,11 @@ class EnrolViewModel(private val container: AppContainer) : ViewModel() {
         if (now.code.isBlank()) return _state.update { it.copy(problem = EnrolProblem.MissingCode) }
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            val pin = withContext(Dispatchers.IO) { runCatching { PinnedTls.fetchPin(host, port) }.getOrNull() }
+            val pin = withContext(Dispatchers.IO) {
+                runCatching { PinnedTls.fetchPin(host, port) }
+                    .onFailure { Log.w("WattlarkEnrol", "No pin from $host:$port", it) }
+                    .getOrNull()
+            }
             typedServer = pin?.let { ServerAddress(host, port, it) }
             _state.update {
                 if (pin == null) {
