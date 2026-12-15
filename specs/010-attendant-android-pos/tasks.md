@@ -2,7 +2,7 @@
 
 **Input**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/attendant-api.md](contracts/attendant-api.md),
-[contracts/routes.md](contracts/routes.md), [quickstart.md](quickstart.md).
+[contracts/routes.md](contracts/routes.md), [contracts/app-ui.md](contracts/app-ui.md), [quickstart.md](quickstart.md).
 
 **Tests**: required (constitution V). Write each test first and see it fail.
 - Server test functions carry the acceptance ID: `f010_asN_M_…` / `f010_scNNN_…` in
@@ -42,7 +42,9 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   (applicationId `app.wattlark.attendant`, minSdk 26, compile/target 37, JVM 17)
 - [ ] T005 [P] Create `android/app/src/main/AndroidManifest.xml` (INTERNET, CAMERA; no cleartext
   traffic; portrait), `android/app/src/main/java/app/wattlark/attendant/MainActivity.kt` and
-  `AttendantApp.kt` with an empty Compose NavHost and Material 3 theme in `ui/theme/`
+  `AttendantApp.kt` with an empty Compose NavHost; Material 3 theme in `ui/theme/` built from the
+  contracts/app-ui.md tokens (dark default, light following the system, Inter bundled under
+  `res/font/`, no dynamic colour)
 - [ ] T006 [P] Add `android/.gitignore` (build/, .gradle/, local.properties) and an `android`
   section to `README.md` (open in Android Studio, `./gradlew assembleDebug`)
 - [ ] T007 [P] Add Android lint/test commands to `AGENTS.md` Commands section
@@ -235,10 +237,11 @@ next call refused.
   (`src/http/handlers/api/attendant/shapes.rs`)
 - [ ] T050 [P] [US1] App shift screen: `ui/shift/ShiftScreen.kt` + `ShiftViewModel.kt` (open with
   float, list own sales with state, close with counted amount and summary, sign-out after close)
-- [ ] T051 [P] [US1] App sale screen: `ui/sale/SaleScreen.kt` + `SaleViewModel.kt` (items grouped
-  by kind, machine picker for washer/dryer, quantity, cash/GCash with reference, total, one
-  `submit_key` per draft kept until confirmed, `price_changed` shows new prices, unreachable keeps
-  the draft)
+- [ ] T051 [P] [US1] App sale screen: `ui/sale/SaleScreen.kt` + `SaleViewModel.kt` (`KindChips` + `ItemTile` grid,
+  `MachineSheet` for washer/dryer, `SaleBar` and `SaleSheet` with quantity, cash/GCash with
+  reference, total; one `submit_key` per draft kept until confirmed; `price_changed` and
+  unreachable shown in `StatusBanner`, keeping the draft), components per contracts/app-ui.md in
+  `ui/components/`
 - [ ] T052 [P] [US1] App void request: dialog from a sale row with required reason in
   `ui/shift/VoidRequestDialog.kt`
 - [ ] T053 [US1] Navigation: enrol → sign-in → shift → sale, 401 → sign-in, 426 → update message,
@@ -347,7 +350,8 @@ movements.
 ## Phase 10: Polish & Cross-Cutting
 
 - [ ] T074 [P] App accessibility pass: 48 dp targets, `contentDescription` on every icon, font
-  scaling to 200 %, 360 dp portrait without horizontal scroll (FR-021); Compose UI test
+  scaling to 200 %, 360 dp portrait without horizontal scroll, both themes, TalkBack tile labels and
+  no motion at animator scale 0 per contracts/app-ui.md (FR-021); Compose UI test
   `AccessibilityTest.kt` in `android/app/src/androidTest/java/app/wattlark/attendant/`
 - [ ] T075 [P] Browser accessibility and layout tests for `Phones` and `Stock` pages in
   `tests/browser_a11y.rs` and `tests/browser_layout.rs`

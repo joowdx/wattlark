@@ -153,3 +153,30 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
   their password, and revoking the device end sessions with the matching reason. The app returns to
   sign-in on any 401 and on 15 minutes without touch input (client-side timer mirrors the server).
 - **Rationale**: Same limit and same events as 003 (`end_sessions`), extended to token sessions.
+
+## R13. App visual direction (Spotify-inspired, own brand)
+
+- **Decision**: Take Spotify's interaction patterns, not its brand. Dark theme by default, with a
+  light theme that follows the system setting. Large, bold headings, near-black surfaces, and items
+  shown as big tiles on a two-column grid. A row of kind chips (All, Wash, Dry, Products,
+  Services) sits above the grid. A bottom bar has three tabs: Sell, Shift and Stock. While a sale
+  has lines, a **sale bar** sits above the tabs, like a mini-player: it shows the line count, the
+  total and a Pay button, and tapping it opens the full sale sheet. Each kind has its own tile
+  colour. Primary buttons are pill-shaped. The accent is our own amber. The font is Inter, bundled
+  in the app. Icons are Material Symbols, bundled as vector drawables. Tokens and components are in
+  [contracts/app-ui.md](contracts/app-ui.md).
+- **Rationale**: The attendant sells the same few items many times a shift. Tile grids and kind
+  chips let them reach any item in one or two taps. The sale bar keeps the running total in view
+  without leaving the grid, which supports SC-001's 8-tap budget. A dark theme cuts glare and
+  battery use on an always-on counter phone. The light theme is there for bright shop corners.
+  Everything is bundled because FR-020 forbids loading anything from the internet, which rules
+  out downloadable Google Fonts. Every text/background pair meets WCAG AA contrast (FR-021); the
+  ratios are listed in the contract.
+- **Not taken**: Spotify's green (#1DB954), its Circular typeface, its logo and its icon set. These
+  are its brand, and the app must not look like a Spotify product. Its horizontal "shelf"
+  carousels are also out: they hide items off-screen and need swipes, which cost taps at a till.
+- **Alternatives considered**: Stock Material 3 with dynamic colour, rejected because colours vary
+  by phone wallpaper and contrast cannot be guaranteed. Matching the owner's shadcn browser look
+  (starter kit), rejected because it is desktop-dense and light-only, wrong for one-handed counter
+  use. A list-only sale screen, rejected because it needs more scrolling and gives worse targets
+  than tiles.

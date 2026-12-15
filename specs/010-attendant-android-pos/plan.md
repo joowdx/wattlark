@@ -30,7 +30,9 @@ JVM toolchain 17.
 qrcode (enrolment QR as SVG), sha2/hex (present). App: Jetpack Compose (BOM), Material 3,
 Navigation Compose, Lifecycle ViewModel, kotlinx.coroutines, OkHttp + Retrofit with the
 kotlinx.serialization converter, DataStore, Android Keystore, CameraX + ML Kit barcode scanning
-(bundled model).
+(bundled model). Visual direction: own dark-first theme inspired by Spotify's patterns
+(tile grid, kind chips, sale bar, bottom tabs), Inter bundled, no Spotify branding (research R13,
+[contracts/app-ui.md](contracts/app-ui.md)).
 
 **Storage**: SQLite via laravel-rust migrations (portable SQL). Not deployed: the 003 POS migration
 and the audit-log migration are edited in place. App: DataStore file holding the device token
@@ -71,7 +73,8 @@ sales and stock entries a day. App: ~8 screens.
 | VII. Laravel structure and SOLID | API handlers in `src/http/handlers/api/attendant/`, lean and resource-oriented; rules in `src/actions/`; token guard in `src/http/guards.rs`; TLS front in `src/support/tls_front/`. No repository layers. | Pass |
 | Security constraints | Tokens stored only as hashes and returned once at creation; TLS key in the data dir, not env; the TLS front binds only after an owner exists (localhost-only rule). | Pass |
 
-**Post-design re-check (after Phase 1)**: unchanged. The data model keeps every POS and stock
+**Post-design re-check (after Phase 1)**: unchanged. The visual direction (R13) is presentation only:
+kind chips filter what the server sent, and the app adds no rule. The data model keeps every POS and stock
 record insert-only with audit coverage (data-model.md); the API adds no rule on the client
 (contracts/attendant-api.md); the TLS front stays inside the binary (research R2). Principle I
 passes under constitution v3.1.0 (amended 2026-12-15 for the Android client).
@@ -126,7 +129,8 @@ android/
     │   ├── api/        AttendantApi (Retrofit), dto, PinnedTls (trust manager), ApiResult
     │   ├── device/     DeviceStore (DataStore + Keystore), Enrolment
     │   ├── session/    SessionHolder (in-memory token), idle handling
-    │   ├── ui/         theme/, enrol/, signin/, shift/, sale/, stock/, components/
+    │   ├── ui/         theme/ (tokens per app-ui.md), enrol/, signin/, shift/, sale/, stock/, components/
+    │   │               (KindChips, ItemTile, MachineSheet, SaleBar, SaleSheet, StatusBanner)
     │   └── MainActivity.kt, AttendantApp.kt (navigation)
     ├── test/           API client, view models (MockWebServer)
     └── androidTest/    Compose UI flows

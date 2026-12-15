@@ -65,7 +65,10 @@ AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style chec
    rules and the app returns to sign-in.
 10. **Tamper**: edit a `stock_entries` row directly in SQLite; the trigger refuses it. Drop the
     trigger and edit again; `/system` history verification reports the mismatch and app writes get
-    `503 audit_broken` with "Recording has stopped. Call the owner."
+. **Look and reach**: in a bright room, check the dark and light themes; the sale bar shows the
+    running total and Pay; at 200 % system font size with TalkBack on, every tile reads its name,
+    kind, price and stock, and a wash + dry + two-product sale takes at most 8 taps and under
+    25 s (SC-001; [contracts/app-ui.md](contracts/app-ui.md)).
 
 ## Done when
 
