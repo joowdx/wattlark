@@ -47,6 +47,7 @@ sealed interface SaleProblem {
 data class SaleScreenState(
     val catalogue: Catalogue? = null,
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
     val filter: KindFilter = KindFilter.All,
     val lines: List<DraftLine> = emptyList(),
     val payment: Payment = Payment.Cash,
@@ -91,20 +92,29 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         loadCatalogue()
     }
 
+    fun refresh() {
+        _state.update { it.copy(refreshing = true) }
+        loadCatalogue()
+    }
+
     fun loadCatalogue() {
         _state.update { it.copy(loading = it.catalogue == null) }
         viewModelScope.launch {
-            when (val result = container.call { catalogue() }) {
-                is ApiResult.Ok -> _state.update { state ->
-                    state.copy(
-                        catalogue = result.value,
-                        loading = false,
-                        banner = state.banner.takeIf { it == Status.PricesChanged },
-                        lines = state.lines.repriced(result.value),
-                    )
+            try {
+                when (val result = container.call { catalogue() }) {
+                    is ApiResult.Ok -> _state.update { state ->
+                        state.copy(
+                            catalogue = result.value,
+                            loading = false,
+                            banner = state.banner.takeIf { it == Status.PricesChanged },
+                            lines = state.lines.repriced(result.value),
+                        )
+                    }
+                    is ApiResult.Unreachable -> _state.update { it.copy(loading = false, banner = Status.Unreachable) }
+                    else -> _state.update { it.copy(loading = false) }
                 }
-                is ApiResult.Unreachable -> _state.update { it.copy(loading = false, banner = Status.Unreachable) }
-                else -> _state.update { it.copy(loading = false) }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }

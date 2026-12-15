@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -18,6 +19,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,11 +69,14 @@ fun HomeScreen(container: AppContainer) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Tabs(container: AppContainer, shift: Shift, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.Sell) }
     val saleViewModel = viewModel { SaleViewModel(container) }
     val stockViewModel = viewModel { StockViewModel(container) }
+    val saleState by saleViewModel.state.collectAsStateWithLifecycle()
+    val stockState by stockViewModel.state.collectAsStateWithLifecycle()
     val shop = state.shop ?: return
     LaunchedEffect(tab) {
         when (tab) {
@@ -91,7 +96,21 @@ private fun Tabs(container: AppContainer, shift: Shift, state: ShiftScreenState,
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        PullToRefreshBox(
+            isRefreshing = when (tab) {
+                Tab.Sell -> saleState.refreshing
+                Tab.Shift -> state.refreshing
+                Tab.Stock -> stockState.refreshing
+            },
+            onRefresh = {
+                when (tab) {
+                    Tab.Sell -> saleViewModel.refresh()
+                    Tab.Shift -> shiftViewModel.refresh()
+                    Tab.Stock -> stockViewModel.refresh()
+                }
+            },
+            modifier = Modifier.padding(padding).fillMaxSize(),
+        ) {
             when (tab) {
                 Tab.Sell -> SaleScreen(saleViewModel, shop.currency)
                 Tab.Shift -> ShiftScreen(shift, state, shiftViewModel)

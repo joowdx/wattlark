@@ -52,6 +52,7 @@ data class ShiftScreenState(
     val sheet: ShiftSheet? = null,
     val busy: Boolean = false,
     val problem: ShiftProblem? = null,
+    val refreshing: Boolean = false,
 )
 
 class ShiftViewModel(private val container: AppContainer) : ViewModel() {
@@ -62,22 +63,31 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         load()
     }
 
+    fun refresh() {
+        _state.update { it.copy(refreshing = true) }
+        load()
+    }
+
     /** `GET /me` for the shop's currency and time zone, then the attendant's own open shift. */
     fun load() {
         _state.update { if (it.view == ShiftView.Unreachable) it.copy(view = ShiftView.Loading) else it }
         viewModelScope.launch {
-            if (_state.value.shop == null) {
-                when (val me = container.call { me() }) {
-                    is ApiResult.Ok -> _state.update { it.copy(shop = me.value.shop) }
-                    is ApiResult.Unreachable -> return@launch showUnreachable()
-                    else -> return@launch
+            try {
+                if (_state.value.shop == null) {
+                    when (val me = container.call { me() }) {
+                        is ApiResult.Ok -> _state.update { it.copy(shop = me.value.shop) }
+                        is ApiResult.Unreachable -> return@launch showUnreachable()
+                        else -> return@launch
+                    }
                 }
-            }
-            when (val result = container.call { currentShift() }) {
-                is ApiResult.Ok -> _state.update { it.copy(view = ShiftView.Open(result.value)) }
-                is ApiResult.Refused -> if (result.status == 404) _state.update { it.copy(view = ShiftView.NoShift) }
-                is ApiResult.Unreachable -> showUnreachable()
-                else -> Unit
+                when (val result = container.call { currentShift() }) {
+                    is ApiResult.Ok -> _state.update { it.copy(view = ShiftView.Open(result.value)) }
+                    is ApiResult.Refused -> if (result.status == 404) _state.update { it.copy(view = ShiftView.NoShift) }
+                    is ApiResult.Unreachable -> showUnreachable()
+                    else -> Unit
+                }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }

@@ -61,6 +61,7 @@ sealed interface StockProblem {
 data class StockScreenState(
     val items: List<StockItem>? = null,
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
     val banner: Status? = null,
     val draft: StockDraft? = null,
     val open: Boolean = false,
@@ -81,14 +82,23 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
         load()
     }
 
+    fun refresh() {
+        _state.update { it.copy(refreshing = true) }
+        load()
+    }
+
     fun load() {
         _state.update { it.copy(loading = it.items == null) }
         viewModelScope.launch {
-            when (val result = container.call { stock() }) {
-                is ApiResult.Ok -> _state.update { it.copy(items = result.value.items, loading = false, banner = null) }
-                is ApiResult.Unreachable -> _state.update { it.copy(loading = false, banner = Status.Unreachable) }
-                is ApiResult.Refused -> _state.update { it.copy(loading = false, problem = StockProblem.Refused(result.message)) }
-                else -> _state.update { it.copy(loading = false) }
+            try {
+                when (val result = container.call { stock() }) {
+                    is ApiResult.Ok -> _state.update { it.copy(items = result.value.items, loading = false, banner = null) }
+                    is ApiResult.Unreachable -> _state.update { it.copy(loading = false, banner = Status.Unreachable) }
+                    is ApiResult.Refused -> _state.update { it.copy(loading = false, problem = StockProblem.Refused(result.message)) }
+                    else -> _state.update { it.copy(loading = false) }
+                }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }
