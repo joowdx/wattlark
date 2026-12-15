@@ -8,8 +8,8 @@ pub mod witness;
 use std::sync::Arc;
 
 use app::models::{
-    ApplianceProfile, Assignment, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Outcome,
-    Plug, Sale, Shift, User, VoidDecision, VoidRequest,
+    ApplianceProfile, Assignment, CatalogueItem, LineSpec, Machine, MachineKind, Outcome, Plug,
+    Sale, Shift, User, VoidDecision, VoidRequest,
 };
 use app::services::Clock;
 use app::support::fake::ManualClock;
@@ -209,7 +209,7 @@ pub async fn sale(
         item_id: item.id,
         item_name: item.name.clone(),
         item_kind: item.kind,
-        machine_id: machine.filter(|_| item.kind != ItemKind::Other),
+        machine_id: machine.filter(|_| item.kind.machine().is_some()),
         quantity,
         unit_price_minor: 6_000,
     };

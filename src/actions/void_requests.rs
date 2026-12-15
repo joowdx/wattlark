@@ -3,6 +3,7 @@
 
 use laravel::db;
 use laravel::model::create;
+use laravel::str::Uuid;
 
 use super::{Refusal, void_decisions};
 use crate::models::{
@@ -15,6 +16,7 @@ pub async fn request(
     actor: &User,
     sale: &Sale,
     reason: &str,
+    phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<VoidRequest> {
     db::transaction(async |_| {
@@ -35,6 +37,7 @@ pub async fn request(
             reason: reason.trim().to_owned(),
             requested_by: actor.id,
             ts_ms: now_ms,
+            phone_id: phone,
         })
         .await?;
         AuditEntry::append(NewAuditEntry {

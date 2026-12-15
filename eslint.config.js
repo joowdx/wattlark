@@ -37,6 +37,7 @@ export default [
             'storage',
             'data',
             'target',
+            'android',
             'labs',
             'build/dist',
             'tests/fixtures',

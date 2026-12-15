@@ -1,7 +1,8 @@
 use laravel::db::AnyTransaction;
 
 // Spec 003: attendants, the price list, shifts, sales and voids. Composite foreign keys keep each
-// row in its shop; amounts are whole centavos.
+// row in its shop; amounts are whole centavos. Spec 010 adds products, services and the phone
+// each sale, void request and shift came from (`phones` is created in 000010).
 const SQL: &str = r#"
 ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
 
@@ -9,9 +10,12 @@ CREATE TABLE catalogue_items (
     id         TEXT    NOT NULL PRIMARY KEY,
     shop_id    TEXT    NOT NULL REFERENCES shops (id),
     name       TEXT    NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60),
-    kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'other')),
+    kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'product', 'service')),
+    unit       TEXT    CHECK (unit IS NULL OR length(trim(unit)) BETWEEN 1 AND 20),
+    low_stock  INTEGER CHECK (low_stock IS NULL OR (low_stock >= 0 AND kind = 'product')),
     active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     created_ms INTEGER NOT NULL,
+    CHECK ((kind = 'product') = (unit IS NOT NULL)),
     UNIQUE (shop_id, name),
     UNIQUE (id, shop_id)
 );
@@ -38,6 +42,10 @@ CREATE TABLE shifts (
     counted_minor  INTEGER CHECK (counted_minor >= 0),
     expected_minor INTEGER,
     gcash_minor    INTEGER,
+    opened_phone_id TEXT,
+    closed_phone_id TEXT CHECK (closed_phone_id IS NULL OR closed_ms IS NOT NULL),
+    FOREIGN KEY (opened_phone_id, shop_id) REFERENCES phones (id, shop_id),
+    FOREIGN KEY (closed_phone_id, shop_id) REFERENCES phones (id, shop_id),
     CHECK ((closed_by IS NULL AND closed_ms IS NULL AND counted_minor IS NULL
             AND expected_minor IS NULL AND gcash_minor IS NULL)
         OR (closed_by IS NOT NULL AND closed_ms IS NOT NULL AND counted_minor IS NOT NULL
@@ -57,7 +65,9 @@ CREATE TABLE sales (
     gcash_ref   TEXT    CHECK ((payment = 'gcash') = (gcash_ref IS NOT NULL)),
     total_minor INTEGER NOT NULL CHECK (total_minor > 0),
     submit_key  TEXT    NOT NULL CHECK (length(submit_key) BETWEEN 16 AND 64),
+    phone_id    TEXT,
     FOREIGN KEY (shift_id, shop_id) REFERENCES shifts (id, shop_id),
+    FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id),
     UNIQUE (shop_id, submit_key),
     UNIQUE (id, shop_id)
 );
@@ -72,8 +82,9 @@ CREATE TABLE sale_lines (
     line_no          INTEGER NOT NULL CHECK (line_no >= 1),
     item_id          TEXT    NOT NULL,
     item_name        TEXT    NOT NULL,
-    item_kind        TEXT    NOT NULL CHECK (item_kind IN ('washer', 'dryer', 'other')),
-    machine_id       TEXT    CHECK ((item_kind = 'other') = (machine_id IS NULL)),
+    item_kind        TEXT    NOT NULL
+                     CHECK (item_kind IN ('washer', 'dryer', 'product', 'service')),
+    machine_id       TEXT    CHECK ((item_kind IN ('washer', 'dryer')) = (machine_id IS NOT NULL)),
     quantity         INTEGER NOT NULL CHECK (quantity >= 1),
     unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
     line_total_minor INTEGER NOT NULL CHECK (line_total_minor = quantity * unit_price_minor),
@@ -91,7 +102,9 @@ CREATE TABLE void_requests (
     reason       TEXT    NOT NULL CHECK (length(trim(reason)) BETWEEN 1 AND 200),
     requested_by TEXT    NOT NULL REFERENCES users (id),
     ts_ms        INTEGER NOT NULL,
+    phone_id     TEXT,
     FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
+    FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id),
     UNIQUE (id, shop_id)
 );
 CREATE INDEX void_requests_sale ON void_requests (sale_id);
@@ -128,7 +141,7 @@ CREATE TRIGGER shifts_close_only BEFORE UPDATE ON shifts
 WHEN OLD.closed_ms IS NOT NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
   OR NEW.opened_by IS NOT OLD.opened_by OR NEW.opened_ms IS NOT OLD.opened_ms
-  OR NEW.float_minor IS NOT OLD.float_minor
+  OR NEW.float_minor IS NOT OLD.float_minor OR NEW.opened_phone_id IS NOT OLD.opened_phone_id
 BEGIN SELECT RAISE(ABORT, 'a shift can only be closed'); END;
 
 CREATE TRIGGER sales_no_update BEFORE UPDATE ON sales

@@ -80,7 +80,7 @@ pub async fn kit() -> Kit {
     let line = LineSpec {
         item_id: item.id,
         item_name: item.name.clone(),
-        item_kind: ItemKind::Other,
+        item_kind: ItemKind::Service,
         machine_id: None,
         quantity: 2,
         unit_price_minor: 1_500,

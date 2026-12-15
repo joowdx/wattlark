@@ -4,6 +4,7 @@
 use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::models::{
@@ -16,6 +17,7 @@ pub async fn close(
     actor: &User,
     shift: &Shift,
     counted: Money,
+    phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<Shift> {
     db::transaction(async |_| {
@@ -33,6 +35,7 @@ pub async fn close(
             counted_minor: Some(counted.0),
             expected_minor: Some(totals.expected_minor),
             gcash_minor: Some(totals.gcash_minor),
+            closed_phone_id: phone,
         })
         .await?;
         let closed = Shift::find(shift.id)
@@ -55,7 +58,7 @@ pub async fn close(
 }
 
 /// The void requests still waiting for the owner when the shift closes.
-async fn pending_requests(shift: &Shift) -> laravel::Result<Vec<laravel::str::Uuid>> {
+async fn pending_requests(shift: &Shift) -> laravel::Result<Vec<Uuid>> {
     let sales: Vec<_> = Sale::query()
         .filter(Sale::shift_id.eq(shift.id))
         .get()

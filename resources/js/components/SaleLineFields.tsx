@@ -12,7 +12,7 @@ export function soleMachine(
     item: CounterItem | undefined,
     machines: CounterMachine[],
 ): string {
-    if (!item || item.kind === 'other') {
+    if (!item || item.kind === 'product' || item.kind === 'service') {
         return '';
     }
 

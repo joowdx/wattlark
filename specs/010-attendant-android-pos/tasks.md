@@ -61,13 +61,13 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
 
 **Purpose**: schema, models, token guard, TLS front, API skeleton and app plumbing every story uses.
 
-- [ ] T009 Edit `database/migrations/2026_12_04_000004_create_audit_log_table.rs`: add entities and
+- [X] T009 Edit `database/migrations/2026_12_04_000004_create_audit_log_table.rs`: add entities and
   actions per `data-model.md` audit_log.entity and audit_log.action
-- [ ] T010 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs`: `data-model.md`
+- [X] T010 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs`: `data-model.md`
   catalogue_items.kind, catalogue_items.unit, catalogue_items.low_stock; sale_lines.machine_id;
   sales.phone_id; void_requests.phone_id; shifts.opened_phone_id, shifts.closed_phone_id
   (and `shifts_close_only` allowing `closed_phone_id`)
-- [ ] T011 Create `database/migrations/2026_12_15_000010_create_stock_and_phone_tables.rs` with
+- [X] T011 Create `database/migrations/2026_12_15_000010_create_stock_and_phone_tables.rs` with
   tables, indexes and triggers per `data-model.md` (uuid7 `id` on every table): phones.shop_id,
   phones.name, phones.token_hash, phones.enrolled_by, phones.enrolled_ms, phones.revoked_by,
   phones.revoked_ms, phones.last_seen_ms, phones.app_version; enrolment_codes.shop_id,
@@ -81,26 +81,26 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   stock_entries.expected, stock_entries.reason, stock_entries.note, stock_entries.sale_id,
   stock_entries.void_decision_id, stock_entries.reverses_id, stock_entries.submit_key,
   stock_entries.line_no, stock_entries.phone_id
-- [ ] T012 [P] Write `tests/f010_schema.rs`: every trigger and CHECK from T009–T011 refuses the bad
+- [X] T012 [P] Write `tests/f010_schema.rs`: every trigger and CHECK from T009–T011 refuses the bad
   write (`ledger::refused` style), including UPDATE/DELETE on stock_entries (AS6-4 storage half)
-- [ ] T013 Update `ItemKind` to `Washer | Dryer | Product | Service` with `machine()` and
+- [X] T013 Update `ItemKind` to `Washer | Dryer | Product | Service` with `machine()` and
   `stocked()`, add `unit`, `low_stock` to `CatalogueItem` and its factory (`.product(unit)`,
   `.service()`) in `src/models/catalogue_item.rs`, and in the same change rename every
   `ItemKind::Other` use to `Service` across `src/`, `resources/js/` and `tests/f003_common/` so
   the build never breaks (runs alone, before T012 and T014–T016)
-- [ ] T014 [P] Add `AuditEntity::{Phone, Stock}` and the new `AuditAction` variants in
+- [X] T014 [P] Add `AuditEntity::{Phone, Stock}` and the new `AuditAction` variants in
   `src/models/audit_entry.rs`
-- [ ] T015 [P] Create `Phone`, `EnrolmentCode`, `PhoneSession` models with factories and
+- [X] T015 [P] Create `Phone`, `EnrolmentCode`, `PhoneSession` models with factories and
   `PhonePolicy` in `src/models/phone.rs`; register in `src/models/mod.rs`
-- [ ] T016 [P] Create `StockEntry` model, factory, `StockEntryPolicy` (`record`, `reverse`) and
+- [X] T016 [P] Create `StockEntry` model, factory, `StockEntryPolicy` (`record`, `reverse`) and
   `on_hand(item)` / `on_hand_all(shop)` (SUM(delta), research R5) in `src/models/stock_entry.rs`
-- [ ] T017 Add `phone_id` to the `Sale`, `VoidRequest` and `Shift` models and to the
+- [X] T017 Add `phone_id` to the `Sale`, `VoidRequest` and `Shift` models and to the
   `sales_ledger` data builders in `src/models/sale.rs`, `src/models/void.rs`,
   `src/models/shift.rs`, `src/services/sales_ledger.rs`
-- [ ] T018 Thread `device: Option<Uuid>` through `actions::sales::record`,
+- [X] T018 Thread `device: Option<Uuid>` through `actions::sales::record`,
   `actions::void_requests::request`, `actions::shifts` open and `actions::shift_closings` close
   (`src/actions/*.rs`); existing 003 tests stay green with `None`
-- [ ] T019 With T013–T018 in place run `cargo test f003` and `cargo test f004` and fix any fallout
+- [X] T019 With T013–T018 in place run `cargo test f003` and `cargo test f004` and fix any fallout
   in `src/actions/` and `tests/f003_common/` before T020
 - [ ] T020 Implement the TLS front for real from the T001 spike: certificate generation and
   loading (`$WATTLARK_DATA/tls/{cert,key}.pem`, P-256, key mode 0600) and SPKI SHA-256 fingerprint

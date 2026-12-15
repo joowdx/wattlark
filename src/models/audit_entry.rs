@@ -13,6 +13,10 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+mod canonical;
+
+pub use canonical::canonical_json;
+
 pub const GENESIS: [u8; 32] = [0; 32];
 
 #[model(table = "audit_log")]
@@ -46,6 +50,9 @@ pub enum AuditEntity {
     Shift,
     Sale,
     Void,
+    /// A shop's Android phone (spec 010); `Device` is a metering plug.
+    Phone,
+    Stock,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -67,6 +74,13 @@ pub enum AuditAction {
     Request,
     Approve,
     Reject,
+    Enrol,
+    Revoke,
+    StockIn,
+    WriteOff,
+    Count,
+    Reverse,
+    Opening,
 }
 
 /// One change to record. `actor` is None for changes the server makes itself.
@@ -246,43 +260,6 @@ pub fn hash(
     h.update(prev_hash);
     h.update(canonical_json(&body).as_bytes());
     h.finalize().into()
-}
-
-/// JSON with object keys sorted and no whitespace, independent of serde_json's map ordering.
-pub fn canonical_json(v: &Value) -> String {
-    let mut out = String::new();
-    write_canonical(v, &mut out);
-    out
-}
-
-fn write_canonical(v: &Value, out: &mut String) {
-    match v {
-        Value::Object(map) => {
-            let mut keys: Vec<&String> = map.keys().collect();
-            keys.sort();
-            out.push('{');
-            for (i, k) in keys.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                out.push_str(&Value::String(k.clone()).to_string());
-                out.push(':');
-                write_canonical(&map[k], out);
-            }
-            out.push('}');
-        }
-        Value::Array(items) => {
-            out.push('[');
-            for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                write_canonical(item, out);
-            }
-            out.push(']');
-        }
-        other => out.push_str(&other.to_string()),
-    }
 }
 
 fn name(v: impl Serialize) -> String {

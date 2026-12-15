@@ -49,7 +49,8 @@ export function cycleFlags(cycle: {
 export const ITEM_KINDS: Record<ItemKind, string> = {
     washer: 'Wash',
     dryer: 'Dry',
-    other: 'Other (soap, softener, bags)',
+    product: 'Product (counted stock)',
+    service: 'Service',
 };
 
 export const PAYMENTS: Record<Payment, string> = {

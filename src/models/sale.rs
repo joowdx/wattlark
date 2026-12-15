@@ -25,6 +25,8 @@ pub struct Sale {
     pub gcash_ref: Option<String>,
     pub total_minor: i64,
     pub submit_key: String,
+    /// The phone the sale was recorded on; None at the browser counter.
+    pub phone_id: Option<Uuid>,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,

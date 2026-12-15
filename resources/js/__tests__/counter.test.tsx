@@ -78,7 +78,7 @@ const items = [
     {
         id: 'soap',
         name: 'Detergent',
-        kind: 'other' as const,
+        kind: 'service' as const,
         price: money(1500),
     },
 ];

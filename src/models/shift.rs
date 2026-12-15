@@ -20,6 +20,8 @@ pub struct Shift {
     pub counted_minor: Option<i64>,
     pub expected_minor: Option<i64>,
     pub gcash_minor: Option<i64>,
+    pub opened_phone_id: Option<Uuid>,
+    pub closed_phone_id: Option<Uuid>,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,

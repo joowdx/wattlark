@@ -47,7 +47,7 @@ already mean metering plugs (migrations 0001–0007). Prose may still say "devic
 |---|---|---|
 | id | TEXT PK | uuid7 |
 | shop_id | TEXT | FK shops; UNIQUE (id, shop_id) |
-| name | TEXT | 1–40 chars, given by owner; UNIQUE (shop_id, name) |
+| name | TEXT | 1–40 chars, given by owner; UNIQUE (shop_id, name) among phones not revoked |
 | token_hash | TEXT | SHA-256 hex of the device token; UNIQUE |
 | enrolled_by | TEXT | FK users (owner) |
 | enrolled_ms | INTEGER | |

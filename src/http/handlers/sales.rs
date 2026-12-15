@@ -16,7 +16,7 @@ pub async fn store(
     clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreSale>,
 ) -> laravel::Result<Redirect> {
-    let sale = sales::record(&user, &shift, input.into(), clock.wall_ms()).await?;
+    let sale = sales::record(&user, &shift, input.into(), None, clock.wall_ms()).await?;
     let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
     let total = Money(sale.total_minor).format(&shop.currency);
     inertia::flash("success", format!("Recorded {total}."))?;

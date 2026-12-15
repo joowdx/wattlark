@@ -42,7 +42,7 @@ async fn f003_sc003_a_row_without_its_entry_is_reported(_app: Application) {
     run(&format!(
         "INSERT INTO sale_lines (id, shop_id, sale_id, line_no, item_id, item_name, item_kind,
          quantity, unit_price_minor, line_total_minor)
-         VALUES ('{id}', '{}', '{}', 2, '{}', 'Extra', 'other', 1, 1500, 1500)",
+         VALUES ('{id}', '{}', '{}', 2, '{}', 'Extra', 'service', 1, 1500, 1500)",
         line.shop_id, line.sale_id, line.item_id
     ))
     .await

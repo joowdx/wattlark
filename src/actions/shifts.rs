@@ -10,7 +10,13 @@ use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Shift, 
 use crate::services::sales_ledger;
 use crate::support::Money;
 
-pub async fn open(actor: &User, shop: Uuid, float: Money, now_ms: i64) -> laravel::Result<Shift> {
+pub async fn open(
+    actor: &User,
+    shop: Uuid,
+    float: Money,
+    phone: Option<Uuid>,
+    now_ms: i64,
+) -> laravel::Result<Shift> {
     db::transaction(async |_| {
         if let Some(open) = Shift::open_in(shop).await? {
             return Err(refuse_open(&open).await);
@@ -20,6 +26,7 @@ pub async fn open(actor: &User, shop: Uuid, float: Money, now_ms: i64) -> larave
             opened_by: actor.id,
             opened_ms: now_ms,
             float_minor: float.0,
+            opened_phone_id: phone,
         })
         .await?;
         AuditEntry::append(NewAuditEntry {

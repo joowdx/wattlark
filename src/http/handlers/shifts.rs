@@ -94,7 +94,7 @@ pub async fn store(
     Valid(input): Valid<OpenShift>,
 ) -> laravel::Result<Redirect> {
     counters::own_shop(&user, &shop)?;
-    shifts::open(&user, shop.id, input.float(), clock.wall_ms()).await?;
+    shifts::open(&user, shop.id, input.float(), None, clock.wall_ms()).await?;
     inertia::flash("success", "Shift opened.")?;
     Ok(redirect!(counters::show, shop.id))
 }

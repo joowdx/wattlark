@@ -20,7 +20,7 @@ pub async fn store(
     Valid(input): Valid<CloseShift>,
 ) -> laravel::Result<Redirect> {
     let now_ms = clock.wall_ms();
-    let closed = shift_closings::close(&user, &shift, input.counted(), now_ms).await?;
+    let closed = shift_closings::close(&user, &shift, input.counted(), None, now_ms).await?;
     let shop = Shop::find(closed.shop_id).await?.or_abort(404)?;
     let summary = ShiftSummary::many(std::slice::from_ref(&closed), &shop.currency, now_ms).await?;
     if user.is_attendant() {

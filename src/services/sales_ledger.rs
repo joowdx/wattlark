@@ -25,6 +25,7 @@ pub fn shift_open_data(shift: &Shift) -> Value {
         "opened_by": shift.opened_by,
         "opened_ms": shift.opened_ms,
         "float_minor": shift.float_minor,
+        "opened_phone_id": shift.opened_phone_id,
     })
 }
 
@@ -35,6 +36,7 @@ pub fn shift_close_data(shift: &Shift) -> Value {
         "counted_minor": shift.counted_minor,
         "expected_minor": shift.expected_minor,
         "gcash_minor": shift.gcash_minor,
+        "closed_phone_id": shift.closed_phone_id,
     })
 }
 
@@ -53,6 +55,7 @@ pub fn void_request_data(request: &VoidRequest) -> Value {
         "reason": request.reason,
         "requested_by": request.requested_by,
         "ts_ms": request.ts_ms,
+        "phone_id": request.phone_id,
     })
 }
 
@@ -75,6 +78,7 @@ fn sale_columns(sale: &Sale) -> Value {
         "gcash_ref": sale.gcash_ref,
         "total_minor": sale.total_minor,
         "submit_key": sale.submit_key,
+        "phone_id": sale.phone_id,
     })
 }
 

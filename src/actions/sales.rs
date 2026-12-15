@@ -39,16 +39,18 @@ struct Priced {
     total: Money,
 }
 
+/// `phone` is the shop phone the sale came from; None at the browser counter.
 pub async fn record(
     actor: &User,
     shift: &Shift,
     new: NewSale,
+    phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<Sale> {
     if let Some(sale) = known(shift.shop_id, &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = db::transaction(async |_| store(actor, shift, &new, now_ms).await).await;
+    let stored = db::transaction(async |_| store(actor, shift, &new, phone, now_ms).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {
@@ -66,7 +68,13 @@ async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Sale>> {
         .await
 }
 
-async fn store(actor: &User, shift: &Shift, new: &NewSale, now_ms: i64) -> laravel::Result<Sale> {
+async fn store(
+    actor: &User,
+    shift: &Shift,
+    new: &NewSale,
+    phone: Option<Uuid>,
+    now_ms: i64,
+) -> laravel::Result<Sale> {
     let shift = Shift::find(shift.id)
         .await?
         .filter(Shift::is_open)
@@ -93,6 +101,7 @@ async fn store(actor: &User, shift: &Shift, new: &NewSale, now_ms: i64) -> larav
         gcash_ref: gcash_ref.clone(),
         total_minor: total.0,
         submit_key: new.submit_key.clone(),
+        phone_id: phone,
     })
     .await?;
     let mut lines = Vec::with_capacity(priced.len());

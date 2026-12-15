@@ -6,6 +6,7 @@ mod catalogue_item;
 mod cycle;
 mod event;
 mod machine;
+mod phone;
 mod plug;
 mod reading;
 mod reading_minute;
@@ -14,6 +15,7 @@ mod sale;
 mod server_run;
 mod shift;
 mod shop;
+mod stock_entry;
 mod user;
 mod void;
 
@@ -32,6 +34,10 @@ pub use cycle::{
 };
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use machine::{Machine, MachineFactory, MachineKind};
+pub use phone::{
+    ENROLMENT_CODE_MS, EndReason, EnrolmentCode, EnrolmentCodeFactory, Phone, PhoneFactory,
+    PhonePolicy, PhoneSession, PhoneSessionFactory, token_hash,
+};
 pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
@@ -40,5 +46,6 @@ pub use sale::{ItemTotal, LineSpec, Payment, Sale, SaleFactory, SaleLine, SalePo
 pub use server_run::ServerRun;
 pub use shift::{Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shop::{Shop, ShopFactory};
+pub use stock_entry::{StockEntry, StockEntryFactory, StockEntryPolicy, StockType, WriteOffReason};
 pub use user::{Role, User, UserFactory};
 pub use void::{Outcome, SaleState, VoidDecision, VoidHistory, VoidRequest, VoidRequestPolicy};

@@ -46,7 +46,12 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
     );
     assert_eq!(
         entry.data_json(),
-        json!({ "opened_by": p.ana.id, "opened_ms": shift.opened_ms, "float_minor": 50_000 })
+        json!({
+            "opened_by": p.ana.id,
+            "opened_ms": shift.opened_ms,
+            "float_minor": 50_000,
+            "opened_phone_id": null,
+        })
     );
 
     app.get(p.counter())
@@ -63,7 +68,7 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
         .has_count("items", 3)
         .first("items", |i| {
             i.equals("name", "Detergent")
-                .equals("kind", "other")
+                .equals("kind", "service")
                 .equals("price", json!({ "minor": 1_500, "text": "₱15.00" }))
                 .etc()
         })

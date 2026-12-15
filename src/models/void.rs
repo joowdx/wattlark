@@ -24,6 +24,7 @@ pub struct VoidRequest {
     pub reason: String,
     pub requested_by: Uuid,
     pub ts_ms: i64,
+    pub phone_id: Option<Uuid>,
 }
 
 /// The owner's answer to one void request.

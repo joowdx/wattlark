@@ -11,17 +11,25 @@ use crate::models::{MachineKind, Shop, User};
 pub enum ItemKind {
     Washer,
     Dryer,
-    Other,
+    /// Counted goods (detergent sachets): carries a unit and a stock ledger.
+    Product,
+    /// Sold work with nothing to count (folding, shoe cleaning).
+    Service,
 }
 
 impl ItemKind {
-    /// The machine kind a line of this item names; None for goods.
+    /// The machine kind a line of this item names; None for products and services.
     pub fn machine(self) -> Option<MachineKind> {
         match self {
             Self::Washer => Some(MachineKind::Washer),
             Self::Dryer => Some(MachineKind::Dryer),
-            Self::Other => None,
+            Self::Product | Self::Service => None,
         }
+    }
+
+    /// Whether the item keeps a stock ledger.
+    pub fn stocked(self) -> bool {
+        self == Self::Product
     }
 }
 
@@ -32,6 +40,10 @@ pub struct CatalogueItem {
     pub shop_id: Uuid,
     pub name: String,
     pub kind: ItemKind,
+    /// What one unit of a product is called ("sachet"); set for products only.
+    pub unit: Option<String>,
+    /// At or below this many units the product shows as low; products only.
+    pub low_stock: Option<i64>,
     #[default]
     pub active: bool,
     pub created_ms: i64,
@@ -87,9 +99,21 @@ impl CatalogueItemFactory {
         create!(CatalogueItem {
             shop: Shop::factory(),
             name: format!("Item {}", fake.unique().number(1..1_000_000)),
-            kind: ItemKind::Other,
+            kind: ItemKind::Service,
+            unit: None,
+            low_stock: None,
             created_ms: crate::support::now_ms(),
         })
+    }
+
+    /// Makes the item a product counted in `unit`s.
+    pub fn product(self, unit: &str) -> Self {
+        let unit = unit.to_owned();
+        self.state(move |item, _| item.kind(ItemKind::Product).unit(Some(&unit)))
+    }
+
+    pub fn service(self) -> Self {
+        self.state(|item, _| item.kind(ItemKind::Service).unit(None::<String>))
     }
 
     /// Gives the item its first price, set by `by`.

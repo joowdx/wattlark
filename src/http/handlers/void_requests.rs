@@ -24,7 +24,7 @@ pub async fn store(
     clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreVoidRequest>,
 ) -> laravel::Result<Redirect> {
-    void_requests::request(&user, &sale, &input.reason, clock.wall_ms()).await?;
+    void_requests::request(&user, &sale, &input.reason, None, clock.wall_ms()).await?;
     let done = if user.is_owner() {
         "Sale voided."
     } else {

@@ -89,7 +89,7 @@ export type Account = {
 /** An amount and its words in the shop's currency (spec 003); React never adds amounts. */
 export type Money = { minor: number; text: string };
 
-export type ItemKind = 'washer' | 'dryer' | 'other';
+export type ItemKind = 'washer' | 'dryer' | 'product' | 'service';
 
 export type Attendant = {
     id: string;

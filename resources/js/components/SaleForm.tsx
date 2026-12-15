@@ -82,7 +82,9 @@ export default function SaleForm({
             return {
                 item_id: l.item_id,
                 machine_id:
-                    item && item.kind !== 'other' ? l.machine_id || null : null,
+                    item && (item.kind === 'washer' || item.kind === 'dryer')
+                        ? l.machine_id || null
+                        : null,
                 quantity: Number.parseInt(l.quantity, 10) || 0,
                 shown_minor: item?.price.minor ?? 0,
             };
@@ -167,19 +169,21 @@ export default function SaleForm({
                                     </Button>
                                 )}
                             </div>
-                            {item && item.kind !== 'other' && (
-                                <MachineField
-                                    id={`${id}-machine`}
-                                    kind={item.kind}
-                                    itemName={item.name}
-                                    machines={machines}
-                                    value={line.machine_id}
-                                    onChange={(v) =>
-                                        setLine(i, { machine_id: v })
-                                    }
-                                    error={lineError(i, 'machine_id')}
-                                />
-                            )}
+                            {item &&
+                                (item.kind === 'washer' ||
+                                    item.kind === 'dryer') && (
+                                    <MachineField
+                                        id={`${id}-machine`}
+                                        kind={item.kind}
+                                        itemName={item.name}
+                                        machines={machines}
+                                        value={line.machine_id}
+                                        onChange={(v) =>
+                                            setLine(i, { machine_id: v })
+                                        }
+                                        error={lineError(i, 'machine_id')}
+                                    />
+                                )}
                             <QuantityField
                                 id={`${id}-quantity`}
                                 value={line.quantity}

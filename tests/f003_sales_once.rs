@@ -83,7 +83,7 @@ async fn f003_sc006_every_machine_line_names_one_machine(app: Application) {
         let expected = match line.item_kind {
             ItemKind::Washer => Some(MachineKind::Washer),
             ItemKind::Dryer => Some(MachineKind::Dryer),
-            ItemKind::Other => None,
+            ItemKind::Product | ItemKind::Service => None,
         };
         assert_eq!(
             kind, expected,

@@ -73,7 +73,7 @@ pub async fn pos() -> Pos {
         stranger: attendant("cora", &other_shop).await.unwrap(),
         wash: item("Wash", ItemKind::Washer, 6_000).await.unwrap(),
         dry: item("Dry", ItemKind::Dryer, 5_000).await.unwrap(),
-        detergent: item("Detergent", ItemKind::Other, 1_500).await.unwrap(),
+        detergent: item("Detergent", ItemKind::Service, 1_500).await.unwrap(),
         washer,
         dryer,
         shop,
@@ -115,7 +115,7 @@ pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> 
         machine_id: match item.kind {
             ItemKind::Washer => Some(p.washer.id),
             ItemKind::Dryer => Some(p.dryer.id),
-            ItemKind::Other => None,
+            ItemKind::Product | ItemKind::Service => None,
         },
         quantity: 1,
         unit_price_minor,
@@ -152,7 +152,7 @@ impl Pos {
             machine: match item.kind {
                 ItemKind::Washer => Some(self.washer.id),
                 ItemKind::Dryer => Some(self.dryer.id),
-                ItemKind::Other => None,
+                ItemKind::Product | ItemKind::Service => None,
             },
             quantity,
             shown_minor: price.price_minor,
