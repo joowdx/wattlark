@@ -5,12 +5,13 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
     catalogue_items, counters, home, item_sales, machine_plugs, machine_readings,
-    machine_reconciliations, machines, plug_enablements, plug_scans, plugs, reconciliations, sales,
-    sessions, setup, shift_closings, shift_reconciliations, shifts, shop_events, shop_live_feeds,
-    shop_statuses, shops, system, void_decisions, void_requests,
+    machine_reconciliations, machines, phone_enrolments, phones, plug_enablements, plug_scans,
+    plugs, reconciliations, sales, sessions, setup, shift_closings, shift_reconciliations, shifts,
+    shop_events, shop_live_feeds, shop_statuses, shops, stock, stock_entries,
+    stock_entry_reversals, system, void_decisions, void_requests,
 };
 use crate::http::middleware::{
-    attendant_idle, audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
+    audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
 };
 
 pub fn routes(route: &mut Router) {
@@ -28,20 +29,14 @@ pub fn routes(route: &mut Router) {
     });
 
     route
-        .middleware((setup_done, Authenticate, enabled_only, attendant_idle))
+        .middleware((setup_done, Authenticate, enabled_only))
         .group(|route| {
             route.get("/", home::show);
             route.post("/logout", sessions::destroy);
-            route.get("/shops/{shop}/counter", counters::show);
-            route.middleware(audit_ok).group(|route| {
-                route.post("/shops/{shop}/shifts", shifts::store);
-                route.post("/shifts/{shift}/sales", sales::store);
-                route.post("/shifts/{shift}/closing", shift_closings::store);
-                route.post("/sales/{sale}/void-requests", void_requests::store);
-            });
 
-            // Everything below is the owner's (003 research R12).
+            // The owner's (003 research R12); attendants use the app instead (010 FR-023).
             route.middleware(owner_only).group(|route| {
+                route.get("/shops/{shop}/counter", counters::show);
                 route.get("/shops/new", shops::create);
                 route.get("/shops/{shop}/settings", shops::edit);
                 route.get("/shops/{shop}/status", shop_statuses::show);
@@ -54,6 +49,7 @@ pub fn routes(route: &mut Router) {
                 );
                 route.get("/shops/{shop}/accounts", accounts::index);
                 route.get("/shops/{shop}/attendants", attendants::index);
+                route.get("/shops/{shop}/phones", phones::index);
                 route.get("/shops/{shop}/items", catalogue_items::index);
                 route.get("/shops/{shop}/void-requests", void_requests::index);
                 route.get("/shops/{shop}/shifts", shifts::index);
@@ -68,6 +64,8 @@ pub fn routes(route: &mut Router) {
                     machine_reconciliations::show,
                 );
                 route.get("/shops/{shop}/item-sales", item_sales::index);
+                route.get("/shops/{shop}/stock", stock::index);
+                route.get("/items/{catalogue_item}/stock", stock::show);
                 route.get("/shops/{shop}/plugs", plugs::index);
                 route.get("/shops/{shop}/plugs/scan", plug_scans::show);
                 route.post("/shops/{shop}/scan", plug_scans::store);
@@ -76,8 +74,12 @@ pub fn routes(route: &mut Router) {
                 route.get("/system", system::show);
                 route.post("/system/verify", audit_verifications::store);
 
-                // Configuration changes stop while the audit chain fails verification.
+                // Writes stop while the audit chain fails verification.
                 route.middleware(audit_ok).group(|route| {
+                    route.post("/shops/{shop}/shifts", shifts::store);
+                    route.post("/shifts/{shift}/sales", sales::store);
+                    route.post("/shifts/{shift}/closing", shift_closings::store);
+                    route.post("/sales/{sale}/void-requests", void_requests::store);
                     route.post("/shops", shops::store);
                     route.patch("/shops/{shop}", shops::update);
                     route.post("/shops/{shop}/machines", machines::store);
@@ -89,6 +91,13 @@ pub fn routes(route: &mut Router) {
                     route.post("/shops/{shop}/attendants", attendants::store);
                     route.patch("/users/{user}", attendants::update);
                     route.put("/users/{user}/password", attendant_passwords::update);
+                    route.post("/shops/{shop}/phones/enrolments", phone_enrolments::store);
+                    route.delete("/phones/{phone}", phones::destroy);
+                    route.post("/shops/{shop}/stock-entries", stock_entries::store);
+                    route.post(
+                        "/stock-entries/{stock_entry}/reversal",
+                        stock_entry_reversals::store,
+                    );
                     route.post("/shops/{shop}/items", catalogue_items::store);
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
                     route.post(

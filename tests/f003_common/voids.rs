@@ -6,7 +6,7 @@ use laravel::testing::prelude::*;
 
 use super::Pos;
 
-/// `user` asks to void `sale` from the counter.
+/// `user` (the owner) asks to void `sale` from the browser counter.
 pub async fn request_void(
     app: &Application,
     user: &app::models::User,

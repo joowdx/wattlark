@@ -8,7 +8,9 @@ use laravel::str::Uuid;
 use serde_json::json;
 
 use super::Refusal;
-use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Role, User};
+use crate::models::{
+    AuditAction, AuditEntity, AuditEntry, EndReason, NewAuditEntry, PhoneSession, Role, User,
+};
 use crate::services::Secret;
 
 pub struct NewAttendant {
@@ -60,7 +62,7 @@ pub async fn set_enabled(actor: Uuid, user: &User, enabled: bool) -> laravel::Re
     db::transaction(async |_| {
         update!(User::query().filter(User::id.eq(user.id)) { enabled }).await?;
         if !enabled {
-            end_sessions(user.id).await?;
+            end_sessions(user.id, EndReason::Disabled).await?;
         }
         let action = match enabled {
             true => AuditAction::Enable,
@@ -75,7 +77,7 @@ pub async fn set_password(actor: Uuid, user: &User, password: Secret) -> laravel
     let hash = laravel::hash::make(password.expose()).await?;
     db::transaction(async |_| {
         update!(User::query().filter(User::id.eq(user.id)) { password: hash.clone() }).await?;
-        end_sessions(user.id).await?;
+        end_sessions(user.id, EndReason::PasswordReset).await?;
         audit(
             actor,
             user,
@@ -87,9 +89,11 @@ pub async fn set_password(actor: Uuid, user: &User, password: Secret) -> laravel
     .await
 }
 
-/// Deletes the stored sessions and the remember-me token. The `enabled_only` middleware also
-/// signs out a disabled user whose session lives outside the table.
-async fn end_sessions(user: Uuid) -> laravel::Result<()> {
+/// Deletes the stored sessions and the remember-me token, and ends the user's phone sessions for
+/// `reason`. The `enabled_only` middleware also signs out a disabled user whose session lives
+/// outside the table.
+async fn end_sessions(user: Uuid, reason: EndReason) -> laravel::Result<()> {
+    PhoneSession::end_for_user(user, reason, crate::support::now_ms()).await?;
     update!(User::query().filter(User::id.eq(user)) {
         remember_token: None::<RememberToken>,
     })

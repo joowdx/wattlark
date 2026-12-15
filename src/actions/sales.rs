@@ -11,9 +11,9 @@ use laravel::validation::InvalidInput;
 use super::Refusal;
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine, MachineKind, NewAuditEntry,
-    Payment, Sale, SaleLine, SaleState, Shift, Shop, User, VoidHistory,
+    Payment, Sale, SaleLine, SaleState, Shift, Shop, StockEntry, StockType, User, VoidHistory,
 };
-use crate::services::sales_ledger;
+use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, shop_time};
 
 pub struct NewSale {
@@ -122,16 +122,40 @@ async fn store(
             .await?,
         );
     }
+    let stock = sold(&sale, &lines).await?;
+    let mut data = sales_ledger::sale_data(&sale, &lines);
+    data["stock"] = stock_ledger::many(&stock);
     AuditEntry::append(NewAuditEntry {
         actor: Some(actor.id),
         shop: Some(shop.id),
         entity: AuditEntity::Sale,
         entity_id: sale.id,
         action: AuditAction::Record,
-        data: sales_ledger::sale_data(&sale, &lines),
+        data,
     })
     .await?;
     Ok(sale)
+}
+
+/// One `sold` entry per product line (010 AS3-1); stock may go below zero (AS3-3).
+async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry>> {
+    let mut entries = Vec::new();
+    for line in lines.iter().filter(|l| l.item_kind.stocked()) {
+        entries.push(
+            create!(StockEntry {
+                shop_id: sale.shop_id,
+                item_id: line.item_id,
+                r#type: StockType::Sold,
+                delta: -line.quantity,
+                sale_id: Some(sale.id),
+                recorded_by: sale.recorded_by,
+                phone_id: sale.phone_id,
+                ts_ms: sale.ts_ms,
+            })
+            .await?,
+        );
+    }
+    Ok(entries)
 }
 
 /// Checks every line against the price list and the machines, collecting one error per line.

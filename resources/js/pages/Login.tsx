@@ -17,7 +17,7 @@ export default function Login() {
     return (
         <AuthLayout
             title="Sign in"
-            description="The owner and the counter staff of the shops on this server."
+            description="The owner of the shops on this server. Counter staff use the Wattlark app."
         >
             {closing && (
                 <ShiftSummary

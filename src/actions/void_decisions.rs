@@ -6,9 +6,10 @@ use laravel::model::create;
 
 use super::Refusal;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, User, VoidDecision, VoidRequest,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, StockEntry, StockType, User,
+    VoidDecision, VoidRequest,
 };
-use crate::services::sales_ledger;
+use crate::services::{sales_ledger, stock_ledger};
 
 pub async fn decide(
     actor: &User,
@@ -47,6 +48,14 @@ pub(super) async fn store(
         ts_ms: now_ms,
     })
     .await?;
+    let stock = match outcome {
+        Outcome::Approve => voided_back(actor, request, &decision).await?,
+        Outcome::Reject => Vec::new(),
+    };
+    let mut data = sales_ledger::void_decision_data(&decision);
+    if !stock.is_empty() {
+        data["stock"] = stock_ledger::many(&stock);
+    }
     AuditEntry::append(NewAuditEntry {
         actor: Some(actor.id),
         shop: Some(request.shop_id),
@@ -56,8 +65,37 @@ pub(super) async fn store(
             Outcome::Approve => AuditAction::Approve,
             Outcome::Reject => AuditAction::Reject,
         },
-        data: sales_ledger::void_decision_data(&decision),
+        data,
     })
     .await?;
     Ok(decision)
+}
+
+/// An approved void puts back every unit its sale took off the shelf (010 AS3-2).
+async fn voided_back(
+    actor: &User,
+    request: &VoidRequest,
+    decision: &VoidDecision,
+) -> laravel::Result<Vec<StockEntry>> {
+    let sold = StockEntry::query()
+        .filter(StockEntry::sale_id.eq(request.sale_id))
+        .filter(StockEntry::r#type.eq(StockType::Sold))
+        .get()
+        .await?;
+    let mut entries = Vec::with_capacity(sold.len());
+    for entry in sold {
+        entries.push(
+            create!(StockEntry {
+                shop_id: entry.shop_id,
+                item_id: entry.item_id,
+                r#type: StockType::VoidedBack,
+                delta: -entry.delta,
+                void_decision_id: Some(decision.id),
+                recorded_by: actor.id,
+                ts_ms: decision.ts_ms,
+            })
+            .await?,
+        );
+    }
+    Ok(entries)
 }

@@ -1,0 +1,76 @@
+//! Signing an attendant in and out on a shop phone (010 AS1-1, AS7-2 to AS7-4). The 003 login
+//! throttle applies, keyed by username and address; a refused role or shop is told apart only
+//! after the password matched.
+
+use std::net::IpAddr;
+
+use laravel::hash::{self, Password};
+use laravel::model::create;
+use laravel::rate_limit::{self, Limit};
+
+use super::Refusal;
+use crate::models::{EndReason, Phone, PhoneSession, User, token_hash};
+
+pub struct SignedIn {
+    pub session: PhoneSession,
+    pub token: String,
+    pub user: User,
+}
+
+pub async fn sign_in(
+    phone: &Phone,
+    username: &str,
+    password: &Password,
+    ip: IpAddr,
+    now_ms: i64,
+) -> laravel::Result<SignedIn> {
+    let key = format!("login:{}|{ip}", username.to_lowercase());
+    let limit = Limit::per_minute(5);
+    rate_limit::check(&key, limit).await??;
+    let user = User::query()
+        .filter(User::username.eq(username.to_owned()))
+        .first()
+        .await?;
+    let user = match user {
+        Some(u) if u.enabled && hash::check(password, &u.password).await => u,
+        _ => {
+            rate_limit::hit(&key, limit).await?;
+            return Err(Refusal::unauthorized(
+                "bad_credentials",
+                "wrong username or password",
+            ));
+        }
+    };
+    rate_limit::clear(&key).await?;
+    if !user.is_attendant() {
+        return Err(Refusal::forbidden(
+            "owner_account",
+            "the owner uses the browser, not the app",
+        ));
+    }
+    if user.shop_id != Some(phone.shop_id) {
+        return Err(Refusal::forbidden(
+            "wrong_shop",
+            "this account works in another shop",
+        ));
+    }
+    let token = laravel::str::random(48);
+    let session = create!(PhoneSession {
+        shop_id: phone.shop_id,
+        phone_id: phone.id,
+        user_id: user.id,
+        token_hash: token_hash(&token),
+        started_ms: now_ms,
+        last_active_ms: now_ms,
+    })
+    .await?;
+    Ok(SignedIn {
+        session,
+        token,
+        user,
+    })
+}
+
+pub async fn sign_out(session: &PhoneSession, now_ms: i64) -> laravel::Result<()> {
+    PhoneSession::end(session.id, EndReason::SignedOut, now_ms).await
+}

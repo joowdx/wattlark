@@ -11,6 +11,8 @@ pub mod retention;
 pub mod sales_ledger;
 pub mod scans;
 pub mod secret_box;
+pub mod stock_ledger;
+pub mod stock_reports;
 pub mod storage;
 pub mod transport;
 

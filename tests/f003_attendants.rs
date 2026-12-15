@@ -1,11 +1,13 @@
 //! 003 AS2-1 to AS2-4 and SC-007: the owner adds, disables and resets attendants; a change ends
-//! their sessions at once (research R11) and the password is never shown.
+//! their sessions at once (research R11) and the password is never shown. Attendants sign in on
+//! the shop's phone; the browser refuses them (010 FR-023).
 
-mod f003_common;
+mod f010_common;
 mod leaks;
 
 use app::models::{AuditEntry, Shift, User};
-use f003_common::*;
+use f010_common::f003::*;
+use f010_common::{APP, PHONE_TOKEN, api_get, kit};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use leaks::{Logs, assert_nowhere, kept};
@@ -18,6 +20,23 @@ async fn sign_in(app: &Application, username: &str, password: &str) -> TestRespo
         .from("/login")
         .form([("username", username), ("password", password)])
         .await
+}
+
+/// Signs in on the kit's phone as the app does.
+async fn app_sign_in(app: &Application, username: &str, password: &str) -> TestResponse {
+    app.post("/api/attendant/v1/sessions")
+        .header("x-wattlark-app", APP)
+        .header("x-wattlark-phone", PHONE_TOKEN)
+        .json(json!({ "username": username, "password": password }))
+        .await
+}
+
+/// A session token from the app's sign-in.
+fn token(r: &TestResponse) -> String {
+    r.json()["session_token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("sign-in refused: {}", r.json()))
+        .to_owned()
 }
 
 /// Signing in fails the way a wrong password does.
@@ -53,7 +72,8 @@ async fn user(username: &str) -> User {
 
 #[laravel::test]
 async fn f003_as2_1_owner_adds_an_attendant_who_can_sign_in(app: Application) {
-    let p = pos().await;
+    let k = kit().await;
+    let p = &k.pos;
     let list = p.path("/attendants");
     let form = [
         ("username", "dina"),
@@ -80,18 +100,17 @@ async fn f003_as2_1_owner_adds_an_attendant_who_can_sign_in(app: Application) {
         json!({ "username": "dina", "role": "attendant", "shop_id": p.shop.id })
     );
 
-    let login = sign_in(&app, "dina", TYPED).await;
-    login.assert_authenticated_as(&dina);
-    let page = app
-        .get(p.path("/status"))
-        .with_cookies_from(&login)
+    let login = app_sign_in(&app, "dina", TYPED).await;
+    api_get(&app, "/me", &token(&login)).await.assert_ok();
+    // Not in the browser.
+    app.post("/login")
+        .from("/login")
+        .form([("username", "dina"), ("password", TYPED)])
+        .follow_redirects()
         .await
-        .assert_status(403)
-        .assert_inertia();
-    page.equals(
-        "shops",
-        json!([{ "id": p.shop.id, "name": p.shop.name, "time_zone": p.shop.time_zone }]),
-    );
+        .assert_guest()
+        .assert_inertia()
+        .equals("errors._code", "use_the_app");
 
     app.get(&list)
         .acting_as(&p.owner)
@@ -131,20 +150,18 @@ async fn f003_as2_2_a_taken_login_is_refused(app: Application) {
 
 #[laravel::test]
 async fn f003_as2_3_disabling_ends_sessions_and_keeps_the_shift(app: Application) {
-    let p = pos().await;
+    let k = kit().await;
+    let p = &k.pos;
     let shift = Shift::factory()
         .recycle(&p.shop)
         .recycle(&p.ana)
         .create()
         .await
         .unwrap();
-    let phone = sign_in(&app, "ana", "password").await;
-    let tablet = sign_in(&app, "ana", "password").await;
-    for session in [&phone, &tablet] {
-        app.get("/")
-            .with_cookies_from(session)
-            .await
-            .assert_authenticated_as(&p.ana);
+    let first = token(&app_sign_in(&app, "ana", "password").await);
+    let second = k.session(&p.ana).await;
+    for session in [&first, &second] {
+        api_get(&app, "/me", session).await.assert_ok();
     }
 
     let list = p.path("/attendants");
@@ -155,13 +172,12 @@ async fn f003_as2_3_disabling_ends_sessions_and_keeps_the_shift(app: Application
         .await
         .assert_redirect_to(&list);
 
-    for session in [&phone, &tablet] {
-        app.get("/")
-            .with_cookies_from(session)
-            .await
-            .assert_redirect_to("/login")
-            .assert_guest();
+    for session in [&first, &second] {
+        api_get(&app, "/me", session).await.assert_status(401);
     }
+    app_sign_in(&app, "ana", "password")
+        .await
+        .assert_status(401);
     refused(&app, "ana", "password").await;
     assert!(Shift::find(shift.id).await.unwrap().unwrap().is_open());
     let entry = last_entry(p.ana.id).await;
@@ -178,8 +194,9 @@ async fn f003_as2_3_disabling_ends_sessions_and_keeps_the_shift(app: Application
 
 #[laravel::test]
 async fn f003_as2_4_a_new_password_ends_sessions(app: Application) {
-    let p = pos().await;
-    let phone = sign_in(&app, "ana", "password").await;
+    let k = kit().await;
+    let p = &k.pos;
+    let phone = token(&app_sign_in(&app, "ana", "password").await);
     let list = p.path("/attendants");
     let form = [("password", TYPED), ("password_confirmation", TYPED)];
     let r = app
@@ -197,14 +214,10 @@ async fn f003_as2_4_a_new_password_ends_sessions(app: Application) {
     page.assert_inertia().flash("success", "Password changed.");
     assert!(!kept(&r).contains(TYPED) && !page.text().contains(TYPED));
 
-    app.get("/")
-        .with_cookies_from(&phone)
-        .await
-        .assert_redirect_to("/login");
+    api_get(&app, "/me", &phone).await.assert_status(401);
     refused(&app, "ana", "password").await;
-    sign_in(&app, "ana", TYPED)
-        .await
-        .assert_authenticated_as(&p.ana);
+    let again = token(&app_sign_in(&app, "ana", TYPED).await);
+    api_get(&app, "/me", &again).await.assert_ok();
     let entry = last_entry(p.ana.id).await;
     assert_eq!(entry.action, "set_password");
     assert_eq!(entry.data_json(), json!({ "password": "<set>" }));
@@ -214,7 +227,8 @@ async fn f003_as2_4_a_new_password_ends_sessions(app: Application) {
 async fn f003_sc007_an_attendant_password_never_leaks(app: Application) {
     let logs = Logs::default();
     let _capture = logs.capture();
-    let p = pos().await;
+    let k = kit().await;
+    let p = &k.pos;
     let typed = ["typed-for-dina-1", "typed-for-dina-2", "typed-for-dina-3"];
     let list = p.path("/attendants");
     let mut seen = String::new();
@@ -255,6 +269,7 @@ async fn f003_sc007_an_attendant_password_never_leaks(app: Application) {
         seen += &send(r).await;
     }
     seen += &kept(&sign_in(&app, "dina", typed[2]).await);
+    seen += &app_sign_in(&app, "dina", typed[2]).await.text();
     seen += &kept(&app.get("/api/audit").acting_as(&p.owner).await);
     seen += &kept(&app.get("/system").acting_as(&p.owner).await);
 

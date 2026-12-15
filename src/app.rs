@@ -26,7 +26,7 @@ use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
-use crate::support::tls_front::TlsFront;
+use crate::support::tls_front::{TlsFront, identity_dir};
 use crate::support::tplink::{self, TplinkDriver};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -186,8 +186,7 @@ async fn tls_front_tick(front: Inject<TlsFront>) -> laravel::Result<()> {
     let wattlark = config.section::<Wattlark>();
     let upstream = SocketAddr::from(([127, 0, 0, 1], config.section::<Server>().port));
     let bind = SocketAddr::from(([0, 0, 0, 0], wattlark.tls_port));
-    let dir = std::path::Path::new(&wattlark.data_dir).join("tls");
-    Ok(front.start(&dir, bind, upstream).await?)
+    Ok(front.start(&identity_dir(), bind, upstream).await?)
 }
 
 pub fn create() -> Application {

@@ -6,7 +6,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P256_SHA256};
 use rcgen::{PublicKeyData, date_time_ymd};
@@ -26,10 +26,14 @@ impl Identity {
     /// Loads `<dir>/cert.pem` and `<dir>/key.pem`, making both on first start. A key that group
     /// or others can read is refused, as with the master key.
     pub fn load_or_create(dir: &Path) -> io::Result<Self> {
+        static CREATING: Mutex<()> = Mutex::new(());
         let (cert_path, key_path) = (dir.join("cert.pem"), dir.join("key.pem"));
         // The key is written last, so a key on disk always has its certificate beside it.
-        if !key_path.exists() {
-            create(dir, &cert_path, &key_path)?;
+        {
+            let _one_at_a_time = CREATING.lock().unwrap_or_else(|e| e.into_inner());
+            if !key_path.exists() {
+                create(dir, &cert_path, &key_path)?;
+            }
         }
         let mode = fs::metadata(&key_path)?.permissions().mode() & 0o777;
         if mode & 0o077 != 0 {

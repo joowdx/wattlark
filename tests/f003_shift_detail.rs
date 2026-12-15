@@ -4,7 +4,6 @@
 mod f003_common;
 
 use f003_common::shifts::*;
-use f003_common::voids::*;
 use f003_common::*;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -40,12 +39,10 @@ async fn f003_as4_3_a_shift_shows_every_sale_and_void(app: Application) {
     // A request still waiting when the shift closed is listed with the close.
     let wash = [p.line(&p.wash, 1).await];
     let sale = sell(&app, &p.ben, p, &d.bens, None, &wash).await;
-    request_void(&app, &p.ben, p, &sale, "customer left").await;
-    app.post(format!("/shifts/{}/closing", d.bens.id))
-        .acting_as(&p.ben)
-        .from(&p.counter())
-        .form([("counted", "620.00")])
-        .await;
+    phone::request_void(&p.ben, &sale, "customer left")
+        .await
+        .unwrap();
+    phone::close(&p.ben, &d.bens, 62_000).await.unwrap();
     app.get(format!("/shifts/{}", d.bens.id))
         .acting_as(&p.owner)
         .await

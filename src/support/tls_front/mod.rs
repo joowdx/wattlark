@@ -38,6 +38,13 @@ const DRAIN: Duration = Duration::from_secs(5);
 const FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 const FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
 
+/// Where the shop's certificate and key live.
+pub fn identity_dir() -> std::path::PathBuf {
+    let config = laravel::config::config();
+    let wattlark = config.section::<crate::config::Wattlark>();
+    std::path::Path::new(&wattlark.data_dir).join("tls")
+}
+
 /// The front as the server runs it: started once, stopped at shutdown.
 #[derive(Default)]
 pub struct TlsFront {

@@ -39,6 +39,16 @@ export type Flash = {
     closing?: ShiftSummary;
     /** The shop's time zone, for `closing`'s times. */
     closing_zone?: string;
+    /** A one-time phone enrolment code, shown once (010 AS7-1). */
+    enrolment?: EnrolmentShown;
+};
+
+export type EnrolmentShown = {
+    phone_name: string;
+    code: string;
+    expires_ms: number;
+    link: string;
+    qr_svg: string;
 };
 
 /** The result of re-walking the change history (`POST /system/verify`). */
@@ -97,6 +107,15 @@ export type Attendant = {
     enabled: boolean;
     open_shift: boolean;
     created_ms: number;
+};
+
+export type PhoneRow = {
+    id: string;
+    name: string;
+    enrolled_ms: number;
+    last_seen_ms: number | null;
+    app_version: number | null;
+    revoked_ms: number | null;
 };
 
 export type CatalogueItem = {
@@ -294,3 +313,63 @@ export type CounterMachine = {
 };
 
 export type * from './reconciliation';
+
+export type StockEntryType =
+    | 'opening'
+    | 'stock_in'
+    | 'sold'
+    | 'voided_back'
+    | 'write_off'
+    | 'count'
+    | 'reversal';
+export type WriteOffReason = 'damaged' | 'expired' | 'shop_use' | 'other';
+export type StockRangeFilters = { from: string | null; to: string | null };
+export type StockRangeFields = Partial<Record<'from' | 'to', string>>;
+
+/** One product's stock line on the stock list (010 US3). */
+export type StockRow = {
+    item: {
+        id: string;
+        name: string;
+        unit: string | null;
+        low_stock: number | null;
+        on_hand: number;
+        low: boolean;
+        below_zero: boolean;
+        last_count_ms: number | null;
+    };
+    missing: number;
+    missing_value: Money;
+    surplus: number;
+    surplus_value: Money;
+};
+
+export type StockReport = {
+    opening: number;
+    closing: number;
+    by_type: Partial<Record<StockEntryType, number>>;
+    missing: number;
+    missing_value: Money;
+    surplus: number;
+    surplus_value: Money;
+};
+
+export type StockEntryRow = {
+    entry: {
+        id: string;
+        item_id: string;
+        type: StockEntryType;
+        delta: number;
+        counted: number | null;
+        expected: number | null;
+        reason: WriteOffReason | null;
+        note: string | null;
+        reverses_id: string | null;
+        sale_id: string | null;
+        void_decision_id: string | null;
+        ts_ms: number;
+    };
+    recorded_by: string | null;
+    reversed: boolean;
+    reversible: boolean;
+};

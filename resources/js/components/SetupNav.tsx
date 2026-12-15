@@ -5,13 +5,20 @@ import {
     attendants,
     catalogueItems,
     machines,
+    phones,
     plugs,
     shops,
 } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 export type SetupPage =
-    'machines' | 'plugs' | 'accounts' | 'items' | 'attendants' | 'shop';
+    | 'machines'
+    | 'plugs'
+    | 'accounts'
+    | 'items'
+    | 'attendants'
+    | 'phones'
+    | 'shop';
 
 /** The Setup section's pages, as the starter kit's settings nav. */
 const PAGES: {
@@ -39,6 +46,11 @@ const PAGES: {
         page: 'attendants',
         label: 'Attendants',
         href: (shop) => attendants.index.url(shop),
+    },
+    {
+        page: 'phones',
+        label: 'Phones',
+        href: (shop) => phones.index.url(shop),
     },
     { page: 'shop', label: 'Shop', href: (shop) => shops.edit.url(shop) },
 ];

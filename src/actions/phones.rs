@@ -1,0 +1,35 @@
+//! Revoking a shop phone (010 AS7-5): its token stops working and every session on it ends.
+
+use laravel::db;
+use laravel::model::update;
+use laravel::str::Uuid;
+use serde_json::json;
+
+use crate::models::{
+    AuditAction, AuditEntity, AuditEntry, EndReason, NewAuditEntry, Phone, PhoneSession,
+};
+
+pub async fn revoke(actor: Uuid, phone: &Phone, now_ms: i64) -> laravel::Result<()> {
+    if phone.is_revoked() {
+        return Ok(());
+    }
+    db::transaction(async |_| {
+        update!(Phone::query().filter(Phone::id.eq(phone.id)) {
+            revoked_by: Some(actor),
+            revoked_ms: Some(now_ms),
+        })
+        .await?;
+        PhoneSession::end_on_phone(phone.id, EndReason::Revoked, now_ms).await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: Some(actor),
+            shop: Some(phone.shop_id),
+            entity: AuditEntity::Phone,
+            entity_id: phone.id,
+            action: AuditAction::Revoke,
+            data: json!({ "name": phone.name }),
+        })
+        .await?;
+        Ok(())
+    })
+    .await
+}

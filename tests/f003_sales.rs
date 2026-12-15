@@ -1,5 +1,5 @@
-//! 003 AS1-2 to AS1-4: recording a sale at the counter. Lines keep the
-//! price shown and machine services name one active machine of their kind.
+//! 003 AS1-2 to AS1-4: recording a sale at the browser counter, the owner's since 010 FR-023.
+//! Lines keep the price shown and machine services name one active machine of their kind.
 
 mod f003_common;
 
@@ -12,11 +12,11 @@ use serde_json::json;
 #[laravel::test]
 async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+    let shift = open_shift(&app, &p.owner, &p).await;
     let lines = [p.line(&p.wash, 1).await, p.line(&p.detergent, 2).await];
-    let key = submit_key(&app, &p.ana, &p).await;
+    let key = submit_key(&app, &p.owner, &p).await;
     let before = app::support::now_ms();
-    let r = record(&app, &p.ana, &p, &shift, sale_form(&key, None, &lines)).await;
+    let r = record(&app, &p.owner, &p, &shift, sale_form(&key, None, &lines)).await;
     r.assert_redirect_to(p.counter());
 
     let sale = Sale::query().first().await.unwrap().unwrap();
@@ -27,7 +27,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
             sale.total_minor,
             sale.gcash_ref.clone()
         ),
-        (shift.id, p.ana.id, 9_000, None)
+        (shift.id, p.owner.id, 9_000, None)
     );
     assert!(sale.ts_ms >= before);
     let stored: Vec<_> = sale
@@ -73,7 +73,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
 
     let page = app
         .get(p.counter())
-        .acting_as(&p.ana)
+        .acting_as(&p.owner)
         .with_cookies_from(&r)
         .await
         .assert_inertia();
@@ -81,7 +81,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
         .first("sales", |s| {
             s.equals("total", json!({ "minor": 9_000, "text": "₱90.00" }))
                 .equals("payment", "cash")
-                .equals("recorded_by", "ana")
+                .equals("recorded_by", "owner")
                 .equals("state", "recorded")
                 .equals(
                     "lines.0.machine",
@@ -102,14 +102,14 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
 #[laravel::test]
 async fn f003_as1_2_a_changed_price_records_nothing(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+    let shift = open_shift(&app, &p.owner, &p).await;
     let lines = [p.line(&p.detergent, 1).await, p.line(&p.wash, 1).await];
     app.patch(format!("/items/{}", p.wash.id))
         .acting_as(&p.owner)
         .form([("price", "70.00")])
         .await;
-    let key = submit_key(&app, &p.ana, &p).await;
-    let page = record_page(&app, &p.ana, &p, &shift, sale_form(&key, None, &lines)).await;
+    let key = submit_key(&app, &p.owner, &p).await;
+    let page = record_page(&app, &p.owner, &p, &shift, sale_form(&key, None, &lines)).await;
     page.equals("errors._code", "price_changed")
         .first("items", |i| i.equals("name", "Detergent").etc());
     assert_eq!(
@@ -123,7 +123,14 @@ async fn f003_as1_2_a_changed_price_records_nothing(app: Application) {
         .acting_as(&p.owner)
         .form([("active", "0")])
         .await;
-    let page = record_page(&app, &p.ana, &p, &shift, sale_form(&key, None, &lines[..1])).await;
+    let page = record_page(
+        &app,
+        &p.owner,
+        &p,
+        &shift,
+        sale_form(&key, None, &lines[..1]),
+    )
+    .await;
     assert_eq!(
         line_error(&page, "lines.0.item_id").as_deref(),
         Some("Detergent is no longer sold.")
@@ -134,15 +141,15 @@ async fn f003_as1_2_a_changed_price_records_nothing(app: Application) {
 #[laravel::test]
 async fn f003_as1_2_an_empty_catalogue_is_explained(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+    let shift = open_shift(&app, &p.owner, &p).await;
     for item in [&p.wash, &p.dry, &p.detergent] {
         app.patch(format!("/items/{}", item.id))
             .acting_as(&p.owner)
             .form([("active", "0")])
             .await;
     }
-    let key = submit_key(&app, &p.ana, &p).await;
-    record_page(&app, &p.ana, &p, &shift, sale_form(&key, None, &[]))
+    let key = submit_key(&app, &p.owner, &p).await;
+    record_page(&app, &p.owner, &p, &shift, sale_form(&key, None, &[]))
         .await
         .has_count("items", 0)
         .has("errors.lines");
@@ -152,25 +159,31 @@ async fn f003_as1_2_an_empty_catalogue_is_explained(app: Application) {
 #[laravel::test]
 async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+    let shift = open_shift(&app, &p.owner, &p).await;
     let lines = [p.line(&p.dry, 6).await];
-    let key = submit_key(&app, &p.ana, &p).await;
+    let key = submit_key(&app, &p.owner, &p).await;
     let mut no_ref = sale_form(&key, None, &lines);
     no_ref[1].1 = "gcash".into();
-    record_page(&app, &p.ana, &p, &shift, no_ref)
+    record_page(&app, &p.owner, &p, &shift, no_ref)
         .await
         .has("errors.gcash_ref");
     for bad in ["12345", "GC-2026-12", &"9".repeat(33)] {
-        record_page(&app, &p.ana, &p, &shift, sale_form(&key, Some(bad), &lines))
-            .await
-            .has("errors.gcash_ref");
+        record_page(
+            &app,
+            &p.owner,
+            &p,
+            &shift,
+            sale_form(&key, Some(bad), &lines),
+        )
+        .await
+        .has("errors.gcash_ref");
     }
     assert_eq!(count("sales").await, 0);
 
-    let sale = sell(&app, &p.ana, &p, &shift, Some(" GC20261206 "), &lines).await;
+    let sale = sell(&app, &p.owner, &p, &shift, Some(" GC20261206 "), &lines).await;
     assert_eq!(sale.gcash_ref.as_deref(), Some("GC20261206"));
     app.get(p.counter())
-        .acting_as(&p.ana)
+        .acting_as(&p.owner)
         .await
         .assert_inertia()
         .equals("open_shift.gcash.minor", 30_000)
@@ -182,34 +195,34 @@ async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
 #[laravel::test]
 async fn f003_as1_3_a_used_gcash_reference_is_refused(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+    let shift = open_shift(&app, &p.owner, &p).await;
     let lines = [p.line(&p.wash, 1).await];
-    let first = sell(&app, &p.ana, &p, &shift, Some("REF123456"), &lines).await;
-    let key = submit_key(&app, &p.ana, &p).await;
+    let first = sell(&app, &p.owner, &p, &shift, Some("REF123456"), &lines).await;
+    let key = submit_key(&app, &p.owner, &p).await;
     let again = || sale_form(&key, Some("REF123456"), &lines);
-    record_page(&app, &p.ana, &p, &shift, again())
+    record_page(&app, &p.owner, &p, &shift, again())
         .await
         .equals("errors._code", "gcash_ref_used")
         .satisfies("errors.gcash_ref", |m: String| m.contains("₱60.00"));
 
     // A rejected void still holds the reference; a pending one frees it.
     void(&p, &first, Some(Outcome::Reject)).await;
-    record_page(&app, &p.ana, &p, &shift, again())
+    record_page(&app, &p.owner, &p, &shift, again())
         .await
         .equals("errors._code", "gcash_ref_used");
     void(&p, &first, None).await;
-    let second = sell(&app, &p.ana, &p, &shift, Some("REF123456"), &lines).await;
+    let second = sell(&app, &p.owner, &p, &shift, Some("REF123456"), &lines).await;
 
     // So does an approved one.
     void(&p, &second, Some(Outcome::Approve)).await;
-    sell(&app, &p.ana, &p, &shift, Some("REF123456"), &lines).await;
+    sell(&app, &p.owner, &p, &shift, Some("REF123456"), &lines).await;
     assert_eq!(count("sales").await, 3);
 }
 
 #[laravel::test]
 async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+    let shift = open_shift(&app, &p.owner, &p).await;
     let retired = Machine::factory()
         .recycle(&p.shop)
         .state(|m, _| m.name("Washer 9"))
@@ -226,14 +239,14 @@ async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: A
         .unwrap();
     let goods = p.line(&p.detergent, 1).await;
     let wash = p.line(&p.wash, 1).await;
-    let key = submit_key(&app, &p.ana, &p).await;
+    let key = submit_key(&app, &p.owner, &p).await;
     for machine in [None, Some(p.dryer.id), Some(retired.id), Some(elsewhere.id)] {
         let line = Line {
             machine,
             ..wash.clone()
         };
         let form = sale_form(&key, None, &[goods.clone(), line]);
-        let page = record_page(&app, &p.ana, &p, &shift, form).await;
+        let page = record_page(&app, &p.owner, &p, &shift, form).await;
         assert!(line_error(&page, "lines.1.machine_id").is_some());
         assert!(line_error(&page, "lines.0.machine_id").is_none());
     }
@@ -244,7 +257,7 @@ async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: A
     };
     let page = record_page(
         &app,
-        &p.ana,
+        &p.owner,
         &p,
         &shift,
         sale_form(&key, None, &[on_washer]),
@@ -254,9 +267,9 @@ async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: A
     assert_eq!(count("sales").await, 0);
 
     app.get(p.counter())
-        .acting_as(&p.ana)
+        .acting_as(&p.owner)
         .await
         .assert_inertia()
         .has_count("machines", 2);
-    sell(&app, &p.ana, &p, &shift, None, &[goods, wash]).await;
+    sell(&app, &p.owner, &p, &shift, None, &[goods, wash]).await;
 }

@@ -17,7 +17,7 @@ carries `X-Wattlark-Api: 1`.
 | 403 | `owner_account` | owner login on the app (AS7-3) |
 | 403 | `wrong_shop` | attendant of another shop (AS7-4) |
 | 404 | `not_found` | outside the attendant's reach (003 R12) |
-| 409 | `shift_open_elsewhere`, `no_open_shift`, `price_changed`, `gcash_ref_used`, `void_live`, `code_used`, `code_expired` | conflicts |
+| 409 | `shift_open`, `no_open_shift`, `price_changed`, `gcash_ref_used`, `void_live`, `code_used`, `code_expired` | conflicts |
 | 422 | `invalid` | field errors |
 | 426 | `app_outdated` | `X-Wattlark-App` below minimum |
 | 429 | `throttled` | sign-in or enrolment throttle (`Retry-After`) |
@@ -56,14 +56,14 @@ Shift | null }`
 
 ### `POST /shifts` — open (AS1-1)
 
-Body `{ "float_minor": 50000 }` → `201 Shift`. 409 `shift_open_elsewhere` names the attendant.
+Body `{ "float_minor": 50000 }` → `201 Shift`. 409 `shift_open` names the attendant in `message`.
 
 ### `GET /shifts/current` → `200 Shift` with `sales: [Sale]` (own open shift only), 404 if none.
 
 ### `POST /shifts/current/closing` — close (AS1-7)
 
 Body `{ "counted_minor": 170000 }` → `200 { "shift": Shift, "summary": { "expected_minor",
-"difference_minor", "gcash_minor", "pending_voids": [..] } }`; ends the session
+"difference_minor", "gcash_minor", "pending_voids": [sale_id] } }`; ends the session
 (`shift_closed`).
 
 ### `POST /sales` — record (AS1-2, AS1-3, AS1-5, AS3-1, AS3-3)
@@ -75,11 +75,11 @@ Body `{ "counted_minor": 170000 }` → `200 { "shift": Shift, "summary": { "expe
 
 → `201 Sale` (first time) or `200 Sale` (same `submit_key` again — exactly one stored). Product lines
 create `sold` stock entries in the same transaction; the response includes the new `on_hand` per
-product. 409 `price_changed` returns current prices; 409 `no_open_shift`.
+product. 409 `price_changed` names each stale line in `errors` (`lines.N.item_id`, old and new price); the app refetches `/catalogue` and keeps the draft. 409 `no_open_shift` when the attendant has no own open shift. 422 `invalid` with `lines.N.machine_id` for a washer/dryer line without a machine.
 
 ### `POST /sales/{sale}/void-requests` (AS1-8)
 
-Body `{ "reason": "…" }` → `201 VoidRequest`. 404 outside the own open shift; 409 `void_live`.
+Body `{ "reason": "…" }` → `201 { id, sale_id, reason, ts_ms }`. 404 outside the own open shift; 409 `void_live`.
 
 ### `POST /stock-entries` — stock in, write-off, count (AS4-1, AS5-1..4)
 

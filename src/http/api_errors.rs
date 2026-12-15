@@ -16,9 +16,13 @@ pub fn respond(response: Response, error: &Error, request: &Request) -> Response
     }
     if is_attendant_api(request) {
         let (status, body) = attendant_body(error);
-        return (status, Json(body))
+        let mut rewritten = (status, Json(body))
             .into_response()
             .with_header("x-wattlark-api", "1");
+        if let Some(wait) = response.headers().get("retry-after") {
+            rewritten.headers_mut().insert("retry-after", wait.clone());
+        }
+        return rewritten;
     }
     let (status, body) = body(error);
     (status, Json(body)).into_response()
@@ -43,14 +47,23 @@ fn attendant_body(error: &Error) -> (StatusCode, Value) {
         return (status, body);
     }
     if let Some(invalid) = error.downcast_ref::<InvalidInput>() {
-        let errors = invalid.errors();
+        let mut errors = invalid.errors().clone();
+        // A sale priced from a stale list: the app refreshes its catalogue and keeps the draft.
+        let stale = errors
+            .shift_remove("_code")
+            .is_some_and(|codes| codes.iter().any(|c| c == "price_changed"));
         let message = errors
             .values()
             .flatten()
             .next()
             .map_or("invalid input", String::as_str);
-        let body = json!({ "code": "invalid", "message": message, "errors": errors });
-        return (unprocessable, body);
+        let (status, code) = if stale {
+            (StatusCode::CONFLICT, "price_changed")
+        } else {
+            (unprocessable, "invalid")
+        };
+        let body = json!({ "code": code, "message": message, "errors": errors });
+        return (status, body);
     }
     let status = error.status();
     let (code, message) = match status.as_u16() {

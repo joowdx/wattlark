@@ -36,6 +36,9 @@ integrations, receipt printers, customer accounts/loyalty, remote access from ou
 
 ### User Story 1 - Ringing up sales during a shift (Priority: P1)
 
+> Superseded by 010 FR-023: attendants work only in the Wattlark app on the shop's phone; the
+> web counter, shift, sale and void screens are the owner's.
+
 An attendant signs in on the shop's phone or counter computer, opens a shift by entering the cash
 float in the drawer, and records each customer's purchase: which services (a wash on Washer 2, a dry
 on Dryer 1, a detergent sachet), how many, and the payment. At the end of the day they count the
@@ -206,9 +209,11 @@ refused, both through the screens and when requested directly.
    sale, **Then** it is refused as not found.
 3. **AS5-3** **Given** an attendant signed in on the shared counter device, **When** they close
    their shift, **Then** they are signed out, and the next person must sign in with their own
-   login.
+   login. *Superseded by 010 FR-023: the shared device is the shop's phone (the app).*
 4. **AS5-4** **Given** an attendant's session idle for the idle limit, **When** they next act,
    **Then** they must sign in again; an open shift stays open.
+   *Superseded by 010 FR-023: the shared device is the shop's phone and the idle limit is the app
+   session's; there is no attendant web session.*
 5. **AS5-5** **Given** an attendant of shop A, **When** they ask for anything of shop B, **Then**
    it is refused as not found.
 

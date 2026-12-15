@@ -1,6 +1,7 @@
-//! The attendant's counter in a real browser (003 SC-005, SC-008, FR-019): a double tap records one
+//! The browser counter in a real browser (003 SC-005, SC-008, FR-019): a double tap records one
 //! sale, a whole shift runs with no request leaving the app's own origin, and the counter at
-//! 360 px passes axe and takes a sale from the keyboard alone.
+//! 360 px passes axe and takes a sale from the keyboard alone. Since 010 FR-023 only the owner
+//! uses it; attendants use the app.
 
 mod browser_common;
 mod f003_common;
@@ -13,20 +14,20 @@ use serde_json::json;
 const SALES: &str = "SELECT count(*) FROM sales";
 const OPEN_SHIFTS: &str = "SELECT count(*) FROM shifts WHERE closed_ms IS NULL";
 
-/// Signs `username` in through the sign-in page and waits for their counter.
-async fn sign_in_as(tab: &Tab, p: &Pos, username: &str) {
+/// Signs the owner in through the sign-in page and opens the counter.
+async fn sign_in_at_the_counter(tab: &Tab, p: &Pos) {
     tab.open("/login").await;
-    tab.js(format!(
-        "(() => {{ document.getElementById('login-username').value = {username:?};
+    tab.js(
+        "(() => { document.getElementById('login-username').value = 'owner';
           const pw = document.getElementById('login-password');
-          pw.value = 'password'; pw.form.requestSubmit(); }})()"
-    ))
+          pw.value = 'password'; pw.form.requestSubmit(); })()",
+    )
     .await;
-    let counter = p.counter();
+    tab.must("location.pathname !== '/login'", "not signed in")
+        .await;
+    tab.open(&p.counter()).await;
     tab.must(
-        format!(
-            "location.pathname === {counter:?} && document.getElementById('shift-float') !== null"
-        ),
+        "document.getElementById('shift-float') !== null",
         "not at the counter",
     )
     .await;
@@ -54,7 +55,7 @@ async fn f003_sc005_double_tap_records_one_sale(app: Application) {
     let p = pos().await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    sign_in_as(&tab, &p, "ana").await;
+    sign_in_at_the_counter(&tab, &p).await;
     open_the_shift(&tab).await;
     tab.hold_writes(700).await;
 
@@ -81,7 +82,7 @@ async fn f003_sc008_the_counter_works_without_the_internet(app: Application) {
     let p = pos().await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    sign_in_as(&tab, &p, "ana").await;
+    sign_in_at_the_counter(&tab, &p).await;
     open_the_shift(&tab).await;
 
     tab.click(&record_sale()).await;
@@ -103,8 +104,8 @@ async fn f003_sc008_the_counter_works_without_the_internet(app: Application) {
     ))
     .await;
     tab.must(
-        "location.pathname === '/login'",
-        "not signed out at the close",
+        "location.pathname.startsWith('/shifts/')",
+        "not on the closed shift",
     )
     .await;
     assert_eq!(eventually(OPEN_SHIFTS, 0).await, 0);
@@ -125,7 +126,7 @@ async fn f003_fr019_the_counter_at_360_px_by_keyboard(app: Application) {
     let p = pos().await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    sign_in_as(&tab, &p, "ana").await;
+    sign_in_at_the_counter(&tab, &p).await;
     let counter = p.counter();
     tab.fits(&counter, PHONE.0).await;
     tab.axe_clean(&counter, &axe).await;

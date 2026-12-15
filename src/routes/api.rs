@@ -17,10 +17,24 @@ pub fn routes(route: &mut Router) {
         .prefix("/attendant/v1")
         .middleware(supported_app)
         .group(|route| {
+            route.post("/enrolments", attendant::enrolments::store);
+            route.post("/sessions", attendant::sessions::store);
             route
                 .middleware(Authenticate::via::<AttendantTokens>())
                 .group(|route| {
                     route.get("/me", attendant::me::show);
+                    route.delete("/sessions/current", attendant::sessions::destroy);
+                    route.get("/catalogue", attendant::catalogue::index);
+                    route.post("/shifts", attendant::shifts::store);
+                    route.get("/shifts/current", attendant::shifts::show);
+                    route.post("/shifts/current/closing", attendant::shift_closings::store);
+                    route.post("/sales", attendant::sales::store);
+                    route.post(
+                        "/sales/{sale}/void-requests",
+                        attendant::void_requests::store,
+                    );
+                    route.get("/stock", attendant::stock::index);
+                    route.post("/stock-entries", attendant::stock_entries::store);
                     route.middleware(audit_ok).group(|_route| {});
                 });
         });

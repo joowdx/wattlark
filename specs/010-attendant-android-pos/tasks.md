@@ -175,47 +175,47 @@ shows them grouped with the product's 24 on hand.
 **Independent Test**: unenrolled device refused; enrolled attendant signs in; revoked device's
 next call refused.
 
-- [ ] T035 [P] [US7] Write `tests/f010_enrolment.rs`: `f010_as7_1` code shown once, 10-minute
+- [X] T035 [P] [US7] Write `tests/f010_enrolment.rs`: `f010_as7_1` code shown once, 10-minute
   expiry, single use, QR payload carries host, code and fingerprint; redeeming returns a device
   token once; `code_used`/`code_expired`; throttle
-- [ ] T036 [P] [US7] Write `tests/f010_app_sessions.rs`: `f010_as7_2` unenrolled/revoked refused,
+- [X] T036 [P] [US7] Write `tests/f010_app_sessions.rs`: `f010_as7_2` unenrolled/revoked refused,
   `f010_as7_3` owner login refused `owner_account`, `f010_as7_4` other shop `wrong_shop`,
   `f010_as7_5` revoke ends session at once, `f010_as1_9` idle 15 min (`app.travel`), disable and
   password reset end app sessions, `f010_sc005`
-- [ ] T037 [P] [US7] Write `tests/f010_lanes.rs`: `f010_as7_6` attendant refused on web sign-in and
+- [X] T037 [P] [US7] Write `tests/f010_lanes.rs`: `f010_as7_6` attendant refused on web sign-in and
   every web counter route; owner still uses the browser counter; `f010_as7_7` records name the
   device; 426 for an old app version (FR-020)
-- [ ] T038 [US7] Enrolment actions: create code (normalised base32, hashed, expiry) and redeem
+- [X] T038 [US7] Enrolment actions: create code (normalised base32, hashed, expiry) and redeem
   (single use, create device, return token once, audit `phone.enrol`) in
   `src/actions/enrolments.rs`; revoke (revoke pair, end sessions `revoked`, audit
   `phone.revoke`) in `src/actions/phones.rs`
-- [ ] T039 [US7] Device session actions: sign in (device token + credentials via
+- [X] T039 [US7] Device session actions: sign in (device token + credentials via
   `actions::logins` rate limit, role/shop checks, create session token) and end (reason) in
   `src/actions/phone_sessions.rs`; extend `end_sessions` in `src/actions/attendants.rs` to end
   device sessions with `disabled` / `password_reset`
-- [ ] T040 [US7] API handlers `enrolments::store`, `sessions::{store, destroy}`, `me::show` in
+- [X] T040 [US7] API handlers `enrolments::store`, `sessions::{store, destroy}`, `me::show` in
   `src/http/handlers/api/attendant/{enrolments,sessions,me}.rs`; routes in `src/routes/api.rs`
-- [ ] T041 [US7] Owner web: `phones::{index, destroy}`, `phone_enrolments::store` (flash with
+- [X] T041 [US7] Owner web: `phones::{index, destroy}`, `phone_enrolments::store` (flash with
   code, QR SVG via `qrcode`, expiry, fingerprint) in `src/http/handlers/phones.rs` and
   `src/http/handlers/phone_enrolments.rs`; routes in `src/routes/web.rs` owner group;
   paths in `resources/js/lib/routes.ts`
-- [ ] T042 [US7] `resources/js/pages/Phones.tsx`: device list, enrol dialog showing QR and code
+- [X] T042 [US7] `resources/js/pages/Phones.tsx`: device list, enrol dialog showing QR and code
   once, fingerprint in groups of four, revoke with confirmation
-- [ ] T043 [US7] Move counter/shift/sale/void web routes into the owner group and refuse attendant
+- [X] T043 [US7] Move counter/shift/sale/void web routes into the owner group and refuse attendant
   web sign-in with "Use the Wattlark app on the shop's phone." in `src/routes/web.rs` and
   `src/actions/logins.rs`; remove `attendant_idle` from web groups; rewrite affected attendant web
   tests in `tests/f003_lanes.rs`, `tests/f003_boundaries.rs`, `tests/browser_counter.rs` to the
   owner or the API, keeping every 003 acceptance ID that `tests/parity.rs` requires on a moved
   test; add a "Superseded by 010 FR-023" note to each affected 003 scenario in
   `specs/003-pos-sales/spec.md`
-- [ ] T044 [P] [US7] App enrolment: `ui/enrol/EnrolScreen.kt` + `EnrolViewModel.kt` (CameraX + ML
+- [X] T044 [P] [US7] App enrolment: `ui/enrol/EnrolScreen.kt` + `EnrolViewModel.kt` (CameraX + ML
   Kit QR scan of `wattlark://enrol`, typed fallback showing the server fingerprint in groups of four
   for confirmation, redeem, store via `DeviceStore`) under
   `android/app/src/main/java/app/wattlark/attendant/`
-- [ ] T045 [P] [US7] App sign-in: `ui/signin/SignInScreen.kt` + `SignInViewModel.kt` (username,
+- [X] T045 [P] [US7] App sign-in: `ui/signin/SignInScreen.kt` + `SignInViewModel.kt` (username,
   password, messages for `owner_account`, `wrong_shop`, `not_enrolled` → enrolment screen,
   throttled) under `android/app/src/main/java/app/wattlark/attendant/`
-- [ ] T046 [P] [US7] App tests: `as7_2_unenrolled_app_shows_enrolment` and revoked → enrolment
+- [X] T046 [P] [US7] App tests: `as7_2_unenrolled_app_shows_enrolment` and revoked → enrolment
   (MockWebServer) in `android/app/src/test/java/app/wattlark/attendant/device/EnrolmentTest.kt`
 
 **Checkpoint**: a phone enrols, an attendant signs in, revocation works; commit.
@@ -226,39 +226,40 @@ next call refused.
 
 **Independent Test**: quickstart step 5 and 9; owner's shift screen matches the app.
 
-- [ ] T047 [P] [US1] Write `tests/f010_app_sales.rs`: `f010_as1_1` open shift via API,
+- [X] T047 [P] [US1] Write `tests/f010_app_sales.rs`: `f010_as1_1` open shift via API,
   `f010_as1_2` four-kind sale stored as a 003 sale with device, `f010_as1_3` machine required for
   washer/dryer only, `f010_as1_4` catalogue grouped with on-hand for products, `f010_as1_5` same
   `submit_key` twice → one sale (201 then 200), `f010_as1_7` close via API ends the session
   `shift_closed`, `f010_as1_8` void request via API, `f010_sc006`, `f010_sc007` (open, sell every kind, stock in, close through the API with
   outbound HTTP faked to fail: the flow succeeds and makes no outbound request)
-- [ ] T048 [US1] API handlers `catalogue::index`, `shifts::{store, show}` (current),
+- [X] T048 [US1] API handlers `catalogue::index`, `shifts::{store, show}` (current),
   `shift_closings::store`, `sales::store`, `void_requests::store` in
   `src/http/handlers/api/attendant/`, each calling the existing 003 action with `phone`; routes
   in `src/routes/api.rs`
-- [ ] T049 [US1] JSON shapes for Shift, Sale (with state), catalogue item with stock fields per
+- [X] T049 [US1] JSON shapes for Shift, Sale (with state), catalogue item with stock fields per
   contracts/attendant-api.md "Shapes" as `Serialize` structs next to the handlers
-  (`src/http/handlers/api/attendant/shapes.rs`)
-- [ ] T050 [P] [US1] App shift screen: `ui/shift/ShiftScreen.kt` + `ShiftViewModel.kt` (open with
+  (`src/http/handlers/api/attendant/shapes.rs`) — done in `src/http/resources/app_sales.rs`, beside
+  the other resources
+- [X] T050 [P] [US1] App shift screen: `ui/shift/ShiftScreen.kt` + `ShiftViewModel.kt` (open with
   float, list own sales with state, close with counted amount and summary in a `ConfirmSheet`,
   sign-out after close; skeleton loading and empty state per contracts/app-ui.md)
-- [ ] T051 [P] [US1] App sale screen: `ui/sale/SaleScreen.kt` + `SaleViewModel.kt` (`KindChips` +
+- [X] T051 [P] [US1] App sale screen: `ui/sale/SaleScreen.kt` + `SaleViewModel.kt` (`KindChips` +
   `ItemTile` grid,
   `MachineSheet` for washer/dryer, `SaleBar` and `SaleSheet` with quantity, cash/GCash with
   reference, total; one `submit_key` per draft kept until confirmed; `price_changed` and
   unreachable shown in `StatusBanner`, keeping the draft), components per contracts/app-ui.md in
   `ui/components/`
-- [ ] T052 [P] [US1] App void request: `ConfirmSheet` from a sale row with required reason in
+- [X] T052 [P] [US1] App void request: `ConfirmSheet` from a sale row with required reason in
   `ui/shift/VoidRequestSheet.kt`, using the shared `ConfirmSheet` from T029
-- [ ] T053 [US1] Navigation per contracts/app-ui.md "Navigation": enrol → sign-in → open shift →
+- [X] T053 [US1] Navigation per contracts/app-ui.md "Navigation": enrol → sign-in → open shift →
   bottom tabs Sell and Shift (Stock tab added by T065); 401 → sign-in with reason; 426 → blocking
   Update needed screen; `audit_broken` → blocking "Recording has stopped. Call the owner." in
   `AttendantApp.kt`
-- [ ] T054 [P] [US1] App tests: `as1_5_retry_reuses_submit_key` and `as1_6_unreachable_keeps_draft`
+- [X] T054 [P] [US1] App tests: `as1_5_retry_reuses_submit_key` and `as1_6_unreachable_keeps_draft`
   in `android/app/src/test/java/app/wattlark/attendant/sale/SaleViewModelTest.kt`;
   `as1_9_idle_returns_to_sign_in` in
   `android/app/src/test/java/app/wattlark/attendant/session/SessionHolderTest.kt`
-- [ ] T055 [US1] Compose UI test of the full sale flow against MockWebServer (`sc001_sale_in_at_most_8_taps`: wash +
+- [X] T055 [US1] Compose UI test of the full sale flow against MockWebServer (`sc001_sale_in_at_most_8_taps`: wash +
   machine, dry + machine, two products, pay, confirm within 8 taps from the open sale screen; the
   25-second time is checked by hand in T078) in
   `android/app/src/androidTest/java/app/wattlark/attendant/SaleFlowTest.kt`
@@ -271,20 +272,20 @@ next call refused.
 
 **Independent Test**: 24 → sell 2 → 22 → approve void → 24, entries naming sale and void.
 
-- [ ] T056 [P] [US3] Write `tests/f010_stock.rs`: `f010_as3_1` sold entry per product line,
+- [X] T056 [P] [US3] Write `tests/f010_stock.rs`: `f010_as3_1` sold entry per product line,
   `f010_as3_2` pending void leaves stock, approval adds voided_back, `f010_as3_3` sale below zero
   allowed and flagged, `f010_as3_4` no entry for service/machine lines, retry adds no second entry,
   `f010_sc003`, `f010_sc006` (stock half)
-- [ ] T057 [US3] In `actions::sales::record` insert `sold` entries per product line inside the sale
+- [X] T057 [US3] In `actions::sales::record` insert `sold` entries per product line inside the sale
   transaction (`data-model.md` stock_entries.sale_id, stock_entries.delta) and add their ids and
   deltas to the sale's audit data in `src/actions/sales.rs` and `src/services/sales_ledger.rs`
-- [ ] T058 [US3] In `actions::void_decisions::store` insert `voided_back` entries on approve
+- [X] T058 [US3] In `actions::void_decisions::store` insert `voided_back` entries on approve
   (`data-model.md` stock_entries.void_decision_id) in `src/actions/void_decisions.rs`; include
   them in `void_decision_data`
-- [ ] T059 [US3] Return per-product `on_hand` in the `POST /sales` response
+- [X] T059 [US3] Return per-product `on_hand` in the `POST /sales` response
   (`src/http/handlers/api/attendant/sales.rs`) and refresh on-hand in the app after a sale
   (`SaleViewModel.kt`)
-- [ ] T060 [US3] Extend the ledger check in `src/services/sales_ledger.rs` (`check()`): every
+- [X] T060 [US3] Extend the ledger check in `src/services/sales_ledger.rs` (`check()`): every (done in `src/services/stock_ledger.rs`; `sales_ledger.rs` is at the 300-line limit)
   `stock_entries` row has an audit entry, and its type, item, delta, sale, void decision and
   reverses id equal the audit data, so a direct edit to a row is reported (AS6-4)
 
@@ -296,16 +297,16 @@ next call refused.
 
 **Independent Test**: stock in 48 → on hand +48 with who/when/device; reversal restores it.
 
-- [ ] T061 [P] [US4] Write `tests/f010_stock_in.rs`: `f010_as4_1` attendant (API) and owner (web)
+- [X] T061 [P] [US4] Write `tests/f010_stock_in.rs`: `f010_as4_1` attendant (API) and owner (web)
   stock in, `f010_as4_2` zero/negative/fraction refused, `f010_as4_3` owner reversal with reason,
   attendant cannot reverse, retry with same `submit_key` stores once
-- [ ] T062 [US4] Stock actions `record` (stock_in now; type-dispatched for US5) with submit-key
+- [X] T062 [US4] Stock actions `record` (stock_in now; type-dispatched for US5) with submit-key
   retry and audit `stock.stock_in`, and `reverse` (allowed types only, `data-model.md`
   stock_entries.reverses_id, stock_entries.note) in `src/actions/stock.rs`
-- [ ] T063 [US4] API `stock_entries::store` and `stock::index` in
+- [X] T063 [US4] API `stock_entries::store` and `stock::index` in
   `src/http/handlers/api/attendant/{stock_entries,stock}.rs` with input in
   `src/http/requests/stock_entries.rs`; routes in `src/routes/api.rs`
-- [ ] T064 [US4] Owner web `stock_entries::store` and `stock_entry_reversals::store` in
+- [X] T064 [US4] Owner web `stock_entries::store` and `stock_entry_reversals::store` in
   `src/http/handlers/stock_entries.rs` and `src/http/handlers/stock_entry_reversals.rs`; routes in
   `src/routes/web.rs`; paths in `resources/js/lib/routes.ts`
 - [ ] T065 [P] [US4] App stock screen: `ui/stock/StockScreen.kt` + `StockViewModel.kt` (`StockRow`
@@ -320,11 +321,11 @@ next call refused.
 
 **Independent Test**: 22 → write off 1 → count 19 → variance −2, on hand 19.
 
-- [ ] T066 [P] [US5] Write `tests/f010_stock_counts.rs`: `f010_as5_1` write-off reasons (other
+- [X] T066 [P] [US5] Write `tests/f010_stock_counts.rs`: `f010_as5_1` write-off reasons (other
   needs a note), `f010_as5_2` count stores counted/expected/variance and sets on hand,
   `f010_as5_3` count any time by attendant (API) or owner (web), never required at close,
   `f010_as5_4` zero-variance count stored, multi-item count in one submission, `f010_sc002`
-- [ ] T067 [US5] Extend `actions::stock::record` for `write_off` (`data-model.md`
+- [X] T067 [US5] Extend `actions::stock::record` for `write_off` (`data-model.md`
   stock_entries.reason, stock_entries.note) and `count` (`data-model.md` stock_entries.counted,
   stock_entries.expected computed in the transaction) with audit actions in `src/actions/stock.rs`
 - [ ] T068 [P] [US5] App: `WriteOffSheet.kt` (reason chips, note for other) and `CountScreen.kt`
@@ -340,15 +341,15 @@ next call refused.
 **Independent Test**: a week of mixed entries; totals equal the sum of entries; closing = opening +
 movements.
 
-- [ ] T069 [P] [US6] Write `tests/f010_stock_review.rs`: `f010_as6_1` list with flags and last
+- [X] T069 [P] [US6] Write `tests/f010_stock_review.rs`: `f010_as6_1` list with flags and last
   count in shop time zone, `f010_as6_2` range report and entry list, `f010_as6_3` missing/surplus
   with value at current price, `f010_as6_4` no change/delete action exists and a direct edit is
   caught by history verification, `f010_sc004`, `f010_sc008`
-- [ ] T070 [US6] Range report query (opening, per-type sums, missing, surplus, closing, value) in
+- [X] T070 [US6] Range report query (opening, per-type sums, missing, surplus, closing, value) in
   `src/services/stock_reports.rs`
-- [ ] T071 [US6] Owner handlers `stock::{index, show}` with `?from&to` in
+- [X] T071 [US6] Owner handlers `stock::{index, show}` with `?from&to` in
   `src/http/handlers/stock.rs`; routes in `src/routes/web.rs`; paths in `resources/js/lib/routes.ts`
-- [ ] T072 [P] [US6] `resources/js/pages/Stock/Index.tsx` and `resources/js/pages/Stock/Show.tsx`
+- [X] T072 [P] [US6] `resources/js/pages/Stock/Index.tsx` and `resources/js/pages/Stock/Show.tsx`
   (shadcn starter-kit look; owner forms for stock in, write-off, count, reversal)
 - [ ] T073 [US6] Status/home badges for low and below-zero products next to pending voids; device
   name on sales, void requests and shift actions in `resources/js/pages/Shifts/Show.tsx` and the

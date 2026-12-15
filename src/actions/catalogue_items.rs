@@ -12,7 +12,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice, NewAuditEntry,
     StockEntry, StockType,
 };
-use crate::services::sales_ledger;
+use crate::services::{sales_ledger, stock_ledger};
 use crate::support::Money;
 
 pub struct NewItem {
@@ -109,7 +109,7 @@ async fn open_stock(
         entity: AuditEntity::Stock,
         entity_id: entry.id,
         action: AuditAction::Opening,
-        data: json!({ "item_id": item.id, "delta": units }),
+        data: stock_ledger::stock_data(&entry),
     })
     .await?;
     Ok(())

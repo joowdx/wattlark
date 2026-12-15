@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::models::{AuditEntry, ChainStatus};
-use crate::services::sales_ledger;
+use crate::services::{sales_ledger, stock_ledger};
 
 #[derive(Clone)]
 pub struct AuditGate(Arc<AtomicBool>);
@@ -28,10 +28,12 @@ impl AuditGate {
     /// Walks the whole chain, then checks the POS rows against it, and remembers the result.
     pub async fn verify(&self) -> laravel::Result<ChainStatus> {
         let mut status = AuditEntry::verify_chain().await?;
-        if matches!(status, ChainStatus::Intact { .. })
-            && let Some(mismatch) = sales_ledger::check().await?
-        {
-            status = mismatch;
+        if matches!(status, ChainStatus::Intact { .. }) {
+            if let Some(mismatch) = sales_ledger::check().await? {
+                status = mismatch;
+            } else if let Some(mismatch) = stock_ledger::check().await? {
+                status = mismatch;
+            }
         }
         let intact = matches!(status, ChainStatus::Intact { .. });
         if !intact {

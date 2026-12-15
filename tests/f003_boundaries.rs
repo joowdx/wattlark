@@ -1,4 +1,5 @@
-//! 003 AS5-1 and SC-004: an attendant reaches the counter and nothing else (research R12).
+//! 003 AS5-1 and SC-004: an attendant reaches nothing on the web (research R12); since 010 FR-023
+//! the counter too is the owner's, and attendants use the app.
 
 mod f003_common;
 
@@ -7,18 +8,8 @@ use std::process::Command;
 use f003_common::*;
 use laravel::testing::prelude::*;
 
-/// Web paths both roles may use (contracts/routes.md "Both roles"), plus the guest pages.
-const BOTH_ROLES: [&str; 9] = [
-    "/",
-    "/login",
-    "/logout",
-    "/setup",
-    "/shops/{shop}/counter",
-    "/shops/{shop}/shifts",
-    "/shifts/{shift}/sales",
-    "/shifts/{shift}/closing",
-    "/sales/{sale}/void-requests",
-];
+/// Web paths an attendant may still reach: the guest pages and signing out.
+const OPEN_TO_ALL: [&str; 3] = ["/login", "/logout", "/setup"];
 
 /// `(method, uri)` of every route `route:list` reports.
 fn routes() -> Vec<(String, String)> {
@@ -69,6 +60,7 @@ async fn send(app: &Application, method: &str, path: &str, as_: &app::models::Us
 async fn f003_as5_1_owner_screens_refuse_an_attendant(app: Application) {
     let p = pos().await;
     for page in [
+        "/counter",
         "/machines",
         "/plugs",
         "/accounts",
@@ -81,10 +73,9 @@ async fn f003_as5_1_owner_screens_refuse_an_attendant(app: Application) {
             .await
             .assert_status(403);
     }
-    app.get("/system")
-        .acting_as(&p.ana)
-        .await
-        .assert_status(403);
+    for path in ["/", "/system"] {
+        app.get(path).acting_as(&p.ana).await.assert_status(403);
+    }
 
     let machines = count("machines").await;
     app.post(p.path("/machines"))
@@ -93,6 +84,12 @@ async fn f003_as5_1_owner_screens_refuse_an_attendant(app: Application) {
         .await
         .assert_status(403);
     assert_eq!(count("machines").await, machines);
+    app.post(p.path("/shifts"))
+        .acting_as(&p.ana)
+        .form([("float", "500.00")])
+        .await
+        .assert_status(403);
+    assert_eq!(count("shifts").await, 0);
 
     let r = app.get("/api/shops").acting_as(&p.ana).await;
     r.assert_status(403);
@@ -108,7 +105,7 @@ async fn f003_sc004_every_owner_route_refuses_an_attendant(app: Application) {
     for (method, uri) in routes() {
         let api = uri == "/api" || uri.starts_with("/api/");
         // The attendant app's own API (010).
-        if uri.starts_with("/api/attendant/") || (!api && BOTH_ROLES.contains(&uri.as_str())) {
+        if uri.starts_with("/api/attendant/") || (!api && OPEN_TO_ALL.contains(&uri.as_str())) {
             continue;
         }
         let path = uri

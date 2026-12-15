@@ -17,6 +17,7 @@ pub struct MachineRef {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleLineResource {
+    pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
     pub machine: Option<MachineRef>,
@@ -119,6 +120,7 @@ impl SaleResource {
                         .unwrap_or_default()
                         .into_iter()
                         .map(|l| SaleLineResource {
+                            item_id: l.item_id,
                             machine: l.machine_id.map(|id| MachineRef {
                                 id,
                                 name: machines.get(&id).cloned().unwrap_or_default(),

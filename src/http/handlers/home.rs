@@ -1,9 +1,11 @@
-//! `GET /`: an attendant's counter; for the owner, the last shop's status, else the first shop's, else adding a shop.
+//! `GET /`: the last shop's status, else the first shop's, else adding a shop. Attendants use the
+//! app (010 FR-023), so they get the `403` every owner screen gives them.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use crate::http::handlers::{counters, shop_statuses, shops};
+use crate::http::handlers::{shop_statuses, shops};
+use crate::http::middleware::NOT_FOR_ATTENDANTS;
 use crate::models::{Shop, User};
 
 /// The session key `HandleInertiaRequests` keeps the last shop opened under.
@@ -14,8 +16,8 @@ pub async fn show(
     Authenticated(user): Authenticated<User>,
     request: Request,
 ) -> laravel::Result<Redirect> {
-    if let Some(shop) = user.shop_id.filter(|_| user.is_attendant()) {
-        return Ok(Redirect::route(counters::show, shop));
+    if user.is_attendant() {
+        laravel::abort!(403, NOT_FOR_ATTENDANTS);
     }
     let all = Shop::query()
         .order_by(Shop::created_ms)

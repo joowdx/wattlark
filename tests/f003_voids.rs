@@ -1,5 +1,6 @@
 //! 003 AS3-1 to AS3-5: a void is a request and the owner's answer, both new entries. Only an
-//! approved void takes a sale out of the totals.
+//! approved void takes a sale out of the totals. Attendants ask from the shop's phone (010 FR-023);
+//! the owner sees the shift's page.
 
 mod f003_common;
 
@@ -20,6 +21,14 @@ async fn entries(id: laravel::str::Uuid) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The owner's view of `sale`'s shift.
+async fn shift_page(app: &Application, p: &Pos, sale: &Sale) -> laravel::inertia::AssertablePage {
+    app.get(format!("/shifts/{}", sale.shift_id))
+        .acting_as(&p.owner)
+        .await
+        .assert_inertia()
+}
+
 /// Ana's open shift with one cash Wash (60.00) in it.
 async fn one_sale(app: &Application, p: &Pos) -> Sale {
     let shift = open_shift(app, &p.ana, p).await;
@@ -32,9 +41,9 @@ async fn f003_as3_1_a_void_request_is_pending_and_still_counts(app: Application)
     let p = pos().await;
     let sale = one_sale(&app, &p).await;
     let before = app::support::now_ms();
-    request_void(&app, &p.ana, &p, &sale, " rang up wash, was dry ")
+    phone::request_void(&p.ana, &sale, " rang up wash, was dry ")
         .await
-        .assert_redirect_to(p.counter());
+        .unwrap();
 
     let request = latest_request(&sale).await;
     assert_eq!(
@@ -47,25 +56,25 @@ async fn f003_as3_1_a_void_request_is_pending_and_still_counts(app: Application)
         [("void".to_owned(), "request".to_owned())]
     );
 
-    app.get(p.counter())
-        .acting_as(&p.ana)
+    shift_page(&app, &p, &sale)
         .await
-        .assert_inertia()
         .equals("sales.0.state", "void_pending")
         .equals("sales.0.voids.0.reason", "rang up wash, was dry")
         .equals("sales.0.voids.0.requested_by", "ana")
         .equals("sales.0.voids.0.decision", json!(null))
         .equals("sales.0.can_request_void", false)
-        .equals("open_shift.cash.minor", 6_000)
-        .equals("open_shift.expected.minor", 56_000)
-        .equals("open_shift.pending_count", 1);
+        .equals("shift.cash.minor", 6_000)
+        .equals("shift.expected.minor", 56_000)
+        .equals("shift.pending_count", 1);
 }
 
 #[laravel::test]
 async fn f003_as3_2_an_approval_takes_the_sale_out_of_totals(app: Application) {
     let p = pos().await;
     let sale = one_sale(&app, &p).await;
-    request_void(&app, &p.ana, &p, &sale, "wrong item").await;
+    phone::request_void(&p.ana, &sale, "wrong item")
+        .await
+        .unwrap();
     let request = latest_request(&sale).await;
     let before = app::support::now_ms();
     decide(&app, &p, &request, "approve", "")
@@ -86,24 +95,24 @@ async fn f003_as3_2_an_approval_takes_the_sale_out_of_totals(app: Application) {
     let original = Sale::find(sale.id).await.unwrap().unwrap();
     assert_eq!(original.total_minor, 6_000, "the sale itself is unchanged");
 
-    app.get(p.counter())
-        .acting_as(&p.ana)
+    shift_page(&app, &p, &sale)
         .await
-        .assert_inertia()
         .equals("sales.0.state", "voided")
         .equals("sales.0.voids.0.decision.outcome", "approve")
         .equals("sales.0.voids.0.decision.by", "owner")
-        .equals("open_shift.cash.minor", 0)
-        .equals("open_shift.voided.minor", 6_000)
-        .equals("open_shift.expected.minor", 50_000)
-        .equals("open_shift.pending_count", 0);
+        .equals("shift.cash.minor", 0)
+        .equals("shift.voided.minor", 6_000)
+        .equals("shift.expected.minor", 50_000)
+        .equals("shift.pending_count", 0);
 }
 
 #[laravel::test]
 async fn f003_as3_2_a_second_decision_is_refused(app: Application) {
     let p = pos().await;
     let sale = one_sale(&app, &p).await;
-    request_void(&app, &p.ana, &p, &sale, "wrong item").await;
+    phone::request_void(&p.ana, &sale, "wrong item")
+        .await
+        .unwrap();
     let request = latest_request(&sale).await;
     decide(&app, &p, &request, "reject", "").await;
     app.post(format!("/void-requests/{}/decision", request.id))
@@ -117,7 +126,7 @@ async fn f003_as3_2_a_second_decision_is_refused(app: Application) {
     assert_eq!(count("void_decisions").await, 1);
 
     // Only the owner decides; owner screens are 403 to an attendant.
-    let other = one_more_request(&app, &p, &sale).await;
+    let other = one_more_request(&p, &sale).await;
     app.post(format!("/void-requests/{}/decision", other.id))
         .acting_as(&p.ana)
         .form([("outcome", "approve")])
@@ -126,10 +135,10 @@ async fn f003_as3_2_a_second_decision_is_refused(app: Application) {
     assert_eq!(count("void_decisions").await, 1);
 }
 
-async fn one_more_request(app: &Application, p: &Pos, sale: &Sale) -> VoidRequest {
-    request_void(app, &p.ana, p, sale, "still wrong")
+async fn one_more_request(p: &Pos, sale: &Sale) -> VoidRequest {
+    phone::request_void(&p.ana, sale, "still wrong")
         .await
-        .assert_redirect_to(p.counter());
+        .unwrap();
     latest_request(sale).await
 }
 
@@ -137,7 +146,9 @@ async fn one_more_request(app: &Application, p: &Pos, sale: &Sale) -> VoidReques
 async fn f003_as3_3_a_rejection_keeps_the_sale_counting(app: Application) {
     let p = pos().await;
     let sale = one_sale(&app, &p).await;
-    request_void(&app, &p.ana, &p, &sale, "wrong item").await;
+    phone::request_void(&p.ana, &sale, "wrong item")
+        .await
+        .unwrap();
     let request = latest_request(&sale).await;
     decide(&app, &p, &request, "reject", "The customer did get a wash.")
         .await
@@ -153,10 +164,8 @@ async fn f003_as3_3_a_rejection_keeps_the_sale_counting(app: Application) {
         entries(decision.id).await,
         [("void".to_owned(), "reject".to_owned())]
     );
-    app.get(p.counter())
-        .acting_as(&p.ana)
+    shift_page(&app, &p, &sale)
         .await
-        .assert_inertia()
         .equals("sales.0.state", "void_rejected")
         .equals("sales.0.voids.0.decision.outcome", "reject")
         .equals(
@@ -164,8 +173,8 @@ async fn f003_as3_3_a_rejection_keeps_the_sale_counting(app: Application) {
             "The customer did get a wash.",
         )
         .equals("sales.0.can_request_void", true)
-        .equals("open_shift.cash.minor", 6_000)
-        .equals("open_shift.voided.minor", 0);
+        .equals("shift.cash.minor", 6_000)
+        .equals("shift.voided.minor", 0);
 }
 
 #[laravel::test]
@@ -174,7 +183,7 @@ async fn f003_as3_4_a_reason_is_required(app: Application) {
     let sale = one_sale(&app, &p).await;
     for bad in ["", "   ", &"x".repeat(201)] {
         app.post(format!("/sales/{}/void-requests", sale.id))
-            .acting_as(&p.ana)
+            .acting_as(&p.owner)
             .from(&p.counter())
             .form([("reason", bad)])
             .follow_redirects()
@@ -185,7 +194,9 @@ async fn f003_as3_4_a_reason_is_required(app: Application) {
     assert_eq!(count("void_requests").await, 0);
 
     // A note longer than 200 characters is refused too.
-    request_void(&app, &p.ana, &p, &sale, "wrong item").await;
+    phone::request_void(&p.ana, &sale, "wrong item")
+        .await
+        .unwrap();
     let request = latest_request(&sale).await;
     app.post(format!("/void-requests/{}/decision", request.id))
         .acting_as(&p.owner)
@@ -204,7 +215,7 @@ async fn f003_as3_5_one_live_void_per_sale(app: Application) {
     let sale = one_sale(&app, &p).await;
     let again = async |p: &Pos| {
         app.post(format!("/sales/{}/void-requests", sale.id))
-            .acting_as(&p.ana)
+            .acting_as(&p.owner)
             .from(&p.counter())
             .form([("reason", "again")])
             .follow_redirects()
@@ -220,7 +231,7 @@ async fn f003_as3_5_one_live_void_per_sale(app: Application) {
     // After a rejection a new request may be made; after an approval none.
     let rejected = latest_request(&sale).await;
     decide(&app, &p, &rejected, "reject", "").await;
-    let second = one_more_request(&app, &p, &sale).await;
+    let second = one_more_request(&p, &sale).await;
     decide(&app, &p, &second, "approve", "").await;
     again(&p).await;
     assert_eq!(count("void_requests").await, 2);

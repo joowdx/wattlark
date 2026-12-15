@@ -5,14 +5,16 @@ import {
     itemSales,
     reconciliations,
     shifts,
+    stock,
     voidRequests,
 } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
-export type SalesPage = 'counter' | 'voids' | 'shifts' | 'items' | 'machines';
+export type SalesPage =
+    'counter' | 'voids' | 'shifts' | 'items' | 'stock' | 'machines';
 
-/** The owner's pages in the Sales section: the counter, the voids waiting for an answer, the shifts, the item totals and the machines' counts (003 AS3-8, US4; 004 US3). */
+/** The owner's pages in the Sales section: the counter, the voids waiting for an answer, the shifts, the item totals, the product stock and the machines' counts (003 AS3-8, US4; 004 US3; 010 US3-5). */
 export default function SalesNav({ current }: { current: SalesPage }) {
     const { role, currentShop, pendingVoids } = usePage<SharedProps>().props;
 
@@ -40,6 +42,11 @@ export default function SalesNav({ current }: { current: SalesPage }) {
             page: 'items',
             label: 'Item totals',
             href: itemSales.index.url(currentShop.id),
+        },
+        {
+            page: 'stock',
+            label: 'Stock',
+            href: stock.index.url(currentShop.id),
         },
         {
             page: 'machines',

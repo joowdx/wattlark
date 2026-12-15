@@ -148,10 +148,11 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Every signed-in page of the web routes, `{shop}`, `{machine}` and `{shift}` filled in, so a new
-/// page cannot skip the checks. The live stream is not a page.
+/// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}` and `{catalogue_item}`
+/// filled in, so a new page cannot skip the checks. The live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let shift = a_closed_shift(f.shop).await;
+    let product = a_product(f.shop).await;
     let mut pages: Vec<String> = app
         .routes()
         .iter()
@@ -163,6 +164,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
                 .replace("{shop}", &f.shop.to_string())
                 .replace("{machine}", &f.machine.to_string())
                 .replace("{shift}", &shift.to_string())
+                .replace("{catalogue_item}", &product.to_string())
         })
         .collect();
     for p in &pages {
@@ -181,6 +183,20 @@ async fn a_closed_shift(shop: Uuid) -> Uuid {
         .recycle(&shop)
         .recycle(&attendant)
         .closed(attendant.id)
+        .create()
+        .await
+        .unwrap()
+        .id
+}
+
+async fn a_product(shop: Uuid) -> Uuid {
+    use app::models::{CatalogueItem, Shop, User};
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let by = User::factory().attendant(shop.id).create().await.unwrap();
+    CatalogueItem::factory()
+        .recycle(&shop)
+        .product("sachet")
+        .priced(1_500, by.id)
         .create()
         .await
         .unwrap()

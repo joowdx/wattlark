@@ -9,8 +9,8 @@ use crate::models::User;
 
 pub const NOT_FOR_ATTENDANTS: &str = "Not available for attendant accounts";
 
-/// Closes the owner's screens and the whole `/api` to attendants (003 research R12). A web page
-/// answers `403` on the `Error` page, which links an attendant to their counter.
+/// Closes the owner's screens and the whole `/api` to attendants (003 research R12); they use the
+/// app (010 FR-023). A web page answers `403` on the `Error` page.
 #[middleware]
 pub async fn owner_only(request: Request, next: Next) -> laravel::Result<Response> {
     let user = request.user::<User>().await?;
@@ -39,31 +39,6 @@ pub async fn enabled_only(
     if auth.user().await?.is_some_and(|u| !u.enabled) {
         auth.logout().await?;
         return Ok(Redirect::route(sessions::create, ()).into_response());
-    }
-    Ok(next.run(request).await)
-}
-
-const LAST_ACTIVE: &str = "attendant_last_active_ms";
-const ATTENDANT_IDLE_MS: i64 = 15 * 60 * 1000;
-
-/// Signs out an attendant idle for 15 minutes (003 AS5-4, research R11); their open shift stays
-/// open. The owner keeps the session lifetime.
-#[middleware]
-pub async fn attendant_idle(
-    auth: Auth<User>,
-    session: Session,
-    request: Request,
-    next: Next,
-) -> laravel::Result<Response> {
-    if auth.user().await?.is_some_and(|u| u.is_attendant()) {
-        let now = laravel::now().timestamp().as_millisecond();
-        let last: Option<i64> = session.get(LAST_ACTIVE);
-        if last.is_some_and(|t| now - t >= ATTENDANT_IDLE_MS) {
-            session.forget(LAST_ACTIVE);
-            auth.logout().await?;
-            return Ok(Redirect::route(sessions::create, ()).into_response());
-        }
-        session.put(LAST_ACTIVE, now);
     }
     Ok(next.run(request).await)
 }

@@ -99,6 +99,28 @@ export const attendantPasswords = {
     update: route('put', '/users/{user}/password'),
 };
 
+export const phones = {
+    index: route('get', '/shops/{shop}/phones'),
+    destroy: route('delete', '/phones/{phone}'),
+};
+
+export const phoneEnrolments = {
+    store: route('post', '/shops/{shop}/phones/enrolments'),
+};
+
+export const stock = {
+    index: route('get', '/shops/{shop}/stock'),
+    show: route('get', '/items/{catalogue_item}/stock'),
+};
+
+export const stockEntries = {
+    store: route('post', '/shops/{shop}/stock-entries'),
+};
+
+export const stockEntryReversals = {
+    store: route('post', '/stock-entries/{stock_entry}/reversal'),
+};
+
 export const catalogueItems = {
     index: route('get', '/shops/{shop}/items'),
     store: route('post', '/shops/{shop}/items'),

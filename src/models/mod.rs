@@ -7,6 +7,7 @@ mod cycle;
 mod event;
 mod machine;
 mod phone;
+mod phone_session;
 mod plug;
 mod reading;
 mod reading_minute;
@@ -35,9 +36,10 @@ pub use cycle::{
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use phone::{
-    ENROLMENT_CODE_MS, EndReason, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone,
-    PhoneFactory, PhonePolicy, PhoneSession, PhoneSessionFactory, token_hash,
+    ENROLMENT_CODE_MS, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone, PhoneFactory,
+    PhonePolicy, token_hash,
 };
+pub use phone_session::{EndReason, PhoneSession, PhoneSessionFactory};
 pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;

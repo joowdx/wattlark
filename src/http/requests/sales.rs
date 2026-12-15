@@ -34,22 +34,24 @@ pub struct SaleLineInput {
     pub shown_minor: i64,
 }
 
+impl From<SaleLineInput> for NewLine {
+    fn from(line: SaleLineInput) -> Self {
+        Self {
+            item_id: line.item_id,
+            machine_id: line.machine_id,
+            quantity: line.quantity,
+            shown_minor: line.shown_minor,
+        }
+    }
+}
+
 impl From<StoreSale> for NewSale {
     fn from(input: StoreSale) -> Self {
         Self {
             submit_key: input.submit_key,
             payment: input.payment,
             gcash_ref: input.gcash_ref,
-            lines: input
-                .lines
-                .into_iter()
-                .map(|l| NewLine {
-                    item_id: l.item_id,
-                    machine_id: l.machine_id,
-                    quantity: l.quantity,
-                    shown_minor: l.shown_minor,
-                })
-                .collect(),
+            lines: input.lines.into_iter().map(Into::into).collect(),
         }
     }
 }
