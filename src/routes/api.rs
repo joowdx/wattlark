@@ -1,7 +1,10 @@
+use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
+use crate::http::guards::AttendantTokens;
+use crate::http::handlers::api::attendant;
 use crate::http::handlers::shop_live_feeds;
-use crate::http::middleware::{audit_ok, loopback_only, owner_only};
+use crate::http::middleware::{audit_ok, loopback_only, owner_only, supported_app};
 
 use crate::http::handlers::api::{
     account_passwords, accounts, audit_entries, audit_verifications, events, health, machine_plugs,
@@ -9,7 +12,20 @@ use crate::http::handlers::api::{
 };
 
 pub fn routes(route: &mut Router) {
-    // The API is the owner's (003 research R12).
+    // The attendant app, by device and session tokens (010 research R1, R8).
+    route
+        .prefix("/attendant/v1")
+        .middleware(supported_app)
+        .group(|route| {
+            route
+                .middleware(Authenticate::via::<AttendantTokens>())
+                .group(|route| {
+                    route.get("/me", attendant::me::show);
+                    route.middleware(audit_ok).group(|_route| {});
+                });
+        });
+
+    // The rest of the API is the owner's (003 research R12).
     route.middleware(owner_only).group(|route| {
         route.middleware((loopback_only, audit_ok)).group(|route| {
             route.post("/setup", setup::store);

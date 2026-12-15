@@ -1,5 +1,6 @@
-//! The 001 API's error body, `{"error", "message", "fields"?}` (001 http-api.md Conventions).
-//! Every error answered under `/api` is rewritten into it, whatever raised it.
+//! The 001 API's error body, `{"error", "message", "fields"?}` (001 http-api.md Conventions), and
+//! the attendant API's, `{"code", "message", "errors"?}` (010 attendant-api.md Errors). Every
+//! error answered under `/api` is rewritten into one of them, whatever raised it.
 
 use laravel::Error;
 use laravel::http::StatusCode;
@@ -13,8 +14,60 @@ pub fn respond(response: Response, error: &Error, request: &Request) -> Response
     if !is_api(request) {
         return response;
     }
+    if is_attendant_api(request) {
+        let (status, body) = attendant_body(error);
+        return (status, Json(body))
+            .into_response()
+            .with_header("x-wattlark-api", "1");
+    }
     let (status, body) = body(error);
     (status, Json(body)).into_response()
+}
+
+fn is_attendant_api(request: &Request) -> bool {
+    request.path().starts_with("/api/attendant/")
+}
+
+fn attendant_body(error: &Error) -> (StatusCode, Value) {
+    let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
+    if let Some(refusal) = error.downcast_ref::<Refusal>() {
+        let mut body = json!({ "code": refusal.code, "message": refusal.message });
+        if let Some(field) = refusal.field {
+            body["errors"] = json!({ field: [refusal.message] });
+        }
+        let status = if refusal.code == "invalid" {
+            unprocessable
+        } else {
+            error.status()
+        };
+        return (status, body);
+    }
+    if let Some(invalid) = error.downcast_ref::<InvalidInput>() {
+        let errors = invalid.errors();
+        let message = errors
+            .values()
+            .flatten()
+            .next()
+            .map_or("invalid input", String::as_str);
+        let body = json!({ "code": "invalid", "message": message, "errors": errors });
+        return (unprocessable, body);
+    }
+    let status = error.status();
+    let (code, message) = match status.as_u16() {
+        400 | 422 => ("invalid", "invalid input"),
+        401 => ("no_session", "sign in again"),
+        403 => ("forbidden", "not allowed"),
+        404 => ("not_found", "not found"),
+        429 => ("throttled", "too many attempts; wait a minute"),
+        _ if status.is_server_error() => ("internal", "the shop server failed"),
+        _ => ("error", "request refused"),
+    };
+    let status = if status.as_u16() == 400 {
+        unprocessable
+    } else {
+        status
+    };
+    (status, json!({ "code": code, "message": message }))
 }
 
 pub fn is_api(request: &Request) -> bool {

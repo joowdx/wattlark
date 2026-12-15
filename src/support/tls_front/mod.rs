@@ -2,9 +2,13 @@
 //! forwards each request to the app's own plain listener on loopback, so phones never send a
 //! password or token in clear while the single binary keeps serving the owner's browser as before.
 
+mod certificate;
+
 use std::future::Future;
+use std::io;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use http_body_util::combinators::BoxBody;
@@ -17,10 +21,12 @@ use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use tokio::net::TcpListener;
-use tokio::sync::watch;
-use tokio::task::JoinSet;
+use tokio::sync::{oneshot, watch};
+use tokio::task::{JoinHandle, JoinSet};
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::ServerConfig;
+
+pub use certificate::Identity;
 
 type Body = BoxBody<Bytes, hyper::Error>;
 type Upstream = Client<HttpConnector, Incoming>;
@@ -31,6 +37,80 @@ const DRAIN: Duration = Duration::from_secs(5);
 
 const FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 const FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
+
+/// The front as the server runs it: started once, stopped at shutdown.
+#[derive(Default)]
+pub struct TlsFront {
+    running: Mutex<Option<Running>>,
+}
+
+struct Running {
+    fingerprint: String,
+    addr: SocketAddr,
+    stop: oneshot::Sender<()>,
+    served: JoinHandle<()>,
+}
+
+impl TlsFront {
+    /// Loads or makes the certificate in `dir`, listens on `bind` and forwards to `upstream`.
+    /// Does nothing once running.
+    pub async fn start(
+        &self,
+        dir: &Path,
+        bind: SocketAddr,
+        upstream: SocketAddr,
+    ) -> io::Result<()> {
+        if self.is_running() {
+            return Ok(());
+        }
+        let identity = Identity::load_or_create(dir)?;
+        let tls = identity.server_config()?;
+        let listener = TcpListener::bind(bind).await?;
+        let addr = listener.local_addr()?;
+        let (stop, stopped) = oneshot::channel();
+        let served = tokio::spawn(serve(listener, tls, upstream, async {
+            let _ = stopped.await;
+        }));
+        tracing::info!(%addr, fingerprint = identity.fingerprint(), "tls front listening");
+        let mut running = self.running.lock().unwrap();
+        if running.is_some() {
+            served.abort();
+            return Ok(());
+        }
+        *running = Some(Running {
+            fingerprint: identity.fingerprint().to_owned(),
+            addr,
+            stop,
+            served,
+        });
+        Ok(())
+    }
+
+    pub fn is_running(&self) -> bool {
+        self.running.lock().unwrap().is_some()
+    }
+
+    pub fn addr(&self) -> Option<SocketAddr> {
+        self.running.lock().unwrap().as_ref().map(|r| r.addr)
+    }
+
+    pub fn fingerprint(&self) -> Option<String> {
+        self.running
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|r| r.fingerprint.clone())
+    }
+
+    /// Stops accepting and waits for open connections to drain (at most [`DRAIN`]).
+    pub async fn stop(&self) {
+        let Some(running) = self.running.lock().unwrap().take() else {
+            return;
+        };
+        let _ = running.stop.send(());
+        let _ = running.served.await;
+    }
+}
 
 /// Accepts TLS connections on `listener` and forwards them to `upstream` until `shutdown`
 /// resolves, then drains open connections for at most [`DRAIN`].

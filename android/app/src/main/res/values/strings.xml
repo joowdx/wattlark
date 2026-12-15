@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Wattlark Attendant</string>
+    <string name="confirm_sheet_cancel">Cancel</string>
+    <string name="confirm_sheet_reason_required">A reason is required</string>
+    <string name="status_unreachable">Can\'t reach the shop server — nothing was recorded</string>
+    <string name="status_prices_changed">Prices changed — check the sale</string>
 </resources>

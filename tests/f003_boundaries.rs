@@ -107,7 +107,8 @@ async fn f003_sc004_every_owner_route_refuses_an_attendant(app: Application) {
     let mut checked = 0;
     for (method, uri) in routes() {
         let api = uri == "/api" || uri.starts_with("/api/");
-        if !api && BOTH_ROLES.contains(&uri.as_str()) {
+        // The attendant app's own API (010).
+        if uri.starts_with("/api/attendant/") || (!api && BOTH_ROLES.contains(&uri.as_str())) {
             continue;
         }
         let path = uri

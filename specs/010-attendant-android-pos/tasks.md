@@ -102,44 +102,44 @@ neither sign in nor sell products until both exist. US3–US6 follow in spec ord
   (`src/actions/*.rs`); existing 003 tests stay green with `None`
 - [X] T019 With T013–T018 in place run `cargo test f003` and `cargo test f004` and fix any fallout
   in `src/actions/` and `tests/f003_common/` before T020
-- [ ] T020 Implement the TLS front for real from the T001 spike: certificate generation and
+- [X] T020 Implement the TLS front for real from the T001 spike: certificate generation and
   loading (`$WATTLARK_DATA/tls/{cert,key}.pem`, P-256, key mode 0600) and SPKI SHA-256 fingerprint
   in `src/support/tls_front/certificate.rs`; listener started at boot only once an owner exists,
   `trust_proxies(["127.0.0.1/32","::1/128"])` in `src/app.rs`; `WATTLARK_TLS_PORT` in
   `src/config/wattlark.rs`
-- [ ] T021 [P] Write `tests/f010_tls.rs`: certificate created once and reused, fingerprint stable,
+- [X] T021 [P] Write `tests/f010_tls.rs`: certificate created once and reused, fingerprint stable,
   a request through the front reaches the app with the phone's IP (not loopback), `/api/setup`
   through the front is refused `not_local`, front not listening before an owner exists
-- [ ] T022 Create `AttendantTokens` (`RequestGuard`: hash bearer, live session, device not revoked,
+- [X] T022 Create `AttendantTokens` (`RequestGuard`: hash bearer, live session, device not revoked,
   user enabled attendant of the device's shop, idle < 900 000 ms → end with `idle`; stamp
   `last_active_ms`, device `last_seen_ms`/`app_version`) and `PhoneTokens` lookup in
   `src/http/guards.rs`
-- [ ] T023 Create `app_version` middleware (`X-Wattlark-App` below minimum → 426 `app_outdated`;
+- [X] T023 Create `app_version` middleware (`X-Wattlark-App` below minimum → 426 `app_outdated`;
   add `X-Wattlark-Api: 1` to responses) in `src/http/middleware/app_version.rs`; export in
   `src/http/middleware/mod.rs`
-- [ ] T024 Restructure `src/routes/api.rs`: owner routes in a nested `owner_only` group; new
+- [X] T024 Restructure `src/routes/api.rs`: owner routes in a nested `owner_only` group; new
   `/api/attendant/v1` group with `app_version`, an open sub-group and an
   `Authenticate::via::<AttendantTokens>()` sub-group (writes under `audit_ok`); empty handler
   module `src/http/handlers/api/attendant/mod.rs`
-- [ ] T025 Add the 401/403/409/426 refusal codes from contracts/attendant-api.md "Errors" to
+- [X] T025 Add the 401/403/409/426 refusal codes from contracts/attendant-api.md "Errors" to
   `src/actions/refusal.rs`
-- [ ] T026 Create `tests/f010_common/mod.rs`: fixture on top of `f003_common::pos()` with a product
+- [X] T026 Create `tests/f010_common/mod.rs`: fixture on top of `f003_common::pos()` with a product
   (Detergent, unit sachet, 24 on hand), a service (Shoe cleaning), an enrolled device, and helpers
   `enrol`, `sign_in` (returns session token), `api_post/api_get` with token and app header
-- [ ] T027 [P] App networking: `PinnedTls.kt` (X509TrustManager accepting only the pinned SPKI,
+- [X] T027 [P] App networking: `PinnedTls.kt` (X509TrustManager accepting only the pinned SPKI,
   HostnameVerifier for the enrolled host), `AttendantApi.kt` (Retrofit interface for
   contracts/attendant-api.md), `Dto.kt`, `ApiResult.kt` (maps error `code`s, unreachable, 426; refuses any response whose
   `X-Wattlark-Api` is missing or not a supported version, FR-020) in
   `android/app/src/main/java/app/wattlark/attendant/api/`
-- [ ] T028 [P] App device storage: `DeviceStore.kt` (DataStore for host, port, pin; device token
+- [X] T028 [P] App device storage: `DeviceStore.kt` (DataStore for host, port, pin; device token
   encrypted with a non-exportable Keystore AES-256-GCM key) in
   `android/app/src/main/java/app/wattlark/attendant/device/`
-- [ ] T029 [P] App session: `SessionHolder.kt` (in-memory token, clears on any 401 with the
+- [X] T029 [P] App session: `SessionHolder.kt` (in-memory token, clears on any 401 with the
   reason; 15-minute touch-idle timer) in `android/app/src/main/java/app/wattlark/attendant/session/`
   and `AppContainer.kt` wiring in the app package; shared `ConfirmSheet` and `StatusBanner` in
   `android/app/src/main/java/app/wattlark/attendant/ui/components/` per contracts/app-ui.md
   (US1 screens use them, so they exist before Phase 5)
-- [ ] T030 [P] Unit tests for `PinnedTls` (wrong key refused, right key accepted, no CA fallback)
+- [X] T030 [P] Unit tests for `PinnedTls` (wrong key refused, right key accepted, no CA fallback)
   and `ApiResult` error mapping, including a missing or unknown `X-Wattlark-Api` refused, with
   MockWebServer in
   `android/app/src/test/java/app/wattlark/attendant/api/`

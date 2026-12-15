@@ -1,0 +1,236 @@
+package app.wattlark.attendant.api
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Shapes of contracts/attendant-api.md. Money is minor units, times are server epoch ms.
+
+@Serializable
+data class Ref(val id: String, val name: String)
+
+@Serializable
+data class ErrorBody(
+    val message: String? = null,
+    val code: String? = null,
+    val errors: Map<String, List<String>> = emptyMap(),
+)
+
+@Serializable
+data class EnrolmentRequest(val code: String, @SerialName("app_version") val appVersion: Int)
+
+@Serializable
+data class Enrolment(
+    @SerialName("phone_id") val phoneId: String,
+    @SerialName("phone_token") val phoneToken: String,
+    @SerialName("phone_name") val phoneName: String,
+    val shop: Ref,
+)
+
+@Serializable
+data class SignInRequest(val username: String, val password: String)
+
+@Serializable
+data class SignIn(
+    @SerialName("session_token") val sessionToken: String,
+    val user: Ref,
+    @SerialName("idle_limit_ms") val idleLimitMs: Long,
+)
+
+@Serializable
+data class Shop(
+    val id: String,
+    val name: String,
+    val currency: String,
+    @SerialName("time_zone") val timeZone: String,
+)
+
+@Serializable
+data class Me(
+    val user: Ref,
+    val phone: Ref,
+    val shop: Shop,
+    @SerialName("open_shift") val openShift: Shift? = null,
+)
+
+@Serializable
+enum class ItemKind {
+    @SerialName("washer") Washer,
+    @SerialName("dryer") Dryer,
+    @SerialName("product") Product,
+    @SerialName("service") Service,
+}
+
+@Serializable
+enum class MachineKind {
+    @SerialName("washer") Washer,
+    @SerialName("dryer") Dryer,
+}
+
+@Serializable
+data class CatalogueItem(
+    val id: String,
+    val name: String,
+    val kind: ItemKind,
+    @SerialName("price_minor") val priceMinor: Long,
+    val unit: String? = null,
+    @SerialName("on_hand") val onHand: Long? = null,
+    val low: Boolean? = null,
+    @SerialName("below_zero") val belowZero: Boolean? = null,
+)
+
+@Serializable
+data class Machine(val id: String, val name: String, val kind: MachineKind)
+
+@Serializable
+data class Catalogue(val items: List<CatalogueItem>, val machines: List<Machine>)
+
+@Serializable
+data class OpenShiftRequest(@SerialName("float_minor") val floatMinor: Long)
+
+@Serializable
+data class Shift(
+    val id: String,
+    @SerialName("opened_ms") val openedMs: Long,
+    @SerialName("opened_by") val openedBy: Ref,
+    @SerialName("float_minor") val floatMinor: Long,
+    @SerialName("closed_ms") val closedMs: Long? = null,
+    @SerialName("counted_minor") val countedMinor: Long? = null,
+    @SerialName("expected_minor") val expectedMinor: Long? = null,
+    @SerialName("gcash_minor") val gcashMinor: Long? = null,
+    val sales: List<Sale> = emptyList(),
+)
+
+@Serializable
+data class CloseShiftRequest(@SerialName("counted_minor") val countedMinor: Long)
+
+@Serializable
+data class ShiftSummary(
+    @SerialName("expected_minor") val expectedMinor: Long,
+    @SerialName("difference_minor") val differenceMinor: Long,
+    @SerialName("gcash_minor") val gcashMinor: Long,
+    @SerialName("pending_voids") val pendingVoids: List<VoidRequest> = emptyList(),
+)
+
+@Serializable
+data class ShiftClosing(val shift: Shift, val summary: ShiftSummary)
+
+@Serializable
+enum class Payment {
+    @SerialName("cash") Cash,
+    @SerialName("gcash") Gcash,
+}
+
+@Serializable
+data class SaleLineRequest(
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long,
+    @SerialName("machine_id") val machineId: String? = null,
+    @SerialName("shown_minor") val shownMinor: Long,
+)
+
+@Serializable
+data class SaleRequest(
+    @SerialName("submit_key") val submitKey: String,
+    val payment: Payment,
+    @SerialName("gcash_ref") val gcashRef: String? = null,
+    val lines: List<SaleLineRequest>,
+)
+
+@Serializable
+enum class SaleState {
+    @SerialName("recorded") Recorded,
+    @SerialName("void_pending") VoidPending,
+    @SerialName("voided") Voided,
+    @SerialName("void_rejected") VoidRejected,
+}
+
+@Serializable
+data class SaleLine(
+    @SerialName("item_id") val itemId: String,
+    @SerialName("item_name") val itemName: String,
+    @SerialName("item_kind") val itemKind: ItemKind,
+    val machine: Ref? = null,
+    val quantity: Long,
+    @SerialName("unit_price_minor") val unitPriceMinor: Long,
+    @SerialName("line_total_minor") val lineTotalMinor: Long,
+)
+
+@Serializable
+data class Sale(
+    val id: String,
+    @SerialName("ts_ms") val tsMs: Long,
+    val payment: Payment,
+    @SerialName("gcash_ref") val gcashRef: String? = null,
+    @SerialName("total_minor") val totalMinor: Long,
+    val state: SaleState,
+    val lines: List<SaleLine>,
+    @SerialName("on_hand") val onHand: Map<String, Long> = emptyMap(),
+)
+
+@Serializable
+data class VoidRequestBody(val reason: String)
+
+@Serializable
+data class VoidRequest(
+    val id: String,
+    @SerialName("sale_id") val saleId: String,
+    val reason: String,
+    @SerialName("ts_ms") val tsMs: Long,
+)
+
+@Serializable
+enum class StockEntryType {
+    @SerialName("stock_in") StockIn,
+    @SerialName("write_off") WriteOff,
+    @SerialName("count") Count,
+}
+
+@Serializable
+data class StockEntryLine(
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long? = null,
+    val counted: Long? = null,
+    val reason: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+data class StockEntriesRequest(
+    @SerialName("submit_key") val submitKey: String,
+    val type: StockEntryType,
+    val entries: List<StockEntryLine>,
+)
+
+/** A ledger row; [type] is the server's word (it also writes `opening`, `sold`, `reversal`, ...). */
+@Serializable
+data class StockEntry(
+    val id: String,
+    @SerialName("item_id") val itemId: String,
+    val type: String,
+    val delta: Long,
+    val counted: Long? = null,
+    val expected: Long? = null,
+    val reason: String? = null,
+    val note: String? = null,
+    @SerialName("ts_ms") val tsMs: Long,
+)
+
+@Serializable
+data class StockEntries(
+    val entries: List<StockEntry>,
+    @SerialName("on_hand") val onHand: Map<String, Long>,
+)
+
+@Serializable
+data class StockItem(
+    val id: String,
+    val name: String,
+    val unit: String,
+    @SerialName("on_hand") val onHand: Long,
+    val low: Boolean,
+    @SerialName("below_zero") val belowZero: Boolean,
+    @SerialName("last_count_ms") val lastCountMs: Long? = null,
+)
+
+@Serializable
+data class Stock(val items: List<StockItem>)

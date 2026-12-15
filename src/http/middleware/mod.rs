@@ -1,3 +1,4 @@
+mod app_version;
 mod audit;
 mod handle_inertia_requests;
 mod hosts;
@@ -6,6 +7,7 @@ mod roles;
 mod security;
 mod setup;
 
+pub use app_version::{MIN_APP_VERSION, supported_app};
 pub use audit::audit_ok;
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use hosts::shop_hosts;

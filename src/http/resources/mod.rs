@@ -1,6 +1,7 @@
 //! Models shaped for the 001 JSON API and the Inertia pages.
 
 mod accounts;
+mod app_shapes;
 mod audit_entries;
 mod banners;
 mod catalogue;
@@ -27,6 +28,7 @@ mod users;
 mod void_requests;
 
 pub use accounts::AccountResource;
+pub use app_shapes::{AppMe, AppShift, AppShop, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
 pub use catalogue::CatalogueRow;

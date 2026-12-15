@@ -1,6 +1,8 @@
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use laravel::config::server::Server;
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::TrustHosts;
@@ -24,6 +26,7 @@ use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
+use crate::support::tls_front::TlsFront;
 use crate::support::tplink::{self, TplinkDriver};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -49,6 +52,7 @@ pub fn configure() -> ApplicationBuilder {
             app.singleton(async |app| Ok(LiveFeed::new(app.resolve::<dyn Clock>().await?)));
             app.instance(Scans::default());
             app.instance(AuditGate::default());
+            app.instance(TlsFront::default());
             app.singleton(async |app| {
                 let dir = app.config().section::<Wattlark>().data_dir.clone();
                 let free = Arc::new(DiskFreeSpace(dir.into())) as Arc<dyn FreeSpace>;
@@ -86,6 +90,12 @@ pub fn configure() -> ApplicationBuilder {
                 .name("storage")
                 .immediately()
                 .when(|host| host.is_server());
+            // Phones reach the server only once an owner can enrol them (010 research R2).
+            ticks
+                .every(Duration::from_secs(5), tls_front_tick)
+                .name("tls-front")
+                .immediately()
+                .when(|host| host.is_server());
             // Never due in practice; it exists to stop the pollers once, at shutdown.
             ticks
                 .every(Duration::from_secs(365 * 24 * 3600), recorder_shutdown)
@@ -120,6 +130,8 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, _| {
             middleware.remove::<TrustHosts>().prepend(shop_hosts);
+            // Only the TLS front on this machine may say who the client is.
+            middleware.trust_proxies(["127.0.0.1/32", "::1/128"]);
             middleware.web(|web| {
                 web.prepend(security_headers);
                 web.append(inertia::middleware(HandleInertiaRequests));
@@ -161,8 +173,21 @@ fn ms(v: i64) -> Duration {
     Duration::from_millis(v as u64)
 }
 
-async fn recorder_shutdown(recorder: Inject<Recorder>) {
+async fn recorder_shutdown(recorder: Inject<Recorder>, front: Inject<TlsFront>) {
     recorder.stop_all().await;
+    front.stop().await;
+}
+
+async fn tls_front_tick(front: Inject<TlsFront>) -> laravel::Result<()> {
+    if front.is_running() || !User::query().exists().await? {
+        return Ok(());
+    }
+    let config = laravel::config::config();
+    let wattlark = config.section::<Wattlark>();
+    let upstream = SocketAddr::from(([127, 0, 0, 1], config.section::<Server>().port));
+    let bind = SocketAddr::from(([0, 0, 0, 0], wattlark.tls_port));
+    let dir = std::path::Path::new(&wattlark.data_dir).join("tls");
+    Ok(front.start(&dir, bind, upstream).await?)
 }
 
 pub fn create() -> Application {

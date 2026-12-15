@@ -35,8 +35,8 @@ pub use cycle::{
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use phone::{
-    ENROLMENT_CODE_MS, EndReason, EnrolmentCode, EnrolmentCodeFactory, Phone, PhoneFactory,
-    PhonePolicy, PhoneSession, PhoneSessionFactory, token_hash,
+    ENROLMENT_CODE_MS, EndReason, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone,
+    PhoneFactory, PhonePolicy, PhoneSession, PhoneSessionFactory, token_hash,
 };
 pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};

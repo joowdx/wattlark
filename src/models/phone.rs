@@ -3,6 +3,7 @@
 //! session token. Both are stored only as SHA-256 hex (research R1).
 
 use laravel::auth::{Access, policy};
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -13,6 +14,9 @@ use crate::models::{Shop, User};
 
 /// How long an enrolment code can be redeemed (research R4).
 pub const ENROLMENT_CODE_MS: i64 = 600_000;
+
+/// A session untouched this long ends as `idle` (FR-004).
+pub const IDLE_LIMIT_MS: i64 = 900_000;
 
 /// The SHA-256 hex a token or code is stored as.
 pub fn token_hash(token: &str) -> String {
@@ -117,9 +121,61 @@ pub struct PhoneSession {
     pub user: BelongsTo<User>,
 }
 
+impl EndReason {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::SignedOut => "signed_out",
+            Self::Idle => "idle",
+            Self::ShiftClosed => "shift_closed",
+            Self::Disabled => "disabled",
+            Self::PasswordReset => "password_reset",
+            Self::Revoked => "revoked",
+        }
+    }
+}
+
 impl PhoneSession {
     pub fn is_live(&self) -> bool {
         self.ended_ms.is_none()
+    }
+
+    /// The session holding `token`, ended or not.
+    pub async fn by_token(token: &str) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::token_hash.eq(token_hash(token)))
+            .first()
+            .await
+    }
+
+    /// Ends the session if still live; a session already ended keeps its first reason.
+    pub async fn end(id: Uuid, reason: EndReason, now_ms: i64) -> laravel::Result<()> {
+        let reason = reason.code();
+        db::query!(
+            "UPDATE phone_sessions SET ended_ms = {now_ms}, end_reason = {reason}
+             WHERE id = {id} AND ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+
+    /// Marks the session and its phone as just used.
+    pub async fn touch(&self, app_version: Option<i64>, now_ms: i64) -> laravel::Result<()> {
+        let (id, phone) = (self.id, self.phone_id);
+        db::query!(
+            "UPDATE phone_sessions SET last_active_ms = max(last_active_ms, {now_ms})
+             WHERE id = {id} AND ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        db::query!(
+            "UPDATE phones SET last_seen_ms = max(coalesce(last_seen_ms, 0), {now_ms}),
+                    app_version = coalesce({app_version}, app_version)
+             WHERE id = {phone}"
+        )
+        .update()
+        .await?;
+        Ok(())
     }
 }
 
@@ -175,6 +231,12 @@ impl PhoneSessionFactory {
             started_ms: now,
             last_active_ms: now,
         })
+    }
+
+    /// The session answers to `token`.
+    pub fn token(self, token: &str) -> Self {
+        let hash = token_hash(token);
+        self.state(move |session, _| session.token_hash(hash.clone()))
     }
 }
 
