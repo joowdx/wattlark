@@ -2,13 +2,18 @@ package app.wattlark.attendant.api
 
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSession
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 
 /**
@@ -39,6 +44,28 @@ object PinnedTls {
             .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
     }
 
+    /**
+     * The pin of the certificate the server at [host]:[port] presents, for the typed enrolment.
+     * The handshake is refused once the key is seen, so nothing is sent: the attendant must first
+     * confirm the pin against the owner's screen (research R3).
+     */
+    fun fetchPin(host: String, port: Int, timeoutMs: Int = 5_000): String {
+        val capture = PinCapture()
+        val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(capture), null) }
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress(host, port), timeoutMs)
+            socket.soTimeout = timeoutMs
+            (context.socketFactory.createSocket(socket, host, port, true) as SSLSocket).use { tls ->
+                try {
+                    tls.startHandshake()
+                } catch (e: SSLException) {
+                    if (capture.pin == null) throw e
+                }
+            }
+        }
+        return capture.pin ?: throw IOException("The server sent no certificate")
+    }
+
     internal fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
@@ -53,6 +80,22 @@ class PinnedTrustManager(pin: ByteArray) : X509TrustManager {
         if (!MessageDigest.isEqual(PinnedTls.sha256(leaf.publicKey.encoded), pin)) {
             throw CertificateException("The server's key does not match the enrolled pin")
         }
+    }
+
+    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+        throw CertificateException("The app does not accept client certificates")
+    }
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}
+
+/** Records the server's key and refuses it: nothing is trusted before the attendant confirms. */
+private class PinCapture : X509TrustManager {
+    @Volatile var pin: String? = null
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+        pin = chain?.firstOrNull()?.let { PinnedTls.pinOf(it.publicKey) }
+        throw CertificateException("Not trusted until the pin is confirmed")
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {

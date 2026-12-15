@@ -108,7 +108,7 @@ data class ShiftSummary(
     @SerialName("expected_minor") val expectedMinor: Long,
     @SerialName("difference_minor") val differenceMinor: Long,
     @SerialName("gcash_minor") val gcashMinor: Long,
-    @SerialName("pending_voids") val pendingVoids: List<VoidRequest> = emptyList(),
+    @SerialName("pending_voids") val pendingVoids: List<String> = emptyList(),
 )
 
 @Serializable

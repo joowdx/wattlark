@@ -309,7 +309,7 @@ next call refused.
 - [X] T064 [US4] Owner web `stock_entries::store` and `stock_entry_reversals::store` in
   `src/http/handlers/stock_entries.rs` and `src/http/handlers/stock_entry_reversals.rs`; routes in
   `src/routes/web.rs`; paths in `resources/js/lib/routes.ts`
-- [ ] T065 [P] [US4] App stock screen: `ui/stock/StockScreen.kt` + `StockViewModel.kt` (`StockRow`
+- [X] T065 [P] [US4] App stock screen: `ui/stock/StockScreen.kt` + `StockViewModel.kt` (`StockRow`
   list with on hand, unit, Low / Below zero labels and last count; skeleton and empty states), the
   Stock bottom tab, and `StockInSheet.kt` (quantity, note, submit key) per contracts/app-ui.md
 
@@ -328,7 +328,7 @@ next call refused.
 - [X] T067 [US5] Extend `actions::stock::record` for `write_off` (`data-model.md`
   stock_entries.reason, stock_entries.note) and `count` (`data-model.md` stock_entries.counted,
   stock_entries.expected computed in the transaction) with audit actions in `src/actions/stock.rs`
-- [ ] T068 [P] [US5] App: `WriteOffSheet.kt` (reason chips, note for other) and `CountScreen.kt`
+- [X] T068 [P] [US5] App: `WriteOffSheet.kt` (reason chips, note for other) and `CountScreen.kt`
   (counted units per product, one submission) in
   `android/app/src/main/java/app/wattlark/attendant/ui/stock/`
 
@@ -359,7 +359,7 @@ movements.
 
 ## Phase 10: Polish & Cross-Cutting
 
-- [ ] T074 [P] App accessibility pass: 48 dp targets, `contentDescription` on every icon, font
+- [X] T074 [P] App accessibility pass: 48 dp targets, `contentDescription` on every icon, font
   scaling to 200 %, 360 dp portrait without horizontal scroll, both themes, TalkBack tile labels and
   no motion at animator scale 0 per contracts/app-ui.md (FR-021); Compose UI test
   `AccessibilityTest.kt` in `android/app/src/androidTest/java/app/wattlark/attendant/`

@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.wattlark.attendant.api.Enrolment
+import app.wattlark.attendant.api.Ref
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -23,14 +25,20 @@ import javax.crypto.spec.GCMParameterSpec
 /** The enrolled shop server: where it is and the SPKI pin its certificate must match. */
 data class ServerAddress(val host: String, val port: Int, val pin: String)
 
+/** What the owner named this phone and the shop it was enrolled for, shown at sign-in. */
+data class EnrolledPhone(val name: String, val shop: Ref)
+
 private val Context.deviceData: DataStore<Preferences> by preferencesDataStore(name = "device")
 
 /**
  * The only things the phone keeps (FR-015): the server address, its pin, and the device token,
  * which is stored encrypted under a non-exportable Android Keystore key.
  */
-class DeviceStore(context: Context) {
-    private val data = context.applicationContext.deviceData
+class DeviceStore(
+    private val data: DataStore<Preferences>,
+    private val cipher: TokenCipher = KeystoreTokenCipher,
+) {
+    constructor(context: Context) : this(context.applicationContext.deviceData)
 
     val server: Flow<ServerAddress?> = data.data.map { prefs ->
         val host = prefs[HOST] ?: return@map null
@@ -39,11 +47,18 @@ class DeviceStore(context: Context) {
         ServerAddress(host, port, pin)
     }
 
+    val phone: Flow<EnrolledPhone?> = data.data.map { prefs ->
+        val name = prefs[PHONE_NAME] ?: return@map null
+        val shopId = prefs[SHOP_ID] ?: return@map null
+        val shopName = prefs[SHOP_NAME] ?: return@map null
+        EnrolledPhone(name, Ref(shopId, shopName))
+    }
+
     /** The device token, or null when not enrolled or when the Keystore key is gone. */
     suspend fun deviceToken(): String? {
         val sealed = data.data.first()[TOKEN] ?: return null
         return try {
-            TokenCipher.open(sealed)
+            cipher.open(sealed)
         } catch (_: GeneralSecurityException) {
             null
         } catch (_: IllegalArgumentException) {
@@ -51,13 +66,17 @@ class DeviceStore(context: Context) {
         }
     }
 
-    suspend fun enrol(server: ServerAddress, deviceToken: String) {
-        val sealed = TokenCipher.seal(deviceToken)
+    suspend fun enrol(server: ServerAddress, enrolment: Enrolment) {
+        val sealed = cipher.seal(enrolment.phoneToken)
         data.edit {
+            it.clear()
             it[HOST] = server.host
             it[PORT] = server.port
             it[PIN] = server.pin
             it[TOKEN] = sealed
+            it[PHONE_NAME] = enrolment.phoneName
+            it[SHOP_ID] = enrolment.shop.id
+            it[SHOP_NAME] = enrolment.shop.name
         }
     }
 
@@ -70,25 +89,35 @@ class DeviceStore(context: Context) {
         val PORT = intPreferencesKey("port")
         val PIN = stringPreferencesKey("pin")
         val TOKEN = stringPreferencesKey("device_token")
+        val PHONE_NAME = stringPreferencesKey("phone_name")
+        val SHOP_ID = stringPreferencesKey("shop_id")
+        val SHOP_NAME = stringPreferencesKey("shop_name")
     }
 }
 
+/** Seals the device token for storage; [GeneralSecurityException] when it cannot be opened. */
+interface TokenCipher {
+    fun seal(plain: String): String
+
+    fun open(sealed: String): String
+}
+
 /** AES-256-GCM with a key that lives in the Android Keystore and never leaves it. */
-private object TokenCipher {
+object KeystoreTokenCipher : TokenCipher {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val ALIAS = "wattlark-device-token"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
 
-    fun seal(plain: String): String {
+    override fun seal(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
         val iv = cipher.iv
         check(iv.size == IV_BYTES) { "Unexpected GCM IV length" }
         return Base64.getEncoder().encodeToString(iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8)))
     }
 
-    fun open(sealed: String): String {
+    override fun open(sealed: String): String {
         val bytes = Base64.getDecoder().decode(sealed)
         if (bytes.size <= IV_BYTES) throw GeneralSecurityException("Sealed token is too short")
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {

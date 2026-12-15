@@ -1,0 +1,214 @@
+package app.wattlark.attendant.device
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.Screen
+import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.AttendantApi
+import app.wattlark.attendant.api.Enrolment
+import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.HOST
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.api.httpsServer
+import app.wattlark.attendant.api.pin
+import app.wattlark.attendant.api.selfSigned
+import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.ui.enrol.EnrolLink
+import app.wattlark.attendant.ui.enrol.EnrolMode
+import app.wattlark.attendant.ui.enrol.EnrolProblem
+import app.wattlark.attendant.ui.enrol.EnrolViewModel
+import app.wattlark.attendant.ui.signin.SignInProblem
+import app.wattlark.attendant.ui.signin.SignInViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EnrolmentTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val certificate = selfSigned()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private lateinit var server: MockWebServer
+    private lateinit var address: ServerAddress
+    private lateinit var container: AppContainer
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        server = httpsServer(certificate)
+        address = ServerAddress(HOST, server.port, certificate.pin())
+        val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
+        container = AppContainer(DeviceStore(data, PlainCipher), appVersion = 3, scope = scope)
+    }
+
+    @After
+    fun tearDown() {
+        server.close()
+        scope.cancel()
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun as7_2_unenrolled_app_shows_enrolment() = runTest(timeout = 20.seconds) {
+        assertEquals(Screen.Enrol(reason = null), container.screen.first())
+
+        enrolled()
+        server.enqueue(apiResponse(401, error("not_enrolled")))
+        signIn().state.first { !it.busy }
+
+        assertEquals(Screen.Enrol(ErrorCode.NotEnrolled), container.screen.first())
+        assertEquals("phone-token", server.takeRequest().headers[AttendantApi.PHONE_HEADER])
+        assertNull(container.deviceStore.server.first())
+        assertNull(container.deviceStore.deviceToken())
+    }
+
+    @Test
+    fun revoked_phone_returns_to_enrolment() = runTest(timeout = 20.seconds) {
+        enrolled()
+        container.session.start("session-token", ANA, idleLimitMs = 900_000)
+        assertEquals(Screen.Home(ANA), container.screen.first())
+        server.enqueue(apiResponse(401, error("revoked")))
+
+        val result = container.call { me() }
+
+        assertEquals(ErrorCode.Revoked, (result as ApiResult.Refused).code)
+        assertEquals(Screen.Enrol(ErrorCode.Revoked), container.screen.first())
+        assertEquals(SessionState.Ended(ErrorCode.Revoked), container.session.state.value)
+        assertNull(container.deviceStore.server.first())
+    }
+
+    @Test
+    fun scanned_code_enrols_the_phone() = runTest(timeout = 20.seconds) {
+        server.enqueue(apiResponse(201, ENROLMENT))
+
+        EnrolViewModel(container).scanned("wattlark://enrol?h=$HOST:${server.port}&c=ABCD-EFGH&p=${certificate.pin()}")
+
+        assertEquals(Screen.SignIn(reason = null), container.screen.first { it is Screen.SignIn })
+        assertEquals(address, container.deviceStore.server.first())
+        assertEquals(EnrolledPhone("Counter 1", Ref("s1", "Main St")), container.deviceStore.phone.first())
+        assertEquals("phone-token", container.deviceStore.deviceToken())
+        val body = server.takeRequest().json()
+        assertEquals("ABCD-EFGH", body["code"]!!.jsonPrimitive.content)
+        assertEquals(3, body["app_version"]!!.jsonPrimitive.int)
+    }
+
+    @Test
+    fun typed_address_shows_the_fingerprint_before_redeeming() = runTest(timeout = 20.seconds) {
+        val enrol = EnrolViewModel(container)
+        enrol.typeInstead()
+        enrol.addressChanged("$HOST:${server.port}")
+        enrol.codeChanged("abcd efgh")
+
+        enrol.checkServer()
+
+        val confirm = enrol.state.first { it.mode == EnrolMode.Confirm }
+        assertEquals(certificate.pin().chunked(4), confirm.fingerprint)
+        assertEquals(0, server.requestCount)
+
+        server.enqueue(apiResponse(201, ENROLMENT))
+        enrol.fingerprintMatches()
+
+        container.screen.first { it is Screen.SignIn }
+        assertEquals("ABCD-EFGH", server.takeRequest().json()["code"]!!.jsonPrimitive.content)
+        assertEquals(address, container.deviceStore.server.first())
+    }
+
+    @Test
+    fun used_code_is_refused_and_the_phone_stays_unenrolled() = runTest(timeout = 20.seconds) {
+        server.enqueue(apiResponse(409, error("code_used")))
+        val enrol = EnrolViewModel(container)
+
+        enrol.scanned("wattlark://enrol?h=$HOST:${server.port}&c=ABCD-EFGH&p=${certificate.pin()}")
+
+        assertEquals(EnrolProblem.CodeUsed, enrol.state.first { it.problem != null }.problem)
+        assertEquals(Screen.Enrol(reason = null), container.screen.first())
+    }
+
+    @Test
+    fun owner_login_is_refused_and_the_phone_stays_enrolled() = runTest(timeout = 20.seconds) {
+        enrolled()
+        server.enqueue(apiResponse(403, error("owner_account")))
+
+        val signIn = signIn()
+
+        assertEquals(SignInProblem.OwnerAccount, signIn.state.first { it.problem != null }.problem)
+        assertEquals(Screen.SignIn(reason = null), container.screen.first())
+    }
+
+    @Test
+    fun signed_in_attendant_reaches_home() = runTest(timeout = 20.seconds) {
+        enrolled()
+        server.enqueue(apiResponse(201, """{"session_token":"s1","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000}"""))
+
+        signIn()
+
+        assertEquals(Screen.Home(ANA), container.screen.first { it is Screen.Home })
+        assertEquals("s1", container.session.token)
+    }
+
+    @Test
+    fun only_a_full_enrolment_link_is_accepted() {
+        val pin = certificate.pin()
+
+        assertEquals(
+            EnrolLink(ServerAddress("192.168.1.10", 8721, pin), "ABCD-EFGH"),
+            EnrolLink.parse("wattlark://enrol?h=192.168.1.10:8721&c=abcdefgh&p=${pin.uppercase()}"),
+        )
+        assertNull(EnrolLink.parse("https://enrol?h=192.168.1.10:8721&c=ABCD-EFGH&p=$pin"))
+        assertNull(EnrolLink.parse("wattlark://enrol?h=192.168.1.10:8721&c=ABCD-EFGH"))
+        assertNull(EnrolLink.parse("wattlark://enrol?h=192.168.1.10:8721&c=ABCD-EFGH&p=${pin.drop(2)}"))
+        assertNull(EnrolLink.parse("wattlark://enrol?c=ABCD-EFGH&p=$pin"))
+    }
+
+    private suspend fun enrolled() {
+        container.deviceStore.enrol(address, Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")))
+        assertEquals(Screen.SignIn(reason = null), container.screen.first())
+    }
+
+    private fun signIn() = SignInViewModel(container).apply {
+        usernameChanged("ana")
+        passwordChanged("secret")
+        signIn()
+    }
+
+    private fun error(code: String) = """{"message":"Refused: $code","code":"$code"}"""
+
+    private fun RecordedRequest.json() = ApiJson.parseToJsonElement(body!!.utf8()).jsonObject
+
+    /** The Keystore is not on the JVM; the store's behaviour does not depend on the sealing. */
+    private object PlainCipher : TokenCipher {
+        override fun seal(plain: String) = "sealed:$plain"
+
+        override fun open(sealed: String) = sealed.removePrefix("sealed:")
+    }
+
+    private companion object {
+        val ANA = Ref("u1", "Ana")
+        const val ENROLMENT = """{"phone_id":"p1","phone_token":"phone-token","phone_name":"Counter 1","shop":{"id":"s1","name":"Main St"}}"""
+    }
+}

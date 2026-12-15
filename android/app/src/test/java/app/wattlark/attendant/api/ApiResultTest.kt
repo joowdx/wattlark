@@ -68,7 +68,7 @@ class ApiResultTest {
             401 to "no_session", 401 to "idle", 401 to "signed_out", 401 to "shift_closed",
             401 to "disabled", 401 to "password_reset", 401 to "revoked", 401 to "not_enrolled",
             403 to "owner_account", 403 to "wrong_shop", 404 to "not_found",
-            409 to "shift_open_elsewhere", 409 to "no_open_shift", 409 to "price_changed",
+            409 to "shift_open", 409 to "no_open_shift", 409 to "price_changed",
             409 to "gcash_ref_used", 409 to "void_live", 409 to "code_used", 409 to "code_expired",
             422 to "invalid", 429 to "throttled", 503 to "audit_broken",
         )

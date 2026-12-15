@@ -53,7 +53,7 @@ enum class ErrorCode(val wire: String) {
     OwnerAccount("owner_account"),
     WrongShop("wrong_shop"),
     NotFound("not_found"),
-    ShiftOpenElsewhere("shift_open_elsewhere"),
+    ShiftOpen("shift_open"),
     NoOpenShift("no_open_shift"),
     PriceChanged("price_changed"),
     GcashRefUsed("gcash_ref_used"),
