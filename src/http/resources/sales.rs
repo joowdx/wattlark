@@ -114,7 +114,7 @@ impl SaleResource {
             .map(|sale| {
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
-                let shift = shifts.iter().find(|s| s.id == sale.shift_id);
+                let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
                 let closed_ms = shift.and_then(|s| s.closed_ms);
                 let reachable = viewer.is_owner()
                     || shift

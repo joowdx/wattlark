@@ -44,6 +44,8 @@ pub struct CatalogueItem {
     pub unit: Option<String>,
     /// At or below this many units the product shows as low; products only.
     pub low_stock: Option<i64>,
+    /// 0–11, products only: the colour of its picture, set when it is added and never changed.
+    pub colour: Option<i64>,
     #[default]
     pub active: bool,
     pub created_ms: i64,
@@ -107,6 +109,7 @@ impl CatalogueItemFactory {
             kind: ItemKind::Service,
             unit: None,
             low_stock: None,
+            colour: None,
             created_ms: crate::support::now_ms(),
         })
     }
@@ -114,11 +117,19 @@ impl CatalogueItemFactory {
     /// Makes the item a product counted in `unit`s.
     pub fn product(self, unit: &str) -> Self {
         let unit = unit.to_owned();
-        self.state(move |item, _| item.kind(ItemKind::Product).unit(Some(&unit)))
+        self.state(move |item, _| {
+            item.kind(ItemKind::Product)
+                .unit(Some(&unit))
+                .colour(Some(0))
+        })
     }
 
     pub fn service(self) -> Self {
-        self.state(|item, _| item.kind(ItemKind::Service).unit(None::<String>))
+        self.state(|item, _| {
+            item.kind(ItemKind::Service)
+                .unit(None::<String>)
+                .colour(None::<i64>)
+        })
     }
 
     /// Gives the item its first price, set by `by`.

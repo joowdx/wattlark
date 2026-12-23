@@ -27,7 +27,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
             sale.total_minor,
             sale.gcash_ref.clone()
         ),
-        (shift.id, p.owner.id, 9_000, None)
+        (Some(shift.id), p.owner.id, 9_000, None)
     );
     assert!(sale.ts_ms >= before);
     let stored: Vec<_> = sale

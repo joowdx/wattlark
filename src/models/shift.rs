@@ -71,14 +71,16 @@ impl Shift {
         let none = VoidHistory::default();
         let mut totals: HashMap<Uuid, ShiftTotals> = HashMap::new();
         for sale in &sales {
-            let shift = shifts.iter().find(|s| s.id == sale.shift_id);
-            let t = totals.entry(sale.shift_id).or_default();
+            let Some(shift) = shifts.iter().find(|s| Some(s.id) == sale.shift_id) else {
+                continue;
+            };
+            let t = totals.entry(shift.id).or_default();
             let history = voids.get(&sale.id).unwrap_or(&none);
             match history.state() {
                 SaleState::Voided => {
                     t.voided_minor += sale.total_minor;
                     let after_close = shift
-                        .and_then(|s| s.closed_ms)
+                        .closed_ms
                         .zip(history.approved_ms())
                         .is_some_and(|(closed, approved)| approved > closed);
                     if after_close && sale.payment == Payment::Cash {

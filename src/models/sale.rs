@@ -18,7 +18,8 @@ pub enum Payment {
 pub struct Sale {
     pub id: Uuid,
     pub shop_id: Uuid,
-    pub shift_id: Uuid,
+    /// The shop's open shift when it was recorded; None for an owner's sale with none open.
+    pub shift_id: Option<Uuid>,
     pub recorded_by: Uuid,
     pub ts_ms: i64,
     pub payment: Payment,
@@ -31,7 +32,7 @@ pub struct Sale {
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
     #[belongs_to]
-    pub shift: BelongsTo<Shift>,
+    pub shift: BelongsTo<Option<Shift>>,
     #[belongs_to(foreign_key = "recorded_by")]
     pub recorder: BelongsTo<User>,
 }
@@ -158,6 +159,11 @@ impl SaleFactory {
         self.state(move |sale, _| sale.payment(Payment::Gcash).gcash_ref(Some(&reference)))
     }
 
+    /// An owner's sale recorded while no shift was open.
+    pub fn no_shift(self) -> Self {
+        self.state(|sale, _| sale.shift_id(None::<Uuid>))
+    }
+
     /// Sets the total to the lines' sum and writes the lines after the sale.
     pub fn lines(self, lines: Vec<LineSpec>) -> Self {
         let total: i64 = lines.iter().map(|l| l.quantity * l.unit_price_minor).sum();
@@ -195,7 +201,11 @@ impl SalePolicy {
         if user.is_owner() {
             return Ok(Access::allow());
         }
-        Ok(match Shift::find(sale.shift_id).await? {
+        let shift = match sale.shift_id {
+            Some(id) => Shift::find(id).await?,
+            None => None,
+        };
+        Ok(match shift {
             Some(shift) => ShiftPolicy::reach(user, &shift),
             None => Access::deny_as_not_found(),
         })

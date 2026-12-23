@@ -44,25 +44,25 @@
 
 **Purpose**: a sale may have no shift in the database and the model. Nothing uses it yet.
 
-- [ ] T005 Write failing schema tests in `tests/f011_schema.rs`: a sale without a shift is stored when
+- [X] T005 Write failing schema tests in `tests/f011_schema.rs`: a sale without a shift is stored when
   no shift is open; it is refused with a `phone_id` or while the shop has an open shift; a sale with a
   closed shift or another shop's shift is refused; `colour` outside 0–11, missing on a product or
   present on a service is refused; the audit chain verifies with a null-shift sale in it
-- [ ] T006 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs` in place: `sales.shift_id`
+- [X] T006 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs` in place: `sales.shift_id`
   and the `sales_open_shift` rules as in data-model.md `sales.shift_id`; the new column as in
   data-model.md `catalogue_items.colour`. SQL stays portable to PostgreSQL
-- [ ] T007 Make `shift_id` optional in `src/models/sale.rs` and `colour` optional in
+- [X] T007 Make `shift_id` optional in `src/models/sale.rs` and `colour` optional in
   `src/models/catalogue_item.rs` (data-model.md `sales.shift_id`, `catalogue_items.colour`), factories
   included, and follow the compiler through `src/services/sales_ledger.rs`,
   `src/http/resources/{sales,void_requests,reconciliations}.rs`, `src/actions/` and
   `src/http/handlers/` with no change in behaviour
-- [ ] T008 Set the colour when a product is added, in `src/actions/catalogue_items.rs` (data-model.md
+- [X] T008 Set the colour when a product is added, in `src/actions/catalogue_items.rs` (data-model.md
   `catalogue_items.colour`, research R12), with tests in `tests/f011_colours.rs`: least used first,
   different from both neighbours by name, unchanged by a rename or a later item, absent from the
   audited data
-- [ ] T009 [P] Move price and line checking out of `src/actions/sales.rs` (270 lines) into
+- [X] T009 [P] Move price and line checking out of `src/actions/sales.rs` (270 lines) into
   `src/actions/sale_pricing.rs`, with no change in behaviour
-- [ ] T010 [P] Split `src/models/reconciliation.rs` (260 lines): move the loading of sales and cycles
+- [X] T010 [P] Split `src/models/reconciliation.rs` (260 lines): move the loading of sales and cycles
   into a submodule in `src/models/reconciliation/`, with no change in behaviour
 
 **Checkpoint**: `cargo test` passes except the parity checks named above.

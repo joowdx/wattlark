@@ -23,7 +23,7 @@ async fn entries(id: laravel::str::Uuid) -> Vec<(String, String)> {
 
 /// The owner's view of `sale`'s shift.
 async fn shift_page(app: &Application, p: &Pos, sale: &Sale) -> laravel::inertia::AssertablePage {
-    app.get(format!("/shifts/{}", sale.shift_id))
+    app.get(format!("/shifts/{}", sale.shift_id.unwrap()))
         .acting_as(&p.owner)
         .await
         .assert_inertia()

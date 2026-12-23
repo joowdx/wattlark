@@ -6,12 +6,12 @@ use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::validation::InvalidInput;
 
 use super::Refusal;
+use super::sale_pricing::price_lines;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine, MachineKind, NewAuditEntry,
-    Payment, Sale, SaleLine, SaleState, Shift, Shop, StockEntry, StockType, User, VoidHistory,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, SaleState, Shift,
+    Shop, StockEntry, StockType, User, VoidHistory,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, shop_time};
@@ -28,15 +28,6 @@ pub struct NewLine {
     pub machine_id: Option<Uuid>,
     pub quantity: i64,
     pub shown_minor: i64,
-}
-
-/// A line that passed every check, ready to store.
-struct Priced {
-    item: CatalogueItem,
-    machine_id: Option<Uuid>,
-    quantity: i64,
-    unit: Money,
-    total: Money,
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -156,88 +147,6 @@ async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry
         );
     }
     Ok(entries)
-}
-
-/// Checks every line against the price list and the machines, collecting one error per line.
-async fn price_lines(shop: &Shop, lines: &[NewLine]) -> laravel::Result<Vec<Priced>> {
-    let mut errors = InvalidInput::new();
-    let mut price_changed = false;
-    let mut priced = Vec::with_capacity(lines.len());
-    for (i, line) in lines.iter().enumerate() {
-        let item_field = format!("lines.{i}.item_id");
-        let item = CatalogueItem::find(line.item_id)
-            .await?
-            .filter(|item| item.shop_id == shop.id);
-        let Some(item) = item else {
-            errors.add(item_field, "Pick an item from the price list.");
-            continue;
-        };
-        if !item.active {
-            errors.add(item_field, format!("{} is no longer sold.", item.name));
-            continue;
-        }
-        let Some(price) = item.current_price().await? else {
-            errors.add(item_field, format!("{} has no price.", item.name));
-            continue;
-        };
-        let unit = Money(price.price_minor);
-        if unit.0 != line.shown_minor {
-            let shown = Money(line.shown_minor).format(&shop.currency);
-            let now = unit.format(&shop.currency);
-            errors.add(item_field, format!("Price changed from {shown} to {now}."));
-            price_changed = true;
-        }
-        if let Err(message) = check_machine(shop, &item, line.machine_id).await? {
-            errors.add(format!("lines.{i}.machine_id"), message);
-        }
-        let Some(total) = unit.checked_mul(line.quantity) else {
-            errors.add(format!("lines.{i}.quantity"), "This quantity is too large.");
-            continue;
-        };
-        priced.push(Priced {
-            machine_id: line.machine_id,
-            quantity: line.quantity,
-            unit,
-            total,
-            item,
-        });
-    }
-    if errors.is_empty() {
-        return Ok(priced);
-    }
-    if price_changed {
-        errors.add("_code", "price_changed");
-    }
-    Err(errors.into())
-}
-
-/// `Ok(Err(message))` when the line's machine does not fit its item.
-async fn check_machine(
-    shop: &Shop,
-    item: &CatalogueItem,
-    machine: Option<Uuid>,
-) -> laravel::Result<Result<(), String>> {
-    let Some(kind) = item.kind.machine() else {
-        return Ok(match machine {
-            None => Ok(()),
-            Some(_) => Err(format!("{} is not a machine service.", item.name)),
-        });
-    };
-    let name = match kind {
-        MachineKind::Washer => "washer",
-        MachineKind::Dryer => "dryer",
-    };
-    let Some(id) = machine else {
-        return Ok(Err(format!("Pick the {name} for {}.", item.name)));
-    };
-    let fits = Machine::find(id)
-        .await?
-        .is_some_and(|m| m.shop_id == shop.id && m.active && m.kind == kind);
-    Ok(if fits {
-        Ok(())
-    } else {
-        Err(format!("Pick an active {name} of this shop."))
-    })
 }
 
 /// A reference may be on one live sale of the shop: one with no pending or approved void.
