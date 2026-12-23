@@ -4,7 +4,8 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
-use app::models::{Sale, SaleLine, Shift, VoidRequest};
+use app::models::{Sale, SaleLine, Shift, StockEntry, VoidRequest};
+use app::services::AuditGate;
 use common::{Kit, api_get, api_post, kit, sign_in};
 use laravel::http::client;
 use laravel::testing::prelude::*;
@@ -258,4 +259,48 @@ async fn f010_sc007_the_whole_shift_works_with_no_outside_network(app: Applicati
     .assert_status(200);
     assert_eq!(SaleLine::query().count().await.unwrap(), 4);
     http.assert_sent_count(0);
+}
+
+#[laravel::test]
+async fn f010_recording_stops_while_history_is_broken(app: Application) {
+    let kit = kit().await;
+    let token = sign_in(&app, "ana").await;
+    app.swap(AuditGate::new(false));
+    refused(&app, "/shifts", &token, json!({ "float_minor": 0 })).await;
+
+    app.swap(AuditGate::new(true));
+    open(&app, &token).await;
+    let sale = api_post(&app, "/sales", &token, every_kind(&kit, KEY)).await;
+    sale.assert_status(201);
+    let voids = format!(
+        "/sales/{}/void-requests",
+        sale.json()["id"].as_str().unwrap()
+    );
+    let stock = StockEntry::query().count().await.unwrap();
+
+    app.swap(AuditGate::new(false));
+    let second = every_kind(&kit, "draft-0002-0002-0002");
+    refused(&app, "/sales", &token, second).await;
+    refused(&app, &voids, &token, json!({ "reason": "wrong item" })).await;
+    let delivery = json!({
+        "submit_key": "stock-0001-0001-0001",
+        "type": "stock_in",
+        "entries": [{ "item_id": kit.product.id, "quantity": 48 }],
+    });
+    refused(&app, "/stock-entries", &token, delivery).await;
+    let closing = json!({ "counted_minor": 0 });
+    refused(&app, "/shifts/current/closing", &token, closing).await;
+
+    assert_eq!(Sale::query().count().await.unwrap(), 1);
+    assert_eq!(VoidRequest::query().count().await.unwrap(), 0);
+    assert_eq!(StockEntry::query().count().await.unwrap(), stock);
+    let shift = Shift::open_in(kit.pos.shop.id).await.unwrap();
+    assert!(shift.is_some(), "the shift stays open");
+    api_get(&app, "/catalogue", &token).await.assert_status(200);
+}
+
+async fn refused(app: &Application, path: &str, token: &str, body: Value) {
+    let response = api_post(app, path, token, body).await;
+    response.assert_status(503);
+    response.assert_json_path("code", json!("audit_broken"));
 }

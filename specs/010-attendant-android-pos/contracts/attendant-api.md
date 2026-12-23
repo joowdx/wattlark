@@ -21,7 +21,7 @@ carries `X-Wattlark-Api: 1`.
 | 422 | `invalid` | field errors |
 | 426 | `app_outdated` | `X-Wattlark-App` below minimum |
 | 429 | `throttled` | sign-in or enrolment throttle (`Retry-After`) |
-| 503 | `audit_broken` | history verification failed: every write refused (FR-021) |
+| 503 | `audit_broken` | history verification failed: shifts, sales, void requests and stock entries refused (spec, Edge Cases) |
 
 ## Unauthenticated (device level)
 

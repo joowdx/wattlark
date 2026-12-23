@@ -25,17 +25,20 @@ pub fn routes(route: &mut Router) {
                     route.get("/me", attendant::me::show);
                     route.delete("/sessions/current", attendant::sessions::destroy);
                     route.get("/catalogue", attendant::catalogue::index);
-                    route.post("/shifts", attendant::shifts::store);
                     route.get("/shifts/current", attendant::shifts::show);
-                    route.post("/shifts/current/closing", attendant::shift_closings::store);
-                    route.post("/sales", attendant::sales::store);
-                    route.post(
-                        "/sales/{sale}/void-requests",
-                        attendant::void_requests::store,
-                    );
                     route.get("/stock", attendant::stock::index);
-                    route.post("/stock-entries", attendant::stock_entries::store);
-                    route.middleware(audit_ok).group(|_route| {});
+
+                    // Recording stops while the audit chain fails verification.
+                    route.middleware(audit_ok).group(|route| {
+                        route.post("/shifts", attendant::shifts::store);
+                        route.post("/shifts/current/closing", attendant::shift_closings::store);
+                        route.post("/sales", attendant::sales::store);
+                        route.post(
+                            "/sales/{sale}/void-requests",
+                            attendant::void_requests::store,
+                        );
+                        route.post("/stock-entries", attendant::stock_entries::store);
+                    });
                 });
         });
 
