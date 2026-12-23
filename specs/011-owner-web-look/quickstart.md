@@ -54,7 +54,7 @@ All pass. The browser tests need the build and Chrome.
 | 3 | Look at the shift in the app | The sale says "Owner" and has no void button | AS1-6, AS1-7 |
 | 4 | Fill in a sale on the Counter; close the shift in the app; press Record sale | Refused with the new place shown; lines still there; pressing again records it once | AS1-5 |
 | 5 | Run Washer 2 once after step 1, then open Machines for today | Washer 2 under "No shift": 1 sold, 1 counted, Matches | AS2-3 |
-| 6 | Start a washer and a dryer with Status open | Pictures start to move with the word Running, without a reload, in the side list too; they stop when the machines stop | AS3-1 to AS3-5, SC-005 |
+| 6 | Start a washer and a dryer with Status open | Pictures start to move with the word Running, without a reload, in the side list too; they stop when the machines stop; the owner names each machine's state within 5 seconds | AS3-1 to AS3-5, SC-004, SC-005 |
 | 7 | Turn on "reduce motion" on the computer | Nothing moves; the words stay | AS3-6 |
 | 8 | Set the computer to light mode and reload | Still dark, no white flash | AS4-2 |
 | 9 | Open every page at 360 px, tablet and computer width | Same style; nothing cut off; every action in the page table works | US4, SC-008 |
