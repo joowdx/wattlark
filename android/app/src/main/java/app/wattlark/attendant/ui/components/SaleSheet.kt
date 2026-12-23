@@ -1,45 +1,44 @@
 package app.wattlark.attendant.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.ui.sale.DraftLine
-import app.wattlark.attendant.ui.theme.PillShape
+import app.wattlark.attendant.ui.theme.AppColors
 
-/** What the sale sheet needs; the view model owns all of it. */
+/** What the sale needs; the view model owns all of it. */
 data class SaleSheetModel(
     val lines: List<DraftLine>,
     val payment: Payment,
@@ -60,118 +59,95 @@ class SaleSheetActions(
     val onDismiss: () -> Unit,
 )
 
-/** Full-height sheet: lines with steppers (swipe to remove), payment, total and Confirm. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The sale, full screen: total, lines with steppers (swipe to remove), payment and Confirm. */
 @Composable
-fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions) {
-    ModalBottomSheet(
-        onDismissRequest = actions.onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(R.string.sale_sheet_title), style = MaterialTheme.typography.titleLarge)
-            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: SnackbarHostState) {
+    BackHandler(onBack = actions.onDismiss)
+    // From 150 % font size only Confirm stays in place, so the lines keep some room.
+    val large = largeFont()
+    Column(modifier = Modifier.fillMaxSize().background(saleBackground(model.lines)).topInset()) {
+        BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)
+        Box(modifier = Modifier.weight(1f)) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item { Total(model) }
                 items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, actions) }
+                if (large) item { Foot(model, actions) }
             }
-            PaymentChoice(model, actions)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sale_total), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                Text(formatMoney(model.totalMinor, model.currency), style = MaterialTheme.typography.titleLarge)
-            }
-            model.problem?.let { ProblemText(it) }
-            Button(
-                onClick = actions.onConfirm,
+            SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+        Column(modifier = Modifier.background(AppColors.SaleFoot).padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp)) {
+            if (!large) Foot(model, actions, Modifier.padding(bottom = 12.dp))
+            WideButton(
+                stringResource(R.string.sale_confirm, formatMoney(model.totalMinor, model.currency)),
+                actions.onConfirm,
                 enabled = model.canConfirm,
-                shape = PillShape,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                if (model.busy) {
-                    BusyIndicator(modifier = Modifier.sizeIn(maxWidth = 24.dp, maxHeight = 24.dp))
-                } else {
-                    Text(stringResource(R.string.sale_confirm))
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SwipeableLine(line: DraftLine, currency: String, actions: SaleSheetActions) {
-    val dismiss = rememberSwipeToDismissBoxState()
-    SwipeToDismissBox(
-        state = dismiss,
-        enableDismissFromStartToEnd = false,
-        onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) actions.onRemove(line) },
-        backgroundContent = {
-            Row(
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 16.dp),
-            ) {
-                Text(stringResource(R.string.sale_remove), color = MaterialTheme.colorScheme.onError)
-            }
-        },
-    ) {
-        LineRow(line, currency, actions)
-    }
-}
-
-@Composable
-private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
-            .padding(start = 12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(line.item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            line.machine?.let { Text(it.name, style = MaterialTheme.typography.labelMedium) }
-            Text(formatMoney(line.totalMinor, currency), style = MaterialTheme.typography.labelLarge)
-        }
-        val less = stringResource(R.string.sale_quantity_less, line.item.name)
-        val more = stringResource(R.string.sale_quantity_more, line.item.name)
-        TextButton(onClick = { actions.onQuantity(line, line.quantity - 1) }, modifier = Modifier.semantics { contentDescription = less }) {
-            Text("−", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
-        }
-        Text(line.quantity.toString(), style = MaterialTheme.typography.titleLarge)
-        TextButton(onClick = { actions.onQuantity(line, line.quantity + 1) }, modifier = Modifier.semantics { contentDescription = more }) {
-            Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
-        }
-    }
-}
-
-@Composable
-private fun PaymentChoice(model: SaleSheetModel, actions: SaleSheetActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Payment.Cash to R.string.sale_cash, Payment.Gcash to R.string.sale_gcash).forEach { (payment, label) ->
-            FilterChip(
-                selected = model.payment == payment,
-                onClick = { actions.onPayment(payment) },
-                label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
-                shape = PillShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                modifier = Modifier.heightIn(min = 48.dp),
+                busy = model.busy,
             )
         }
     }
-    if (model.payment == Payment.Gcash) {
-        OutlinedTextField(
-            value = model.gcashRef,
-            onValueChange = actions.onGcashRef,
-            label = { Text(stringResource(R.string.sale_gcash_ref)) },
-            singleLine = true,
-            enabled = !model.busy,
-            modifier = Modifier.fillMaxWidth(),
-        )
+}
+
+private fun saleBackground(lines: List<DraftLine>): Brush {
+    val top = lines.lastOrNull()?.item?.let { pictureColors(it.kind, it.id).dark } ?: AppColors.SaleFoot
+    return Brush.verticalGradient(0f to top, 0.58f to AppColors.SaleFoot)
+}
+
+@Composable
+private fun Total(model: SaleSheetModel) {
+    Column(modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp).semantics(mergeDescendants = true) {}) {
+        Text(stringResource(R.string.sale_total), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
+        BigFigure(formatMoney(model.totalMinor, model.currency), MaterialTheme.typography.displayMedium)
+    }
+}
+
+/** One line of money or units that shrinks to fit, never under 28 sp. */
+@Composable
+fun BigFigure(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    Text(
+        text,
+        style = style,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = style.fontSize, stepSize = 1.sp),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun Foot(model: SaleSheetModel, actions: SaleSheetActions, modifier: Modifier = Modifier) {
+    val margin = if (largeFont()) Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp) else Modifier
+    Column(modifier = modifier.then(margin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+            PaymentOption(R.string.sale_cash, model.payment == Payment.Cash, Modifier.weight(1f)) { actions.onPayment(Payment.Cash) }
+            PaymentOption(R.string.sale_gcash, model.payment == Payment.Gcash, Modifier.weight(1f)) { actions.onPayment(Payment.Gcash) }
+        }
+        if (model.payment == Payment.Gcash) {
+            FormField(
+                value = model.gcashRef,
+                onValueChange = actions.onGcashRef,
+                label = stringResource(R.string.sale_gcash_ref),
+                enabled = !model.busy,
+            )
+        }
+        model.problem?.let { ProblemText(it) }
+    }
+}
+
+@Composable
+private fun PaymentOption(label: Int, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+    val highlight = MaterialTheme.colorScheme.primary
+    val shape = MaterialTheme.shapes.medium
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(AppColors.PaymentOption)
+            .then(if (selected) Modifier.border(2.dp, highlight, shape) else Modifier)
+            .selectable(selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(horizontal = 14.dp),
+    ) {
+        Text(stringResource(label), style = MaterialTheme.typography.titleSmall, color = if (selected) highlight else AppColors.Text)
     }
 }

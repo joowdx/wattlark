@@ -15,6 +15,7 @@ import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleLineRequest
 import app.wattlark.attendant.api.SaleRequest
 import app.wattlark.attendant.ui.components.Status
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +84,9 @@ data class SaleScreenState(
 class SaleViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(SaleScreenState())
     val state: StateFlow<SaleScreenState> = _state.asStateFlow()
+
+    /** Read only while Sell shows it (research R18). */
+    val machineStates: Flow<MachineStates> = container.machineStates()
 
     /** The draft's idempotency key; a new one only after the server has recorded the sale. */
     var submitKey: String = newKey()

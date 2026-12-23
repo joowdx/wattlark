@@ -24,6 +24,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
+import okhttp3.Protocol
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import java.io.File
@@ -46,6 +47,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
 
     init {
         server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory())
+        // Over HTTP/2 the mock server answers a dropped call all the same.
+        server.protocols = listOf(Protocol.HTTP_1_1)
         server.dispatcher = ByPath()
         answer("GET me", ME)
         answer("GET catalogue", CATALOGUE)
@@ -77,9 +80,9 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             .build()
     }
 
-    /** Drops the connection on [call], as when the Wi-Fi is gone. */
+    /** Cuts [call] off without an answer, as when the Wi-Fi is gone. */
     fun drop(call: String) {
-        answers[call] = MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build()
+        answers[call] = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
     }
 
     fun count(call: String) = requests.count { it.first == call }

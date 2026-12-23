@@ -1,6 +1,7 @@
 package app.wattlark.attendant.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -44,7 +45,11 @@ fun AttendantTheme(
     content: @Composable () -> Unit,
 ) {
     val tablet = LocalConfiguration.current.screenWidthDp >= 600
-    CompositionLocalProvider(LocalMotionAllowed provides motionAllowed, LocalTablet provides tablet) {
+    CompositionLocalProvider(
+        LocalMotionAllowed provides motionAllowed,
+        LocalTablet provides tablet,
+        LocalContentColor provides AppColors.Text,
+    ) {
         MaterialTheme(
             colorScheme = highlight.scheme(),
             typography = if (tablet) TabletTypography else PhoneTypography,

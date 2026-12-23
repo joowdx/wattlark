@@ -44,6 +44,8 @@ data class StockDraft(
     val reason: WriteOffReason? = null,
     val counts: Map<String, String> = emptyMap(),
 ) {
+    val units: Long? get() = quantity.trim().toLongOrNull()
+
     val ready: Boolean
         get() = when (sheet) {
             is StockSheet.StockIn -> quantity.isNotBlank()
@@ -68,7 +70,10 @@ data class StockScreenState(
     val busy: Boolean = false,
     val problem: StockProblem? = null,
     val saved: StockEntryType? = null,
-)
+) {
+    /** The count is a screen of its own, over the tabs. */
+    val counting: Boolean get() = open && draft?.sheet is StockSheet.Count
+}
 
 class StockViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(StockScreenState())
@@ -107,12 +112,15 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
     fun open(sheet: StockSheet) {
         val kept = _state.value.draft?.takeIf { it.sheet.type == sheet.type && it.sheet.target == sheet.target }
         if (kept == null) submitKey = newKey()
-        _state.update { it.copy(draft = kept ?: StockDraft(sheet), open = true, problem = null, saved = null) }
+        _state.update { it.copy(draft = kept ?: StockDraft(sheet, quantity = if (sheet is StockSheet.Count) "" else "1"), open = true, problem = null, saved = null) }
     }
 
     fun close() = _state.update { it.copy(open = false, problem = null) }
 
     fun quantityChanged(text: String) = edit { copy(quantity = text) }
+
+    /** One unit more or less than what is typed, never under 1. */
+    fun step(by: Long) = edit { copy(quantity = ((units ?: 0) + by).coerceAtLeast(1).toString()) }
 
     fun noteChanged(text: String) = edit { copy(note = text) }
 
@@ -156,8 +164,8 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun StockDraft.entries(): List<StockEntryLine>? = when (sheet) {
-        is StockSheet.StockIn -> whole(quantity)?.let { listOf(StockEntryLine(sheet.item.id, quantity = it, note = note.trim().ifBlank { null })) }
-        is StockSheet.WriteOff -> whole(quantity)?.let {
+        is StockSheet.StockIn -> units?.let { listOf(StockEntryLine(sheet.item.id, quantity = it, note = note.trim().ifBlank { null })) }
+        is StockSheet.WriteOff -> units?.let {
             listOf(StockEntryLine(sheet.item.id, quantity = it, reason = reason?.wire, note = note.trim().ifBlank { null }))
         }
         is StockSheet.Count -> counts.filterValues { it.isNotBlank() }.map { (id, text) ->

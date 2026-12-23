@@ -29,6 +29,7 @@ fun StatusBanner(status: Status, modifier: Modifier = Modifier) {
     Surface(
         color = container,
         contentColor = content,
+        shape = MaterialTheme.shapes.small,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)

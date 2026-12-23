@@ -436,7 +436,7 @@ change settings on any phone or emulator: tests pass motion and highlight in as 
 
 ### Screens
 
-- [ ] T085 [US8] Write failing device tests and prepare the present ones. Make the device tests'
+- [x] T085 [US8] Write failing device tests and prepare the present ones. Make the device tests'
   `TestShop.kt` answer by path, so the repeated `/machine-states` read takes no other call's answer.
   `NewLookTest.kt`: `as8_1_…` (dark background with the system in light mode), `as8_3_…` (account
   sheet to Amber changes the scheme at once, warning and problem unchanged), `as8_5_…`, `as8_6_…` and
@@ -445,11 +445,11 @@ change settings on any phone or emulator: tests pass motion and highlight in as 
   `AccessibilityTest.kt`: both highlights in place of both themes, as `sc009_…`, for every screen, at 360 dp
   and 200 % font; the "Write off Detergent" check moves to the row's sheet. `SaleFlowTest.kt`: "Confirm"
   becomes "Confirm ₱ …"; still at most 8 taps (SC-001)
-- [ ] T086 [P] [US8] Write failing `sale/MachineStatesTest.kt` with virtual time: `sc010_…` a change on the
+- [x] T086 [P] [US8] Write failing `sale/MachineStatesTest.kt` with virtual time: `sc010_…` a change on the
   server is seen within 6 s; first value and every failed read are "not known"; nothing is read while
   nobody collects; a 401 ends the session. Then `machineStates()` in `api/AttendantApi.kt`, its shape in
   `api/Dto.kt`, and the 5 s flow in `ui/sale/MachineStates.kt` (research R18)
-- [ ] T087 [US8] Sell and sale: `ui/components/{ScreenHeader,AccountSheet,MachineServiceCard,QuantityStepper}.kt`,
+- [x] T087 [US8] Sell and sale: `ui/components/{ScreenHeader,AccountSheet,MachineServiceCard,QuantityStepper}.kt`,
   `ItemTile.kt` renamed to `ItemCard.kt`, `KindChips.kt`, `MachineSheet.kt` (state words), `SaleBar.kt`,
   `SaleSheet.kt` (full screen), `ui/sale/SaleScreen.kt`, and the tab bar, skeleton and unreachable screen
   in `ui/home/HomeScreen.kt`. `SaleViewModel.kt` keeps its behaviour

@@ -69,7 +69,8 @@ abstract class ScreenTest(enrolled: Boolean = true) {
         return compose.onAllNodes(matcher).onFirst()
     }
 
-    protected fun see(text: String) = see(hasText(text, substring = true))
+    /** Written or read out: a row that is read as one sentence hides its separate words. */
+    protected fun see(text: String) = see(hasText(text, substring = true) or hasContentDescription(text, substring = true))
 
     protected fun gone(matcher: SemanticsMatcher) =
         compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }

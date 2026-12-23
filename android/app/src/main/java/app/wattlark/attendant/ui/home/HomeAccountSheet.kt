@@ -1,0 +1,30 @@
+package app.wattlark.attendant.ui.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.R
+import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.ui.components.AccountSheet
+import app.wattlark.attendant.ui.theme.Highlight
+import kotlinx.coroutines.launch
+
+/** The account sheet with this phone's name, shop and stored highlight. */
+@Composable
+fun HomeAccountSheet(container: AppContainer, onSignOut: () -> Unit, onDismiss: () -> Unit) {
+    val session by container.session.state.collectAsStateWithLifecycle()
+    val phone by container.deviceStore.phone.collectAsStateWithLifecycle(null)
+    val highlight by container.displayStore.highlight.collectAsStateWithLifecycle(Highlight.Green)
+    val scope = rememberCoroutineScope()
+    AccountSheet(
+        name = (session as? SessionState.Active)?.user?.name.orEmpty(),
+        place = phone?.let { stringResource(R.string.signin_phone, it.name, it.shop.name) }.orEmpty(),
+        highlight = highlight,
+        onHighlight = { scope.launch { container.displayStore.choose(it) } },
+        onSignOut = onSignOut,
+        onDismiss = onDismiss,
+    )
+}

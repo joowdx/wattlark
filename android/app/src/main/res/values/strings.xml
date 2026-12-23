@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Wattlark Attendant</string>
+    <string name="sheet_close">Close this sheet</string>
     <string name="confirm_sheet_cancel">Cancel</string>
     <string name="confirm_sheet_reason_required">A reason is required</string>
     <string name="status_unreachable">Can\'t reach the shop server — nothing was recorded</string>
@@ -63,6 +64,10 @@
     <string name="tab_stock">Stock</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_message">The shift stays open. Anyone signing in next needs their own password.</string>
+    <string name="account_open">Account, %1$s</string>
+    <string name="account_highlight">Highlight</string>
+    <string name="highlight_green">Green</string>
+    <string name="highlight_amber">Amber</string>
 
     <string name="blocked_update_title">Update needed</string>
     <string name="blocked_update_body">This app is too old for the shop server. Install the new version, then open the app again.</string>
@@ -74,18 +79,29 @@
     <string name="kind_dry">Dry</string>
     <string name="kind_products">Products</string>
     <string name="kind_services">Services</string>
-    <string name="kind_washer">Wash</string>
-    <string name="kind_dryer">Dry</string>
-    <string name="kind_product">Product</string>
-    <string name="kind_service">Service</string>
+    <string name="kind_washer">washer service</string>
+    <string name="kind_dryer">dryer service</string>
+    <string name="kind_product">product</string>
+    <string name="kind_service">service</string>
     <string name="item_on_hand">%1$d on hand · %2$s</string>
     <string name="item_on_hand_spoken">%1$d on hand, %2$s</string>
     <string name="item_low">Low</string>
     <string name="item_below_zero">Below zero</string>
     <string name="item_low_spoken">low stock</string>
     <string name="item_below_zero_spoken">below zero</string>
-    <string name="machine_sheet_title">%1$s — which machine?</string>
+    <string name="item_low_left">Low · %1$d left</string>
+    <string name="item_below_zero_by">Below zero · %1$s</string>
+    <string name="item_in_sale">%1$d in the sale</string>
     <string name="machine_sheet_empty">No machines of this kind yet — the owner adds them in the browser.</string>
+    <string name="machine_choose_washer">Choose a washer</string>
+    <string name="machine_choose_dryer">Choose a dryer</string>
+    <string name="machine_running">Running</string>
+    <string name="machine_no_cycle">No cycle seen</string>
+    <string name="machine_state_unknown">State not known</string>
+    <plurals name="machines_running">
+        <item quantity="one">%d running</item>
+        <item quantity="other">%d running</item>
+    </plurals>
 
     <string name="sale_title">Sell</string>
     <string name="sale_empty">No items yet — the owner adds them in the browser.</string>
@@ -95,11 +111,12 @@
     </plurals>
     <string name="sale_pay">Pay</string>
     <string name="sale_sheet_title">Sale</string>
+    <string name="sale_back">Back to items</string>
     <string name="sale_total">Total</string>
     <string name="sale_cash">Cash</string>
     <string name="sale_gcash">GCash</string>
     <string name="sale_gcash_ref">GCash reference</string>
-    <string name="sale_confirm">Confirm</string>
+    <string name="sale_confirm">Confirm %1$s</string>
     <string name="sale_remove">Remove</string>
     <string name="sale_quantity_less">One less %1$s</string>
     <string name="sale_quantity_more">One more %1$s</string>
@@ -111,6 +128,7 @@
     <string name="sale_state_void_pending">Void requested</string>
     <string name="sale_state_voided">Voided</string>
     <string name="sale_state_void_rejected">Void rejected</string>
+    <string name="sale_more">More for the sale at %1$s</string>
 
     <string name="void_request">Request void</string>
     <string name="void_title">Request a void</string>
@@ -118,12 +136,16 @@
     <string name="void_reason">Reason</string>
     <string name="void_confirm">Send request</string>
 
-    <string name="shift_open_title">Open shift</string>
-    <string name="shift_open_hint">Count the cash in the drawer and type it as the float.</string>
-    <string name="shift_float">Float</string>
+    <string name="shift_open_title">Open your shift</string>
+    <string name="shift_open_hint">Count the cash in the drawer first.</string>
+    <string name="shift_float">Cash in the drawer (%1$s)</string>
     <string name="shift_open_button">Open shift</string>
-    <string name="shift_title">Shift</string>
-    <string name="shift_opened">Opened %1$s by %2$s · float %3$s</string>
+    <string name="shift_title">Your shift</string>
+    <string name="shift_opened">%1$s · opened %2$s</string>
+    <plurals name="shift_float_and_sales">
+        <item quantity="one">Float %1$s · %2$d sale</item>
+        <item quantity="other">Float %1$s · %2$d sales</item>
+    </plurals>
     <string name="shift_no_sales">No sales in this shift yet.</string>
     <string name="shift_close">Close shift</string>
     <string name="shift_close_message">Count the cash in the drawer. Closing signs you out.</string>
@@ -134,7 +156,7 @@
     <string name="shift_expected">Expected cash</string>
     <string name="shift_difference">Difference</string>
     <string name="shift_gcash">GCash</string>
-    <string name="shift_pending_voids">Pending voids</string>
+    <string name="shift_pending_voids">Voids waiting</string>
     <plurals name="shift_pending_voids_count">
         <item quantity="one">%d sale</item>
         <item quantity="other">%d sales</item>
@@ -143,34 +165,29 @@
 
     <string name="stock_title">Stock</string>
     <string name="stock_empty">No products yet — the owner adds them in the browser.</string>
-    <string name="stock_on_hand">%1$d on hand · %2$s</string>
+    <string name="stock_on_hand">%1$s on hand · %2$s</string>
     <string name="stock_last_count">Last counted %1$s</string>
     <string name="stock_never_counted">Not counted yet</string>
     <string name="stock_quantity">Units (%1$s)</string>
     <string name="stock_note_optional">Note (optional)</string>
     <string name="stock_problem_whole">Type a whole number, for example 12.</string>
     <string name="stock_in">Stock in</string>
-    <string name="stock_in_for">Stock in %1$s</string>
-    <string name="stock_in_title">Stock in · %1$s</string>
-    <string name="stock_in_submit">Record stock in</string>
+    <string name="stock_in_submit">Stock in %1$s</string>
     <string name="stock_in_saved">Stock in recorded</string>
     <string name="write_off">Write off</string>
-    <string name="write_off_for">Write off %1$s</string>
-    <string name="write_off_title">Write off · %1$s</string>
-    <string name="write_off_reason">Reason</string>
     <string name="write_off_damaged">Damaged</string>
     <string name="write_off_expired">Expired</string>
     <string name="write_off_used_in_shop">Used in shop</string>
     <string name="write_off_other">Other</string>
     <string name="write_off_note">What happened</string>
-    <string name="write_off_submit">Record write-off</string>
+    <string name="write_off_submit">Write off %1$s</string>
     <string name="write_off_saved">Write-off recorded</string>
     <string name="count">Count</string>
-    <string name="count_for">Count %1$s</string>
     <string name="count_shelf">Count the shelf</string>
     <string name="count_title">Count</string>
     <string name="count_hint">Type the units you counted. Leave a product blank to skip it.</string>
-    <string name="count_counted">Counted (%1$s)</string>
+    <string name="count_counted">Counted %1$s (%2$s)</string>
+    <string name="count_back">Back to stock</string>
     <string name="count_submit">Record count</string>
     <string name="count_saved">Count recorded</string>
 </resources>

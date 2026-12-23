@@ -1,0 +1,60 @@
+package app.wattlark.attendant.ui.shift
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.wattlark.attendant.R
+import app.wattlark.attendant.api.ShiftClosing
+import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.ui.components.BigFigure
+import app.wattlark.attendant.ui.components.FormScreen
+import app.wattlark.attendant.ui.components.WideButton
+import app.wattlark.attendant.ui.components.formatMoney
+import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.HeaderColors
+
+/** The server's closing figures (AS1-7); Done returns to sign-in. */
+@Composable
+fun ShiftClosedScreen(closing: ShiftClosing, shop: Shop, onDone: () -> Unit) {
+    val summary = closing.summary
+    val voids = summary.pendingVoids.size
+    FormScreen(HeaderColors.Closed, foot = { WideButton(stringResource(R.string.shift_closed_done), onDone) }) {
+        Text(
+            stringResource(R.string.shift_closed_title),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.shift_difference),
+            style = MaterialTheme.typography.bodySmall,
+            color = AppColors.SecondaryOnColor,
+            modifier = Modifier.padding(top = 28.dp),
+        )
+        BigFigure(formatMoney(summary.differenceMinor, shop.currency), MaterialTheme.typography.displayMedium, Modifier.padding(bottom = 24.dp))
+        Figure(R.string.shift_expected, formatMoney(summary.expectedMinor, shop.currency))
+        closing.shift.countedMinor?.let { Figure(R.string.shift_counted, formatMoney(it, shop.currency)) }
+        Figure(R.string.shift_gcash, formatMoney(summary.gcashMinor, shop.currency))
+        Figure(R.string.shift_pending_voids, pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
+    }
+}
+
+@Composable
+private fun Figure(label: Int, value: String) {
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
+    ) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = AppColors.SecondaryText)
+        Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+}
