@@ -59,6 +59,8 @@ integrations (GCash stays recorded by hand, as in 003); iOS.
 - Q: Is there a light theme? → A: No. The app is always dark, whatever the phone is set to.
 - Q: Is the highlight green or amber? → A: Both. It is a setting in the app, green by default.
 - Q: Do the pictures move? → A: Yes. The pictures of running washers and dryers move.
+- Q: May attendants see which machines count as running, although they could then notice a machine that
+  is washing without being counted? → A: Yes, show it. The app still gives no plug problem or cause.
 
 ## User Scenarios & Testing *(mandatory)*
 

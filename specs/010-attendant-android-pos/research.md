@@ -255,6 +255,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
   III), so the app must not tell them when or why that check is blind.
   An attendant standing next to a machine that is washing while its row says "No cycle seen" can still
   work out that it is not being counted; only leaving the states out of the app would prevent that.
+  The owner accepted this on 2026-12-24.
 - **Idle limit**: today every authenticated call stamps `last_active_ms`, so a repeated read would keep
   a forgotten session open for ever (AS1-9). The route uses its own guard, `WatchingTokens`, which makes
   the same checks as `AttendantTokens`, ending an idle session too, but does not stamp the session or
