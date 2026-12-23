@@ -1,5 +1,6 @@
-//! 003 AS1-1 and AS1-5 to AS1-7: opening and closing a shift at the counter, one open shift per
-//! shop. The browser counter is the owner's; attendants work from the shop's phone (010 FR-023).
+//! 003 AS1-1 and AS1-5 to AS1-7: opening and closing a shift, one open shift per shop. Attendants
+//! open theirs on the shop's phone (010 FR-023); the browser counter is the owner's, who has none
+//! and sells into whichever is open (011 AS1-8).
 
 mod f003_common;
 
@@ -30,13 +31,12 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
         .await
         .assert_inertia()
         .component("Counter")
-        .equals("state", "closed")
         .equals("open_shift", json!(null))
         .equals("recording_stopped", false);
 
     let before = now_ms();
-    let shift = open_shift(&app, &p.owner, &p).await;
-    assert_eq!((shift.opened_by, shift.float_minor), (p.owner.id, 50_000));
+    let shift = open_shift(&app, &p.ana, &p).await;
+    assert_eq!((shift.opened_by, shift.float_minor), (p.ana.id, 50_000));
     assert!((before..=now_ms()).contains(&shift.opened_ms));
 
     let entry = last_entry(shift.id).await;
@@ -47,7 +47,7 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
     assert_eq!(
         entry.data_json(),
         json!({
-            "opened_by": p.owner.id,
+            "opened_by": p.ana.id,
             "opened_ms": shift.opened_ms,
             "float_minor": 50_000,
             "opened_phone_id": null,
@@ -58,13 +58,7 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("state", "own_open")
-        .equals("open_shift.attendant", "owner")
-        .equals(
-            "open_shift.float",
-            json!({ "minor": 50_000, "text": "₱500.00" }),
-        )
-        .equals("open_shift.expected.minor", 50_000)
+        .equals("open_shift.attendant", "ana")
         .has_count("items", 3)
         .first("items", |i| {
             i.equals("name", "Detergent")
@@ -78,36 +72,25 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
         })
         .has_count("sales", 0)
         .has("submit_key");
+    app.get(format!("/shifts/{}", shift.id))
+        .acting_as(&p.owner)
+        .await
+        .assert_inertia()
+        .equals("shift.float", json!({ "minor": 50_000, "text": "₱500.00" }))
+        .equals("shift.expected.minor", 50_000);
 }
 
 #[laravel::test]
-async fn f003_as1_1_amounts_with_commas_are_refused(app: Application) {
+async fn f003_as1_1_an_empty_drawer_is_a_float_of_zero(_app: Application) {
     let p = pos().await;
-    for bad in ["1,000.00", "-5", "abc", "", "1.234"] {
-        app.post(p.path("/shifts"))
-            .acting_as(&p.owner)
-            .from(&p.counter())
-            .form([("float", bad)])
-            .follow_redirects()
-            .await
-            .assert_inertia()
-            .has("errors.float");
-    }
-    assert_eq!(count("shifts").await, 0);
-    // An empty drawer is a float of zero.
-    app.post(p.path("/shifts"))
-        .acting_as(&p.owner)
-        .from(&p.counter())
-        .form([("float", "0")])
-        .await
-        .assert_redirect_to(p.counter());
-    assert_eq!(count("shifts").await, 1);
+    let shift = phone::open(&p.ana, &p, 0).await.unwrap();
+    assert_eq!((shift.float_minor, shift.is_open()), (0, true));
 }
 
 #[laravel::test]
 async fn f003_as1_5_closing_computes_expected_and_difference(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let mut lines = vec![
         p.line(&p.wash, 10).await,
         p.line(&p.dry, 8).await,
@@ -162,9 +145,9 @@ async fn f003_as1_5_closing_computes_expected_and_difference(app: Application) {
 
     // No one records in it any more: the owner at the browser, an attendant from the phone.
     let sales = count("sales").await;
-    record(&app, &p.owner, &p, &shift, sale_form("late", None, &lines))
+    record_page(&app, &p.owner, &p, &shift, sale_form("late", None, &lines))
         .await
-        .assert_status(404);
+        .equals("errors._code", "sale_place_changed");
     let late = phone::sell(&p.ana, &shift, "late-ana", None, &lines).await;
     assert_eq!(phone::status(late), 404);
     assert_eq!(count("sales").await, sales);
@@ -173,7 +156,7 @@ async fn f003_as1_5_closing_computes_expected_and_difference(app: Application) {
 #[laravel::test]
 async fn f003_as1_5_counted_cash_is_required(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let closing = format!("/shifts/{}/closing", shift.id);
     for bad in ["", "1,700", "-1"] {
         app.post(&closing)
@@ -214,15 +197,7 @@ async fn f003_as1_6_no_open_shift_means_no_sale(app: Application) {
         .create()
         .await
         .unwrap();
-    app.get(p.counter())
-        .acting_as(&p.owner)
-        .await
-        .assert_inertia()
-        .equals("state", "closed");
     let line = [p.line(&p.detergent, 1).await];
-    record(&app, &p.owner, &p, &earlier, sale_form("k1", None, &line))
-        .await
-        .assert_status(404);
     let refused = phone::sell(&p.ana, &earlier, "k1", None, &line).await;
     assert_eq!(phone::status(refused), 404);
 
@@ -243,20 +218,10 @@ async fn f003_as1_7_a_second_shift_is_refused_naming_who_has_it(app: Application
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("state", "other_open")
         .equals("open_shift.attendant", "ben")
         .equals("open_shift.opened_ms", bens.opened_ms)
         .has_count("sales", 0);
 
-    app.post(p.path("/shifts"))
-        .acting_as(&p.owner)
-        .from(&p.counter())
-        .form([("float", "100.00")])
-        .follow_redirects()
-        .await
-        .assert_inertia()
-        .equals("errors._code", "shift_open")
-        .satisfies("errors._form", |m: String| m.contains("ben"));
     let refused = phone::open(&p.ana, &p, 10_000).await.unwrap_err();
     assert_eq!(refused.status().as_u16(), 409);
     assert!(refused.to_string().contains("ben"), "{refused}");

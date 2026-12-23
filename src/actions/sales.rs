@@ -1,6 +1,7 @@
 //! Recording a sale (003 AS1-2 to AS1-4, AS1-8). A sale is stored once per `submit_key` (research
 //! R6), at the price the counter showed (R7), each machine service on one active machine of its
-//! kind, and a GCash reference on one live sale only (R10).
+//! kind, and a GCash reference on one live sale only (R10). An attendant sells into their open
+//! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
 use laravel::model::create;
@@ -30,22 +31,87 @@ pub struct NewLine {
     pub shown_minor: i64,
 }
 
+/// Where a sale goes.
+#[derive(Clone, Copy)]
+pub enum Place<'a> {
+    /// The attendant's own open shift.
+    Shift(&'a Shift),
+    /// The owner's Counter: the open shift the page showed, or none. The sale is refused when that
+    /// is no longer so, so it never lands where the owner was not told.
+    Shown { shop: Uuid, shift: Option<Uuid> },
+}
+
+impl Place<'_> {
+    fn shop(&self) -> Uuid {
+        match self {
+            Self::Shift(shift) => shift.shop_id,
+            Self::Shown { shop, .. } => *shop,
+        }
+    }
+
+    /// The open shift the sale is stored in; None stores it with no shift.
+    async fn open_shift(&self) -> laravel::Result<Option<Shift>> {
+        match *self {
+            Self::Shift(shift) => {
+                let shift = Shift::find(shift.id).await?.filter(Shift::is_open);
+                Ok(Some(shift.or_abort(404)?))
+            }
+            Self::Shown { shop, shift: shown } => {
+                let open = Shift::open_in(shop).await?;
+                if open.as_ref().map(|s| s.id) == shown {
+                    Ok(open)
+                } else {
+                    Err(place_changed(shop, shown, open).await?)
+                }
+            }
+        }
+    }
+}
+
+/// `409 sale_place_changed`, saying where the sale would go now.
+async fn place_changed(
+    shop: Uuid,
+    shown: Option<Uuid>,
+    open: Option<Shift>,
+) -> laravel::Result<laravel::Error> {
+    let message = if let Some(shift) = open {
+        format!(
+            "{} has opened a shift. This sale will go into it. Record it again to confirm.",
+            shift.attendant().await?
+        )
+    } else {
+        let closed = match shown {
+            Some(id) => Shift::find(id).await?.filter(|s| s.shop_id == shop),
+            None => None,
+        };
+        let whose = match closed {
+            Some(shift) => format!("{}'s", shift.attendant().await?),
+            None => "That".to_owned(),
+        };
+        format!(
+            "{whose} shift has closed. This sale will go under your name with no shift. \
+             Record it again to confirm."
+        )
+    };
+    Ok(Refusal::conflict("sale_place_changed", "_form", message))
+}
+
 /// `phone` is the shop phone the sale came from; None at the browser counter.
 pub async fn record(
     actor: &User,
-    shift: &Shift,
+    place: Place<'_>,
     new: NewSale,
     phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<Sale> {
-    if let Some(sale) = known(shift.shop_id, &new.submit_key).await? {
+    if let Some(sale) = known(place.shop(), &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = db::transaction(async |_| store(actor, shift, &new, phone, now_ms).await).await;
+    let stored = db::transaction(async |_| store(actor, place, &new, phone, now_ms).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {
-            known(shift.shop_id, &new.submit_key).await?.ok_or(error)
+            known(place.shop(), &new.submit_key).await?.ok_or(error)
         }
         other => other,
     }
@@ -61,16 +127,13 @@ async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Sale>> {
 
 async fn store(
     actor: &User,
-    shift: &Shift,
+    place: Place<'_>,
     new: &NewSale,
     phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<Sale> {
-    let shift = Shift::find(shift.id)
-        .await?
-        .filter(Shift::is_open)
-        .or_abort(404)?;
-    let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
+    let shift = place.open_shift().await?;
+    let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines).await?;
     let gcash_ref = match new.payment {
         Payment::Cash => None,
@@ -85,7 +148,7 @@ async fn store(
         .ok_or_else(|| Refusal::invalid("lines", "This sale is too large to record."))?;
     let sale = create!(Sale {
         shop_id: shop.id,
-        shift_id: shift.id,
+        shift_id: shift.map(|s| s.id),
         recorded_by: actor.id,
         ts_ms: now_ms,
         payment: new.payment,

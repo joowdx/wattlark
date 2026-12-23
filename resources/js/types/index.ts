@@ -266,6 +266,9 @@ export type Sale = {
     id: string;
     ts_ms: number;
     recorded_by: string;
+    by_owner: boolean;
+    /** The shift it is in; null for an owner's sale with no shift. */
+    place: { shift_id: string; attendant: string } | null;
     /** The phone it came from; null when made on the web. */
     device: string | null;
     payment: Payment;
@@ -278,7 +281,7 @@ export type Sale = {
 };
 
 /** A void request on the owner's list, with its sale. */
-export type VoidRequestRow = VoidInfo & { sale: Sale; shift_id: string };
+export type VoidRequestRow = VoidInfo & { sale: Sale; shift_id: string | null };
 
 export type ShiftSummary = {
     id: string;
@@ -292,6 +295,8 @@ export type ShiftSummary = {
     age_ms: number | null;
     float: Money;
     cash: Money;
+    /** The part of `cash` the owner recorded; null when there is none. */
+    owner_cash: Money | null;
     gcash: Money;
     voided: Money;
     pending_count: number;
@@ -302,14 +307,19 @@ export type ShiftSummary = {
     clock_flag: boolean;
 };
 
-/** Another attendant's open shift: who and since when only. */
-export type OtherShift = { id: string; attendant: string; opened_ms: number };
+/** The attendant's open shift on the owner's counter: who and since when only. */
+export type OpenShift = { id: string; attendant: string; opened_ms: number };
 
 export type CounterItem = {
     id: string;
     name: string;
     kind: ItemKind;
     price: Money;
+    /** These four are set for products only. */
+    colour: number | null;
+    unit: string | null;
+    on_hand: number | null;
+    low: boolean | null;
 };
 export type CounterMachine = {
     id: string;

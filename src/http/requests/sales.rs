@@ -1,14 +1,18 @@
 //! A sale from the counter (003 US1): its lines, the payment, a GCash reference of 6–32 letters
-//! and digits when paid by GCash (research R10), and the page's `submit_key` (research R6).
+//! and digits when paid by GCash (research R10), the page's `submit_key` (research R6), and where
+//! the page said the sale would go.
 
 use laravel::str::Uuid;
 
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::{Payment, ShiftPolicy};
+use crate::models::Payment;
 
 #[laravel::input]
-#[validate(authorize(ShiftPolicy::record_sale, route("shift")))]
+#[validate(authenticated)]
 pub struct StoreSale {
+    /// The open shift the Counter showed, or null when it showed none (011 AS1-5).
+    #[validate(present)]
+    pub shift_id: Option<Uuid>,
     #[validate(required, max_length(64))]
     pub submit_key: String,
     #[validate(required)]

@@ -1,14 +1,14 @@
-//! `GET /shops/{shop}/counter`: where a shift opens, sales are rung up and the shift closes
-//! (003 US1).
+//! `GET /shops/{shop}/counter`: where the owner rings up sales. It says where a sale goes, the
+//! attendant's open shift or no shift, and lists the owner's own sales today (011 AS1-4).
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::resources::{SaleResource, ShiftSummary};
-use crate::models::{CatalogueItem, Machine, Sale, Shift, Shop, User};
+use crate::http::resources::{CounterItem, SaleResource};
+use crate::models::{Machine, Sale, Shift, Shop, User};
 use crate::services::{AuditGate, Clock};
-use crate::support::Money;
+use crate::support::shop_time;
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,
@@ -16,42 +16,14 @@ pub async fn show(
     clock: Inject<dyn Clock>,
     audit: Inject<AuditGate>,
 ) -> laravel::Result<Page> {
-    let now_ms = clock.wall_ms();
-    let open = Shift::open_in(shop.id).await?;
-    let (state, open_shift, sales) = match open {
-        None => ("closed", serde_json::Value::Null, Vec::new()),
-        Some(shift) if shift.opened_by != user.id => {
-            let names = User::names([shift.opened_by]).await?;
-            let attendant = names.get(&shift.opened_by).cloned().unwrap_or_default();
-            let summary =
-                json!({ "id": shift.id, "attendant": attendant, "opened_ms": shift.opened_ms });
-            ("other_open", summary, Vec::new())
-        }
-        Some(shift) => {
-            let shifts = [shift];
-            let summary = ShiftSummary::many(&shifts, &shop.currency, now_ms).await?;
-            let rows = Sale::query()
-                .filter(Sale::shift_id.eq(shifts[0].id))
-                .order_by(Sale::ts_ms.desc())
-                .order_by(Sale::id.desc())
-                .get()
-                .await?;
-            let sales = SaleResource::many(rows, &shifts, &user, &shop.currency).await?;
-            ("own_open", serde_json::to_value(&summary[0])?, sales)
-        }
+    let open_shift = match Shift::open_in(shop.id).await? {
+        Some(shift) => Some(json!({
+            "id": shift.id,
+            "attendant": shift.attendant().await?,
+            "opened_ms": shift.opened_ms,
+        })),
+        None => None,
     };
-    let items: Vec<_> = CatalogueItem::on_sale(shop.id)
-        .await?
-        .into_iter()
-        .map(|(item, price)| {
-            json!({
-                "id": item.id,
-                "name": item.name,
-                "kind": item.kind,
-                "price": { "minor": price.price_minor, "text": Money(price.price_minor).format(&shop.currency) },
-            })
-        })
-        .collect();
     let machines: Vec<_> = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
         .filter(Machine::active.eq(true))
@@ -64,13 +36,29 @@ pub async fn show(
     Ok(inertia::render(
         "Counter",
         props! {
-            state,
             open_shift,
-            items,
+            items => CounterItem::for_shop(&shop).await?,
             machines,
-            sales,
+            sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             submit_key => laravel::str::random(32),
             recording_stopped => !audit.ok(),
         },
     ))
+}
+
+/// `user`'s own sales since the shop's midnight, newest first.
+async fn sales_today(shop: &Shop, user: &User, now_ms: i64) -> laravel::Result<Vec<SaleResource>> {
+    let rows = Sale::query()
+        .filter(Sale::shop_id.eq(shop.id))
+        .filter(Sale::recorded_by.eq(user.id))
+        .filter(Sale::ts_ms.ge(shop_time::day_start_ms(now_ms, &shop.time_zone)?))
+        .order_by(Sale::ts_ms.desc())
+        .order_by(Sale::id.desc())
+        .get()
+        .await?;
+    let shifts = Shift::query()
+        .filter(Shift::id.is_in(rows.iter().filter_map(|s| s.shift_id)))
+        .get()
+        .await?;
+    SaleResource::many(rows, &shifts, user, &shop.currency).await
 }

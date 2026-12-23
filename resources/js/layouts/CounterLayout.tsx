@@ -21,7 +21,7 @@ export default function CounterLayout({
                     <AlertTitle>Sales cannot be recorded right now</AlertTitle>
                     <AlertDescription>
                         The change history failed its check. Write sales down on
-                        paper and tell the owner.
+                        paper until it is fixed.
                     </AlertDescription>
                 </Alert>
             )}

@@ -77,54 +77,54 @@ one during an attendant's shift raises that shift's expected cash by exactly its
 
 ### Tests for User Story 1
 
-- [ ] T011 [US1] Create `tests/f011_common/mod.rs`: the shop from `tests/f003_common/mod.rs`, plus
+- [X] T011 [US1] Create `tests/f011_common/mod.rs`: the shop from `tests/f003_common/mod.rs`, plus
   helpers that record an owner sale through `POST /shops/{shop}/sales` with a chosen `shift_id`, and
   open and close an attendant's shift through `phone::open` and `phone::close`
-- [ ] T012 [P] [US1] Failing tests in `tests/f011_owner_sales.rs` for AS1-1, AS1-2, AS1-3 (cash, GCash,
+- [X] T012 [P] [US1] Failing tests in `tests/f011_owner_sales.rs` for AS1-1, AS1-2, AS1-3 (cash, GCash,
   the exact amounts of the spec), AS1-4 (Counter props), AS1-5 in its three forms (closed, opened,
   closed and another opened: `409 sale_place_changed`, nothing stored, message text), AS1-8 (405 and no
   opening form); also the same `submit_key` after the place changed returns the stored sale, a missing
   `shift_id` is refused, only the viewed shop's shift counts, a failed history check refuses the sale,
   and an attendant with no open shift is still refused
-- [ ] T013 [P] [US1] Failing tests in `tests/f011_voids.rs` for AS1-6 (web list, shift page, app answers
+- [X] T013 [P] [US1] Failing tests in `tests/f011_voids.rs` for AS1-6 (web list, shift page, app answers
   of `GET /shifts/current` and `POST /sales`) and AS1-7 (`403 owner_sale` for the attendant; approved at
   once for the owner, with and without a shift; an adjustment after the shift closed)
-- [ ] T014 [P] [US1] Failing generated test `f011_sc002_…` in `tests/f011_generated.rs`: random mixes of
+- [X] T014 [P] [US1] Failing generated test `f011_sc002_…` in `tests/f011_generated.rs`: random mixes of
   attendant and owner sales, cash and GCash, and voids; each shift's expected cash equals float plus
   its cash sales, to the centavo, and `owner_cash_minor` equals the owner's part
-- [ ] T015 [P] [US1] Failing vitest in `resources/js/__tests__/counter.test.tsx`: `f011 AS1-4` the line
+- [X] T015 [P] [US1] Failing vitest in `resources/js/__tests__/counter.test.tsx`: `f011 AS1-4` the line
   under the title for both places; `f011 AS1-5` after a refusal the lines, payment, reference and
   `submit_key` stay, the error is announced and the new place is shown and sent
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Record a sale by place in `src/actions/sales.rs`, in one transaction and in this order:
+- [X] T016 [US1] Record a sale by place in `src/actions/sales.rs`, in one transaction and in this order:
   stored `submit_key`, open shift against the one sent, store (research R1; the caller table in
   data-model.md; data-model.md `sales.shift_id`). The app's path keeps its own rule
-- [ ] T017 [US1] Replace `POST /shifts/{shift}/sales` with `POST /shops/{shop}/sales` in
+- [X] T017 [US1] Replace `POST /shifts/{shift}/sales` with `POST /shops/{shop}/sales` in
   `src/routes/web.rs`, `src/http/handlers/sales.rs`, `src/http/requests/sales.rs` (`shift_id` must be
   present, null allowed) and `resources/js/lib/routes.ts`, with the flash and error texts of
   contracts/routes.md
-- [ ] T018 [US1] Remove `POST /shops/{shop}/shifts`, `store` in `src/http/handlers/shifts.rs`,
+- [X] T018 [US1] Remove `POST /shops/{shop}/shifts`, `store` in `src/http/handlers/shifts.rs`,
   `OpenShift` in `src/http/requests/shifts.rs` and the route's entry in `resources/js/lib/routes.ts`
-- [ ] T019 [US1] Move the tests that open or use an owner's shift to an attendant's shift or the new
+- [X] T019 [US1] Move the tests that open or use an owner's shift to an attendant's shift or the new
   route: `open_shift`, `record` and `sell` in `tests/f003_common/mod.rs`, then `tests/f003_sales.rs`,
   `tests/f003_sales_once.rs`, `tests/f003_counter.rs`, `tests/f010_lanes.rs`,
   `tests/browser_counter.rs` and whatever else fails to build. Keep every 003 acceptance ID covered
-- [ ] T020 [P] [US1] Refuse an attendant's request for a sale they did not record in
+- [X] T020 [P] [US1] Refuse an attendant's request for a sale they did not record in
   `src/actions/void_requests.rs`, and allow viewing a sale with no shift only to the owner in
   `SalePolicy` in `src/models/sale.rs` (research R4)
-- [ ] T021 [P] [US1] Add `owner_cash_minor` to `ShiftTotals` in `src/models/shift.rs` and
+- [X] T021 [P] [US1] Add `owner_cash_minor` to `ShiftTotals` in `src/models/shift.rs` and
   `shift.owner_cash` to `src/http/resources/shifts.rs`
-- [ ] T022 [US1] Add `by_owner` and `place` to `src/http/resources/sales.rs`, and `recorded_by` and
+- [X] T022 [US1] Add `by_owner` and `place` to `src/http/resources/sales.rs`, and `recorded_by` and
   `by_owner` to `src/http/resources/app_sales.rs`, loading users without a query per sale
-- [ ] T023 [US1] Change the Counter's props in `src/http/handlers/counters.rs`: no `state`,
+- [X] T023 [US1] Change the Counter's props in `src/http/handlers/counters.rs`: no `state`,
   `open_shift` or null, item `colour`, `on_hand`, `unit` and `low`, and the owner's sales today with
   their place
-- [ ] T024 [US1] Change `resources/js/pages/Counter.tsx` and `resources/js/components/SaleForm.tsx` on
+- [X] T024 [US1] Change `resources/js/pages/Counter.tsx` and `resources/js/components/SaleForm.tsx` on
   the present look: no opening or closing form, the place under the title, `shift_id` sent, lines kept
   after a refusal
-- [ ] T025 [P] [US1] Create `resources/js/components/OwnerMark.tsx` and use it in
+- [X] T025 [P] [US1] Create `resources/js/components/OwnerMark.tsx` and use it in
   `resources/js/components/SaleList.tsx`; show the owner's part of the cash in
   `resources/js/components/ShiftSummary.tsx`
 - [ ] T026 [US1] Show owner sales in the app: a failing unit test `f011_as1_6_…` and `f011_as1_7_…`

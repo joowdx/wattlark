@@ -50,6 +50,12 @@ pub fn local_midnight_ms(day: Date, zone: &str) -> laravel::Result<i64> {
         .as_millisecond())
 }
 
+/// The first instant of the day `now_ms` falls on in `zone`.
+pub fn day_start_ms(now_ms: i64, zone: &str) -> laravel::Result<i64> {
+    let now = laravel::time::Timestamp::from_millisecond(now_ms)?;
+    local_midnight_ms(now.in_tz(zone)?.date(), zone)
+}
+
 /// `[from's first instant, the first instant after to)` in `zone`; a missing end is open.
 pub fn local_range_ms(
     from: Option<Date>,

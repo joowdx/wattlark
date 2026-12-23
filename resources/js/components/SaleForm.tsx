@@ -26,19 +26,27 @@ type Draft = {
 /**
  * A sale being rung up (003 AS1-2 to AS1-4): its lines, the payment and, for GCash, the
  * reference. The server prices every line; the form sends the price it showed so a change since
- * is refused rather than charged. The `submit_key` makes a retried or double-tapped send one sale.
+ * is refused rather than charged, and the shift it showed so a sale never lands elsewhere (011
+ * AS1-5). The `submit_key` makes a retried or double-tapped send one sale: every page brings a new
+ * one, but a sale keeps its own until it is stored.
  */
 export default function SaleForm({
+    shopId,
     shiftId,
     items,
     machines,
     submitKey,
+    stopped = false,
 }: {
-    shiftId: string;
+    shopId: string;
+    /** The open shift the sale goes into; null for none. */
+    shiftId: string | null;
     items: CounterItem[];
     machines: CounterMachine[];
     submitKey: string;
+    stopped?: boolean;
 }) {
+    const [key, setKey] = useState(submitKey);
     const [next, setNext] = useState(1);
     const blank = (key: number): Draft => ({
         key,
@@ -73,7 +81,8 @@ export default function SaleForm({
     };
 
     form.transform((d) => ({
-        submit_key: submitKey,
+        shift_id: shiftId,
+        submit_key: key,
         payment: d.payment,
         gcash_ref: d.payment === 'gcash' ? d.gcash_ref : null,
         lines: d.lines.map((l) => {
@@ -93,9 +102,10 @@ export default function SaleForm({
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post(sales.store.url(shiftId), {
+        form.post(sales.store.url(shopId), {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
+                setKey(page.props.submit_key as string);
                 form.reset();
                 form.setData('lines', [blank(next)]);
                 setNext(next + 1);
@@ -106,7 +116,7 @@ export default function SaleForm({
     if (items.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                No items to sell yet. Ask the owner to add the price list.
+                No items to sell yet. Add them to the price list first.
             </p>
         );
     }
@@ -117,7 +127,6 @@ export default function SaleForm({
             className="flex flex-col gap-6"
             aria-label="New sale"
         >
-            <FormError errors={errors} />
             <ul className="flex flex-col gap-4">
                 {data.lines.map((line, i) => {
                     const item = items.find((it) => it.id === line.item_id);
@@ -222,7 +231,11 @@ export default function SaleForm({
                     className="self-start"
                 >
                     {(['cash', 'gcash'] as const).map((p) => (
-                        <ToggleGroupItem key={p} value={p} className="px-5">
+                        <ToggleGroupItem
+                            key={p}
+                            value={p}
+                            className="min-h-11 px-5"
+                        >
                             {PAYMENTS[p]}
                         </ToggleGroupItem>
                     ))}
@@ -240,11 +253,12 @@ export default function SaleForm({
                 />
             )}
 
+            <FormError errors={errors} />
             <Button
                 type="submit"
                 size="lg"
                 className="self-start"
-                disabled={processing}
+                disabled={processing || stopped}
                 aria-busy={processing || undefined}
             >
                 {processing ? 'Recording…' : 'Record sale'}

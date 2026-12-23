@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import OwnerMark from '@/components/OwnerMark';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -6,27 +7,27 @@ import { PAYMENTS, SALE_STATES, withDevice } from '@/lib/labels';
 import type { Sale, SharedProps } from '@/types';
 
 /**
- * A shift's sales in the order given (003 AS1-2): what was sold, on which machine, and how paid,
- * with the latest void, or every void with `allVoids` (003 AS4-3), and a way to ask for one
- * (003 AS3-1).
+ * Sales in the order given (003 AS1-2): what was sold, on which machine, and how paid, with the
+ * latest void, or every void with `allVoids` (003 AS4-3), and a way to ask for one (003 AS3-1). An
+ * owner's sale is marked (011 AS1-6), or with `showPlace` says which shift it is in.
  */
 export default function SaleList({
     sales,
     tz,
     allVoids = false,
+    showPlace = false,
+    empty = 'No sales in this shift yet.',
 }: {
     sales: Sale[];
     tz: string;
     allVoids?: boolean;
+    showPlace?: boolean;
+    empty?: string;
 }) {
     const owner = usePage<SharedProps>().props.role === 'owner';
 
     if (sales.length === 0) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                No sales in this shift yet.
-            </p>
-        );
+        return <p className="text-sm text-muted-foreground">{empty}</p>;
     }
 
     return (
@@ -71,10 +72,19 @@ export default function SaleList({
                             </li>
                         ))}
                     </ul>
-                    {sale.device && (
+                    {showPlace ? (
                         <p className="text-xs text-muted-foreground">
-                            {withDevice(sale.recorded_by, sale.device)}
+                            {sale.place
+                                ? `In ${sale.place.attendant}'s shift`
+                                : 'No shift'}
                         </p>
+                    ) : (
+                        (sale.device || sale.by_owner) && (
+                            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                                {withDevice(sale.recorded_by, sale.device)}
+                                {sale.by_owner && <OwnerMark />}
+                            </p>
+                        )
                     )}
                     {sale.gcash_ref && (
                         <p className="text-xs text-muted-foreground">

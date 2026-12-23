@@ -104,35 +104,31 @@ async fn f003_as5_5_another_shop_is_not_found(app: Application) {
 #[laravel::test]
 async fn f003_as5_2_two_devices_share_the_open_shift(app: Application) {
     let p = pos().await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let laptop = web_sign_in(&app, "owner").await;
     let till = web_sign_in(&app, "owner").await;
-    app.post(p.path("/shifts"))
-        .with_cookies_from(&laptop)
-        .from(&p.counter())
-        .form([("float", "500.00")])
-        .await
-        .assert_redirect_to(p.counter());
-    let shift = Shift::query().first().await.unwrap().unwrap();
-
-    let page = app.get(p.counter()).with_cookies_from(&till).await;
-    let page = page.assert_inertia();
-    page.equals("state", "own_open")
-        .equals("open_shift.id", serde_json::json!(shift.id));
-    let key = page
-        .prop("submit_key")
-        .unwrap()
-        .as_str()
-        .unwrap()
-        .to_owned();
-    app.post(format!("/shifts/{}/sales", shift.id))
-        .with_cookies_from(&till)
-        .from(&p.counter())
-        .form(sale_form(&key, None, &[p.line(&p.wash, 1).await]))
-        .await
-        .assert_redirect_to(p.counter());
-    app.get(p.counter())
-        .with_cookies_from(&laptop)
-        .await
-        .assert_inertia()
-        .has_count("sales", 1);
+    for (device, cookies) in [&laptop, &till].into_iter().enumerate() {
+        let page = app.get(p.counter()).with_cookies_from(cookies).await;
+        let page = page.assert_inertia();
+        page.equals("open_shift.id", serde_json::json!(shift.id));
+        let key = page
+            .prop("submit_key")
+            .and_then(|key| key.as_str())
+            .unwrap()
+            .to_owned();
+        let mut form = sale_form(&key, None, &[p.line(&p.wash, 1).await]);
+        form.push(("shift_id".to_owned(), shift.id.to_string()));
+        app.post(p.path("/sales"))
+            .with_cookies_from(cookies)
+            .from(&p.counter())
+            .form(form)
+            .await
+            .assert_redirect_to(p.counter());
+        app.get(p.counter())
+            .with_cookies_from(&laptop)
+            .await
+            .assert_inertia()
+            .has_count("sales", device + 1)
+            .equals("sales.0.place.attendant", "ana");
+    }
 }

@@ -42,6 +42,12 @@ impl Shift {
             .first()
             .await
     }
+
+    /// The username of who opened it.
+    pub async fn attendant(&self) -> laravel::Result<String> {
+        let mut names = User::names([self.opened_by]).await?;
+        Ok(names.remove(&self.opened_by).unwrap_or_default())
+    }
 }
 
 /// What a shift took (003 data-model.md "Derived states and totals"). Voided sales count in
@@ -49,6 +55,8 @@ impl Shift {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ShiftTotals {
     pub cash_minor: i64,
+    /// The part of `cash_minor` the owner recorded (011 AS1-2).
+    pub owner_cash_minor: i64,
     pub gcash_minor: i64,
     pub voided_minor: i64,
     pub pending_count: i64,
@@ -68,6 +76,7 @@ impl Shift {
             .await?;
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let voids = VoidHistory::of(&ids).await?;
+        let owners = User::owner_ids().await?;
         let none = VoidHistory::default();
         let mut totals: HashMap<Uuid, ShiftTotals> = HashMap::new();
         for sale in &sales {
@@ -90,7 +99,12 @@ impl Shift {
                 state => {
                     t.pending_count += i64::from(state == SaleState::VoidPending);
                     match sale.payment {
-                        Payment::Cash => t.cash_minor += sale.total_minor,
+                        Payment::Cash => {
+                            t.cash_minor += sale.total_minor;
+                            if owners.contains(&sale.recorded_by) {
+                                t.owner_cash_minor += sale.total_minor;
+                            }
+                        }
                         Payment::Gcash => t.gcash_minor += sale.total_minor,
                     }
                 }

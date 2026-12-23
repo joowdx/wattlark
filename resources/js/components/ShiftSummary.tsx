@@ -24,7 +24,13 @@ export default function ShiftSummary({
 }) {
     const rows: [string, Money | null, string?][] = [
         ['Float', shift.float],
-        ['Cash sales', shift.cash],
+        [
+            'Cash sales',
+            shift.cash,
+            shift.owner_cash
+                ? `${shift.owner_cash.text} of it sold by the owner.`
+                : undefined,
+        ],
         ['GCash sales', shift.gcash, 'Not in the drawer.'],
         ['Expected in the drawer', shift.expected],
     ];

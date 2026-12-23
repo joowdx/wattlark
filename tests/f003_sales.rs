@@ -12,7 +12,7 @@ use serde_json::json;
 #[laravel::test]
 async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.wash, 1).await, p.line(&p.detergent, 2).await];
     let key = submit_key(&app, &p.owner, &p).await;
     let before = app::support::now_ms();
@@ -77,7 +77,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
         .with_cookies_from(&r)
         .await
         .assert_inertia();
-    page.flash("success", "Recorded ₱90.00.")
+    page.flash("success", "Recorded ₱90.00 in ana's shift.")
         .first("sales", |s| {
             s.equals("total", json!({ "minor": 9_000, "text": "₱90.00" }))
                 .equals("payment", "cash")
@@ -90,19 +90,24 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
                 .equals("lines.1.line_total.minor", 3_000)
                 .etc()
         })
-        .equals("open_shift.cash.minor", 9_000)
-        .equals("open_shift.expected.minor", 59_000);
+        .has("submit_key");
     assert_ne!(
         page.prop("submit_key").unwrap(),
         &json!(key),
         "a fresh key per sale"
     );
+    app.get(format!("/shifts/{}", shift.id))
+        .acting_as(&p.owner)
+        .await
+        .assert_inertia()
+        .equals("shift.cash.minor", 9_000)
+        .equals("shift.expected.minor", 59_000);
 }
 
 #[laravel::test]
 async fn f003_as1_2_a_changed_price_records_nothing(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.detergent, 1).await, p.line(&p.wash, 1).await];
     app.patch(format!("/items/{}", p.wash.id))
         .acting_as(&p.owner)
@@ -141,7 +146,7 @@ async fn f003_as1_2_a_changed_price_records_nothing(app: Application) {
 #[laravel::test]
 async fn f003_as1_2_an_empty_catalogue_is_explained(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     for item in [&p.wash, &p.dry, &p.detergent] {
         app.patch(format!("/items/{}", item.id))
             .acting_as(&p.owner)
@@ -159,7 +164,7 @@ async fn f003_as1_2_an_empty_catalogue_is_explained(app: Application) {
 #[laravel::test]
 async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.dry, 6).await];
     let key = submit_key(&app, &p.owner, &p).await;
     let mut no_ref = sale_form(&key, None, &lines);
@@ -182,20 +187,20 @@ async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
 
     let sale = sell(&app, &p.owner, &p, &shift, Some(" GC20261206 "), &lines).await;
     assert_eq!(sale.gcash_ref.as_deref(), Some("GC20261206"));
-    app.get(p.counter())
+    app.get(format!("/shifts/{}", shift.id))
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("open_shift.gcash.minor", 30_000)
-        .equals("open_shift.cash.minor", 0)
-        .equals("open_shift.expected.minor", 50_000)
+        .equals("shift.gcash.minor", 30_000)
+        .equals("shift.cash.minor", 0)
+        .equals("shift.expected.minor", 50_000)
         .equals("sales.0.gcash_ref", "GC20261206");
 }
 
 #[laravel::test]
 async fn f003_as1_3_a_used_gcash_reference_is_refused(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.wash, 1).await];
     let first = sell(&app, &p.owner, &p, &shift, Some("REF123456"), &lines).await;
     let key = submit_key(&app, &p.owner, &p).await;
@@ -222,7 +227,7 @@ async fn f003_as1_3_a_used_gcash_reference_is_refused(app: Application) {
 #[laravel::test]
 async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let retired = Machine::factory()
         .recycle(&p.shop)
         .state(|m, _| m.name("Washer 9"))

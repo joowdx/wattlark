@@ -1,9 +1,10 @@
-//! `POST /shifts/{shift}/sales`: record a sale into an open shift (003 AS1-2 to AS1-4, AS1-8).
+//! `POST /shops/{shop}/sales`: the owner records a sale into the shop's open shift, or with no shift
+//! when none is open (003 AS1-2 to AS1-4, AS1-8; 011 AS1-1 to AS1-5).
 
 use laravel::inertia;
 use laravel::prelude::*;
 
-use crate::actions::sales;
+use crate::actions::sales::{self, Place};
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
 use crate::models::{Shift, Shop, User};
@@ -12,13 +13,23 @@ use crate::support::Money;
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    shift: Shift,
+    shop: Shop,
     clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreSale>,
 ) -> laravel::Result<Redirect> {
-    let sale = sales::record(&user, &shift, input.into(), None, clock.wall_ms()).await?;
-    let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
+    let place = Place::Shown {
+        shop: shop.id,
+        shift: input.shift_id,
+    };
+    let sale = sales::record(&user, place, input.into(), None, clock.wall_ms()).await?;
     let total = Money(sale.total_minor).format(&shop.currency);
-    inertia::flash("success", format!("Recorded {total}."))?;
-    Ok(redirect!(counters::show, shift.shop_id))
+    let message = match sale.shift_id {
+        Some(id) => {
+            let attendant = Shift::find_or_fail(id).await?.attendant().await?;
+            format!("Recorded {total} in {attendant}'s shift.")
+        }
+        None => format!("Recorded {total}. No shift open."),
+    };
+    inertia::flash("success", message)?;
+    Ok(redirect!(counters::show, shop.id))
 }

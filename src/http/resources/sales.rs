@@ -5,7 +5,8 @@ use serde::Serialize;
 
 use super::MoneyResource;
 use crate::models::{
-    ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift, User, VoidHistory,
+    ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy,
+    User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -46,12 +47,22 @@ pub struct VoidInfo {
     pub after_close: bool,
 }
 
+/// The shift a sale is in, and whose it is.
+#[derive(Clone, Debug, Serialize)]
+pub struct PlaceInfo {
+    pub shift_id: Uuid,
+    pub attendant: String,
+}
+
 /// A sale as the counter and the owner's screens show it (003 contracts/ui-props.md `Sale`).
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
     pub ts_ms: i64,
     pub recorded_by: String,
+    pub by_owner: bool,
+    /// None for an owner's sale with no shift.
+    pub place: Option<PlaceInfo>,
     /// The phone it came from; none when made on the web.
     pub device: Option<String>,
     pub payment: Payment,
@@ -64,8 +75,9 @@ pub struct SaleResource {
 }
 
 impl SaleResource {
-    /// `sales` with their lines, machines, voids and names. `viewer` decides `can_request_void`:
-    /// a sale with no pending or approved void, within the viewer's reach (research R12).
+    /// `sales`, whose shifts are among `shifts`, with their lines, machines, voids and names.
+    /// `viewer` decides `can_request_void`: a sale with no pending or approved void, within the
+    /// viewer's reach (003 research R12) and, for an attendant, their own (011 AS1-7).
     pub async fn many(
         sales: Vec<Sale>,
         shifts: &[Shift],
@@ -93,12 +105,14 @@ impl SaleResource {
         let people = sales
             .iter()
             .map(|s| s.recorded_by)
+            .chain(shifts.iter().map(|s| s.opened_by))
             .chain(voids.values().flat_map(|h| {
                 h.0.iter()
                     .flat_map(|(r, d)| [Some(r.requested_by), d.as_ref().map(|d| d.decided_by)])
                     .flatten()
             }));
         let names = User::names(people.collect::<Vec<_>>()).await?;
+        let owners = User::owner_ids().await?;
         let name = |id: &Uuid| names.get(id).cloned().unwrap_or_default();
         let phones = sales.iter().filter_map(|s| s.phone_id).chain(
             voids
@@ -117,12 +131,17 @@ impl SaleResource {
                 let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
                 let closed_ms = shift.and_then(|s| s.closed_ms);
                 let reachable = viewer.is_owner()
-                    || shift
-                        .is_some_and(|s| crate::models::ShiftPolicy::reach(viewer, s).allowed());
+                    || (sale.recorded_by == viewer.id
+                        && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
                 Self {
                     id: sale.id,
                     ts_ms: sale.ts_ms,
                     recorded_by: name(&sale.recorded_by),
+                    by_owner: owners.contains(&sale.recorded_by),
+                    place: shift.map(|s| PlaceInfo {
+                        shift_id: s.id,
+                        attendant: name(&s.opened_by),
+                    }),
                     device: device(sale.phone_id),
                     payment: sale.payment,
                     gcash_ref: sale.gcash_ref,
