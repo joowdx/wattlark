@@ -31,7 +31,7 @@ mod users;
 mod void_requests;
 
 pub use accounts::AccountResource;
-pub use app_sales::{AppCatalogue, AppClosing, AppSale, AppShiftSales};
+pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShiftSales};
 pub use app_shapes::{AppMe, AppShift, AppShop, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};

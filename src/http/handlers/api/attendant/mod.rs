@@ -2,6 +2,7 @@
 
 pub mod catalogue;
 pub mod enrolments;
+pub mod machine_states;
 pub mod me;
 pub mod sales;
 pub mod sessions;

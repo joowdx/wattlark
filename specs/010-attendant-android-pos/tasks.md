@@ -399,16 +399,16 @@ change settings on any phone or emulator: tests pass motion and highlight in as 
 
 ### Which machines are running (server)
 
-- [ ] T079 [US8] Write `tests/f010_machine_states.rs` and see it fail: `f010_as8_5_…` a running washer is
+- [X] T079 [US8] Write `tests/f010_machine_states.rs` and see it fail: `f010_as8_5_…` a running washer is
   `running: true`; `f010_as8_6_…` idle, finished, offline, disabled, switched off, connecting, no reading
   and no plug are all `false`; `f010_as8_10_…` reads every few seconds past the idle limit end in 401
   `idle`, and one read changes neither `last_active_ms` nor the phone's `last_seen_ms`; `f010_as8_11_…`
   each machine has exactly `id` and `running`, inactive machines and other shops' are absent, and an
   owner or a call without a session is refused. Reuse the ways of `tests/f009_machine_states/main.rs`
   and `tests/f010_common/mod.rs`
-- [ ] T080 [US8] Add `WatchingTokens` to `src/http/guards.rs`: the checks of `AttendantTokens`, without
+- [X] T080 [US8] Add `WatchingTokens` to `src/http/guards.rs`: the checks of `AttendantTokens`, without
   `session.touch`; split `live_session` so both share one check (research R18)
-- [ ] T081 [US8] Add `AppMachineStates` to `src/http/resources/app_sales.rs` (from `plug_states::of_shop`,
+- [X] T081 [US8] Add `AppMachineStates` to `src/http/resources/app_sales.rs` (from `plug_states::of_shop`,
   `StatusInputs` and `machine_statuses::derive`), `index` in
   `src/http/handlers/api/attendant/machine_states.rs`, and `GET /machine-states` in `src/routes/api.rs` as
   its own group with `Authenticate::via::<WatchingTokens>()`, outside `audit_ok`, per

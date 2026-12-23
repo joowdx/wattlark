@@ -1,12 +1,17 @@
 //! The attendant API's catalogue, sale and closing shapes (010 attendant-api.md "Shapes").
 
+use std::collections::HashMap;
+
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{AppShift, MachineRef, SaleResource, ShiftSummary};
+use crate::actions::machine_statuses::{self, StatusCode, StatusInputs};
+use crate::actions::plug_states;
 use crate::models::{
     CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, SaleState, Shop, StockEntry,
 };
+use crate::services::PlugLive;
 
 /// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
 #[derive(Debug, Serialize)]
@@ -81,6 +86,47 @@ impl AppItem {
             name: item.name,
             on_hand,
         }
+    }
+}
+
+/// `GET /machine-states`: whether each active machine counts as running. The plugs check the
+/// attendants' own sales, so no other status and no cause is sent (AS8-11).
+#[derive(Debug, Serialize)]
+pub struct AppMachineStates {
+    pub machines: Vec<AppMachineState>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppMachineState {
+    pub id: Uuid,
+    pub running: bool,
+}
+
+impl AppMachineStates {
+    pub async fn load(
+        shop: &Shop,
+        live: &HashMap<Uuid, PlugLive>,
+        now_ms: i64,
+    ) -> laravel::Result<Self> {
+        let mut machines = Vec::new();
+        for entry in plug_states::of_shop(shop, live, now_ms).await?.machines {
+            let inputs = StatusInputs {
+                state: entry.state.state,
+                gap_cause: entry.state.gap_cause,
+                since_ms: entry.state.since_ms,
+                last_reading_ms: entry.state.last_reading.as_ref().map(|r| r.ts_ms),
+                run_start_ms: None,
+                open_cycle: None,
+                last_ended: None,
+            }
+            .with_stored(entry.machine.id)
+            .await?;
+            machines.push(AppMachineState {
+                id: entry.machine.id,
+                running: machine_statuses::derive(&inputs, now_ms).code == StatusCode::Running,
+            });
+        }
+        Ok(Self { machines })
     }
 }
 
