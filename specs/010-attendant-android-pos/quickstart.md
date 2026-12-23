@@ -74,3 +74,21 @@ AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style chec
 
 All automated checks pass, every manual step behaves as written, and the Docker image exposes 8721
 with `android/` excluded by `.dockerignore`.
+
+### Manual run, 2026-12-24 (T078, not done)
+
+Debug build 0.1.0 on a Samsung SM-X133 tablet over the shop LAN, server on the Mac. The internet
+was **not** switched off.
+
+| Step | Result |
+|---|---|
+| 1 TLS front | Pass |
+| 2 Kinds | Pass |
+| 3 Enrol | Pass by typed code, and used and expired codes are refused (expired checked by HTTP). QR scan not run: camera permission not granted |
+| 4 Owner refused | Pass. An open shift from an earlier day skips the shift screen and lands on Sell |
+| 5 Sell | Pass. Tested by stopping the server instead of airplane mode; one sale stored after the retry |
+| 6 Void | Pass |
+| 7 Stock | Pass on every figure. The stock-in note "DR 1234" is stored but the owner's stock page never shows it (AS6-2, `detail()` in `Stock/Show.tsx`) |
+| 8 Revoke | Pass |
+| 9 Close | Pass: expected 500.00, counted 490.00, difference −10.00 |
+| 10 Tamper | Pass after a fix, on a copy of the database. The trigger refuses the edit and `/system` reports the history broken. App writes first went through; their routes now sit under `audit_ok`, they get 503 `audit_broken`, and the tablet shows "Recording has stopped. Call the owner." |
