@@ -33,7 +33,7 @@ pub const SPECS: [(&str, &str); 10] = [
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 17] = [
+pub const OWNER_GATES: [(&str, &str); 19] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -48,6 +48,8 @@ pub const OWNER_GATES: [(&str, &str); 17] = [
     ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
     ("004/SC-003", "walk-through: the owner timed finding an unpaid run on a phone (quickstart)"),
     ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
+    ("010/SC-011", "walk-through: scrolling with ten machines running (quickstart step 15)"),
+    ("010/SC-012", "walk-through: the owner compares every screen with the mock-up (quickstart step 15)"),
     ("011/SC-001", "walk-through: the owner timed selling a wash and a product (quickstart step 1)"),
     ("011/SC-004", "walk-through: the owner reads machine states at arm's length (quickstart step 6)"),
     ("011/SC-009", "walk-through: the owner compares the pages with the mock-up (quickstart step 11)"),

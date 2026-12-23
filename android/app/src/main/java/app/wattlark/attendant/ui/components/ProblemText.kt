@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.wattlark.attendant.R
+import app.wattlark.attendant.ui.theme.AppColors
 
 /** A refusal or failure under a form, announced by TalkBack when it appears. */
 @Composable
@@ -28,7 +29,7 @@ fun NoticeText(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = AppColors.Warning,
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

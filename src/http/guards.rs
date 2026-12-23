@@ -28,8 +28,33 @@ impl RequestGuard for AttendantTokens {
     }
 }
 
+/// The same attendant for reads the app repeats by itself: checked alike, but not stamped as in
+/// use, so a phone left on the Sell screen still reaches the idle limit (010 research R18).
+#[singleton]
+pub struct WatchingTokens;
+
+impl RequestGuard for WatchingTokens {
+    type User = User;
+
+    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+        let Some(session) = checked_session(request, now_ms()).await? else {
+            return Ok(None);
+        };
+        User::find(session.user_id).await
+    }
+}
+
 /// The request's session, checked and stamped as in use; `None` for a missing or unknown token.
 pub async fn live_session(request: &Request) -> laravel::Result<Option<PhoneSession>> {
+    let now = now_ms();
+    let Some(session) = checked_session(request, now).await? else {
+        return Ok(None);
+    };
+    session.touch(app_version(request), now).await?;
+    Ok(Some(session))
+}
+
+async fn checked_session(request: &Request, now: i64) -> laravel::Result<Option<PhoneSession>> {
     let Some(token) = request.bearer_token() else {
         return Ok(None);
     };
@@ -39,7 +64,6 @@ pub async fn live_session(request: &Request) -> laravel::Result<Option<PhoneSess
     if let Some(reason) = session.end_reason {
         return Err(ended(reason));
     }
-    let now = now_ms();
     let phone = Phone::find_or_fail(session.phone_id).await?;
     let user = User::find_or_fail(session.user_id).await?;
     let reason = if phone.is_revoked() {
@@ -55,7 +79,6 @@ pub async fn live_session(request: &Request) -> laravel::Result<Option<PhoneSess
         PhoneSession::end(session.id, reason, now).await?;
         return Err(ended(reason));
     }
-    session.touch(app_version(request), now).await?;
     Ok(Some(session))
 }
 

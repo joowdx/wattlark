@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.ui.theme.AppColors
 
 /** The two top-of-screen states from contracts/app-ui.md. The text always carries the meaning. */
 enum class Status { Unreachable, PricesChanged }
@@ -23,11 +24,12 @@ fun StatusBanner(status: Status, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val (container, content, text) = when (status) {
         Status.Unreachable -> Triple(colors.error, colors.onError, R.string.status_unreachable)
-        Status.PricesChanged -> Triple(colors.primary, colors.onPrimary, R.string.status_prices_changed)
+        Status.PricesChanged -> Triple(AppColors.Warning, AppColors.OnBanner, R.string.status_prices_changed)
     }
     Surface(
         color = container,
         contentColor = content,
+        shape = MaterialTheme.shapes.small,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)

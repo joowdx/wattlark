@@ -1,7 +1,7 @@
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::guards::AttendantTokens;
+use crate::http::guards::{AttendantTokens, WatchingTokens};
 use crate::http::handlers::api::attendant;
 use crate::http::handlers::shop_live_feeds;
 use crate::http::middleware::{audit_ok, loopback_only, owner_only, supported_app};
@@ -19,6 +19,11 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.post("/enrolments", attendant::enrolments::store);
             route.post("/sessions", attendant::sessions::store);
+            route
+                .middleware(Authenticate::via::<WatchingTokens>())
+                .group(|route| {
+                    route.get("/machine-states", attendant::machine_states::index);
+                });
             route
                 .middleware(Authenticate::via::<AttendantTokens>())
                 .group(|route| {

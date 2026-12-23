@@ -1,0 +1,113 @@
+package app.wattlark.attendant
+
+import android.view.KeyEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.test.platform.app.InstrumentationRegistry
+import app.wattlark.attendant.ui.home.HomeScreen
+import app.wattlark.attendant.ui.theme.AttendantTheme
+import app.wattlark.attendant.ui.theme.Highlight
+import org.junit.After
+import org.junit.Rule
+
+/** Drives the screens the way an attendant does: find by what is written or read out, then tap or type. */
+abstract class ScreenTest(enrolled: Boolean = true) {
+    @get:Rule
+    val compose = createComposeRule()
+
+    protected val shop = TestShop(InstrumentationRegistry.getInstrumentation().targetContext, enrolled)
+
+    @After
+    fun tearDown() = shop.close()
+
+    protected fun show(screen: @Composable () -> Unit) = compose.setContent {
+        val highlight by shop.container.displayStore.highlight.collectAsStateWithLifecycle(Highlight.Green)
+        AttendantTheme(highlight, content = screen)
+    }
+
+    protected fun showHome() = show { HomeScreen(shop.container) }
+
+    protected fun openTab(name: String) = tap(tab(name))
+
+    protected fun tab(name: String) =
+        hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+
+    /** A card, row or icon button, by the start of what TalkBack reads. */
+    protected fun spoken(start: String) = SemanticsMatcher("is read as \"$start…\"") { node ->
+        node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.any { it.startsWith(start) }
+    }
+
+    protected fun button(label: String) = hasClickAction() and hasText(label, substring = true)
+
+    /** The button of an open sheet, when the screen behind it has one with the same words. */
+    protected fun sheetButton(label: String) = button(label) and hasAnyAncestor(isDialog())
+
+    protected fun field(label: String) = hasSetTextAction() and hasContentDescription(label)
+
+    protected fun see(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onAllNodes(matcher).onFirst()
+    }
+
+    /** Written or read out: a row that is read as one sentence hides its separate words. */
+    protected fun see(text: String) = see(hasText(text, substring = true) or hasContentDescription(text, substring = true))
+
+    protected fun gone(matcher: SemanticsMatcher) =
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
+    protected fun tap(matcher: SemanticsMatcher) {
+        reach(matcher).performClick()
+        compose.waitForIdle()
+    }
+
+    protected fun type(label: String, text: String) = reach(field(label)).performTextInput(text)
+
+    protected fun retype(label: String, text: String) = reach(field(label)).performTextReplacement(text)
+
+    protected fun pullDown() {
+        see(hasScrollAction()).performTouchInput { swipeDown(startY = top + height * 0.2f, endY = bottom) }
+        compose.waitForIdle()
+    }
+
+    /** Goes back until [shown] is gone: the first Back only closes the keyboard, when it is up. */
+    protected fun goBackFrom(shown: SemanticsMatcher) {
+        see(shown)
+        repeat(2) {
+            if (compose.onAllNodes(shown).fetchSemanticsNodes().isEmpty()) return
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            runCatching { compose.waitUntil(2_000) { compose.onAllNodes(shown).fetchSemanticsNodes().isEmpty() } }
+        }
+        gone(shown)
+    }
+
+    protected fun sent(call: String, times: Int = 1) = compose.waitUntil(WAIT_MS) { shop.count(call) >= times }
+
+    private fun reach(matcher: SemanticsMatcher) = see(matcher).also { node ->
+        // Not everything is in a list that scrolls.
+        runCatching { node.performScrollTo() }
+    }
+
+    protected companion object {
+        const val WAIT_MS = 10_000L
+    }
+}

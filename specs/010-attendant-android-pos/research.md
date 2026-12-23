@@ -160,27 +160,137 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 
 ## R13. App visual direction (Spotify-inspired, own brand)
 
-- **Decision**: Take Spotify's interaction patterns, not its brand. Dark theme by default, with a
-  light theme that follows the system setting. Large, bold headings, near-black surfaces, and items
-  shown as big tiles on a two-column grid. A row of kind chips (All, Wash, Dry, Products,
-  Services) sits above the grid. A bottom bar has three tabs: Sell, Shift and Stock. While a sale
-  has lines, a **sale bar** sits above the tabs, like a mini-player: it shows the line count, the
-  total and a Pay button, and tapping it opens the full sale sheet. Each kind has its own tile
-  colour. Primary buttons are pill-shaped. The accent is our own amber. The font is Inter, bundled
-  in the app. Icons are Material Symbols, bundled as vector drawables. Tokens and components are in
-  [contracts/app-ui.md](contracts/app-ui.md).
-- **Rationale**: The attendant sells the same few items many times a shift. Tile grids and kind
-  chips let them reach any item in one or two taps. The sale bar keeps the running total in view
-  without leaving the grid, which supports SC-001's 8-tap budget. A dark theme cuts glare and
-  battery use on an always-on counter phone. The light theme is there for bright shop corners.
-  Everything is bundled because FR-020 forbids loading anything from the internet, which rules
-  out downloadable Google Fonts. Every text/background pair meets WCAG AA contrast (FR-021); the
-  ratios are listed in the contract.
-- **Not taken**: Spotify's green (#1DB954), its Circular typeface, its logo and its icon set. These
+*Revised 2026-12-24 after the owner's mock-up, [`app-look.html`](mockups/app-look.html).*
+
+- **Decision**: Take Spotify's patterns, not its brand. The app is always dark: `#121212` screens,
+  large bold headings, and a header that fades from a colour into the background. Every item and
+  machine has a drawn picture. Sell shows the washer and dryer services as two large cards, then
+  products and services as smaller cards, about three in a row on a phone. A row of kind chips (All,
+  Wash, Dry, Products, Services) sits above them. A bottom bar has three tabs: Sell, Shift and Stock.
+  While a sale has lines, a **sale bar** sits above the tabs, like a mini-player, and opens the full
+  sale. Primary buttons are pill-shaped in the highlight colour, green `#4ADE80` by default or amber
+  `#FFC247` (R14). The font is Inter and the icons are Material Symbols, both bundled. Tokens, parts
+  and screens are in [contracts/app-ui.md](contracts/app-ui.md).
+- **Rationale**: The attendant sells the same few items many times a shift. Cards and kind chips let
+  them reach any item in one or two taps, and the sale bar keeps the running total in view, which
+  supports SC-001's 8-tap budget. One theme means one set of contrast pairs and one set of
+  screens to check. Everything is bundled because FR-020 forbids loading anything from the internet.
+  Every text pair is at least 4.5:1 (SC-009); the ratios are listed in the contract.
+- **Not taken**: Spotify's green (`#1DB954`), its Circular typeface, its logo and its icon set. These
   are its brand, and the app must not look like a Spotify product. Its horizontal "shelf"
   carousels are also out: they hide items off-screen and need swipes, which cost taps at a till.
-- **Alternatives considered**: Stock Material 3 with dynamic colour, rejected because colours vary
-  by phone wallpaper and contrast cannot be guaranteed. Matching the owner's shadcn browser look
-  (starter kit), rejected because it is desktop-dense and light-only, wrong for one-handed counter
-  use. A list-only sale screen, rejected because it needs more scrolling and gives worse targets
-  than tiles.
+- **Alternatives considered**: A light theme that follows the system, as first built: dropped by the
+  owner; the pictures and colour headers are drawn for a dark screen. Stock Material 3 with dynamic
+  colour, rejected because colours vary by phone wallpaper and contrast cannot be guaranteed. A
+  list-only sale screen, rejected because it needs more scrolling and gives worse targets than cards.
+
+## R14. Where the highlight is kept
+
+- **Decision**: A small `DisplayStore` with its own DataStore file, `display`, holding one key,
+  `highlight`, with the word `green` or `amber`. A missing or unknown word is green. `AppContainer`
+  exposes it as a flow that `MainActivity` reads above the theme, so every screen changes at once.
+  Until the first value is read, a few milliseconds, only the background is painted.
+- **Rationale**: `DeviceStore.enrol()` and `forget()` clear the whole `device` file, so a highlight
+  kept there would be lost on a new enrolment (AS8-4). The choice is a display setting, not a record,
+  a rule or something to send later, so principle I and FR-015 still hold. The app has
+  `allowBackup="false"`, so it is not copied off the phone.
+- **Alternatives**: A key in the `device` file that both calls keep: every later change to them has to
+  remember it. A setting per attendant on the server: a new column, call and audit question for a
+  colour, and the sign-in screen would not know it. `SharedPreferences`: reads on the main thread, and
+  the app already uses DataStore.
+
+## R15. Always dark from the first frame
+
+- **Decision**: One Compose colour scheme per highlight, both dark; `AttendantTheme(highlight)` no
+  longer asks the system. `res/values/colors.xml` holds `#121212` as the window background and
+  `res/values-night/` is deleted. `enableEdgeToEdge` gets `SystemBarStyle.dark`, so the clock and
+  battery icons stay light.
+- **Rationale**: Today's light value paints a white window before Compose draws, on a phone set to
+  light (AS8-1).
+- **Alternatives**: Forcing night mode with `UiModeManager.setApplicationNightMode`: needs API 31, and
+  the app supports 26.
+
+## R16. How pictures are drawn
+
+- **Decision**: One composable, `Picture(kind, colour, modifier, running = false)`, draws the four
+  kinds from the mock-up's shapes on a 100 × 100 grid. Paths and gradients are built once per size in
+  `drawWithCache`. Pictures have no semantics; the caller's text names the item (FR-025).
+- A product's colour is one of the mock-up's three pairs, chosen from the item's id (the sum of its
+  characters, modulo 3). Sale lines carry the item's id, so the Shift tab draws the same colour as Sell.
+- **Rationale**: Drawing code scales to any size without files, and needs no new dependency. The id
+  never changes, so the colour never does (FR-025).
+- **Alternatives**: Vector drawables: each product pair would need its own copy, and moving parts need
+  a separate animated format. Photos: nobody takes or stores them. The position in the list: adding an
+  item recolours the others. The server's product colour of spec 011 (R12 there): not built and not in
+  the app's API; when it is sent to the app, only the function that picks the pair changes.
+
+## R17. How pictures move
+
+- **Decision**: A running machine's picture has a second layer, clipped to the round door. The washer's
+  water rocks between −13° and 13° over 2.6 s and its waves slide; the dryer's heat lines rise over
+  1.35 to 2 s. One `rememberInfiniteTransition` drives them, and its values are read only inside
+  `Modifier.graphicsLayer { … }`, so a frame moves a finished layer and does not recompose or redraw.
+  The transition is composed only while the picture is running, motion is allowed, and it is on screen.
+- **Reduced motion**: `ValueAnimator.areAnimatorsEnabled()` is false when the phone's animations are
+  removed. It is read again each time the app comes to the front and handed down as
+  `LocalMotionAllowed`. When false, the still picture is drawn, and sheets, the sale bar and the press
+  effect do not animate either (AS8-7).
+- **Rationale**: Compose already ends an infinite animation at scale 0, but it leaves the water at the
+  end of its swing. Choosing the still picture ourselves avoids that and can be tested.
+- **Testing**: Compose tests stop infinite animations, so tests check whether the moving layer is
+  present, by its test tag. Smoothness is judged by a person on the shop's device (SC-011).
+- **Alternatives**: Lottie or an animated vector: a new dependency or a second drawing of each shape.
+  Redrawing the canvas every frame: more work per frame with up to 20 machines in the chooser.
+
+## R18. How the app knows what is running
+
+- **Decision**: A new read, `GET /machine-states`, returns each active machine of the attendant's shop
+  as `{ id, running }`. `running` is true only for the status code Running of 009, from the same
+  `machine_statuses::derive` the owner's status page uses. The app reads it when Sell appears and
+  then 5 s after each answer, only while Sell or its machine choice is on screen and the app is in
+  front. Each new start begins as "not known", and so does any failed read (AS8-8).
+- **What the attendant sees**: "Running", "No cycle seen", or "State not known" when the read failed.
+  "No cycle seen" is true both for an idle machine and for one whose plug cannot be read. The server
+  sends no plug problem and no cause: the plugs are the check on the attendants' sales (principle
+  III), so the app must not tell them when or why that check is blind.
+  An attendant standing next to a machine that is washing while its row says "No cycle seen" can still
+  work out that it is not being counted; only leaving the states out of the app would prevent that.
+  The owner accepted this on 2026-12-24.
+- **Idle limit**: today every authenticated call stamps `last_active_ms`, so a repeated read would keep
+  a forgotten session open for ever (AS1-9). The route uses its own guard, `WatchingTokens`, which makes
+  the same checks as `AttendantTokens`, ending an idle session too, but does not stamp the session or
+  the phone (AS8-10).
+- **Rationale**: 5 s plus one LAN round trip is inside SC-010's 6 s, and a small read every 5 s from a
+  few phones is nothing to the server.
+- **Alternatives**: `running` inside `GET /catalogue`: re-reads the whole price list and stock every
+  5 s, and stamps the session. The owner's live feed: it is an owner route and carries power readings.
+  A push channel for attendants: a second kind of connection to keep alive on the phone for one
+  yes-or-no value.
+
+## R19. What changes in the app's code
+
+- **Decision**: Restyle in place. View models, the sale draft, submit keys and the server calls keep
+  their behaviour, so their unit tests stay as they are. New files: `device/DisplayStore.kt`,
+  `ui/theme/{Highlight,Motion}.kt`, `ui/sale/MachineStates.kt`, `ui/shift/SaleRow.kt`,
+  `ui/stock/StockItemSheet.kt`, and in `ui/components/`: `Picture.kt`, `PictureShapes.kt`,
+  `ScreenHeader.kt`, `MachineServiceCard.kt`, `AccountSheet.kt`, `ActionSheet.kt` and
+  `QuantityStepper.kt`.
+
+| Existing file | Change |
+|---|---|
+| `ui/theme/Color.kt`, `Theme.kt`, `Type.kt`, `Shape.kt` | One dark palette with two highlights and fixed warning and problem colours; light palette and `KindColors` removed; new sizes and corners |
+| `MainActivity.kt`, `AppContainer.kt` | Highlight and motion above the theme; dark system bars |
+| `ui/home/HomeScreen.kt` | New tab bar, skeleton and unreachable screen |
+| `ui/components/KindChips.kt`, `SaleBar.kt`, `StatusBanner.kt`, `ConfirmSheet.kt`, `ProblemText.kt` | Restyled; warnings stop using the highlight |
+| `ui/components/ItemTile.kt` | Becomes `ItemCard.kt`: picture, name, price, stock, count badge |
+| `ui/components/MachineSheet.kt` | Rows get a picture and a state word |
+| `ui/components/SaleSheet.kt` | Becomes a full screen with the payment always at the bottom |
+| `ui/sale/SaleScreen.kt` | Two service cards, then product and service sections |
+| `ui/shift/ShiftScreen.kt`, `VoidRequestSheet.kt` | Mosaic header, actions at the top, sale rows with a menu |
+| `ui/stock/StockScreen.kt`, `StockSheetFrame.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt` | Row opens an action sheet; steppers; pictures |
+| `ui/signin/SignInScreen.kt`, `ui/enrol/EnrolScreen.kt` | Picture collage on sign-in, new header and fields on both |
+| `api/AttendantApi.kt`, `api/Dto.kt` | The `machine-states` read |
+
+- **Rationale**: The rules live on the server and the flows are tested, so only what is drawn changes.
+- **Alternatives**: New screens beside the old ones behind a switch: two looks to keep working, for an
+  app that is not in use yet.

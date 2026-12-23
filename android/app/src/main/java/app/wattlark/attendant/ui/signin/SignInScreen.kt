@@ -1,27 +1,23 @@
 package app.wattlark.attendant.ui.signin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,69 +26,70 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ErrorCode
-import app.wattlark.attendant.ui.components.BusyIndicator
+import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ProblemText
+import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.WideButton
+import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
-import app.wattlark.attendant.ui.theme.PillShape
+import app.wattlark.attendant.ui.theme.AppColors
 
 /** Attendant sign-in on an enrolled phone (AS1-1, AS7-2..4); [reason] is why the last session ended. */
 @Composable
 fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val phone by viewModel.phone.collectAsStateWithLifecycle()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(R.string.signin_title), style = MaterialTheme.typography.displaySmall)
-        phone?.let {
+    Box(modifier = Modifier.fillMaxSize().sideAndBottomInset().verticalScroll(rememberScrollState())) {
+        Collage()
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = CollageHeight - 56.dp, bottom = 12.dp),
+        ) {
             Text(
-                stringResource(R.string.signin_phone, it.shop.name, it.name),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.signin_title),
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.semantics { heading() },
+            )
+            phone?.let {
+                Text(
+                    stringResource(R.string.signin_phone, it.shop.name, it.name),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = AppColors.SecondaryText,
+                )
+            }
+            reasonText(reason)?.let { NoticeText(it) }
+            Fields(state, viewModel)
+            state.problem?.let { ProblemText(problemText(it)) }
+            WideButton(
+                stringResource(R.string.signin_submit),
+                viewModel::signIn,
+                enabled = state.username.isNotBlank() && state.password.isNotEmpty(),
+                busy = state.busy,
             )
         }
-        reasonText(reason)?.let { NoticeText(it) }
-        Fields(state, viewModel)
-        state.problem?.let { ProblemText(problemText(it)) }
-        Button(
-            onClick = viewModel::signIn,
-            enabled = !state.busy && state.username.isNotBlank() && state.password.isNotEmpty(),
-            shape = PillShape,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.signin_submit))
-        }
-        if (state.busy) BusyIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
 @Composable
 private fun Fields(state: SignInState, viewModel: SignInViewModel) {
-    OutlinedTextField(
+    FormField(
         value = state.username,
         onValueChange = viewModel::usernameChanged,
-        label = { Text(stringResource(R.string.signin_username)) },
-        singleLine = true,
+        label = stringResource(R.string.signin_username),
         enabled = !state.busy,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
+        modifier = Modifier.semantics { contentType = ContentType.Username },
     )
-    OutlinedTextField(
+    FormField(
         value = state.password,
         onValueChange = viewModel::passwordChanged,
-        label = { Text(stringResource(R.string.signin_password)) },
-        singleLine = true,
+        label = stringResource(R.string.signin_password),
         enabled = !state.busy,
         visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { viewModel.signIn() }),
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { viewModel.signIn() }),
+        modifier = Modifier.semantics { contentType = ContentType.Password },
     )
 }
 

@@ -39,7 +39,8 @@ username+IP (`login:` key, as 003). Ends no other session.
 
 ## Authenticated (`Authorization: Bearer <session_token>`)
 
-Each call stamps `last_active_ms` and the device's `last_seen_ms` / `app_version`.
+Each call stamps `last_active_ms` and the device's `last_seen_ms` / `app_version`, except
+`GET /machine-states`.
 
 ### `DELETE /sessions/current` → `204` (sign out)
 
@@ -53,6 +54,13 @@ Shift | null }`
 `{ "items": [ { "id", "name", "kind": "washer|dryer|product|service", "price_minor", "unit"?,
 "on_hand"?, "low"?, "below_zero"? } ], "machines": [ { "id", "name", "kind": "washer|dryer" } ] }`
 — active items and active machines only; stock fields only for products.
+
+### `GET /machine-states` → `200` (AS8-5, AS8-6, AS8-10, AS8-11)
+
+`{ "machines": [ { "id", "running": true|false } ] }` — the same active machines as `/catalogue`.
+`running` is true only when 009's status is Running. Nothing else is sent: no other status, cause, plug,
+power or cycle. The app reads it about every 5 s while Sell is on screen, so it checks the session
+like any call (401 `idle` past the limit) but does not stamp it or the device (research R18).
 
 ### `POST /shifts` — open (AS1-1)
 

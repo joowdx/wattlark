@@ -1,54 +1,91 @@
 # App UI Contract: Attendant Android app
 
-Visual and interaction contract for the app (research R13). The app shows server data and holds
-no rule. Every number, state and message below comes from the API
-([attendant-api.md](attendant-api.md)).
+Visual and interaction contract for the app (research R13–R19), from the mock-up
+[`app-look.html`](../mockups/app-look.html). Where they differ, spec.md counts first, then this file,
+then the mock-up. The app shows server data and holds no rule. Every number, state and message
+comes from the API ([attendant-api.md](attendant-api.md)).
 
 ## Tokens
 
 ### Colour
 
-All pairs meet WCAG AA: at least 4.5:1 for text, and 3:1 for large text and icons.
+One dark theme, whatever the phone is set to (AS8-1). All text pairs are at least 4.5:1 (SC-009).
+The ratios below are the lowest for each row.
 
-| Role | Dark (default) | Light | Pairs checked |
+| Role | Value | Used on | Lowest ratio |
 |---|---|---|---|
-| background | `#121212` | `#FFFFFF` | on-surface 18.7:1 both |
-| surface / surface-high | `#1E1E1E` / `#2A2A2A` | `#F4F4F4` / `#E8E8E8` | |
-| on-surface | `#FFFFFF` | `#121212` | |
-| on-surface-variant (secondary text) | `#B0B0B0` | `#5A5A5A` | dark 8.6 / 7.7 / 6.6:1; light 6.9 / 6.3:1 |
-| primary (accent, Pay, selected tab) | `#FFC247` | `#8A5A00` | on background 11.7:1 / 5.9:1 |
-| on-primary | `#1A1200` | `#FFFFFF` | 11.6:1 / 5.9:1 |
-| error (not recorded, below zero) | `#FF6B6B` | `#B3261E` | 6.8:1 / 6.5:1 |
+| background | `#121212` | every screen | |
+| sheet | `#242424`, divider `#3A3A3A`, grab bar `#6A6A6A` | bottom sheets, skeleton blocks | |
+| field | `#333333` | text fields | |
+| sale foot | `#161616` | bottom of the sale screen | |
+| control | white at 14 % | chips and round buttons, white text | 5.7:1 |
+| text | `#FFFFFF` | everywhere; the only text colour on machine service cards | 5.2:1 |
+| secondary text | `#B8B8B8` | background, sheet, field, foot | 6.4:1 |
+| secondary text on colour | `#E2E2E2` | coloured headers, sale screen, sale bar | 6.3:1 |
+| inactive tab | `#B3B3B3` | tab bar | 8.9:1 |
+| field edge, outlined button | `#7C7C7C`, 1 dp | background, sheet, field; not on colour | 3.0:1 (not text) |
+| warning | `#FFC247` | Low, Void requested, Void rejected | 5.1:1 |
+| problem | `#FF8080` | Below zero, refused, not recorded; on background, sheet, foot and field | 5.2:1 |
+| message | white box, `#121212` text | snackbars | 18.7:1 |
 
-Each kind has a tile colour, the same in both themes, with white text:
+| Highlight | Fill, and text on dark | Text on the fill | On background | On the sale foot's options | Text on fill |
+|---|---|---|---|---|---|
+| Green (default) | `#4ADE80` | `#04210F` | 10.8:1 | 7.9:1 | 9.8:1 |
+| Amber | `#FFC247` | `#1A1200` | 11.7:1 | 8.5:1 | 11.6:1 |
 
-| Kind | Tile | White text |
-|---|---|---|
-| Washer service | `#1F5FAD` | 6.4:1 |
-| Dryer service | `#B5462A` | 5.4:1 |
-| Product | `#6B3FA0` | 7.4:1 |
-| Service | `#1E7F6B` | 4.9:1 |
+- The highlight is used for main buttons, the selected chip, the count badge, the avatar, the
+  selected payment and field focus, and nothing else. It never means good, warning or problem.
+- Warning and problem are the same in both highlights and always have words (FR-027).
+- Filled banners use `#121212` text on the warning colour (11.7:1) or the problem colour (7.7:1).
+- Problem text is never placed on the top 60 dp of a coloured header, where it can fall to 4.3:1. Messages that belong to
+  a coloured screen sit on a sheet-coloured panel.
 
-Colour never carries meaning alone. Kind tiles also show the kind's icon and name, and every flag
-also has a text label (Low, Below zero, Not recorded).
+### Picture and header colours
+
+| Kind | Picture, light to dark | Large card, left to right | Dark colour (sale bar, sale screen, Sell header) |
+|---|---|---|---|
+| Washer | `#3B8BFF` → `#0B2C70` | `#1F66D6` → `#0B2C70` | `#0B2C70` |
+| Dryer | `#FF7B42` → `#7D2013` | `#C23F17` → `#6E1B10` | `#7D2013` |
+| Service | `#22C9A2` → `#07514A` | | `#07514A` |
+| Product 0 | `#B45CFF` → `#3E1478` | | `#3E1478` |
+| Product 1 | `#FF5C93` → `#701240` | | `#701240` |
+| Product 2 | `#7577FF` → `#23207A` | | `#23207A` |
+
+A product's pair comes from its id and never changes (research R16). The Sell header under the
+Products chip uses `#3E1478`.
+
+A header is a 300 dp fade from its colour at 75 % to the background, and scrolls with the screen:
+Sell with All, and Open shift, `#27479C`; Sell with a chip, that kind's dark colour; Shift `#4B2A86`;
+Stock and Count `#0D5A4D`; Shift closed `#7A1E2C`; Enrol and the blocked screens `#333333`.
 
 ### Type
 
-Inter is bundled in the app (OFL). All sizes are in sp, so they scale with the system font size up
-to 200 %.
+Inter, bundled (OFL). Sizes are in sp and grow with the system font size up to 200 %. Nothing is
+under 14 sp.
 
 | Style | Size / weight | Use |
 |---|---|---|
-| display | 28 / Bold | screen titles (Sell, Shift, Stock) |
-| title | 20 / Bold | section heads, sale total |
-| body | 16 / Regular | everything else, minimum for content |
-| label | 14 / SemiBold | chips, tab labels, tile prices |
+| amount | 56 / Bold | cash in the drawer, quantity in a stock sheet |
+| total | 52 / Bold | sale total, shift difference |
+| hero | 34 / Bold | Sign in, Open shift, Enrol |
+| screen title | 28 / Bold (36 on a tablet) | Sell, Your shift, Stock, Shift closed |
+| big number | 24 / Bold | units on hand |
+| section | 22 / Bold | Products, Services, name on a large card (32 on a tablet) |
+| wide button | 17 / Bold | Confirm, Sign in and other full-width buttons |
+| body | 16 / Regular, names Bold | rows, fields, messages |
+| card name | 15 / Bold (17 on a tablet) | item cards, sale bar |
+| small | 14 / Regular or SemiBold | prices, details, chips, tab labels, flags |
+
+Amount and total stay on one line: they shrink to fit, never under 28 sp.
 
 ### Shape and spacing
 
-- Tiles and sheets use 8 dp corners. Buttons and chips are pills (fully rounded).
-- Spacing is on a 4 dp grid: 16 dp screen margin and 8 dp between tiles.
-- Touch targets are at least 48 × 48 dp. Item tiles are at least 72 dp tall.
+- Corners: pictures 6 dp; fields and messages 8 dp; large cards, sale bar and payment options 10 dp;
+  sheets 18 dp at the top. Buttons, chips and badges are pills. The avatar and steppers are round.
+- 4 dp grid, 16 dp screen margin, 12 dp between cards, 16 dp between card rows.
+- **Every control is at least 48 × 48 dp to touch**, also where it is drawn smaller: chips are drawn 36 dp
+  high (44 on a tablet), steppers 44, the avatar 36, the row menu 40 wide.
+- Buttons are 48 dp high, wide buttons and fields 54, payment options and sheet rows 56, list rows 64.
 
 ## Navigation
 
@@ -59,29 +96,141 @@ Any 401 ─▶ Sign in (with reason)        426 ─▶ Update needed (blocking)
 audit_broken ─▶ "Recording has stopped. Call the owner." (blocking)
 ```
 
-## Components
+The system Back gesture closes the open sheet, the sale screen or Count, and keeps what was typed as
+today.
 
-| Component | Behaviour |
+## Parts
+
+| Part | Look and behaviour |
 |---|---|
-| `KindChips` | All · Wash · Dry · Products · Services. One selected at a time. Filters the grid without a server call. |
-| `ItemTile` | Kind colour, icon, name, price, and on-hand for products as the stored unit, unchanged ("22 on hand · sachet"; no pluralising on the phone). Shows a Low or Below zero badge when flagged. One tap adds one; washer and dryer tiles open `MachineSheet` first. |
-| `MachineSheet` | Bottom sheet listing the shop's machines of that kind as 56 dp rows. Choosing one adds the line. |
-| `SaleBar` | Shown only while the draft has lines, above the tabs: "3 items · ₱ 245.00" (amounts use the shop currency from `GET /me`; ₱ is an example) and a Pay pill. Tap the bar to open `SaleSheet`; tap Pay to go straight to payment. |
-| `SaleSheet` | Full-height sheet with the lines and quantity steppers, swipe-to-remove with an undo snackbar, then payment and Confirm. Cash is selected by default; choosing GCash opens the required reference field. Keeps one `submit_key` per draft. |
-| `StatusBanner` | Top banner. "Can't reach the shop server — nothing was recorded" (error colour; the draft is kept), or "Prices changed — check the sale" (on `price_changed`). |
-| `StockRow` | Product name, on hand, unit, flags and last count. Its actions are Stock in, Write off and Count, each opening a sheet. |
-| `ConfirmSheet` | Used for close shift, void request (reason required) and sign out. Destructive actions are never one tap. |
+| `Picture` | Square drawing by kind: a round door with water and bubbles (washer), a door with three heat lines (dryer), a sachet (product), three stars (service). No meaning for screen readers. Moves only when given `running` (below). |
+| `ScreenHeader` | Coloured fade, optional avatar, screen title. |
+| Avatar | Round, highlight colour, the attendant's first letter. On Sell and Stock. Opens `AccountSheet`. Read as "Account, *name*". |
+| `AccountSheet` | Attendant's name; phone and shop name; **Highlight** with two 56 dp rows, Green and Amber, as one radio group, each with a colour dot and a tick on the chosen one; Sign out. A choice applies at once and the sheet stays open. |
+| `KindChips` | All · Wash · Dry · Products · Services, wrapping to a second line. One selected at a time. Filters without a server call. |
+| `MachineServiceCard` | Washer and dryer services, two side by side, at least 116 dp high (170 on a tablet): name, price, the picture half out of the corner, count badge, and a state line. Opens `MachineSheet`. |
+| `ItemCard` | Products and services: square picture, name on one line, price, and for a product "22 on hand · sachet" with the unit as stored. When flagged, that line is "Low · 4 left" in the warning colour or "Below zero · −2" in the problem colour. One tap adds one. |
+| Count badge | Units of that item in the sale, in the highlight colour, on the picture or card. Absent at 0. |
+| `MachineSheet` | Item picture, name, "Choose a washer" or "Choose a dryer", then one 56 dp row per active machine of that kind: picture, name, state word. Choosing one adds the line and closes the sheet. |
+| `SaleBar` | Only while the draft has lines, above the tabs, in the dark colour of the last line: its picture, "5 items · ₱ 247.50", the item names on one line, and a Pay pill. The bar and Pay both open the sale. |
+| `SaleSheet` | The sale, full screen; see Screens. |
+| `QuantityStepper` | Round − and + with the number between. |
+| `ActionSheet` | Picture, title, one line of facts, then 56 dp action rows with icons. |
+| `ConfirmSheet` | Close shift, void request and sign out. These are never one tap. |
+| `StatusBanner` | At the top, under the header. "Can't reach the shop server — nothing was recorded" (problem colour; the draft is kept) or "Prices changed — check the sale" (warning colour). |
+| Tab bar | Icon and 14 sp label. The open tab is white with a filled icon, the others grey. |
+
+Amounts use the shop's currency from `GET /me`; ₱ is an example.
+
+### Running machines
+
+| The server's answer | Picture in the row | Word in the row | Service card |
+|---|---|---|---|
+| `running: true` | moves | Running | moves; "1 running", "2 running" |
+| `running: false` | still | No cycle seen | still when none of its kind runs; "No cycle seen" |
+| no answer, a failed read, or the first read still on its way | still | State not known | still; "State not known" |
+
+- A card whose shop has no machine of that kind shows no state line.
+- The washer's water rocks 13° each way in 2.6 s and its waves slide; the dryer's heat rises in 1.35 to
+  2 s. Only position and rotation change.
+- Only machines move. Pictures of the item (sheet head, sale lines, sale bar, Shift, Stock, sign-in)
+  are always still.
+- The state is information only. A running machine can be chosen like any other (AS8-9).
+
+## Screens
+
+- **Enrol** (not in the mock-up): grey header, hero title, one step at a time. The camera view has 10 dp
+  corners. The fingerprint is shown in groups of four on a sheet-coloured panel, with "It matches —
+  enrol" as the wide button and "It doesn't match" as an outlined one.
+- **Sign in**: a tilted collage of item pictures fading into the background (decoration), "Sign in to
+  start selling.", shop · phone name, reason notice, Username, Password, Sign in. The collage scrolls
+  away when the keyboard opens.
+- **Open shift**: "Open your shift", "Count the cash in the drawer first.", the amount in large
+  figures with a line under it, Open shift at the bottom.
+- **Sell**: header with avatar, chips, banner if any, the two service cards, then "Products" and
+  "Services". Item cards are at least 98 dp wide, about three in a row on a phone (150 dp on a tablet).
+- **Sale**: full screen, fading from the last line's dark colour to `#161616`. Down-arrow "Back to
+  items", "Sale", Total, then the lines: picture, name, "Washer 2 · ₱ 70.00", stepper. A line can also
+  be swiped away; either way a message offers Undo. The foot holds Cash and GCash side by side, the
+  GCash reference when chosen, the problem text, and "Confirm ₱ 247.50". The selected payment has a
+  2 dp highlight edge, highlight text and is read as selected. Keeps one `submit_key` per draft.
+- **Shift**: header with a 2 × 2 mosaic of the last four different items sold (washer, dryer, product and
+  service pictures fill the gaps), "Your shift", "*name* · opened 2:04 AM", "Float ₱ 500.00 · 3 sales",
+  then Close shift and Sign out side by side. Sale rows: first line's picture, every line with its machine
+  and quantity (wraps), "2:23 AM · Cash", amount. "Void requested", "Voided" and "Void rejected" are
+  written under it; a row without one is recorded, and is read as "Recorded". The menu button is there only when
+  a void can be asked for, and opens an `ActionSheet` with "Request void".
+- **Shift closed**: Difference as the large figure, then Expected cash, Counted cash, GCash and Voids
+  waiting, and Done.
+- **Stock**: header with avatar, "Count the shelf", then rows: picture, name, "Low" or "Below zero" and
+  the last count or "Not counted yet", units on hand as a big number with the unit under it, menu dots.
+  The whole row is one control and opens an `ActionSheet`: Stock in, Write off, Count.
+- **Stock in**: product and on hand, stepper from 1 whose number can also be typed, Note (optional), "Stock
+  in 48".
+- **Write off**: the same stepper, reason chips Damaged, Expired, Used in shop and Other, "What
+  happened" for Other, "Write off 2".
+- **Count** (not in the mock-up): a full screen with a row per product: picture, name, unit and a number
+  field; the product it was opened from comes first; one button saves all. Blank means not counted.
+- **Update needed**, **Recording has stopped** (not in the mock-up): grey header, hero title, one
+  sentence, and Try again on the second.
+
+## Actions that must stay
+
+Every action of the app as built, and where it is in the new look (FR-030, AS8-12).
+
+| Screen | Action | New place |
+|---|---|---|
+| Enrol | Scan the QR code; allow the camera; "Scan again" after a problem | Same |
+| Enrol | "Type the address instead", "Scan the code instead" | Same |
+| Enrol | Type address and code, Next; "It matches — enrol", "It doesn't match" | Same |
+| Sign in | Type username and password (password manager can fill them); Sign in by button or keyboard | Same |
+| Recording has stopped | Try again | Same |
+| Home | Try again when the server cannot be reached | Same |
+| Home | Sell, Shift and Stock tabs; pull down to refresh each | Same |
+| Open shift | Type the float; Open shift | Same |
+| Sell | Filter by kind | Chips |
+| Sell | Add a product or service | Tap its card |
+| Sell | Add a wash or dry with its machine; close the choice without one | Tap its large card, then a row |
+| Sell | Try again when the price list did not load | Under the banner |
+| Sell | Open the sale; Pay | Sale bar |
+| Sale | One more, one less; less at 1 removes the line | Stepper |
+| Sale | Swipe a line away; Undo | Same |
+| Sale | Cash or GCash; type the GCash reference | Foot |
+| Sale | Confirm; go back and keep the draft | Foot; down-arrow or Back |
+| Shift | Request a void of a recorded sale, or of one whose void was rejected; reason; Send request | Row menu, then the same sheet |
+| Shift | Close shift with the counted cash, after a confirmation | Button at the top |
+| Shift | Sign out, after a confirmation | Button at the top, and the account sheet |
+| Shift closed | Done | Same |
+| Stock | Count the shelf | Button at the top |
+| Stock | Stock in, Write off or Count one product | Tap the row, then the action |
+| Stock | Try again when the list did not load | Under the banner |
+| Stock in | Quantity, optional note, record, close and keep the draft | Stepper or typing |
+| Write off | Quantity, reason, note for Other, record, close and keep the draft | Stepper or typing |
+| Count | Type units per product, record all at once, close and keep the draft | Same |
+
+New: open the account sheet, and choose Green or Amber.
 
 ## States every screen handles
 
-Loading shows skeleton tiles, never a blank screen. Empty states say what to do ("No products
-yet — the owner adds them in the browser"). Server errors show the message from the API code.
-Unreachable shows `StatusBanner` and keeps what was typed.
+- **Loading**: sheet-coloured blocks in the shape of the cards or rows, never a blank screen. Read as
+  "Loading".
+- **Empty**: today's sentences ("No items yet — the owner adds them in the browser.", "No machines of
+  this kind yet — …", "No products yet — …", "No sales in this shift yet.").
+- **Refused**: the message for the API code, in the problem colour, next to the button that was used.
+- **Unreachable**: `StatusBanner`; what was typed stays. A failed read of the machines' states shows no
+  banner, only "State not known".
+- **Busy**: the button shows progress and cannot be tapped twice.
+- **Done**: a message: "Sale recorded · ₱ 247.50", stock saved, or a removed line with Undo.
 
 ## Motion and accessibility
 
-- Sheets slide and the sale bar fades, each in 150–250 ms. No animation runs when the system
-  animator scale is 0 (Remove animations).
-- Every icon-only control has a `contentDescription`. Every tile reads as one TalkBack item, for
-  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock".
-- Layouts are portrait only and work at 360 dp width with no horizontal scroll at 200 % font size.
+- Sheets and the sale screen slide, the sale bar and header colours fade, each in 150–250 ms. A pressed
+  card shrinks to 96 % in 120 ms. Running machines move as above.
+- With animations removed in the phone's settings, nothing moves (AS8-7).
+- Every icon-only control has a `contentDescription`. Every card and row reads as one TalkBack item, for
+  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock", "Wash, washer service, ₱ 70.00,
+  1 running, 2 in the sale" or "Washer 2, Running". Changes of machine state are not announced.
+- Portrait only. 360 dp width works with no sideways scroll at 200 % font size. From 150 % the two service
+  cards stack, item cards are two in a row and their names may take two lines, and the sale's foot scrolls
+  with the lines except Confirm.
+- From 600 dp width the tablet sizes above apply.

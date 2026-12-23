@@ -8,33 +8,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -45,34 +36,40 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.ui.components.BusyIndicator
+import app.wattlark.attendant.ui.components.FormField
+import app.wattlark.attendant.ui.components.FormScreen
 import app.wattlark.attendant.ui.components.NoticeText
+import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.Panel
 import app.wattlark.attendant.ui.components.ProblemText
+import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.throttledText
-import app.wattlark.attendant.ui.theme.PillShape
+import app.wattlark.attendant.ui.theme.HeaderColors
 
 /** Enrolment (AS7-1): scan the owner's QR code, or type the address and code and confirm the key. */
 @Composable
 fun EnrolScreen(viewModel: EnrolViewModel, reason: ErrorCode?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(R.string.enrol_title), style = MaterialTheme.typography.displaySmall)
-        reasonText(reason)?.let { NoticeText(it) }
-        when (state.mode) {
-            EnrolMode.Scan -> ScanStep(state, viewModel)
-            EnrolMode.Type -> TypeStep(state, viewModel)
-            EnrolMode.Confirm -> ConfirmStep(state, viewModel)
+    FormScreen(HeaderColors.Neutral) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                stringResource(R.string.enrol_title),
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier.semantics { heading() },
+            )
+            reasonText(reason)?.let { Panel { NoticeText(it) } }
+            when (state.mode) {
+                EnrolMode.Scan -> ScanStep(state, viewModel)
+                EnrolMode.Type -> TypeStep(state, viewModel)
+                EnrolMode.Confirm -> ConfirmStep(state, viewModel)
+            }
         }
-        state.problem?.let { ProblemText(problemText(it)) }
-        if (state.busy) BusyIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
+
+/** What went wrong, right above the button that tries again. */
+@Composable
+private fun Problem(problem: EnrolProblem?) = problem?.let { Panel { ProblemText(problemText(it)) } }
 
 @Composable
 private fun ScanStep(state: EnrolState, viewModel: EnrolViewModel) {
@@ -97,60 +94,52 @@ private fun ScanStep(state: EnrolState, viewModel: EnrolViewModel) {
                 .clip(MaterialTheme.shapes.medium),
         )
     }
-    if (state.problem != null && !state.busy) {
-        PillButton(stringResource(R.string.enrol_scan_again), onClick = viewModel::scanAgain)
-    }
-    TextButton(onClick = { viewModel.typeInstead() }, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.enrol_type_instead))
-    }
+    Problem(state.problem)
+    if (state.busy) BusyIndicator()
+    if (state.problem != null && !state.busy) WideButton(stringResource(R.string.enrol_scan_again), viewModel::scanAgain)
+    OutlinedPill(stringResource(R.string.enrol_type_instead), { viewModel.typeInstead() }, Modifier.fillMaxWidth())
 }
 
 @Composable
 private fun TypeStep(state: EnrolState, viewModel: EnrolViewModel) {
-    OutlinedTextField(
+    FormField(
         value = state.address,
         onValueChange = viewModel::addressChanged,
-        label = { Text(stringResource(R.string.enrol_address_label)) },
-        placeholder = { Text(stringResource(R.string.enrol_address_hint)) },
-        singleLine = true,
+        label = stringResource(R.string.enrol_address_label),
+        hint = stringResource(R.string.enrol_address_hint),
         enabled = !state.busy,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth(),
     )
-    OutlinedTextField(
+    FormField(
         value = state.code,
         onValueChange = viewModel::codeChanged,
-        label = { Text(stringResource(R.string.enrol_code_label)) },
-        placeholder = { Text(stringResource(R.string.enrol_code_hint)) },
-        singleLine = true,
+        label = stringResource(R.string.enrol_code_label),
+        hint = stringResource(R.string.enrol_code_hint),
         enabled = !state.busy,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
             autoCorrectEnabled = false,
             imeAction = ImeAction.Done,
         ),
-        modifier = Modifier.fillMaxWidth(),
     )
-    PillButton(stringResource(R.string.enrol_next), onClick = viewModel::checkServer, enabled = !state.busy)
-    TextButton(onClick = viewModel::scanInstead, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.enrol_scan_instead))
-    }
+    Problem(state.problem)
+    WideButton(stringResource(R.string.enrol_next), viewModel::checkServer, busy = state.busy)
+    OutlinedPill(stringResource(R.string.enrol_scan_instead), viewModel::scanInstead, Modifier.fillMaxWidth(), enabled = !state.busy)
 }
 
 @Composable
 private fun ConfirmStep(state: EnrolState, viewModel: EnrolViewModel) {
     Text(stringResource(R.string.enrol_confirm_title), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.enrol_confirm_hint), style = MaterialTheme.typography.bodyLarge)
-    Fingerprint(state.fingerprint)
-    PillButton(stringResource(R.string.enrol_confirm_matches), onClick = viewModel::fingerprintMatches, enabled = !state.busy)
-    OutlinedButton(
-        onClick = viewModel::fingerprintDiffers,
+    Panel { Fingerprint(state.fingerprint) }
+    Problem(state.problem)
+    WideButton(stringResource(R.string.enrol_confirm_matches), viewModel::fingerprintMatches, busy = state.busy)
+    OutlinedPill(
+        stringResource(R.string.enrol_confirm_differs),
+        viewModel::fingerprintDiffers,
+        Modifier.fillMaxWidth(),
         enabled = !state.busy,
-        shape = PillShape,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) {
-        Text(stringResource(R.string.enrol_confirm_differs))
-    }
+    )
 }
 
 /** Groups of four, up to four to a row (fewer at large font sizes), read out group by group. */
@@ -168,18 +157,6 @@ private fun Fingerprint(groups: List<String>) {
         groups.forEach { group ->
             Text(group, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace))
         }
-    }
-}
-
-@Composable
-private fun PillButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = PillShape,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) {
-        Text(label)
     }
 }
 

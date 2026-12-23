@@ -13,8 +13,11 @@ fun formatMoney(minor: Long, currency: String, locale: Locale = Locale.getDefaul
         minimumFractionDigits = digits
         maximumFractionDigits = digits
     }
-    return "${known?.getSymbol(locale) ?: currency} ${number.format(BigDecimal.valueOf(minor, digits))}"
+    return "${currencySymbol(currency, locale)} ${number.format(BigDecimal.valueOf(minor, digits))}"
 }
+
+fun currencySymbol(currency: String, locale: Locale = Locale.getDefault()): String =
+    runCatching { Currency.getInstance(currency).getSymbol(locale) }.getOrDefault(currency)
 
 /** A typed amount such as "500" or "1,500.50" as minor units; null when it is not an amount. */
 fun parseMoney(text: String, currency: String): Long? {

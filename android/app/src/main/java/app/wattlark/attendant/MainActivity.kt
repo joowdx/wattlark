@@ -2,26 +2,36 @@ package app.wattlark.attendant
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.ui.theme.AttendantTheme
+import app.wattlark.attendant.ui.theme.rememberMotionAllowed
 
 class MainActivity : ComponentActivity() {
     private val localNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         askForLocalNetwork()
         val container = (application as AttendantApplication).container
         setContent {
-            AttendantTheme {
-                AttendantApp(container)
+            // Only the window's background shows until the highlight is read, a few milliseconds.
+            val highlight by container.displayStore.highlight.collectAsStateWithLifecycle(null)
+            highlight?.let {
+                AttendantTheme(it, rememberMotionAllowed()) {
+                    AttendantApp(container)
+                }
             }
         }
     }
