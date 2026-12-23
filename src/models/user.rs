@@ -39,6 +39,15 @@ impl User {
         Ok(users.into_iter().map(|u| (u.id, u.username)).collect())
     }
 
+    /// The owners' ids, to tell their sales from the attendants'.
+    pub async fn owner_ids() -> laravel::Result<std::collections::HashSet<Uuid>> {
+        let owners = Self::query()
+            .filter(Self::role.eq(Role::Owner))
+            .get()
+            .await?;
+        Ok(owners.into_iter().map(|u| u.id).collect())
+    }
+
     pub fn is_owner(&self) -> bool {
         self.role == Role::Owner
     }

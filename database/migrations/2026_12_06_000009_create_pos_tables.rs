@@ -2,7 +2,8 @@ use laravel::db::AnyTransaction;
 
 // Spec 003: attendants, the price list, shifts, sales and voids. Composite foreign keys keep each
 // row in its shop; amounts are whole centavos. Spec 010 adds products, services and the phone
-// each sale, void request and shift came from (`phones` is created in 000010).
+// each sale, void request and shift came from (`phones` is created in 000010). Spec 011 lets the
+// owner sell with no shift and gives each product a colour.
 const SQL: &str = r#"
 ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
 
@@ -13,9 +14,11 @@ CREATE TABLE catalogue_items (
     kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'product', 'service')),
     unit       TEXT    CHECK (unit IS NULL OR length(trim(unit)) BETWEEN 1 AND 20),
     low_stock  INTEGER CHECK (low_stock IS NULL OR (low_stock >= 0 AND kind = 'product')),
+    colour     INTEGER CHECK (colour IS NULL OR colour BETWEEN 0 AND 11),
     active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     created_ms INTEGER NOT NULL,
     CHECK ((kind = 'product') = (unit IS NOT NULL)),
+    CHECK ((kind = 'product') = (colour IS NOT NULL)),
     UNIQUE (shop_id, name),
     UNIQUE (id, shop_id)
 );
@@ -58,7 +61,7 @@ CREATE INDEX shifts_shop_opened ON shifts (shop_id, opened_ms);
 CREATE TABLE sales (
     id          TEXT    NOT NULL PRIMARY KEY,
     shop_id     TEXT    NOT NULL,
-    shift_id    TEXT    NOT NULL,
+    shift_id    TEXT,
     recorded_by TEXT    NOT NULL REFERENCES users (id),
     ts_ms       INTEGER NOT NULL,
     payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'gcash')),
@@ -126,7 +129,8 @@ BEGIN SELECT RAISE(ABORT, 'catalogue items are never deleted; retire them'); END
 CREATE TRIGGER catalogue_items_fixed BEFORE UPDATE ON catalogue_items
 WHEN NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
   OR NEW.kind IS NOT OLD.kind OR NEW.created_ms IS NOT OLD.created_ms
-BEGIN SELECT RAISE(ABORT, 'an item keeps its shop and kind'); END;
+  OR NEW.colour IS NOT OLD.colour
+BEGIN SELECT RAISE(ABORT, 'an item keeps its shop, kind and colour'); END;
 
 CREATE TRIGGER item_prices_no_update BEFORE UPDATE ON item_prices
 BEGIN SELECT RAISE(ABORT, 'prices are append-only; add a new price'); END;
@@ -151,8 +155,15 @@ CREATE TRIGGER sales_no_delete BEFORE DELETE ON sales
 BEGIN SELECT RAISE(ABORT, 'sales are append-only; void them'); END;
 
 CREATE TRIGGER sales_open_shift BEFORE INSERT ON sales
-WHEN NOT EXISTS (SELECT 1 FROM shifts s WHERE s.id = NEW.shift_id AND s.closed_ms IS NULL)
+WHEN NEW.shift_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM shifts s WHERE s.id = NEW.shift_id AND s.closed_ms IS NULL)
 BEGIN SELECT RAISE(ABORT, 'a sale needs an open shift'); END;
+
+CREATE TRIGGER sales_no_shift BEFORE INSERT ON sales
+WHEN NEW.shift_id IS NULL
+  AND (NEW.phone_id IS NOT NULL
+    OR EXISTS (SELECT 1 FROM shifts s WHERE s.shop_id = NEW.shop_id AND s.closed_ms IS NULL))
+BEGIN SELECT RAISE(ABORT, 'a sale from a phone or during an open shift belongs to that shift'); END;
 
 CREATE TRIGGER sale_lines_no_update BEFORE UPDATE ON sale_lines
 BEGIN SELECT RAISE(ABORT, 'sale lines are append-only'); END;

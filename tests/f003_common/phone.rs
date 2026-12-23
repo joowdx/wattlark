@@ -1,7 +1,7 @@
 //! What an attendant does from the shop's phone (010 FR-023): the policy the app's routes check,
 //! then the action the browser counter runs too. A refusal comes back as its error.
 
-use app::actions::sales::{NewLine, NewSale};
+use app::actions::sales::{NewLine, NewSale, Place};
 use app::actions::{sales, shift_closings, shifts, void_requests};
 use app::models::{Payment, Sale, SalePolicy, Shift, ShiftPolicy, User, VoidRequest};
 use app::services::Clock;
@@ -54,7 +54,7 @@ pub async fn sell(
             })
             .collect(),
     };
-    sales::record(user, shift, new, None, wall_ms().await).await
+    sales::record(user, Place::Shift(shift), new, None, wall_ms().await).await
 }
 
 pub async fn close(user: &User, shift: &Shift, counted_minor: i64) -> laravel::Result<Shift> {

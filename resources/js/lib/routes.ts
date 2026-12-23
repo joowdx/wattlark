@@ -133,7 +133,6 @@ export const counters = {
 
 export const shifts = {
     index: route('get', '/shops/{shop}/shifts'),
-    store: route('post', '/shops/{shop}/shifts'),
     show: route('get', '/shifts/{shift}'),
 };
 
@@ -142,7 +141,7 @@ export const itemSales = {
 };
 
 export const sales = {
-    store: route('post', '/shifts/{shift}/sales'),
+    store: route('post', '/shops/{shop}/sales'),
 };
 
 export const reconciliations = {

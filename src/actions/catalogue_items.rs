@@ -15,6 +15,9 @@ use crate::models::{
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::Money;
 
+/// How many picture colours a product can have.
+const COLOURS: i64 = 12;
+
 pub struct NewItem {
     pub name: String,
     pub kind: ItemKind,
@@ -61,12 +64,19 @@ pub async fn create(
     let unit = unit.map(str::to_owned);
     db::transaction(async |_| {
         refuse_taken_name(shop, &new.name, None).await?;
+        let name = new.name.trim().to_owned();
+        let colour = if product {
+            Some(free_colour(shop, &name).await?)
+        } else {
+            None
+        };
         let item = create!(CatalogueItem {
             shop_id: shop,
-            name: new.name.trim().to_owned(),
+            name,
             kind: new.kind,
             unit: unit.clone(),
             low_stock: new.low_stock,
+            colour,
             created_ms: now_ms,
         })
         .await?;
@@ -85,6 +95,24 @@ pub async fn create(
         Ok(item)
     })
     .await
+}
+
+/// The colour the shop's products use least, never that of a neighbour by name (011 research R12).
+async fn free_colour(shop: Uuid, name: &str) -> laravel::Result<i64> {
+    let products = CatalogueItem::query()
+        .filter(CatalogueItem::shop_id.eq(shop))
+        .filter(CatalogueItem::kind.eq(ItemKind::Product))
+        .order_by(CatalogueItem::name)
+        .get()
+        .await?;
+    let place = products.partition_point(|p| p.name.as_str() < name);
+    let before = place.checked_sub(1).and_then(|i| products.get(i));
+    let neighbours = [before, products.get(place)].map(|p| p.and_then(|p| p.colour));
+    let used = |colour: i64| products.iter().filter(|p| p.colour == Some(colour)).count();
+    Ok((0..COLOURS)
+        .filter(|colour| !neighbours.contains(&Some(*colour)))
+        .min_by_key(|colour| used(*colour))
+        .expect("there are more colours than neighbours"))
 }
 
 /// The product's first stock entry: the units on the shelf when it was added (AS2-2).

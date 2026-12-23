@@ -17,7 +17,8 @@ pub struct VoidRequestRow {
     #[serde(flatten)]
     pub info: VoidInfo,
     pub sale: SaleResource,
-    pub shift_id: Uuid,
+    /// None for an owner's sale with no shift.
+    pub shift_id: Option<Uuid>,
 }
 
 impl VoidRequestRow {
@@ -31,9 +32,10 @@ impl VoidRequestRow {
             .filter(Sale::id.is_in(requests.iter().map(|r| r.sale_id)))
             .get()
             .await?;
-        let shift_of: HashMap<Uuid, Uuid> = sales.iter().map(|s| (s.id, s.shift_id)).collect();
+        let shift_of: HashMap<Uuid, Option<Uuid>> =
+            sales.iter().map(|s| (s.id, s.shift_id)).collect();
         let shifts = Shift::query()
-            .filter(Shift::id.is_in(shift_of.values().copied()))
+            .filter(Shift::id.is_in(shift_of.values().copied().flatten()))
             .get()
             .await?;
         let sales = SaleResource::many(sales, &shifts, viewer, &shop.currency).await?;

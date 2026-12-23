@@ -1,15 +1,13 @@
-//! A shop's shifts: the owner opens one from the counter (003 AS1-1, AS1-7), lists them with
-//! their totals and opens one to see every sale (003 AS4-1 to AS4-4).
+//! A shop's shifts: the owner lists them with their totals and opens one to see every sale (003
+//! AS4-1 to AS4-4). Attendants open them from the app (011 AS1-8).
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use crate::actions::shifts;
-use crate::http::handlers::counters;
 use crate::http::requests::days::{Refused, local_days};
-use crate::http::requests::shifts::{OpenShift, ShiftFilter};
+use crate::http::requests::shifts::ShiftFilter;
 use crate::http::resources::{MoneyResource, SaleResource, ShiftSummary, VoidInfo};
 use crate::models::{Sale, Shift, Shop, User};
 use crate::services::Clock;
@@ -85,17 +83,6 @@ pub async fn show(
             time_zone => shop.time_zone,
         },
     ))
-}
-
-pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    shop: Shop,
-    clock: Inject<dyn Clock>,
-    Valid(input): Valid<OpenShift>,
-) -> laravel::Result<Redirect> {
-    shifts::open(&user, shop.id, input.float(), None, clock.wall_ms()).await?;
-    inertia::flash("success", "Shift opened.")?;
-    Ok(redirect!(counters::show, shop.id))
 }
 
 /// `shop`'s shifts newest first, by who opened them and when.

@@ -13,7 +13,7 @@ use laravel::testing::prelude::*;
 #[laravel::test]
 async fn f003_as1_8_a_double_tap_stores_one_sale(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.wash, 1).await];
     let key = submit_key(&app, &p.owner, &p).await;
     let (a, b) = tokio::join!(
@@ -29,7 +29,7 @@ async fn f003_as1_8_a_double_tap_stores_one_sale(app: Application) {
 #[laravel::test]
 async fn f003_sc005_a_retried_submission_stores_one_sale(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.wash, 1).await, p.line(&p.detergent, 1).await];
     let key = submit_key(&app, &p.owner, &p).await;
     // The first answer is lost on the way back; the phone sends it again.
@@ -41,7 +41,7 @@ async fn f003_sc005_a_retried_submission_stores_one_sale(app: Application) {
         .with_cookies_from(&retry)
         .await
         .assert_inertia()
-        .flash("success", "Recorded ₱75.00.")
+        .flash("success", "Recorded ₱75.00 in ana's shift.")
         .has_count("sales", 1);
     assert_eq!(count("sales").await, 1);
     assert_eq!(
@@ -57,7 +57,7 @@ async fn f003_sc005_a_retried_submission_stores_one_sale(app: Application) {
 #[laravel::test]
 async fn f003_sc006_every_machine_line_names_one_machine(app: Application) {
     let p = pos().await;
-    let shift = open_shift(&app, &p.owner, &p).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
     let items = [&p.wash, &p.dry, &p.detergent];
     let mut seed = 7_u64;
     let mut next = |n: u64| {
@@ -98,7 +98,7 @@ async fn f003_as1_1_sales_stop_while_history_is_broken(app: Application) {
     let p = pos().await;
     let shift = create!(Shift {
         shop_id: p.shop.id,
-        opened_by: p.owner.id,
+        opened_by: p.ana.id,
         opened_ms: app::support::now_ms(),
         float_minor: 0,
     })

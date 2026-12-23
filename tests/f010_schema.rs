@@ -287,9 +287,11 @@ async fn an_ended_phone_session_never_reopens(_app: Application) {
 async fn products_carry_a_unit_and_only_products_a_low_level(_app: Application) {
     let fx = fx().await;
     let insert = |kind: &str, unit: &str, low: &str| {
+        let colour = if kind == "product" { "0" } else { "NULL" };
         format!(
-            "INSERT INTO catalogue_items (id, shop_id, name, kind, unit, low_stock, created_ms)
-             VALUES ('{}', '{}', '{}', '{kind}', {unit}, {low}, 1)",
+            "INSERT INTO catalogue_items
+               (id, shop_id, name, kind, unit, low_stock, colour, created_ms)
+             VALUES ('{}', '{}', '{}', '{kind}', {unit}, {low}, {colour}, 1)",
             uuid7(),
             fx.shop.id,
             laravel::str::random(12)

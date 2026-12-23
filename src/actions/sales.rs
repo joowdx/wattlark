@@ -1,17 +1,18 @@
 //! Recording a sale (003 AS1-2 to AS1-4, AS1-8). A sale is stored once per `submit_key` (research
 //! R6), at the price the counter showed (R7), each machine service on one active machine of its
-//! kind, and a GCash reference on one live sale only (R10).
+//! kind, and a GCash reference on one live sale only (R10). An attendant sells into their open
+//! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::validation::InvalidInput;
 
 use super::Refusal;
+use super::sale_pricing::price_lines;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine, MachineKind, NewAuditEntry,
-    Payment, Sale, SaleLine, SaleState, Shift, Shop, StockEntry, StockType, User, VoidHistory,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, SaleState, Shift,
+    Shop, StockEntry, StockType, User, VoidHistory,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, shop_time};
@@ -30,31 +31,87 @@ pub struct NewLine {
     pub shown_minor: i64,
 }
 
-/// A line that passed every check, ready to store.
-struct Priced {
-    item: CatalogueItem,
-    machine_id: Option<Uuid>,
-    quantity: i64,
-    unit: Money,
-    total: Money,
+/// Where a sale goes.
+#[derive(Clone, Copy)]
+pub enum Place<'a> {
+    /// The attendant's own open shift.
+    Shift(&'a Shift),
+    /// The owner's Counter: the open shift the page showed, or none. The sale is refused when that
+    /// is no longer so, so it never lands where the owner was not told.
+    Shown { shop: Uuid, shift: Option<Uuid> },
+}
+
+impl Place<'_> {
+    fn shop(&self) -> Uuid {
+        match self {
+            Self::Shift(shift) => shift.shop_id,
+            Self::Shown { shop, .. } => *shop,
+        }
+    }
+
+    /// The open shift the sale is stored in; None stores it with no shift.
+    async fn open_shift(&self) -> laravel::Result<Option<Shift>> {
+        match *self {
+            Self::Shift(shift) => {
+                let shift = Shift::find(shift.id).await?.filter(Shift::is_open);
+                Ok(Some(shift.or_abort(404)?))
+            }
+            Self::Shown { shop, shift: shown } => {
+                let open = Shift::open_in(shop).await?;
+                if open.as_ref().map(|s| s.id) == shown {
+                    Ok(open)
+                } else {
+                    Err(place_changed(shop, shown, open).await?)
+                }
+            }
+        }
+    }
+}
+
+/// `409 sale_place_changed`, saying where the sale would go now.
+async fn place_changed(
+    shop: Uuid,
+    shown: Option<Uuid>,
+    open: Option<Shift>,
+) -> laravel::Result<laravel::Error> {
+    let message = if let Some(shift) = open {
+        format!(
+            "{} has opened a shift. This sale will go into it. Record it again to confirm.",
+            shift.attendant().await?
+        )
+    } else {
+        let closed = match shown {
+            Some(id) => Shift::find(id).await?.filter(|s| s.shop_id == shop),
+            None => None,
+        };
+        let whose = match closed {
+            Some(shift) => format!("{}'s", shift.attendant().await?),
+            None => "That".to_owned(),
+        };
+        format!(
+            "{whose} shift has closed. This sale will go under your name with no shift. \
+             Record it again to confirm."
+        )
+    };
+    Ok(Refusal::conflict("sale_place_changed", "_form", message))
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
 pub async fn record(
     actor: &User,
-    shift: &Shift,
+    place: Place<'_>,
     new: NewSale,
     phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<Sale> {
-    if let Some(sale) = known(shift.shop_id, &new.submit_key).await? {
+    if let Some(sale) = known(place.shop(), &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = db::transaction(async |_| store(actor, shift, &new, phone, now_ms).await).await;
+    let stored = db::transaction(async |_| store(actor, place, &new, phone, now_ms).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {
-            known(shift.shop_id, &new.submit_key).await?.ok_or(error)
+            known(place.shop(), &new.submit_key).await?.ok_or(error)
         }
         other => other,
     }
@@ -70,16 +127,13 @@ async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Sale>> {
 
 async fn store(
     actor: &User,
-    shift: &Shift,
+    place: Place<'_>,
     new: &NewSale,
     phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<Sale> {
-    let shift = Shift::find(shift.id)
-        .await?
-        .filter(Shift::is_open)
-        .or_abort(404)?;
-    let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
+    let shift = place.open_shift().await?;
+    let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines).await?;
     let gcash_ref = match new.payment {
         Payment::Cash => None,
@@ -94,7 +148,7 @@ async fn store(
         .ok_or_else(|| Refusal::invalid("lines", "This sale is too large to record."))?;
     let sale = create!(Sale {
         shop_id: shop.id,
-        shift_id: shift.id,
+        shift_id: shift.map(|s| s.id),
         recorded_by: actor.id,
         ts_ms: now_ms,
         payment: new.payment,
@@ -156,88 +210,6 @@ async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry
         );
     }
     Ok(entries)
-}
-
-/// Checks every line against the price list and the machines, collecting one error per line.
-async fn price_lines(shop: &Shop, lines: &[NewLine]) -> laravel::Result<Vec<Priced>> {
-    let mut errors = InvalidInput::new();
-    let mut price_changed = false;
-    let mut priced = Vec::with_capacity(lines.len());
-    for (i, line) in lines.iter().enumerate() {
-        let item_field = format!("lines.{i}.item_id");
-        let item = CatalogueItem::find(line.item_id)
-            .await?
-            .filter(|item| item.shop_id == shop.id);
-        let Some(item) = item else {
-            errors.add(item_field, "Pick an item from the price list.");
-            continue;
-        };
-        if !item.active {
-            errors.add(item_field, format!("{} is no longer sold.", item.name));
-            continue;
-        }
-        let Some(price) = item.current_price().await? else {
-            errors.add(item_field, format!("{} has no price.", item.name));
-            continue;
-        };
-        let unit = Money(price.price_minor);
-        if unit.0 != line.shown_minor {
-            let shown = Money(line.shown_minor).format(&shop.currency);
-            let now = unit.format(&shop.currency);
-            errors.add(item_field, format!("Price changed from {shown} to {now}."));
-            price_changed = true;
-        }
-        if let Err(message) = check_machine(shop, &item, line.machine_id).await? {
-            errors.add(format!("lines.{i}.machine_id"), message);
-        }
-        let Some(total) = unit.checked_mul(line.quantity) else {
-            errors.add(format!("lines.{i}.quantity"), "This quantity is too large.");
-            continue;
-        };
-        priced.push(Priced {
-            machine_id: line.machine_id,
-            quantity: line.quantity,
-            unit,
-            total,
-            item,
-        });
-    }
-    if errors.is_empty() {
-        return Ok(priced);
-    }
-    if price_changed {
-        errors.add("_code", "price_changed");
-    }
-    Err(errors.into())
-}
-
-/// `Ok(Err(message))` when the line's machine does not fit its item.
-async fn check_machine(
-    shop: &Shop,
-    item: &CatalogueItem,
-    machine: Option<Uuid>,
-) -> laravel::Result<Result<(), String>> {
-    let Some(kind) = item.kind.machine() else {
-        return Ok(match machine {
-            None => Ok(()),
-            Some(_) => Err(format!("{} is not a machine service.", item.name)),
-        });
-    };
-    let name = match kind {
-        MachineKind::Washer => "washer",
-        MachineKind::Dryer => "dryer",
-    };
-    let Some(id) = machine else {
-        return Ok(Err(format!("Pick the {name} for {}.", item.name)));
-    };
-    let fits = Machine::find(id)
-        .await?
-        .is_some_and(|m| m.shop_id == shop.id && m.active && m.kind == kind);
-    Ok(if fits {
-        Ok(())
-    } else {
-        Err(format!("Pick an active {name} of this shop."))
-    })
 }
 
 /// A reference may be on one live sale of the shop: one with no pending or approved void.

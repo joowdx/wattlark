@@ -7,7 +7,7 @@ use laravel::validation::ValidRequest;
 use serde::Serialize;
 
 use super::{app_sales, own_shift_or_refuse};
-use crate::actions::sales;
+use crate::actions::sales::{self, Place};
 use crate::http::guards::current_session;
 use crate::http::requests::app_shifts::StoreAppSale;
 use crate::http::resources::AppSale;
@@ -37,7 +37,7 @@ pub async fn store(
         .is_some();
     let sale = sales::record(
         &user,
-        &shift,
+        Place::Shift(&shift),
         input.into_parts().0.into(),
         Some(session.phone_id),
         now_ms(),

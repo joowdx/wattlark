@@ -15,7 +15,10 @@ import {
     it,
     vi,
 } from 'vitest';
+import type { ReactNode } from 'react';
 import SaleForm from '@/components/SaleForm';
+import Counter from '@/pages/Counter';
+import type { OpenShift, Sale } from '@/types';
 
 // The sale form (003 T053): the machine select follows the item's kind, a server error shows on
 // its line, and the button cannot be pressed twice while a sale is on its way.
@@ -24,13 +27,24 @@ const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     processing: false,
     posted: [] as { url: string; body: Record<string, unknown> }[],
+    succeed: null as ((page: unknown) => void) | null,
+}));
+
+vi.mock('@/layouts/CounterLayout', () => ({
+    default: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
 
     return {
-        usePage: () => ({ props: {}, flash: {} }),
+        usePage: () => ({
+            props: {
+                role: 'owner',
+                currentShop: { id: 'shop-1', time_zone: 'Asia/Manila' },
+            },
+            flash: {},
+        }),
         useForm: <T extends Record<string, unknown>>(initial: T) => {
             const [data, setAll] = React.useState(initial);
             const transform = React.useRef(
@@ -46,8 +60,13 @@ vi.mock('@inertiajs/react', async () => {
                 transform: (fn: (d: T) => Record<string, unknown>) => {
                     transform.current = fn;
                 },
-                post: (url: string) =>
-                    state.posted.push({ url, body: transform.current(data) }),
+                post: (
+                    url: string,
+                    options: { onSuccess?: (page: unknown) => void },
+                ) => {
+                    state.posted.push({ url, body: transform.current(data) });
+                    state.succeed = options.onSuccess ?? null;
+                },
                 reset: () => setAll(initial),
             };
         },
@@ -72,14 +91,28 @@ const money = (minor: number) => ({
     minor,
     text: `₱${(minor / 100).toFixed(2)}`,
 });
+const unstocked = { colour: null, unit: null, on_hand: null, low: null };
 const items = [
-    { id: 'wash', name: 'Wash', kind: 'washer' as const, price: money(6000) },
-    { id: 'dry', name: 'Dry', kind: 'dryer' as const, price: money(5000) },
+    {
+        id: 'wash',
+        name: 'Wash',
+        kind: 'washer' as const,
+        price: money(6000),
+        ...unstocked,
+    },
+    {
+        id: 'dry',
+        name: 'Dry',
+        kind: 'dryer' as const,
+        price: money(5000),
+        ...unstocked,
+    },
     {
         id: 'soap',
         name: 'Detergent',
         kind: 'service' as const,
         price: money(1500),
+        ...unstocked,
     },
 ];
 const machines = [
@@ -91,6 +124,7 @@ const machines = [
 function sale() {
     return render(
         <SaleForm
+            shopId="shop-1"
             shiftId="s1"
             items={items}
             machines={machines}
@@ -147,8 +181,9 @@ describe('SaleForm', () => {
 
         expect(state.posted).toEqual([
             {
-                url: '/shifts/s1/sales',
+                url: '/shops/shop-1/sales',
                 body: {
+                    shift_id: 's1',
                     submit_key: 'k1',
                     payment: 'cash',
                     gcash_ref: null,
@@ -197,6 +232,119 @@ describe('SaleForm', () => {
         sale();
         const button = screen.getByRole('button', {
             name: 'Recording…',
+        }) as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+    });
+});
+
+const juns: OpenShift = {
+    id: 'shift-9',
+    attendant: 'jun',
+    opened_ms: Date.UTC(2026, 11, 24, 1),
+};
+
+function counter(
+    open_shift: OpenShift | null,
+    submit_key = 'k1',
+    more: { sales?: Sale[]; recording_stopped?: boolean } = {},
+) {
+    return (
+        <Counter
+            open_shift={open_shift}
+            items={items}
+            machines={machines}
+            sales={more.sales ?? []}
+            submit_key={submit_key}
+            recording_stopped={more.recording_stopped ?? false}
+        />
+    );
+}
+
+const record = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
+
+const owners: Sale = {
+    id: 'sale-1',
+    ts_ms: Date.UTC(2026, 11, 24, 2),
+    recorded_by: 'jude',
+    by_owner: true,
+    place: { shift_id: 'shift-9', attendant: 'jun' },
+    device: null,
+    payment: 'cash',
+    gcash_ref: null,
+    total: money(9500),
+    lines: [],
+    state: 'recorded',
+    voids: [],
+    can_request_void: false,
+};
+
+describe('Counter', () => {
+    it('f011 AS1-4 says where the sale goes, and has no shift to open or close', () => {
+        const { rerender } = render(counter(juns));
+        expect(screen.getByText("Goes into jun's open shift.")).toBeTruthy();
+
+        rerender(counter(null));
+        expect(
+            screen.getByText('No shift open. It goes under your name.'),
+        ).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /shift/i })).toBeNull();
+    });
+
+    it('f011 AS1-4 lists today’s sales with the shift each is in', () => {
+        const alone = { ...owners, id: 'sale-2', place: null };
+        render(counter(juns, 'k1', { sales: [owners, alone] }));
+        expect(screen.getByText("In jun's shift")).toBeTruthy();
+        expect(screen.getByText('No shift')).toBeTruthy();
+    });
+
+    it('f011 AS1-5 keeps the sale and its key when the shift changed, and sends it to the new place', () => {
+        const { rerender } = render(counter(juns, 'k1'));
+        pick('Item', 'Detergent (₱15.00)');
+        fireEvent.click(screen.getByRole('button', { name: 'One more' }));
+        fireEvent.click(screen.getByRole('radio', { name: 'GCash' }));
+        fireEvent.change(screen.getByLabelText(/gcash reference/i), {
+            target: { value: 'GC20261224' },
+        });
+        record();
+
+        const refusal =
+            "jun's shift has closed. This sale will go under your name with no shift. Record it again to confirm.";
+        state.errors = { _code: 'sale_place_changed', _form: refusal };
+        rerender(counter(null, 'k2'));
+        expect(screen.getByRole('alert').textContent).toContain(refusal);
+        expect(
+            screen.getByText('No shift open. It goes under your name.'),
+        ).toBeTruthy();
+        record();
+
+        const [first, second] = state.posted.map((p) => p.body);
+        expect(first).toMatchObject({
+            shift_id: 'shift-9',
+            submit_key: 'k1',
+            payment: 'gcash',
+            gcash_ref: 'GC20261224',
+            lines: [{ item_id: 'soap', quantity: 2 }],
+        });
+        expect(second).toEqual({ ...first, shift_id: null });
+    });
+
+    it('f011 AS1-5 takes a new key only after a sale is stored', () => {
+        const { rerender } = render(counter(null, 'k1'));
+        record();
+        act(() => state.succeed?.({ props: { submit_key: 'k2' } }));
+        rerender(counter(null, 'k2'));
+        record();
+        expect(state.posted.map((p) => p.body.submit_key)).toEqual([
+            'k1',
+            'k2',
+        ]);
+    });
+
+    it('f011 AS1-1 cannot record while history failed its check', () => {
+        render(counter(null, 'k1', { recording_stopped: true }));
+        const button = screen.getByRole('button', {
+            name: 'Record sale',
         }) as HTMLButtonElement;
         expect(button.disabled).toBe(true);
     });

@@ -63,6 +63,8 @@ const sale: Sale = {
     id: 'sale-1',
     ts_ms: 1_765_000_000_000,
     recorded_by: 'ana',
+    by_owner: false,
+    place: { shift_id: 'shift-1', attendant: 'ana' },
     device: null,
     payment: 'cash',
     gcash_ref: null,

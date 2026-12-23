@@ -107,8 +107,7 @@ fn local_date(ms: i64, zone: &str) -> laravel::Result<Date> {
 
 /// Cycles the machine started since local midnight in the shop's zone.
 pub async fn cycles_today(shop: &Shop, machine: Uuid, now_ms: i64) -> laravel::Result<i64> {
-    let today = local_date(now_ms, &shop.time_zone)?;
-    let from = shop_time::local_midnight_ms(today, &shop.time_zone)?;
+    let from = shop_time::day_start_ms(now_ms, &shop.time_zone)?;
     Cycle::started_between_count(machine, from, i64::MAX).await
 }
 

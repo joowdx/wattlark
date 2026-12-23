@@ -187,19 +187,11 @@ pub fn sale_form(key: &str, gcash_ref: Option<&str>, lines: &[Line]) -> Vec<(Str
     form
 }
 
-/// `user` opens the shop's shift with a float of 500.00: the owner at the browser counter, an
-/// attendant from the shop's phone (010 FR-023).
-pub async fn open_shift(app: &Application, user: &User, p: &Pos) -> Shift {
-    if user.is_attendant() {
-        return phone::open(user, p, 50_000).await.unwrap();
-    }
-    app.post(p.path("/shifts"))
-        .acting_as(user)
-        .from(&p.counter())
-        .form([("float", "500.00")])
-        .await
-        .assert_redirect_to(p.counter());
-    Shift::open_in(p.shop.id).await.unwrap().unwrap()
+/// The attendant opens the shop's shift from its phone with a float of 500.00 (010 FR-023). The
+/// owner has no shift (011 AS1-8).
+pub async fn open_shift(_app: &Application, user: &User, p: &Pos) -> Shift {
+    assert!(user.is_attendant(), "only attendants open shifts");
+    phone::open(user, p, 50_000).await.unwrap()
 }
 
 /// The `submit_key` the browser counter gives `user` (the owner) now.
@@ -211,14 +203,16 @@ pub async fn submit_key(app: &Application, user: &User, p: &Pos) -> String {
         .to_owned()
 }
 
+/// Posts `form` as a Counter that showed `shift` open.
 pub async fn record(
     app: &Application,
     user: &User,
     p: &Pos,
     shift: &Shift,
-    form: Vec<(String, String)>,
+    mut form: Vec<(String, String)>,
 ) -> TestResponse {
-    app.post(format!("/shifts/{}/sales", shift.id))
+    form.push(("shift_id".to_owned(), shift.id.to_string()));
+    app.post(p.path("/sales"))
         .acting_as(user)
         .from(&p.counter())
         .form(form)
@@ -259,9 +253,10 @@ pub async fn record_page(
     user: &User,
     p: &Pos,
     shift: &Shift,
-    form: Vec<(String, String)>,
+    mut form: Vec<(String, String)>,
 ) -> laravel::inertia::AssertablePage {
-    app.post(format!("/shifts/{}/sales", shift.id))
+    form.push(("shift_id".to_owned(), shift.id.to_string()));
+    app.post(p.path("/sales"))
         .acting_as(user)
         .from(&p.counter())
         .form(form)

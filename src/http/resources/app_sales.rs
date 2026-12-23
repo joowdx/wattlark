@@ -134,6 +134,8 @@ impl AppMachineStates {
 pub struct AppSale {
     pub id: Uuid,
     pub ts_ms: i64,
+    pub recorded_by: String,
+    pub by_owner: bool,
     pub payment: Payment,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gcash_ref: Option<String>,
@@ -159,6 +161,8 @@ impl From<SaleResource> for AppSale {
         Self {
             id: sale.id,
             ts_ms: sale.ts_ms,
+            recorded_by: sale.recorded_by,
+            by_owner: sale.by_owner,
             payment: sale.payment,
             gcash_ref: sale.gcash_ref,
             total_minor: sale.total.minor,

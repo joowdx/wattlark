@@ -76,8 +76,7 @@ pub fn routes(route: &mut Router) {
 
                 // Writes stop while the audit chain fails verification.
                 route.middleware(audit_ok).group(|route| {
-                    route.post("/shops/{shop}/shifts", shifts::store);
-                    route.post("/shifts/{shift}/sales", sales::store);
+                    route.post("/shops/{shop}/sales", sales::store);
                     route.post("/shifts/{shift}/closing", shift_closings::store);
                     route.post("/sales/{sale}/void-requests", void_requests::store);
                     route.post("/shops", shops::store);

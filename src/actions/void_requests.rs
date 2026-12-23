@@ -1,5 +1,6 @@
 //! Asking to void a sale (003 AS3-1, AS3-5, AS3-6). A void is new entries only: the request, then
-//! the owner's answer. The owner's own request is approved at once (FR-011).
+//! the owner's answer. The owner's own request is approved at once (FR-011). An attendant asks only
+//! about sales they recorded, not the owner's in their shift (011 AS1-7).
 
 use laravel::db;
 use laravel::model::create;
@@ -19,6 +20,12 @@ pub async fn request(
     phone: Option<Uuid>,
     now_ms: i64,
 ) -> laravel::Result<VoidRequest> {
+    if actor.is_attendant() && sale.recorded_by != actor.id {
+        return Err(Refusal::forbidden(
+            "owner_sale",
+            "The owner recorded this sale. Ask the owner to void it.",
+        ));
+    }
     db::transaction(async |_| {
         let history = VoidHistory::of(&[sale.id])
             .await?

@@ -29,7 +29,7 @@ async fn f010_as7_6_an_attendant_cannot_sign_in_on_the_web(app: Application) {
 async fn f010_as7_6_every_web_counter_route_refuses_an_attendant(app: Application) {
     let kit = kit().await;
     let p = &kit.pos;
-    let shift = common::f003::open_shift(&app, &p.owner, p).await;
+    let shift = common::f003::open_shift(&app, &p.ana, p).await;
     let line = p.line(&p.wash, 1).await;
     let sale = common::f003::sell(&app, &p.owner, p, &shift, None, &[line]).await;
 
@@ -38,8 +38,7 @@ async fn f010_as7_6_every_web_counter_route_refuses_an_attendant(app: Applicatio
         .await
         .assert_forbidden();
     let writes = [
-        p.path("/shifts"),
-        format!("/shifts/{}/sales", shift.id),
+        p.path("/sales"),
         format!("/shifts/{}/closing", shift.id),
         format!("/sales/{}/void-requests", sale.id),
     ];

@@ -21,6 +21,8 @@ pub struct ShiftSummary {
     pub age_ms: Option<i64>,
     pub float: MoneyResource,
     pub cash: MoneyResource,
+    /// The part of `cash` the owner recorded; none when there is none.
+    pub owner_cash: Option<MoneyResource>,
     pub gcash: MoneyResource,
     pub voided: MoneyResource,
     pub pending_count: i64,
@@ -55,6 +57,7 @@ impl ShiftSummary {
             age_ms: shift.is_open().then(|| (now_ms - shift.opened_ms).max(0)),
             float: money(shift.float_minor),
             cash: money(totals.cash_minor),
+            owner_cash: (totals.owner_cash_minor > 0).then(|| money(totals.owner_cash_minor)),
             gcash: money(totals.gcash_minor),
             voided: money(totals.voided_minor),
             pending_count: totals.pending_count,

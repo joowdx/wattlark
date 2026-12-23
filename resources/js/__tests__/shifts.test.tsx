@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import SaleList from '@/components/SaleList';
+import ShiftSummaryCard from '@/components/ShiftSummary';
 import ItemSales from '@/pages/ItemSales';
 import ShiftsIndex from '@/pages/Shifts/Index';
-import type { Money, ShiftSummary } from '@/types';
+import type { Money, Sale, ShiftSummary } from '@/types';
 
 // The owner's shift list and item totals (003 T079): the totals row, the open shift's flags, and
 // filters that go into the address with the empty ones left out.
@@ -18,6 +20,7 @@ vi.mock('@/layouts/AppLayout', () => ({
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+    useForm: () => ({}),
     router: {
         get: (url: string, data: Record<string, string>) =>
             state.visits.push({ url, data }),
@@ -51,6 +54,7 @@ const open: ShiftSummary = {
     age_ms: 3 * 3_600_000,
     float: peso(50_000),
     cash: peso(6_000),
+    owner_cash: peso(1_500),
     gcash: peso(0),
     voided: peso(5_000),
     pending_count: 0,
@@ -150,5 +154,39 @@ describe('ItemSales', () => {
         expect(screen.getByText('Washer service')).toBeTruthy();
         expect(screen.getByText('3')).toBeTruthy();
         expect(screen.getAllByText('₱180.00')).toHaveLength(2);
+    });
+});
+
+describe('A shift with owner sales', () => {
+    it('f011 AS1-6 marks the owner’s sales and names their part of the cash', () => {
+        const sale = (id: string, recorded_by: string): Sale => ({
+            id,
+            ts_ms: open.opened_ms,
+            recorded_by,
+            by_owner: recorded_by === 'jude',
+            place: { shift_id: open.id, attendant: 'ben' },
+            device: 'Counter phone',
+            payment: 'cash',
+            gcash_ref: null,
+            total: peso(1_500),
+            lines: [],
+            state: 'recorded',
+            voids: [],
+            can_request_void: false,
+        });
+        render(
+            <>
+                <ShiftSummaryCard shift={open} tz="Asia/Manila" />
+                <SaleList
+                    sales={[sale('s1', 'jude'), sale('s2', 'ben')]}
+                    tz="Asia/Manila"
+                />
+            </>,
+        );
+
+        expect(screen.getAllByText('Owner')).toHaveLength(1);
+        expect(
+            screen.getByText('₱15.00 of it sold by the owner.'),
+        ).toBeTruthy();
     });
 });

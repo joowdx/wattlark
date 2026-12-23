@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
+import OwnerMark from '@/components/OwnerMark';
 import SalesNav from '@/components/SalesNav';
 import { VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
@@ -103,7 +104,14 @@ function SaleLine({ request, tz }: { request: VoidRequestRow; tz: string }) {
                 )}
             </div>
             <span className="text-sm text-muted-foreground">
-                Sold by {withDevice(sale.recorded_by, sale.device)},{' '}
+                Sold by {withDevice(sale.recorded_by, sale.device)}
+                {sale.by_owner && (
+                    <>
+                        {' '}
+                        <OwnerMark />
+                    </>
+                )}
+                ,{' '}
                 <ShopTime
                     ms={sale.ts_ms}
                     tz={tz}

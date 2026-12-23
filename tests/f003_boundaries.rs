@@ -84,12 +84,12 @@ async fn f003_as5_1_owner_screens_refuse_an_attendant(app: Application) {
         .await
         .assert_status(403);
     assert_eq!(count("machines").await, machines);
-    app.post(p.path("/shifts"))
+    app.post(p.path("/sales"))
         .acting_as(&p.ana)
-        .form([("float", "500.00")])
+        .form([("shift_id", "")])
         .await
         .assert_status(403);
-    assert_eq!(count("shifts").await, 0);
+    assert_eq!(count("sales").await, 0);
 
     let r = app.get("/api/shops").acting_as(&p.ana).await;
     r.assert_status(403);
