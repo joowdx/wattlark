@@ -416,19 +416,19 @@ change settings on any phone or emulator: tests pass motion and highlight in as 
 
 ### Theme, highlight and pictures
 
-- [ ] T082 [P] [US8] Write failing unit tests: `ui/theme/ThemeContrastTest.kt` becomes `sc009_…`, every
+- [X] T082 [P] [US8] Write failing unit tests: `ui/theme/ThemeContrastTest.kt` becomes `sc009_…`, every
   pair in the colour tables of contracts/app-ui.md in both highlights, with the light palette and kind tile
   tests removed; `display/DisplayStoreTest.kt` with `as8_2_…` (missing or unknown word is green) and
   `as8_4_…` (kept by a new store on the same file and by `DeviceStore.enrol()` and `forget()`);
   `ui/components/PictureTest.kt` for the product colour (same id, same pair; every pair is reached) and
   `as8_7_…` (a running picture does not move when motion is not allowed)
-- [ ] T083 [US8] Theme: `ui/theme/{Color,Theme,Type,Shape}.kt` to the tokens, new `ui/theme/Highlight.kt`
+- [X] T083 [US8] Theme: `ui/theme/{Color,Theme,Type,Shape}.kt` to the tokens, new `ui/theme/Highlight.kt`
   (Green, Amber) and `ui/theme/Motion.kt` (`LocalMotionAllowed`, read again when the app comes to the
   front); `device/DisplayStore.kt`; both wired in `AppContainer.kt` and `MainActivity.kt` with dark system
   bars; `res/values/colors.xml` to `#121212` and `res/values-night/` deleted (research R14, R15, R17). Move
   the warning colour off the highlight in `ui/components/StatusBanner.kt`, `ProblemText.kt` and
   `ui/stock/StockScreen.kt`
-- [ ] T084 [US8] Pictures: `ui/components/PictureShapes.kt` (paths of the four kinds from the mock-up) and
+- [X] T084 [US8] Pictures: `ui/components/PictureShapes.kt` (paths of the four kinds from the mock-up) and
   `ui/components/Picture.kt` (gradient, still drawing, and the moving layer with test tag
   `picture-moving`) (research R16, R17). Delete `res/drawable/ic_kind_*.xml` once nothing uses them (T087)
 

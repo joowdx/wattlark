@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.ui.sale.KindFilter
-import app.wattlark.attendant.ui.theme.KindColors
+import app.wattlark.attendant.ui.theme.PictureColors
 import app.wattlark.attendant.ui.theme.PillShape
 
 /** One selected at a time; filters the grid without a server call. Wraps rather than scrolls. */
@@ -55,8 +55,8 @@ data class KindStyle(val color: Color, @param:DrawableRes val icon: Int, @param:
 
 val ItemKind.style: KindStyle
     get() = when (this) {
-        ItemKind.Washer -> KindStyle(KindColors.Washer, R.drawable.ic_kind_washer, R.string.kind_washer)
-        ItemKind.Dryer -> KindStyle(KindColors.Dryer, R.drawable.ic_kind_dryer, R.string.kind_dryer)
-        ItemKind.Product -> KindStyle(KindColors.Product, R.drawable.ic_kind_product, R.string.kind_product)
-        ItemKind.Service -> KindStyle(KindColors.Service, R.drawable.ic_kind_service, R.string.kind_service)
+        ItemKind.Washer -> KindStyle(PictureColors.Washer.dark, R.drawable.ic_kind_washer, R.string.kind_washer)
+        ItemKind.Dryer -> KindStyle(PictureColors.Dryer.dark, R.drawable.ic_kind_dryer, R.string.kind_dryer)
+        ItemKind.Product -> KindStyle(PictureColors.Product0.dark, R.drawable.ic_kind_product, R.string.kind_product)
+        ItemKind.Service -> KindStyle(PictureColors.Service.dark, R.drawable.ic_kind_service, R.string.kind_service)
     }

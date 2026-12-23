@@ -63,7 +63,8 @@ class EnrolmentTest {
         server = httpsServer(certificate)
         address = ServerAddress(HOST, server.port, certificate.pin())
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), appVersion = 3, scope = scope)
+        val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), appVersion = 3, scope = scope)
     }
 
     @After

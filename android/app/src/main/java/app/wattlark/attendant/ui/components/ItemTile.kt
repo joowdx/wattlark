@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.CatalogueItem
-import app.wattlark.attendant.ui.theme.KindColors
+import app.wattlark.attendant.ui.theme.AppColors
 
 /** Kind colour, icon, name, price and, for products, the units on hand as stored, plus flags. */
 @Composable
@@ -45,7 +45,7 @@ fun ItemTile(item: CatalogueItem, currency: String, onClick: () -> Unit, modifie
     Surface(
         onClick = onClick,
         color = style.color,
-        contentColor = KindColors.OnKindTile,
+        contentColor = AppColors.Text,
         shape = MaterialTheme.shapes.medium,
         modifier = modifier
             .fillMaxWidth()

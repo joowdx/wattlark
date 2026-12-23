@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.httpsServer
 import app.wattlark.attendant.api.pin
 import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.device.DeviceStore
+import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.device.TokenCipher
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +32,8 @@ class TestShop(folder: File) : AutoCloseable {
 
     init {
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), appVersion = 3, scope = scope)
+        val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), appVersion = 3, scope = scope)
         runBlocking {
             container.deviceStore.enrol(
                 ServerAddress(HOST, server.port, certificate.pin()),

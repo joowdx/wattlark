@@ -8,6 +8,7 @@ import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
 import app.wattlark.attendant.device.DeviceStore
+import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.session.SessionHolder
 import kotlinx.coroutines.CoroutineScope
@@ -23,10 +24,11 @@ import retrofit2.Response
 /** Hand-wired app objects (research R11: no DI framework). */
 class AppContainer(
     val deviceStore: DeviceStore,
+    val displayStore: DisplayStore,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    constructor(context: Context) : this(DeviceStore(context))
+    constructor(context: Context) : this(DeviceStore(context), DisplayStore(context))
 
     val session = SessionHolder(scope)
 

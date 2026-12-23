@@ -39,6 +39,7 @@ import app.wattlark.attendant.api.StockItem
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.StatusBanner
 import app.wattlark.attendant.ui.components.formatShopTime
+import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.PillShape
 
 /** The Stock tab: each product's units on hand, with stock in, write-off and count (US4, US5). */
@@ -115,7 +116,7 @@ fun StockRow(item: StockItem, timeZone: String, onAction: (StockSheet) -> Unit) 
 private fun StockFlag(item: StockItem) {
     val (text, color) = when {
         item.belowZero -> stringResource(R.string.item_below_zero) to MaterialTheme.colorScheme.error
-        item.low -> stringResource(R.string.item_low) to MaterialTheme.colorScheme.primary
+        item.low -> stringResource(R.string.item_low) to AppColors.Warning
         else -> return
     }
     Text(text, style = MaterialTheme.typography.labelLarge, color = color)

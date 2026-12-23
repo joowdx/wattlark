@@ -32,6 +32,7 @@ import app.wattlark.attendant.ui.sale.SaleViewModel
 import app.wattlark.attendant.ui.stock.StockScreen
 import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.theme.AttendantTheme
+import app.wattlark.attendant.ui.theme.Highlight
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,7 +41,7 @@ import org.junit.runner.RunWith
 
 /**
  * FR-021 / contracts/app-ui.md "Motion and accessibility": at 200 % font on a 360 dp portrait
- * screen, in both themes, every control is at least 48 dp, has a label, and nothing runs off the
+ * screen, in both highlights, every control is at least 48 dp, has a label, and nothing runs off the
  * side; tiles read as one TalkBack item.
  */
 @RunWith(AndroidJUnit4::class)
@@ -49,7 +50,7 @@ class AccessibilityTest {
     val compose = createComposeRule()
 
     private val shop = TestShop(InstrumentationRegistry.getInstrumentation().targetContext)
-    private var dark by mutableStateOf(true)
+    private var highlight by mutableStateOf(Highlight.Green)
     private lateinit var density: Density
 
     @After
@@ -62,7 +63,7 @@ class AccessibilityTest {
         show { SaleScreen(sale, currency = "PHP") }
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Detergent", substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
-        bothThemes {
+        bothHighlights {
             val tile = compose.onAllNodes(hasContentDescription("Detergent", substring = true)).fetchSemanticsNodes().single()
             val spoken = tile.config[SemanticsProperties.ContentDescription].single()
             assertTrue(spoken, spoken.startsWith("Detergent, product, "))
@@ -78,7 +79,7 @@ class AccessibilityTest {
         show { StockScreen(stock, timeZone = "Asia/Manila") }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Detergent")).fetchSemanticsNodes().isNotEmpty() }
 
-        bothThemes {
+        bothHighlights {
             compose.onNode(hasText("Low")).assertExists()
             compose.onNode(hasText("Below zero")).assertExists()
             compose.onNode(hasClickAction() and hasContentDescription("Write off Detergent")).assertExists()
@@ -89,14 +90,14 @@ class AccessibilityTest {
     private fun show(screen: @Composable () -> Unit) = compose.setContent {
         DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f) then DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 720.dp))) {
             density = LocalDensity.current
-            AttendantTheme(darkTheme = dark) {
+            AttendantTheme(highlight) {
                 Box(modifier = Modifier.fillMaxSize().testTag(SCREEN)) { screen() }
             }
         }
     }
 
-    private fun bothThemes(check: () -> Unit) = listOf(true, false).forEach { theme ->
-        dark = theme
+    private fun bothHighlights(check: () -> Unit) = Highlight.entries.forEach {
+        highlight = it
         compose.waitForIdle()
         check()
     }

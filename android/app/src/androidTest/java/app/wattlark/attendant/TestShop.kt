@@ -7,6 +7,7 @@ import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.PinnedTls
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
+import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.device.TokenCipher
 import kotlinx.coroutines.CoroutineScope
@@ -32,8 +33,7 @@ class TestShop(context: Context) : AutoCloseable {
     init {
         server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory())
         server.start(InetAddress.getByName(HOST), 0)
-        val file = File(context.cacheDir, "test-shop-${UUID.randomUUID()}.preferences_pb")
-        container = AppContainer(DeviceStore(PreferenceDataStoreFactory.create(scope = scope) { file }, PlainCipher), appVersion = 1, scope = scope)
+        container = AppContainer(DeviceStore(preferences(context, "device"), PlainCipher), DisplayStore(preferences(context, "display")), appVersion = 1, scope = scope)
         runBlocking {
             container.deviceStore.enrol(
                 ServerAddress(HOST, server.port, PinnedTls.pinOf(certificate.keyPair.public)),
@@ -51,6 +51,10 @@ class TestShop(context: Context) : AutoCloseable {
             .body(body)
             .build(),
     )
+
+    private fun preferences(context: Context, name: String) = PreferenceDataStoreFactory.create(scope = scope) {
+        File(context.cacheDir, "test-shop-$name-${UUID.randomUUID()}.preferences_pb")
+    }
 
     override fun close() {
         server.close()
