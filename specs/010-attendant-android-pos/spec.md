@@ -51,6 +51,15 @@ integrations (GCash stays recorded by hand, as in 003); iOS.
 - Q: Does the 003 browser counter stay open to attendants? → A: No. Attendants sell only from the
   app on an enrolled device; the owner keeps the browser counter for covering a shift.
 
+### Session 2026-12-24
+
+- Q: How should the app look? → A: As in the mock-up
+  [`app-look.html`](mockups/app-look.html): dark screens, large type, colour headers and a drawn
+  picture for every item and machine, inspired by Spotify but not copying its brand.
+- Q: Is there a light theme? → A: No. The app is always dark, whatever the phone is set to.
+- Q: Is the highlight green or amber? → A: Both. It is a setting in the app, green by default.
+- Q: Do the pictures move? → A: Yes. The pictures of running washers and dryers move.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Attendant sells everything from the Android app (Priority: P1)
@@ -270,6 +279,57 @@ the owner revokes it, the next action on that device is refused and it returns t
 
 ---
 
+### User Story 8 - The app looks good and shows what is running (Priority: P2)
+
+The attendant opens the app and sees large, colourful pictures on dark screens instead of plain
+tiles. When they choose a washer for a sale, the water moves in the pictures of the washers that are
+running, and the word next to each name says the same. They like amber better than green, so they
+open the account sheet and change the highlight; the phone keeps it. Everything they could do
+before is still there.
+
+**Why this priority**: The app already sells and tracks stock. The owner found it bare, and an app
+that is pleasant and quick to read is easier to use all day, but no sale depends on it.
+
+**Independent Test**: On a phone set to a light theme, the app is dark from its first frame with a
+green highlight. Choosing Amber changes the highlight, and it is still amber after a restart. With
+one washer running, only that washer's picture moves and its row says Running; with animations
+removed in the phone's settings the picture is still and the word stays. Each screen is compared
+with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-ui.md).
+
+**Acceptance Scenarios**:
+
+1. **AS8-1** **Given** a phone set to a light or a dark theme, **When** the app is opened and used,
+   **Then** every screen is dark, from the first frame.
+2. **AS8-2** **Given** a phone on which no highlight was chosen, **When** the app is opened,
+   **Then** the highlight is green.
+3. **AS8-3** **Given** a signed-in attendant on Sell or Stock, **When** they open the account sheet
+   and choose Amber or Green, **Then** the highlight changes at once on every screen, and the
+   colours for warnings and problems do not change.
+4. **AS8-4** **Given** a chosen highlight, **When** the app is restarted, the attendant signs out,
+   another attendant signs in, or the phone is enrolled again, **Then** the highlight is still the
+   chosen one, also on the sign-in and enrolment screens.
+5. **AS8-5** **Given** a machine the server reports as running, **When** the attendant is choosing
+   a machine or is on Sell, **Then** that machine's picture moves and its row says "Running", and
+   the card of its wash or dry service moves and says how many are running.
+6. **AS8-6** **Given** a machine the server does not report as running, **When** the attendant is
+   choosing a machine, **Then** its picture is still and its row says "No cycle seen".
+7. **AS8-7** **Given** a phone with animations removed in its settings, **When** a machine is
+   running, **Then** no picture, sheet or bar moves, and every state word is still shown.
+8. **AS8-8** **Given** the app cannot read the machines' states, **When** the attendant is choosing
+   a machine, **Then** every picture is still and every row says "State not known", never the last
+   state that was read, and a machine can still be chosen.
+9. **AS8-9** **Given** a machine that says "Running", **When** the attendant chooses it for a sale,
+   **Then** it is added like any other; the state never stops a sale.
+10. **AS8-10** **Given** an attendant's session left untouched on Sell while the app keeps reading
+    the machines' states, **When** the idle limit passes, **Then** the session ends as in AS1-9.
+11. **AS8-11** **Given** a signed-in attendant, **When** their app asks for the machines' states,
+    **Then** it gets only which active machines of their shop are running, and nothing about plugs,
+    power, cycles or why a state is not known.
+12. **AS8-12** **Given** any action the app offered before the new look, **When** the attendant
+    looks for it on the same screen, **Then** it is there and does the same.
+
+---
+
 ### Edge Cases
 
 - The server restarts or the shop network drops mid-shift: the app says the server cannot be
@@ -296,6 +356,14 @@ the owner revokes it, the next action on that device is refused and it returns t
   refused, and the app says recording has stopped and to call the owner.
 - The shop has no products: the app's price list shows only services; stock screens say there are
   no products yet.
+- The stored highlight is missing or is not one the app knows: the highlight is green.
+- The app is removed from the phone and installed again: the highlight is green again.
+- A shop has no washer or no dryer: the matching service card shows no state words.
+- A running machine's plug stops reporting: the server no longer reports it as running, so its
+  picture stops and its row says "No cycle seen".
+- "Remove animations" is switched on while the app is in the background: nothing moves when the
+  attendant comes back to it.
+- A shop has two products with the same picture colour: the name is always under the picture.
 
 ## Requirements *(mandatory)*
 
@@ -355,6 +423,23 @@ the owner revokes it, the next action on that device is refused and it returns t
   and MUST NOT be required to close a shift.
 - **FR-023**: Attendants MUST NOT be able to use the 003 browser counter or any counter action from
   a browser; the app is their only counter. The owner keeps the browser counter.
+- **FR-024**: Every screen of the app MUST follow the mock-up and
+  [contracts/app-ui.md](contracts/app-ui.md), and MUST be dark whatever the phone's theme is.
+- **FR-025**: Every item and machine MUST have a drawn picture in the colour of its kind. A picture
+  is decoration: the name MUST always be text next to it, and a product MUST keep its colour from
+  day to day.
+- **FR-026**: The app MUST offer a highlight setting with green and amber, green by default. The
+  choice belongs to the phone, not to the attendant: it MUST last through restarts, sign-outs and
+  enrolment, and MUST NOT be sent to the server. It is a display setting, not a record (FR-015).
+- **FR-027**: The colours for warnings (low, void requested) and problems (below zero, not recorded)
+  MUST be the same in both highlights and MUST always come with words.
+- **FR-028**: The picture of a machine MUST move only while the server reports that machine as
+  running, and a state word MUST always be shown with it. Nothing in the app may move while
+  animations are removed in the phone's settings.
+- **FR-029**: The server MUST tell the app only whether each active machine of the attendant's shop
+  is running, by the same rule as the owner's status page (009). Reading it MUST NOT count as use of
+  the session, and the state MUST NOT stop or change a sale.
+- **FR-030**: The new look MUST keep every action the app offers today.
 
 ### Key Entities
 
@@ -367,6 +452,7 @@ the owner revokes it, the next action on that device is refused and it returns t
   seen, app version.
 - **Enrolment code**: shop, one-time code, created by, expiry, used by which device.
 - **Sale, sale line, shift, void** (from 003): unchanged, plus the device each was recorded from.
+- **Highlight choice**: green or amber, kept on the phone only.
 
 ## Success Criteria *(mandatory)*
 
@@ -388,6 +474,14 @@ the owner revokes it, the next action on that device is refused and it returns t
   sell every kind of item, record stock and close the shift from the app.
 - **SC-008**: An owner reading the stock screen can name, for any product and week, how many units
   went missing with no sale and no write-off, without a calculation of their own.
+- **SC-009**: In both highlights, 100% of text has a contrast of at least 4.5:1 with what is behind
+  it, and 100% of controls are at least 48 dp in both directions, at 360 dp width and 200 % font size.
+- **SC-010**: While Sell or the machine choice is open and the server can be reached, a picture
+  starts or stops moving within 6 seconds of the server's change of state in 100% of tested cases.
+- **SC-011**: On the shop's phone or tablet, Sell and the machine choice scroll without visible
+  stutter while 10 machines are running.
+- **SC-012**: The owner accepts every screen on the shop's phone or tablet, in both highlights, next
+  to the mock-up.
 
 ## Assumptions
 
@@ -407,3 +501,8 @@ the owner revokes it, the next action on that device is refused and it returns t
 - The attendant idle limit is 15 minutes, as in 003.
 - Depends on 003 (attendants, catalogue, shifts, sales, voids), 004 (reconciliation of washer and
   dryer lines, unchanged) and 001 (change history, server clock) as built.
+- The mock-up shows the look, not every state or screen. Where it differs from this spec, the spec
+  counts, then [contracts/app-ui.md](contracts/app-ui.md), then the mock-up.
+- The new look adds no way to sell and changes no rule for sales, shifts or stock. Its one server
+  change is the read in FR-029, which uses the states of 009 as built.
+- The owner's browser screens get their own look in spec 011.

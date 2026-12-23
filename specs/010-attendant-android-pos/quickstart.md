@@ -34,7 +34,7 @@ cd android && ./gradlew connectedDebugAndroidTest
 ```
 
 Each AC ID in spec.md must appear in at least one test name (server `f010_*`, app tests for AS1-5,
-AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style checks are part of
+AS1-6, AS1-9, AS7-2, and story 8 except AS8-10 and AS8-11, which are the server's). `grep -rn "as1_5\|AS1_5" tests android/app/src` style checks are part of
 `/speckit-analyze`.
 
 ## Manual end-to-end (shop LAN, internet off)
@@ -65,10 +65,24 @@ AS1-6, AS1-9, AS7-2). `grep -rn "as1_5\|AS1_5" tests android/app/src` style chec
    rules and the app returns to sign-in.
 10. **Tamper**: edit a `stock_entries` row directly in SQLite; the trigger refuses it. Drop the
     trigger and edit again; `/system` history verification reports the mismatch and app writes get
-. **Look and reach**: in a bright room, check the dark and light themes; the sale bar shows the
+    503 `audit_broken`.
+11. **Look and reach**: in a bright room, check that every screen can be read; the sale bar shows the
     running total and Pay; at 200 % system font size with TalkBack on, every tile reads its name,
     kind, price and stock, and a wash + dry + two-product sale takes at most 8 taps and under
     25 s (SC-001; [contracts/app-ui.md](contracts/app-ui.md)).
+12. **Dark and highlight** (AS8-1 to AS8-4): on a phone whose own theme is light, open the app: no white
+    flash, every screen dark, highlight green. Tap the avatar on Sell, choose Amber: buttons, selected
+    chip and badges turn amber at once, "Low" stays as it was. Close the app from the recent apps list
+    and open it: still amber, also on sign-in. Revoke and enrol the phone again: still amber.
+13. **Running machines** (AS8-5 to AS8-9, SC-010): with a load running in one washer, open Sell and tap
+    Wash. Only that washer's picture moves and its row says "Running"; the others say "No cycle seen".
+    When the owner's status page leaves Running, the picture stops within 6 s. Stop the server: every row
+    says "State not known" and a machine can still be chosen.
+14. **Reduced motion** (AS8-7): ask the phone's owner to turn on "Remove animations", or use a phone that
+    has it on. Nothing moves and the words are still there.
+15. **Smooth and accepted** (SC-011, SC-012): with 10 machines running in a test shop, scroll Sell and the
+    machine choice. Then the owner goes through every screen beside
+    [`app-look.html`](mockups/app-look.html), in both highlights, and accepts it or says what to change.
 
 ## Done when
 

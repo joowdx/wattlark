@@ -17,7 +17,8 @@
 - Tokens and codes are stored only as SHA-256 hex and returned once.
 - Files stay under 300 lines (`tests/structure.rs`); new owner paths go in
   `resources/js/lib/routes.ts` (`tests/f005_routes.rs`).
-- The app holds no rule and stores only host, port, pin and the encrypted device token.
+- The app holds no rule and stores only host, port, pin and the encrypted device token. Phase 11 adds
+  one display word, the highlight colour (research R14).
 - Commit at the end of each phase.
 
 **Story order**: US2 (kinds) and US7 (phones, app sign-in) come before US1, because the app can
@@ -375,10 +376,108 @@ movements.
 - [ ] T078 Run quickstart.md manual steps 1–10 on a real phone on the shop LAN with the internet
   off; record results in `specs/010-attendant-android-pos/quickstart.md` "Done when"
 
+## Phase 11: User Story 8 - The app looks good and shows what is running (P2)
+
+**Goal**: the owner's mock-up on every screen, always dark, a green or amber highlight kept on the phone,
+and moving pictures for running machines, with every action still there.
+
+**Independent Test**: quickstart steps 11–15. On a phone set to light the app is dark and green; Amber stays
+after a restart and a new enrolment; with one washer running only its picture moves and its row says
+"Running"; every row of the actions table in contracts/app-ui.md works.
+
+**Expected red**: the IDs AS8-1 to AS8-12 and SC-009 to SC-012 are in spec.md but have no tests yet, so
+`parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate` and
+`f006_us4_as1_every_id_is_mapped_and_every_named_id_is_listed` in `tests/parity.rs`, and the
+`wattlark:parity` command, fail from the commit that adds the IDs until T089. Every other test
+must stay green at every commit. Do not add gates or empty tests to hide it.
+
+**Rules for this phase**: `contracts/app-ui.md` holds the colours, sizes, words and actions; the mock-up is
+only a picture of them. App paths below are under `android/app/src/main/java/app/wattlark/attendant/`, unit
+tests under `android/app/src/test/java/app/wattlark/attendant/`, device tests under
+`android/app/src/androidTest/java/app/wattlark/attendant/`. All words go in `res/values/strings.xml`. Do not
+change settings on any phone or emulator: tests pass motion and highlight in as values.
+
+### Which machines are running (server)
+
+- [ ] T079 [US8] Write `tests/f010_machine_states.rs` and see it fail: `f010_as8_5_…` a running washer is
+  `running: true`; `f010_as8_6_…` idle, finished, offline, disabled, switched off, connecting, no reading
+  and no plug are all `false`; `f010_as8_10_…` reads every few seconds past the idle limit end in 401
+  `idle`, and one read changes neither `last_active_ms` nor the phone's `last_seen_ms`; `f010_as8_11_…`
+  each machine has exactly `id` and `running`, inactive machines and other shops' are absent, and an
+  owner or a call without a session is refused. Reuse the ways of `tests/f009_machine_states/main.rs`
+  and `tests/f010_common/mod.rs`
+- [ ] T080 [US8] Add `WatchingTokens` to `src/http/guards.rs`: the checks of `AttendantTokens`, without
+  `session.touch`; split `live_session` so both share one check (research R18)
+- [ ] T081 [US8] Add `AppMachineStates` to `src/http/resources/app_sales.rs` (from `plug_states::of_shop`,
+  `StatusInputs` and `machine_statuses::derive`), `index` in
+  `src/http/handlers/api/attendant/machine_states.rs`, and `GET /machine-states` in `src/routes/api.rs` as
+  its own group with `Authenticate::via::<WatchingTokens>()`, outside `audit_ok`, per
+  contracts/attendant-api.md
+
+### Theme, highlight and pictures
+
+- [ ] T082 [P] [US8] Write failing unit tests: `ui/theme/ThemeContrastTest.kt` becomes `sc009_…`, every
+  pair in the colour tables of contracts/app-ui.md in both highlights, with the light palette and kind tile
+  tests removed; `display/DisplayStoreTest.kt` with `as8_2_…` (missing or unknown word is green) and
+  `as8_4_…` (kept by a new store on the same file and by `DeviceStore.enrol()` and `forget()`);
+  `ui/components/PictureTest.kt` for the product colour (same id, same pair; every pair is reached) and
+  `as8_7_…` (a running picture does not move when motion is not allowed)
+- [ ] T083 [US8] Theme: `ui/theme/{Color,Theme,Type,Shape}.kt` to the tokens, new `ui/theme/Highlight.kt`
+  (Green, Amber) and `ui/theme/Motion.kt` (`LocalMotionAllowed`, read again when the app comes to the
+  front); `device/DisplayStore.kt`; both wired in `AppContainer.kt` and `MainActivity.kt` with dark system
+  bars; `res/values/colors.xml` to `#121212` and `res/values-night/` deleted (research R14, R15, R17). Move
+  the warning colour off the highlight in `ui/components/StatusBanner.kt`, `ProblemText.kt` and
+  `ui/stock/StockScreen.kt`
+- [ ] T084 [US8] Pictures: `ui/components/PictureShapes.kt` (paths of the four kinds from the mock-up) and
+  `ui/components/Picture.kt` (gradient, still drawing, and the moving layer with test tag
+  `picture-moving`) (research R16, R17). Delete `res/drawable/ic_kind_*.xml` once nothing uses them (T087)
+
+**Checkpoint**: the app runs with the new theme on the old layout; T079 and T082 pass; commit.
+
+### Screens
+
+- [ ] T085 [US8] Write failing device tests and prepare the present ones. Make the device tests'
+  `TestShop.kt` answer by path, so the repeated `/machine-states` read takes no other call's answer.
+  `NewLookTest.kt`: `as8_1_…` (dark background with the system in light mode), `as8_3_…` (account
+  sheet to Amber changes the scheme at once, warning and problem unchanged), `as8_5_…`, `as8_6_…` and
+  `as8_8_…` (state words, moving layer present or absent, row still works), `as8_9_…` (a running machine is
+  added). `ActionsTest.kt`: `as8_12_…`, one test per screen, for every row of the actions table.
+  `AccessibilityTest.kt`: both highlights in place of both themes, as `sc009_…`, for every screen, at 360 dp
+  and 200 % font; the "Write off Detergent" check moves to the row's sheet. `SaleFlowTest.kt`: "Confirm"
+  becomes "Confirm ₱ …"; still at most 8 taps (SC-001)
+- [ ] T086 [P] [US8] Write failing `sale/MachineStatesTest.kt` with virtual time: `sc010_…` a change on the
+  server is seen within 6 s; first value and every failed read are "not known"; nothing is read while
+  nobody collects; a 401 ends the session. Then `machineStates()` in `api/AttendantApi.kt`, its shape in
+  `api/Dto.kt`, and the 5 s flow in `ui/sale/MachineStates.kt` (research R18)
+- [ ] T087 [US8] Sell and sale: `ui/components/{ScreenHeader,AccountSheet,MachineServiceCard,QuantityStepper}.kt`,
+  `ItemTile.kt` renamed to `ItemCard.kt`, `KindChips.kt`, `MachineSheet.kt` (state words), `SaleBar.kt`,
+  `SaleSheet.kt` (full screen), `ui/sale/SaleScreen.kt`, and the tab bar, skeleton and unreachable screen
+  in `ui/home/HomeScreen.kt`. `SaleViewModel.kt` keeps its behaviour
+- [ ] T088 [US8] The other screens, each its own commit: Shift with `ui/shift/ShiftScreen.kt`, new `SaleRow.kt`,
+  `VoidRequestSheet.kt`, `ui/components/{ActionSheet,ConfirmSheet}.kt`; Stock with
+  `ui/stock/{StockScreen,StockSheetFrame,StockInSheet,WriteOffSheet,CountScreen}.kt` and new
+  `StockItemSheet.kt`; sign-in and enrolment with `ui/signin/SignInScreen.kt`,
+  `ui/enrol/{EnrolScreen,QrScanner}.kt` and the blocked screens in `AttendantApp.kt`
+
+**Checkpoint**: `./gradlew lint testDebugUnitTest connectedDebugAndroidTest` passes; no file is over 300
+lines; commit.
+
+### Finish
+
+- [ ] T089 [US8] Add the owner gates `("010/SC-011", "walk-through: …")` and `("010/SC-012", "walk-through: …")`
+  to `OWNER_GATES` in `src/support/parity.rs` (its length grows by two; spec 011 also adds one, so merge the
+  numbers), then run `cargo test`, `cargo fmt`, `cargo clippy --all-targets` and
+  `cd android && ./gradlew lint testDebugUnitTest`. The parity checks named above are green again
+- [ ] T090 [US8] Run quickstart.md steps 11–15 with the owner on the shop's phone or tablet and record the
+  results there
+
+**Checkpoint**: the owner accepted the screens; commit. Spec 011's T026 (the word "Owner" on sales, in
+`api/Dto.kt` and `ui/shift/`) can start after T088 is merged; it then edits `SaleRow.kt`.
+
 ## Dependencies
 
 ```text
-Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─▶ US1 (MVP) ─▶ US3 ─▶ US4 ─▶ US5 ─▶ US6 ─▶ Polish
+Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─▶ US1 (MVP) ─▶ US3 ─▶ US4 ─▶ US5 ─▶ US6 ─▶ Polish ─▶ US8 (T079–T090)
 ```
 
 - T001 gates T020 (TLS front); if the spike fails, T020 becomes the Caddy sidecar and T021 tests it.
@@ -387,6 +486,9 @@ Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─�
 - US3 needs US1's API sale path for its app half (T059); its server half (T057–T058) only needs
   Foundational.
 - US5 extends US4's `actions::stock::record`; US6 reads entries from US2–US5.
+- US8 comes last and needs US1, US3 and US4–US5 as built. T079 ─▶ T080 ─▶ T081; T082 ─▶ T083 ─▶ T084;
+  T085 and T086 need T083, T084 and the contract, not the server; T087 needs T084–T086; T088 needs T087;
+  T089 needs all of them; T090 is last. T078 does not block US8.
 - App tasks inside a story (marked [P]) run alongside the story's server tasks once T027–T029 exist.
 
 ## Parallel examples
@@ -397,6 +499,7 @@ Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─�
 - **US7**: T035, T036, T037 (tests) together; T044, T045, T046 (app) alongside T038–T043.
 - **US1**: T047 first; then T050, T051, T052, T054 (app) alongside T048–T049.
 - **US4–US6**: each story's test task and its app task in parallel with its server tasks.
+- **US8**: T079–T081 (server) alongside T082–T084 (app); then T085 with T086.
 
 ## Implementation strategy
 
@@ -405,4 +508,6 @@ Setup (T001–T008) ─▶ Foundational (T009–T030) ─▶ US2 ─▶ US7 ─�
    steps 1–5 and 9.
 2. **Stock witness** = US3 + US4: stock follows sales, voids and deliveries.
 3. **Shrinkage** = US5 + US6: write-offs, counts and the owner's stock review.
-4. Commit at every phase checkpoint; run `cargo test` and the app unit tests before each commit.
+4. **New look** = US8: theme and pictures first, then one screen at a time, so the app works at every
+   commit.
+5. Commit at every phase checkpoint; run `cargo test` and the app unit tests before each commit.
