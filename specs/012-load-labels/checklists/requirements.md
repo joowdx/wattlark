@@ -34,5 +34,7 @@
 - Kept out of 011: it adds a new record and a new app screen, and 011 covers only the owner's web
   screens and owner sales.
 - Defaults chosen, not asked: free-text name only (FR-003); a new cycle starts with no name (FR-008);
-  names are typed at the machine, not at the sale; names are erased after 30 days and kept out of the
+  names are erased after 30 days and kept out of the
   permanent change history (FR-015).
+- Clarified 2026-12-24: names are typed at the machine and at the sale (US5, FR-020 to FR-024).
+  Rechecked after the change; all items still pass.
