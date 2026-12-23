@@ -306,6 +306,7 @@ refused, both through the screens and when requested directly.
   touch, served by the server with nothing loaded from the internet, like the 005 screens.
 - **FR-020**: Attendant sessions MUST end after 15 minutes without activity and when the
   attendant closes their shift; an open shift MUST survive sign-out and server restarts.
+  *Changed by 013: the app locks with a PIN instead of ending the session when idle.*
 - **FR-021**: When history verification has failed, recording sales, voids and shift changes MUST
   be refused like every other change, and the sale screen MUST say so.
 - **FR-022**: The owner screens MUST show the number of pending void requests and let the owner

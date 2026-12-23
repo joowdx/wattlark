@@ -9,6 +9,8 @@
 **Input**: User description: "the android app should still be USABLE offline. and just like spotify,
 an indicator if it is offline. We just need to sync it when we are able to connect it online.
 Operation should continue even when offline."
+Added the same day: "let's not auto log out i think. we can have a pin for user instead if idle for
+long time instead of logged out."
 
 ## Overview
 
@@ -24,29 +26,42 @@ end up the same as if the connection had never dropped, and show what arrived la
 shop Wi-Fi is down, or the tablet is out of range. A shop with no internet but a working server is
 online, as before.
 
+The app also stops signing people out when it is left alone. After the idle limit it locks, and the
+attendant's own PIN opens it again where they left off, online or offline.
+
 What offline work cannot do is count machines. While the server itself is stopped, no plug is read,
 and the sold-against-counted check shows that stretch as an outage, as it does today (004). When only
 the tablet lost its connection, the server keeps counting.
 
 Out of scope: the owner's web screens working without the server; two tablets sharing records with
 each other while the server is down; enrolling a tablet offline; approving voids or changing prices
-from the app; naming loads offline (012); reading plugs from the tablet.
+from the app; naming loads offline (012); reading plugs from the tablet; a PIN or any change to the
+idle limit on the owner's web screens; fingerprint or face unlock.
 
 ### Rules this feature changes
 
 | Rule today | With this feature |
 |------------|-------------------|
-| Constitution I: the app must not record anything on the device for later | The app may keep records on the device until the server has them |
-| Constitution II: times come from the server clock, never from the client | A record made offline carries the time it was made, worked out from the last known server time, and the server's time of arrival |
+| Constitution I (until 4.0.0): the app must not record anything on the device for later | The app may keep records on the device until the server has them |
+| Constitution II (until 4.0.0): times come from the server clock, never from the client | A record made offline carries the time it was made, worked out from the last known server time, and the server's time of arrival |
 | 010 AS1-6 and FR-015: nothing is recorded or kept when the server cannot be reached | Replaced by US1 and FR-001 |
+| 003 FR-020, 010 AS1-9 and AS8-10: an attendant's session ends after 15 minutes without use | The app locks after 15 minutes and the attendant stays signed in (US7) |
 | 010 AS7-5: revoking a device ends its session at once | At once when the device is online; at its next contact when it is offline |
 | 003 FR-014: at most one open shift per shop | Kept on the server and on each device; two devices that were offline can still each have opened one, and the owner is told (AS6-3) |
 | 003 FR-012: a closed shift accepts no sales | Late sales made in it are still stored in it. The figures at closing never change; late sales are shown as an adjustment, as late void approvals already are |
 | 010 FR-009: a count stores the units expected at that moment | Kept; worked out again when an earlier record arrives late |
 
-The first two need an amendment to the constitution before this feature is planned. All other rules
-for sales, shifts, voids and stock stay: the server still decides, and nothing stored is ever changed
-or deleted.
+The first two were changed in the constitution on 2026-12-24 (version 4.0.0). All other rules for
+sales, shifts, voids and stock stay: the server still decides, and nothing stored is ever changed or
+deleted.
+
+## Clarifications
+
+### Session 2026-12-24
+
+- Q: May the project rules change so that the tablet keeps records until it is back online? → A: Yes.
+- Q: What happens when the app is left alone? → A: No automatic sign-out. After a long idle time the
+  app asks for the attendant's PIN instead.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -172,8 +187,8 @@ with everything in it.
 6. **AS4-6** **Given** a sale in the attendant's open shift, sent or waiting, **When** they request a
    void with no connection, **Then** the request is kept, the sale shows "Void requested", and the
    owner can decide once it arrives.
-7. **AS4-7** **Given** no connection, **When** the app has been idle for the attendant idle limit,
-   **Then** it returns to sign-in as when online, and the attendant can sign in again.
+7. **AS4-7** **Given** no connection, **When** the app has been idle for the idle limit, **Then** it
+   locks and opens with the attendant's PIN, the same as online (US7).
 8. **AS4-8** **Given** another attendant's shift known to be open, **When** an attendant signs in with
    no connection, **Then** they cannot sell in it or open a second one, as when online.
 
@@ -243,6 +258,44 @@ that the owner sees each clash with nothing lost.
 
 ---
 
+### User Story 7 - Locked with a PIN, not signed out (Priority: P2)
+
+Jun goes out for lunch and leaves the tablet on the counter. When he comes back it shows his name and
+asks for his PIN. He types 4 digits and is back in the sale he had started. He does not type his
+password again.
+
+**Why this priority**: Typing a password many times a day slows the counter, and offline it is one more
+thing in the way. The lock is still needed: without it anyone at the counter could sell as Jun.
+
+**Independent Test**: Start a sale, leave the app for the idle limit, and open it with the PIN. The sale
+is as it was and nobody was signed out. Repeat with no connection.
+
+**Acceptance Scenarios**:
+
+1. **AS7-1** **Given** an attendant with no PIN on this tablet, **When** they sign in with their
+   password, **Then** they choose a 4-digit PIN, typed twice, before they can go on.
+2. **AS7-2** **Given** a signed-in attendant, **When** the app has not been touched for the idle limit,
+   **Then** it locks: it shows their name and asks for their PIN, and shows no sale, amount or stock.
+3. **AS7-3** **Given** a locked app, **When** the attendant types the right PIN, **Then** they are back
+   on the same screen with what they had typed, with or without a connection.
+4. **AS7-4** **Given** a locked app, **When** a wrong PIN is typed 5 times in a row, **Then** the PIN no
+   longer opens it and it asks for that attendant's password.
+5. **AS7-5** **Given** a forgotten PIN, **When** the attendant picks "Use password" and types it,
+   **Then** the app opens and they choose a new PIN.
+6. **AS7-6** **Given** the app locked by Jun, **When** Ana picks "Someone else", **Then** she can sign in
+   with her own password, Jun is signed out, and Jun's open shift stays open.
+7. **AS7-7** **Given** a signed-in attendant, **When** days pass, the app is closed or the tablet
+   restarts, **Then** they are still signed in, and the app asks for the PIN when it is opened again.
+8. **AS7-8** **Given** a locked or an open app, **When** the owner disables the attendant, resets their
+   password or revokes the tablet, **Then** they are signed out at once, or at the tablet's next contact
+   with the server when it is offline.
+9. **AS7-9** **Given** a locked app with records waiting, **When** the server can be reached, **Then**
+   they are sent while it stays locked, and the offline bar is shown on the lock screen too.
+10. **AS7-10** **Given** the account sheet, **When** the attendant picks "Lock" or "Change PIN",
+    **Then** the app locks at once, or takes a new PIN after the current one.
+
+---
+
 ### Edge Cases
 
 - The tablet is online but the server answers with an error, or refuses because its history check
@@ -251,6 +304,10 @@ that the owner sees each clash with nothing lost.
   records it already sent and no longer has are not recovered by this feature.
 - The app is too old for the server after a server update: waiting records are kept until the app is
   updated, and the app says so.
+- Someone else signs in while a sale that was not recorded is on Jun's screen: the app says that the
+  unfinished sale will be cleared, and asks before going on.
+- Two attendants choose the same PIN: allowed and not mentioned, as each PIN only opens its own
+  attendant's session.
 - The tablet's storage is full: the app says that the sale could not be saved, before the customer
   leaves, and never shows it as saved.
 - An attendant's password was changed while the tablet was offline: the old one works on that tablet
@@ -327,6 +384,20 @@ that the owner sees each clash with nothing lost.
   with an uncertain time, and MUST be able to accept or refuse a held record with a reason.
 - **FR-022**: Owner screens that could still change because a tablet is offline MUST say so.
 
+**The PIN lock**
+
+- **FR-023**: The app MUST NOT sign an attendant out because it was idle. After the idle limit without
+  a touch it MUST lock; reading states or sending records in the background MUST NOT count as use.
+- **FR-024**: Every attendant MUST have their own 4-digit PIN on each tablet they use. It MUST open only
+  their own locked session, on that tablet. It MUST NOT replace the password for signing in.
+- **FR-025**: While locked, the app MUST show and do nothing for the attendant except unlock, sign in as
+  someone else, show the offline bar and send waiting records.
+- **FR-026**: After 5 wrong PINs in a row, counted across restarts of the app, only the password MUST
+  open the lock.
+- **FR-027**: A PIN MUST NOT be shown after it is typed, sent to the owner or readable on the tablet.
+- **FR-028**: An attendant's session on a tablet MUST end only when they sign out, close their shift,
+  someone else signs in, the owner disables them or resets their password, or the tablet is revoked.
+
 ### Key Entities
 
 - **Waiting record**: something an attendant did that the server has not confirmed: a sale, void
@@ -334,6 +405,7 @@ that the owner sees each clash with nothing lost.
   the time it was made.
 - **Offline stretch**: a tablet, from when to when it was out of contact, and how many records it sent
   afterwards.
+- **PIN**: 4 digits chosen by an attendant for one tablet; opens that attendant's locked session there.
 - **Held record**: a waiting record that arrived and needs the owner's decision, with the reason, the
   decision, who decided and when.
 - **Sale, shift, void, stock entry** (from 003 and 010): gain the time made next to the time of arrival,
@@ -359,6 +431,10 @@ that the owner sees each clash with nothing lost.
 - **SC-007**: After an app crash, a tablet restart and an app update with records waiting, 0 are lost.
 - **SC-008**: Shown the app offline for the first time, an attendant can say that it is offline, that
   the sale is saved and that they need to do nothing.
+- **SC-009**: Coming back to a locked app takes under 5 seconds from picking up the tablet to the screen
+  that was left, with 0 unfinished sales lost.
+- **SC-010**: In 100% of tested cases a locked app opens only with its attendant's PIN or password, online
+  and offline.
 
 ## Assumptions
 
@@ -370,7 +446,9 @@ that the owner sees each clash with nothing lost.
   tablet at its next contact.
 - Records from a revoked tablet or a disabled attendant are held only if they were made after the
   owner's change; those made before it are stored normally.
-- The attendant idle limit stays 15 minutes, online and offline.
+- The idle limit stays 15 minutes, online and offline; it now locks instead of signing out.
+- Closing the shift still signs the attendant out (010 AS1-7), because their work at the counter is done.
+- The PIN is only for the attendant app. The owner's sign-in on the web is unchanged.
 - Enrolling a tablet and each attendant's first sign-in on it need the server.
 - The owner's web screens need the server; the owner cannot sell on the web while it is stopped.
 - Depends on 010 (the attendant app as built), 003 (sales, shifts, voids), 004 (sold against counted)

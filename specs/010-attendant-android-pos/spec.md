@@ -97,6 +97,7 @@ shift screen in the browser shows the same sale, lines, totals and expected cash
 6. **AS1-6** **Given** the server cannot be reached, **When** the attendant tries to record a
    sale, **Then** the app says the server cannot be reached and nothing is recorded or kept for
    later; the sale on screen stays so it can be recorded once the server is back.
+   *Changed by 013: the sale is kept on the tablet and sent later.*
 7. **AS1-7** **Given** an open shift, **When** the attendant closes it in the app with a counted
    amount, **Then** the shift closes as in 003 (expected cash, difference, GCash total, pending
    voids) and the attendant is signed out of the app.
@@ -105,6 +106,7 @@ shift screen in the browser shows the same sale, lines, totals and expected cash
    browser.
 9. **AS1-9** **Given** a signed-in attendant, **When** the app has been idle for the attendant
    idle limit, **Then** it returns to the sign-in screen; the open shift stays open.
+   *Changed by 013: it locks with the attendant's PIN and nobody is signed out.*
 
 ---
 
@@ -406,6 +408,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
   shift's sales, see products' units on hand, and record stock in, write-offs and counts.
 - **FR-015**: The app MUST record nothing on the device for later: every action goes to the server
   when made, and an action the server did not confirm MUST be shown as not recorded.
+  *Changed by 013: actions are kept on the tablet while the server cannot be reached.*
 - **FR-016**: Every rule of 003 for attendants (one shop, one open shift per shop, own shift only,
   retry-safe sales, voids by request, idle limit, no access to owner actions) MUST hold for actions
   from the app.
