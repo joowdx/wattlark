@@ -75,8 +75,8 @@ bar are not live regions, so a change is announced once.
 
 | Page | Section, tab | Must still be possible (SC-008) |
 |------|--------------|---------------------------------|
-| `Shifts/Index` | Sales, Shifts | filter by attendant and days; open a shift; totals; **new** no-shift rows |
-| `Shifts/Show` | Sales, Shifts | see sales, voids and devices; void a sale; close the shift; open its machine check |
+| `Shifts/Index` | Sales, Shifts | filter by attendant and days; clear the filter; open a shift's page; totals; phones and clock marks; **new** no-shift rows |
+| `Shifts/Show` | Sales, Shifts | see totals, sales, voids, voids pending at close and devices; void a sale; close the shift; open its machine check |
 | `Shifts/NoShift` | Sales, Shifts | **new**: see one day's owner sales; void a sale |
 | `VoidRequests` | Sales, Voids | approve, reject |
 | `ItemSales` | Sales, Item totals | filter by days |
@@ -85,21 +85,21 @@ bar are not live regions, so a change is announced once.
 | `Reconciliation/Index` | Sales, Machines | choose shift, attendant or days; see verdicts and blind times; open a machine |
 | `Reconciliation/Machine` | Sales, Machines | see its sales, cycles and blind times |
 | `Counter` | Sales, Counter | choose items, machine, quantity, payment, GCash reference; record; void own sales. *Gone: open and close own shift* |
-| `Status` | Status | see every state, watts, volts, amps, last minute, cycles today, next step; open a machine |
-| `MachineReadings` | Status | choose a window, zoom, move; chart, table, cycles |
-| `Events` | Events | filter by machine, kind, cause and days; page through |
-| `Machines` | Setup | add, rename, retire; fit or remove a plug; set the profile |
-| `Plugs`, `Scan` | Setup | add, scan, switch monitoring on or off |
+| `Status` | Status | see every state, watts, volts, amps, last minute, cycles today, next step; see plugs on no machine; open a machine |
+| `MachineReadings` | Status | choose a window, step, zoom, move; latest reading and totals, chart, table; cycles, older cycles; go back to Status |
+| `Events` | Events | filter by machine, kind, cause and time; clear the filter; older and newest events |
+| `Machines` | Setup | add, rename, change the kind, take out of use and back; fit or remove a plug; set the profile |
+| `Plugs`, `Scan` | Setup | scan the network or one IP address; add a found plug or one by MAC address, with its machine; switch monitoring on or off; enter a refused account's password again |
 | `Accounts` | Setup | add an account; change its password |
-| `Catalogue` | Setup, Price list | add an item; change name, price, low-stock level; retire, return |
-| `Attendants` | Setup | add; set a password; disable, enable |
+| `Catalogue` | Setup, Price list | add an item, with unit and opening stock for a product; change name, unit, price, low-stock level; retire, return |
+| `Attendants` | Setup | add; set a password; disable, enable; see who has an open shift |
 | `Phones` | Setup | make an enrolment code; revoke a phone |
 | `Shops/Create`, `Shops/Settings` | Setup, Shop | add a shop; change its settings |
-| `System` | System | storage; run the history check; read the change history |
-| `Login`, `Setup`, `Error` | none | sign in; first-time setup; read the error and go back |
+| `System` | System | storage; run the history check; read the change history, older and newest |
+| `Login`, `Setup`, `Error` | none | sign in; first-time setup; read the error, go back or sign out |
+| Every page with the menu | all | change shop; sign out; see that the change history failed its check |
 
-The first implementation task checks this table against the pages as built, before any page changes, and
-adds anything missing.
+Checked against the pages as built on 2026-12-24 (T001), before any page changed.
 
 ## Counter
 

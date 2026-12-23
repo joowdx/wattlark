@@ -45,7 +45,8 @@ pub fn js_test_names(source: &str) -> Vec<String> {
         .collect()
 }
 
-/// The Android app is spec 010's, so its Kotlin tests carry 010 IDs without a prefix.
+/// The Android app is spec 010's, so its Kotlin tests carry 010 IDs without a prefix; a test for a
+/// later spec starts with that spec (`f011_as1_6_…`).
 const APP_SPEC: &str = "010";
 
 /// The `@Test` functions in a Kotlin source, leaving out `@Ignore`d ones, named as a Rust test
@@ -70,11 +71,23 @@ pub fn kotlin_test_names(source: &str) -> Vec<String> {
             .find(|c: char| !(c.is_alphanumeric() || c == '_'))
             .unwrap_or(rest.len());
         if test && !ignored && end > 0 {
-            names.push(format!("f{APP_SPEC}_{}", &rest[..end]));
+            let name = &rest[..end];
+            names.push(if has_spec(name) {
+                name.to_owned()
+            } else {
+                format!("f{APP_SPEC}_{name}")
+            });
         }
         (test, ignored) = (false, false);
     }
     names
+}
+
+/// Whether a name starts with a spec, like `f011_`.
+fn has_spec(name: &str) -> bool {
+    name.strip_prefix('f')
+        .and_then(|rest| rest.split_once('_'))
+        .is_some_and(|(spec, _)| spec.len() == 3 && spec.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn fn_name(line: &str) -> Option<&str> {

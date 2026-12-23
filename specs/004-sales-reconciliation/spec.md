@@ -140,7 +140,8 @@ days, and one attendant.
    sales and cycles attributed to `ana`'s shifts are counted.
 3. **AS3-3** **Given** cycles counted while no shift was open and outside the closing grace
    window, **When** the range is read, **Then** they are listed per machine as "counted with no
-   shift open", apart from any shift's counts.
+   shift open", apart from any shift's counts. *Changed by 011: owner sales with no shift are listed
+   beside them.*
 4. **AS3-4** **Given** a date that is not a real day, or an end before the start, **When** the
    owner submits the filter, **Then** it is refused beside the field and the typed value is kept,
    as on the Shifts page.
@@ -212,7 +213,8 @@ shift, open its timeline, and read the order and the labels.
   cycle, MUST NOT use how long a cycle lasted, and MUST NOT identify the mode or programme run.
 - **FR-006**: A period's sales MUST be attributed by the shift they were recorded in. A cycle MUST
   be attributed by its start: to the shift open at that moment; else to the shift that closed most
-  recently, if within the closing grace window; else to "counted with no shift open".
+  recently, if within the closing grace window; else to "counted with no shift open". *Changed by 011:
+  a sale with no shift belongs to no shift.*
 - **FR-007**: The closing grace window MUST be 15 minutes by default and MUST be shown on the page
   wherever it moved a cycle into a shift.
 - **FR-008**: Each machine row MUST carry one verdict: Matches; More counted than sold (by N);

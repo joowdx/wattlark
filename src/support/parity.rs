@@ -1,5 +1,5 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009 and 010 against the test functions named after it, in Rust,
+//! 003, 004, 005, 007, 008, 009, 010 and 011 against the test functions named after it, in Rust,
 //! vitest and the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 pub use test_names::{js_test_names, kotlin_test_names, test_names};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 9] = [
+pub const SPECS: [(&str, &str); 10] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -28,11 +28,12 @@ pub const SPECS: [(&str, &str); 9] = [
     ("008", "008"),
     ("009", "009"),
     ("010", "010"),
+    ("011", "011"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 14] = [
+pub const OWNER_GATES: [(&str, &str); 17] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -47,6 +48,9 @@ pub const OWNER_GATES: [(&str, &str); 14] = [
     ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
     ("004/SC-003", "walk-through: the owner timed finding an unpaid run on a phone (quickstart)"),
     ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
+    ("011/SC-001", "walk-through: the owner timed selling a wash and a product (quickstart step 1)"),
+    ("011/SC-004", "walk-through: the owner reads machine states at arm's length (quickstart step 6)"),
+    ("011/SC-009", "walk-through: the owner compares the pages with the mock-up (quickstart step 11)"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

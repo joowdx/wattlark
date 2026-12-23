@@ -56,7 +56,7 @@ closing summary shows the correct expected cash and difference.
 
 1. **AS1-1** **Given** a signed-in attendant with no open shift, **When** they open a shift with a
    float of 500.00, **Then** the shift is open, stamped with the server's time, and the sale screen
-   appears.
+   appears. *Changed by 011: only attendants open shifts, in the app.*
 2. **AS1-2** **Given** an open shift, **When** the attendant adds "Wash" for Washer 2 and
    "Detergent" ×2 and records cash payment, **Then** one sale is stored with both lines, each
    line's unit price as it was in the catalogue at that moment, the total, the payment method, the
@@ -70,12 +70,14 @@ closing summary shows the correct expected cash and difference.
 5. **AS1-5** **Given** an open shift with a float of 500.00, cash sales totalling 1,240.00 (one of
    60.00 with an approved void), GCash sales of 300.00, **When** the attendant closes the shift
    with a counted 1,700.00, **Then** the shift is closed with expected cash 1,680.00, difference
-   +20.00 and GCash total 300.00, and no one can record sales in it any more.
+   +20.00 and GCash total 300.00, and no one can record sales in it any more. *Changed by 011: the
+   owner's sales in the shift count in it too.*
 6. **AS1-6** **Given** an attendant and no open shift in the shop, **When** they try to record a
-   sale, **Then** it is refused and they are offered to open a shift.
+   sale, **Then** it is refused and they are offered to open a shift. *Changed by 011: the owner needs
+   no shift.*
 7. **AS1-7** **Given** a shop whose shift is open under another attendant, **When** an attendant
    tries to open a shift, **Then** it is refused, the message names who has the open shift, and
-   that shift must be closed first.
+   that shift must be closed first. *Changed by 011: the owner opens none and sells into this one.*
 8. **AS1-8** **Given** the sale screen, **When** the attendant taps record twice quickly or the
    network drops and they retry, **Then** exactly one sale is stored.
 
@@ -258,14 +260,16 @@ refused, both through the screens and when requested directly.
 - **FR-003**: Attendant passwords MUST be stored only as one-way hashes and MUST never appear in
   any screen, response, log or audit entry.
 - **FR-004**: An attendant MUST be able to open a shift with a cash float (zero or more) only
-  when the shop has no open shift; the opening time MUST be the server's time.
+  when the shop has no open shift; the opening time MUST be the server's time. *Changed by 011: the
+  owner opens no shift.*
 - **FR-005**: The owner MUST maintain a per-shop catalogue of items with a name, a price, a kind
   (washer service, dryer service, other) and an active flag; items are retired, never deleted.
 - **FR-006**: A price change MUST apply only to sales recorded after it; every sale line MUST keep
   the unit price it was sold at.
 - **FR-007**: A sale MUST belong to the recording attendant's open shift and hold one or more
   lines (item, quantity of at least 1, unit price, machine when the item is a machine service),
-  the payment method, the total and the server's time.
+  the payment method, the total and the server's time. *Changed by 011: an owner's sale belongs to the
+  shop's open shift, or to none.*
 - **FR-008**: A line for a washer or dryer service MUST name one active machine of that kind in
   the shop, so each such line can later be matched to a detected cycle (004); one line of
   quantity N for a machine service MUST mean N runs of that machine.
@@ -288,6 +292,7 @@ refused, both through the screens and when requested directly.
   for the owner to check against their GCash records.
 - **FR-014**: A shop MUST have at most one open shift at a time; only that shift's attendant (or
   the owner) can record sales in it, and only the owner can close a shift opened by someone else.
+  *Changed by 011: with no open shift the owner records under their own name.*
 - **FR-015**: Every sale, void, shift open and close, catalogue change and attendant change MUST
   be appended to the hash-chained change history with the acting user and server time.
 - **FR-016**: An attendant MUST be able to see and act on only their own open shift, its sales,
