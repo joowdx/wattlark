@@ -237,16 +237,12 @@ function Summary({ report }: { report: StockReport }) {
     );
 }
 
-function detail(entry: StockEntryRow['entry']): string | null {
+function facts(entry: StockEntryRow['entry']): string | null {
     switch (entry.type) {
         case 'count':
             return `counted ${entry.counted ?? 0} of ${entry.expected ?? 0} expected`;
         case 'write_off':
-            return [entry.reason && REASONS[entry.reason], entry.note]
-                .filter(Boolean)
-                .join(' · ');
-        case 'reversal':
-            return entry.note;
+            return entry.reason && REASONS[entry.reason];
         case 'sold':
             return 'Sale';
         case 'voided_back':
@@ -255,6 +251,9 @@ function detail(entry: StockEntryRow['entry']): string | null {
             return null;
     }
 }
+
+const detail = (entry: StockEntryRow['entry']) =>
+    [facts(entry), entry.note].filter(Boolean).join(' · ');
 
 function EntryLine({
     row,

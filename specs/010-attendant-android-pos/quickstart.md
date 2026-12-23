@@ -88,7 +88,7 @@ was **not** switched off.
 | 4 Owner refused | Pass. An open shift from an earlier day skips the shift screen and lands on Sell |
 | 5 Sell | Pass. Tested by stopping the server instead of airplane mode; one sale stored after the retry |
 | 6 Void | Pass |
-| 7 Stock | Pass on every figure. The stock-in note "DR 1234" is stored but the owner's stock page never shows it (AS6-2, `detail()` in `Stock/Show.tsx`) |
+| 7 Stock | Pass after a fix: the owner's stock page left out the notes of stock-ins and counts (AS6-2) |
 | 8 Revoke | Pass |
 | 9 Close | Pass: expected 500.00, counted 490.00, difference −10.00 |
 | 10 Tamper | Pass after a fix, on a copy of the database. The trigger refuses the edit and `/system` reports the history broken. App writes first went through; their routes now sit under `audit_ok`, they get 503 `audit_broken`, and the tablet shows "Recording has stopped. Call the owner." |
