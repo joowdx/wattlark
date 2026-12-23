@@ -59,8 +59,9 @@ It runs entirely on the shop LAN with no internet and no cloud account.
   and scan, events (filtered, paged), system (storage, change-history check, who changed what),
   error pages, phones, sales, voids, shifts, item totals and stock. Every 005 capability and
   rule holds (specs/005-owner-admin-ui/spec.md).
-- The Android app holds no business rule; every rule, validation and write stays on the server
-  (constitution 3.1.0).
+- The Android app holds no business rule of its own; the server checks every record and decides.
+  While the server cannot be reached the app may keep records and send them later (constitution
+  4.0.0; planned in specs/013-offline-selling, not built yet).
 - Live values at most 2 s old; status for 20 machines usable in under 2 s on a phone.
 - All times shown in the shop's time zone, labelled with it.
 - English only for now; text kept in one place for later translation.

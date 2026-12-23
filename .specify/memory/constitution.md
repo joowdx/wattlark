@@ -14,9 +14,13 @@ unrecorded sales become visible to the owner.
   stays on the Rust side. Transport pieces such as the in-process TLS front are part of the Rust
   application, not separate programs.
 - The Android attendant app in `android/` (Kotlin, Jetpack Compose) is a client under the same
-  rule as browser code: it MUST hold no business rule, MUST NOT record anything on the device
-  for later, and MUST talk only to the shop's server on the shop network. It is the only
-  non-browser client allowed; another requires an amendment.
+  rule as browser code: it MUST hold no business rule of its own and MUST talk only to the
+  shop's server on the shop network. It is the only non-browser client allowed; another requires
+  an amendment.
+- While it cannot reach the server, the app MAY keep what an attendant records on the device and
+  apply the checks needed to record it correctly. It MUST send every kept record once the server
+  can be reached and MUST keep it until the server confirms it. The server MUST check each record
+  again on arrival, and its result counts.
 - The earlier Rust crates and the PHP Laravel app were removed on 2026-12-05, once the same
   acceptance tests passed on the Laravel for Rust app (spec 007 T043, T044); they MUST NOT come back.
 - Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
@@ -34,7 +38,12 @@ fast iteration on detection rules stays in Python where the analysis happens.
 - A correction MUST be a new reversing entry carrying a reason and the approving owner.
 - Every write to sales, shifts, catalogue prices, devices and users MUST be appended to a
   hash-chained audit log; the chain MUST be verifiable on demand and on startup.
-- Timestamps MUST come from the server clock, never from the client.
+- Timestamps MUST come from the server clock, never from the client, with one exception: a record
+  the Android app made while it could not reach the server MUST carry both the time it was made,
+  worked out from the last known server time and never from a clock an attendant can set, and the
+  server's time of arrival. A time made that is not certain MUST be marked so.
+- A record kept on a device MUST NOT be changeable or removable in the app, and a record that is
+  known to be missing or that the server cannot accept MUST be shown to the owner, never dropped.
 
 Rationale: the product exists because attendants have been known not to record sales; any
 path that lets records change silently defeats it.
@@ -130,4 +139,4 @@ hardware really varies.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 3.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-15
+**Version**: 4.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-24
