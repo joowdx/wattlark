@@ -40,7 +40,7 @@
     <string name="enrol_problem_code_not_valid">That code is wrong or has expired. Ask the owner for a new one.</string>
     <string name="enrol_problem_untrusted">The server\'s key doesn\'t match the code. Scan the code on the owner\'s screen again.</string>
 
-    <string name="signin_title">Sign in</string>
+    <string name="signin_title">Sign in to start selling.</string>
     <string name="signin_phone">%1$s · %2$s</string>
     <string name="signin_username">Username</string>
     <string name="signin_password">Password</string>

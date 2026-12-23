@@ -175,6 +175,7 @@ class ActionsTest : ScreenTest() {
         sent("POST sessions")
         compose.waitUntil(WAIT_MS) { shop.container.session.token == "t2" }
 
+        type("Password", "a-test-password")
         tap(button("Sign in"))
         sent("POST sessions", times = 2)
         assertEquals("attendant1", shop.sent("POST sessions")["username"]!!.jsonPrimitive.content)

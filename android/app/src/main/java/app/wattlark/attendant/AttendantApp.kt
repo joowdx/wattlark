@@ -1,15 +1,9 @@
 package app.wattlark.attendant
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,12 +22,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.wattlark.attendant.ui.components.BusyIndicator
+import app.wattlark.attendant.ui.components.FormScreen
+import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.enrol.EnrolScreen
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.home.HomeScreen
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
-import app.wattlark.attendant.ui.theme.PillShape
+import app.wattlark.attendant.ui.theme.HeaderColors
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -86,21 +84,16 @@ fun AttendantApp(container: AppContainer) {
 /** 426 and `audit_broken` stop the app; only the recording stop can be retried. */
 @Composable
 private fun BlockedScreen(block: Block, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    val (title, body) = when (block) {
+        Block.UpdateNeeded -> R.string.blocked_update_title to R.string.blocked_update_body
+        Block.RecordingStopped -> R.string.blocked_audit_title to R.string.blocked_audit_body
+    }
+    FormScreen(
+        header = HeaderColors.Neutral,
+        foot = { if (block == Block.RecordingStopped) WideButton(stringResource(R.string.try_again), onRetry) },
     ) {
-        val (title, body) = when (block) {
-            Block.UpdateNeeded -> R.string.blocked_update_title to R.string.blocked_update_body
-            Block.RecordingStopped -> R.string.blocked_audit_title to R.string.blocked_audit_body
-        }
-        Text(stringResource(title), style = MaterialTheme.typography.displaySmall)
-        Text(stringResource(body), style = MaterialTheme.typography.bodyLarge)
-        if (block == Block.RecordingStopped) {
-            OutlinedButton(onClick = onRetry, shape = PillShape, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.try_again))
-            }
-        }
+        Text(stringResource(title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
+        Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp))
     }
 }
 

@@ -61,6 +61,11 @@ fun largeFont(): Boolean = LocalDensity.current.fontScale >= LARGE_FONT
 @Composable
 fun Modifier.topInset(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
 
+/** Clear of the sides, the navigation bar and the keyboard; nothing more where a parent already is. */
+@Composable
+fun Modifier.sideAndBottomInset(): Modifier =
+    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+
 /**
  * The header's colour, fading over 300 dp behind whatever follows, so it scrolls with the screen.
  * [bleed] widens it past the content's own margin.
