@@ -93,7 +93,7 @@ fun MachineServiceCard(
             running = running > 0,
             framed = false,
         )
-        Column(modifier = Modifier.clearAndSetSemantics {}.padding(if (tablet) 18.dp else 12.dp).then(besidePicture())) {
+        Column(modifier = Modifier.clearAndSetSemantics {}.padding(if (tablet) 18.dp else 12.dp).besidePicture()) {
             Text(
                 item.name,
                 style = MaterialTheme.typography.titleLarge.let { if (tablet) it.copy(fontSize = 32.sp, lineHeight = 38.sp) else it },
@@ -110,8 +110,8 @@ fun MachineServiceCard(
 
 /** Keeps the words off the white door: above it in a narrow card, left of it in a full-width one. */
 @Composable
-private fun besidePicture(): Modifier = when {
-    LocalTablet.current -> Modifier
-    largeFont() -> Modifier.padding(end = 88.dp)
-    else -> Modifier.padding(bottom = 68.dp)
+private fun Modifier.besidePicture(): Modifier = when {
+    LocalTablet.current -> this
+    largeFont() -> padding(end = 88.dp)
+    else -> padding(bottom = 68.dp)
 }

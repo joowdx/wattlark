@@ -453,7 +453,7 @@ change settings on any phone or emulator: tests pass motion and highlight in as 
   `ItemTile.kt` renamed to `ItemCard.kt`, `KindChips.kt`, `MachineSheet.kt` (state words), `SaleBar.kt`,
   `SaleSheet.kt` (full screen), `ui/sale/SaleScreen.kt`, and the tab bar, skeleton and unreachable screen
   in `ui/home/HomeScreen.kt`. `SaleViewModel.kt` keeps its behaviour
-- [ ] T088 [US8] The other screens, each its own commit: Shift with `ui/shift/ShiftScreen.kt`, new `SaleRow.kt`,
+- [x] T088 [US8] The other screens, each its own commit: Shift with `ui/shift/ShiftScreen.kt`, new `SaleRow.kt`,
   `VoidRequestSheet.kt`, `ui/components/{ActionSheet,ConfirmSheet}.kt`; Stock with
   `ui/stock/{StockScreen,StockSheetFrame,StockInSheet,WriteOffSheet,CountScreen}.kt` and new
   `StockItemSheet.kt`; sign-in and enrolment with `ui/signin/SignInScreen.kt`,
@@ -464,10 +464,11 @@ lines; commit.
 
 ### Finish
 
-- [ ] T089 [US8] Add the owner gates `("010/SC-011", "walk-through: …")` and `("010/SC-012", "walk-through: …")`
+- [x] T089 [US8] Add the owner gates `("010/SC-011", "walk-through: …")` and `("010/SC-012", "walk-through: …")`
   to `OWNER_GATES` in `src/support/parity.rs` (its length grows by two; spec 011 also adds one, so merge the
   numbers), then run `cargo test`, `cargo fmt`, `cargo clippy --all-targets` and
   `cd android && ./gradlew lint testDebugUnitTest`. The parity checks named above are green again
+  for every 010 ID; `f006_us4_as1_…` stays red until spec 011's own tests are written
 - [ ] T090 [US8] Run quickstart.md steps 11–15 with the owner on the shop's phone or tablet and record the
   results there
 

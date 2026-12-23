@@ -146,7 +146,8 @@ class AccessibilityTest : ScreenTest() {
     @Test
     fun sc009_sign_in() {
         shop.signOut()
-        large { SignInScreen(SignInViewModel(shop.container), reason = null) }
+        val signIn = SignInViewModel(shop.container)
+        large { SignInScreen(signIn, reason = null) }
         check()
     }
 

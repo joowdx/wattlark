@@ -168,7 +168,8 @@ class ActionsTest : ScreenTest() {
     fun as8_12_sign_in_actions() {
         shop.answer("POST sessions", """{"session_token":"t2","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000}""", 201)
         shop.signOut()
-        show { SignInScreen(SignInViewModel(shop.container), reason = null) }
+        val signIn = SignInViewModel(shop.container)
+        show { SignInScreen(signIn, reason = null) }
         type("Username", "attendant1")
         type("Password", "a-test-password")
         see(field("Password")).performImeAction()
