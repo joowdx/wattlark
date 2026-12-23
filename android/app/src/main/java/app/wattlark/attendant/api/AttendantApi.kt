@@ -33,6 +33,9 @@ interface AttendantApi {
     @GET("catalogue")
     suspend fun catalogue(): Response<Catalogue>
 
+    @GET("machine-states")
+    suspend fun machineStates(): Response<MachineStatesAnswer>
+
     @POST("shifts")
     suspend fun openShift(@Body body: OpenShiftRequest): Response<Shift>
 

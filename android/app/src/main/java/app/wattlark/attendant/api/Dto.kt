@@ -85,6 +85,12 @@ data class Machine(val id: String, val name: String, val kind: MachineKind)
 data class Catalogue(val items: List<CatalogueItem>, val machines: List<Machine>)
 
 @Serializable
+data class MachineRunning(val id: String, val running: Boolean)
+
+@Serializable
+data class MachineStatesAnswer(val machines: List<MachineRunning>)
+
+@Serializable
 data class OpenShiftRequest(@SerialName("float_minor") val floatMinor: Long)
 
 @Serializable

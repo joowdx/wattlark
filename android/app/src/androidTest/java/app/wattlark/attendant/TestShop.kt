@@ -3,7 +3,9 @@ package app.wattlark.attendant
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.api.API_VERSION_HEADER
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Enrolment
+import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.PinnedTls
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
@@ -15,25 +17,47 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import java.io.File
 import java.net.InetAddress
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
-/** An enrolled phone with a signed-in attendant, talking to a pinned HTTPS MockWebServer on the device. */
-class TestShop(context: Context) : AutoCloseable {
+/**
+ * A phone, [enrolled] with a signed-in attendant unless told otherwise, talking to a pinned HTTPS
+ * MockWebServer on the device. It answers by path, so a repeated read takes no other call's answer.
+ */
+class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     private val certificate = HeldCertificate.Builder().commonName("wattlark shop").ecdsa256().build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val answers = ConcurrentHashMap<String, MockResponse>()
+    private val requests = CopyOnWriteArrayList<Pair<String, String>>()
     val server = MockWebServer()
     val container: AppContainer
 
     init {
         server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory())
+        server.dispatcher = ByPath()
+        answer("GET me", ME)
+        answer("GET catalogue", CATALOGUE)
+        answer("GET machine-states", MACHINE_STATES)
+        answer("GET shifts/current", SHIFT)
+        answer("GET stock", STOCK)
         server.start(InetAddress.getByName(HOST), 0)
         container = AppContainer(DeviceStore(preferences(context, "device"), PlainCipher), DisplayStore(preferences(context, "display")), appVersion = 1, scope = scope)
+        if (enrolled) enrol()
+    }
+
+    private fun enrol() {
         runBlocking {
             container.deviceStore.enrol(
                 ServerAddress(HOST, server.port, PinnedTls.pinOf(certificate.keyPair.public)),
@@ -43,14 +67,37 @@ class TestShop(context: Context) : AutoCloseable {
         container.session.start("session-token", Ref("u1", "Ana"), idleLimitMs = 900_000)
     }
 
-    fun respond(code: Int, body: String) = server.enqueue(
-        MockResponse.Builder()
+    /** The answer to every [call], such as "GET catalogue", until it is set again. */
+    fun answer(call: String, body: String, code: Int = 200) {
+        answers[call] = MockResponse.Builder()
             .code(code)
             .addHeader(API_VERSION_HEADER, "1")
             .addHeader("Content-Type", "application/json")
             .body(body)
-            .build(),
-    )
+            .build()
+    }
+
+    /** Drops the connection on [call], as when the Wi-Fi is gone. */
+    fun drop(call: String) {
+        answers[call] = MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build()
+    }
+
+    fun count(call: String) = requests.count { it.first == call }
+
+    /** The body of the last [call]. */
+    fun sent(call: String): JsonObject = ApiJson.parseToJsonElement(requests.last { it.first == call }.second).jsonObject
+
+    fun signOut() = container.session.end(ErrorCode.SignedOut)
+
+    val address get() = "$HOST:${server.port}"
+
+    private inner class ByPath : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+            val call = "${request.method} ${request.url.encodedPath.substringAfter("/v1/")}"
+            requests += call to request.body?.utf8().orEmpty()
+            return answers[call] ?: MockResponse.Builder().code(500).addHeader(API_VERSION_HEADER, "1").body("{}").build()
+        }
+    }
 
     private fun preferences(context: Context, name: String) = PreferenceDataStoreFactory.create(scope = scope) {
         File(context.cacheDir, "test-shop-$name-${UUID.randomUUID()}.preferences_pb")
@@ -69,14 +116,39 @@ class TestShop(context: Context) : AutoCloseable {
 
     companion object {
         const val HOST = "127.0.0.1"
+        const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},
+            "shop":{"id":"s1","name":"Main St","currency":"PHP","time_zone":"Asia/Manila"}}"""
         const val CATALOGUE = """{"items":[
             {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000},
             {"id":"dry","name":"Regular dry","kind":"dryer","price_minor":6000},
             {"id":"soap","name":"Detergent","kind":"product","price_minor":1500,"unit":"sachet","on_hand":22,"low":true,"below_zero":false},
-            {"id":"soft","name":"Softener","kind":"product","price_minor":1200,"unit":"sachet","on_hand":9,"low":false,"below_zero":false}
+            {"id":"soft","name":"Softener","kind":"product","price_minor":1200,"unit":"sachet","on_hand":9,"low":false,"below_zero":false},
+            {"id":"shoe","name":"Shoe cleaning","kind":"service","price_minor":25000}
         ],"machines":[
             {"id":"w1","name":"Washer 1","kind":"washer"},
+            {"id":"w2","name":"Washer 2","kind":"washer"},
             {"id":"d2","name":"Dryer 2","kind":"dryer"}
         ]}"""
+        const val MACHINE_STATES = """{"machines":[{"id":"w1","running":false},{"id":"w2","running":true},{"id":"d2","running":false}]}"""
+        const val SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[
+            {"id":"sale3","ts_ms":1765803000000,"payment":"gcash","gcash_ref":"G1","total_minor":7500,"state":"recorded","lines":[
+                {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","machine":{"id":"w1","name":"Washer 1"},"quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
+                {"item_id":"soap","item_name":"Detergent","item_kind":"product","quantity":2,"unit_price_minor":750,"line_total_minor":1500}]},
+            {"id":"sale2","ts_ms":1765802000000,"payment":"cash","total_minor":25000,"state":"void_pending","lines":[
+                {"item_id":"shoe","item_name":"Shoe cleaning","item_kind":"service","quantity":1,"unit_price_minor":25000,"line_total_minor":25000}]},
+            {"id":"sale1","ts_ms":1765801000000,"payment":"cash","total_minor":1200,"state":"void_rejected","lines":[
+                {"item_id":"soft","item_name":"Softener","item_kind":"product","quantity":1,"unit_price_minor":1200,"line_total_minor":1200}]}
+        ]}"""
+        const val STOCK = """{"items":[
+            {"id":"soap","name":"Detergent","unit":"sachet","on_hand":22,"low":true,"below_zero":false,"last_count_ms":1765800000000},
+            {"id":"bleach","name":"Bleach","unit":"bottle","on_hand":-2,"low":true,"below_zero":true}
+        ]}"""
+        const val SALE = """{"id":"sale9","ts_ms":1765804000000,"payment":"cash","total_minor":7500,"state":"recorded","lines":[],"on_hand":{"soap":21}}"""
+        const val CLOSING = """{"shift":{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"counted_minor":65500},
+            "summary":{"expected_minor":66500,"difference_minor":-1000,"gcash_minor":7600,"pending_voids":["sale2"]}}"""
+        const val STOCKED = """{"entries":[],"on_hand":{"soap":26}}"""
+        const val VOID = """{"id":"void1","sale_id":"sale3","reason":"Wrong item","ts_ms":1765804000000}"""
+
+        fun refusal(code: String, message: String = "Refused") = """{"message":"$message","code":"$code"}"""
     }
 }
