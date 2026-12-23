@@ -127,7 +127,7 @@ one during an attendant's shift raises that shift's expected cash by exactly its
 - [X] T025 [P] [US1] Create `resources/js/components/OwnerMark.tsx` and use it in
   `resources/js/components/SaleList.tsx`; show the owner's part of the cash in
   `resources/js/components/ShiftSummary.tsx`
-- [ ] T026 [US1] Show owner sales in the app: a failing unit test `f011_as1_6_…` and `f011_as1_7_…`
+- [X] T026 [US1] Show owner sales in the app: a failing unit test `f011_as1_6_…` and `f011_as1_7_…`
   under `android/app/src/test/java/app/wattlark/attendant/shift/`, then `recordedBy` and `byOwner`
   (default false) in `api/Dto.kt` and the word "Owner" with no void button in `ui/shift/ShiftScreen.kt`.
   If another session is changing the app's look, do this after its work is merged; nothing else waits

@@ -171,6 +171,8 @@ data class Sale(
     val state: SaleState,
     val lines: List<SaleLine>,
     @SerialName("on_hand") val onHand: Map<String, Long> = emptyMap(),
+    @SerialName("recorded_by") val recordedBy: String = "",
+    @SerialName("by_owner") val byOwner: Boolean = false,
 )
 
 @Serializable

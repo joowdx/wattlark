@@ -152,6 +152,15 @@ class ActionsTest : ScreenTest() {
     }
 
     @Test
+    fun f011_as1_6_and_as1_7_an_owner_sale_is_marked_and_has_no_menu() {
+        shop.answer("GET shifts/current", TestShop.SHIFT.replace(""""id":"sale3",""", """"id":"sale3","recorded_by":"jude","by_owner":true,"""))
+        showHome()
+        openTab("Shift")
+        see("jude · Owner")
+        assertEquals("the owner's sale has no menu", 1, compose.onAllNodes(spoken("More for the sale")).fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun as8_12_sign_out_from_the_shift_and_from_the_account_sheet() {
         shop.answer("DELETE sessions/current", "", 204)
         showHome()

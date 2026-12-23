@@ -128,6 +128,7 @@
     <string name="sale_state_void_pending">Void requested</string>
     <string name="sale_state_voided">Voided</string>
     <string name="sale_state_void_rejected">Void rejected</string>
+    <string name="sale_by_owner">%1$s · Owner</string>
     <string name="sale_more">More for the sale at %1$s</string>
 
     <string name="void_request">Request void</string>

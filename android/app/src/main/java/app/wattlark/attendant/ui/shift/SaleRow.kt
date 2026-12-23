@@ -35,14 +35,18 @@ import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.pictureColors
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** One sale: what was sold, when and how it was paid, and its state when it is not simply recorded. */
+/**
+ * One sale: what was sold, when and how it was paid, the owner's name when they sold it (011 AS1-6),
+ * and its state when it is not simply recorded.
+ */
 @Composable
 fun SaleRow(sale: Sale, shop: Shop, onMenu: () -> Unit) {
     val time = formatShopTime(sale.tsMs, shop.timeZone)
     val payment = stringResource(if (sale.payment == Payment.Cash) R.string.sale_cash else R.string.sale_gcash)
     val amount = formatMoney(sale.totalMinor, shop.currency)
     val state = stringResource(sale.state.label)
-    val spoken = listOf(sale.words, "$time, $payment", amount, state).joinToString(", ")
+    val owner = sale.ownerName?.let { stringResource(R.string.sale_by_owner, it) }
+    val spoken = listOfNotNull(sale.words, "$time, $payment", owner, amount, state).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = ScreenMargin, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -59,6 +63,7 @@ fun SaleRow(sale: Sale, shop: Shop, onMenu: () -> Unit) {
                     Text(amount, style = MaterialTheme.typography.titleSmall)
                 }
                 Text("$time · $payment", style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
+                owner?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryText) }
                 if (sale.state != SaleState.Recorded) {
                     Text(state, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning)
                 }
@@ -94,7 +99,11 @@ private val Sale.words: String
         listOfNotNull(line.itemName, line.machine?.name).joinToString(" · ") + if (line.quantity > 1) " ×${line.quantity}" else ""
     }
 
-private val Sale.canAskVoid: Boolean get() = state == SaleState.Recorded || state == SaleState.VoidRejected
+/** Who sold it when that is the owner. */
+internal val Sale.ownerName: String? get() = recordedBy.takeIf { byOwner }
+
+/** Only the owner voids the owner's sales (011 AS1-7). */
+internal val Sale.canAskVoid: Boolean get() = !byOwner && (state == SaleState.Recorded || state == SaleState.VoidRejected)
 
 private val SaleState.label: Int
     get() = when (this) {
