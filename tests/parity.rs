@@ -1,6 +1,6 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009 and 010 has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity`
-//! itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
+//! 003, 004, 005, 007, 008, 009, 010 and 011 has a test named after it (Kotlin ones too), or is an
+//! owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
 //! not read them as tests.
 
 use std::fs;
@@ -89,7 +89,7 @@ fn parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
-fn parity_kotlin_tests_carry_010_ids() {
+fn parity_kotlin_tests_carry_010_ids_unless_they_name_a_spec() {
     let source = [
         "class SaleTest {",
         "    @Test",
@@ -101,6 +101,8 @@ fn parity_kotlin_tests_carry_010_ids() {
         "    private fun as9_9_helper() {",
         "    @Test",
         "    fun plain_test() {",
+        "    @Test",
+        "    fun f011_as1_6_owner_mark() {",
     ]
     .join("\n");
     let names = kotlin_test_names(&source);
@@ -110,10 +112,11 @@ fn parity_kotlin_tests_carry_010_ids() {
             "f010_as1_5_retry_reuses_submit_key",
             "f010_sc001_sale_in_at_most_8_taps",
             "f010_plain_test",
+            "f011_as1_6_owner_mark",
         ]
     );
     let ids: Vec<_> = names.iter().filter_map(|n| id_of(n)).collect();
-    assert_eq!(ids, ["010/AS1-5", "010/SC-001"]);
+    assert_eq!(ids, ["010/AS1-5", "010/SC-001", "011/AS1-6"]);
 }
 
 #[test]
@@ -268,7 +271,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 9] = [
+const SPECS: [(&str, &str); 10] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -278,6 +281,7 @@ const SPECS: [(&str, &str); 9] = [
     ("008-nav", "# Fixture spec 008\n"),
     ("009-states", "# Fixture spec 009\n"),
     ("010-app", "# Fixture spec 010\n"),
+    ("011-look", "# Fixture spec 011\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {

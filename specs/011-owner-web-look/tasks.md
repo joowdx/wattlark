@@ -27,14 +27,14 @@
 
 **Purpose**: settle the list of actions to keep, then add the font package and the ID check.
 
-- [ ] T001 Compare the "Pages" table in `specs/011-owner-web-look/contracts/web-ui.md` with every page
+- [X] T001 Compare the "Pages" table in `specs/011-owner-web-look/contracts/web-ui.md` with every page
   in `resources/js/pages/` as built, and add any action or piece of information it misses. This is the
   list SC-008 is checked against, so finish it before any page changes
-- [ ] T002 [P] Add `@fontsource-variable/inter` to `package.json` and `package-lock.json` (research R10)
-- [ ] T003 [P] Mark the replaced rules in `specs/003-pos-sales/spec.md` (AS1-1, AS1-5 to AS1-7, FR-004,
+- [X] T002 [P] Add `@fontsource-variable/inter` to `package.json` and `package-lock.json` (research R10)
+- [X] T003 [P] Mark the replaced rules in `specs/003-pos-sales/spec.md` (AS1-1, AS1-5 to AS1-7, FR-004,
   FR-007, FR-014) and `specs/004-sales-reconciliation/spec.md` (AS3-3, FR-006) with one line each
   pointing to spec 011, where 011 changes them; keep their IDs
-- [ ] T004 Add `("011", "011")` to `SPECS` and the owner gates `011/SC-001`, `011/SC-004` and
+- [X] T004 Add `("011", "011")` to `SPECS` and the owner gates `011/SC-001`, `011/SC-004` and
   `011/SC-009` (quickstart steps 1, 6 and 11) in `src/support/parity.rs`; let a Kotlin name that starts with
   `f011_` keep its own spec in `src/support/parity/test_names.rs`; test both in `tests/parity.rs`
 
