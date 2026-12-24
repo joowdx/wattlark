@@ -409,9 +409,9 @@ money and check as the same day sent at once.
   `specs/013-offline-selling/contracts/` and `specs/015-payment-methods/contracts/`; mark 012 as replaced
 - [X] T090 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and `resources/js/pages/Queue/`
   against the contracts and FR-028
-- [ ] T091 Run every automated check and M1 and M2 of `specs/014-laundry-queue/quickstart.md` on a check server and
+- [X] T091 Run every automated check and M1 and M2 of `specs/014-laundry-queue/quickstart.md` on a check server and
   an emulator, and fix what fails
-- [ ] T092 A review of the whole change by a fresh reader against constitution VII and the security row of
+- [X] T092 A review of the whole change by a fresh reader against constitution VII and the security row of
   `specs/014-laundry-queue/plan.md`; fix what is right
 - [ ] T093 With the owner's yes: let the tablet send what waits, back up `data/`, rebuild the database, install the
   app (`specs/014-laundry-queue/quickstart.md` "Prepare")

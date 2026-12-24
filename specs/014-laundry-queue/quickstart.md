@@ -49,6 +49,12 @@ SC-004, SC-005, SC-007, SC-008 and SC-009 are part of these (research R20).
 | M1 | 1500 orders released in the last 30 days and 100 in the queue; open Queue and search on the shop's tablet | the list and each search under 1 second |
 | M2 | The same shop; release one order; time until the other tablet shows it | 5 seconds or less (SC-006) |
 
+Measured 2026-12-25 on a check server and an emulator, debug build, about 1700 released and 147 in the queue. Both pass; the
+shop's own tablet is measured in T094.
+
+- M1: the list under 0.2 s and each search about 0.3 s, also right after the app starts.
+- M2: 2.0 to 3.3 s from the web to the app, 0.2 s from the app to the web's live feed.
+
 If M1 or M2 fails, `/released-orders` sends only what changed since a revision; nothing else depends on it.
 
 ## By hand
