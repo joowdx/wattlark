@@ -103,7 +103,7 @@
     <string name="item_low_left">Low · %1$d left</string>
     <string name="item_below_zero_by">Below zero · %1$s</string>
     <string name="item_in_sale">%1$d in the sale</string>
-    <string name="machine_sheet_empty">No machines of this kind yet — the owner adds them in the browser.</string>
+    <string name="machine_sheet_empty">No machines of this kind yet. Ask the owner to add them.</string>
     <string name="machine_choose_washer">Choose a washer</string>
     <string name="machine_choose_dryer">Choose a dryer</string>
     <string name="machine_running">Running</string>
@@ -116,7 +116,7 @@
     </plurals>
 
     <string name="sale_title">Sell</string>
-    <string name="sale_empty">No items yet — the owner adds them in the browser.</string>
+    <string name="sale_empty">No items yet. Ask the owner to add them.</string>
     <plurals name="sale_bar_summary">
         <item quantity="one">%1$d item · %2$s</item>
         <item quantity="other">%1$d items · %2$s</item>
@@ -146,7 +146,7 @@
 
     <string name="void_request">Request void</string>
     <string name="void_title">Request a void</string>
-    <string name="void_message">Sale of %1$s. The owner decides in the browser.</string>
+    <string name="void_message">The sale of %1$s still counts until the owner approves.</string>
     <string name="void_reason">Reason</string>
     <string name="void_confirm">Send request</string>
 
@@ -186,7 +186,7 @@
     <string name="shift_can_still_change">These can still change when everything is sent.</string>
 
     <string name="stock_title">Stock</string>
-    <string name="stock_empty">No products yet — the owner adds them in the browser.</string>
+    <string name="stock_empty">No products yet. Ask the owner to add them.</string>
     <string name="stock_on_hand">%1$s on hand · %2$s</string>
     <string name="stock_last_count">Last counted %1$s</string>
     <string name="stock_never_counted">Not counted yet</string>

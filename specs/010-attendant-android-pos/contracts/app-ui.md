@@ -215,8 +215,9 @@ New: open the account sheet, and choose Green or Amber.
 
 - **Loading**: sheet-coloured blocks in the shape of the cards or rows, never a blank screen. Read as
   "Loading".
-- **Empty**: today's sentences ("No items yet — the owner adds them in the browser.", "No machines of
-  this kind yet — …", "No products yet — …", "No sales in this shift yet.").
+- **Empty**: "No items yet. Ask the owner to add them.", "No machines of this kind yet. …", "No products
+  yet. …", "No sales in this shift yet."
+- **Wording**: an attendant reads what it means for them, never where or how the owner does it.
 - **Refused**: the message for the API code, in the problem colour, next to the button that was used.
 - **Unreachable**: `StatusBanner`; what was typed stays. A failed read of the machines' states shows no
   banner, only "State not known".

@@ -76,7 +76,7 @@ class AccessibilityTest : ScreenTest() {
         tap(spoken("More for the sale"))
         check()
         tap(button("Request void"))
-        see("The owner decides")
+        see("still counts until the owner approves")
         check()
     }
 
