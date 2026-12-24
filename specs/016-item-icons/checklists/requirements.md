@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Icons and Colours for Products and Services
+# Specification Quality Checklist: Item Icons and Colours, and Forms That Open Over the Page
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-24
@@ -32,4 +32,5 @@
 ## Notes
 
 - Numbered 016 because 014 and 015 are taken on the branch `claude/epic-zhukovsky-893610`.
-- US3 depends on the attendant app work on that branch being finished.
+- Checked again after forms over the page were added (US1, US4); the stories were renumbered.
+- US5 depends on the attendant app work on that branch being finished.
