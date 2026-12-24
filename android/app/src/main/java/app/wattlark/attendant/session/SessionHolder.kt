@@ -90,9 +90,10 @@ class SessionHolder(
         _state.value = SessionState.Ended(reason)
     }
 
-    /** Ends the session on any 401, with the server's reason. */
+    /** Ends the session on any 401, with the server's reason. A refused sign-in ends none. */
+    @Synchronized
     fun observe(result: ApiResult<*>) {
-        if (result is ApiResult.Refused && result.status == 401) end(result.code)
+        if (active != null && result is ApiResult.Refused && result.status == 401) end(result.code)
     }
 
     private companion object {

@@ -51,6 +51,7 @@ import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -174,6 +175,17 @@ class EnrolmentTest {
         val signIn = signIn()
 
         assertEquals(SignInProblem.OwnerAccount, signIn.state.first { it.problem != null }.problem)
+        assertEquals(Screen.SignIn(reason = null), container.screen.first())
+    }
+
+    @Test
+    fun a_wrong_password_ends_no_session() = runTest(timeout = 20.seconds) {
+        enrolled()
+        server.enqueue(apiResponse(401, error("bad_credentials")))
+
+        val signIn = signIn()
+
+        assertTrue(signIn.state.first { it.problem != null }.problem is SignInProblem.Refused)
         assertEquals(Screen.SignIn(reason = null), container.screen.first())
     }
 
