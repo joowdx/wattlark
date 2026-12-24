@@ -7,6 +7,7 @@ pub mod live_feed;
 pub mod method_totals;
 pub mod net_diag;
 pub mod network_scanner;
+pub mod old_details;
 pub mod phone_ledger;
 pub mod photo_retention;
 pub mod plug_driver;

@@ -75,6 +75,7 @@ const sale: Sale = {
     ref_read: null,
     photo: 'none',
     receipt_amount: null,
+    old_details: false,
     total: money(6_000),
     lines: [
         {

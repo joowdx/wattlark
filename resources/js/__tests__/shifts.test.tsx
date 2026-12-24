@@ -400,6 +400,7 @@ describe('A shift with owner sales', () => {
             ref_read: null,
             photo: 'none',
             receipt_amount: null,
+            old_details: false,
             total: peso(1_500),
             lines: [],
             state: 'recorded',

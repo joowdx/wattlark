@@ -105,6 +105,7 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
         ref_read: null,
         photo: 'none',
         receipt_amount: null,
+        old_details: false,
         total: peso(9_000),
         lines: [
             {
@@ -475,6 +476,7 @@ const sale: Sale = {
     ref_read: null,
     photo: 'none',
     receipt_amount: null,
+    old_details: false,
     total: peso(6_000),
     lines: [],
     state: 'recorded',

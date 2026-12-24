@@ -58,6 +58,15 @@ impl PaymentMethodVersion {
         Ok(i64::try_from(versions.count().await?)?)
     }
 
+    pub fn was_current(&self, at_ms: i64) -> bool {
+        self.from_ms <= at_ms && self.superseded_ms.is_none_or(|end| at_ms < end)
+    }
+
+    /// The same to a customer: only its name, its code and whether it is on are shown to them.
+    pub fn shows_the_same_as(&self, other: &Self) -> bool {
+        (&self.name, self.code_id, self.active) == (&other.name, other.code_id, other.active)
+    }
+
     /// The versions that `sales` were made with, by their ids.
     pub async fn of_sales(
         sales: impl IntoIterator<Item = &Sale>,

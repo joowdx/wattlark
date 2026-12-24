@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import type { SalePayment } from '@/types';
 
 /**
- * What the owner should know about a sale's number and its receipt (015 AS8-4, AS8-5, AS8-8).
+ * What the owner should know about a sale's payment and its receipt (015 AS7-2, AS8-4, AS8-5, AS8-8).
  * `brief` leaves out what only helps with one sale in view.
  */
 export default function SaleMarks({
@@ -22,6 +22,7 @@ export default function SaleMarks({
             sale.ref_source === 'corrected' &&
             `Corrected, read ${sale.ref_read}`,
         sale.receipt_amount && `Receipt says ${sale.receipt_amount.text}`,
+        sale.old_details && 'Made with old details',
     ].filter((mark) => typeof mark === 'string');
     const photo = brief ? sale.photo === 'here' : sale.photo !== 'none';
 

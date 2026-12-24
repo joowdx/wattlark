@@ -43,6 +43,7 @@ const sale: MethodSale = {
     ref_read: null,
     photo: 'none',
     receipt_amount: null,
+    old_details: false,
     total: peso(3_000),
     lines: [],
     state: 'recorded',

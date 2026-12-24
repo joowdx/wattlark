@@ -11,6 +11,7 @@ use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
 use crate::models::{
     HeldDecision, Payment, PaymentMethodVersion, PhoneRecord, PhotoState, RefSource, Sale, Shop,
 };
+use crate::services::old_details::MethodHistory;
 use crate::services::receipt_photos;
 use crate::support::{Money, now_ms};
 
@@ -26,16 +27,22 @@ pub struct SalePaymentResource {
     pub photo: PhotoState,
     /// The amount read from the receipt, when it is not the sale's total.
     pub receipt_amount: Option<MoneyResource>,
+    /// The owner had changed what the method shows before the sale was made.
+    pub old_details: bool,
 }
 
 impl SalePaymentResource {
     /// The payments of `sales`, by sale.
     pub async fn many(sales: &[Sale], currency: &str) -> laravel::Result<HashMap<Uuid, Self>> {
         let versions = PaymentMethodVersion::of_sales(sales).await?;
+        let history = MethodHistory::of(versions.values()).await?;
         let photos = receipt_photos::states(sales, now_ms()).await?;
         let payment = |sale: &Sale| Self {
             payment: sale.payment,
             method: sale.version_in(&versions).map(MethodRef::from),
+            old_details: sale
+                .version_in(&versions)
+                .is_some_and(|used| history.were_old(used, sale.ts_ms)),
             reference: sale.payment_ref.clone(),
             ref_source: sale.ref_source,
             ref_read: sale.ref_read.clone(),
@@ -70,10 +77,12 @@ impl SalePaymentResource {
             }) => (Some(number), Some(source), read),
             None => (None, None, None),
         };
+        let history = MethodHistory::of(&version).await?;
         let amount_read = photo.as_ref().and_then(|p| p.amount_minor);
         Ok(Self {
             payment: Payment::Method,
             method: version.as_ref().map(MethodRef::from),
+            old_details: version.is_some_and(|used| history.were_old(&used, record.made_ms)),
             reference,
             ref_source,
             ref_read,
@@ -91,6 +100,7 @@ impl SalePaymentResource {
             ref_read: None,
             photo: PhotoState::None,
             receipt_amount: None,
+            old_details: false,
         }
     }
 }

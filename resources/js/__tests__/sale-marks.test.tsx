@@ -26,6 +26,7 @@ const read: SalePayment = {
     ref_read: null,
     photo: 'here',
     receipt_amount: null,
+    old_details: false,
 };
 
 const cash: SalePayment = {
@@ -36,6 +37,7 @@ const cash: SalePayment = {
     ref_read: null,
     photo: 'none',
     receipt_amount: null,
+    old_details: false,
 };
 
 const show = (sale: Partial<SalePayment>, brief = false) =>
@@ -68,6 +70,14 @@ describe('the marks of a sale', () => {
         show({ receipt_amount: peso(10_400) });
         expect(screen.getByText('Receipt says ₱104.00')).toBeTruthy();
     });
+
+    it.each([false, true])(
+        'f015 AS7-2 marks a sale made with old details, brief: %s',
+        (brief) => {
+            show({ old_details: true }, brief);
+            expect(screen.getByText('Made with old details')).toBeTruthy();
+        },
+    );
 
     it.each<[PhotoState, string]>([
         ['waiting', 'Photo not arrived yet'],

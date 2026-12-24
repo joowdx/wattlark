@@ -357,6 +357,8 @@ export type SalePayment = {
     photo: PhotoState;
     /** The amount read from the receipt, when it is not the sale's total. */
     receipt_amount: Money | null;
+    /** The method was changed before the sale was made. */
+    old_details: boolean;
 };
 
 export type Sale = SalePayment & {

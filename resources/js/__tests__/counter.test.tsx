@@ -335,6 +335,7 @@ const owners: Sale = {
     ref_read: null,
     photo: 'none',
     receipt_amount: null,
+    old_details: false,
     total: money(9500),
     lines: [],
     state: 'recorded',
