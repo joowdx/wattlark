@@ -4,7 +4,8 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
 use crate::models::{PaymentMethod, PaymentMethodVersion, Shop, User};
-use crate::support::payment_qr::CodeKind;
+use crate::support::Money;
+use crate::support::payment_qr::{self, CodeKind};
 
 /// The checked content of one account's payment code. Never changed: another code is another row.
 #[model]
@@ -45,6 +46,12 @@ impl PaymentCode {
         let ids: HashSet<Uuid> = versions.into_iter().filter_map(|v| v.code_id).collect();
         let codes = Self::query().filter(Self::id.is_in(ids)).get().await?;
         Ok(codes.into_iter().map(|c| (c.id, c)).collect())
+    }
+
+    /// The text of this code for one payment of `amount`, if it can hold one.
+    pub fn with_amount(&self, amount: Money) -> Option<String> {
+        let code = payment_qr::PaymentCode::read(&self.content).ok()?;
+        code.with_amount(amount)
     }
 }
 

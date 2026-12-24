@@ -1,4 +1,4 @@
-//! The payment methods of a shop besides cash (015 US6): list, add, and change one.
+//! The payment methods of a shop besides cash (015 US1, US5, US6): list, add, and change one.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -24,6 +24,9 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let added = payment_methods::create(owner.id, shop.id, input.into(), clock.wall_ms()).await?;
     inertia::flash("success", format!("{} added.", added.name))?;
+    if added.code_id.is_some() {
+        inertia::flash("try_code", added.method_id)?;
+    }
     Ok(redirect!(index, shop.id))
 }
 

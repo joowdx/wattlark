@@ -149,6 +149,20 @@ export const paymentMethods = {
     update: route('patch', '/payment-methods/{payment_method}'),
 };
 
+export const paymentCodeReadings = {
+    store: route('post', '/shops/{shop}/payment-code-readings'),
+};
+
+export const paymentMethodCodes = {
+    show: route('get', '/payment-methods/{payment_method}/code'),
+    update: route('put', '/payment-methods/{payment_method}/code'),
+};
+
+export const codeTrials = {
+    show: route('get', '/payment-methods/{payment_method}/code-trial'),
+    store: route('post', '/payment-methods/{payment_method}/code-trial'),
+};
+
 export const methodSales = {
     index: route('get', '/payment-methods/{payment_method}/sales'),
 };

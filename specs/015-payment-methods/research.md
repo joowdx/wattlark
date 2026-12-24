@@ -271,3 +271,7 @@ check.
 
 Real codes and receipts are personal data: they stay in `data/` (not in git). Tests use made-up accounts and
 numbers. M1 and M2 come before US1, M3 before US8.
+
+**M1 so far (2026-12-24)**: one real code, Maya personal, from a picture. Read; bank and account name known;
+an amount can be put in. US1 to US3 were built with this one, because no result of the open codes changes the
+design: a code that is refused shows its reason, and FR-019 covers an amount that an app does not take.

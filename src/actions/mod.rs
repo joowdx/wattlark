@@ -4,6 +4,7 @@
 pub mod accounts;
 pub mod attendants;
 pub mod catalogue_items;
+pub mod code_trials;
 pub mod contacts;
 pub mod enrolments;
 pub mod logins;
@@ -12,6 +13,8 @@ pub mod machine_profiles;
 pub mod machine_statuses;
 pub mod machines;
 mod made;
+mod method_versions;
+pub mod payment_codes;
 pub mod payment_methods;
 pub mod phone_records;
 pub mod phone_sessions;

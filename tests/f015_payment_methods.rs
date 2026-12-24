@@ -2,80 +2,16 @@
 //! change ends one version and adds the next, so earlier sales keep what they were made with.
 
 mod f003_common;
+mod f015_owner;
 
 use app::models::{PaymentMethodVersion, Sale};
 use app::services::{AuditGate, sales_ledger};
 use f003_common::*;
-use laravel::inertia::AssertablePage;
-use laravel::str::Uuid;
+use f015_owner::*;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
 const NUMBER: &str = "0012345678901";
-
-async fn add(app: &Application, p: &Pos, form: &[(&str, &str)]) -> AssertablePage {
-    let list = p.path("/payment-methods");
-    app.post(&list)
-        .acting_as(&p.owner)
-        .from(&list)
-        .follow_redirects()
-        .form(form.to_vec())
-        .await
-        .assert_inertia()
-}
-
-async fn change(
-    app: &Application,
-    p: &Pos,
-    method: &PaymentMethodVersion,
-    form: &[(&str, &str)],
-) -> AssertablePage {
-    app.patch(format!("/payment-methods/{}", method.method_id))
-        .acting_as(&p.owner)
-        .from(&p.path("/payment-methods"))
-        .follow_redirects()
-        .form(form.to_vec())
-        .await
-        .assert_inertia()
-}
-
-async fn current(p: &Pos, name: &str) -> PaymentMethodVersion {
-    PaymentMethodVersion::query()
-        .filter(PaymentMethodVersion::shop_id.eq(p.shop.id))
-        .filter(PaymentMethodVersion::superseded_ms.is_null())
-        .filter(PaymentMethodVersion::name.eq(name))
-        .first()
-        .await
-        .unwrap()
-        .unwrap_or_else(|| panic!("no method is called {name} now"))
-}
-
-/// The names the counter offers besides cash.
-async fn offered(app: &Application, p: &Pos) -> Vec<String> {
-    let page = app.get(p.counter()).acting_as(&p.owner).await;
-    let page = page.assert_inertia();
-    let methods = page.prop("methods").unwrap().as_array().unwrap();
-    let names = methods.iter().map(|m| m["name"].as_str().unwrap());
-    names.map(str::to_owned).collect()
-}
-
-async fn sell_by(app: &Application, p: &Pos, version: Uuid, reference: Option<&str>) -> Sale {
-    let line = p.line(&p.detergent, 1).await;
-    let key = submit_key(app, &p.owner, p).await;
-    let mut form = paid_form(&key, Some(version), reference, &[line]);
-    form.push(("shift_id".to_owned(), String::new()));
-    app.post(p.path("/sales"))
-        .acting_as(&p.owner)
-        .from(&p.counter())
-        .form(form)
-        .follow_redirects()
-        .await
-        .assert_inertia()
-        .missing("errors._code");
-    let sale = last_sale().await;
-    assert_eq!(sale.payment_version_id, Some(version));
-    sale
-}
 
 #[laravel::test]
 async fn f015_as6_1_a_method_added_by_its_name_is_used_for_sales(app: Application) {

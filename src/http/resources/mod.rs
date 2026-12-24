@@ -53,7 +53,8 @@ pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
 pub use money::MoneyResource;
 pub use payment_methods::{
-    AppMethodTotal, AppPaymentMethods, MethodRef, MethodTotalResource, PaymentMethodRow,
+    AppMethodTotal, AppPaymentMethods, CodeReading, MethodRef, MethodTotalResource,
+    PaymentMethodRow,
 };
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};

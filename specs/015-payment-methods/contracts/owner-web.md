@@ -23,6 +23,12 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
   plain code. A method without a code is `404`.
 - The page sends back the `content` that the reading gave. The server reads and checks it again.
 
+- The reading answers the flash `reading`: `content`, `kind` (`personal`, `business`), `bank` (`id`, `name`,
+  null when unknown), `account_end`, `account_name`, `other_account`. After a method got a code, the flash
+  `try_code` holds the method's id, and the page opens the trial.
+- A method in the list has `code`: null, or `id`, `kind`, `bank`, `account_name`, `account_end`, `full_name`,
+  `takes_amount` (null when not tried) and `tried_ms`.
+
 | Refusal | Field | Text |
 |---|---|---|
 | `bad_picture` | `picture` | Use a PNG, JPEG or WebP picture of at most 8 MB. |
