@@ -26,6 +26,12 @@ pub struct RecordId {
     pub seq: i64,
 }
 
+/// More than a minute between making and arriving is late (research R11).
+pub fn is_late(made_ms: i64, arrived_ms: i64) -> bool {
+    const MINUTE_MS: i64 = 60_000;
+    arrived_ms - made_ms > MINUTE_MS
+}
+
 impl Made {
     pub fn now() -> Self {
         Self::at(now_ms())

@@ -4,6 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
+use crate::actions::is_late;
 use crate::models::{
     ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy,
     User, VoidHistory,
@@ -58,7 +59,13 @@ pub struct PlaceInfo {
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
+    #[serde(skip)]
+    pub key: String,
     pub ts_ms: i64,
+    pub arrived_ms: i64,
+    /// It reached the server more than a minute after it was made (013 research R11).
+    pub late: bool,
+    pub time_certain: bool,
     pub recorded_by: String,
     pub by_owner: bool,
     /// None for an owner's sale with no shift.
@@ -135,7 +142,11 @@ impl SaleResource {
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
                 Self {
                     id: sale.id,
+                    key: sale.submit_key,
                     ts_ms: sale.ts_ms,
+                    arrived_ms: sale.arrived_ms,
+                    late: is_late(sale.ts_ms, sale.arrived_ms),
+                    time_certain: sale.time_certain,
                     recorded_by: name(&sale.recorded_by),
                     by_owner: owners.contains(&sale.recorded_by),
                     place: shift.map(|s| PlaceInfo {

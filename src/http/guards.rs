@@ -88,19 +88,39 @@ pub async fn current_session(request: &Request) -> laravel::Result<PhoneSession>
         .ok_or_else(|| Refusal::unauthorized("no_session", "sign in again"))
 }
 
+/// The session of the attendant who waits for a record's answer, live and on `phone`. Not stamped as
+/// in use: the app sends by itself too (013 contracts/device-records.md).
+pub async fn session_on(request: &Request, phone: &Phone) -> laravel::Result<PhoneSession> {
+    checked_session(request, now_ms())
+        .await?
+        .filter(|session| session.phone_id == phone.id)
+        .ok_or_else(|| Refusal::unauthorized("no_session", "sign in again"))
+}
+
 /// The enrolled phone named by `X-Wattlark-Phone`, refused `not_enrolled` if unknown or revoked.
 pub struct PhoneTokens;
 
 impl PhoneTokens {
     pub async fn phone(request: &Request) -> laravel::Result<Phone> {
+        let phone = Self::phone_or_revoked(request).await?;
+        if phone.is_revoked() {
+            return Err(not_enrolled());
+        }
+        Ok(phone)
+    }
+
+    /// Also a phone removed from the shop, which may still deliver what it holds (013 R5).
+    pub async fn phone_or_revoked(request: &Request) -> laravel::Result<Phone> {
         let phone = match request.header(PHONE_HEADER) {
             Some(token) => Phone::by_token(token).await?,
             None => None,
         };
-        phone.filter(|p| !p.is_revoked()).ok_or_else(|| {
-            Refusal::unauthorized("not_enrolled", "this phone is not enrolled with the shop")
-        })
+        phone.ok_or_else(not_enrolled)
     }
+}
+
+fn not_enrolled() -> laravel::Error {
+    Refusal::unauthorized("not_enrolled", "this phone is not enrolled with the shop")
 }
 
 /// The app's version code from `X-Wattlark-App`, if it sent a number.

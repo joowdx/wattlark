@@ -4,6 +4,7 @@ pub mod catalogue;
 pub mod enrolments;
 pub mod machine_states;
 pub mod me;
+pub mod records;
 pub mod sales;
 pub mod sessions;
 pub mod shift_closings;

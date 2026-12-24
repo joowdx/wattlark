@@ -133,7 +133,12 @@ impl AppMachineStates {
 #[derive(Debug, Serialize)]
 pub struct AppSale {
     pub id: Uuid,
+    /// The app's own key for it.
+    pub key: String,
     pub ts_ms: i64,
+    pub arrived_ms: i64,
+    pub late: bool,
+    pub time_certain: bool,
     pub recorded_by: String,
     pub by_owner: bool,
     pub payment: Payment,
@@ -160,7 +165,11 @@ impl From<SaleResource> for AppSale {
     fn from(sale: SaleResource) -> Self {
         Self {
             id: sale.id,
+            key: sale.key,
             ts_ms: sale.ts_ms,
+            arrived_ms: sale.arrived_ms,
+            late: sale.late,
+            time_certain: sale.time_certain,
             recorded_by: sale.recorded_by,
             by_owner: sale.by_owner,
             payment: sale.payment,

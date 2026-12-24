@@ -32,7 +32,8 @@ fn is_attendant_api(request: &Request) -> bool {
     request.path().starts_with("/api/attendant/")
 }
 
-fn attendant_body(error: &Error) -> (StatusCode, Value) {
+/// The status and body of `error` on the attendant API.
+pub fn attendant_body(error: &Error) -> (StatusCode, Value) {
     let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
     if let Some(refusal) = error.downcast_ref::<Refusal>() {
         let mut body = json!({ "code": refusal.code, "message": refusal.message });

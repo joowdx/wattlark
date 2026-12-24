@@ -126,13 +126,13 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   revoke end the sign-in with their time
 - [X] T015 Implement T014 in `src/actions/{phone_sessions,attendants,phones}.rs` and
   `src/http/handlers/api/attendant/sessions.rs` (data-model.md `phone_sessions.sign_in_id`)
-- [ ] T016 Failing tests in `tests/f013_records.rs` for contracts/device-records.md `POST /records`: each
+- [X] T016 Failing tests in `tests/f013_records.rs` for contracts/device-records.md `POST /records`: each
   kind attended gives the 010 body or the 010 refusal and a refusal stores nothing; each kind waiting is
   stored with both times and works with no session; a shift or sale named by key; a known key gives its
   first answer; two results and `200` when the third record fails; envelope errors; a session of another
   sign-in is refused; `audit_broken` stores nothing; the read answers give a sale's `key`, `arrived_ms`,
   `late` and `time_certain` and a shift's `key`
-- [ ] T017 Implement T016: `src/actions/phone_records/mod.rs` (one request), `apply.rs` (one record, in its
+- [X] T017 Implement T016: `src/actions/phone_records/mod.rs` (one request), `apply.rs` (one record, in its
   own transaction with a savepoint, held as `cannot_store` when a rule refuses it) and `references.rs`
   (names by key); a guard in `src/http/guards.rs` that also recognises revoked tablets;
   `src/http/handlers/api/attendant/records.rs`; the route in `src/routes/api.rs`; the new `Sale` and

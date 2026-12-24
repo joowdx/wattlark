@@ -1,20 +1,12 @@
 use laravel::http::StatusCode;
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
-use serde::Serialize;
 
 use crate::actions::{Made, void_requests};
 use crate::http::guards::current_session;
 use crate::http::requests::voids::StoreVoidRequest;
+use crate::http::resources::AppVoidRequest;
 use crate::models::{Sale, User};
-
-#[derive(Serialize)]
-struct AppVoidRequest {
-    id: laravel::str::Uuid,
-    sale_id: laravel::str::Uuid,
-    reason: String,
-    ts_ms: i64,
-}
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
@@ -30,11 +22,6 @@ pub async fn store(
         &Made::now(),
     )
     .await?;
-    let body = AppVoidRequest {
-        id: request.id,
-        sale_id: request.sale_id,
-        reason: request.reason,
-        ts_ms: request.ts_ms,
-    };
+    let body = AppVoidRequest::from(request);
     Ok((StatusCode::CREATED, Json(body)).into_response())
 }

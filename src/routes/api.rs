@@ -19,6 +19,9 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.post("/enrolments", attendant::enrolments::store);
             route.post("/sessions", attendant::sessions::store);
+            route.middleware(audit_ok).group(|route| {
+                route.post("/records", attendant::records::store);
+            });
             route
                 .middleware(Authenticate::via::<WatchingTokens>())
                 .group(|route| {

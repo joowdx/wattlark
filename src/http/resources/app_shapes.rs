@@ -3,7 +3,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{IDLE_LIMIT_MS, Phone, Shift, Shop, User};
+use crate::models::{IDLE_LIMIT_MS, Phone, Shift, Shop, User, VoidRequest};
 
 #[derive(Debug, Serialize)]
 pub struct Named {
@@ -51,6 +51,9 @@ impl From<Shop> for AppShop {
 #[derive(Debug, Serialize)]
 pub struct AppShift {
     pub id: Uuid,
+    /// The app's own key for it; none when it was opened on the web.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     pub opened_ms: i64,
     pub opened_by: Named,
     pub float_minor: i64,
@@ -69,6 +72,7 @@ impl AppShift {
         let opener = User::find_or_fail(shift.opened_by).await?;
         Ok(Self {
             id: shift.id,
+            key: shift.opened_key,
             opened_ms: shift.opened_ms,
             opened_by: (&opener).into(),
             float_minor: shift.float_minor,
@@ -77,6 +81,26 @@ impl AppShift {
             expected_minor: shift.expected_minor,
             gcash_minor: shift.gcash_minor,
         })
+    }
+}
+
+/// A void waiting for the owner's answer.
+#[derive(Debug, Serialize)]
+pub struct AppVoidRequest {
+    pub id: Uuid,
+    pub sale_id: Uuid,
+    pub reason: String,
+    pub ts_ms: i64,
+}
+
+impl From<VoidRequest> for AppVoidRequest {
+    fn from(request: VoidRequest) -> Self {
+        Self {
+            id: request.id,
+            sale_id: request.sale_id,
+            reason: request.reason,
+            ts_ms: request.ts_ms,
+        }
     }
 }
 

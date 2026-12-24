@@ -46,17 +46,19 @@ impl From<StoreStockEntries> for NewStock {
         Self {
             submit_key: input.submit_key,
             kind: input.kind,
-            lines: input
-                .entries
-                .into_iter()
-                .map(|line| NewStockLine {
-                    item_id: line.item_id,
-                    quantity: line.quantity,
-                    counted: line.counted,
-                    reason: line.reason,
-                    note: line.note,
-                })
-                .collect(),
+            lines: input.entries.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<StockLineInput> for NewStockLine {
+    fn from(line: StockLineInput) -> Self {
+        Self {
+            item_id: line.item_id,
+            quantity: line.quantity,
+            counted: line.counted,
+            reason: line.reason,
+            note: line.note,
         }
     }
 }

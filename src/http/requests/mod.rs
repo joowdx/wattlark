@@ -9,6 +9,7 @@ pub mod machine_plugs;
 pub mod phones;
 pub mod plugs;
 pub mod reconciliations;
+pub mod records;
 pub mod sales;
 pub mod sessions;
 pub mod setup;
