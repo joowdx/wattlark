@@ -348,13 +348,13 @@ money and check as the same day sent at once.
 **Purpose**: all that the screens stand on. No file of the PIN lock is touched: not `Screen.kt`,
 `AttendantApp.kt`, `AccountSheet.kt` or `strings.xml`.
 
-- [ ] T073 [P] [US2] Failing tests in `$UNIT/queue/OrderReplayTest.kt` over `tests/fixtures/queue_orders.json`, then
+- [X] T073 [P] [US2] Failing tests in `$UNIT/queue/OrderReplayTest.kt` over `tests/fixtures/queue_orders.json`, then
   `$APP/queue/OrderReplay.kt` (research R17)
-- [ ] T074 [P] [US6] Failing tests in `$UNIT/api/ApiResultTest.kt`, then the new calls, answers and refusals in
+- [X] T074 [P] [US6] Failing tests in `$UNIT/api/ApiResultTest.kt`, then the new calls, answers and refusals in
   `$APP/api/AttendantApi.kt`, new `$APP/api/Orders.kt` and `$APP/api/Records.kt`
-- [ ] T075 [US6] Failing tests in `$UNIT/records/ShopCacheTest.kt` and `$DEVICE/ShopDbTest.kt`, then the kept
-  answers and the record kinds in `$APP/records/ShopCache.kt`, `$APP/records/Entry.kt` and one step in the upgrades
-  of `$APP/records/ShopDb.kt`, sealed as the others. Needs T074
+- [X] T075 [US6] Failing tests in `$UNIT/records/ShopCacheTest.kt` and `$DEVICE/ShopDbTest.kt`, then the kept
+  answers and the record kinds in `$APP/records/ShopCache.kt`, `$APP/records/Entry.kt`; the upgrades of
+  `$APP/records/ShopDb.kt` need no step. Needs T074
 - [ ] T076 [US1] Failing tests in `$UNIT/queue/OrderNumbersTest.kt` (lowest first, none twice after a restart or an
   answer that arrives late, more below 150, none left), then `$APP/queue/OrderNumbers.kt`. Needs T075
 - [ ] T077 [US6] Failing tests in `$UNIT/contact/ServerContactTest.kt`, then reading the queue and released orders
@@ -362,7 +362,7 @@ money and check as the same day sent at once.
 - [ ] T078 [US6] Failing tests in `$UNIT/queue/ShownQueueTest.kt`: kept orders with unsent steps, sales and
   payments; a step that was refused; search; offline without machine states. Then `$APP/queue/ShownQueue.kt`. Needs
   T073 and T075
-- [ ] T079 [US8] Failing tests in `$UNIT/records/ShownFiguresTest.kt`, then sales paid later and later payments in
+- [X] T079 [US8] Failing tests in `$UNIT/records/ShownFiguresTest.kt`, then sales paid later and later payments in
   `$APP/records/ShownFigures.kt`. Needs T075
 
 **Checkpoint**: `./gradlew lint testDebugUnitTest` green; the app still shows today's screens.

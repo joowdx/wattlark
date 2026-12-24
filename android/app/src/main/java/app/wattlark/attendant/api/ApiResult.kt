@@ -69,6 +69,15 @@ enum class ErrorCode(val wire: String) {
     AppOutdated("app_outdated"),
     Throttled("throttled"),
     AuditBroken("audit_broken"),
+    OrderChanged("order_changed"),
+    MachineTaken("machine_taken"),
+    StepNotPossible("step_not_possible"),
+    RunsOpen("runs_open"),
+    ReasonNeeded("reason_needed"),
+    NotPaid("not_paid"),
+    AlreadyReleased("already_released"),
+    AlreadyPaid("already_paid"),
+    Voided("voided"),
     Unknown(""),
     ;
 

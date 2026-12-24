@@ -67,7 +67,13 @@ class Sender(
         return records.count { record ->
             val result = results[record.made.key]
             // The cache is of the current enrolment, whose numbers are its own.
-            if (result?.result == RecordOutcome.Stored && current) cache.include(record, result.body)
+            if (current) {
+                when (result?.result) {
+                    RecordOutcome.Stored -> cache.include(record, result.body)
+                    RecordOutcome.Held -> cache.held(record)
+                    else -> Unit
+                }
+            }
             result != null && result.result != RecordOutcome.Refused && record.leaves()
         } > 0
     }

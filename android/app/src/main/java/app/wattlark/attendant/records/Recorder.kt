@@ -73,10 +73,16 @@ class Recorder(
                 Recorded.Stored(result.body)
             }
             RecordOutcome.Held -> {
+                cache.held(record)
                 record.leaves()
                 Recorded.Kept
             }
-            RecordOutcome.Refused -> if (record.isTakenBack()) Recorded.Refused(refusalOf(REFUSED, result.body)) else record.waits()
+            RecordOutcome.Refused -> if (record.isTakenBack()) {
+                cache.correct(result.body)
+                Recorded.Refused(refusalOf(REFUSED, result.body))
+            } else {
+                record.waits()
+            }
             null -> record.waits()
         }
     }
@@ -125,4 +131,5 @@ fun KeptRecord.request(time: MadeTime) = RecordRequest(
     madeMs = time.ms,
     timeCertain = time.certain,
     data = entry()?.data() ?: JsonObject(emptyMap()),
+    name = entry()?.customer,
 )

@@ -1,0 +1,135 @@
+package app.wattlark.attendant.api
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Shapes of 014's contracts/attendant-api.md.
+
+/** One wash or dry that was sold; [no] counts from 1 within its kind. */
+@Serializable
+data class Run(val kind: MachineKind, val no: Int)
+
+@Serializable
+enum class QueueStep {
+    @SerialName("put_in") PutIn,
+    @SerialName("move") Move,
+    @SerialName("take_out") TakeOut,
+    @SerialName("still_in") StillIn,
+    @SerialName("not_done") NotDone,
+    @SerialName("packed") Packed,
+    @SerialName("released") Released,
+    @SerialName("named") Named,
+    @SerialName("undo") Undo,
+}
+
+/** One step of an order. Those recorded together have one [key]; [by] is only on [QueueStep.Released]. */
+@Serializable
+data class OrderEntry(
+    val id: String,
+    val key: String,
+    val step: QueueStep,
+    val run: Run? = null,
+    val machine: Ref? = null,
+    /** The id of the entry that an undo takes back. */
+    val undoes: String? = null,
+    @SerialName("ts_ms") val tsMs: Long,
+    val reason: String? = null,
+    val by: String? = null,
+)
+
+@Serializable
+enum class OrderVoid {
+    @SerialName("requested") Requested,
+    @SerialName("voided") Voided,
+}
+
+@Serializable
+enum class LoadState {
+    @SerialName("running") Running,
+    @SerialName("finished") Finished,
+}
+
+/** A machine that a run is in; without a [state] its plug does not say. [again] when it started once more. */
+@Serializable
+data class Load(
+    val id: String,
+    val state: LoadState? = null,
+    @SerialName("since_ms") val sinceMs: Long,
+    val again: Boolean,
+)
+
+/** [entries] are in the order that a replay uses; [machines] is absent once the order left the queue. */
+@Serializable
+data class Order(
+    val id: String,
+    /** The key of the sale's record, when this tablet made it. */
+    val key: String? = null,
+    val number: Long,
+    val name: String? = null,
+    @SerialName("sold_ms") val soldMs: Long,
+    val washes: Int,
+    val dries: Int,
+    /** Null when it is paid. */
+    @SerialName("owed_minor") val owedMinor: Long? = null,
+    val void: OrderVoid? = null,
+    val entries: List<OrderEntry> = emptyList(),
+    val machines: List<Load>? = null,
+)
+
+/** Every order in the queue; [revision] rises with every change to them. */
+@Serializable
+data class Queue(val revision: Long, val orders: List<Order>)
+
+/** The orders released in the last 30 days. */
+@Serializable
+data class ReleasedOrders(@SerialName("released_revision") val releasedRevision: Long, val orders: List<Order>)
+
+/** This tablet's unused order numbers, in the order to use them. */
+@Serializable
+data class OrderNumberList(val numbers: List<Long>)
+
+@Serializable
+data class OrderRef(val id: String, val number: Long)
+
+/** An order sold in a shift that nobody has paid. */
+@Serializable
+data class UnpaidOrder(val order: OrderRef, @SerialName("total_minor") val totalMinor: Long)
+
+@Serializable
+enum class UndoState {
+    @SerialName("requested") Requested,
+    @SerialName("undone") Undone,
+    @SerialName("rejected") Rejected,
+}
+
+/** Money taken for an order after it was sold. */
+@Serializable
+data class LaterPayment(
+    val id: String,
+    val key: String,
+    val order: OrderRef,
+    @SerialName("ts_ms") val tsMs: Long,
+    @SerialName("amount_minor") val amountMinor: Long,
+    /** Null for cash. */
+    val method: Ref? = null,
+    val reference: String? = null,
+    val photo: PhotoState = PhotoState.None,
+    /** What became of the last request to take it back. */
+    val undo: UndoState? = null,
+)
+
+/** The answer to a request to take a payment back. */
+@Serializable
+data class PaymentUndo(
+    val id: String,
+    @SerialName("payment_id") val paymentId: String,
+    val reason: String,
+    @SerialName("ts_ms") val tsMs: Long,
+)
+
+@Serializable
+enum class PaidWhen {
+    @SerialName("at_once") AtOnce,
+    @SerialName("later") Later,
+    @SerialName("not_paid") NotPaid,
+}

@@ -3,8 +3,11 @@ package app.wattlark.attendant
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.device.KeystoreTokenCipher
 import app.wattlark.attendant.device.seal
+import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Cached
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.ShopDb
@@ -67,6 +70,27 @@ class ShopDbTest : RecordStoreRules() {
         val here = store.enrolments().single()
         assertEquals(3L, store.add(here, newRecord("a3"), RecordState.Waiting, photo = "hash").seq)
         assertEquals("a3", store.photoList.photos.first().single().key)
+    }
+
+    /** 014 needs no step of its own: records and answers are kept by the name of their kind. */
+    @Test
+    fun f014_a_file_of_version_3_of_the_app_takes_the_queue_and_keeps_its_records() = runTest {
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile!!.mkdirs() }, null).use { db ->
+            ShopDb.SCHEMA.forEach(db::execSQL)
+            ShopDb.UPGRADES.take(1).forEach { it(db) }
+            db.version = 2
+            db.execSQL("INSERT INTO enrolments VALUES (1, 'p1', ?, 's1', 'Main St', '127.0.0.1', 8731, 'pin', 2)", arrayOf(KeystoreTokenCipher.seal("token of p1")))
+            db.execSQL("INSERT INTO records VALUES (1, 1, 'a1', 'Waiting', 'Sale', 'sign-in-1', 'u1', 'Ana', 1, 0, ?)", arrayOf(KeystoreTokenCipher.seal("{}")))
+        }
+
+        val store = open()
+        val here = store.enrolments().single()
+        val kinds = listOf(RecordKind.Queue, RecordKind.Payment, RecordKind.PaymentUndo)
+        kinds.forEach { store.add(here, newRecord("$it").copy(kind = it), RecordState.Waiting) }
+        store.keep(Answer.InQueue.name, Cached("""{"revision":1,"orders":[]}""", through = 1, receivedMs = 5))
+
+        assertEquals(listOf(RecordKind.Sale) + kinds, open().records.first().map { it.made.kind })
+        assertEquals(1L, open.last().cached(Answer.InQueue.name)?.through)
     }
 
     @Test

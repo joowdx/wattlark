@@ -1,0 +1,110 @@
+package app.wattlark.attendant.queue
+
+import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Run
+import java.io.File
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What its steps make of an order, over the examples that the server's tests read too (014 research R17). */
+class OrderReplayTest {
+    @Serializable
+    private data class Examples(val orders: List<Example>)
+
+    @Serializable
+    private data class Example(
+        val what: String,
+        val washes: Int,
+        val dries: Int,
+        @SerialName("sold_ms") val soldMs: Long,
+        val entries: List<Made>,
+        val runs: List<ExpectedRun>,
+        val stage: String,
+        @SerialName("since_ms") val sinceMs: Long,
+        @SerialName("undoes_next") val undoesNext: Int? = null,
+        @SerialName("no_effect") val noEffect: List<Refused>,
+        @SerialName("taken_back") val takenBack: List<Int>,
+        val handled: Boolean,
+    )
+
+    @Serializable
+    private data class Made(
+        val id: Int,
+        val submission: String,
+        val position: Int,
+        val step: QueueStep,
+        val run: Run? = null,
+        val machine: Int? = null,
+        val reason: String? = null,
+        val undoes: Int? = null,
+        @SerialName("ts_ms") val tsMs: Long,
+        @SerialName("arrived_ms") val arrivedMs: Long,
+    ) {
+        fun entry() = OrderEntry(
+            id = "$id",
+            key = submission,
+            step = step,
+            run = run,
+            machine = machine?.let { Ref("$it", "Machine $it") },
+            undoes = undoes?.toString(),
+            tsMs = tsMs,
+            reason = reason,
+        )
+    }
+
+    @Serializable
+    private data class ExpectedRun(
+        val kind: MachineKind,
+        val no: Int,
+        val state: String,
+        val machine: Int? = null,
+        @SerialName("put_in_ms") val putInMs: Long? = null,
+        val reason: String? = null,
+    )
+
+    @Serializable
+    private data class Refused(val id: Int, val why: String)
+
+    private val examples = ApiJson.decodeFromString(Examples.serializer(), File("../../tests/fixtures/queue_orders.json").readText()).orders
+
+    @Test
+    fun f014_as2_10_each_order_is_in_the_stage_its_steps_say() {
+        assertTrue(examples.size > 50)
+        for (example in examples) {
+            val what = example.what
+            // The server sends them in its own order; the app adds its own at the end.
+            val sent = example.entries.sortedWith(compareBy({ it.arrivedMs }, { it.submission }, { it.position })).map { it.entry() }
+
+            val now = replay(Sold(example.washes, example.dries, example.soldMs), sent)
+
+            assertEquals("$what: stage", example.stage, now.stage.wire)
+            assertEquals("$what: since", example.sinceMs, now.sinceMs)
+            assertEquals("$what: runs", example.runs, now.runs.map { it.expected() })
+            assertEquals("$what: undone next", example.undoesNext?.toString(), now.undoesNext?.id)
+            assertEquals("$what: without effect", example.noEffect, now.outcomes.mapNotNull { (id, outcome) -> (outcome as? Outcome.NoEffect)?.let { Refused(id.toInt(), it.why.wire) } })
+            assertEquals("$what: taken back", example.takenBack, now.outcomes.filterValues { it == Outcome.TakenBack }.keys.map { it.toInt() })
+            assertEquals("$what: handled", example.handled, now.handled)
+        }
+    }
+
+    @Test
+    fun f014_replay_a_run_that_was_not_sold_is_no_run_of_the_order() {
+        val dry = OrderEntry("1", "s1", QueueStep.PutIn, run = Run(MachineKind.Dryer, 2), machine = Ref("9", "Dryer 9"), tsMs = 10)
+
+        val now = replay(Sold(washes = 1, dries = 1, ms = 0), listOf(dry))
+
+        assertEquals(Outcome.NoEffect(Why.NoSuchRun), now.outcomes["1"])
+        assertTrue(now.runs.all { it.state == RunState.Waiting })
+    }
+
+    private fun RunNow.expected() = ExpectedRun(run.kind, run.no, state.wire, machine?.id?.toInt(), putInMs, reason)
+
+    private val Enum<*>.wire get() = name.replace(Regex("(?<!^)([A-Z])"), "_$1").lowercase()
+}

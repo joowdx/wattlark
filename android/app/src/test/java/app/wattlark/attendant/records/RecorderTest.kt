@@ -1,13 +1,20 @@
 package app.wattlark.attendant.records
 
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.Queue
+import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.RecordOutcome
 import app.wattlark.attendant.api.RecordResult
 import app.wattlark.attendant.api.RecordsAnswer
 import app.wattlark.attendant.api.RecordsRequest
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.device.ServerAddress
 import java.io.IOException
@@ -22,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -187,6 +195,27 @@ class RecorderTest {
         val kept = cache.last(Answer.OpenShift("u1"))!!
         assertEquals(listOf("sale1"), kept.value.sales.map { it.id })
         assertEquals(1, kept.through)
+    }
+
+    @Test
+    fun f014_as2_7_a_refused_step_shows_the_order_as_it_is_now() = runTest {
+        val recorder = recorder()
+        val order = Order("o1", number = 27, soldMs = 1, washes = 1, dries = 0, machines = emptyList())
+        cache().keep(Answer.InQueue, ApiResult.Ok(Queue(5, listOf(order)), through = 0))
+        val now = order.copy(entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), Ref("w2", "Washer 2"), tsMs = 2)))
+        server = {
+            result(it, RecordOutcome.Refused) {
+                put("code", "order_changed")
+                put("order", ApiJson.encodeToJsonElement(now))
+            }
+        }
+
+        val answer = recorder.record(ana, Entry.OrderMarked(Which(id = "o1"), after = null, steps = listOf(Entry.OrderMarked.Mark(QueueStep.Packed))))
+
+        assertEquals(ErrorCode.OrderChanged, (answer as Recorded.Refused).why.code)
+        val kept = cache.last(Answer.InQueue)!!.value
+        assertEquals(listOf(now), kept.orders)
+        assertTrue("the whole list is asked for again", kept.revision != 5L)
     }
 
     private lateinit var cache: ShopCache

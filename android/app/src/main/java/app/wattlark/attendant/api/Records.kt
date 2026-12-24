@@ -13,6 +13,9 @@ enum class RecordKind {
     @SerialName("sale") Sale,
     @SerialName("void_request") VoidRequest,
     @SerialName("stock") Stock,
+    @SerialName("queue") Queue,
+    @SerialName("payment") Payment,
+    @SerialName("payment_undo") PaymentUndo,
 }
 
 @Serializable
@@ -25,6 +28,8 @@ data class RecordRequest(
     @SerialName("made_ms") val madeMs: Long,
     @SerialName("time_certain") val timeCertain: Boolean,
     val data: JsonObject,
+    /** The name on an order's bag, beside [data] because the server keeps it apart from the record. */
+    val name: String? = null,
 )
 
 /** [attended] asks for one record while the attendant looks on; the server may then refuse it. */
@@ -62,4 +67,8 @@ data class Standing(
     val recording: Boolean,
     /** That of the shop's [PaymentMethods] now. */
     @SerialName("methods_revision") val methodsRevision: Long,
+    /** That of the shop's [Queue] now. */
+    @SerialName("queue_revision") val queueRevision: Long = 0,
+    /** That of the shop's [ReleasedOrders] now. */
+    @SerialName("released_revision") val releasedRevision: Long = 0,
 )

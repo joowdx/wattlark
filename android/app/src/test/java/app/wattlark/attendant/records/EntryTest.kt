@@ -1,0 +1,127 @@
+package app.wattlark.attendant.records
+
+import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.RecordKind
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Run
+import kotlinx.serialization.json.JsonElement
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** What the records of 014 send: its contracts/attendant-api.md "POST /records". */
+class EntryTest {
+    private val dry = Run(MachineKind.Dryer, 1)
+
+    @Test
+    fun f014_record_of_a_sale_has_its_number_in_the_data_and_the_name_beside_it() {
+        val sold = Entry.SaleMade(
+            Which(id = "shift1"),
+            Paid.Later,
+            listOf(Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, null, 1, 7_000)),
+            number = 27,
+            name = "Ana",
+        )
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[{"item_id":"wash","quantity":1,"shown_minor":7000}],"payment":"later","order_number":27}""",
+            sold,
+        )
+        assertEquals("Ana", sold.request().name)
+    }
+
+    @Test
+    fun f014_record_of_steps_says_after_which_one_and_what_of_the_others() {
+        val marked = Entry.OrderMarked(
+            Which(key = "sale-key"),
+            after = "e9",
+            steps = listOf(
+                Entry.OrderMarked.Mark(QueueStep.PutIn, dry, Ref("d1", "Dryer 1"), others = Others.TakenOut),
+                Entry.OrderMarked.Mark(QueueStep.NotDone, dry, reason = "Customer took it wet"),
+            ),
+        )
+
+        assertSends(
+            RecordKind.Queue,
+            """{"order":{"key":"sale-key"},"after":"e9","steps":[
+                {"step":"put_in","run":{"kind":"dryer","no":1},"machine_id":"d1","others":"taken_out"},
+                {"step":"not_done","run":{"kind":"dryer","no":1},"reason":"Customer took it wet"}]}""",
+            marked,
+        )
+        assertNull(marked.request().name)
+    }
+
+    @Test
+    fun f014_record_of_a_first_step_says_that_none_was_shown() {
+        val marked = Entry.OrderMarked(Which(id = "o1"), after = null, steps = listOf(Entry.OrderMarked.Mark(QueueStep.Packed)))
+
+        assertSends(RecordKind.Queue, """{"order":{"id":"o1"},"after":null,"steps":[{"step":"packed"}]}""", marked)
+    }
+
+    @Test
+    fun f014_record_of_a_name_has_it_beside_the_data_only() {
+        val named = Entry.OrderNamed(Which(id = "o1"), "Ana")
+
+        assertSends(RecordKind.Queue, """{"order":{"id":"o1"},"steps":[{"step":"named"}]}""", named)
+        assertEquals("Ana", named.request().name)
+    }
+
+    @Test
+    fun f014_record_of_an_undo_names_the_step_by_its_id_or_its_record() {
+        assertSends(
+            RecordKind.Queue,
+            """{"order":{"id":"o1"},"after":"e9","steps":[{"step":"undo","undoes":{"id":"e9"},"reason":"Wrong order"}]}""",
+            Entry.StepUndone(Which(id = "o1"), after = "e9", undoes = Which(id = "e9"), reason = "Wrong order"),
+        )
+        assertSends(
+            RecordKind.Queue,
+            """{"order":{"id":"o1"},"after":null,"steps":[{"step":"undo","undoes":{"key":"k9"}}]}""",
+            Entry.StepUndone(Which(id = "o1"), after = null, undoes = Which(key = "k9")),
+        )
+    }
+
+    @Test
+    fun f014_as8_3_a_payment_says_what_was_owed_and_how_it_was_paid() {
+        assertSends(
+            RecordKind.Payment,
+            """{"order":{"id":"o1"},"shift":{"id":"shift1"},"payment":"cash","amount_minor":14000}""",
+            Entry.OrderPaid(Which(id = "o1"), 27, Which(id = "shift1"), Paid.Cash, 14_000),
+        )
+        assertSends(
+            RecordKind.Payment,
+            """{"order":{"id":"o1"},"shift":{"id":"shift1"},"payment":"method","version_id":"v1","amount_minor":14000}""",
+            Entry.OrderPaid(Which(id = "o1"), 27, Which(id = "shift1"), Paid.By(Ref("maya", "Maya"), "v1"), 14_000),
+        )
+    }
+
+    @Test
+    fun f014_as8_11_taking_a_payment_back_says_why() {
+        assertSends(
+            RecordKind.PaymentUndo,
+            """{"payment":{"key":"k3"},"reason":"Wrong order"}""",
+            Entry.UndoAsked(Which(key = "k3"), "Wrong order"),
+        )
+    }
+
+    /** What an app of version 3 kept can still be read. */
+    @Test
+    fun f014_record_of_a_sale_made_before_the_update_is_still_read() {
+        val kept = """{"type":"sale_made","shift":{"id":"shift1"},"paid":{"type":"cash"},"lines":[]}"""
+
+        assertEquals(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, emptyList()), ApiJson.decodeFromString(Entry.serializer(), kept))
+    }
+
+    private fun assertSends(kind: RecordKind, data: String, entry: Entry) {
+        val request = entry.request()
+        assertEquals(kind, request.kind)
+        assertEquals(ApiJson.decodeFromString<JsonElement>(data), request.data)
+    }
+
+    /** As it goes out after it was kept on the tablet. */
+    private fun Entry.request() =
+        KeptRecord(1, 1, RecordState.Waiting, madeBy(Seller("sign-in-1", Ref("u1", "Ana")), FakeTablet())).request(MadeTime(1, certain = true))
+}

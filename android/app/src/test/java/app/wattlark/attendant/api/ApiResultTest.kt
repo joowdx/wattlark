@@ -73,6 +73,8 @@ class ApiResultTest {
             409 to "shift_open", 409 to "no_open_shift", 409 to "price_changed",
             409 to "reference_used", 409 to "void_live", 409 to "code_used", 409 to "code_expired",
             422 to "invalid", 429 to "throttled", 503 to "audit_broken",
+            409 to "order_changed", 409 to "machine_taken", 422 to "step_not_possible", 422 to "runs_open",
+            422 to "reason_needed", 409 to "not_paid", 409 to "already_released", 409 to "already_paid", 409 to "voided",
         )
         contract.forEach { (status, code) -> server.enqueue(apiResponse(status, error(code))) }
 
@@ -295,6 +297,83 @@ class ApiResultTest {
         )
     }
 
+    @Test
+    fun f014_the_queue_is_read_as_the_contract_has_it() = runTest {
+        server.enqueue(apiResponse(200, QUEUE))
+
+        val result = apiCall { api.queue() } as ApiResult.Ok
+
+        assertEquals("/api/attendant/v1/queue", server.takeRequest().url.encodedPath)
+        val washer = Run(MachineKind.Washer, 1)
+        assertEquals(
+            Queue(
+                revision = 12,
+                orders = listOf(
+                    Order(
+                        id = "o1", key = "k1", number = 27, name = "Ana", soldMs = 1_000, washes = 1, dries = 1,
+                        owedMinor = 14_000, void = OrderVoid.Requested,
+                        entries = listOf(OrderEntry("e1", "k2", QueueStep.PutIn, washer, Ref("w2", "Washer 2"), tsMs = 2_000)),
+                        machines = listOf(Load("w2", LoadState.Finished, sinceMs = 3_000, again = false), Load("w3", sinceMs = 2_000, again = true)),
+                    ),
+                    Order(id = "o2", number = 28, soldMs = 1_500, washes = 0, dries = 1),
+                ),
+            ),
+            result.value,
+        )
+    }
+
+    @Test
+    fun f014_the_released_orders_are_read_as_the_contract_has_them() = runTest {
+        server.enqueue(apiResponse(200, RELEASED))
+
+        val result = apiCall { api.releasedOrders() } as ApiResult.Ok
+
+        assertEquals("/api/attendant/v1/released-orders", server.takeRequest().url.encodedPath)
+        val released = OrderEntry("e9", "k9", QueueStep.Released, tsMs = 9_000, reason = "Wants it wet", by = "Ben")
+        assertEquals(ReleasedOrders(3, listOf(Order(id = "o3", number = 5, soldMs = 1_000, washes = 1, dries = 0, entries = listOf(released)))), result.value)
+    }
+
+    @Test
+    fun f014_order_numbers_are_asked_for_with_the_tablets_token() = runTest {
+        server.enqueue(apiResponse(200, """{"numbers":[9999,1,2]}"""))
+
+        val result = apiCall { api.orderNumbers("phone-token") }
+
+        assertEquals(ApiResult.Ok(OrderNumberList(listOf(9_999, 1, 2))), result)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/attendant/v1/order-numbers", request.url.encodedPath)
+        assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])
+    }
+
+    @Test
+    fun f014_fr020_a_name_goes_out_beside_the_record_and_never_in_it() = runTest {
+        server.enqueue(apiResponse(200, """{"results":[],"through":45}"""))
+        val data = buildJsonObject { put("order_number", 27) }
+
+        apiCall { api.sendRecords("phone-token", RecordsRequest(false, listOf(RecordRequest(45, "k45", RecordKind.Queue, "si1", "u1", 1, true, data, name = "Ana")))) }
+
+        assertEquals(
+            """{"attended":false,"records":[{"seq":45,"key":"k45","kind":"queue","sign_in_id":"si1","attendant":"u1",""" +
+                """"made_ms":1,"time_certain":true,"data":{"order_number":27},"name":"Ana"}]}""",
+            server.takeRequest().body!!.utf8(),
+        )
+    }
+
+    @Test
+    fun f014_as8_7_a_shift_is_read_with_the_money_for_earlier_orders_and_what_is_not_paid() = runTest {
+        server.enqueue(apiResponse(200, SHIFT))
+
+        val shift = (apiCall { api.currentShift() } as ApiResult.Ok).value
+
+        assertEquals(listOf(UnpaidOrder(OrderRef("o2", 28), 6_000)), shift.notPaid)
+        val payment = LaterPayment("p1", "k1", OrderRef("o1", 27), tsMs = 5, amountMinor = 14_000, method = Ref("m1", "Maya"), reference = "R1", photo = PhotoState.Here, undo = UndoState.Requested)
+        assertEquals(listOf(payment), shift.earlier)
+        val sale = shift.sales.single()
+        assertEquals(Triple(Payment.Later, PaidWhen.Later, OrderRef("o3", 29)), Triple(sale.payment, sale.paid, sale.order))
+        assertEquals(LaterPayment("p2", "k2", OrderRef("o3", 29), tsMs = 6, amountMinor = 6_000), sale.taken)
+    }
+
     private fun error(code: String) = """{"message":"Refused: $code","code":"$code"}"""
 
     private fun sale() = SaleRequest(
@@ -308,6 +387,21 @@ class ApiResultTest {
             {"id":"card","version_id":"v2","name":"Card","asks_reference":false},
             {"id":"maya","version_id":"v3","name":"Maya","asks_reference":true,
                 "code":{"content":"0002","kind":"business","account_name":"ANA R.","full_name":"Ana Reyes","takes_amount":true}}]}"""
+        const val QUEUE = """{"revision":12,"orders":[
+            {"id":"o1","key":"k1","number":27,"name":"Ana","sold_ms":1000,"washes":1,"dries":1,"owed_minor":14000,"void":"requested",
+                "entries":[{"id":"e1","key":"k2","step":"put_in","run":{"kind":"washer","no":1},"machine":{"id":"w2","name":"Washer 2"},"ts_ms":2000}],
+                "machines":[{"id":"w2","state":"finished","since_ms":3000,"again":false},{"id":"w3","since_ms":2000,"again":true}]},
+            {"id":"o2","number":28,"sold_ms":1500,"washes":0,"dries":1,"entries":[]}]}"""
+        const val RELEASED = """{"released_revision":3,"orders":[
+            {"id":"o3","number":5,"sold_ms":1000,"washes":1,"dries":0,
+                "entries":[{"id":"e9","key":"k9","step":"released","ts_ms":9000,"reason":"Wants it wet","by":"Ben"}]}]}"""
+        const val SHIFT = """{"id":"s1","opened_ms":1,"opened_by":{"id":"u1","name":"Ana"},"float_minor":0,
+            "sales":[{"id":"o3","ts_ms":2,"payment":"later","paid":"later","total_minor":6000,"state":"recorded","lines":[],
+                "order":{"id":"o3","number":29},
+                "taken":{"id":"p2","key":"k2","order":{"id":"o3","number":29},"ts_ms":6,"amount_minor":6000}}],
+            "not_paid":[{"order":{"id":"o2","number":28},"total_minor":6000}],
+            "earlier":[{"id":"p1","key":"k1","order":{"id":"o1","number":27},"ts_ms":5,"amount_minor":14000,
+                "method":{"id":"m1","name":"Maya"},"reference":"R1","photo":"here","undo":"requested"}]}"""
         const val STOCK = """{"items":[{"id":"i1","name":"Detergent","unit":"sachet","on_hand":22,"low":true,"below_zero":false}]}"""
     }
 }

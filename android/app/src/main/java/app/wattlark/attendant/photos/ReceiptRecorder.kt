@@ -31,7 +31,7 @@ class ReceiptRecorder(
 
     /** A number counts as read only beside its photo. */
     private fun Entry.SaleMade.withoutPhoto(): Entry.SaleMade = when (val by = paid) {
-        Paid.Cash -> this
+        Paid.Cash, Paid.Later -> this
         is Paid.By -> copy(paid = by.copy(reference = by.reference?.copy(source = ReferenceSource.Typed, read = null), photo = null))
     }
 }

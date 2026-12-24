@@ -121,6 +121,10 @@ data class Shift(
     /** What each method used had taken at the closing. */
     val methods: List<MethodTotal> = emptyList(),
     val sales: List<Sale> = emptyList(),
+    /** Its orders that nobody paid: now, or once closed, when it closed. */
+    @SerialName("not_paid") val notPaid: List<UnpaidOrder> = emptyList(),
+    /** Money it took for sales of other shifts. */
+    val earlier: List<LaterPayment> = emptyList(),
 )
 
 @Serializable
@@ -132,6 +136,8 @@ data class ShiftSummary(
     @SerialName("difference_minor") val differenceMinor: Long,
     val methods: List<MethodTotal> = emptyList(),
     @SerialName("pending_voids") val pendingVoids: List<String> = emptyList(),
+    @SerialName("not_paid") val notPaid: List<UnpaidOrder> = emptyList(),
+    val earlier: List<LaterPayment> = emptyList(),
 )
 
 @Serializable
@@ -193,6 +199,11 @@ data class Sale(
     @SerialName("arrived_ms") val arrivedMs: Long? = null,
     val late: Boolean = false,
     @SerialName("time_certain") val timeCertain: Boolean = true,
+    /** Only for a sale with a wash or a dry. */
+    val order: OrderRef? = null,
+    val paid: PaidWhen = PaidWhen.AtOnce,
+    /** The payment that counts of an order paid later, when the sale's own shift took it. */
+    val taken: LaterPayment? = null,
 )
 
 @Serializable

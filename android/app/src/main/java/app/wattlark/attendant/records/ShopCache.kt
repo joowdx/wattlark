@@ -3,14 +3,23 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.LaterPayment
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderNumberList
+import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.PaymentMethods
+import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntries
+import app.wattlark.attendant.queue.change
+import app.wattlark.attendant.queue.order
+import app.wattlark.attendant.queue.with
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -38,6 +47,15 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
 
     /** What the shop takes besides cash, with the payment codes. */
     data object Methods : Answer<PaymentMethods>("payment_methods", PaymentMethods.serializer())
+
+    /** The orders that wait or are being washed, dried and folded. */
+    data object InQueue : Answer<Queue>("queue", Queue.serializer())
+
+    /** The orders fetched in the last 30 days. */
+    data object Released : Answer<ReleasedOrders>("released_orders", ReleasedOrders.serializer())
+
+    /** This tablet's numbers for new orders. */
+    data object OrderNumbers : Answer<OrderNumberList>("order_numbers", OrderNumberList.serializer())
 
     /** The open shift of one attendant, with its sales. */
     data class OpenShift(val userId: String) : Answer<Shift>("open_shift:$userId", Shift.serializer())
@@ -94,17 +112,57 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
                 hold(null, record.seq)
             }
             RecordKind.Sale -> body.read<Sale>()?.let { sale ->
-                change(ownShift, record.seq) { shift -> shift.copy(sales = listOf(sale) + shift.sales.filterNot { it.id == sale.id }) }
+                change(ownShift, record.seq) { it.withSale(sale) }
                 changeUnits(sale.onHand, record.seq)
+                sale.order?.let { made -> changeQueue(record.newOrder(sale)?.copy(id = made.id), record.seq) }
+                useNumber(record)
             }
             RecordKind.VoidRequest -> (record.entry() as? Entry.VoidAsked)?.let { asked ->
                 change(ownShift, record.seq) { it.withVoidAsked(asked.sale) }
+                changeOrder(asked.order, record.seq) { it.copy(void = it.void ?: OrderVoid.Requested) }
             }
             RecordKind.Stock -> body.read<StockEntries>()?.let { stored ->
                 changeUnits(stored.onHand, record.seq, counted = stored.entries.filter { it.counted != null }.associate { it.itemId to it.tsMs })
             }
+            RecordKind.Queue -> body.read<Order>()?.let { changeQueue(it, record.seq) }
+            RecordKind.Payment -> body.read<LaterPayment>()?.let { taken ->
+                change(ownShift, record.seq) { it.withPayment(taken) }
+                changeOrder(Which(id = taken.order.id), record.seq) { it.copy(owedMinor = null) }
+            }
+            RecordKind.PaymentUndo -> (record.entry() as? Entry.UndoAsked)?.let { asked ->
+                change(ownShift, record.seq) { it.withUndoAsked(asked.payment) }
+            }
         }
         Unit
+    }
+
+    /** The owner decides about [record]. The number of a held sale is on a bag, so no other order gets it. */
+    suspend fun held(record: KeptRecord) = turn.withLock { useNumber(record) }
+
+    /**
+     * A step was [refused] because the order had changed, with how it is now. The list is asked for again
+     * at the next contact, since it may hold something newer than this.
+     */
+    suspend fun correct(refused: JsonObject) = turn.withLock {
+        val order = (refused["order"] as? JsonObject)?.read<Order>() ?: return@withLock
+        find(Answer.InQueue)?.let { put(Answer.InQueue, it.copy(value = it.value.with(order).copy(revision = ASK_AGAIN))) }
+        find(Answer.Released)?.let { put(Answer.Released, it.copy(value = it.value.with(order).copy(releasedRevision = ASK_AGAIN))) }
+    }
+
+    private suspend fun changeQueue(order: Order?, seq: Long) {
+        if (order == null) return
+        change(Answer.InQueue, seq) { it.with(order) }
+        change(Answer.Released, seq) { it.with(order) }
+    }
+
+    private suspend fun changeOrder(which: Which?, seq: Long, edit: (Order) -> Order) {
+        change(Answer.InQueue, seq) { it.copy(orders = it.orders.change(which, edit)) }
+        change(Answer.Released, seq) { it.copy(orders = it.orders.change(which, edit)) }
+    }
+
+    private suspend fun useNumber(record: KeptRecord) {
+        val used = (record.entry() as? Entry.SaleMade)?.number ?: return
+        change(Answer.OrderNumbers, record.seq) { it.copy(numbers = it.numbers - used) }
     }
 
     private suspend fun hold(shift: Ref?, seq: Long) {
@@ -148,7 +206,15 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
         ifThereIsRoom { store.dropCached(answer.name) }
         known.update { it + (answer.name to null) }
     }
+
+    private companion object {
+        /** No revision of the server's. */
+        const val ASK_AGAIN = -1L
+    }
 }
+
+private fun KeptRecord.newOrder(sale: Sale): Order? =
+    (entry() as? Entry.SaleMade)?.order(made, MadeTime(sale.tsMs, sale.timeCertain))
 
 private fun <T> read(shape: KSerializer<T>, json: String): T? = try {
     ApiJson.decodeFromString(shape, json)

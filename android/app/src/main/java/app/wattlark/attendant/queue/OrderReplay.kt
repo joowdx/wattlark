@@ -1,0 +1,186 @@
+package app.wattlark.attendant.queue
+
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Run
+
+// What its steps have made of an order (014 research R2 to R4). The server works out the same from the
+// same entries, and both are tested over tests/fixtures/queue_orders.json.
+
+/** What was sold: how many washes and dries, and when. */
+data class Sold(val washes: Int, val dries: Int, val ms: Long)
+
+enum class RunState { Waiting, In, Out, NotDone }
+
+enum class Stage { ToWash, Washing, ToDry, Drying, ToFold, Ready, Released }
+
+/** Why a step changed nothing. */
+enum class Why { AlreadyPutIn, NotPutIn, NotInMachine, NotWaiting, RunsWaiting, Packed, Released, NotLast, NoSuchRun }
+
+sealed interface Outcome {
+    data object Stands : Outcome
+
+    data object TakenBack : Outcome
+
+    data class NoEffect(val why: Why) : Outcome
+}
+
+/** [putInMs] is when it was first put in a machine. */
+data class RunNow(val run: Run, val state: RunState, val machine: Ref? = null, val putInMs: Long? = null, val reason: String? = null)
+
+/**
+ * [runs] are the washes first, by number. An undo takes back everything recorded with [undoesNext].
+ * [handled] says that a run was put in or the order was packed, and that was not taken back.
+ * [outcomes] says by its id what came of each entry, in the order they were made.
+ */
+data class OrderNow(
+    val runs: List<RunNow>,
+    val stage: Stage,
+    val sinceMs: Long,
+    val undoesNext: OrderEntry?,
+    val handled: Boolean,
+    val outcomes: Map<String, Outcome>,
+)
+
+val Order.now: OrderNow get() = replay(Sold(washes, dries, soldMs), entries)
+
+/** Of two made at the same time, the one that comes first in [entries] arrived first. */
+fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {
+    val sorted = entries.sortedBy { it.tsMs }
+    var standing = emptyList<OrderEntry>()
+    val undos = mutableMapOf<String, Outcome>()
+    for (entry in sorted) {
+        if (entry.step != QueueStep.Undo) {
+            standing = standing + entry
+            continue
+        }
+        val named = standing.firstOrNull { it.id == entry.undoes }?.key
+        if (named != null && named == Replay(sold, standing).last?.key) {
+            standing = standing.filterNot { it.key == named }
+            undos[entry.id] = Outcome.Stands
+        } else {
+            undos[entry.id] = Outcome.NoEffect(Why.NotLast)
+        }
+    }
+    val replayed = Replay(sold, standing)
+    return OrderNow(
+        runs = replayed.runs,
+        stage = replayed.stage,
+        sinceMs = replayed.sinceMs,
+        undoesNext = replayed.last,
+        handled = replayed.handled,
+        outcomes = sorted.associate { it.id to (undos[it.id] ?: replayed.outcomes[it.id] ?: Outcome.TakenBack) },
+    )
+}
+
+/** The runs of an order while its standing steps are applied one after the other. */
+private class Replay(sold: Sold, standing: List<OrderEntry>) {
+    var runs = waiting(MachineKind.Washer, sold.washes) + waiting(MachineKind.Dryer, sold.dries)
+        private set
+    var sinceMs = sold.ms
+        private set
+    var last: OrderEntry? = null
+        private set
+    var handled = false
+        private set
+    val outcomes = mutableMapOf<String, Outcome>()
+    private var packed = false
+    private var released = false
+
+    init {
+        standing.forEach(::take)
+    }
+
+    private fun waiting(kind: MachineKind, count: Int) = (1..count).map { RunNow(Run(kind, it), RunState.Waiting) }
+
+    private fun take(entry: OrderEntry) {
+        val before = stage
+        val why = whyNot(entry)
+        if (why == null) apply(entry)
+        if (why == null && entry.step != QueueStep.Named) last = entry
+        if (stage != before) sinceMs = entry.tsMs
+        outcomes[entry.id] = why?.let { Outcome.NoEffect(it) } ?: Outcome.Stands
+    }
+
+    /** Null when [entry] does something. */
+    private fun whyNot(entry: OrderEntry): Why? {
+        val step = entry.step
+        return when {
+            step == QueueStep.Named -> null
+            step == QueueStep.Undo -> Why.NotLast
+            released -> Why.Released
+            step == QueueStep.Released -> null
+            packed && (step == QueueStep.Packed || step == QueueStep.PutIn) -> Why.Packed
+            step == QueueStep.Packed -> Why.RunsWaiting.takeIf { runs.any { it.state == RunState.Waiting } }
+            else -> {
+                val now = runs.firstOrNull { it.run == entry.run }
+                if (now == null) Why.NoSuchRun else now.whyNot(step)
+            }
+        }
+    }
+
+    private fun apply(entry: OrderEntry) {
+        runs = runs.map { if (it.run == entry.run) it.after(entry) else it }
+        when (entry.step) {
+            QueueStep.PutIn -> {
+                handled = true
+                entry.run?.let(::takeOutWashesBefore)
+            }
+            QueueStep.Packed -> {
+                packed = true
+                handled = true
+                takeOut { true }
+            }
+            QueueStep.Released -> {
+                released = true
+                runs = runs.map { if (it.state == RunState.Waiting) it.copy(state = RunState.NotDone, reason = entry.reason) else it }
+                takeOut { true }
+            }
+            else -> Unit
+        }
+    }
+
+    /** A dry follows the wash of its number; the last one also follows every wash after that (R3). */
+    private fun takeOutWashesBefore(dry: Run) {
+        if (dry.kind != MachineKind.Dryer) return
+        val last = runs.count { it.run.kind == MachineKind.Dryer }
+        takeOut { it.kind == MachineKind.Washer && (it.no == dry.no || dry.no == last && it.no > dry.no) }
+    }
+
+    private fun takeOut(which: (Run) -> Boolean) {
+        runs = runs.map { if (it.state == RunState.In && which(it.run)) it.copy(state = RunState.Out) else it }
+    }
+
+    /** The earliest stage with something to do. */
+    val stage: Stage
+        get() = when {
+            released -> Stage.Released
+            packed -> Stage.Ready
+            has(MachineKind.Washer, RunState.Waiting) -> Stage.ToWash
+            has(MachineKind.Washer, RunState.In) -> Stage.Washing
+            has(MachineKind.Dryer, RunState.Waiting) -> Stage.ToDry
+            has(MachineKind.Dryer, RunState.In) -> Stage.Drying
+            else -> Stage.ToFold
+        }
+
+    private fun has(kind: MachineKind, state: RunState) = runs.any { it.run.kind == kind && it.state == state }
+}
+
+private fun RunNow.whyNot(step: QueueStep): Why? = when (step) {
+    QueueStep.PutIn -> Why.AlreadyPutIn.takeUnless { state == RunState.Waiting || state == RunState.NotDone }
+    QueueStep.Move -> Why.NotPutIn.takeIf { putInMs == null }
+    QueueStep.TakeOut, QueueStep.StillIn -> Why.NotInMachine.takeUnless { state == RunState.In }
+    QueueStep.NotDone -> Why.NotWaiting.takeUnless { state == RunState.Waiting }
+    else -> null
+}
+
+private fun RunNow.after(entry: OrderEntry): RunNow = when (entry.step) {
+    QueueStep.PutIn -> RunNow(run, RunState.In, entry.machine, putInMs = entry.tsMs)
+    QueueStep.Move -> copy(machine = entry.machine)
+    QueueStep.TakeOut -> copy(state = RunState.Out)
+    QueueStep.NotDone -> copy(state = RunState.NotDone, reason = entry.reason)
+    else -> this
+}

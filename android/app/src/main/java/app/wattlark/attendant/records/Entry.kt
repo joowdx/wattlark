@@ -5,8 +5,10 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.PhotoNote
+import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SaleLineRequest
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
@@ -16,14 +18,19 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** Who records: the attendant, and the sign-in they do it under. */
 data class Seller(val signInId: String, val user: Ref)
 
-/** A shift or sale by the server's id, or by the key of the record that made it while the server lacks it. */
+/**
+ * A shift, sale, order, step or payment by the server's id, or by the key of the record that made it while the
+ * server lacks it; an order by the key of its sale.
+ */
 @Serializable
 data class Which(val id: String? = null, val key: String? = null)
 
@@ -42,16 +49,53 @@ sealed interface Paid {
         val reference: PaymentReference? = null,
         val photo: PhotoNote? = null,
     ) : Paid
+
+    /** Not yet: the order is paid when the clothes are fetched. */
+    @Serializable
+    @SerialName("later")
+    data object Later : Paid
 }
 
 val Paid.payment: Payment
     get() = when (this) {
         Paid.Cash -> Payment.Cash
         is Paid.By -> Payment.Method
+        Paid.Later -> Payment.Later
     }
 
-/** The photo of its receipt, for a sale that has one. */
-val Entry.photo: PhotoNote? get() = ((this as? Entry.SaleMade)?.paid as? Paid.By)?.photo
+/** How the money that came with it was paid. */
+val Entry.paid: Paid?
+    get() = when (this) {
+        is Entry.SaleMade -> paid
+        is Entry.OrderPaid -> paid
+        else -> null
+    }
+
+/** What was paid or is owed for it; null when it is not about money. */
+val Entry.moneyMinor: Long?
+    get() = when (this) {
+        is Entry.SaleMade -> totalMinor
+        is Entry.OrderPaid -> amountMinor
+        else -> null
+    }
+
+/** The photo of its receipt, for a sale or a payment that has one. */
+val Entry.photo: PhotoNote? get() = (paid as? Paid.By)?.photo
+
+/** The customer's name, which goes beside the record's data and is never kept with it on the server. */
+val Entry.customer: String?
+    get() = when (this) {
+        is Entry.SaleMade -> name
+        is Entry.OrderNamed -> name
+        else -> null
+    }
+
+/** What happened to the clothes of another order that were in the machine. */
+@Serializable
+enum class Others {
+    @SerialName("taken_out") TakenOut,
+    @SerialName("together") Together,
+}
 
 /** What an attendant did, with the names and prices that the screens show until the server has it. */
 @Serializable
@@ -66,7 +110,14 @@ sealed interface Entry {
 
     @Serializable
     @SerialName("sale_made")
-    data class SaleMade(val shift: Which, val paid: Paid, val lines: List<Line>) : Entry {
+    data class SaleMade(
+        val shift: Which,
+        val paid: Paid,
+        val lines: List<Line>,
+        /** Of its order, which a sale with a wash or a dry makes. */
+        val number: Long? = null,
+        val name: String? = null,
+    ) : Entry {
         @Serializable
         data class Line(val item: Ref, val kind: ItemKind, val machine: Ref?, val quantity: Long, val priceMinor: Long)
 
@@ -75,7 +126,39 @@ sealed interface Entry {
 
     @Serializable
     @SerialName("void_asked")
-    data class VoidAsked(val sale: Which, val reason: String) : Entry
+    data class VoidAsked(val sale: Which, val reason: String, val order: Which? = null) : Entry
+
+    /** Steps marked together; [after] is the last entry of the order that the server gave when they were. */
+    @Serializable
+    @SerialName("order_marked")
+    data class OrderMarked(val order: Which, val after: String?, val steps: List<Mark>) : Entry {
+        @Serializable
+        data class Mark(
+            val step: QueueStep,
+            val run: Run? = null,
+            val machine: Ref? = null,
+            val reason: String? = null,
+            val others: Others? = null,
+        )
+    }
+
+    @Serializable
+    @SerialName("order_named")
+    data class OrderNamed(val order: Which, val name: String) : Entry
+
+    /** Takes back everything recorded with the step [undoes]. */
+    @Serializable
+    @SerialName("step_undone")
+    data class StepUndone(val order: Which, val after: String?, val undoes: Which, val reason: String? = null) : Entry
+
+    /** The money of an order that was to be paid later, all of it. */
+    @Serializable
+    @SerialName("order_paid")
+    data class OrderPaid(val order: Which, val number: Long, val shift: Which, val paid: Paid, val amountMinor: Long) : Entry
+
+    @Serializable
+    @SerialName("undo_asked")
+    data class UndoAsked(val payment: Which, val reason: String) : Entry
 
     @Serializable
     @SerialName("stock_moved")
@@ -89,11 +172,21 @@ val Entry.kind: RecordKind
         is Entry.SaleMade -> RecordKind.Sale
         is Entry.VoidAsked -> RecordKind.VoidRequest
         is Entry.StockMoved -> RecordKind.Stock
+        is Entry.OrderMarked, is Entry.OrderNamed, is Entry.StepUndone -> RecordKind.Queue
+        is Entry.OrderPaid -> RecordKind.Payment
+        is Entry.UndoAsked -> RecordKind.PaymentUndo
     }
 
-/** The record's `data` as contracts/device-records.md has it. */
+/** The record's `data` as 013's contracts/device-records.md and 014's contracts/attendant-api.md have it. */
 fun Entry.data(): JsonObject = buildJsonObject {
     fun <T> set(name: String, shape: KSerializer<T>, value: T) = put(name, ApiJson.encodeToJsonElement(shape, value))
+    fun pay(paid: Paid) {
+        set("payment", Payment.serializer(), paid.payment)
+        if (paid !is Paid.By) return
+        put("version_id", paid.versionId)
+        paid.reference?.let { set("reference", PaymentReference.serializer(), it) }
+        paid.photo?.let { set("photo", PhotoNote.serializer(), it) }
+    }
     when (val entry = this@data) {
         is Entry.ShiftOpened -> put("opening_float_minor", entry.floatMinor)
         is Entry.ShiftClosed -> {
@@ -103,12 +196,8 @@ fun Entry.data(): JsonObject = buildJsonObject {
         is Entry.SaleMade -> {
             set("shift", Which.serializer(), entry.shift)
             put("lines", ApiJson.encodeToJsonElement(entry.lines.map { SaleLineRequest(it.item.id, it.quantity, it.machine?.id, it.priceMinor) }))
-            set("payment", Payment.serializer(), entry.paid.payment)
-            (entry.paid as? Paid.By)?.let { by ->
-                put("version_id", by.versionId)
-                by.reference?.let { set("reference", PaymentReference.serializer(), it) }
-                by.photo?.let { set("photo", PhotoNote.serializer(), it) }
-            }
+            pay(entry.paid)
+            entry.number?.let { put("order_number", it) }
         }
         is Entry.VoidAsked -> {
             set("sale", Which.serializer(), entry.sale)
@@ -117,6 +206,46 @@ fun Entry.data(): JsonObject = buildJsonObject {
         is Entry.StockMoved -> {
             set("type", StockEntryType.serializer(), entry.move)
             put("lines", ApiJson.encodeToJsonElement(entry.lines))
+        }
+        is Entry.OrderMarked -> {
+            set("order", Which.serializer(), entry.order)
+            put("after", entry.after)
+            putJsonArray("steps") {
+                entry.steps.forEach { mark ->
+                    addJsonObject {
+                        put("step", ApiJson.encodeToJsonElement(mark.step))
+                        mark.run?.let { put("run", ApiJson.encodeToJsonElement(it)) }
+                        mark.machine?.let { put("machine_id", it.id) }
+                        mark.reason?.let { put("reason", it) }
+                        mark.others?.let { put("others", ApiJson.encodeToJsonElement(it)) }
+                    }
+                }
+            }
+        }
+        is Entry.OrderNamed -> {
+            set("order", Which.serializer(), entry.order)
+            putJsonArray("steps") { addJsonObject { put("step", ApiJson.encodeToJsonElement(QueueStep.Named)) } }
+        }
+        is Entry.StepUndone -> {
+            set("order", Which.serializer(), entry.order)
+            put("after", entry.after)
+            putJsonArray("steps") {
+                addJsonObject {
+                    put("step", ApiJson.encodeToJsonElement(QueueStep.Undo))
+                    put("undoes", ApiJson.encodeToJsonElement(entry.undoes))
+                    entry.reason?.let { put("reason", it) }
+                }
+            }
+        }
+        is Entry.OrderPaid -> {
+            set("order", Which.serializer(), entry.order)
+            set("shift", Which.serializer(), entry.shift)
+            pay(entry.paid)
+            put("amount_minor", entry.amountMinor)
+        }
+        is Entry.UndoAsked -> {
+            set("payment", Which.serializer(), entry.payment)
+            put("reason", entry.reason)
         }
     }
 }

@@ -8,8 +8,9 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeTime
 import app.wattlark.attendant.records.entry
+import app.wattlark.attendant.records.moneyMinor
 
-/** One record in "Waiting to send"; [amountMinor] only for a sale of the attendant who looks. */
+/** One record in "Waiting to send"; [amountMinor] only for a sale or a payment of the attendant who looks. */
 data class WaitingRow(
     val key: String,
     @StringRes val what: Int,
@@ -27,8 +28,7 @@ fun waitingRows(records: List<KeptRecord>, times: List<MadeTime>, attendantId: S
             what = record.made.kind.words(entry),
             time = time,
             attendant = record.made.attendant.name,
-            amountMinor = (entry as? Entry.SaleMade)?.takeIf { record.made.attendant.id == attendantId }
-                ?.lines?.sumOf { it.quantity * it.priceMinor },
+            amountMinor = entry?.moneyMinor?.takeIf { record.made.attendant.id == attendantId },
         )
     }
 
@@ -38,6 +38,9 @@ private fun RecordKind.words(entry: Entry?): Int = when (this) {
     RecordKind.ShiftClose -> R.string.waiting_shift_closed
     RecordKind.Sale -> R.string.waiting_sale
     RecordKind.VoidRequest -> R.string.waiting_void_request
+    RecordKind.Queue -> R.string.waiting_order_step
+    RecordKind.Payment -> R.string.waiting_payment
+    RecordKind.PaymentUndo -> R.string.waiting_undo_payment
     RecordKind.Stock -> when ((entry as? Entry.StockMoved)?.move) {
         StockEntryType.StockIn -> R.string.waiting_stock_in
         StockEntryType.WriteOff -> R.string.waiting_write_off

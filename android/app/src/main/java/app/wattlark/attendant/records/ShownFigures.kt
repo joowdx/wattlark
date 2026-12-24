@@ -2,7 +2,10 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.MethodTotal
+import app.wattlark.attendant.api.OrderRef
+import app.wattlark.attendant.api.PaidWhen
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.RecordKind
@@ -13,6 +16,8 @@ import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.api.UndoState
+import app.wattlark.attendant.api.UnpaidOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -22,21 +27,35 @@ data class Shown<T>(val value: T, val receivedMs: Long, val own: Boolean)
 
 /** An open shift with this tablet's records in it; [waiting] are the ids of the sales still to be sent. */
 data class ShownShift(val shift: Shift, val waiting: Set<String> = emptySet(), val which: Which = Which(id = shift.id)) {
-    val cashMinor: Long get() = counted.filter { it.payment == Payment.Cash }.sumOf { it.totalMinor }
+    val cashMinor: Long get() = taken.filter { it.method == null }.sumOf { it.minor }
 
-    /** What each method used took, by name; the sales are newest first, so the first one names it. */
+    /** What each method used took, by the name it had last. */
     val methods: List<MethodTotal>
-        get() = counted.mapNotNull { sale -> sale.method?.let { it to sale.totalMinor } }
-            .groupBy({ (method, _) -> method.id })
-            .map { (id, sales) -> MethodTotal(id, sales.first().first.name, sales.sumOf { (_, minor) -> minor }) }
+        get() = taken.filter { it.method != null }
+            .groupBy { it.method!!.id }
+            .map { (id, all) -> MethodTotal(id, all.maxBy { it.ms }.method!!.name, all.sumOf { it.minor }) }
             .sortedBy { it.name.lowercase() }
     val expectedMinor: Long get() = shift.floatMinor + cashMinor
     val pendingVoids: List<String> get() = shift.sales.filter { it.state == SaleState.VoidPending }.map { it.id }
 
     fun which(sale: Sale) = if (sale.id in waiting) Which(key = sale.id) else Which(id = sale.id)
 
-    private val counted get() = shift.sales.filter { it.state != SaleState.Voided }
+    fun whichOrder(sale: Sale) = sale.order?.let { if (sale.id in waiting) Which(key = sale.id) else Which(id = it.id) }
+
+    fun which(payment: LaterPayment) = if (payment.id in waiting) Which(key = payment.id) else Which(id = payment.id)
+
+    /** The money of the shift: of its sales, and of the orders that were paid in it later. */
+    private val taken: List<Taken>
+        get() {
+            val counted = shift.sales.filter { it.state != SaleState.Voided }
+            val atOnce = counted.filter { it.payment != Payment.Later }.map { Taken(it.method, it.totalMinor, it.tsMs) }
+            val later = counted.mapNotNull { it.taken } + shift.earlier
+            return atOnce + later.filter { it.undo != UndoState.Undone }.map { Taken(it.method, it.amountMinor, it.tsMs) }
+        }
 }
+
+/** Null is cash. */
+private data class Taken(val method: Ref?, val minor: Long, val ms: Long)
 
 /**
  * What the screens show: the server's last answers with the effect of the records that they do not
@@ -122,10 +141,36 @@ private fun ShownShift?.after(record: KeptRecord, time: MadeTime): ShownShift? {
             which = Which(key = made.key),
         )
         is Entry.ShiftClosed -> null
-        is Entry.SaleMade -> this?.copy(shift = shift.copy(sales = listOf(entry.sale(made, time)) + shift.sales), waiting = waiting + made.key)
+        is Entry.SaleMade -> this?.copy(shift = shift.withSale(entry.sale(made, time)), waiting = waiting + made.key)
         is Entry.VoidAsked -> this?.copy(shift = shift.withVoidAsked(entry.sale))
-        is Entry.StockMoved, null -> this
+        is Entry.OrderPaid -> this?.copy(shift = shift.withPayment(entry.payment(made, time, shift)), waiting = waiting + made.key)
+        is Entry.UndoAsked -> this?.copy(shift = shift.withUndoAsked(entry.payment))
+        is Entry.StockMoved, is Entry.OrderMarked, is Entry.OrderNamed, is Entry.StepUndone, null -> this
     }
+}
+
+internal fun Shift.withSale(sale: Sale): Shift {
+    val owed = sale.order?.takeIf { sale.paid == PaidWhen.NotPaid }?.let { UnpaidOrder(it, sale.totalMinor) }
+    return copy(sales = listOf(sale) + sales.filterNot { it.id == sale.id }, notPaid = notPaid + listOfNotNull(owed))
+}
+
+/** The money goes with the order's sale when this shift made it. Of two payments the first made counts (014 research R11). */
+internal fun Shift.withPayment(payment: LaterPayment): Shift {
+    val sale = sales.firstOrNull { it.order?.id == payment.order.id }
+        ?: return copy(earlier = listOf(payment) + earlier.filterNot { it.id == payment.id })
+    val before = sale.taken?.takeIf { it.undo != UndoState.Undone }
+    val paidElsewhere = sale.paid == PaidWhen.Later && sale.taken == null
+    if (paidElsewhere || before != null && before.tsMs <= payment.tsMs) return this
+    return copy(
+        sales = sales.map { if (it.id == sale.id) it.copy(paid = PaidWhen.Later, taken = payment) else it },
+        notPaid = notPaid.filterNot { it.order.id == payment.order.id },
+    )
+}
+
+/** Counted until the owner agrees. */
+internal fun Shift.withUndoAsked(which: Which): Shift {
+    fun LaterPayment.asked() = if (id == which.id || which.key != null && key == which.key) copy(undo = UndoState.Requested) else this
+    return copy(sales = sales.map { it.copy(taken = it.taken?.asked()) }, earlier = earlier.map { it.asked() })
 }
 
 internal fun Shift.withVoidAsked(which: Which) = copy(
@@ -144,5 +189,22 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     totalMinor = totalMinor,
     state = SaleState.Recorded,
     recordedBy = made.attendant.name,
+    order = number?.let { OrderRef(made.key, it) },
+    paid = if (paid == Paid.Later) PaidWhen.NotPaid else PaidWhen.AtOnce,
     lines = lines.map { SaleLine(it.item.id, it.item.name, it.kind, it.machine, it.quantity, it.priceMinor, it.quantity * it.priceMinor) },
 )
+
+/** Under the id that its order has in [shift], which the server may have given after the payment was made. */
+private fun Entry.OrderPaid.payment(made: NewRecord, time: MadeTime, shift: Shift): LaterPayment {
+    val sold = shift.sales.firstOrNull { order.key != null && it.key == order.key }?.order
+    return LaterPayment(
+        id = made.key,
+        key = made.key,
+        order = sold ?: OrderRef(checkNotNull(order.id ?: order.key), number),
+        tsMs = time.ms,
+        amountMinor = amountMinor,
+        method = (paid as? Paid.By)?.method,
+        reference = (paid as? Paid.By)?.reference?.number,
+        photo = if (photo == null) PhotoState.None else PhotoState.Waiting,
+    )
+}

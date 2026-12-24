@@ -4,7 +4,10 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.MethodTotal
+import app.wattlark.attendant.api.OrderRef
+import app.wattlark.attendant.api.PaidWhen
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.Ref
@@ -16,6 +19,8 @@ import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.api.UndoState
+import app.wattlark.attendant.api.UnpaidOrder
 import app.wattlark.attendant.device.ServerAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -167,6 +172,78 @@ class ShownFiguresTest {
         clock.heard(1_500_000)
         assertTrue(figures.openShift("u1").first()!!.shift.sales.first().timeCertain)
     }
+
+    @Test
+    fun f014_as8_1_a_sale_to_be_paid_later_is_not_in_the_cash_and_is_on_the_list() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
+        val later = made(sale(14_000, Paid.Later).copy(number = 27))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(60_000, shown.expectedMinor)
+        assertEquals(listOf(UnpaidOrder(OrderRef(later, 27), 14_000)), shown.shift.notPaid)
+        assertEquals(PaidWhen.NotPaid, shown.shift.sales.first().paid)
+    }
+
+    @Test
+    fun f014_as8_7_the_money_counts_in_the_shift_that_took_it() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
+        val later = made(sale(14_000, Paid.Later).copy(number = 27))
+        val own = made(paid(Which(key = later), 27, 14_000))
+        val earlier = made(paid(Which(id = "o9"), 9, 5_000, by(MAYA)))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(74_000L to listOf(MethodTotal("maya", "Maya", 5_000)), shown.expectedMinor to shown.methods)
+        assertEquals(emptyList<UnpaidOrder>(), shown.shift.notPaid)
+        assertEquals(own, shown.shift.sales.first().taken?.id)
+        assertEquals(listOf(earlier), shown.shift.earlier.map { it.id })
+        assertEquals(setOf(later, own, earlier), shown.waiting)
+    }
+
+    @Test
+    fun f014_as8_13_a_payment_finds_its_sale_that_the_server_got_in_between() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
+        val later = made(sale(14_000, Paid.Later).copy(number = 27))
+        made(paid(Which(key = later), 27, 14_000))
+        val order = OrderRef("o1", 27)
+        val stored = sent.copy(id = "sale2", key = later, payment = Payment.Later, totalMinor = 14_000, order = order, paid = PaidWhen.NotPaid)
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift.copy(sales = listOf(stored, sent), notPaid = listOf(UnpaidOrder(order, 14_000))), through = 1))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(74_000, shown.expectedMinor)
+        assertEquals(emptyList<UnpaidOrder>() to emptyList<LaterPayment>(), shown.shift.notPaid to shown.shift.earlier)
+    }
+
+    @Test
+    fun f014_as8_11_a_payment_counts_until_the_owner_agrees_to_take_it_back() = runTest {
+        val taken = LaterPayment("p1", "k1", OrderRef("o9", 9), tsMs = 1_000_000, amountMinor = 5_000)
+        val undone = taken.copy(id = "p2", key = "k2", undo = UndoState.Undone)
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift.copy(earlier = listOf(taken, undone)), through = 0))
+        made(Entry.UndoAsked(Which(id = "p1"), "Wrong order"))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(65_000, shown.expectedMinor)
+        assertEquals(listOf(UndoState.Requested, UndoState.Undone), shown.shift.earlier.map { it.undo })
+    }
+
+    @Test
+    fun f014_as8_12_the_first_made_of_two_payments_pays_the_order() = runTest {
+        val order = OrderRef("o1", 27)
+        val first = LaterPayment("p1", "k1", order, tsMs = 1_000_000, amountMinor = 14_000)
+        val sale = sent.copy(payment = Payment.Later, totalMinor = 14_000, order = order, paid = PaidWhen.Later, taken = first)
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift.copy(sales = listOf(sale)), through = 0))
+        made(paid(Which(id = "o1"), 27, 14_000))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(64_000, shown.expectedMinor)
+        assertEquals(first, shown.shift.sales.single().taken)
+    }
+
+    private fun paid(order: Which, number: Long, minor: Long, paid: Paid = Paid.Cash) = Entry.OrderPaid(order, number, Which(id = "shift1"), paid, minor)
 
     private fun sale(minor: Long, paid: Paid = Paid.Cash, quantity: Long = 1, shift: Which = Which(id = "shift1")) =
         Entry.SaleMade(shift, paid, listOf(Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, quantity, minor / quantity)))

@@ -3,18 +3,18 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.RecordKind
 import kotlinx.coroutines.flow.first
 
-/** A sale that the server does not have yet. */
+/** A sale, or the later payment of one, that the server does not have yet. */
 data class WaitingSale(val totalMinor: Long, val madeMs: Long)
 
-/** The sales still on this tablet, which the server cannot compare a new one with. */
+/** The money taken that is still on this tablet, which the server cannot compare a new one with. */
 class WaitingSales(private val store: RecordStore, private val clock: MadeClock) {
-    /** The shop's sale with this reference number, by any method and attendant, unless its void was asked for. */
+    /** The one of the shop with this reference number, by any method and attendant, unless it was asked to be taken back. */
     suspend fun withReference(number: String): WaitingSale? {
         val records = ofThisShop(store.records.first())
         val entries = records.map { it.entry() }
-        val voided = entries.filterIsInstance<Entry.VoidAsked>().mapNotNull { it.sale.key }.toSet()
-        val at = records.indices.firstOrNull { nth -> records[nth].made.key !in voided && entries[nth]?.reference == number } ?: return null
-        return WaitingSale((entries[at] as Entry.SaleMade).totalMinor, clock.timesOf(records)[at].ms)
+        val takenBack = entries.mapNotNull { (it as? Entry.VoidAsked)?.sale?.key ?: (it as? Entry.UndoAsked)?.payment?.key }.toSet()
+        val at = records.indices.firstOrNull { nth -> records[nth].made.key !in takenBack && entries[nth]?.reference == number } ?: return null
+        return WaitingSale(entries[at]?.moneyMinor ?: 0, clock.timesOf(records)[at].ms)
     }
 
     /** Those of earlier enrolments too, when they were with the same shop. */
@@ -26,8 +26,8 @@ class WaitingSales(private val store: RecordStore, private val clock: MadeClock)
     }
 
     private companion object {
-        val KINDS = setOf(RecordKind.Sale, RecordKind.VoidRequest)
+        val KINDS = setOf(RecordKind.Sale, RecordKind.VoidRequest, RecordKind.Payment, RecordKind.PaymentUndo)
     }
 }
 
-private val Entry.reference: String? get() = ((this as? Entry.SaleMade)?.paid as? Paid.By)?.reference?.number
+private val Entry.reference: String? get() = (paid as? Paid.By)?.reference?.number

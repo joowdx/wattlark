@@ -45,6 +45,17 @@ interface AttendantApi {
     @GET("machine-states")
     suspend fun machineStates(): Response<MachineStatesAnswer>
 
+    /** Every order in the queue, with or without a shift; like [machineStates] it does not count as use. */
+    @GET("queue")
+    suspend fun queue(): Response<Queue>
+
+    @GET("released-orders")
+    suspend fun releasedOrders(): Response<ReleasedOrders>
+
+    /** Gives this tablet more numbers when it has few, and answers all it has not used. */
+    @POST("order-numbers")
+    suspend fun orderNumbers(@Header(PHONE_HEADER) phoneToken: String): Response<OrderNumberList>
+
     @POST("shifts")
     suspend fun openShift(@Body body: OpenShiftRequest): Response<Shift>
 
@@ -64,6 +75,10 @@ interface AttendantApi {
     @GET("sales/{sale}/receipt-photo")
     suspend fun receiptPhotoOf(@Path("sale") saleId: String): Response<ResponseBody>
 
+    /** As [receiptPhotoOf], for money taken for an order later. */
+    @GET("payments/{payment}/receipt-photo")
+    suspend fun receiptPhotoOfPayment(@Path("payment") paymentId: String): Response<ResponseBody>
+
     @POST("stock-entries")
     suspend fun recordStock(@Body body: StockEntriesRequest): Response<StockEntries>
 
@@ -74,7 +89,7 @@ interface AttendantApi {
     @POST("records")
     suspend fun sendRecords(@Header(PHONE_HEADER) phoneToken: String, @Body body: RecordsRequest): Response<RecordsAnswer>
 
-    /** The picture of a sale's receipt, after the sale; see [receiptPhoto]. */
+    /** The picture of the receipt of a sale or a later payment, after its record; see [receiptPhoto]. */
     @POST("receipt-photos")
     suspend fun sendReceiptPhoto(@Header(PHONE_HEADER) phoneToken: String, @Body body: MultipartBody): Response<Unit>
 
@@ -126,7 +141,7 @@ interface AttendantApi {
     }
 }
 
-/** The body of `POST receipt-photos`: [key] is that of the sale's record. */
+/** The body of `POST receipt-photos`: [key] is that of the sale's or payment's record. */
 fun receiptPhoto(key: String, jpeg: ByteArray): MultipartBody = MultipartBody.Builder()
     .setType(MultipartBody.FORM)
     .addFormDataPart("key", key)

@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
 enum class Payment {
     @SerialName("cash") Cash,
     @SerialName("method") Method,
+    /** Nothing was taken at the sale; only for one with an order. */
+    @SerialName("later") Later,
 }
 
 /** The methods that are on, by name; cash is not one of them. [revision] rises with every change to them. */

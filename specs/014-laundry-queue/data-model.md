@@ -165,8 +165,8 @@ Written with each row, in the same save. No entry holds a name.
 
 ## On the tablet (`shop.db`)
 
-- New step in `UPGRADES`; no table is emptied. The kept answers gain `Queue`, `ReleasedOrders` and `OrderNumbers`,
-  sealed as the others.
+- No new step in `UPGRADES`: records and answers are kept by the name of their kind. The kept answers gain
+  `InQueue`, `Released` and `OrderNumbers`, sealed as the others.
 - Record contents gain an order's number and name, queue steps, payments and undos.
 - A sale recorded by version 3 and not sent when the app is updated still names a machine: see quickstart
   "Prepare", which lets the tablet send everything first.

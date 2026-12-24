@@ -50,6 +50,25 @@ class WaitingRowsTest {
         assertEquals(listOf("Ana" to 7_500L, "Ben" to null, "Ana" to null), rows.map { it.attendant to it.amountMinor })
     }
 
+    @Test
+    fun f014_as6_1_steps_and_payments_of_orders_wait_too() {
+        val order = Which(id = "o1")
+        val rows = rows(
+            listOf(
+                Entry.OrderMarked(order, null, emptyList()) to ana,
+                Entry.OrderNamed(order, "Carla") to ana,
+                Entry.StepUndone(order, null, Which(id = "e1")) to ana,
+                Entry.OrderPaid(order, 27, Which(id = "shift1"), Paid.Cash, 14_000) to ana,
+                Entry.OrderPaid(order, 27, Which(id = "shift2"), Paid.Cash, 14_000) to ben,
+                Entry.UndoAsked(Which(id = "p1"), "Wrong order") to ana,
+            ),
+        )
+
+        val step = R.string.waiting_order_step
+        assertEquals(listOf(step, step, step, R.string.waiting_payment, R.string.waiting_payment, R.string.waiting_undo_payment), rows.map { it.what })
+        assertEquals(listOf(null, null, null, 14_000L, null, null), rows.map { it.amountMinor })
+    }
+
     private fun rows(made: List<Pair<Entry, Ref>>) = waitingRows(
         made.mapIndexed { i, (entry, who) -> KeptRecord(1, i + 1L, RecordState.Waiting, entry.madeBy(Seller("sign-in", who), FakeTablet())) },
         made.indices.map { MadeTime(it * 1_000L, certain = true) },

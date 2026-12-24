@@ -228,7 +228,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         val now = _state.value
         val shown = (now.view as? ShiftView.Open)?.shown ?: return
         if (now.busy) return
-        record(Entry.VoidAsked(shown.which(sale), reason)) { copy(sheet = null) }.invokeOnCompletion { load() }
+        record(Entry.VoidAsked(shown.which(sale), reason, shown.whichOrder(sale))) { copy(sheet = null) }.invokeOnCompletion { load() }
     }
 
     fun signOut() {
@@ -264,6 +264,6 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun ShownShift.closed(countedMinor: Long) = ShiftClosing(
         shift.copy(countedMinor = countedMinor, expectedMinor = expectedMinor, methods = methods),
-        ShiftSummary(expectedMinor, countedMinor - expectedMinor, methods, pendingVoids),
+        ShiftSummary(expectedMinor, countedMinor - expectedMinor, methods, pendingVoids, shift.notPaid, shift.earlier),
     )
 }
