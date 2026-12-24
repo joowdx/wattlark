@@ -44,8 +44,8 @@ class PayScreenTest : ScreenTest() {
         payBy("BPI")
 
         see("Pay with BPI")
-        listOf("Main St", "BPI", "MA*** S.", "MARIA SANTOS MADEUP", "₱ 15.00").forEach { see(hasText(it)) }
-        see(spoken("Code for ₱ 15.00, BPI, MA*** S."))
+        listOf("Main St", "BPI", "InstaPay QR", "MA*** S.", "MARIA SANTOS MADEUP", "₱ 15.00").forEach { see(hasText(it)) }
+        see(spoken("Code for ₱ 15.00, BPI, InstaPay QR, MA*** S."))
         compose.onAllNodes(hasText("The customer types", substring = true)).assertCountEquals(0)
         assertTrue("the screen stays on", WindowInspector.getGlobalWindowViews().any { it.keepsScreenOn() })
 

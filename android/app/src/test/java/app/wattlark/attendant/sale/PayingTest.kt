@@ -495,7 +495,7 @@ class PayingTest {
         const val USED = "This reference is already on the ₱140.00 sale of 14:05."
         val CODE = PaymentExamples.personal
         val METHODS = """{"revision":2,"methods":[
-            {"id":"bpi","version_id":"v1","name":"BPI","asks_reference":true,"code":{"content":"${CODE.content}","account_name":"${CODE.accountName}","takes_amount":true}},
+            {"id":"bpi","version_id":"v1","name":"BPI","asks_reference":true,"code":{"content":"${CODE.content}","kind":"personal","account_name":"${CODE.accountName}","takes_amount":true}},
             {"id":"card","version_id":"v2","name":"Card","asks_reference":false}]}"""
         const val CATALOGUE = """{"items":[{"id":"shoe","name":"Shoe cleaning","kind":"service","price_minor":14000}],"machines":[]}"""
         val NEW_CATALOGUE = CATALOGUE.replace("14000", "15000")

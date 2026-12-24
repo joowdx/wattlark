@@ -103,7 +103,7 @@ export default function PaymentMethods({
                 <CodeTrial
                     methodId={tried.id}
                     name={tried.name}
-                    codeId={tried.code.id}
+                    code={tried.code}
                     onClose={() => setTrying(null)}
                 />
             )}

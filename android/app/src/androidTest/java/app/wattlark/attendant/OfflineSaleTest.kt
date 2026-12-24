@@ -46,7 +46,7 @@ class OfflineSaleTest : ScreenTest() {
         tap(spoken("Shoe cleaning"))
         tap(button("Pay"))
         tap(button("BPI"))
-        see(spoken("Code for ₱ 250.00, BPI, MA*** S."))
+        see(spoken("Code for ₱ 250.00, BPI, InstaPay QR, MA*** S."))
         type("Reference number", "7012 345 678901")
         tap(button("Record ₱ 250.00"))
         see("Saved on this tablet")

@@ -70,8 +70,9 @@ In the shop's menu after Price list.
 ## Counter
 
 - The payment choice lists cash and the methods, as in the app; with only cash there is no choice.
-- A method with a code shows the same card: shop, method, code, account name, amount, `Code not accepted`, and
-  the text for a code without an amount. The page asks the server for the code of the total shown.
+- A method with a code shows the same card: shop, method, kind, code, account name, amount, `Code not
+  accepted`, and the text for a code without an amount. The page asks the server for the code of the total
+  shown.
 - The reference number is typed. No photos.
 
 ## Shifts, days without a shift, periods

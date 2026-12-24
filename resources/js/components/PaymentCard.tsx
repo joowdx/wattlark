@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import CodeKindTag from '@/components/CodeKindTag';
 import { Button } from '@/components/ui/button';
 import { moneyText } from '@/lib/money';
 import { paymentMethodCodes, withFilters } from '@/lib/routes';
@@ -33,6 +34,7 @@ export default function PaymentCard({
                 <p className="text-lg font-semibold">{method.name}</p>
                 {code && (
                     <>
+                        <CodeKindTag kind={code.kind} />
                         <CodePicture
                             method={method}
                             totalMinor={inCode ? totalMinor : null}

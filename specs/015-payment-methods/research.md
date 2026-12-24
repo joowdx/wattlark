@@ -280,6 +280,26 @@ check.
 Real codes and receipts are personal data: they stay in `data/` (not in git). Tests use made-up accounts and
 numbers. M1 and M2 come before US1, M3 before US8.
 
-**M1 so far (2026-12-24)**: one real code, Maya personal, from a picture. Read; bank and account name known;
-an amount can be put in. US1 to US3 were built with this one, because no result of the open codes changes the
-design: a code that is refused shows its reason, and FR-019 covers an amount that an app does not take.
+**M1 so far (2026-12-24)**: one real code, Maya personal (`PAPHPHM1XXX`), from a picture. Read; bank and account
+name known, the name not hidden. Tag 27 has the account in part 04 and no part 03. The shown end is the end of
+the mobile number printed with the code, so its owner knows it. With ₱1.00 put in, only 01, 54 and 63 change.
+
+**M2 so far (2026-12-24)**: the same code in the look of R9, scanned by the owner with GCash.
+
+| Field 01 | Amount | GCash |
+|---|---|---|
+| 11 | none | works |
+| 12 | `1.00` (what Wattlark makes) | works |
+| 12 | `1` | works |
+| 11 | `1.00` | refused |
+
+So an amount always goes with 01 = 12 (R8). The same text as `1.00`, drawn plain with less error correction,
+was refused: the look with level H is a requirement, not only a matter of taste.
+
+Paayo's trials with a personal Landbank code in this look (2026-10-20, its decision 0070): GCash, Maya and
+Landbank read it with an amount. GCash and Landbank lock the amount; Maya lets the customer change it, so the
+attendant still checks what was paid. Field 62 filled in nothing, so it is never added.
+
+**Not measured**: a code of GCash or BPI, a business code, a photo of a stand, and a second code of one account.
+US1 to US3 were built with this, because no result of the open codes changes the design: a code that is refused
+shows its reason, and FR-019 covers an amount that an app does not take.

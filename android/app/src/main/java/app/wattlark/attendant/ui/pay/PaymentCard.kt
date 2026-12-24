@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,18 +20,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.CodeKind
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.ui.components.BigFigure
 
 private val Ink = Color(0xFF04210F)
 private val SecondaryInk = Color(0xFF3F5A48)
+private val Tag = Color(0xFF4ADE80)
 
 /** What the customer looks at: who is paid, the code and the amount; dark on white in every theme. */
 @Composable
 fun PaymentCard(shopName: String, method: PaymentMethod, code: ShownCode?, amount: String, codeSide: Dp, modifier: Modifier = Modifier) {
     val account = method.code.takeIf { code is ShownCode.Ready }
-    val spoken = account?.let { listOfNotNull(stringResource(R.string.pay_code_spoken, amount), method.name, it.accountName).joinToString() }
+    val spoken = account?.let { listOfNotNull(stringResource(R.string.pay_code_spoken, amount), method.name, stringResource(it.kind.label), it.accountName).joinToString() }
     val type = MaterialTheme.typography
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -42,6 +45,7 @@ fun PaymentCard(shopName: String, method: PaymentMethod, code: ShownCode?, amoun
     ) {
         CardText(shopName, type.bodySmall, SecondaryInk)
         CardText(method.name, type.titleLarge)
+        account?.let { KindTag(it.kind) }
         when (code) {
             // No padding: the white around the code is part of its picture.
             is ShownCode.Ready -> PaymentCode(code.content, Modifier.size(codeSide))
@@ -53,6 +57,21 @@ fun PaymentCard(shopName: String, method: PaymentMethod, code: ShownCode?, amoun
         BigFigure(amount, type.displaySmall.copy(textAlign = TextAlign.Center), Modifier.padding(horizontal = 14.dp).padding(top = 6.dp), Ink)
     }
 }
+
+/** What the customer's app calls a code of this kind. */
+private val CodeKind.label
+    get() = when (this) {
+        CodeKind.Personal -> R.string.pay_code_personal
+        CodeKind.Business -> R.string.pay_code_business
+    }
+
+@Composable
+private fun KindTag(kind: CodeKind) = Text(
+    stringResource(kind.label),
+    style = MaterialTheme.typography.labelMedium,
+    color = Ink,
+    modifier = Modifier.padding(top = 4.dp).background(Tag, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+)
 
 @Composable
 private fun CardText(text: String, style: TextStyle, color: Color = Ink, modifier: Modifier = Modifier) {

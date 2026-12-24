@@ -205,6 +205,7 @@ describe('SaleForm', () => {
 
     it('f015 AS2-9 shows the code for the total of the sale', () => {
         const code = {
+            kind: 'personal' as const,
             account_name: null,
             full_name: null,
             takes_amount: true,

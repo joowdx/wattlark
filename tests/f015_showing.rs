@@ -205,6 +205,7 @@ async fn f015_as2_9_the_counter_knows_the_code_of_a_method(app: Application) {
     page.equals("methods.1.name", "Maya").equals(
         "methods.1.code",
         json!({
+            "kind": "business",
             "account_name": example(BUSINESS).account_name,
             "full_name": null,
             "takes_amount": true,

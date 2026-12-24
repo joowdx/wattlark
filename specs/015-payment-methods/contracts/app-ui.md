@@ -20,7 +20,7 @@ From top to bottom; the button stays in place at the bottom.
 | Part | Content |
 |---|---|
 | Top bar | Back, `Pay with BPI` |
-| Card, white | `{shop}`, `BPI`, the code, the account name, the full name below it if there is one |
+| Card, white | `{shop}`, `BPI`, the kind of the code, the code, the account name, the full name below it if there is one |
 | Amount | `₱140.00` as a large figure under the code, inside the card |
 | Below the card, code without amount | `The customer types ₱140.00.` |
 | Below the card, code with amount | button `Code not accepted` |
@@ -28,6 +28,8 @@ From top to bottom; the button stays in place at the bottom.
 | Bottom | `Record ₱140.00` |
 
 - The card is dark on white in every theme. Sizes as in research R9. The screen stays on while it shows.
+- The kind is a light green tag (`#4ade80`): `InstaPay QR` for a personal code, `QR Ph` for a business code.
+  These are words, not the official marks.
 - **No code**: the card shows the shop, the method and the amount.
 - `Code not accepted` changes to the code without an amount and to the text for it, until the screen closes.
 - Back returns to the sale with all items; nothing is recorded.
@@ -38,7 +40,7 @@ From top to bottom; the button stays in place at the bottom.
 - `Record` is enabled when the reference has its form or none is asked for. Spaces in it do not count. It never
   says that a payment arrived.
 - A line that was removed from the sale cannot be brought back (`Undo`) once a method is chosen.
-- A screen reader reads the card as one: `Code for ₱140.00, BPI, JUAN D.`
+- A screen reader reads the card as one: `Code for ₱140.00, BPI, InstaPay QR, JUAN D.`
 
 ## Take photo
 

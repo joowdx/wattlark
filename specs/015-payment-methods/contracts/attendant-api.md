@@ -16,7 +16,7 @@ not in it.
     {
       "id": "…", "version_id": "…", "name": "BPI", "asks_reference": true,
       "code": {
-        "content": "000201010211…6304A1B2",
+        "content": "000201010211…6304A1B2", "kind": "personal",
         "account_name": "JUAN D.", "full_name": "Juan Dela Cruz",
         "takes_amount": true
       }
@@ -26,8 +26,8 @@ not in it.
 }
 ```
 
-`takes_amount` is false for a code that was not tried. `account_name` or `full_name` may be missing, never
-both.
+`kind` is `personal` or `business`. `takes_amount` is false for a code that was not tried. `account_name` or
+`full_name` may be missing, never both.
 
 ## `POST /contact`
 

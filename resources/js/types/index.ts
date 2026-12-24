@@ -335,6 +335,7 @@ export type CounterMethod = {
 
 /** Whom a method's code pays, for the card that shows it. */
 export type CounterCode = {
+    kind: CodeAccount['kind'];
     account_name: string | null;
     full_name: string | null;
     /** Null until the owner tried it. */

@@ -29,6 +29,7 @@ const bpi: CounterMethod = {
     name: 'BPI',
     asks_reference: true,
     code: {
+        kind: 'personal',
         account_name: 'JUAN D.',
         full_name: 'Juan Dela Cruz',
         takes_amount: true,
@@ -39,7 +40,12 @@ const maya: CounterMethod = {
     id: 'm-maya',
     version_id: 'v-maya',
     name: 'Maya',
-    code: { account_name: 'ANA C.', full_name: null, takes_amount: false },
+    code: {
+        kind: 'business',
+        account_name: 'ANA C.',
+        full_name: null,
+        takes_amount: false,
+    },
 };
 const card: CounterMethod = {
     id: 'm-card',
@@ -107,6 +113,16 @@ describe('PaymentChoice', () => {
         expect(source()).toBe(
             '/payment-methods/m-bpi/code?amount_minor=14000&version=v-bpi',
         );
+    });
+
+    it('f015 AS2-9 names the kind of code to scan', () => {
+        show();
+        payBy('BPI');
+        expect(screen.getByText('InstaPay QR')).toBeTruthy();
+        payBy('Maya');
+        expect(screen.getByText('QR Ph')).toBeTruthy();
+        payBy('Card');
+        expect(screen.queryByText(/InstaPay QR|QR Ph/)).toBeNull();
     });
 
     it('f015 AS2-9 never leaves the code of an earlier total', () => {

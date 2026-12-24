@@ -272,6 +272,7 @@ describe('trying a code', () => {
         answer({ try_code: 'bpi' });
         const dialog = within(screen.getByRole('dialog'));
         expect(dialog.getByText(question)).toBeTruthy();
+        expect(dialog.getByText('InstaPay QR')).toBeTruthy();
         expect(
             dialog
                 .getByRole('img', { name: 'Code for ₱1.00, BPI' })

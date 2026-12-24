@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import CodeKindTag from '@/components/CodeKindTag';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -10,6 +11,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { codeTrials, withFilters } from '@/lib/routes';
+import type { MethodCode } from '@/types';
 
 /**
  * Whether apps take an amount in the code of a method (015 US3): the owner scans it with ₱1.00 in
@@ -18,12 +20,12 @@ import { codeTrials, withFilters } from '@/lib/routes';
 export default function CodeTrial({
     methodId,
     name,
-    codeId,
+    code,
     onClose,
 }: {
     methodId: string;
     name: string;
-    codeId: string;
+    code: Pick<MethodCode, 'id' | 'kind'>;
     onClose: () => void;
 }) {
     const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export default function CodeTrial({
     const answer = (worked: '1' | '0') =>
         router.post(
             codeTrials.store.url(methodId),
-            { code_id: codeId, worked },
+            { code_id: code.id, worked },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),
@@ -51,14 +53,17 @@ export default function CodeTrial({
                         ₱1.00 and your name? You do not need to pay.
                     </SheetDescription>
                 </SheetHeader>
-                <img
-                    // Named by its code, or a browser shows the one it replaced.
-                    src={withFilters(codeTrials.show.url(methodId), {
-                        code_id: codeId,
-                    })}
-                    alt={`Code for ₱1.00, ${name}`}
-                    className="mx-auto w-88 max-w-full rounded-lg"
-                />
+                <div className="mx-auto flex flex-col items-center rounded-lg bg-white pt-4">
+                    <CodeKindTag kind={code.kind} />
+                    <img
+                        // Named by its code, or a browser shows the one it replaced.
+                        src={withFilters(codeTrials.show.url(methodId), {
+                            code_id: code.id,
+                        })}
+                        alt={`Code for ₱1.00, ${name}`}
+                        className="w-88 max-w-full"
+                    />
+                </div>
                 <SheetFooter className="mt-0">
                     {refusal && (
                         <p role="alert" className="text-sm text-destructive">

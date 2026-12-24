@@ -7,6 +7,7 @@ use serde::Serialize;
 use super::MoneyResource;
 use crate::models::{CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry};
 use crate::support::Money;
+use crate::support::payment_qr::CodeKind;
 
 #[derive(Debug, Serialize)]
 pub struct CounterItem {
@@ -60,6 +61,7 @@ pub struct CounterMethod {
 /// Whom a method's code pays, for the card that shows it.
 #[derive(Debug, Serialize)]
 pub struct CounterCode {
+    pub kind: CodeKind,
     pub account_name: Option<String>,
     pub full_name: Option<String>,
     /// None until the owner tried it.
@@ -79,6 +81,7 @@ impl CounterMethod {
                 .code_id
                 .and_then(|id| codes.get(&id))
                 .map(|code| CounterCode {
+                    kind: code.kind,
                     account_name: code.account_name.clone(),
                     full_name: v.full_name,
                     takes_amount: v.takes_amount,

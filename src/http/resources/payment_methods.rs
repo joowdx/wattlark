@@ -189,6 +189,7 @@ pub struct AppPaymentMethod {
 #[derive(Debug, Serialize)]
 pub struct AppPaymentCode {
     pub content: String,
+    pub kind: CodeKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub account_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -233,6 +234,7 @@ impl AppPaymentMethod {
             asks_reference: version.asks_reference,
             code: code.map(|code| AppPaymentCode {
                 content: code.content,
+                kind: code.kind,
                 account_name: code.account_name,
                 full_name: version.full_name,
                 takes_amount: version.takes_amount == Some(true),
