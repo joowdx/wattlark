@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 sealed interface SessionState {
-    /** [signInId] is the sign-in under which the tablet keeps this attendant's records. */
-    data class Active(val token: String, val user: Ref, val signInId: String) : SessionState
+    /**
+     * [signInId] is the sign-in under which the tablet keeps this attendant's records. After a sign-in
+     * without the server there is no [token] until [signInKey] is exchanged for one.
+     */
+    data class Active(val token: String?, val user: Ref, val signInId: String, val signInKey: String? = null) : SessionState
 
     /** No session; [reason] is why the last one ended (null before the first sign-in). */
     data class Ended(val reason: ErrorCode?) : SessionState
@@ -42,11 +45,26 @@ class SessionHolder(
     private var idleLimit: Duration = DEFAULT_IDLE_LIMIT
     private var idleWatch: Job? = null
 
+    fun start(token: String, user: Ref, signInId: String, idleLimitMs: Long) =
+        start(SessionState.Active(token, user, signInId), idleLimitMs)
+
+    /** A sign-in that the tablet checked by itself. */
+    fun startOffline(user: Ref, signInId: String, signInKey: String) =
+        start(SessionState.Active(token = null, user, signInId, signInKey), idleLimitMs = 0)
+
+    /** The server's token for a session that began without it, unless that one is over. */
     @Synchronized
-    fun start(token: String, user: Ref, signInId: String, idleLimitMs: Long) {
+    fun resume(signInId: String, token: String) {
+        active?.takeIf { it.token == null && it.signInId == signInId }?.let {
+            _state.value = it.copy(token = token, signInKey = null)
+        }
+    }
+
+    @Synchronized
+    private fun start(session: SessionState.Active, idleLimitMs: Long) {
         idleLimit = idleLimitMs.takeIf { it > 0 }?.milliseconds ?: DEFAULT_IDLE_LIMIT
         lastTouch = timeSource.markNow()
-        _state.value = SessionState.Active(token, user, signInId)
+        _state.value = session
         idleWatch?.cancel()
         idleWatch = scope.launch {
             while (true) {

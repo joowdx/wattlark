@@ -12,14 +12,14 @@ import androidx.compose.ui.semantics.semantics
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** A refusal or failure under a form, announced by TalkBack when it appears. */
+/** A refusal or failure under a form, announced by TalkBack when it appears; [spoken] is false while it counts down. */
 @Composable
-fun ProblemText(text: String, modifier: Modifier = Modifier) {
+fun ProblemText(text: String, modifier: Modifier = Modifier, spoken: Boolean = true) {
     Text(
         text,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.error,
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.semantics { if (spoken) liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -33,6 +33,10 @@ fun NoticeText(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
+
+/** The tablet's own wait after too many wrong passwords. */
+@Composable
+fun waitText(seconds: Long): String = pluralStringResource(R.plurals.problem_wait, seconds.toInt(), seconds)
 
 /** The throttle message, with the server's Retry-After when it sent one. */
 @Composable

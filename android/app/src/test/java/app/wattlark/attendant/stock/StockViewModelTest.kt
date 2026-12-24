@@ -1,5 +1,6 @@
 package app.wattlark.attendant.stock
 
+import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.apiResponse
@@ -14,13 +15,8 @@ import app.wattlark.attendant.ui.stock.StockSheet
 import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.stock.WriteOffReason
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -34,8 +30,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class StockViewModelTest {
+    @get:Rule
+    val main = MainRule()
+
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -44,14 +42,12 @@ class StockViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         shop = TestShop(folder.root)
     }
 
     @After
     fun tearDown() {
         shop.close()
-        Dispatchers.resetMain()
     }
 
     @Test

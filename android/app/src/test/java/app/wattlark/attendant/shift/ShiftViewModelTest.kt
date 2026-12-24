@@ -1,5 +1,6 @@
 package app.wattlark.attendant.shift
 
+import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Shop
@@ -11,15 +12,10 @@ import app.wattlark.attendant.ui.shift.ShiftProblem
 import app.wattlark.attendant.ui.shift.ShiftSheet
 import app.wattlark.attendant.ui.shift.ShiftView
 import app.wattlark.attendant.ui.shift.ShiftViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -31,8 +27,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ShiftViewModelTest {
+    @get:Rule
+    val main = MainRule()
+
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -41,14 +39,12 @@ class ShiftViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         shop = TestShop(folder.root)
     }
 
     @After
     fun tearDown() {
         shop.close()
-        Dispatchers.resetMain()
     }
 
     @Test

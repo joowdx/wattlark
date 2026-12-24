@@ -1,5 +1,6 @@
 package app.wattlark.attendant.sale
 
+import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.json
@@ -11,15 +12,10 @@ import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -35,8 +31,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class SaleViewModelTest {
+    @get:Rule
+    val main = MainRule()
+
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -45,14 +43,12 @@ class SaleViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         shop = TestShop(folder.root)
     }
 
     @After
     fun tearDown() {
         shop.close()
-        Dispatchers.resetMain()
     }
 
     @Test

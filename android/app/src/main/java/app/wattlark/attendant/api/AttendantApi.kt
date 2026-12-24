@@ -24,6 +24,9 @@ interface AttendantApi {
     @POST("sessions")
     suspend fun signIn(@Header(PHONE_HEADER) phoneToken: String, @Body body: SignInRequest): Response<SignIn>
 
+    @POST("sessions/resumed")
+    suspend fun resumeSession(@Header(PHONE_HEADER) phoneToken: String, @Body body: ResumeRequest): Response<SignIn>
+
     @DELETE("sessions/current")
     suspend fun signOut(): Response<Unit>
 

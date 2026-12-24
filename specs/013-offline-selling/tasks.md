@@ -295,7 +295,7 @@ with everything in it.
   sales, stock in, a count, a void request and closing in one delivery)
 - [x] T053 [P] [US4] Failing tests in `tests/f013_resumed_sessions.rs` for `POST /sessions/resumed`: every
   row of its table, and no new `phone_sign_ins` row
-- [ ] T054 [P] [US4] Failing tests in `$UNIT/lock/OfflineSignInTest.kt`: `f013_as4_1_…`, `f013_as4_2_…`, the
+- [x] T054 [P] [US4] Failing tests in `$UNIT/lock/OfflineSignInTest.kt`: `f013_as4_1_…`, `f013_as4_2_…`, the
   growing wait after 5 wrong passwords, and that neither the password nor a hash of it is stored
 - [ ] T055 [P] [US4] Failing tests in `$UNIT/shift/OfflineShiftTest.kt`: `f013_as4_3_…`, `f013_as4_4_…`,
   `f013_as4_6_…` (a sent and a waiting sale) and `f013_as4_8_…`
@@ -305,9 +305,9 @@ with everything in it.
 
 - [x] T057 [US4] `src/http/handlers/api/attendant/resumed_sessions.rs`, its action in
   `src/actions/phone_sessions.rs` and its route
-- [ ] T058 [US4] `$APP/lock/SecretKeys.kt`: the derivation of research R6 with the Keystore key, on a
+- [x] T058 [US4] `$APP/lock/SecretKeys.kt`: the derivation of research R6 with the Keystore key, on a
   background thread
-- [ ] T059 [US4] `$APP/lock/OfflineSignIn.kt` and `$APP/ui/signin/SignInViewModel.kt`: sign in offline,
+- [x] T059 [US4] `$APP/lock/OfflineSignIn.kt` and `$APP/ui/signin/SignInViewModel.kt`: sign in offline,
   resume at the next contact, texts of contracts/app-ui.md "Signing in offline"
 - [ ] T060 [US4] Open and close a shift offline in `$APP/ui/shift/ShiftViewModel.kt`,
   `$APP/ui/shift/OpenShiftScreen.kt`, `$APP/ui/shift/ShiftSheets.kt` and

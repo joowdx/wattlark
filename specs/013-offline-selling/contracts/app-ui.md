@@ -60,6 +60,7 @@ An uncertain time is written `about 14:20`.
 | Wrong password | `Wrong username or password.` as online |
 | Never signed in here | `The first sign-in on this tablet needs the server.` |
 | Too many tries | `Too many tries. Try again in 60 seconds.`, counting down |
+| Storage full | `This tablet is full. Make room, then sign in again.` No password is tried that cannot be counted |
 
 ## Choose a PIN
 

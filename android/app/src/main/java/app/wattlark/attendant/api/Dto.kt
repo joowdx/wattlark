@@ -30,6 +30,13 @@ data class Enrolment(
 @Serializable
 data class SignInRequest(val username: String, val password: String)
 
+/** Asks for a session under a sign-in that the tablet opened by itself. */
+@Serializable
+data class ResumeRequest(
+    @SerialName("sign_in_id") val signInId: String,
+    @SerialName("sign_in_key") val signInKey: String,
+)
+
 @Serializable
 data class SignIn(
     @SerialName("session_token") val sessionToken: String,

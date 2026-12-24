@@ -2,6 +2,7 @@ package app.wattlark.attendant.device
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.Screen
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
@@ -30,15 +31,11 @@ import app.wattlark.attendant.ui.signin.SignInProblem
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -56,8 +53,10 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class EnrolmentTest {
+    @get:Rule
+    val main = MainRule()
+
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -71,7 +70,6 @@ class EnrolmentTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         server = httpsServer(certificate)
         address = ServerAddress(HOST, server.port, certificate.pin())
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
@@ -83,7 +81,6 @@ class EnrolmentTest {
     fun tearDown() {
         server.close()
         scope.cancel()
-        Dispatchers.resetMain()
     }
 
     @Test

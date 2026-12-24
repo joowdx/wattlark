@@ -7,6 +7,8 @@ import app.wattlark.attendant.api.AttendantApi
 import app.wattlark.attendant.api.ContactRequest
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.ResumeRequest
+import app.wattlark.attendant.api.SignIn
 import app.wattlark.attendant.api.Standing
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
@@ -16,6 +18,7 @@ import app.wattlark.attendant.contact.ServerState
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.lock.OfflineSignIn
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.RecordStore
@@ -30,6 +33,9 @@ import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
 import app.wattlark.attendant.session.SessionHolder
+import app.wattlark.attendant.session.SessionState
+import java.io.IOException
+import java.security.GeneralSecurityException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +51,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Response
 
@@ -55,7 +62,7 @@ class AppContainer(
     val records: RecordStore,
     private val tablet: TabletClock,
     val appVersion: Int = BuildConfig.VERSION_CODE,
-    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     constructor(context: Context) :
         this(DeviceStore(context), DisplayStore(context), ShopDb(context), SystemTabletClock(context))
@@ -67,7 +74,10 @@ class AppContainer(
 
     val figures = ShownFigures(cache, records, clock)
 
-    val serverIsAway: Flow<Boolean> = contact.state.map { it is ServerState.Away }.distinctUntilChanged()
+    val offlineSignIn = OfflineSignIn(deviceStore, tablet)
+
+    /** Also until a session that began without the server has the server's token. */
+    val serverIsAway: Flow<Boolean> = combine(contact.state, session.state, ::isAway).distinctUntilChanged()
 
     private val recorder = Recorder(records, tablet, clock, cache, scope, ::isAway) { request ->
         val token = deviceStore.deviceToken().orEmpty()
@@ -82,6 +92,7 @@ class AppContainer(
     val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
 
     private var connection: Pair<ServerAddress, AttendantApi>? = null
+    private val resuming = Mutex()
     private val sending = ConcurrentHashMap<ServerAddress, AttendantApi>()
 
     /** The API on [server]; also used during enrolment, before the address is stored. */
@@ -99,16 +110,24 @@ class AppContainer(
     /**
      * Calls the enrolled server. Any 401 ends the session with the server's reason; `revoked` and
      * `not_enrolled` also forget the phone's enrolment, so the app returns to enrolment. After 426 and
-     * `audit_broken` the bar is brought up to date at once.
+     * `audit_broken` the bar is brought up to date at once. For a session without a token the server is
+     * not reached, and nothing is asked.
      */
     suspend fun <T : Any> call(request: suspend AttendantApi.() -> Response<T>): ApiResult<T> {
+        if (session.active.hasNoToken()) return ApiResult.Unreachable(IOException("The session has no token yet"))
         val api = enrolledApi()
         return apiCall { api.request() }.also { observe(it) }
     }
 
-    suspend fun callNoContent(request: suspend AttendantApi.() -> Response<Unit>): ApiResult<Unit> {
-        val api = enrolledApi()
-        return apiCallNoContent { api.request() }.also { observe(it) }
+    /** Keeps what the attendant needs to sign in without the server the next time. */
+    fun rememberSignIn(username: String, password: String, signIn: SignIn) = scope.launch {
+        try {
+            offlineSignIn.remember(username, password, signIn)
+        } catch (_: IOException) {
+            // No room: the next sign-in needs the server again.
+        } catch (_: GeneralSecurityException) {
+            // No Keystore: the same.
+        }
     }
 
     /** Records [entry] for the signed-in attendant, whether or not the server is there. */
@@ -119,11 +138,21 @@ class AppContainer(
 
     /** Tells the server when it is there; the tablet does not wait long for it. */
     suspend fun signOut() {
-        if (!isAway()) withTimeoutOrNull(SIGN_OUT_LIMIT) { callNoContent { signOut() } }
+        if (!isAway()) {
+            withTimeoutOrNull(SIGN_OUT_LIMIT) {
+                val api = enrolledApi()
+                observe(apiCallNoContent { api.signOut() })
+            }
+        }
         session.end(ErrorCode.SignedOut)
     }
 
-    private fun isAway() = contact.state.value is ServerState.Away
+    fun isAway() = isAway(contact.state.value, session.state.value)
+
+    private fun isAway(server: ServerState, session: SessionState) =
+        server is ServerState.Away || (session as? SessionState.Active).hasNoToken()
+
+    private fun SessionState.Active?.hasNoToken() = this != null && token == null
 
     /** Keeps [enrolment] in the list of records first, so that no record is ever without one. */
     suspend fun enrol(server: ServerAddress, enrolment: Enrolment) {
@@ -163,6 +192,32 @@ class AppContainer(
         val token = deviceStore.deviceToken().orEmpty()
         val api = enrolledApi()
         return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = session.active?.signInId)) }
+            .also { if (it is ApiResult.Ok) scope.launch { resumeSession(api, token) } }
+    }
+
+    /** Exchanges the key of a sign-in without the server for a session; tried again at the next contact. */
+    private suspend fun resumeSession(api: AttendantApi, phoneToken: String) {
+        val signIn = session.active ?: return
+        val key = signIn.signInKey ?: return
+        if (!resuming.tryLock()) return
+        try {
+            val result = apiCall { api.resumeSession(phoneToken, ResumeRequest(signIn.signInId, key)) }
+            when {
+                result is ApiResult.Ok -> session.resume(signIn.signInId, result.value.sessionToken)
+                result is ApiResult.Refused && result.status == 401 && session.active?.signInId == signIn.signInId -> {
+                    forgetSignIn(signIn.signInId)
+                    observe(result)
+                }
+            }
+        } finally {
+            resuming.unlock()
+        }
+    }
+
+    private suspend fun forgetSignIn(id: String) = try {
+        offlineSignIn.forget(id)
+    } catch (_: IOException) {
+        // No room; its key opens nothing on the server anyway.
     }
 
     /** Drops the enrolment and the session; the app shows the enrolment screen with [reason]. */
@@ -176,7 +231,11 @@ class AppContainer(
         when {
             result is ApiResult.AppOutdated || result is ApiResult.Refused && result.code == ErrorCode.AuditBroken -> contact.tryNow()
             result is ApiResult.Refused && result.status == 401 && result.code in DEVICE_ENDED -> forgetDevice(result.code)
-            else -> session.observe(result)
+            else -> {
+                val signIn = session.active?.signInId
+                session.observe(result)
+                if (signIn != null && result is ApiResult.Refused && result.code in SIGN_IN_ENDED) forgetSignIn(signIn)
+            }
         }
     }
 
@@ -185,6 +244,9 @@ class AppContainer(
 
     private companion object {
         val SIGN_OUT_LIMIT = 3.seconds
+
+        /** After these the attendant's old password opens nothing here either. */
+        val SIGN_IN_ENDED = setOf(ErrorCode.PasswordReset, ErrorCode.Disabled)
     }
 }
 

@@ -34,6 +34,7 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
+import app.wattlark.attendant.ui.components.waitText
 import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
 
@@ -69,7 +70,7 @@ private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, 
             }
             reasonText(reason)?.let { NoticeText(it) }
             Fields(state, viewModel)
-            state.problem?.let { ProblemText(problemText(it)) }
+            state.problem?.let { ProblemText(problemText(it), spoken = it !is SignInProblem.Wait || it.left == it.of) }
             WideButton(
                 stringResource(R.string.signin_submit),
                 viewModel::signIn,
@@ -119,6 +120,10 @@ private fun problemText(problem: SignInProblem): String = when (problem) {
     SignInProblem.WrongShop -> stringResource(R.string.signin_problem_wrong_shop)
     is SignInProblem.Throttled -> throttledText(problem.retryAfterSeconds)
     is SignInProblem.Refused -> problem.message ?: stringResource(R.string.signin_problem_refused)
+    SignInProblem.WrongPassword -> stringResource(R.string.signin_problem_wrong_password)
+    SignInProblem.FirstNeedsServer -> stringResource(R.string.signin_problem_first_needs_server)
+    is SignInProblem.Wait -> waitText(problem.left)
+    SignInProblem.TabletFull -> stringResource(R.string.signin_problem_tablet_full)
     SignInProblem.Untrusted -> stringResource(R.string.signin_problem_untrusted)
     SignInProblem.Unreachable -> stringResource(R.string.problem_unreachable)
     SignInProblem.Outdated -> stringResource(R.string.problem_outdated)

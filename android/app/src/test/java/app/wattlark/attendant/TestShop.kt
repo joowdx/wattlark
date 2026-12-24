@@ -34,7 +34,7 @@ import mockwebserver3.QueueDispatcher
 import mockwebserver3.RecordedRequest
 
 /** An enrolled phone with a signed-in attendant, talking to a pinned HTTPS MockWebServer. */
-class TestShop(folder: File) : AutoCloseable {
+class TestShop(private val folder: File) : AutoCloseable {
     private val certificate = selfSigned()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val server: MockWebServer = httpsServer(certificate)
@@ -65,6 +65,9 @@ class TestShop(folder: File) : AutoCloseable {
     fun hasOpenShift() = runBlocking {
         container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000), through = 0))
     }
+
+    /** No room for the settings: DataStore writes a second file first, whose place a folder takes. */
+    fun fillSettings() = check(File(folder, "device.preferences_pb.tmp").mkdirs())
 
     @Volatile private var recordAnswer: ((String, String) -> MockResponse)? = null
 

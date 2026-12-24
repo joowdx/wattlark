@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.lock.KnownAttendant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -31,8 +33,8 @@ data class EnrolledPhone(val id: String, val name: String, val shop: Ref)
 private val Context.deviceData: DataStore<Preferences> by preferencesDataStore(name = "device")
 
 /**
- * The enrolment in use: the server address, its pin, and the device token, which is stored encrypted
- * under a non-exportable Android Keystore key.
+ * The enrolment in use: the server address, its pin, the device token, and who may sign in without the
+ * server. The last two are stored encrypted under a non-exportable Android Keystore key.
  */
 class DeviceStore(
     private val data: DataStore<Preferences>,
@@ -56,15 +58,24 @@ class DeviceStore(
     }
 
     /** The device token, or null when not enrolled or when the Keystore key is gone. */
-    suspend fun deviceToken(): String? {
-        val sealed = data.data.first()[TOKEN] ?: return null
-        return try {
-            cipher.open(sealed)
-        } catch (_: GeneralSecurityException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+    suspend fun deviceToken(): String? = data.data.first()[TOKEN]?.let(::opened)
+
+    /** None when the Keystore key is gone: each then signs in with the server once more. */
+    suspend fun attendants(): List<KnownAttendant> = data.data.first().attendants()
+
+    suspend fun changeAttendants(change: (List<KnownAttendant>) -> List<KnownAttendant>) {
+        data.edit { it[ATTENDANTS] = cipher.seal(ApiJson.encodeToString(change(it.attendants()))) }
+    }
+
+    private fun Preferences.attendants(): List<KnownAttendant> =
+        this[ATTENDANTS]?.let(::opened)?.let { ApiJson.decodeFromString<List<KnownAttendant>>(it) }.orEmpty()
+
+    private fun opened(sealed: String): String? = try {
+        cipher.open(sealed)
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     suspend fun enrol(server: ServerAddress, enrolment: Enrolment) {
@@ -91,6 +102,7 @@ class DeviceStore(
         val PORT = intPreferencesKey("port")
         val PIN = stringPreferencesKey("pin")
         val TOKEN = stringPreferencesKey("device_token")
+        val ATTENDANTS = stringPreferencesKey("attendants")
         val PHONE_ID = stringPreferencesKey("phone_id")
         val PHONE_NAME = stringPreferencesKey("phone_name")
         val SHOP_ID = stringPreferencesKey("shop_id")
@@ -98,7 +110,7 @@ class DeviceStore(
     }
 }
 
-/** Seals the device token for storage; [GeneralSecurityException] when it cannot be opened. */
+/** Seals text for storage; [GeneralSecurityException] when it cannot be opened. */
 interface TokenCipher {
     fun seal(plain: String): String
 
