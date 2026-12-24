@@ -362,10 +362,10 @@ sees the photo with the sale.
 
 - [ ] T077 [US8] With the owner, 30 photos of receipts of 4 apps, taken with the shop's tablet, into
   `data/receipts/`; a list of the right numbers beside them. Never in git
-- [ ] T078 [US8] Failing tests in `$UNIT/pay/ReceiptReaderTest.kt` with made-up lines: one number (AS8-1),
+- [X] T078 [US8] Failing tests in `$UNIT/pay/ReceiptReaderTest.kt` with made-up lines: one number (AS8-1),
   several with their words (AS8-2), none (AS8-3), the amount (AS8-5), numbers split by spaces, words above and
   beside
-- [ ] T079 [US8] `$APP/pay/ReceiptReader.kt`: numbers and amount from lines with positions, by general words
+- [X] T079 [US8] `$APP/pay/ReceiptReader.kt`: numbers and amount from lines with positions, by general words
   only. Needs T078
 - [ ] T080 [US8] `$APP/photos/TextRecognizer.kt` around ML Kit, and `$DEVICE/RealReceiptsTest.kt`, skipped
   without its folder, that counts right, offered and missed numbers. Run M3 and write counts and words into

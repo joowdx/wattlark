@@ -11,7 +11,6 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
-import app.wattlark.attendant.device.TokenCipher
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
 import java.io.File
@@ -161,12 +160,6 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     override fun close() {
         server.close()
         scope.cancel()
-    }
-
-    private object PlainCipher : TokenCipher {
-        override fun seal(plain: String) = plain
-
-        override fun open(sealed: String) = sealed
     }
 
     companion object {

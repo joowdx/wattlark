@@ -14,7 +14,6 @@ import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
-import app.wattlark.attendant.device.TokenCipher
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.MemoryRecordStore
@@ -89,12 +88,6 @@ class TestShop(private val folder: File) : AutoCloseable {
     override fun close() {
         server.close()
         scope.cancel()
-    }
-
-    private object PlainCipher : TokenCipher {
-        override fun seal(plain: String) = plain
-
-        override fun open(sealed: String) = sealed
     }
 }
 

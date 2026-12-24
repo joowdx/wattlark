@@ -3,6 +3,7 @@ package app.wattlark.attendant.device
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.MainRule
+import app.wattlark.attendant.PlainCipher
 import app.wattlark.attendant.Screen
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
@@ -336,13 +337,6 @@ class EnrolmentTest {
     private fun error(code: String) = """{"message":"Refused: $code","code":"$code"}"""
 
     private fun RecordedRequest.json() = ApiJson.parseToJsonElement(body!!.utf8()).jsonObject
-
-    /** The Keystore is not on the JVM; the store's behaviour does not depend on the sealing. */
-    private object PlainCipher : TokenCipher {
-        override fun seal(plain: String) = "sealed:$plain"
-
-        override fun open(sealed: String) = sealed.removePrefix("sealed:")
-    }
 
     private companion object {
         val ANA = Ref("u1", "Ana")
