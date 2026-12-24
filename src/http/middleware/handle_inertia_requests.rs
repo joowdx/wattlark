@@ -7,7 +7,7 @@ use crate::http::resources::{
     Banner, Frame, Labels, OfflineDevice, ShopChoice, StockRow, UserResource,
 };
 use crate::models::{PaymentUndoRequest, Shop, User, VoidRequest};
-use crate::services::{Clock, LiveFeed, held_records, order_states};
+use crate::services::{Clock, LiveFeed, held_records, unpaid_orders};
 
 const LAST_SHOP: &str = "last_shop";
 
@@ -68,9 +68,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             // The orders of this shop that nobody has paid (014 FR-036).
             unpaidOrders => inertia::try_lazy(move || async move {
                 match current_id {
-                    Some(shop) if is_owner => {
-                        order_states::unpaid(shop).await.map(|orders| Some(orders.len()))
-                    }
+                    Some(shop) if is_owner => unpaid_orders::count(shop).await.map(Some),
                     _ => Ok(None),
                 }
             }),

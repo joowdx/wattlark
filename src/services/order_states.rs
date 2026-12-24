@@ -89,15 +89,24 @@ impl OrderState {
 
 /// The orders in the queue of `shop`, those sold first at the front.
 pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
-    // A release always counts unless it is taken back, so an order with neither a release nor an
-    // undo is in the queue, and one with a release alone is not.
+    // Narrows what is replayed below, so that old orders are not read again for ever. A release
+    // counts unless its submission is taken back; a voided order never handled has left.
     let orders: Vec<Order> = db::query!(
         "SELECT o.* FROM orders o JOIN sales s ON s.id = o.sale_id
          WHERE o.shop_id = {shop} AND (
-             NOT EXISTS (SELECT 1 FROM queue_entries e
-                         WHERE e.order_id = o.id AND e.step = 'released')
-             OR EXISTS (SELECT 1 FROM queue_entries e
-                        WHERE e.order_id = o.id AND e.step = 'undo'))
+             NOT EXISTS (SELECT 1 FROM queue_entries r
+                         WHERE r.order_id = o.id AND r.step = 'released')
+             OR EXISTS (SELECT 1 FROM queue_entries r
+                        JOIN queue_entries x
+                          ON x.order_id = r.order_id AND x.submit_key = r.submit_key
+                        JOIN queue_entries u ON u.undoes_id = x.id
+                        WHERE r.order_id = o.id AND r.step = 'released')
+         ) AND (
+             EXISTS (SELECT 1 FROM queue_entries e
+                     WHERE e.order_id = o.id AND e.step IN ('put_in', 'packed'))
+             OR NOT EXISTS (SELECT 1 FROM void_requests v
+                            JOIN void_decisions d ON d.request_id = v.id
+                            WHERE v.sale_id = o.sale_id AND d.outcome = 'approve'))
          ORDER BY s.ts_ms, o.id"
     )
     .select_as()
@@ -239,23 +248,4 @@ fn runs(lines: &[SaleLine], kind: MachineKind) -> Vec<(Run, String)> {
         .zip(1..)
         .map(|(name, no)| (Run { kind, no }, name))
         .collect()
-}
-
-/// The orders of `shop` nobody has paid, the oldest first; those already released too.
-pub async fn unpaid(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
-    let later = Sale::query()
-        .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::payment.eq(Payment::Later))
-        .get()
-        .await?;
-    let sales: Vec<Uuid> = later.into_iter().map(|s| s.id).collect();
-    let paid = LaterPayment::counted(sales.iter().copied()).await?;
-    let orders = Order::query()
-        .filter(Order::sale_id.is_in(sales.into_iter().filter(|id| !paid.contains_key(id))))
-        .get()
-        .await?;
-    let mut orders = of(orders).await?;
-    orders.retain(|o| o.owed_minor.is_some());
-    orders.sort_by_key(|o| (o.sale.ts_ms, o.order.number));
-    Ok(orders)
 }

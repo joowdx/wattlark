@@ -5,11 +5,11 @@ use laravel::prelude::*;
 
 use crate::http::resources::{MoneyResource, Till, UnpaidRow};
 use crate::models::Shop;
-use crate::services::{Clock, order_states};
+use crate::services::{Clock, unpaid_orders};
 use crate::support::Money;
 
 pub async fn index(shop: Shop, clock: Inject<dyn Clock>) -> laravel::Result<Page> {
-    let orders = order_states::unpaid(shop.id).await?;
+    let orders = unpaid_orders::of(shop.id).await?;
     let total = orders.iter().filter_map(|o| o.owed_minor).sum();
     let page = props! {
         orders => UnpaidRow::many(&shop, orders).await?,

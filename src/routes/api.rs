@@ -32,8 +32,10 @@ pub fn routes(route: &mut Router) {
                 .group(|route| {
                     route.get("/machine-states", attendant::machine_states::index);
                     route.get("/payment-methods", attendant::payment_methods::index);
-                    route.get("/queue", attendant::queue::show);
-                    route.get("/released-orders", attendant::released_orders::index);
+                    route.middleware(last_record).group(|route| {
+                        route.get("/queue", attendant::queue::show);
+                        route.get("/released-orders", attendant::released_orders::index);
+                    });
                 });
             route
                 .middleware(Authenticate::via::<AttendantTokens>())
@@ -47,7 +49,7 @@ pub fn routes(route: &mut Router) {
                         "/payments/{later_payment}/receipt-photo",
                         payment_photos::show,
                     );
-                    route.middleware(audit_ok).group(|route| {
+                    route.middleware((audit_ok, last_record)).group(|route| {
                         route.post("/order-numbers", attendant::order_numbers::store);
                     });
                     route.middleware(last_record).group(|route| {

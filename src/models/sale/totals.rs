@@ -1,6 +1,6 @@
 //! What each item sold over a range of time.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 
@@ -50,7 +50,7 @@ impl Sale {
             .map(|s| (s.id, s.ts_ms))
             .collect();
         let later = sales.iter().filter(|s| s.payment == Payment::Later);
-        let later: Vec<Uuid> = later.map(|s| s.id).collect();
+        let later: HashSet<Uuid> = later.map(|s| s.id).collect();
         let paid = LaterPayment::counted(later.iter().copied()).await?;
         let owed = |sale: &Uuid| later.contains(sale) && !paid.contains_key(sale);
         let mut lines = SaleLine::query()

@@ -8,7 +8,7 @@ Every answer also has these headers:
 | Header | Meaning |
 |---|---|
 | `X-Wattlark-Now` | the server's time in milliseconds (research R10) |
-| `X-Wattlark-Through` | on `/me`, `/catalogue`, `/shifts/current` and `/stock`: the highest number stored from this tablet |
+| `X-Wattlark-Through` | on `/me`, `/catalogue`, `/shifts/current`, `/stock`, `/queue`, `/released-orders` and `/order-numbers` (014): the highest number stored from this tablet |
 
 ## Removed
 

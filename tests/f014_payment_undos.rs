@@ -4,7 +4,8 @@
 mod f014_common;
 
 use app::actions::sale_payments::NewPayment;
-use app::models::{ChainStatus, Outcome};
+use app::actions::{Made, payment_undos, void_decisions, void_requests};
+use app::models::{ChainStatus, Outcome, VoidRequest};
 use app::services::AuditGate;
 use f014_common::f003::{count, phone, voids};
 use f014_common::*;
@@ -50,6 +51,60 @@ async fn f014_as8_11_a_payment_counts_until_its_undo_is_approved(app: Applicatio
     assert_eq!(count("payment_undo_requests").await, 2);
     let verdict = AuditGate::new(true).verify().await.unwrap();
     assert!(matches!(verdict, ChainStatus::Intact { .. }));
+}
+
+/// Made before one that the owner refused, on a tablet that had no connection until now.
+fn made_earlier(f: &Floor<'_>, refused_ms: i64) -> Made {
+    Made {
+        arrived_ms: f.now(),
+        ..Made::at(refused_ms - MIN)
+    }
+}
+
+#[laravel::test]
+async fn f014_fr035_an_undo_made_before_a_refused_one_counts(app: Application) {
+    let f = floor(&app).await;
+    let shift = f.opens(&f.p.ana).await;
+    let order = f.sold_later_by(&f.p.ana, &shift, 1).await;
+    let paid = f.takes_cash(&f.p.ana, &shift, &order).await;
+    let refused = f.asks_undo(&f.p.ana, &paid).await.unwrap();
+    f.answers(&refused, Outcome::Reject).await;
+
+    let made = made_earlier(&f, refused.ts_ms);
+    let late = payment_undos::request(&f.p.ana, &paid, "Wrong order", None, &made).await;
+    f.shift_page(&shift).await.equals("pendingVoids", 1);
+    f.answers(&late.unwrap(), Outcome::Approve)
+        .await
+        .equals("orders.0.owed.minor", 6_000);
+    f.undoes(&paid).await.equals("errors._code", "void_live");
+}
+
+#[laravel::test]
+async fn f014_fr037_a_void_made_before_a_refused_one_counts(app: Application) {
+    let f = floor(&app).await;
+    let order = f.sell_later(None, 1, 0).await;
+    let sale = f.sale(&order).await;
+    let ask = async |made: &Made| {
+        void_requests::request(&f.p.ana, &sale, "Wrong order", None, made)
+            .await
+            .unwrap()
+    };
+    let refused = ask(&Made::at(f.now())).await;
+    let answer = async |request: &VoidRequest, outcome: Outcome| {
+        void_decisions::decide(&f.p.owner, request, outcome, None, f.now())
+            .await
+            .unwrap()
+    };
+    answer(&refused, Outcome::Reject).await;
+    f.wait(SEC);
+
+    let late = ask(&made_earlier(&f, refused.ts_ms)).await;
+    f.page().await.equals("orders.0.void", "requested");
+    answer(&late, Outcome::Approve).await;
+    f.unpaid()
+        .await
+        .equals("orders", json!([]))
+        .equals("unpaidOrders", 0);
 }
 
 #[laravel::test]

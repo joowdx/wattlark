@@ -7,7 +7,7 @@ use app::actions::{attendants, phones};
 use app::models::{Phone, PhoneSession, PhoneStretch};
 use app::services::{AuditGate, Secret};
 use app::support::now_ms;
-use f013_common::f010::{APP, PHONE_TOKEN, api_get, kit};
+use f013_common::f010::{APP, PHONE_TOKEN, api_get, api_post, kit};
 use f013_common::{Signed, contact, send, sign_in};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -250,7 +250,14 @@ async fn f013_contact_every_answer_tells_the_servers_time(app: Application) {
 async fn f013_contact_read_answers_tell_the_last_number_stored(app: Application) {
     kit().await;
     let ana = sign_in(&app, "ana").await;
-    let reads = ["/me", "/catalogue", "/shifts/current", "/stock"];
+    let reads = [
+        "/me",
+        "/catalogue",
+        "/shifts/current",
+        "/stock",
+        "/queue",
+        "/released-orders",
+    ];
     let none = api_get(&app, "/me", &ana.token).await;
     assert_eq!(header(&none, "x-wattlark-through"), Some(0));
 
@@ -261,6 +268,9 @@ async fn f013_contact_read_answers_tell_the_last_number_stored(app: Application)
         answer.assert_ok();
         assert_eq!(header(&answer, "x-wattlark-through"), Some(4), "{path}");
     }
+    let numbers = api_post(&app, "/order-numbers", &ana.token, json!({})).await;
+    numbers.assert_ok();
+    assert_eq!(header(&numbers, "x-wattlark-through"), Some(4));
     let states = api_get(&app, "/machine-states", &ana.token).await;
     assert_eq!(header(&states, "x-wattlark-through"), None);
 }

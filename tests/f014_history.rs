@@ -98,6 +98,22 @@ async fn f014_fr018_a_removed_order_or_step_is_found(app: Application) {
 }
 
 #[laravel::test]
+async fn f014_fr018_an_order_removed_without_its_steps_is_found(app: Application) {
+    let k = kit(&app).await;
+    // A copy of the steps' table has no foreign key that would keep the order.
+    for sql in [
+        "CREATE TABLE steps AS SELECT * FROM queue_entries",
+        "DROP TABLE queue_entries",
+        "ALTER TABLE steps RENAME TO queue_entries",
+        "DROP TRIGGER orders_no_delete",
+        "DELETE FROM orders",
+    ] {
+        run(sql).await.unwrap();
+    }
+    assert_eq!(verdict().await, broken(k.step.id).await);
+}
+
+#[laravel::test]
 async fn f014_fr018_a_wash_sold_without_its_order_is_found(app: Application) {
     let p = pos().await;
     audit_catalogue(&p.owner, &p.shop).await;

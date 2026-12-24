@@ -5,6 +5,10 @@ Changes to [010's API](../../010-attendant-android-pos/contracts/attendant-api.m
 [015's](../../015-payment-methods/contracts/attendant-api.md). Everything not named here stays. Not deployed, so
 v1 is changed in place. The app becomes version 5, and version 5 is the lowest accepted.
 
+`GET /queue`, `GET /released-orders` and `POST /order-numbers` answer with `X-Wattlark-Through` (013
+[device-records.md](../../013-offline-selling/contracts/device-records.md)), so the app knows which of its own
+records the answer has.
+
 ## `GET /queue` → `200`
 
 Signed-in attendant, with or without a shift; does not count as use, like `/machine-states`. Every order in the

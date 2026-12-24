@@ -63,7 +63,7 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     {
         let (id, shop, data) = (step.id, step.shop_id, entry_data(&step));
         match ledger.take("queue_entries", id, shop, Slot::Step(id), &data) {
-            Ok(entry) if !was_sold(&step, &sold[&step.order_id]) => {
+            Ok(entry) if !was_sold(&step, sold.get(&step.order_id)) => {
                 return Ok(Some(broken(entry.id)));
             }
             Ok(_) => {}
@@ -79,8 +79,10 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     Ok(without_order.map(|(sale, _)| unrecorded("sales", sale)))
 }
 
-/// Whether the wash or dry `step` is about is among those sold, which the database cannot tell.
-fn was_sold(step: &QueueEntry, lines: &[SaleLine]) -> bool {
+/// Whether the order of `step` is there, and the wash or dry it is about is among the `lines` sold,
+/// which the database cannot tell.
+fn was_sold(step: &QueueEntry, lines: Option<&Vec<SaleLine>>) -> bool {
+    let Some(lines) = lines else { return false };
     let run = step.run_kind.zip(step.run_no);
     run.is_none_or(|(kind, no)| no <= SaleLine::runs(lines, kind))
 }

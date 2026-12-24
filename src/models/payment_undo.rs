@@ -67,7 +67,7 @@ impl PaymentUndoRequestPolicy {
     }
 }
 
-/// Whether a payment was taken back, derived from its newest request and that request's decision.
+/// Whether a payment was taken back, derived from its latest request and that request's decision.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UndoState {
@@ -77,7 +77,8 @@ pub enum UndoState {
     Rejected,
 }
 
-/// A payment's undo requests with their decisions, newest first.
+/// A payment's undo requests with their decisions, the last to arrive first: one is stored only once
+/// all before it are rejected, whatever the time a tablet made it.
 #[derive(Clone, Debug, Default)]
 pub struct UndoHistory(pub Vec<(PaymentUndoRequest, Option<PaymentUndoDecision>)>);
 
@@ -88,6 +89,7 @@ impl UndoHistory {
     ) -> laravel::Result<HashMap<Uuid, Self>> {
         let requests = PaymentUndoRequest::query()
             .filter(PaymentUndoRequest::payment_id.is_in(payments))
+            .order_by(PaymentUndoRequest::arrived_ms.desc())
             .order_by(PaymentUndoRequest::ts_ms.desc())
             .order_by(PaymentUndoRequest::id.desc())
             .get()

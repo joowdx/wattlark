@@ -78,7 +78,8 @@ pub enum SaleState {
     VoidRejected,
 }
 
-/// A sale's void requests with their decisions, newest first.
+/// A sale's void requests with their decisions, the last to arrive first: one is stored only once all
+/// before it are rejected, whatever the time a tablet made it.
 #[derive(Clone, Debug, Default)]
 pub struct VoidHistory(pub Vec<(VoidRequest, Option<VoidDecision>)>);
 
@@ -87,6 +88,7 @@ impl VoidHistory {
     pub async fn of(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, Self>> {
         let requests = VoidRequest::query()
             .filter(VoidRequest::sale_id.is_in(sales.iter().copied()))
+            .order_by(VoidRequest::arrived_ms.desc())
             .order_by(VoidRequest::ts_ms.desc())
             .order_by(VoidRequest::id.desc())
             .get()
