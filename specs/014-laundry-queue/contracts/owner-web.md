@@ -7,13 +7,14 @@ shadcn for every control). Owner only.
 
 | Route | Handler | Notes |
 |---|---|---|
-| `GET /shops/{shop}/queue` | `queues::show` | page `Queue/Index`; `search?` |
+| `GET /shops/{shop}/queue` | `queues::show` | page `Queue/Index`; `released` is an optional prop, read at the first search |
 | `GET /shops/{shop}/released-orders` | `released_orders::index` | page `Queue/Released`; `day?`, `released_by?` |
 | `GET /shops/{shop}/unpaid-orders` | `unpaid_orders::index` | page `Queue/Unpaid` |
 | `GET /orders/{order}` | `orders::show` | page `Queue/Order` |
 | `POST /orders/{order}/steps` | `order_steps::store` | `submit_key`, `after`, `steps` as in [attendant-api.md](attendant-api.md) kind `queue` |
 | `PUT /orders/{order}/name` | `order_names::update` | `submit_key`, `name` or null |
 | `POST /orders/{order}/payments` | `later_payments::store` | `submit_key`, `shift_id` shown, `payment`, `version_id?`, `reference?`, `release` (bool) |
+| `GET /payments/{payment}/receipt-photo` | `payment_photos::show` | JPEG, `no-store`, as for a sale in 015 |
 | `POST /payments/{payment}/undo` | `payment_undo_requests::store` | `reason`; the owner's own is approved at once |
 | `POST /payment-undo-requests/{request}/decision` | `payment_undo_decisions::store` | `outcome`, `note?` |
 
@@ -33,7 +34,8 @@ count payment undos too.
 
 - The groups, rows, signs and texts of the app ([app-ui.md](app-ui.md)). Groups are columns on a wide window and
   a list on a narrow one.
-- Search finds orders in the queue and those released in the last 30 days.
+- Search finds orders in the queue and those released in the last 30 days. It works in the browser, as in the
+  app, so a customer's name is never part of an address.
 - Every step of the app, in a `FormOverlay`, with or without a shift open. `Not paid` orders have `Take payment`
   and `Release without payment`.
 - `To check (2)`, above the groups and only when there are any: orders in the queue or released in the last 30

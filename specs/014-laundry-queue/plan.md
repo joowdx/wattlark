@@ -40,8 +40,8 @@ tests, instrumented tests on an emulator only.
 **Constraints**: Works offline. No internet needed. No `src` Rust file over 300 lines. Saves through
 `transaction::write`, the history check in one `transaction::read`.
 
-**Scale/Scope**: About 50 orders a day, 100 in the queue, 1500 released in 30 days; 58 scenarios; 8 new tables, 9
-new web routes, 4 new owner pages, 3 new API addresses, 3 new record kinds, 1 new tab in the app.
+**Scale/Scope**: About 50 orders a day, 100 in the queue, 1500 released in 30 days; 58 scenarios; 8 new tables, 10
+new web routes, 4 new owner pages, 4 new API addresses, 3 new record kinds, 1 new tab in the app.
 
 No open clarifications.
 
@@ -132,7 +132,7 @@ src/
 ├── http/requests/            # new: orders, later_payments; records.rs (263) split by kind
 ├── http/resources/           # new: orders, app_orders; counters, sales, shifts, reconciliation
 ├── http/handlers/            # new: queues, orders, released_orders, unpaid_orders, order_steps,
-│                             #      order_names, later_payments, payment_undo_requests,
+│                             #      order_names, later_payments, payment_photos, payment_undo_requests,
 │                             #      payment_undo_decisions
 └── http/handlers/api/attendant/   # new: queue, released_orders, order_numbers; contacts
 resources/js/
@@ -156,19 +156,20 @@ of their own before they grow: `phone_records/mod.rs`, `requests/records.rs`, `m
 ## Order of Work
 
 1. **Start**: 015 and 016 merged, and `master` with the save fixes. This branch has none of the last two yet.
-2. **Tables and the sale** (US1 server and Counter): order, number, name, no machine. The check has no runs from
-   here until step 4, so steps 2 to 4 are finished together.
-3. **The queue** on server and web (US2, US3, US5): replay with its examples first, then steps, pages, news.
-4. **The check** (US4).
-5. **Pay later** on server and web (US8).
-6. **Records from tablets** (US6 on the server): kinds, reads, numbers, held names.
-7. **The app without screens**: replay against the same examples, entries, kept answers.
-8. **The app's screens**, only after 013 US7 (PIN lock) is merged: Sell, Queue, payment, shift, tabs without a
+2. **The base**: replay with its examples, tables, models. A sale loses its machine and the check gets its runs
+   from entries in the same commit, so the tests of 003, 004, 010, 011 and 013 stay green.
+3. **The sale** (US1): order, number, name, on the Counter and in a tablet's record.
+4. **The queue, release and names** on server and web (US2, US3), then **the check** (US4).
+5. **The owner's pages** (US5).
+6. **Pay later** on server and web (US8). It follows US4, whose rows it extends.
+7. **The queue for tablets** (US6 on the server): the three record kinds, reads, `To check`.
+8. **The app without screens**: replay against the same examples, entries, kept answers.
+9. **The app's screens**, only after 013 US7 (PIN lock) is merged: Sell, Queue, payment, shift, tabs without a
    shift. The lowest accepted version becomes 4 here.
-9. **The whole**: measurements, steps by hand, then the owner's data and tablet once, at the end.
+10. **The whole**: measurements, steps by hand, then the owner's data and tablet once, at the end.
 
-Steps 2 to 7 need nothing from the PIN lock and touch none of its files. The shop's server is not updated between
-steps 2 and 8, because app version 3 sells with a machine. Until then the work runs on a check server with its own
+Steps 2 to 8 need nothing from the PIN lock and touch none of its files. The shop's server is not updated between
+steps 2 and 9, because app version 3 sells with a machine. Until then the work runs on a check server with its own
 data.
 
 ## Requirement Coverage
@@ -205,7 +206,7 @@ data.
 | FR-037 | research R15; attendant-api kind `void_request` |
 | SC-001, SC-002, SC-003 | quickstart steps 1, 4, 10 |
 | SC-004, SC-005, SC-007, SC-009 | research R20: generated days |
-| SC-006 | research R16; quickstart M2, step 3 |
+| SC-006 | research R16; a browser test with two windows; quickstart M2, step 3 |
 | SC-008 | research R9, R20: name search with the clock moved 31 days |
 
 ## Complexity Tracking

@@ -143,10 +143,14 @@ Allowed with an open shift for any order not paid, and for one whose money is in
 
 `key` may be the record key of a `payment`. Its answers are the same.
 
+## `GET /payments/{payment}/receipt-photo` → `200 image/jpeg`
+
+As `GET /sales/{sale}/receipt-photo` in 015, for a payment taken in this attendant's open shift; else `404`.
+
 ## Changed shapes
 
 | Shape | Change |
 |---|---|
 | Sale line | `machine` goes |
 | Sale | gains `order` `{ id, number }` and `paid`: `at_once`, `later`, `not_paid` |
-| Shift, closing summary | figures count money taken; gains `not_paid`: `[{ order, total_minor }]` and `earlier`: `[{ id, key, order, amount_minor, method?, reference?, undo? }]` |
+| Shift, closing summary | figures count money taken; gains `not_paid`: `[{ order, total_minor }]` and `earlier`: `[{ id, key, order, amount_minor, method?, reference?, photo?, undo? }]` |

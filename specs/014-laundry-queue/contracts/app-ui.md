@@ -114,6 +114,7 @@ button to open one. For a method, code, reference and photo are as at a sale.
 
 - Under the money: `Paid for earlier orders` with number, amount and method, and `Not paid` with number and
   amount. Both only when there are any.
+- A payment with a photo has `Photo`, as a sale has in 015.
 - A payment taken in this shift has `Undo payment`, with a reason. After it: `Undo requested`. The money counts
   until it is decided.
 - Closing with orders in the queue is not blocked and says nothing about them.
