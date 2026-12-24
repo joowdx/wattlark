@@ -14,6 +14,14 @@ export type ReconciliationPeriod =
           attendant: string | null;
       };
 
+/** A shift open at the same time, counted together with the page's own (013 AS6-7). */
+export type TogetherShift = {
+    id: string;
+    attendant: string;
+    opened_ms: number;
+    closed_ms: number | null;
+};
+
 export type Verdict =
     | 'not_metered'
     | 'not_validated'

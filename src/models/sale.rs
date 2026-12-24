@@ -134,24 +134,6 @@ pub struct ItemTotal {
 }
 
 impl Sale {
-    /// `shop`'s sales made with no shift open from `from_ms` until `to_ms`, oldest first.
-    pub async fn no_shift(
-        shop: Uuid,
-        from_ms: Option<i64>,
-        to_ms: Option<i64>,
-    ) -> laravel::Result<Vec<Self>> {
-        let mut sales = Self::query()
-            .filter(Self::shop_id.eq(shop))
-            .filter(Self::shift_id.is_null());
-        if let Some(from) = from_ms {
-            sales = sales.filter(Self::ts_ms.ge(from));
-        }
-        if let Some(to) = to_ms {
-            sales = sales.filter(Self::ts_ms.lt(to));
-        }
-        sales.order_by(Self::ts_ms).order_by(Self::id).get().await
-    }
-
     /// Each item's quantity and amount over `shop`'s sales from `from_ms` until `to_ms`, voided
     /// sales left out, sorted by name.
     pub async fn item_totals(

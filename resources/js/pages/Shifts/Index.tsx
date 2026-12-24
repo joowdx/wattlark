@@ -4,7 +4,10 @@ import Choice from '@/components/Choice';
 import DateField from '@/components/DateField';
 import Field from '@/components/Field';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import SalesNav from '@/components/SalesNav';
+import ShiftNotes from '@/components/ShiftNotes';
+import { ShiftLateTimes } from '@/components/ShiftSummary';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,6 +87,7 @@ export default function ShiftsIndex({
                 fields={fields}
                 attendants={attendants}
             />
+            <OfflineNotice lastDay={filters.to} />
             {shifts.length + no_shift.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     No shifts match these filters.
@@ -302,7 +306,19 @@ function ShiftLine({ s, tz }: { s: ShiftSummary; tz: string }) {
                                 Clock changed during shift
                             </Badge>
                         )}
+                        {s.adjustment && (
+                            <Badge variant="outline">
+                                Changed after closing
+                            </Badge>
+                        )}
                     </span>
+                    {s.after_closing.count > 0 && (
+                        <span className="text-xs whitespace-normal text-muted-foreground">
+                            {`Made after closing, in the total only: ${s.after_closing.cash.text} cash, ${s.after_closing.gcash.text} GCash`}
+                        </span>
+                    )}
+                    <ShiftLateTimes shift={s} />
+                    <ShiftNotes shift={s} tz={tz} className="text-xs" />
                 </div>
             </TableCell>
             <Amounts

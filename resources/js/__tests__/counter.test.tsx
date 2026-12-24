@@ -241,6 +241,7 @@ const juns: OpenShift = {
     id: 'shift-9',
     attendant: 'jun',
     opened_ms: Date.UTC(2026, 11, 24, 1),
+    others: [],
 };
 
 function counter(
@@ -266,6 +267,8 @@ const record = () =>
 const owners: Sale = {
     id: 'sale-1',
     ts_ms: Date.UTC(2026, 11, 24, 2),
+    arrived_ms: Date.UTC(2026, 11, 24, 2),
+    time_certain: true,
     recorded_by: 'jude',
     by_owner: true,
     place: { shift_id: 'shift-9', attendant: 'jun' },
@@ -289,6 +292,15 @@ describe('Counter', () => {
             screen.getByText('No shift open. It goes under your name.'),
         ).toBeTruthy();
         expect(screen.queryByRole('button', { name: /shift/i })).toBeNull();
+    });
+
+    it('f013 AS6-3 names the shift it uses when two are open', () => {
+        render(counter({ ...juns, others: ['ana'] }));
+        expect(
+            screen.getByText(
+                "Goes into jun's open shift, the first opened. Also open: ana's.",
+            ),
+        ).toBeTruthy();
     });
 
     it('f011 AS1-4 lists today’s sales with the shift each is in', () => {

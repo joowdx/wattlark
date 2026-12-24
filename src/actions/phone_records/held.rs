@@ -7,21 +7,6 @@ use super::{Reference, Work, known};
 use crate::actions::{Made, Refusal};
 use crate::models::{AuditAction, AuditEntity, AuditEntry, HeldReason, Phone, RecordOutcome, User};
 
-pub(super) struct Held {
-    pub reason: HeldReason,
-    /// The key of the held record it belongs to.
-    pub waits_for: Option<String>,
-}
-
-impl From<HeldReason> for Held {
-    fn from(reason: HeldReason) -> Self {
-        Self {
-            reason,
-            waits_for: None,
-        }
-    }
-}
-
 /// The owner's change that a record made after it needs their word for (AS6-4).
 pub(super) async fn owners_change(
     phone: &Phone,
@@ -49,34 +34,33 @@ pub(super) fn named_key(work: &Work) -> Option<String> {
     }
 }
 
-/// Why the record that failed with `error` is held; the error itself when the server is at fault
-/// and the record can be stored later.
-pub(super) async fn why(
+/// `named` when the record with that key is held.
+pub(super) async fn parent(
     phone: &Phone,
     named: Option<String>,
-    error: laravel::Error,
-) -> laravel::Result<Held> {
+) -> laravel::Result<Option<String>> {
+    let Some(key) = named else {
+        return Ok(None);
+    };
+    let row = known(phone.id, &key).await?;
+    Ok(row
+        .filter(|r| r.outcome == RecordOutcome::Held)
+        .map(|r| r.record_key))
+}
+
+/// Why the record that failed with `error` is held; the error itself when the server is at fault
+/// and the record can be stored later.
+pub(super) fn why(error: laravel::Error) -> laravel::Result<HeldReason> {
     if !refused_by_rule(&error) && !refused_by_database(&error) {
         return Err(error);
     }
-    let reason = match error.downcast_ref::<Refusal>().map(|r| r.code) {
+    Ok(match error.downcast_ref::<Refusal>().map(|r| r.code) {
         Some("gcash_ref_used") => HeldReason::GcashRefUsed,
         Some("unknown_price") => HeldReason::UnknownPrice,
         Some("shift_already_closed") => HeldReason::ShiftAlreadyClosed,
         Some("void_live") => HeldReason::VoidLive,
         _ => HeldReason::CannotStore,
-    };
-    if reason == HeldReason::CannotStore
-        && let Some(key) = named
-        && let Some(row) = known(phone.id, &key).await?
-        && row.outcome == RecordOutcome::Held
-    {
-        return Ok(Held {
-            reason: HeldReason::WaitsForHeld,
-            waits_for: Some(key),
-        });
-    }
-    Ok(reason.into())
+    })
 }
 
 pub(super) fn refused_by_rule(error: &laravel::Error) -> bool {
@@ -86,7 +70,7 @@ pub(super) fn refused_by_rule(error: &laravel::Error) -> bool {
 }
 
 /// A constraint or a trigger refused it, and would again however often it is sent.
-fn refused_by_database(error: &laravel::Error) -> bool {
+pub(super) fn refused_by_database(error: &laravel::Error) -> bool {
     const SQLITE_TRIGGER: &str = "1811";
     const POSTGRES_RAISED: &str = "P0001";
     db::is_unique_violation(error)

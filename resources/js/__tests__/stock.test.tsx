@@ -16,6 +16,9 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
     router: {},
     useForm: () => ({ data: {}, errors: {}, processing: false }),
+    usePage: () => ({
+        props: { currentShop: { id: 'shop-1', time_zone: 'Asia/Manila' } },
+    }),
 }));
 
 afterEach(cleanup);
@@ -32,7 +35,10 @@ const report: StockReport = {
     surplus_value: zero,
 };
 
-function show(entry: Partial<StockEntryRow['entry']>) {
+function show(
+    entry: Partial<StockEntryRow['entry']>,
+    more: Partial<StockEntryRow> = {},
+) {
     const row: StockEntryRow = {
         entry: {
             id: 'entry-1',
@@ -49,10 +55,14 @@ function show(entry: Partial<StockEntryRow['entry']>) {
             ts_ms: 1_765_000_000_000,
             ...entry,
         },
+        arrived_ms: 1_765_000_000_000,
+        time_certain: true,
+        variance: null,
         recorded_by: 'ana',
         device: null,
         reversed: false,
         reversible: false,
+        ...more,
     };
     render(
         <StockShow
@@ -70,6 +80,24 @@ describe('a stock entry', () => {
     it('shows the note of a delivery', () => {
         show({ note: 'DR 1234' });
         expect(screen.getByText('DR 1234')).toBeTruthy();
+    });
+
+    it('f013 AS6-6 a count shows its difference now, and the one when counted', () => {
+        const count = { type: 'count' as const, counted: 5, expected: 7 };
+        show({ ...count, delta: -2 }, { variance: 1 });
+        expect(
+            screen.getByText('counted 5 of 4 expected · Was −2 when counted'),
+        ).toBeTruthy();
+        expect(screen.getByText('+1')).toBeTruthy();
+
+        cleanup();
+        show({ ...count, delta: -2 }, { variance: -2 });
+        expect(screen.getByText('counted 5 of 7 expected')).toBeTruthy();
+    });
+
+    it('f013 AS6-6 a late entry shows when it was made and when it arrived', () => {
+        show({}, { arrived_ms: 1_765_000_000_000 + 3_600_000 });
+        expect(screen.getByText(/arrived/)).toBeTruthy();
     });
 
     it('shows the note of a count after its figures', () => {

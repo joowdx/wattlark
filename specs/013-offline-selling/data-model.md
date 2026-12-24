@@ -85,7 +85,7 @@ One row per record received. Append-only.
 | `made_ms`, `time_certain`, `arrived_ms` | `made_ms <= arrived_ms` |
 | `payload` | what the tablet sent, as JSON |
 | `outcome` | `stored` or `held` |
-| `held_reason`, `waits_for_key` | reason required exactly when held (research R4) |
+| `held_reason`, `waits_for_key` | reason required exactly when held (research R4); `waits_for_key` only when held, and required for `waits_for_held` |
 
 ### held_decisions
 

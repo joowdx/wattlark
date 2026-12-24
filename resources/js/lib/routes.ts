@@ -173,6 +173,14 @@ export const voidDecisions = {
     store: route('post', '/void-requests/{void_request}/decision'),
 };
 
+export const heldRecords = {
+    index: route('get', '/shops/{shop}/held-records'),
+};
+
+export const heldDecisions = {
+    store: route('post', '/held-records/{phone_record}/decision'),
+};
+
 export const plugs = {
     index: route('get', '/shops/{shop}/plugs'),
     store: route('post', '/shops/{shop}/plugs'),

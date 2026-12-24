@@ -27,7 +27,7 @@ pub(super) async fn apply(
         }
         Work::Sale { shift, sale } => {
             references::unused_key(phone, &sale.submit_key).await?;
-            let shift = references::own_open_shift(phone, user, &shift).await?;
+            let shift = references::shift_to_sell_in(phone, user, &shift, made).await?;
             sales::record(user, Place::Shift(&shift), sale, from, made).await?;
         }
         Work::VoidRequest { sale, reason } => {

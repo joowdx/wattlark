@@ -54,6 +54,15 @@ impl Phone {
         self.revoked_ms.is_some()
     }
 
+    /// Its next contact is overdue. One never seen, or revoked, is not waited for.
+    pub fn is_offline(&self, now_ms: i64) -> bool {
+        !self.is_revoked() && self.contact_due_ms.is_some_and(|due| now_ms > due)
+    }
+
+    pub fn is_online(&self, now_ms: i64) -> bool {
+        !self.is_revoked() && self.contact_due_ms.is_some_and(|due| now_ms <= due)
+    }
+
     /// The phone holding `token`, revoked or not.
     pub async fn by_token(token: &str) -> laravel::Result<Option<Self>> {
         Self::query()

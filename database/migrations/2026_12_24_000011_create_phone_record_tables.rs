@@ -48,7 +48,8 @@ CREATE TABLE phone_records (
     CHECK (kind IS NOT NULL OR (held_reason IS NOT NULL AND held_reason = 'unreadable')),
     CHECK ((user_id IS NOT NULL AND sign_in_id IS NOT NULL)
         OR (held_reason IS NOT NULL AND held_reason IN ('unknown_sign_in', 'unreadable'))),
-    CHECK (waits_for_key IS NULL OR (held_reason IS NOT NULL AND held_reason = 'waits_for_held')),
+    CHECK (waits_for_key IS NULL OR held_reason IS NOT NULL),
+    CHECK (held_reason IS NULL OR held_reason <> 'waits_for_held' OR waits_for_key IS NOT NULL),
     FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id),
     FOREIGN KEY (sign_in_id, shop_id) REFERENCES phone_sign_ins (id, shop_id),
     UNIQUE (phone_id, record_key),

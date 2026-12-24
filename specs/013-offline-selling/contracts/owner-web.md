@@ -10,8 +10,9 @@ current look if this is built before 011 US4. Owner only.
 | `GET /shops/{shop}/held-records` | `held_records::index` | open ones first, then the last 50 decided |
 | `POST /held-records/{phone_record}/decision` | `held_decisions::store` | behind the history check |
 
-`POST` takes `outcome` (`accept`, `refuse`), `reason` (1 to 200 characters) and `with_waiting` (also
-decide the records that wait for this one).
+`POST` takes `outcome` (`accept`, `refuse`), `reason` (1 to 200 characters), `with_waiting` (also
+decide the records that wait for this one) and `anyway` (accept although the GCash reference is already
+used or the item never had that price; ignored for the other reasons).
 
 | Case | Answer |
 |---|---|
@@ -22,8 +23,8 @@ decide the records that wait for this one).
 
 ## Shown on every page
 
-`HandleInertiaRequests` shares per shop: `held_count`, and `offline_devices` (name, `last_seen_ms`,
-`waiting`). The navigation shows the count next to **Held records**, with words for a screen reader
+`HandleInertiaRequests` shares per shop: `heldRecords` (`waiting`, the number to decide, and `ever`), and
+`offlineDevices` (name, `last_seen_ms`, `waiting`). The navigation shows the count next to **Held records**, with words for a screen reader
 (`2 held records`). The item is shown only when there is one or was one.
 
 ## Held records
@@ -50,7 +51,8 @@ who, when and the reason.
 
 - `Device offline from 14:05 to 16:40 · 9 sales arrived later` for each stretch that crosses the shift.
 - Late sales, voids, opening and closing: `Made 14:05 · arrived 16:40`. Uncertain: `Time not certain`.
-- Closing figures as stored. When the adjustment is not zero:
+- Closing figures as stored: the cash and GCash sales too, each with `₱ 1,420.00 now.` beside it when it
+  changed since (`cash_at_closing`, `gcash_at_closing`). When the adjustment is not zero:
 
   | Line | Example |
   |---|---|
@@ -62,6 +64,8 @@ who, when and the reason.
 
 - A group `Made after closing` for sales with a later time, saying that they are not in the expected
   cash.
+  In the list, `Made after closing, in the total only: ₱ 20.00 cash, ₱ 15.00 GCash` in the shift's row:
+  the total of the page has them, the row's amounts do not.
 - `Overlapped with {name}'s shift, 13:00 to 18:00` with a link, on both shifts and in the list.
 - `Counter tablet is offline since 14:05. Sales may be missing.` when the shift can still change.
 

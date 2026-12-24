@@ -7,56 +7,38 @@ use laravel::str::Uuid;
 
 use crate::actions::reconciliations::{AssignmentIn, EventIn, Inputs, MachineIn, Period, ShiftIn};
 use crate::models::{ApplianceProfile, Assignment, Event, Machine, Shift};
+use crate::services::shift_totals;
 
 pub struct ReconciliationInputs;
 
 impl ReconciliationInputs {
-    /// The rows of `shop` for `period`: its shifts with the ones just before and after, their
-    /// machine sale lines and those sold with no shift in the same time, and what the plugs
-    /// witnessed from the first opening to the last close plus `grace_ms` (or to now while open).
+    /// The rows of `shop` for `period`: its shifts with those open at the same time and those
+    /// beside them, the machine sale lines of that time, and what the plugs witnessed from the
+    /// first opening to the last close plus `grace_ms` (or to now while open).
     pub async fn load(
         shop: Uuid,
         period: &Period,
         grace_ms: i64,
         now_ms: i64,
     ) -> laravel::Result<Inputs> {
-        let chosen = chosen(shop, period).await?;
+        let chosen = with_overlapping(chosen(shop, period).await?).await?;
+        let first = chosen.iter().map(|s| s.opened_ms).min();
         // Every end is left out of what is read, so "to now" ends just after it.
         let after_now = now_ms + 1;
-        let ends = chosen
+        let last = chosen
             .iter()
-            .map(|s| s.closed_ms.map_or(after_now, |c| c + grace_ms + 1));
+            .map(|s| s.closed_ms.map_or(after_now, |c| c + grace_ms + 1))
+            .max();
         // Days read every sale and cycle of the days, for the ones no shift owns (011 R5).
-        let (start, end_ms) = match *period {
-            Period::Shift(_) => (
-                chosen.first().map(|s| s.opened_ms),
-                ends.max().unwrap_or(after_now),
-            ),
-            Period::Days { from_ms, to_ms, .. } => (
-                Some(from_ms.unwrap_or(0)),
-                ends.chain([to_ms.unwrap_or(after_now)])
-                    .max()
-                    .unwrap_or(after_now),
-            ),
+        let (start_ms, end_ms) = match *period {
+            Period::Shift(_) => (first.unwrap_or(0), last.unwrap_or(after_now)),
+            Period::Days { from_ms, to_ms, .. } => {
+                let (from, to) = (from_ms.unwrap_or(0), to_ms.unwrap_or(after_now));
+                (first.unwrap_or(from).min(from), last.unwrap_or(to).max(to))
+            }
         };
-        let start_ms = start.unwrap_or(0);
-
-        let mut shifts = chosen;
-        if let Some(before) = neighbour(shop, start, true).await? {
-            shifts.insert(0, before);
-        }
-        let after_ms = match *period {
-            Period::Shift(_) => shifts.last().map(|s| s.opened_ms + 1),
-            Period::Days { to_ms, .. } => to_ms,
-        };
-        if let Some(after) = neighbour(shop, after_ms, false).await? {
-            shifts.push(after);
-        }
-        let in_period = |s: &&Shift| match *period {
-            Period::Shift(id) => s.id == id,
-            Period::Days { .. } => true,
-        };
-        let sale_shifts: Vec<Uuid> = shifts.iter().filter(in_period).map(|s| s.id).collect();
+        let sale_shifts: Vec<Uuid> = chosen.iter().map(|s| s.id).collect();
+        let shifts = touching(shop, start_ms - grace_ms, end_ms).await?;
         Ok(Inputs {
             lines: activity::lines(shop, &sale_shifts, start_ms, end_ms).await?,
             cycles: activity::cycles(shop, start_ms, end_ms).await?,
@@ -89,23 +71,32 @@ async fn chosen(shop: Uuid, period: &Period) -> laravel::Result<Vec<Shift>> {
     }
 }
 
-/// The shift opened last before `at_ms`, or first from `at_ms` on.
-async fn neighbour(shop: Uuid, at_ms: Option<i64>, before: bool) -> laravel::Result<Option<Shift>> {
-    let Some(at) = at_ms else { return Ok(None) };
-    let query = Shift::query().filter(Shift::shop_id.eq(shop));
-    if before {
-        query
-            .filter(Shift::opened_ms.lt(at))
-            .order_by(Shift::opened_ms.desc())
-            .first()
-            .await
-    } else {
-        query
-            .filter(Shift::opened_ms.ge(at))
-            .order_by(Shift::opened_ms.asc())
-            .first()
-            .await
+/// `shifts` with every one that was open at the same time as one of them, or as one of those.
+async fn with_overlapping(mut shifts: Vec<Shift>) -> laravel::Result<Vec<Shift>> {
+    let mut new = shifts.clone();
+    while !new.is_empty() {
+        let mut found: Vec<Shift> = Vec::new();
+        for other in shift_totals::overlaps(&new).await?.into_values().flatten() {
+            if shifts.iter().chain(&found).all(|s| s.id != other.id) {
+                found.push(other);
+            }
+        }
+        shifts.extend(found.iter().cloned());
+        new = found;
     }
+    Ok(shifts)
+}
+
+/// The shifts open at any time from `from_ms` to `to_ms`, first opened first.
+async fn touching(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Shift>> {
+    Shift::query()
+        .filter(Shift::shop_id.eq(shop))
+        .filter(Shift::opened_ms.lt(to_ms))
+        .filter(Shift::closed_ms.is_null() | Shift::closed_ms.ge(from_ms))
+        .order_by(Shift::opened_ms)
+        .order_by(Shift::id)
+        .get()
+        .await
 }
 
 fn shift_in(s: &Shift) -> ShiftIn {

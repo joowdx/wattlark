@@ -44,6 +44,8 @@ pub struct VoidInfo {
     /// The phone it came from; none when made on the web.
     pub device: Option<String>,
     pub requested_ms: i64,
+    pub arrived_ms: i64,
+    pub time_certain: bool,
     pub decision: Option<DecisionInfo>,
     pub after_close: bool,
 }
@@ -136,7 +138,7 @@ impl SaleResource {
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
                 let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
-                let closed_ms = shift.and_then(|s| s.closed_ms);
+                let closed_ms = shift.and_then(|s| s.closed_arrived_ms);
                 let reachable = viewer.is_owner()
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
@@ -186,6 +188,8 @@ impl SaleResource {
                             requested_by: name(&r.requested_by),
                             device: device(r.phone_id),
                             requested_ms: r.ts_ms,
+                            arrived_ms: r.arrived_ms,
+                            time_certain: r.time_certain,
                             after_close: d
                                 .as_ref()
                                 .zip(closed_ms)

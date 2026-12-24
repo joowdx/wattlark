@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 
-use super::attribution::{Attributed, attribute};
+use super::attribution::{Attributed, attribute, together};
 use super::stretches::{self, Span};
 use super::verdict::{Facts, decide};
 use super::{
@@ -22,6 +22,8 @@ enum Owner {
 pub struct Scope<'a> {
     pub inputs: &'a Inputs,
     pub shifts: Vec<&'a ShiftIn>,
+    /// Those of `shifts` that only came with the chosen ones.
+    pub together: Vec<Uuid>,
     owner: Owner,
     closed: HashMap<Uuid, Option<i64>>,
     windows: Vec<Span>,
@@ -32,10 +34,21 @@ pub struct Scope<'a> {
 
 impl<'a> Scope<'a> {
     pub fn new(inputs: &'a Inputs, period: &Period, grace_ms: i64, now_ms: i64) -> Self {
-        let shifts = chosen(inputs, period);
+        let chosen = chosen(inputs, period);
+        let group = together(&inputs.shifts, chosen.clone());
+        let shifts: Vec<&ShiftIn> = inputs
+            .shifts
+            .iter()
+            .filter(|s| group.contains(&s.id))
+            .collect();
         let windows = stretches::windows(shifts.iter().copied(), now_ms);
         Self {
-            owner: Owner::Shifts(shifts.iter().map(|s| s.id).collect()),
+            together: shifts
+                .iter()
+                .map(|s| s.id)
+                .filter(|id| !chosen.contains(id))
+                .collect(),
+            owner: Owner::Shifts(group),
             closed: shifts.iter().map(|s| (s.id, s.closed_ms)).collect(),
             shop_stretches: stretches::shop(&inputs.events, &windows, now_ms),
             windows,
@@ -72,6 +85,7 @@ impl<'a> Scope<'a> {
             shop_stretches: stretches::shop(&inputs.events, &windows, now_ms),
             windows,
             shifts: Vec::new(),
+            together: Vec::new(),
             inputs,
             grace_ms,
             now_ms,
@@ -181,7 +195,7 @@ fn first_record(inputs: &Inputs) -> Option<i64> {
 }
 
 /// The shifts the period is about; `inputs.shifts` also holds their neighbours.
-fn chosen<'a>(inputs: &'a Inputs, period: &Period) -> Vec<&'a ShiftIn> {
+fn chosen(inputs: &Inputs, period: &Period) -> HashSet<Uuid> {
     inputs
         .shifts
         .iter()
@@ -197,5 +211,6 @@ fn chosen<'a>(inputs: &'a Inputs, period: &Period) -> Vec<&'a ShiftIn> {
                     && attendant.is_none_or(|a| s.opened_by == a)
             }
         })
+        .map(|s| s.id)
         .collect()
 }

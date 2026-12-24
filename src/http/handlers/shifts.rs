@@ -9,8 +9,8 @@ use serde_json::json;
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ShiftFilter;
 use crate::http::resources::{MoneyResource, NoShiftRow, SaleResource, ShiftSummary, VoidInfo};
-use crate::models::{NoShiftDay, Sale, Shift, Shop, User};
-use crate::services::Clock;
+use crate::models::{NoShiftDay, Shift, Shop, User};
+use crate::services::{Clock, shift_totals};
 use crate::support::{Money, shop_time};
 
 pub async fn index(
@@ -27,7 +27,7 @@ pub async fn index(
             let shifts = listed(&shop, filters.attendant(), from_ms, to_ms).await?;
             let sales = match filters.attendant() {
                 Some(_) => Vec::new(),
-                None => Sale::no_shift(shop.id, from_ms, to_ms).await?,
+                None => shift_totals::no_shift(shop.id, from_ms, to_ms).await?,
             };
             (shifts, sales, Refused::new())
         }
@@ -61,13 +61,11 @@ pub async fn show(
     let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
     let shifts = [shift];
     let summary = ShiftSummary::many(&shifts, &shop.currency, clock.wall_ms()).await?;
-    let rows = Sale::query()
-        .filter(Sale::shift_id.eq(shifts[0].id))
-        .order_by(Sale::ts_ms)
-        .order_by(Sale::id)
-        .get()
-        .await?;
-    let sales = SaleResource::many(rows, &shifts, &user, &shop.currency).await?;
+    let placed = shift_totals::sales_of(&shifts).await?.into_iter();
+    let (after, within): (Vec<_>, Vec<_>) = placed.partition(|p| p.after_closing);
+    let rows = |placed: Vec<shift_totals::Placed>| placed.into_iter().map(|p| p.sale).collect();
+    let sales = SaleResource::many(rows(within), &shifts, &user, &shop.currency).await?;
+    let after_closing = SaleResource::many(rows(after), &shifts, &user, &shop.currency).await?;
     let pending_at_close: Vec<VoidInfo> = match shifts[0].closed_ms {
         Some(closed) => sales
             .iter()
@@ -84,6 +82,7 @@ pub async fn show(
         props! {
             shift => summary.into_iter().next(),
             sales,
+            after_closing,
             pending_at_close,
             can_close => shifts[0].is_open(),
             time_zone => shop.time_zone,
@@ -128,8 +127,8 @@ fn totals(shifts: &[ShiftSummary], no_shift: &[NoShiftRow], currency: &str) -> s
     };
     json!({
         "float": sum(|s| s.float.minor),
-        "cash": taken(|s| s.cash.minor, |n| n.cash.minor),
-        "gcash": taken(|s| s.gcash.minor, |n| n.gcash.minor),
+        "cash": taken(|s| s.cash.minor + s.after_closing.cash.minor, |n| n.cash.minor),
+        "gcash": taken(|s| s.gcash.minor + s.after_closing.gcash.minor, |n| n.gcash.minor),
         "voided": taken(|s| s.voided.minor, |n| n.voided.minor),
         "expected": sum(|s| s.expected.minor),
         "counted": closed(|s| s.counted.as_ref().map(|m| m.minor)),

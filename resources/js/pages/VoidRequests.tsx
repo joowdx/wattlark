@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
+import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
 import SalesNav from '@/components/SalesNav';
 import { VoidNote } from '@/components/SaleVoid';
@@ -117,6 +118,11 @@ function SaleLine({ request, tz }: { request: VoidRequestRow; tz: string }) {
                     tz={tz}
                     seconds={false}
                     showZone={false}
+                />
+                <LateTimes
+                    ms={sale.ts_ms}
+                    arrivedMs={sale.arrived_ms}
+                    certain={sale.time_certain}
                 />
             </span>
         </div>

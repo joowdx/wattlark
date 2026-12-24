@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ReconciliationIndex from '@/pages/Reconciliation/Index';
 import ReconciliationMachine from '@/pages/Reconciliation/Machine';
-import type { MachineRow, TimelineEntry } from '@/types';
+import type { MachineRow, TimelineEntry, TogetherShift } from '@/types';
 
 // Machine use with no shift open, compared like a shift's and kept apart from it (011 US2).
 
@@ -59,7 +59,7 @@ const days = {
     attendant: null,
 };
 
-const index = (no_shift: MachineRow[]) =>
+const index = (no_shift: MachineRow[], together: TogetherShift[] = []) =>
     render(
         <ReconciliationIndex
             period={days}
@@ -82,6 +82,7 @@ const index = (no_shift: MachineRow[]) =>
                 },
             }}
             open={false}
+            together={together}
             shop_id="shop-1"
             grace_minutes={15}
         />,
@@ -106,6 +107,21 @@ describe('Reconciliation/Index', () => {
         expect(
             screen.getByText('No machine sales or cycles in this period.'),
         ).toBeTruthy();
+        expect(screen.queryByText(/Counted together/)).toBeNull();
+    });
+
+    it('f013 AS6-7 names the shift counted together with this one', () => {
+        const opened_ms = Date.UTC(2026, 11, 1, 1);
+        index(
+            [],
+            [{ id: 'shift-2', attendant: 'jun', opened_ms, closed_ms: null }],
+        );
+
+        const other = screen.getByRole('link', { name: "jun's shift" });
+        expect(other.getAttribute('href')).toBe('/shifts/shift-2');
+        expect(other.parentElement?.textContent).toBe(
+            "Counted together with jun's shift",
+        );
     });
 });
 
@@ -131,6 +147,7 @@ describe('Reconciliation/Machine', () => {
                 shop_stretches={[]}
                 entries={[cycle(at), cycle(at + 3_600_000, true)]}
                 open={false}
+                together={[]}
                 shop_id="shop-1"
                 grace_minutes={15}
             />,

@@ -38,7 +38,7 @@ pub use cycle::{
     UnrecognisedActivity, Witness,
 };
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
-pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome};
+pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use phone::{
     ENROLMENT_CODE_MS, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone, PhoneFactory,
@@ -56,7 +56,7 @@ pub use reading_minute::ReadingMinute;
 pub use reconciliation::ReconciliationInputs;
 pub use sale::{ItemTotal, LineSpec, NoShiftDay, Payment, Sale, SaleFactory, SaleLine, SalePolicy};
 pub use server_run::ServerRun;
-pub use shift::{Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
+pub use shift::{Adjustment, AfterClosing, Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shop::{Shop, ShopFactory};
 pub use stock_entry::{StockEntry, StockEntryFactory, StockEntryPolicy, StockType, WriteOffReason};
 pub use user::{Role, User, UserFactory};

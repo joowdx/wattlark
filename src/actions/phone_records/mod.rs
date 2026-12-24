@@ -4,6 +4,7 @@
 //! owner.
 
 mod apply;
+mod decisions;
 mod held;
 mod references;
 
@@ -11,7 +12,7 @@ use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 
-use held::{Held, refused_by_rule};
+use held::refused_by_rule;
 
 use super::sales::NewSale;
 use super::stock::NewStock;
@@ -23,6 +24,7 @@ use crate::models::{
 use crate::services::phone_ledger;
 use crate::support::Money;
 
+pub use decisions::{Answer as OwnersAnswer, decide};
 pub use references::Reference;
 
 /// A record as it arrived. What could not be read is missing, so it can still be held.
@@ -117,18 +119,19 @@ async fn keep(
         kind: sent.kind,
         by: by.as_ref(),
         made: &made,
+        named: named_attendant(phone, &sent).await?,
+        waits_for: sent.work.as_ref().and_then(held::named_key),
         payload: sent.payload,
     };
-    let held = match (sent.work, &by) {
-        (None, _) => HeldReason::Unreadable.into(),
-        (Some(_), None) => HeldReason::UnknownSignIn.into(),
+    let reason = match (sent.work, &by) {
+        (None, _) => HeldReason::Unreadable,
+        (Some(_), None) => HeldReason::UnknownSignIn,
         (Some(work), Some((_, user))) => {
             if session.is_none()
                 && let Some(reason) = held::owners_change(phone, user, &made).await?
             {
-                return new.hold(reason.into()).await;
+                return new.hold(reason).await;
             }
-            let named = held::named_key(&work);
             // A savepoint: what a refused record wrote goes, and the record itself is still held.
             let stored = db::transaction(async |_| {
                 let row = new.insert(None).await?;
@@ -137,27 +140,36 @@ async fn keep(
             })
             .await;
             match stored {
-                Err(error) if session.is_none() => held::why(phone, named, error).await?,
+                Err(error) if session.is_none() => held::why(error)?,
                 other => return other,
             }
         }
     };
-    new.hold(held).await
+    new.hold(reason).await
 }
 
 struct New<'a> {
     phone: &'a Phone,
     kind: Option<RecordKind>,
     by: Option<&'a (PhoneSignIn, User)>,
+    /// Whom it says made it, also when they never signed in here.
+    named: Option<Uuid>,
     made: &'a Made,
+    /// The key of the shift or sale it names.
+    waits_for: Option<String>,
     payload: String,
 }
 
 impl New<'_> {
-    async fn hold(&self, held: Held) -> laravel::Result<PhoneRecord> {
-        let row = self.insert(Some(held)).await?;
+    async fn hold(&self, reason: HeldReason) -> laravel::Result<PhoneRecord> {
+        let parent = held::parent(self.phone, self.waits_for.clone()).await?;
+        let reason = match reason {
+            HeldReason::CannotStore if parent.is_some() => HeldReason::WaitsForHeld,
+            other => other,
+        };
+        let row = self.insert(Some((reason, parent))).await?;
         AuditEntry::append(NewAuditEntry {
-            actor: row.user_id,
+            actor: self.by.map(|(_, user)| user.id),
             shop: Some(row.shop_id),
             entity: AuditEntity::PhoneRecord,
             entity_id: row.id,
@@ -168,7 +180,10 @@ impl New<'_> {
         Ok(row)
     }
 
-    async fn insert(&self, held: Option<Held>) -> laravel::Result<PhoneRecord> {
+    async fn insert(
+        &self,
+        held: Option<(HeldReason, Option<String>)>,
+    ) -> laravel::Result<PhoneRecord> {
         let id = self
             .made
             .record
@@ -180,18 +195,18 @@ impl New<'_> {
             record_key: id.key.clone(),
             seq: id.seq,
             kind: self.kind,
-            user_id: self.by.map(|(_, user)| user.id),
+            user_id: self.by.map_or(self.named, |(_, user)| Some(user.id)),
             sign_in_id: self.by.map(|(sign_in, _)| sign_in.id),
             made_ms: self.made.ms,
             time_certain: self.made.certain,
             arrived_ms: self.made.arrived_ms,
             payload: self.payload.clone(),
-            outcome: match held {
+            outcome: match &held {
                 None => RecordOutcome::Stored,
                 Some(_) => RecordOutcome::Held,
             },
-            held_reason: held.as_ref().map(|h| h.reason),
-            waits_for_key: held.as_ref().and_then(|h| h.waits_for.clone()),
+            held_reason: held.as_ref().map(|h| h.0),
+            waits_for_key: held.and_then(|h| h.1),
         })
         .await
     }
@@ -206,6 +221,7 @@ async fn made(phone: &Phone, sent: &Sent, attended: bool) -> laravel::Result<Mad
         key: sent.key.clone(),
         seq: sent.seq,
         waited: !attended,
+        accepted: None,
     });
     if !attended {
         let before = PhoneRecord::query()
@@ -243,4 +259,15 @@ async fn signed_by(
     };
     let user = User::find_or_fail(sign_in.user_id).await?;
     Ok(Some((sign_in, user)))
+}
+
+/// The attendant of the shop that the record names.
+async fn named_attendant(phone: &Phone, sent: &Sent) -> laravel::Result<Option<Uuid>> {
+    let Some(id) = sent.attendant else {
+        return Ok(None);
+    };
+    let user = User::find(id).await?;
+    Ok(user
+        .filter(|u| u.shop_id == Some(phone.shop_id))
+        .map(|u| u.id))
 }

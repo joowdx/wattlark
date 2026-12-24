@@ -95,7 +95,24 @@ struct Gap {
     made_ms: i64,
 }
 
+#[derive(db::FromRow)]
+struct Uncertain {
+    phone_id: Uuid,
+    records: i64,
+}
+
 impl PhoneRecord {
+    /// How many records of each tablet of `shop` have a time that is not certain.
+    pub async fn uncertain(shop: Uuid) -> laravel::Result<HashMap<Uuid, i64>> {
+        let rows = db::query!(
+            "SELECT phone_id, count(*) AS records FROM phone_records
+             WHERE shop_id = {shop} AND NOT time_certain GROUP BY phone_id"
+        )
+        .select_as::<Uncertain>()
+        .await?;
+        Ok(rows.into_iter().map(|r| (r.phone_id, r.records)).collect())
+    }
+
     /// Every gap in the numbers of each tablet of `shop`. Worked out when read, so one that is
     /// filled later is gone by itself.
     pub async fn missing(shop: Uuid) -> laravel::Result<HashMap<Uuid, Vec<MissingRecords>>> {

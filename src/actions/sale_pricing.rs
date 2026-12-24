@@ -7,7 +7,7 @@ use laravel::validation::InvalidInput;
 
 use super::sales::NewLine;
 use super::{Made, Refusal};
-use crate::models::{CatalogueItem, Machine, MachineKind, Shop};
+use crate::models::{CatalogueItem, HeldReason, Machine, MachineKind, Shop};
 use crate::support::Money;
 
 /// A line that passed every check, ready to store.
@@ -43,7 +43,9 @@ pub async fn price_lines(
         }
         let unit = Money(line.shown_minor);
         if made.waited() {
-            if !item.had_price(unit.0, made.ms).await? {
+            if !made.accepted_despite(HeldReason::UnknownPrice)
+                && !item.had_price(unit.0, made.ms).await?
+            {
                 return Err(unknown_price(shop, &item, unit));
             }
         } else {

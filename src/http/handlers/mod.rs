@@ -9,6 +9,8 @@ pub mod attendants;
 pub mod audit_verifications;
 pub mod catalogue_items;
 pub mod counters;
+pub mod held_decisions;
+pub mod held_records;
 pub mod home;
 pub mod item_sales;
 pub mod machine_plugs;

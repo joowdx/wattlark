@@ -14,16 +14,6 @@ pub mod stock;
 use crate::http::resources::{AppSale, SaleResource};
 use crate::models::{Sale, Shift, Shop, User};
 
-/// The shop's open shift when the signed-in attendant opened it; the app sells only into that.
-async fn own_shift(user: &User) -> laravel::Result<Option<Shift>> {
-    let Some(shop) = user.shop_id else {
-        return Ok(None);
-    };
-    Ok(Shift::open_in(shop)
-        .await?
-        .filter(|shift| shift.opened_by == user.id))
-}
-
 async fn app_sales(sales: Vec<Sale>, shift: &Shift, user: &User) -> laravel::Result<Vec<AppSale>> {
     let shop = Shop::find_or_fail(shift.shop_id).await?;
     let sales =

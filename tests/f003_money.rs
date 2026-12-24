@@ -231,7 +231,7 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
             .equals(&at("difference.minor"), minor(hand.counted - hand.expected));
         match hand.adjustment {
             0 => list.equals(&at("adjustment"), json!(null)),
-            cash => list.equals(&at("adjustment.minor"), cash),
+            cash => list.equals(&at("adjustment.voided.minor"), cash),
         };
     }
     let sum = |f: fn(&Hand) -> i64| minor(hands.iter().map(f).sum());

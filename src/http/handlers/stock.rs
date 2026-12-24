@@ -103,11 +103,15 @@ pub async fn show(
         .iter()
         .rev()
         .map(|e| {
+            let reversed = reversed.contains(&e.id);
             json!({
                 "entry": StockEntryResource::from(e),
+                "arrived_ms": e.arrived_ms,
+                "time_certain": e.time_certain,
+                "variance": e.counted.filter(|_| !reversed).map(|_| report.changes[&e.id]),
                 "recorded_by": names.get(&e.recorded_by),
                 "device": e.phone_id.and_then(|id| devices.get(&id)),
-                "reversed": reversed.contains(&e.id),
+                "reversed": reversed,
                 "reversible": e.r#type.reversible(),
             })
         })

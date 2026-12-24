@@ -1,11 +1,15 @@
 //! What was sold and what the machines did: the sale lines, cycles and unrecognised activity.
 
+use std::collections::{HashMap, HashSet};
+
 use laravel::str::Uuid;
 
 use crate::actions::reconciliations::{CycleIn, LineIn, SpanIn};
 use crate::models::{Cycle, Sale, SaleLine, UnrecognisedActivity, VoidHistory};
+use crate::services::shift_totals::{self, Placed};
 
-/// The machine lines sold in `shifts`, and those sold with no shift from `from_ms` to `to_ms`.
+/// The machine lines sold in `shifts`, and all those sold from `from_ms` to `to_ms`, each with the
+/// shift it counts in; none when it was made after that shift closed.
 pub async fn lines(
     shop: Uuid,
     shifts: &[Uuid],
@@ -13,18 +17,23 @@ pub async fn lines(
     to_ms: i64,
 ) -> laravel::Result<Vec<LineIn>> {
     let mut sales = Sale::query()
-        .filter(Sale::shift_id.is_in(shifts.iter().copied()))
-        .get()
-        .await?;
-    let no_shift = Sale::query()
         .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::shift_id.is_null())
         .filter(Sale::ts_ms.ge(from_ms))
         .filter(Sale::ts_ms.lt(to_ms))
         .get()
         .await?;
-    sales.extend(no_shift);
-    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+    let seen: HashSet<Uuid> = sales.iter().map(|s| s.id).collect();
+    let stored = Sale::query()
+        .filter(Sale::shift_id.is_in(shifts.iter().copied()))
+        .get()
+        .await?;
+    sales.extend(stored.into_iter().filter(|s| !seen.contains(&s.id)));
+    let sales: HashMap<Uuid, Placed> = shift_totals::place(sales, &[])
+        .await?
+        .into_iter()
+        .map(|p| (p.sale.id, p))
+        .collect();
+    let ids: Vec<Uuid> = sales.keys().copied().collect();
     let voids = VoidHistory::of(&ids).await?;
     let none = VoidHistory::default();
     let lines = SaleLine::query()
@@ -35,11 +44,14 @@ pub async fn lines(
     Ok(lines
         .into_iter()
         .filter_map(|l| {
-            let sale = sales.iter().find(|s| s.id == l.sale_id)?;
+            let Placed {
+                sale,
+                after_closing,
+            } = sales.get(&l.sale_id)?;
             let history = voids.get(&sale.id).unwrap_or(&none);
             Some(LineIn {
                 sale_id: sale.id,
-                shift_id: sale.shift_id,
+                shift_id: sale.shift_id.filter(|_| !after_closing),
                 machine_id: l.machine_id?,
                 quantity: l.quantity,
                 ts_ms: sale.ts_ms,

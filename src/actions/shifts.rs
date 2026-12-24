@@ -1,5 +1,6 @@
 //! Opening a shift (003 AS1-1, AS1-7). One shift per shop is open at a time; the refusal names
-//! who has it (research R5), and the unique index makes the race safe.
+//! who has it (research R5), and the unique index makes the race safe. One that a tablet opened
+//! without the server has happened: it is stored beside the open one (013 research R13).
 
 use laravel::db;
 use laravel::model::create;
@@ -18,8 +19,9 @@ pub async fn open(
     made: &Made,
 ) -> laravel::Result<Shift> {
     db::transaction(async |_| {
-        if let Some(open) = Shift::open_in(shop).await? {
-            return Err(refuse_open(&open).await);
+        let open = Shift::open_in(shop).await?;
+        if let Some(open) = open.as_ref().filter(|_| !made.waited()) {
+            return Err(refuse_open(open).await);
         }
         let shift = create!(Shift {
             shop_id: shop,
@@ -28,6 +30,7 @@ pub async fn open(
             opened_arrived_ms: made.arrived_ms,
             opened_certain: made.certain,
             opened_key: made.key(),
+            overlaps_id: open.map(|s| s.id),
             float_minor: float.0,
             opened_phone_id: phone,
         })
@@ -35,7 +38,7 @@ pub async fn open(
         let mut data = sales_ledger::shift_open_data(&shift);
         made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
-            actor: Some(actor.id),
+            actor: Some(made.actor(actor.id)),
             shop: Some(shop),
             entity: AuditEntity::Shift,
             entity_id: shift.id,

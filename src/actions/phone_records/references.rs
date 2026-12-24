@@ -4,7 +4,7 @@
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use crate::actions::Refusal;
+use crate::actions::{Made, Refusal};
 use crate::models::{Phone, Sale, Shift, StockEntry, User};
 
 #[derive(Clone, Debug)]
@@ -41,6 +41,22 @@ pub(super) async fn own_open_shift(
         .await?
         .filter(Shift::is_open)
         .ok_or_else(|| Refusal::conflict("no_open_shift", "_form", "Open a shift before selling."))
+}
+
+/// A sale made without the server went into the shift the tablet had open, whoever closed that shift
+/// since (AS6-2).
+pub(super) async fn shift_to_sell_in(
+    phone: &Phone,
+    user: &User,
+    named: &Reference,
+    made: &Made,
+) -> laravel::Result<Shift> {
+    if made.waited()
+        && let Some(shift) = own_shift(phone, user, named).await?
+    {
+        return Ok(shift);
+    }
+    own_open_shift(phone, user, named).await
 }
 
 pub(super) async fn sale(phone: &Phone, named: &Reference) -> laravel::Result<Sale> {

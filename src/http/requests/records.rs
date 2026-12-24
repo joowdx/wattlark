@@ -121,6 +121,16 @@ fn envelope(message: &str) -> laravel::Error {
     Refusal::invalid("records", message)
 }
 
+/// What the stored `payload` of a held record asks for; None when it cannot be read.
+pub async fn read_back(payload: &str) -> laravel::Result<Option<Work>> {
+    let raw: Value = serde_json::from_str(payload).unwrap_or_default();
+    match read_one(&raw, false).await {
+        Ok(sent) => Ok(sent.work),
+        Err(error) if error.status().is_server_error() => Err(error),
+        Err(_) => Ok(None),
+    }
+}
+
 async fn read_one(raw: &Value, attended: bool) -> laravel::Result<Sent> {
     let key = part::<String>(raw, "key").filter(|key| (16..=64).contains(&key.chars().count()));
     let (Some(seq), Some(key)) = (part(raw, "seq"), key) else {

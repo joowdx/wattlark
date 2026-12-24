@@ -6,11 +6,15 @@ use laravel::prelude::*;
 use crate::actions::phones;
 use crate::http::resources::PhoneRow;
 use crate::models::{Phone, PhoneRecord, Shop, User};
+use crate::services::tablet_contact;
 use crate::support::now_ms;
 use crate::support::tls_front::{Identity, identity_dir};
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
     let mut missing = PhoneRecord::missing(shop.id).await?;
+    let uncertain = PhoneRecord::uncertain(shop.id).await?;
+    let mut away = tablet_contact::recent(shop.id).await?;
+    let now = now_ms();
     let phones: Vec<PhoneRow> = Phone::query()
         .filter(Phone::shop_id.eq(shop.id))
         .order_by(Phone::enrolled_ms)
@@ -19,7 +23,9 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .into_iter()
         .map(|phone| {
             let missing = missing.remove(&phone.id).unwrap_or_default();
-            PhoneRow::new(phone, missing)
+            let away = away.remove(&phone.id).unwrap_or_default();
+            let uncertain = uncertain.get(&phone.id).copied().unwrap_or_default();
+            PhoneRow::new(phone, missing, away, uncertain, now)
         })
         .collect();
     let fingerprint = fingerprint()?;

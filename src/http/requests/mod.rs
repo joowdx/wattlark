@@ -5,6 +5,7 @@ pub mod attendants;
 pub mod catalogue;
 pub mod contacts;
 pub mod days;
+pub mod held_records;
 pub mod machine_plugs;
 pub mod phones;
 pub mod plugs;

@@ -20,6 +20,17 @@ type Props = {
     recording_stopped: boolean;
 };
 
+/** Which shift a sale goes into, and with two open that it is the first one (013 AS6-3). */
+function intoShift({ attendant, others }: OpenShift): string {
+    if (others.length === 0) {
+        return `Goes into ${attendant}'s open shift.`;
+    }
+
+    const also = others.map((o) => `${o}'s`).join(', ');
+
+    return `Goes into ${attendant}'s open shift, the first opened. Also open: ${also}.`;
+}
+
 /**
  * The owner's counter (011 US1): ring up a sale, told first whether it goes into an attendant's
  * open shift, and see today's own sales.
@@ -46,7 +57,7 @@ export default function Counter({
                         title="New sale"
                         description={
                             open_shift
-                                ? `Goes into ${open_shift.attendant}'s open shift.`
+                                ? intoShift(open_shift)
                                 : 'No shift open. It goes under your name.'
                         }
                     />

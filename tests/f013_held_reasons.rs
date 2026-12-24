@@ -8,54 +8,13 @@ use app::models::{HeldReason, PhoneRecord, Sale, Shift, StockEntry, VoidRequest}
 use app::services::Secret;
 use app::support::{Money, now_ms};
 use f013_common::f010::{Kit, kit};
-use f013_common::{Signed, key, send, sign_in};
+use f013_common::{
+    MINUTE, closing, hour, key, opening, outcomes, sachets, sign_in, stock_in, void_of,
+};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
-use serde_json::{Value, json};
-
-const MINUTE: i64 = 60_000;
-
-fn opening() -> Value {
-    json!({ "opening_float_minor": 50_000 })
-}
-
-/// Two sachets, 3,000 in cash, in the shift of record `shift`.
-fn sachets(kit: &Kit, shift: i64) -> Value {
-    json!({
-        "shift": { "key": key(shift) },
-        "payment": "cash",
-        "gcash_ref": null,
-        "lines": [{ "item_id": kit.product.id, "quantity": 2, "machine_id": null,
-                    "shown_minor": 1_500 }],
-    })
-}
-
-fn closing(shift: i64) -> Value {
-    json!({ "shift": { "key": key(shift) }, "counted_minor": 53_000 })
-}
-
-fn void_of(sale: i64) -> Value {
-    json!({ "sale": { "key": key(sale) }, "reason": "Wrong item" })
-}
-
-fn stock_in(kit: &Kit) -> Value {
-    json!({ "type": "stock_in", "lines": [{ "item_id": kit.product.id, "quantity": 5 }] })
-}
-
-/// Sends `records`; what became of each: `stored`, or why it is held.
-async fn outcomes(app: &Application, records: &[Value]) -> Vec<String> {
-    let answer = send(app, records).await;
-    answer.assert_ok();
-    let body = answer.json();
-    let results = body["results"].as_array().unwrap().iter();
-    results
-        .map(|r| match r["result"].as_str().unwrap() {
-            "held" => r["body"]["reason"].as_str().unwrap().to_owned(),
-            other => other.to_owned(),
-        })
-        .collect()
-}
+use serde_json::json;
 
 /// Sales, their cash in every shift, the void requests, and the sachets on hand.
 async fn figures(kit: &Kit) -> (u64, i64, u64, i64) {
@@ -75,14 +34,6 @@ async fn record(seq: i64) -> PhoneRecord {
         .first_or_fail()
         .await
         .unwrap()
-}
-
-/// An hour with ana's sign-in at its start; the times are of its last 40 minutes.
-async fn hour(app: &Application) -> (Kit, Signed, i64) {
-    let kit = kit().await;
-    let ana = sign_in(app, "ana").await;
-    app.travel(60.minutes());
-    (kit, ana, now_ms() - 40 * MINUTE)
 }
 
 #[laravel::test]

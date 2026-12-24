@@ -151,7 +151,7 @@ async fn f011_as1_4_the_counter_says_where_the_sale_goes(app: Application) {
         .assert_inertia()
         .equals(
             "open_shift",
-            json!({ "id": shift.id, "attendant": "ana", "opened_ms": shift.opened_ms }),
+            json!({ "id": shift.id, "attendant": "ana", "opened_ms": shift.opened_ms, "others": [] }),
         );
 }
 

@@ -1,5 +1,11 @@
 import { usePage } from '@inertiajs/react';
-import type { ItemKind, Labels, Payment, SaleState } from '@/types';
+import type {
+    ItemKind,
+    Labels,
+    Payment,
+    SaleState,
+    WriteOffReason,
+} from '@/types';
 
 // Plain words for the codes the screens show (005 FR-011). The texts live in
 // src/http/resources/labels.rs and arrive once as the `labels` shared prop.
@@ -63,6 +69,13 @@ export const SALE_STATES: Record<SaleState, string> = {
     void_pending: 'Void requested',
     voided: 'Voided',
     void_rejected: 'Void rejected',
+};
+
+export const WRITE_OFF_REASONS: Record<WriteOffReason, string> = {
+    damaged: 'Damaged',
+    expired: 'Expired',
+    shop_use: 'Shop use',
+    other: 'Other',
 };
 
 /** The owner's answer to a void request. */

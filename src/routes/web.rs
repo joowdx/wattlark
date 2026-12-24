@@ -4,9 +4,9 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
-    catalogue_items, counters, home, item_sales, machine_plugs, machine_readings,
-    machine_reconciliations, machines, no_shift_sales, phone_enrolments, phones, plug_enablements,
-    plug_scans, plugs, reconciliations, sales, sessions, setup, shift_closings,
+    catalogue_items, counters, held_decisions, held_records, home, item_sales, machine_plugs,
+    machine_readings, machine_reconciliations, machines, no_shift_sales, phone_enrolments, phones,
+    plug_enablements, plug_scans, plugs, reconciliations, sales, sessions, setup, shift_closings,
     shift_reconciliations, shifts, shop_events, shop_live_feeds, shop_statuses, shops, stock,
     stock_entries, stock_entry_reversals, system, void_decisions, void_requests,
 };
@@ -52,6 +52,7 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/phones", phones::index);
                 route.get("/shops/{shop}/items", catalogue_items::index);
                 route.get("/shops/{shop}/void-requests", void_requests::index);
+                route.get("/shops/{shop}/held-records", held_records::index);
                 route.get("/shops/{shop}/shifts", shifts::index);
                 route.get("/shops/{shop}/no-shift-sales/{date}", no_shift_sales::show);
                 route.get("/shops/{shop}/reconciliations", reconciliations::index);
@@ -103,6 +104,10 @@ pub fn routes(route: &mut Router) {
                     route.post(
                         "/void-requests/{void_request}/decision",
                         void_decisions::store,
+                    );
+                    route.post(
+                        "/held-records/{phone_record}/decision",
+                        held_decisions::store,
                     );
                 });
             });

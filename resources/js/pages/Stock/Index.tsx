@@ -5,6 +5,7 @@ import DateField from '@/components/DateField';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import SalesNav from '@/components/SalesNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -78,6 +79,7 @@ export default function StockIndex({
                 title="Stock"
                 description="Units on hand for each product, and what went missing or turned up over the shop's calendar days."
             />
+            <OfflineNotice lastDay={filters.to} />
             <RangeForm
                 action={stock.index.url(shop.id)}
                 filters={filters}

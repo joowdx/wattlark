@@ -24,6 +24,7 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
         .filter(seen)
         .collect();
     sort(&mut no_shift);
+    let together = scope.together.clone();
     Reconciliation {
         totals: totals(rows.iter().chain(&no_shift)),
         shop_stretches: match &apart {
@@ -33,6 +34,7 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
         rows,
         no_shift,
         open,
+        together,
     }
 }
 

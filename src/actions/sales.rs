@@ -11,8 +11,8 @@ use laravel::str::Uuid;
 use super::sale_pricing::price_lines;
 use super::{Made, Refusal};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, SaleState, Shift,
-    Shop, StockEntry, StockType, User, VoidHistory,
+    AuditAction, AuditEntity, AuditEntry, HeldReason, NewAuditEntry, Payment, Sale, SaleLine,
+    SaleState, Shift, Shop, StockEntry, StockType, User, VoidHistory,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, shop_time};
@@ -34,7 +34,7 @@ pub struct NewLine {
 /// Where a sale goes.
 #[derive(Clone, Copy)]
 pub enum Place<'a> {
-    /// The attendant's own open shift.
+    /// The attendant's own shift, open unless the sale was made without the server.
     Shift(&'a Shift),
     /// The owner's Counter: the open shift the page showed, or none. The sale is refused when that
     /// is no longer so, so it never lands where the owner was not told.
@@ -49,11 +49,12 @@ impl Place<'_> {
         }
     }
 
-    /// The open shift the sale is stored in; None stores it with no shift.
-    async fn open_shift(&self) -> laravel::Result<Option<Shift>> {
+    /// The shift the sale is stored in; None stores it with no shift.
+    async fn shift_for(&self, made: &Made) -> laravel::Result<Option<Shift>> {
         match *self {
             Self::Shift(shift) => {
-                let shift = Shift::find(shift.id).await?.filter(Shift::is_open);
+                let shift = Shift::find(shift.id).await?;
+                let shift = shift.filter(|s| s.is_open() || made.waited());
                 Ok(Some(shift.or_abort(404)?))
             }
             Self::Shown { shop, shift: shown } => {
@@ -132,14 +133,16 @@ async fn store(
     phone: Option<Uuid>,
     made: &Made,
 ) -> laravel::Result<Sale> {
-    let shift = place.open_shift().await?;
+    let shift = place.shift_for(made).await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
     let gcash_ref = match new.payment {
         Payment::Cash => None,
         Payment::Gcash => new.gcash_ref.as_deref().map(str::trim).map(str::to_owned),
     };
-    if let Some(reference) = &gcash_ref {
+    if let Some(reference) = &gcash_ref
+        && !made.accepted_despite(HeldReason::GcashRefUsed)
+    {
         refuse_used_reference(&shop, reference, made.arrived_ms).await?;
     }
     let total = priced
@@ -183,7 +186,7 @@ async fn store(
     data["stock"] = stock_ledger::many(&stock);
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
-        actor: Some(actor.id),
+        actor: Some(made.actor(actor.id)),
         shop: Some(shop.id),
         entity: AuditEntity::Sale,
         entity_id: sale.id,
@@ -219,20 +222,7 @@ async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry
 
 /// A reference may be on one live sale of the shop: one with no pending or approved void.
 async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> laravel::Result<()> {
-    let sales = Sale::query()
-        .filter(Sale::shop_id.eq(shop.id))
-        .filter(Sale::gcash_ref.eq(Some(reference.to_owned())))
-        .get()
-        .await?;
-    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
-    let voids = VoidHistory::of(&ids).await?;
-    let live = sales.iter().find(|sale| {
-        let state = voids
-            .get(&sale.id)
-            .map_or(SaleState::Recorded, VoidHistory::state);
-        matches!(state, SaleState::Recorded | SaleState::VoidRejected)
-    });
-    let Some(sale) = live else {
+    let Some(sale) = live_with_reference(shop.id, reference).await? else {
         return Ok(());
     };
     let when = shop_time::clock_text(sale.ts_ms, now_ms, &shop.time_zone)?;
@@ -244,4 +234,21 @@ async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> lar
             Money(sale.total_minor).format(&shop.currency)
         ),
     ))
+}
+
+/// The live sale of `shop` with this GCash reference.
+pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
+    let sales = Sale::query()
+        .filter(Sale::shop_id.eq(shop))
+        .filter(Sale::gcash_ref.eq(Some(reference.to_owned())))
+        .get()
+        .await?;
+    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+    let voids = VoidHistory::of(&ids).await?;
+    Ok(sales.into_iter().find(|sale| {
+        let state = voids
+            .get(&sale.id)
+            .map_or(SaleState::Recorded, VoidHistory::state);
+        matches!(state, SaleState::Recorded | SaleState::VoidRejected)
+    }))
 }

@@ -6,7 +6,7 @@ use laravel::prelude::*;
 
 use crate::actions::reconciliations::{Period, reconcile};
 use crate::config::Wattlark;
-use crate::http::resources::{PeriodResource, ReconciliationPage};
+use crate::http::resources::{PeriodResource, ReconciliationPage, TogetherResource};
 use crate::models::{ReconciliationInputs, Shift, User};
 use crate::services::Clock;
 
@@ -24,8 +24,10 @@ pub async fn show(
     let attendant = User::names([shift.opened_by])
         .await?
         .remove(&shift.opened_by);
+    let reconciliation = reconcile(&inputs, &period, grace, now);
+    let together = TogetherResource::many(&reconciliation, &inputs).await?;
     let page = ReconciliationPage::new(
-        &reconcile(&inputs, &period, grace, now),
+        &reconciliation,
         PeriodResource::Shift {
             shift_id: shift.id,
             attendant: attendant.unwrap_or_default(),
@@ -44,6 +46,7 @@ pub async fn show(
             no_shift => page.no_shift,
             totals => page.totals,
             open => page.open,
+            together,
             shop_id => shift.shop_id,
             grace_minutes => grace / 60_000,
         },

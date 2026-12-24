@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
@@ -62,6 +63,11 @@ export default function SaleList({
                             className="text-sm text-muted-foreground"
                         />
                     </div>
+                    <LateTimes
+                        ms={sale.ts_ms}
+                        arrivedMs={sale.arrived_ms}
+                        certain={sale.time_certain}
+                    />
                     <ul className="text-sm text-muted-foreground">
                         {sale.lines.map((line, i) => (
                             <li key={i}>

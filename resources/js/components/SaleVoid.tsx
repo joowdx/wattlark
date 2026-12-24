@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Field from '@/components/Field';
+import LateTimes from '@/components/LateTimes';
 import { Button } from '@/components/ui/button';
 import {
     Collapsible,
@@ -21,6 +22,12 @@ export function VoidNote({ info }: { info: VoidInfo }) {
                 {withDevice(info.requested_by, info.device)} asked to void it: “
                 {info.reason}”
             </p>
+            <LateTimes
+                verb="Asked"
+                ms={info.requested_ms}
+                arrivedMs={info.arrived_ms}
+                certain={info.time_certain}
+            />
             {decision && (
                 <p>
                     {VOID_OUTCOMES[decision.outcome]} by {decision.by}

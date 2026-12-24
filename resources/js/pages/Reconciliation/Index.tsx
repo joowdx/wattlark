@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/react';
+import CountedTogether from '@/components/CountedTogether';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import ReconciliationFilter from '@/components/ReconciliationFilter';
 import type { ReconciliationFilters } from '@/components/ReconciliationFilter';
 import ReconciliationRows from '@/components/ReconciliationRows';
@@ -14,6 +16,7 @@ import type {
     ReconciliationTotals,
     SharedProps,
     Stretch,
+    TogetherShift,
 } from '@/types';
 
 function title(period: ReconciliationPeriod): string {
@@ -64,6 +67,7 @@ export default function ReconciliationIndex({
     no_shift,
     totals,
     open,
+    together,
     shop_id,
     grace_minutes,
     filters,
@@ -76,6 +80,7 @@ export default function ReconciliationIndex({
     no_shift: MachineRow[];
     totals: ReconciliationTotals;
     open: boolean;
+    together: TogetherShift[];
     shop_id: string;
     grace_minutes: number;
     filters?: ReconciliationFilters;
@@ -122,6 +127,12 @@ export default function ReconciliationIndex({
                     attendants={attendants}
                 />
             )}
+            <CountedTogether shifts={together} />
+            <OfflineNotice
+                {...(period.kind === 'shift'
+                    ? { endMs: period.closed_ms }
+                    : { lastDay: period.to })}
+            />
             {open && (
                 <Alert>
                     <AlertTitle>Still running</AlertTitle>

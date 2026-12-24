@@ -1,17 +1,16 @@
-//! The stock ledger (spec 010, research R5). Entries are insert-only; units on hand is the sum of
-//! an item's deltas, which equals "last count plus entries since" because a count stores its
-//! variance as its delta.
+//! The stock ledger (spec 010, research R5). Entries are insert-only; units on hand is an item's
+//! last count plus the entries made since (`services/stock_figures.rs`).
 
 use std::collections::HashMap;
 
 use laravel::auth::{Access, policy};
-use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{CatalogueItem, Shop, User};
+use crate::services::stock_figures;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -78,29 +77,15 @@ pub struct StockEntry {
 impl StockEntry {
     /// Units of `item` on hand now.
     pub async fn on_hand(item: Uuid) -> laravel::Result<i64> {
-        Ok(Self::query()
-            .filter(Self::item_id.eq(item))
-            .sum::<i64>("delta")
-            .await?
-            .unwrap_or(0))
+        let mut entries = Self::query().filter(Self::item_id.eq(item)).get().await?;
+        stock_figures::in_order(&mut entries);
+        Ok(stock_figures::changes(&entries).values().sum())
     }
 
     /// Units on hand of every product of `shop` that has stock entries.
     pub async fn on_hand_all(shop: Uuid) -> laravel::Result<HashMap<Uuid, i64>> {
-        let rows = db::query!(
-            "SELECT item_id, SUM(delta) AS units FROM stock_entries WHERE shop_id = {shop}
-             GROUP BY item_id"
-        )
-        .select_as::<OnHand>()
-        .await?;
-        Ok(rows.into_iter().map(|r| (r.item_id, r.units)).collect())
+        stock_figures::on_hand(shop).await
     }
-}
-
-#[derive(db::FromRow)]
-struct OnHand {
-    item_id: Uuid,
-    units: i64,
 }
 
 #[factory(StockEntry)]

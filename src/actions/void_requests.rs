@@ -53,7 +53,7 @@ pub async fn request(
         let mut data = sales_ledger::void_request_data(&request);
         made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
-            actor: Some(actor.id),
+            actor: Some(made.actor(actor.id)),
             shop: Some(sale.shop_id),
             entity: AuditEntity::Void,
             entity_id: request.id,

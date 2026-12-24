@@ -5,6 +5,8 @@ import DateField from '@/components/DateField';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
+import LateTimes from '@/components/LateTimes';
+import OfflineNotice from '@/components/OfflineNotice';
 import SalesNav from '@/components/SalesNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +20,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout';
-import { withDevice } from '@/lib/labels';
+import { WRITE_OFF_REASONS, withDevice } from '@/lib/labels';
 import { stock, stockEntryReversals } from '@/lib/routes';
 import type {
     ShopSummary,
@@ -27,7 +29,6 @@ import type {
     StockRangeFields,
     StockRangeFilters,
     StockReport,
-    WriteOffReason,
 } from '@/types';
 
 const TYPES: Record<StockEntryType, string> = {
@@ -38,13 +39,6 @@ const TYPES: Record<StockEntryType, string> = {
     write_off: 'Written off',
     count: 'Count corrections',
     reversal: 'Reversals',
-};
-
-const REASONS: Record<WriteOffReason, string> = {
-    damaged: 'Damaged',
-    expired: 'Expired',
-    shop_use: 'Shop use',
-    other: 'Other',
 };
 
 /** One product's stock over the shop's days: the totals by kind of entry and every entry, newest first (010 US3-5). */
@@ -64,7 +58,8 @@ export default function StockShow({
     entries: StockEntryRow[];
 }) {
     const [now] = useState(() => Date.now());
-    const newest = [...entries].sort((a, b) => b.entry.ts_ms - a.entry.ts_ms);
+    // They come in the order made, which the time alone does not give (013 AS6-6).
+    const newest = [...entries].reverse();
 
     return (
         <AppLayout title={`${item.name} stock`} section="sales">
@@ -81,6 +76,7 @@ export default function StockShow({
                     description={`Stock${item.unit ? ` in ${item.unit} units` : ''} by the shop's calendar days.`}
                 />
             </div>
+            <OfflineNotice lastDay={filters.to} />
             <RangeForm
                 action={stock.show.url(item.id)}
                 filters={filters}
@@ -237,12 +233,25 @@ function Summary({ report }: { report: StockReport }) {
     );
 }
 
-function facts(entry: StockEntryRow['entry']): string | null {
+/** The count's figures as worked out now, and the difference when counted if that was another. */
+function countFacts({ entry, variance }: StockEntryRow): string {
+    const now = variance ?? entry.delta;
+    const counted = entry.counted ?? 0;
+    const figures = `counted ${counted} of ${counted - now} expected`;
+
+    return now === entry.delta
+        ? figures
+        : `${figures} · Was ${signed(entry.delta)} when counted`;
+}
+
+function facts(row: StockEntryRow): string | null {
+    const { entry } = row;
+
     switch (entry.type) {
         case 'count':
-            return `counted ${entry.counted ?? 0} of ${entry.expected ?? 0} expected`;
+            return countFacts(row);
         case 'write_off':
-            return entry.reason && REASONS[entry.reason];
+            return entry.reason && WRITE_OFF_REASONS[entry.reason];
         case 'sold':
             return 'Sale';
         case 'voided_back':
@@ -252,8 +261,8 @@ function facts(entry: StockEntryRow['entry']): string | null {
     }
 }
 
-const detail = (entry: StockEntryRow['entry']) =>
-    [facts(entry), entry.note].filter(Boolean).join(' · ');
+const detail = (row: StockEntryRow) =>
+    [facts(row), row.entry.note].filter(Boolean).join(' · ');
 
 function EntryLine({
     row,
@@ -266,7 +275,7 @@ function EntryLine({
 }) {
     const { entry } = row;
     const [reversing, setReversing] = useState(false);
-    const text = detail(entry);
+    const text = detail(row);
     const formId = `reverse-${entry.id}`;
 
     return (
@@ -279,6 +288,11 @@ function EntryLine({
                         seconds={false}
                         showZone={false}
                         nowMs={now}
+                    />
+                    <LateTimes
+                        ms={entry.ts_ms}
+                        arrivedMs={row.arrived_ms}
+                        certain={row.time_certain}
                     />
                 </TableCell>
                 <TableCell className="align-top whitespace-normal">
@@ -295,7 +309,7 @@ function EntryLine({
                     )}
                 </TableCell>
                 <TableCell className="text-right align-top tabular-nums">
-                    {signed(entry.delta)}
+                    {signed(row.variance ?? entry.delta)}
                 </TableCell>
                 <TableCell className="text-right align-top">
                     {row.reversed ? (

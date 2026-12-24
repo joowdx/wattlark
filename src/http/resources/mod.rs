@@ -9,6 +9,8 @@ mod catalogue;
 mod counters;
 mod cycles;
 mod event_rows;
+mod held_contents;
+mod held_records;
 pub mod labels;
 mod live_events;
 mod machine_readings;
@@ -40,12 +42,13 @@ pub use catalogue::CatalogueRow;
 pub use counters::CounterItem;
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
 pub use event_rows::EventRow;
+pub use held_records::HeldRecordRow;
 pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
 pub use money::MoneyResource;
-pub use phones::{EnrolmentShown, PhoneRow};
+pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};
@@ -54,6 +57,7 @@ pub use readings_window::{
 };
 pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
+    TogetherResource,
 };
 pub use sales::{MachineRef, SaleResource, VoidInfo};
 pub use shifts::{NoShiftRow, ShiftSummary};

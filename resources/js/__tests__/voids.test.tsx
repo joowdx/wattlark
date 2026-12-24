@@ -62,6 +62,8 @@ const money = (minor: number) => ({ minor, text: `₱${minor / 100}.00` });
 const sale: Sale = {
     id: 'sale-1',
     ts_ms: 1_765_000_000_000,
+    arrived_ms: 1_765_000_000_000,
+    time_certain: true,
     recorded_by: 'ana',
     by_owner: false,
     place: { shift_id: 'shift-1', attendant: 'ana' },
@@ -90,6 +92,8 @@ const request = (decided: boolean): VoidRequestRow => ({
     requested_by: 'ana',
     device: null,
     requested_ms: sale.ts_ms,
+    arrived_ms: sale.ts_ms,
+    time_certain: true,
     decision: decided
         ? { outcome: 'reject', note: 'It was a wash.', by: 'owner', ts_ms: 1 }
         : null,

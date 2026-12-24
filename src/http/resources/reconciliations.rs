@@ -8,8 +8,9 @@ use serde::Serialize;
 
 use super::labels;
 use crate::actions::reconciliations::{
-    Cause, MachineIn, MachineRow, Reconciliation, Stretch, Verdict,
+    Cause, Inputs, MachineIn, MachineRow, Reconciliation, ShiftIn, Stretch, Verdict,
 };
+use crate::models::User;
 
 /// The period a page is about, with the words for "the time the plug could not see".
 #[derive(Clone, Debug, Serialize)]
@@ -139,6 +140,36 @@ impl RowResource {
                 period.query()
             ),
         }
+    }
+}
+
+/// A shift counted together with the page's own (013 research R13).
+#[derive(Clone, Debug, Serialize)]
+pub struct TogetherResource {
+    pub id: Uuid,
+    pub attendant: String,
+    pub opened_ms: i64,
+    pub closed_ms: Option<i64>,
+}
+
+impl TogetherResource {
+    pub async fn many(r: &Reconciliation, inputs: &Inputs) -> laravel::Result<Vec<Self>> {
+        let shifts: Vec<&ShiftIn> = inputs
+            .shifts
+            .iter()
+            .filter(|s| r.together.contains(&s.id))
+            .collect();
+        let openers: Vec<Uuid> = shifts.iter().map(|s| s.opened_by).collect();
+        let names = User::names(openers).await?;
+        Ok(shifts
+            .into_iter()
+            .map(|s| Self {
+                id: s.id,
+                attendant: names.get(&s.opened_by).cloned().unwrap_or_default(),
+                opened_ms: s.opened_ms,
+                closed_ms: s.closed_ms,
+            })
+            .collect())
     }
 }
 

@@ -8,6 +8,11 @@ import SetupNav from '@/components/SetupNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import AppLayout from '@/layouts/AppLayout';
 import { phoneEnrolments, phones as routes } from '@/lib/routes';
 import type {
@@ -203,20 +208,19 @@ function PhoneItem({ phone }: { phone: PhoneRow }) {
                 <div className="text-sm text-muted-foreground">
                     {'Enrolled '}
                     <ShopTime ms={phone.enrolled_ms} tz={tz} seconds={false} />
-                    {phone.last_seen_ms !== null && (
-                        <>
-                            {' · last seen '}
-                            <ShopTime
-                                ms={phone.last_seen_ms}
-                                tz={tz}
-                                seconds={false}
-                            />
-                        </>
-                    )}
                 </div>
+                <Contact phone={phone} tz={tz} />
                 {phone.missing.map((gap) => (
                     <MissingLine key={gap.first} gap={gap} tz={tz} />
                 ))}
+                {phone.uncertain > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        {phone.uncertain === 1
+                            ? '1 record has a time that is not certain'
+                            : `${phone.uncertain} records have a time that is not certain`}
+                    </p>
+                )}
+                <TimesOffline stretches={phone.offline} tz={tz} />
             </div>
             {phone.revoked_ms === null && (
                 <ConfirmButton
@@ -235,10 +239,11 @@ function PhoneItem({ phone }: { phone: PhoneRow }) {
     );
 }
 
-/** Records that a phone made and that never arrived (013 AS5-6); gone when they still arrive. */
-function MissingLine({ gap, tz }: { gap: MissingRecords; tz: string }) {
+/** A time without the zone, with its day when that is not today. */
+function When({ ms, tz }: { ms: number; tz: string }) {
     const [nowMs] = useState(() => Date.now());
-    const time = (ms: number) => (
+
+    return (
         <ShopTime
             ms={ms}
             tz={tz}
@@ -247,6 +252,64 @@ function MissingLine({ gap, tz }: { gap: MissingRecords; tz: string }) {
             nowMs={nowMs}
         />
     );
+}
+
+/** Whether the server hears from it now, and else what still waited on it (013 AS6-1). */
+function Contact({ phone, tz }: { phone: PhoneRow; tz: string }) {
+    if (phone.online) {
+        return <p className="text-sm font-medium">Online</p>;
+    }
+
+    if (phone.last_seen_ms === null) {
+        return null;
+    }
+
+    return (
+        <p className="text-sm text-muted-foreground">
+            Last online <When ms={phone.last_seen_ms} tz={tz} />
+            {phone.waiting > 0 && ` · ${phone.waiting} waiting`}
+        </p>
+    );
+}
+
+function TimesOffline({
+    stretches,
+    tz,
+}: {
+    stretches: PhoneRow['offline'];
+    tz: string;
+}) {
+    if (stretches.length === 0) {
+        return null;
+    }
+
+    return (
+        <Collapsible>
+            <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="-ml-3">
+                    Times offline ({stretches.length})
+                </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+                <ul
+                    aria-label="Times offline"
+                    className="space-y-1 text-sm text-muted-foreground"
+                >
+                    {stretches.map((s) => (
+                        <li key={s.from_ms}>
+                            <When ms={s.from_ms} tz={tz} /> to{' '}
+                            <When ms={s.to_ms} tz={tz} />
+                        </li>
+                    ))}
+                </ul>
+            </CollapsibleContent>
+        </Collapsible>
+    );
+}
+
+/** Records that a phone made and that never arrived (013 AS5-6); gone when they still arrive. */
+function MissingLine({ gap, tz }: { gap: MissingRecords; tz: string }) {
+    const time = (ms: number) => <When ms={ms} tz={tz} />;
 
     return (
         <p className="text-sm text-destructive-foreground">

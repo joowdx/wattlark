@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
+import CountedTogether from '@/components/CountedTogether';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import { rowNotes } from '@/components/ReconciliationRows';
 import SalesNav from '@/components/SalesNav';
 import { ShopTime } from '@/components/ShopTime';
@@ -22,6 +24,7 @@ import type {
     ReconciliationPeriod,
     SharedProps,
     Stretch,
+    TogetherShift,
     TimelineEntry,
 } from '@/types';
 
@@ -243,6 +246,7 @@ export default function ReconciliationMachine({
     shop_stretches,
     entries,
     open,
+    together,
     shop_id,
     fields = {},
 }: {
@@ -253,6 +257,7 @@ export default function ReconciliationMachine({
     shop_stretches: Stretch[];
     entries: TimelineEntry[];
     open: boolean;
+    together: TogetherShift[];
     shop_id: string;
     grace_minutes: number;
     fields?: Partial<Record<'shift' | 'from' | 'to', string>>;
@@ -285,6 +290,12 @@ export default function ReconciliationMachine({
                     </AlertDescription>
                 </Alert>
             )}
+            <CountedTogether shifts={together} />
+            <OfflineNotice
+                {...(period.kind === 'shift'
+                    ? { endMs: period.closed_ms }
+                    : { lastDay: period.to })}
+            />
             {open && (
                 <Alert>
                     <AlertTitle>Still running</AlertTitle>

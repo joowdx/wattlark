@@ -4,6 +4,7 @@
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
+use crate::models::HeldReason;
 use crate::support::now_ms;
 
 #[derive(Clone, Debug)]
@@ -26,6 +27,15 @@ pub struct RecordId {
     pub seq: i64,
     /// The tablet kept it and sent it later; false when its attendant waited for the answer.
     pub waited: bool,
+    /// The owner's word for it, when it was held.
+    pub accepted: Option<Accepted>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Accepted {
+    pub by: Uuid,
+    /// The checks the owner has decided, which are not made again.
+    pub despite: Vec<HeldReason>,
 }
 
 /// More than a minute between making and arriving is late (research R11).
@@ -56,6 +66,20 @@ impl Made {
     /// Whether it happened without the server: what the shop changed since is no reason to refuse it.
     pub fn waited(&self) -> bool {
         self.record.as_ref().is_some_and(|r| r.waited)
+    }
+
+    /// Whether the owner accepted it although `reason` holds.
+    pub fn accepted_despite(&self, reason: HeldReason) -> bool {
+        self.accepted().is_some_and(|a| a.despite.contains(&reason))
+    }
+
+    /// Whose act the history names: the owner's when they accepted it, else that of who made it.
+    pub fn actor(&self, made_by: Uuid) -> Uuid {
+        self.accepted().map_or(made_by, |a| a.by)
+    }
+
+    fn accepted(&self) -> Option<&Accepted> {
+        self.record.as_ref()?.accepted.as_ref()
     }
 
     /// Adds the tablet's record to the data of the audit entry it caused.

@@ -11,7 +11,9 @@ use crate::actions::reconciliations::{Period, reconcile};
 use crate::config::Wattlark;
 use crate::http::requests::days::Refused;
 use crate::http::requests::reconciliations::MachinePeriodQuery;
-use crate::http::resources::{PeriodResource, RowResource, StretchResource, TimelineEntryResource};
+use crate::http::resources::{
+    PeriodResource, RowResource, StretchResource, TimelineEntryResource, TogetherResource,
+};
 use crate::models::{Machine, ReconciliationInputs, Shift, Shop, User};
 use crate::services::Clock;
 
@@ -61,6 +63,7 @@ pub async fn show(
 
     let (mut row, mut no_shift, mut entries, mut shop_stretches, mut open) =
         (None, None, Vec::new(), Vec::new(), false);
+    let mut together = Vec::new();
     if let Some(period) = period {
         let inputs = ReconciliationInputs::load(shop.id, &period, grace, now).await?;
         let whole = reconcile(&inputs, &period, grace, now);
@@ -82,6 +85,7 @@ pub async fn show(
             .map(StretchResource::from)
             .collect();
         open = whole.open;
+        together = TogetherResource::many(&whole, &inputs).await?;
     }
     let status = if fields.is_empty() { 200 } else { 400 };
     Ok(inertia::render(
@@ -99,6 +103,7 @@ pub async fn show(
             shop_stretches,
             entries,
             open,
+            together,
             shop_id => shop.id,
             grace_minutes => grace / 60_000,
             filters => query,

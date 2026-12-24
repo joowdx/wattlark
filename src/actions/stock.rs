@@ -184,7 +184,7 @@ async fn audit(
     let mut data = stock_ledger::stock_data(entry);
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
-        actor: Some(actor.id),
+        actor: Some(made.actor(actor.id)),
         shop: Some(entry.shop_id),
         entity: AuditEntity::Stock,
         entity_id: entry.id,

@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import DateField from '@/components/DateField';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import SalesNav from '@/components/SalesNav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,7 @@ export default function ItemSales({
                 title="Item totals"
                 description="How many of each item sold and for how much, by the shop's calendar days. Voided sales are left out."
             />
+            <OfflineNotice lastDay={filters.to} />
             <form
                 action={action}
                 method="get"

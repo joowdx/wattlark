@@ -50,21 +50,30 @@ const open: ShiftSummary = {
     id: 'shift-2',
     attendant: 'ben',
     opened_ms: Date.UTC(2026, 11, 2, 1),
+    opened_arrived_ms: Date.UTC(2026, 11, 2, 1),
+    opened_certain: true,
     closed_ms: null,
+    closed_arrived_ms: null,
+    closed_certain: null,
     closed_by: null,
     opened_device: null,
     closed_device: null,
     age_ms: 3 * 3_600_000,
     float: peso(50_000),
     cash: peso(6_000),
+    cash_at_closing: null,
     owner_cash: peso(1_500),
     gcash: peso(0),
+    gcash_at_closing: null,
     voided: peso(5_000),
     pending_count: 0,
     expected: peso(56_000),
     counted: null,
     difference: null,
     adjustment: null,
+    after_closing: { count: 0, cash: peso(0), gcash: peso(0) },
+    overlaps: [],
+    offline: [],
     clock_flag: true,
 };
 
@@ -93,6 +102,42 @@ describe('Shifts/Index', () => {
         expect(screen.getByText('Clock changed during shift')).toBeTruthy();
         expect(screen.getByText('Total of 1 shift')).toBeTruthy();
         expect(screen.getAllByText('₱560.00')).toHaveLength(2);
+    });
+
+    it('f013 AS6-2 says in the row what was made after closing, since the total has it', () => {
+        render(
+            <ShiftsIndex
+                filters={{ attendant: null, from: null, to: null }}
+                fields={{}}
+                attendants={[]}
+                shifts={[
+                    {
+                        ...open,
+                        after_closing: {
+                            count: 2,
+                            cash: peso(2_000),
+                            gcash: peso(1_500),
+                        },
+                    },
+                ]}
+                no_shift={[]}
+                totals={{
+                    float: peso(50_000),
+                    cash: peso(8_000),
+                    gcash: peso(1_500),
+                    voided: peso(5_000),
+                    expected: peso(56_000),
+                    counted: null,
+                    difference: null,
+                }}
+            />,
+        );
+
+        expect(
+            screen.getByText(
+                'Made after closing, in the total only: ₱20.00 cash, ₱15.00 GCash',
+            ),
+        ).toBeTruthy();
     });
 
     it('f011 AS2-6 puts the owner’s no-shift sales among the shifts, by their last sale', () => {
@@ -250,6 +295,8 @@ describe('A shift with owner sales', () => {
         const sale = (id: string, recorded_by: string): Sale => ({
             id,
             ts_ms: open.opened_ms,
+            arrived_ms: open.opened_ms,
+            time_certain: true,
             recorded_by,
             by_owner: recorded_by === 'jude',
             place: { shift_id: open.id, attendant: 'ben' },

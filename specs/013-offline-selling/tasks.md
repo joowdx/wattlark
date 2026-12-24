@@ -355,55 +355,55 @@ clash with nothing lost.
 
 ### Tests for User Story 6
 
-- [ ] T068 [P] [US6] Failing tests in `tests/f013_late_shifts.rs`: `f013_as6_1_…`, `f013_as6_2_…`,
+- [X] T068 [P] [US6] Failing tests in `tests/f013_late_shifts.rs`: `f013_as6_1_…`, `f013_as6_2_…`,
   `f013_as6_5_…`, expected cash at closing by the times made, a shift closed on the web while the tablet
   sells, and an owner sale stored with no
   shift that a late opening covers
-- [ ] T069 [P] [US6] Failing tests in `tests/f013_overlaps.rs`: `f013_as6_3_…` for both cases, and which
+- [X] T069 [P] [US6] Failing tests in `tests/f013_overlaps.rs`: `f013_as6_3_…` for both cases, and which
   shift an owner's sale and an attendant's app use when two are open
-- [ ] T070 [P] [US6] Failing tests in `tests/f013_held_decisions.rs`: `f013_as6_4_…`, records made before the
+- [X] T070 [P] [US6] Failing tests in `tests/f013_held_decisions.rs`: `f013_as6_4_…`, records made before the
   change stored normally, a second decision, one that cannot be stored, `with_waiting`, another owner's
   shop
-- [ ] T071 [P] [US6] Failing tests in `tests/f013_devices.rs`: `f013_as6_6_…` and when a period can still
+- [X] T071 [P] [US6] Failing tests in `tests/f013_devices.rs`: `f013_as6_6_…` and when a period can still
   change
-- [ ] T072 [P] [US6] Failing tests in `tests/f013_stock_order.rs`: a sale made before a count and arriving
+- [X] T072 [P] [US6] Failing tests in `tests/f013_stock_order.rs`: a sale made before a count and arriving
   after it (units stay, variance changes), a reversed count, and equal results to a plain sum when
   nothing is late
-- [ ] T073 [US6] Failing generated tests `f013_sc006_…` and `f013_as6_7_…` in `tests/f013_generated.rs`: the
+- [X] T073 [US6] Failing generated tests `f013_sc006_…` and `f013_as6_7_…` in `tests/f013_generated.rs`: the
   same days online and offline give the same totals, units, variances and verdicts
-- [ ] T074 [P] [US6] Failing vitests in `resources/js/__tests__/late-records.test.tsx` for the texts of
+- [X] T074 [P] [US6] Failing vitests in `resources/js/__tests__/late-records.test.tsx` for the texts of
   contracts/owner-web.md: the held card, the adjustment, both times, the offline line, and
   the shift that the Counter names when two are open
 
 ### Implementation for User Story 6
 
-- [ ] T075 [US6] `src/services/shift_totals.rs`: placing sales, expected cash at closing, the adjustment and
+- [X] T075 [US6] `src/services/shift_totals.rs`: placing sales, expected cash at closing, the adjustment and
   its causes (research R12), used by `src/models/shift.rs`, `src/actions/shift_closings.rs` and
   `src/http/resources/shifts.rs`
-- [ ] T076 [US6] Store an overlapping opening (data-model.md `shifts.overlaps_id`) in `src/actions/shifts.rs`,
+- [X] T076 [US6] Store an overlapping opening (data-model.md `shifts.overlaps_id`) in `src/actions/shifts.rs`,
   and let every caller of `Shift::open_in` cope with two open shifts: `src/models/shift.rs`,
   `src/actions/sales.rs`, `src/http/handlers/{counters,attendants}.rs`,
   `src/http/handlers/api/attendant/mod.rs` and `src/http/resources/app_shapes.rs`. The Counter names the
   shift it uses when two are open: `src/http/resources/counters.rs` and `resources/js/pages/Counter.tsx`
-- [ ] T077 [US6] Overlapping shifts as one group and sales after closing by time, in
+- [X] T077 [US6] Overlapping shifts as one group and sales after closing by time, in
   `src/actions/reconciliations/{attribution,scope,reconcile}.rs` (research R13)
-- [ ] T078 [US6] `src/services/stock_figures.rs`: units and variances in the order made (research R14), used
+- [X] T078 [US6] `src/services/stock_figures.rs`: units and variances in the order made (research R14), used
   by `src/models/stock_entry.rs`, `src/services/stock_reports.rs` and `src/http/resources/stock.rs`
-- [ ] T079 [US6] Decide held records: `src/actions/phone_records/decisions.rs`,
+- [X] T079 [US6] Decide held records: `src/actions/phone_records/decisions.rs`,
   `src/http/handlers/{held_records,held_decisions}.rs`, `src/http/resources/held_records.rs`,
   `src/routes/web.rs` and `resources/js/lib/routes.ts` (data-model.md `held_decisions.outcome`,
   `held_decisions.reason`)
-- [ ] T080 [US6] Share `held_count` and `offline_devices` in
+- [X] T080 [US6] Share `heldRecords` and `offlineDevices` in
   `src/http/middleware/handle_inertia_requests.rs`, with "can still change" in `src/models/phone.rs`
-- [ ] T081 [P] [US6] `resources/js/pages/HeldRecords.tsx` and its count in the navigation,
+- [X] T081 [P] [US6] `resources/js/pages/HeldRecords.tsx` and its count in the navigation,
   `resources/js/components/SalesNav.tsx`
-- [ ] T082 [P] [US6] `resources/js/components/LateTimes.tsx` and `resources/js/components/OfflineNotice.tsx`,
+- [X] T082 [P] [US6] `resources/js/components/LateTimes.tsx` and `resources/js/components/OfflineNotice.tsx`,
   used in `resources/js/pages/Shifts/{Index,Show}.tsx`, `resources/js/pages/Stock/{Index,Show}.tsx`,
   `resources/js/pages/Reconciliation/{Index,Machine}.tsx`, `resources/js/pages/ItemSales.tsx` and
   `resources/js/pages/VoidRequests.tsx`; the adjustment in `resources/js/components/ShiftSummary.tsx`
-- [ ] T083 [US6] Last online, waiting count and offline stretches in `src/http/resources/phones.rs` and
+- [X] T083 [US6] Last online, waiting count and offline stretches in `src/http/resources/phones.rs` and
   `resources/js/pages/Phones.tsx`. Needs T067, which edits the same files
-- [ ] T084 [US6] Add the held records page to `owner_pages` in `tests/browser_common/mod.rs`, so that the
+- [X] T084 [US6] Add the held records page to `owner_pages` in `tests/browser_common/mod.rs`, so that the
   layout and accessibility tests cover it
 
 **Checkpoint**: quickstart steps 11 and 13 work, and step 12 except its lock.

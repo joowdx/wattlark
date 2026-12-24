@@ -37,5 +37,5 @@ pub mod storage_warnings;
 pub mod void_decisions;
 pub mod void_requests;
 
-pub use made::{Made, RecordId, is_late};
+pub use made::{Accepted, Made, RecordId, is_late};
 pub use refusal::Refusal;

@@ -52,7 +52,7 @@ async fn f003_as1_5_an_approved_void_leaves_expected_cash(app: Application) {
         ),
         (118_000, 6_000, Some(2_000))
     );
-    assert_eq!(totals.adjustment_minor, None);
+    assert_eq!(totals.adjustment(), None);
 }
 
 #[laravel::test]
@@ -115,7 +115,7 @@ async fn f003_as3_6_the_owner_voids_any_sale_directly(app: Application) {
     let closed = Shift::find(shift.id).await.unwrap().unwrap();
     assert_eq!(closed.expected_minor, Some(56_000));
     let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
-    assert_eq!(totals.adjustment_minor, Some(6_000));
+    assert_eq!(totals.adjustment().map(|a| a.voided_minor), Some(6_000));
 }
 
 #[laravel::test]
@@ -149,7 +149,10 @@ async fn f003_as3_7_an_approval_after_close_is_an_adjustment(app: Application) {
     );
     let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
     assert_eq!(
-        (totals.adjustment_minor, totals.difference_minor),
+        (
+            totals.adjustment().map(|a| a.voided_minor),
+            totals.difference_minor,
+        ),
         (Some(6_000), Some(0))
     );
     app.get(p.voids())

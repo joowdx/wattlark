@@ -104,7 +104,8 @@ impl From<VoidRequest> for AppVoidRequest {
     }
 }
 
-/// `GET /me`: who is signed in, on which phone, in which shop, and the shift open there.
+/// `GET /me`: who is signed in, on which phone, in which shop, and their open shift,
+/// or else the one open there.
 #[derive(Debug, Serialize)]
 pub struct AppMe {
     pub user: Named,
@@ -117,7 +118,8 @@ pub struct AppMe {
 impl AppMe {
     pub async fn load(user: &User, phone: &Phone) -> laravel::Result<Self> {
         let shop = Shop::find_or_fail(phone.shop_id).await?;
-        let open_shift = match Shift::open_in(shop.id).await? {
+        let own = Shift::open_of(user, phone.id).await?;
+        let open_shift = match own.or(Shift::open_in(shop.id).await?) {
             Some(shift) => Some(AppShift::load(shift).await?),
             None => None,
         };

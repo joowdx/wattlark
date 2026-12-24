@@ -6,7 +6,8 @@ use laravel::prelude::*;
 
 use crate::http::requests::shifts::NoShiftFilter;
 use crate::http::resources::{MoneyResource, NoShiftRow, SaleResource};
-use crate::models::{NoShiftDay, Sale, Shop, User};
+use crate::models::{NoShiftDay, Shop, User};
+use crate::services::shift_totals;
 use crate::support::{Money, shop_time};
 
 #[derive(serde::Deserialize)]
@@ -23,7 +24,7 @@ pub async fn show(
     let day = shop_time::date(&date).or_abort(404)?;
     let owner = filter.owner().or_abort(404)?;
     let (from_ms, to_ms) = shop_time::local_range_ms(Some(day), Some(day), &shop.time_zone)?;
-    let mut sales = Sale::no_shift(shop.id, from_ms, to_ms).await?;
+    let mut sales = shift_totals::no_shift(shop.id, from_ms, to_ms).await?;
     sales.retain(|s| owner.is_none_or(|id| s.recorded_by == id));
 
     let days = NoShiftDay::of(&sales, &shop.time_zone).await?;

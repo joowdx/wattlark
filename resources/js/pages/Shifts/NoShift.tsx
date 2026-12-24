@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import SaleList from '@/components/SaleList';
 import SalesNav from '@/components/SalesNav';
 import AppLayout from '@/layouts/AppLayout';
@@ -43,6 +44,7 @@ export default function NoShiftSales({
                         : date
                 }
             />
+            <OfflineNotice lastDay={date} />
             <dl className="grid grid-cols-3 gap-3 rounded-xl border bg-card p-4 shadow-xs">
                 {amounts.map(([label, amount]) => (
                     <div key={label}>

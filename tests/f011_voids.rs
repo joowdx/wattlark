@@ -145,6 +145,6 @@ async fn f011_as1_7_a_void_after_the_close_is_an_adjustment(app: Application) {
         .assert_inertia()
         .equals("shift.expected.minor", 59_500)
         .equals("shift.difference.minor", 0)
-        .equals("shift.adjustment.minor", 9_500)
+        .equals("shift.adjustment.voided.minor", 9_500)
         .equals("shift.owner_cash", json!(null));
 }

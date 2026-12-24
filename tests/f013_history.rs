@@ -82,6 +82,7 @@ impl Shoppe {
                 key: row.record_key.clone(),
                 seq,
                 waited: true,
+                accepted: None,
             }),
         };
         (made, row)

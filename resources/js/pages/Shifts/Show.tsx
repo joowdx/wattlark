@@ -1,8 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
 import CloseShift from '@/components/CloseShift';
 import Heading from '@/components/Heading';
+import OfflineNotice from '@/components/OfflineNotice';
 import SaleList from '@/components/SaleList';
 import SalesNav from '@/components/SalesNav';
+import ShiftNotes from '@/components/ShiftNotes';
 import ShiftSummary from '@/components/ShiftSummary';
 import { VoidNote } from '@/components/SaleVoid';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -19,16 +21,19 @@ import type {
 
 /**
  * One shift (003 AS4-3, AS4-4): what it took, every sale in the order rung up with each void, the
- * requests still waiting when it closed, and a close form while it is open.
+ * requests still waiting when it closed, and a close form while it is open. Sales made after it
+ * closed stand apart (013 AS6-3).
  */
 export default function ShiftShow({
     shift,
     sales,
+    after_closing,
     pending_at_close,
     can_close,
 }: {
     shift: Summary;
     sales: Sale[];
+    after_closing: Sale[];
     pending_at_close: VoidInfo[];
     can_close: boolean;
 }) {
@@ -46,6 +51,8 @@ export default function ShiftShow({
                         : `Closed by ${withDevice(shift.closed_by ?? '', shift.closed_device)}.`
                 }
             />
+            <OfflineNotice endMs={shift.closed_ms} />
+            <ShiftNotes shift={shift} tz={tz} />
             {shift.clock_flag && (
                 <Alert>
                     <AlertTitle>The clock changed during this shift</AlertTitle>
@@ -56,13 +63,33 @@ export default function ShiftShow({
                 </Alert>
             )}
             <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-                <section
-                    aria-labelledby="shift-sales"
-                    className="flex flex-col gap-4"
-                >
-                    <Heading id="shift-sales" variant="small" title="Sales" />
-                    <SaleList sales={sales} tz={tz} allVoids />
-                </section>
+                <div className="flex flex-col gap-6">
+                    <section
+                        aria-labelledby="shift-sales"
+                        className="flex flex-col gap-4"
+                    >
+                        <Heading
+                            id="shift-sales"
+                            variant="small"
+                            title="Sales"
+                        />
+                        <SaleList sales={sales} tz={tz} allVoids />
+                    </section>
+                    {after_closing.length > 0 && (
+                        <section
+                            aria-labelledby="shift-after"
+                            className="flex flex-col gap-4"
+                        >
+                            <Heading
+                                id="shift-after"
+                                variant="small"
+                                title="Made after closing"
+                                description={`Not in the expected cash of this shift: ${shift.after_closing.cash.text} cash, ${shift.after_closing.gcash.text} GCash.`}
+                            />
+                            <SaleList sales={after_closing} tz={tz} allVoids />
+                        </section>
+                    )}
+                </div>
                 <div className="flex flex-col gap-6">
                     <Button variant="outline" asChild className="min-h-11">
                         <Link href={shiftReconciliations.show.url(shift.id)}>
@@ -74,17 +101,6 @@ export default function ShiftShow({
                         tz={tz}
                         title={open ? 'So far' : 'At the close'}
                     />
-                    {shift.adjustment && (
-                        <Alert>
-                            <AlertTitle>
-                                Adjustment after close: {shift.adjustment.text}
-                            </AlertTitle>
-                            <AlertDescription>
-                                Cash sales voided after the count. The drawer
-                                held this much more than the sales now show.
-                            </AlertDescription>
-                        </Alert>
-                    )}
                     {pending_at_close.length > 0 && (
                         <section
                             aria-labelledby="shift-pending"

@@ -4,7 +4,8 @@ use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
-use crate::models::{Payment, Sale, SaleState, Shop, User, VoidHistory};
+use crate::models::{Shop, User};
+use crate::services::shift_totals;
 
 /// A cash-drawer period at one shop. Open until closed; closing is the only change the store
 /// allows (003 research R4), and only one shift per shop is open at a time.
@@ -43,17 +44,31 @@ impl Shift {
         self.closed_ms.is_none()
     }
 
-    /// The shop's open shift, if any: the one that overlapped no other when it arrived, else the
-    /// one opened first.
-    pub async fn open_in(shop: Uuid) -> laravel::Result<Option<Self>> {
-        let open = Self::query()
+    /// The shop's open shifts, the one its sales go into first: the one that overlapped no other
+    /// when it arrived, else the one opened first. More than one is open only when a tablet opened
+    /// one without the server (013 research R13).
+    pub async fn all_open(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut open = Self::query()
             .filter(Self::shop_id.eq(shop))
             .filter(Self::closed_ms.is_null())
             .get()
             .await?;
-        Ok(open
-            .into_iter()
-            .min_by_key(|s| (s.overlaps_id.is_some(), s.opened_ms, s.id)))
+        open.sort_by_key(|s| (s.overlaps_id.is_some(), s.opened_ms, s.id));
+        Ok(open)
+    }
+
+    pub async fn open_in(shop: Uuid) -> laravel::Result<Option<Self>> {
+        Ok(Self::all_open(shop).await?.into_iter().next())
+    }
+
+    /// `user`'s own open shift, the one opened on this phone first.
+    pub async fn open_of(user: &User, phone: Uuid) -> laravel::Result<Option<Self>> {
+        let Some(shop) = user.shop_id else {
+            return Ok(None);
+        };
+        let open = Self::all_open(shop).await?.into_iter();
+        let own = open.filter(|s| s.opened_by == user.id);
+        Ok(own.min_by_key(|s| s.opened_phone_id != Some(phone)))
     }
 
     /// The username of who opened it.
@@ -73,64 +88,45 @@ pub struct ShiftTotals {
     pub gcash_minor: i64,
     pub voided_minor: i64,
     pub pending_count: i64,
+    /// Sales of the shift made after it closed; in no other figure here but the voids.
+    pub after_closing: AfterClosing,
     /// While open: float plus cash. Once closed: the amount stored at the close.
     pub expected_minor: i64,
-    /// Once closed: cash sales whose void was approved after the close (AS3-7).
-    pub adjustment_minor: Option<i64>,
     pub difference_minor: Option<i64>,
+    pub(crate) changes: Adjustment,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AfterClosing {
+    pub count: i64,
+    pub cash_minor: i64,
+    pub gcash_minor: i64,
+}
+
+/// What changed a closed shift's expected cash after its closing arrived (013 research R12): cash
+/// sales that came later, voids approved later (003 AS3-7), and the owner's sales that turned out
+/// to belong to it or to another shift.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Adjustment {
+    pub late_count: i64,
+    pub late_minor: i64,
+    pub voided_count: i64,
+    pub voided_minor: i64,
+    pub moved_minor: i64,
+    pub expected_now_minor: i64,
+}
+
+impl ShiftTotals {
+    /// None when nothing changed since the closing.
+    pub fn adjustment(&self) -> Option<Adjustment> {
+        let c = self.changes;
+        (c.late_count > 0 || c.voided_count > 0 || c.moved_minor != 0).then_some(c)
+    }
 }
 
 impl Shift {
-    /// The totals of each of `shifts`, from one read of their sales and their voids.
     pub async fn totals(shifts: &[Shift]) -> laravel::Result<HashMap<Uuid, ShiftTotals>> {
-        let sales = Sale::query()
-            .filter(Sale::shift_id.is_in(shifts.iter().map(|s| s.id)))
-            .get()
-            .await?;
-        let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
-        let voids = VoidHistory::of(&ids).await?;
-        let owners = User::owner_ids().await?;
-        let none = VoidHistory::default();
-        let mut totals: HashMap<Uuid, ShiftTotals> = HashMap::new();
-        for sale in &sales {
-            let Some(shift) = shifts.iter().find(|s| Some(s.id) == sale.shift_id) else {
-                continue;
-            };
-            let t = totals.entry(shift.id).or_default();
-            let history = voids.get(&sale.id).unwrap_or(&none);
-            match history.state() {
-                SaleState::Voided => {
-                    t.voided_minor += sale.total_minor;
-                    let after_close = shift
-                        .closed_ms
-                        .zip(history.approved_ms())
-                        .is_some_and(|(closed, approved)| approved > closed);
-                    if after_close && sale.payment == Payment::Cash {
-                        *t.adjustment_minor.get_or_insert(0) += sale.total_minor;
-                    }
-                }
-                state => {
-                    t.pending_count += i64::from(state == SaleState::VoidPending);
-                    match sale.payment {
-                        Payment::Cash => {
-                            t.cash_minor += sale.total_minor;
-                            if owners.contains(&sale.recorded_by) {
-                                t.owner_cash_minor += sale.total_minor;
-                            }
-                        }
-                        Payment::Gcash => t.gcash_minor += sale.total_minor,
-                    }
-                }
-            }
-        }
-        for shift in shifts {
-            let t = totals.entry(shift.id).or_default();
-            t.expected_minor = shift
-                .expected_minor
-                .unwrap_or(shift.float_minor + t.cash_minor);
-            t.difference_minor = shift.counted_minor.map(|c| c - t.expected_minor);
-        }
-        Ok(totals)
+        shift_totals::of(shifts).await
     }
 }
 
@@ -152,8 +148,9 @@ impl ShiftFactory {
 
     /// A shift `by` closed now with nothing taken and nothing counted.
     pub fn closed(self, by: Uuid) -> Self {
-        let now = crate::support::now_ms();
         self.state(move |shift, _| {
+            // Read after the opening's, which a clock that moves would otherwise pass.
+            let now = crate::support::now_ms();
             shift
                 .closed_by(Some(by))
                 .closed_ms(Some(now))

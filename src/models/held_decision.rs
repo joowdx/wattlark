@@ -1,9 +1,10 @@
+use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{HeldReason, PhoneRecord, Shop, User};
+use crate::models::{HeldReason, PhoneRecord, RecordOutcome, Shop, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -44,5 +45,19 @@ impl HeldDecisionFactory {
             decider: User::factory(),
             ts_ms: crate::support::now_ms(),
         })
+    }
+}
+
+/// Only the owner decides, and only what was held.
+pub struct HeldRecordPolicy;
+
+#[policy]
+impl HeldRecordPolicy {
+    pub fn decide(user: &User, record: &PhoneRecord) -> Access {
+        if user.is_owner() && record.outcome == RecordOutcome::Held {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
     }
 }

@@ -1,5 +1,5 @@
 //! Closing a shift with the counted cash (003 AS1-5). The expected cash and the GCash total are
-//! fixed at the close; a void approved later shows as an adjustment, never a change (AS3-7).
+//! fixed at the close; what changes them later shows as an adjustment, never a change (AS3-7).
 
 use laravel::db;
 use laravel::model::update;
@@ -22,10 +22,12 @@ pub async fn close(
     made: &Made,
 ) -> laravel::Result<Shift> {
     db::transaction(async |_| {
-        let shift = Shift::find(shift.id)
+        let mut shift = Shift::find(shift.id)
             .await?
             .filter(Shift::is_open)
             .or_abort(404)?;
+        // Only what was made up to the closing is in its figures (013 research R12).
+        shift.closed_ms = Some(made.ms);
         let totals = Shift::totals(std::slice::from_ref(&shift))
             .await?
             .remove(&shift.id)
@@ -49,7 +51,7 @@ pub async fn close(
         data["pending"] = json!(pending_requests(&closed).await?);
         made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
-            actor: Some(actor.id),
+            actor: Some(made.actor(actor.id)),
             shop: Some(closed.shop_id),
             entity: AuditEntity::Shift,
             entity_id: closed.id,

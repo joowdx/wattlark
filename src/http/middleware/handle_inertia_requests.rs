@@ -3,8 +3,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use crate::http::resources::{Banner, Labels, ShopChoice, StockRow, UserResource};
+use crate::http::resources::{Banner, Labels, OfflineDevice, ShopChoice, StockRow, UserResource};
 use crate::models::{Shop, User, VoidRequest};
+use crate::services::held_records;
 
 const LAST_SHOP: &str = "last_shop";
 
@@ -58,6 +59,19 @@ impl inertia::Middleware for HandleInertiaRequests {
                 match current_id {
                     Some(shop) if is_owner => VoidRequest::pending_in(shop).await.map(Some),
                     _ => Ok(None),
+                }
+            }),
+            // The held records of this shop, and the tablets that may still bring some (013 AS6-1).
+            heldRecords => inertia::try_lazy(move || async move {
+                match current_id {
+                    Some(shop) if is_owner => held_records::count(shop).await.map(Some),
+                    _ => Ok(None),
+                }
+            }),
+            offlineDevices => inertia::try_lazy(move || async move {
+                match current_id {
+                    Some(shop) if is_owner => OfflineDevice::of(shop).await,
+                    _ => Ok(Vec::new()),
                 }
             }),
             // The owner's count of active products low or below zero in this shop (AS6-1).
