@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::MoneyResource;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{Machine, MachineKind, OrderName, Phone, SaleState, Shop, User};
@@ -13,6 +14,7 @@ use crate::services::PlugLive;
 use crate::services::order_replay::{RunNow, RunState, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
+use crate::support::Money;
 
 /// How long a released order can be found (014 FR-017).
 const FOUND_MS: i64 = 30 * 86_400_000;
@@ -39,6 +41,8 @@ pub struct OrderRow {
     pub undoes_next: Option<Uuid>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
+    /// What the customer still has to pay (014 FR-031).
+    pub owed: Option<MoneyResource>,
     /// Once it left the queue by a release.
     pub released: Option<ReleaseNote>,
 }
@@ -102,7 +106,7 @@ impl QueuePage {
     ) -> laravel::Result<Self> {
         let view = QueueView::of(shop.id).await?;
         let machines = machines_of(shop, live, &view, now_ms).await?;
-        let orders = OrderRow::many(shop.id, &view).await?;
+        let orders = OrderRow::many(shop, &view).await?;
         Ok(Self {
             orders,
             machines,
@@ -139,20 +143,20 @@ async fn machines_of(
 
 impl OrderRow {
     /// Those released in the last 30 days, the last one first.
-    pub async fn released(shop: Uuid, now_ms: i64) -> laravel::Result<Vec<Self>> {
-        let orders = order_states::released(shop, now_ms - FOUND_MS, i64::MAX).await?;
+    pub async fn released(shop: &Shop, now_ms: i64) -> laravel::Result<Vec<Self>> {
+        let orders = order_states::released(shop.id, now_ms - FOUND_MS, i64::MAX).await?;
         Self::many(shop, &QueueView::beside(orders)).await
     }
 
     /// Every order of `view`, in its order.
-    pub async fn many(shop: Uuid, view: &QueueView) -> laravel::Result<Vec<Self>> {
+    pub async fn many(shop: &Shop, view: &QueueView) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
         let mut names = OrderName::of(orders.clone().map(|o| o.order.id)).await?;
         let releases = orders.clone().filter_map(OrderState::release);
         let people = User::names(releases.clone().map(|e| e.user_id)).await?;
         let phones = Phone::names(releases.filter_map(|e| e.phone_id)).await?;
         // A machine no longer in use is named too.
-        let machines = Machine::query().filter(Machine::shop_id.eq(shop));
+        let machines = Machine::query().filter(Machine::shop_id.eq(shop.id));
         let machines = machines.get().await?.into_iter();
         let machines: HashMap<Uuid, String> = machines.map(|m| (m.id, m.name)).collect();
         let rows = orders.map(|state| Self {
@@ -171,6 +175,9 @@ impl OrderRow {
                 .map(|now| RunRow::new(state, now, view, &machines))
                 .collect(),
             void: VoidNote::of(state.void),
+            owed: state
+                .owed_minor
+                .map(|minor| MoneyResource::new(Money(minor), &shop.currency)),
             released: state.release().map(|entry| ReleaseNote {
                 ms: entry.ts_ms,
                 by: people.get(&entry.user_id).cloned().unwrap_or_default(),

@@ -1,4 +1,4 @@
-//! How a sale was paid and what its receipt says (015 contracts/owner-web.md "Sale marks"), the same
+//! How a sale, or a later payment for one, was paid and what its receipt says (015 contracts/owner-web.md "Sale marks"), the same
 //! for a stored sale and a held one.
 
 use std::collections::HashMap;
@@ -9,7 +9,8 @@ use serde::Serialize;
 use super::{MethodRef, MoneyResource};
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
 use crate::models::{
-    HeldDecision, Payment, PaymentMethodVersion, PhoneRecord, PhotoState, RefSource, Sale, Shop,
+    HeldDecision, LaterPayment, Payment, PaymentMethodVersion, PhoneRecord, PhotoState, Receipt,
+    RefSource, Sale, Shop,
 };
 use crate::services::old_details::MethodHistory;
 use crate::services::receipt_photos;
@@ -31,25 +32,82 @@ pub struct SalePaymentResource {
     pub old_details: bool,
 }
 
+/// How the money of a sale, or of a later payment for one, was taken, as it is stored.
+pub(super) struct Details<'a> {
+    payment: Payment,
+    version_id: Option<Uuid>,
+    reference: Option<&'a String>,
+    ref_source: Option<RefSource>,
+    ref_read: Option<&'a String>,
+    amount_read_minor: Option<i64>,
+    amount_minor: i64,
+    receipt: Receipt<'a>,
+}
+
+impl<'a> From<&'a Sale> for Details<'a> {
+    fn from(sale: &'a Sale) -> Self {
+        Self {
+            payment: sale.payment,
+            version_id: sale.payment_version_id,
+            reference: sale.payment_ref.as_ref(),
+            ref_source: sale.ref_source,
+            ref_read: sale.ref_read.as_ref(),
+            amount_read_minor: sale.amount_read_minor,
+            amount_minor: sale.total_minor,
+            receipt: sale.into(),
+        }
+    }
+}
+
+impl<'a> From<&'a LaterPayment> for Details<'a> {
+    fn from(payment: &'a LaterPayment) -> Self {
+        Self {
+            payment: payment.payment,
+            version_id: payment.payment_version_id,
+            reference: payment.payment_ref.as_ref(),
+            ref_source: payment.ref_source,
+            ref_read: payment.ref_read.as_ref(),
+            amount_read_minor: payment.amount_read_minor,
+            amount_minor: payment.amount_minor,
+            receipt: payment.into(),
+        }
+    }
+}
+
 impl SalePaymentResource {
     /// The payments of `sales`, by sale.
     pub async fn many(sales: &[Sale], currency: &str) -> laravel::Result<HashMap<Uuid, Self>> {
-        let versions = PaymentMethodVersion::of_sales(sales).await?;
+        Self::by_receipt(sales.iter().map(Details::from).collect(), currency).await
+    }
+
+    /// `taken`, by sale or by later payment.
+    pub(super) async fn by_receipt(
+        taken: Vec<Details<'_>>,
+        currency: &str,
+    ) -> laravel::Result<HashMap<Uuid, Self>> {
+        let used = taken.iter().filter_map(|d| d.version_id);
+        let versions = PaymentMethodVersion::by_ids(used).await?;
         let history = MethodHistory::of(versions.values()).await?;
-        let photos = receipt_photos::states(sales, now_ms()).await?;
-        let payment = |sale: &Sale| Self {
-            payment: sale.payment,
-            method: sale.version_in(&versions).map(MethodRef::from),
-            old_details: sale
-                .version_in(&versions)
-                .is_some_and(|used| history.were_old(used, sale.ts_ms)),
-            reference: sale.payment_ref.clone(),
-            ref_source: sale.ref_source,
-            ref_read: sale.ref_read.clone(),
-            photo: photos.get(&sale.id).copied().unwrap_or(PhotoState::None),
-            receipt_amount: differing(sale.amount_read_minor, sale.total_minor, currency),
+        let receipts: Vec<Receipt<'_>> = taken.iter().map(|d| d.receipt).collect();
+        let photos = receipt_photos::states(&receipts, now_ms()).await?;
+        let payment = |d: Details<'_>| {
+            let (id, version) = (
+                d.receipt.id(),
+                d.version_id.and_then(|id| versions.get(&id)),
+            );
+            let payment = Self {
+                payment: d.payment,
+                method: version.map(MethodRef::from),
+                old_details: version.is_some_and(|v| history.were_old(v, d.receipt.taken_ms)),
+                reference: d.reference.cloned(),
+                ref_source: d.ref_source,
+                ref_read: d.ref_read.cloned(),
+                photo: photos.get(&id).copied().unwrap_or(PhotoState::None),
+                receipt_amount: differing(d.amount_read_minor, d.amount_minor, currency),
+            };
+            (id, payment)
         };
-        Ok(sales.iter().map(|s| (s.id, payment(s))).collect())
+        Ok(taken.into_iter().map(payment).collect())
     }
 
     /// The payment of the sale of `total_minor` in the held `record`, which is no sale yet.
@@ -59,13 +117,14 @@ impl SalePaymentResource {
         payment: NewPayment,
         total_minor: i64,
     ) -> laravel::Result<Self> {
-        let NewPayment::Method {
-            version,
-            reference,
-            photo,
-        } = payment
-        else {
-            return Ok(Self::cash());
+        let (version, reference, photo) = match payment {
+            NewPayment::Cash => return Ok(Self::plain(Payment::Cash)),
+            NewPayment::Later => return Ok(Self::plain(Payment::Later)),
+            NewPayment::Method {
+                version,
+                reference,
+                photo,
+            } => (version, reference, photo),
         };
         let version = PaymentMethodVersion::find(version).await?;
         let version = version.filter(|v| v.shop_id == shop.id);
@@ -91,9 +150,10 @@ impl SalePaymentResource {
         })
     }
 
-    const fn cash() -> Self {
+    /// Cash, or nothing yet.
+    pub(super) const fn plain(payment: Payment) -> Self {
         Self {
-            payment: Payment::Cash,
+            payment,
             method: None,
             reference: None,
             ref_source: None,

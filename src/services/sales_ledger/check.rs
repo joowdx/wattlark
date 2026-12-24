@@ -5,13 +5,14 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::data::{
-    line_data, method_data, method_total_data, price_data, sale_columns, shift_close_columns,
-    shift_open_data, void_decision_data, void_request_data,
+    line_data, method_data, method_total_data, payment_data, payment_undo_decision_data,
+    payment_undo_request_data, price_data, sale_columns, shift_close_columns, shift_open_data,
+    void_decision_data, void_request_data,
 };
 use super::entries::{Slot, slot};
 use crate::models::{
-    ChainStatus, ItemPrice, PaymentCode, PaymentMethodVersion, Sale, SaleLine, Shift,
-    ShiftMethodTotal, VoidDecision, VoidRequest,
+    ChainStatus, ItemPrice, LaterPayment, PaymentCode, PaymentMethodVersion, PaymentUndoDecision,
+    PaymentUndoRequest, Sale, SaleLine, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
 };
 use crate::services::ledger::{self, broken, unrecorded};
 
@@ -32,6 +33,9 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     }
     if found.is_ok() {
         found = voids(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = payments(&mut ledger).await?;
     }
     Ok(match found {
         Err(status) => Some(status),
@@ -125,6 +129,32 @@ async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for d in decisions.get().await? {
         let (slot, data) = (Slot::VoidDecision(d.id), void_decision_data(&d));
         found!(ledger.take("void_decisions", d.id, d.shop_id, slot, &data));
+    }
+    Ok(Ok(()))
+}
+
+/// The payments for sales paid later, and what was asked and answered about taking them back.
+async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let payments = LaterPayment::query().order_by(LaterPayment::ts_ms);
+    for p in payments.get().await? {
+        let (slot, data) = (Slot::Payment(p.id), payment_data(&p));
+        found!(ledger.take("later_payments", p.id, p.shop_id, slot, &data));
+    }
+    let requests = PaymentUndoRequest::query().order_by(PaymentUndoRequest::ts_ms);
+    for r in requests.get().await? {
+        let (slot, data) = (
+            Slot::PaymentUndoRequest(r.id),
+            payment_undo_request_data(&r),
+        );
+        found!(ledger.take("payment_undo_requests", r.id, r.shop_id, slot, &data));
+    }
+    let decisions = PaymentUndoDecision::query().order_by(PaymentUndoDecision::ts_ms);
+    for d in decisions.get().await? {
+        let (slot, data) = (
+            Slot::PaymentUndoDecision(d.id),
+            payment_undo_decision_data(&d),
+        );
+        found!(ledger.take("payment_undo_decisions", d.id, d.shop_id, slot, &data));
     }
     Ok(Ok(()))
 }

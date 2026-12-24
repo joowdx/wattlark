@@ -1,11 +1,12 @@
-//! How a sale was paid (015): in cash, or by a version of one of the shop's methods with the
+//! How a sale is paid (015), at once or later (014): in cash, or by a version of one of the shop's methods with the
 //! reference number it asks for and the photo that number was read from.
 
 use laravel::str::Uuid;
 
 use super::{Made, Refusal};
 use crate::models::{
-    HeldReason, Payment, PaymentMethodVersion, RefSource, Sale, SaleState, Shop, VoidHistory,
+    HeldReason, LaterPayment, Payment, PaymentMethodVersion, RefSource, Sale, SaleState, Shop,
+    UndoHistory, VoidHistory,
 };
 use crate::support::{Money, shop_time};
 
@@ -47,9 +48,10 @@ pub struct Paid {
 }
 
 impl Paid {
-    fn in_cash() -> Self {
+    /// Cash, or nothing yet.
+    const fn plain(payment: Payment) -> Self {
         Self {
-            payment: Payment::Cash,
+            payment,
             version_id: None,
             reference: None,
             ref_source: None,
@@ -63,16 +65,14 @@ impl Paid {
 /// Any version of a method of `shop` is taken, also one the owner has replaced or turned off since:
 /// the customer has paid by then (research R6).
 pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Result<Paid> {
-    if matches!(new, NewPayment::Later) {
-        return Err(Refusal::invalid("payment", "Pick how it is paid."));
-    }
-    let NewPayment::Method {
-        version,
-        reference,
-        photo,
-    } = new
-    else {
-        return Ok(Paid::in_cash());
+    let (version, reference, photo) = match new {
+        NewPayment::Cash => return Ok(Paid::plain(Payment::Cash)),
+        NewPayment::Later => return Ok(Paid::plain(Payment::Later)),
+        NewPayment::Method {
+            version,
+            reference,
+            photo,
+        } => (version, reference, photo),
     };
     let version = PaymentMethodVersion::find(*version)
         .await?
@@ -155,11 +155,20 @@ async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> lar
     ))
 }
 
-/// The live sale of `shop` with this reference, whatever method it was paid by.
+/// The live sale of `shop` with this reference, whatever method it was paid by, at once or later.
 pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
+    let number = Some(reference.to_owned());
+    let later = LaterPayment::query()
+        .filter(LaterPayment::shop_id.eq(shop))
+        .filter(LaterPayment::payment_ref.eq(number.clone()))
+        .get()
+        .await?;
+    let undos = UndoHistory::of(later.iter().map(|p| p.id)).await?;
+    let undone = |p: &LaterPayment| undos.get(&p.id).is_some_and(|u| u.undone_ms().is_some());
+    let paid_later = later.iter().filter(|p| !undone(p)).map(|p| p.sale_id);
     let sales = Sale::query()
         .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::payment_ref.eq(Some(reference.to_owned())))
+        .filter(Sale::payment_ref.eq(number) | Sale::id.is_in(paid_later))
         .get()
         .await?;
     let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();

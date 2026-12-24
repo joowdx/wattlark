@@ -60,7 +60,10 @@ fn client_routes() -> BTreeSet<(String, String, String)> {
     let text = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/js/lib/routes.ts"),
     )
-    .unwrap();
+    .unwrap()
+    // A long one is wrapped over several lines.
+    .replace("route(\n        '", "route('")
+    .replace("',\n        '", "', '");
     let mut group = String::new();
     let mut routes = BTreeSet::new();
     for line in text.lines().map(str::trim) {

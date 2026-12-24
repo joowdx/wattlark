@@ -27,6 +27,7 @@ pub async fn index(shop: Shop, Query(filters): Query<ItemSalesFilter>) -> larave
     };
     let money = |minor: i64| MoneyResource::new(Money(minor), &shop.currency);
     let total = money(totals.iter().map(|t| t.amount_minor).sum());
+    let unpaid = money(totals.iter().map(|t| t.unpaid_minor).sum());
     let rows: Vec<_> = totals
         .into_iter()
         .map(|t| {
@@ -38,10 +39,11 @@ pub async fn index(shop: Shop, Query(filters): Query<ItemSalesFilter>) -> larave
                 "colour": t.colour,
                 "quantity": t.quantity,
                 "amount": money(t.amount_minor),
+                "unpaid": money(t.unpaid_minor),
             })
         })
         .collect();
     let status = if fields.is_empty() { 200 } else { 400 };
-    let page = inertia::render("ItemSales", props! { filters, fields, rows, total });
+    let page = inertia::render("ItemSales", props! { filters, fields, rows, total, unpaid });
     Ok(page.with_status(status))
 }

@@ -1,7 +1,7 @@
 //! What a record does: the same action the web and the app have always used, at the time it was made.
 
 use super::{Reference, Work, references};
-use crate::actions::sales::Place;
+use crate::actions::places::Place;
 use crate::actions::{Made, Refusal, sales, shift_closings, shifts, stock, void_requests};
 use crate::models::{EndReason, Phone, PhoneSession, SalePolicy, Shop, User};
 

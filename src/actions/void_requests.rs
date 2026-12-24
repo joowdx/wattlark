@@ -1,13 +1,14 @@
 //! Asking to void a sale (003 AS3-1, AS3-5, AS3-6). A void is new entries only: the request, then
 //! the owner's answer. The owner's own request is approved at once (FR-011). An attendant asks only
-//! about sales they recorded, not the owner's in their shift (011 AS1-7).
+//! about sales they recorded, not the owner's in their shift (011 AS1-7); about anyone's that is
+//! paid later, as `SalePolicy::request_void` allows (014 FR-037).
 
 use laravel::model::create;
 use laravel::str::Uuid;
 
 use super::{Made, Refusal, void_decisions};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, Sale, SaleState, User,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, Payment, Sale, SaleState, User,
     VoidHistory, VoidRequest,
 };
 use crate::services::{queue_news, sales_ledger};
@@ -20,7 +21,8 @@ pub async fn request(
     phone: Option<Uuid>,
     made: &Made,
 ) -> laravel::Result<VoidRequest> {
-    if actor.is_attendant() && sale.recorded_by != actor.id {
+    let at_once = sale.payment != Payment::Later;
+    if at_once && actor.is_attendant() && sale.recorded_by != actor.id {
         return Err(Refusal::forbidden(
             "owner_sale",
             "The owner recorded this sale. Ask the owner to void it.",

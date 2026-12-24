@@ -266,44 +266,44 @@ released order by its name.
 **Independent test**: sell as Pay later in one shift, take the money and release in the next. Only the second
 expects the cash; the first shows the sale as not paid when it closed.
 
-- [ ] T052 [P] [US8] Failing tests in `tests/f014_pay_later.rs`: AS8-1 to AS8-6, AS8-8, AS8-9, AS8-10; the owner's
+- [X] T052 [P] [US8] Failing tests in `tests/f014_pay_later.rs`: AS8-1 to AS8-6, AS8-8, AS8-9, AS8-10; the owner's
   payment without a shift; `already_paid`; a payment for a sale that is not `later`, or voided; an attendant without
   a shift; payment and release in one save, both or none
-- [ ] T053 [P] [US8] Failing tests in `tests/f014_money.rs`: AS8-7; both lists of a shift, the one of unpaid sales
+- [X] T053 [P] [US8] Failing tests in `tests/f014_money.rs`: AS8-7; both lists of a shift, the one of unpaid sales
   the same after a later payment; closing figures kept with an adjustment; item totals with the part not paid;
   method totals, periods and the list of a method's sales with later payments; the history check finds a changed
   payment
-- [ ] T054 [P] [US8] Failing tests in `tests/f014_payment_undos.rs`: AS8-11 (asked, refused, approved; counts until
+- [X] T054 [P] [US8] Failing tests in `tests/f014_payment_undos.rs`: AS8-11 (asked, refused, approved; counts until
   then), only in one's own open shift, the owner's own at once, after closing an adjustment; FR-037: a void of an
   unpaid order of anyone, of one paid in the own shift, and its money leaving the shift that took it
-- [ ] T055 [P] [US8] Failing tests in `tests/f014_two_payments.rs`: AS8-12 in both orders of arrival; the double
+- [X] T055 [P] [US8] Failing tests in `tests/f014_two_payments.rs`: AS8-12 in both orders of arrival; the double
   counts nowhere and is to check; undoing the first makes the other count; two payments at once in
   `tests/f014_races.rs`
-- [ ] T056 [P] [US8] `f014_sc009_…` in `tests/f014_generated.rs`: each shift's expected cash is its float plus cash
+- [X] T056 [P] [US8] `f014_sc009_…` in `tests/f014_generated_money.rs`: each shift's expected cash is its float plus cash
   taken; every sale is paid once or owed
-- [ ] T057 [P] [US8] Failing tests in `resources/js/__tests__/pay-later.test.tsx` and
+- [X] T057 [P] [US8] Failing tests in `resources/js/__tests__/pay-later.test.tsx` and
   `resources/js/__tests__/shifts.test.tsx`: `Pay later` only with a wash or a dry, `Not paid` with the amount at
   every stage, taking a payment, release without payment with a reason, the list with its total, both lists of a
   shift, payment undos beside voids
-- [ ] T058 [US8] `src/services/money_taken.rs`, used by `src/services/shift_totals.rs`,
+- [X] T058 [US8] `src/services/money_taken.rs`, used by `src/services/shift_totals.rs`,
   `src/services/method_totals.rs`, `src/services/sales_periods.rs`, `src/http/handlers/method_sales.rs` and
   `src/services/sales_ledger/`; first with sales paid at once and no change in any figure, then with later payments
   (research R10, R12). Needs T053
-- [ ] T059 [US8] `later` in `src/actions/sale_payments.rs` and `src/actions/sales.rs`;
+- [X] T059 [US8] `later` in `src/actions/sale_payments.rs` and `src/actions/sales.rs`;
   `src/actions/later_payments.rs` with the reference rule over sales and payments. Needs T052 and T058
-- [ ] T060 [US8] A payment's photo: `src/models/receipt_photo.rs`, `src/services/receipt_photos.rs`,
+- [X] T060 [US8] A payment's photo: `src/models/receipt_photo.rs`, `src/services/receipt_photos.rs`,
   `src/actions/receipt_photos.rs` and `src/services/photo_retention.rs` (90 days from when the money was taken),
   shown by `src/http/handlers/payment_photos.rs` and `src/http/handlers/api/attendant/receipt_photos.rs`; tests
   first in `tests/f014_payment_photos.rs`. Needs T059
-- [ ] T061 [US8] `src/actions/payment_undos.rs`; FR-037 in `src/actions/void_requests.rs` and
+- [X] T061 [US8] `src/actions/payment_undos.rs`; FR-037 in `src/actions/void_requests.rs` and
   `src/actions/void_decisions.rs`. Needs T054 and T059
-- [ ] T062 [US8] Failing test of AS4-9 in `tests/f014_check.rs`, then the runs not paid yet in
+- [X] T062 [US8] Failing test of AS4-9 in `tests/f014_check.rs`, then the runs not paid yet in
   `src/actions/reconciliations/mod.rs` and `resources/js/components/ReconciliationRows.tsx`. Needs T059
-- [ ] T063 [US8] `src/http/requests/later_payments.rs`, `src/http/handlers/later_payments.rs`,
+- [X] T063 [US8] `src/http/requests/later_payments.rs`, `src/http/handlers/later_payments.rs`,
   `src/http/handlers/payment_undo_requests.rs`, `src/http/handlers/payment_undo_decisions.rs`,
   `src/http/handlers/unpaid_orders.rs`, the release without payment in `src/actions/queue_steps.rs`, and their
   routes. Needs T061 and T055
-- [ ] T064 [US8] `resources/js/components/TakePayment.tsx`, `resources/js/pages/Queue/Unpaid.tsx`, `Pay later` in
+- [X] T064 [US8] `resources/js/components/TakePayment.tsx`, `resources/js/pages/Queue/Unpaid.tsx`, `Pay later` in
   `resources/js/components/SaleForm.tsx`, both lists in `resources/js/pages/Shifts/` with
   `src/http/resources/shifts.rs`, payment undos in `resources/js/pages/VoidRequests.tsx`, and `Not paid yet` in
   `resources/js/pages/ItemSales.tsx`. Needs T057 and T063

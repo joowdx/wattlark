@@ -3,20 +3,22 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::SaleResource;
 use super::sales::VoidInfo;
-use crate::models::{Sale, Shift, Shop, User, VoidRequest};
+use super::{PaymentInfo, SaleResource};
+use crate::models::{LaterPayment, PaymentUndoRequest, Sale, Shift, Shop, User, VoidRequest};
 
 /// How many answered requests the list keeps below the waiting ones.
 const DECIDED_SHOWN: usize = 50;
 
-/// One void request with its sale, as the owner's list shows it (003 contracts/ui-props.md
+/// One request to void a sale, or to take back a later payment (014 FR-035), with its sale, as the owner's list shows it (003 contracts/ui-props.md
 /// `VoidRequests`).
 #[derive(Debug, Serialize)]
 pub struct VoidRequestRow {
     #[serde(flatten)]
     pub info: VoidInfo,
     pub sale: SaleResource,
+    /// The payment to take back; none when the whole sale is to be voided.
+    pub payment: Option<PaymentInfo>,
     /// None for an owner's sale with no shift.
     pub shift_id: Option<Uuid>,
 }
@@ -28,8 +30,18 @@ impl VoidRequestRow {
             .filter(VoidRequest::shop_id.eq(shop.id))
             .get()
             .await?;
+        let undos = PaymentUndoRequest::query()
+            .filter(PaymentUndoRequest::shop_id.eq(shop.id))
+            .get()
+            .await?;
+        let payments = LaterPayment::query()
+            .filter(LaterPayment::id.is_in(undos.iter().map(|r| r.payment_id)))
+            .get()
+            .await?;
+        let asked = requests.iter().map(|r| r.sale_id);
+        let asked = asked.chain(payments.iter().map(|p| p.sale_id));
         let sales = Sale::query()
-            .filter(Sale::id.is_in(requests.iter().map(|r| r.sale_id)))
+            .filter(Sale::id.is_in(asked.collect::<Vec<_>>()))
             .get()
             .await?;
         let shift_of: HashMap<Uuid, Option<Uuid>> =
@@ -40,11 +52,18 @@ impl VoidRequestRow {
             .await?;
         let sales = SaleResource::many(sales, &shifts, viewer, &shop.currency).await?;
         let rows = sales.iter().flat_map(|sale| {
-            sale.voids.iter().map(|info| Self {
+            let row = |info: &VoidInfo, payment: Option<&PaymentInfo>| Self {
                 info: info.clone(),
                 sale: sale.clone(),
+                payment: payment.cloned(),
                 shift_id: shift_of[&sale.id],
-            })
+            };
+            let voids = sale.voids.iter().map(move |info| row(info, None));
+            let undos = sale.payments.iter().flat_map(move |paid| {
+                let undos = paid.undos.iter();
+                undos.map(move |info| row(info, Some(paid)))
+            });
+            voids.chain(undos)
         });
         let (mut pending, mut decided): (Vec<_>, Vec<_>) =
             rows.partition(|r| r.info.decision.is_none());

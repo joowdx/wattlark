@@ -1,4 +1,4 @@
-//! A sale from the counter (003 US1): its lines, cash or the version of a payment
+//! A sale from the counter (003 US1): its lines, cash, later (014 US8) or the version of a payment
 //! method with a typed reference (015), the page's `submit_key` (research R6), and where the page said
 //! the sale would go.
 
@@ -20,10 +20,10 @@ pub struct StoreSale {
     pub payment: Payment,
     #[validate(
         required_if(payment, "method").message("Pick a payment method."),
-        prohibited_if(payment, "cash")
+        prohibited_unless(payment, "method")
     )]
     pub version_id: Option<Uuid>,
-    #[validate(prohibited_if(payment, "cash"), max_length(64))]
+    #[validate(prohibited_unless(payment, "method"), max_length(64))]
     pub reference: Option<String>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     pub lines: Vec<SaleLineInput>,
@@ -52,7 +52,11 @@ impl From<SaleLineInput> for NewLine {
 }
 
 /// The browser has no camera, so its reference is always typed.
-fn paid_by(payment: Payment, version: Option<Uuid>, reference: Option<String>) -> NewPayment {
+pub(super) fn paid_by(
+    payment: Payment,
+    version: Option<Uuid>,
+    reference: Option<String>,
+) -> NewPayment {
     if payment == Payment::Later {
         return NewPayment::Later;
     }

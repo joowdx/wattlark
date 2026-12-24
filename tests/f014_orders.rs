@@ -209,12 +209,12 @@ async fn f014_as1_7_the_counter_refuses_a_name_that_is_too_long(app: Application
 }
 
 #[laravel::test]
-async fn f014_as8_1_nothing_is_sold_to_be_paid_later_yet(app: Application) {
+async fn f014_as8_1_a_tablet_sells_a_wash_to_be_paid_later(app: Application) {
     let (kit, token) = opened(&app).await;
     let mut data = wash_and_dry(&kit, 1);
     data["payment"] = json!("later");
-    refused(&app, &token, "sale", data, "invalid").await;
-    assert_eq!(f003::count("sales").await, 0);
+    stored(&app, &token, "sale", data).await;
+    assert_eq!(only_order().await.owed_minor, Some(11_000));
 }
 
 #[laravel::test]

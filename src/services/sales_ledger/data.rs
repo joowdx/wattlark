@@ -3,8 +3,8 @@
 use serde_json::{Value, json};
 
 use crate::models::{
-    ItemPrice, PaymentCode, PaymentMethodVersion, Sale, SaleLine, Shift, ShiftMethodTotal,
-    VoidDecision, VoidRequest,
+    ItemPrice, LaterPayment, PaymentCode, PaymentMethodVersion, PaymentUndoDecision,
+    PaymentUndoRequest, Sale, SaleLine, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
 };
 
 pub fn sale_data(sale: &Sale, lines: &[SaleLine]) -> Value {
@@ -106,6 +106,51 @@ pub fn void_request_data(request: &VoidRequest) -> Value {
 }
 
 pub fn void_decision_data(decision: &VoidDecision) -> Value {
+    json!({
+        "request_id": decision.request_id,
+        "outcome": decision.outcome,
+        "note": decision.note,
+        "decided_by": decision.decided_by,
+        "ts_ms": decision.ts_ms,
+    })
+}
+
+/// A payment for a sale to be paid later.
+pub fn payment_data(payment: &LaterPayment) -> Value {
+    json!({
+        "sale_id": payment.sale_id,
+        "shift_id": payment.shift_id,
+        "payment": payment.payment,
+        "payment_version_id": payment.payment_version_id,
+        "payment_ref": payment.payment_ref,
+        "ref_source": payment.ref_source,
+        "ref_read": payment.ref_read,
+        "photo_sha256": payment.photo_sha256,
+        "amount_read_minor": payment.amount_read_minor,
+        "amount_minor": payment.amount_minor,
+        "user_id": payment.user_id,
+        "ts_ms": payment.ts_ms,
+        "arrived_ms": payment.arrived_ms,
+        "time_certain": payment.time_certain,
+        "phone_id": payment.phone_id,
+        "submit_key": payment.submit_key,
+    })
+}
+
+pub fn payment_undo_request_data(request: &PaymentUndoRequest) -> Value {
+    json!({
+        "payment_id": request.payment_id,
+        "reason": request.reason,
+        "requested_by": request.requested_by,
+        "ts_ms": request.ts_ms,
+        "arrived_ms": request.arrived_ms,
+        "time_certain": request.time_certain,
+        "submit_key": request.submit_key,
+        "phone_id": request.phone_id,
+    })
+}
+
+pub fn payment_undo_decision_data(decision: &PaymentUndoDecision) -> Value {
     json!({
         "request_id": decision.request_id,
         "outcome": decision.outcome,

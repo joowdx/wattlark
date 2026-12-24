@@ -6,8 +6,8 @@ use serde_json::json;
 use crate::http::resources::{
     Banner, Frame, Labels, OfflineDevice, ShopChoice, StockRow, UserResource,
 };
-use crate::models::{Shop, User, VoidRequest};
-use crate::services::{Clock, LiveFeed, held_records};
+use crate::models::{PaymentUndoRequest, Shop, User, VoidRequest};
+use crate::services::{Clock, LiveFeed, held_records, order_states};
 
 const LAST_SHOP: &str = "last_shop";
 
@@ -57,10 +57,20 @@ impl inertia::Middleware for HandleInertiaRequests {
                 if signed_in { Banner::current(current_id).await } else { Ok(Vec::new()) }
             }),
             labels => inertia::once(async || Labels::shared()),
-            // The owner's count of void requests waiting in this shop (AS3-8).
+            // What waits for the owner's answer in this shop: voids (AS3-8), and payments to take
+            // back (014 FR-035).
             pendingVoids => inertia::try_lazy(move || async move {
                 match current_id {
-                    Some(shop) if is_owner => VoidRequest::pending_in(shop).await.map(Some),
+                    Some(shop) if is_owner => waiting_requests(shop).await.map(Some),
+                    _ => Ok(None),
+                }
+            }),
+            // The orders of this shop that nobody has paid (014 FR-036).
+            unpaidOrders => inertia::try_lazy(move || async move {
+                match current_id {
+                    Some(shop) if is_owner => {
+                        order_states::unpaid(shop).await.map(|orders| Some(orders.len()))
+                    }
                     _ => Ok(None),
                 }
             }),
@@ -105,6 +115,11 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn error_page(&self) -> Option<&str> {
         Some("Error")
     }
+}
+
+async fn waiting_requests(shop: Uuid) -> laravel::Result<usize> {
+    let voids = VoidRequest::pending_in(shop).await?;
+    Ok(voids + PaymentUndoRequest::pending_in(shop).await?)
 }
 
 /// The shop named in the route, else the one last visited, else the first. A shop route remembers

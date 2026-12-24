@@ -5,9 +5,8 @@ use std::collections::BTreeSet;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use serde_json::json;
 
-use crate::http::resources::{CounterItem, CounterMethod, SaleResource};
+use crate::http::resources::{CounterItem, SaleResource, Till};
 use crate::models::{OrderName, Sale, Shift, Shop, User};
 use crate::services::{AuditGate, Clock, order_states, shift_places};
 use crate::support::shop_time;
@@ -18,34 +17,22 @@ pub async fn show(
     clock: Inject<dyn Clock>,
     audit: Inject<AuditGate>,
 ) -> laravel::Result<Page> {
-    let open_shift = open_shift(&shop).await?;
+    let Till {
+        open_shift,
+        methods,
+    } = Till::of(&shop).await?;
     Ok(inertia::render(
         "Counter",
         props! {
             open_shift,
             items => CounterItem::for_shop(&shop).await?,
-            methods => CounterMethod::for_shop(&shop).await?,
+            methods,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             order_names => names_in_queue(&shop).await?,
             submit_key => laravel::str::random(32),
             recording_stopped => !audit.ok(),
         },
     ))
-}
-
-/// The shift the owner's sales go into, and who else has one open (013 AS6-3).
-async fn open_shift(shop: &Shop) -> laravel::Result<Option<serde_json::Value>> {
-    let open = Shift::all_open(shop.id).await?;
-    let names = User::names(open.iter().map(|s| s.opened_by).collect::<Vec<_>>()).await?;
-    let name = |s: &Shift| names.get(&s.opened_by).cloned().unwrap_or_default();
-    Ok(open.split_first().map(|(shift, others)| {
-        json!({
-            "id": shift.id,
-            "attendant": name(shift),
-            "opened_ms": shift.opened_ms,
-            "others": others.iter().map(name).collect::<Vec<_>>(),
-        })
-    }))
 }
 
 /// The customers' names of the orders in the queue, so that a second order of one is typed the same.

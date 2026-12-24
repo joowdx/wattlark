@@ -8,7 +8,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ItemKind, MachineKind, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User};
+use crate::models::{
+    ItemKind, LaterPayment, MachineKind, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User,
+};
 
 pub use totals::ItemTotal;
 
@@ -202,9 +204,21 @@ impl SalePolicy {
         })
     }
 
-    /// An attendant voids only in their own open shift; the owner voids any sale (AS3-6).
+    /// The owner voids any sale (003 AS3-6). An attendant asks about a sale in their own open shift;
+    /// about one to be paid later while it is not paid, or was paid in that shift (014 FR-037).
     pub async fn request_void(user: &User, sale: &Sale) -> laravel::Result<Access> {
-        Self::view(user, sale).await
+        if user.is_owner() || sale.payment != Payment::Later {
+            return Self::view(user, sale).await;
+        }
+        let paid = LaterPayment::counted([sale.id]).await?.remove(&sale.id);
+        let open = Shift::all_open(sale.shop_id).await?;
+        let theirs = |s: &&Shift| ShiftPolicy::reach(user, s).allowed();
+        let took = |s: &Shift| paid.as_ref().is_none_or(|p| p.shift_id == Some(s.id));
+        Ok(if open.iter().filter(theirs).any(took) {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        })
     }
 }
 

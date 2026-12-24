@@ -3,8 +3,9 @@
 
 mod f003_common;
 
+use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;
-use app::actions::sales::{self, NewLine, NewSale, Place};
+use app::actions::sales::{self, NewLine, NewSale};
 use app::actions::{Made, RecordId, shift_closings, shifts, void_requests};
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ChainStatus, HeldDecision, HeldReason,

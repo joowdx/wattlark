@@ -6,8 +6,9 @@ mod f003_common;
 use std::time::Duration;
 
 use app::actions::payment_methods::{self, MethodChanges};
+use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;
-use app::actions::sales::{self, NewLine, NewSale, Place};
+use app::actions::sales::{self, NewLine, NewSale};
 use app::actions::{Made, catalogue_items, shift_closings, shifts};
 use app::http::resources::AppPaymentMethods;
 use app::models::{AuditEntry, ChainStatus, PaymentMethod, Plug, Reading, Sale, Shift};
@@ -223,7 +224,8 @@ async fn f015_a_photo_delivered_twice_at_once_is_stored_once(app: Application) {
         .await
         .unwrap();
     let sale = sell_detergent(&p, &shift, "k".repeat(32)).await.unwrap();
-    let keep = || receipt_photos::keep(&sale, "photo".into(), now_ms());
+    let receipt = (&sale).into();
+    let keep = || receipt_photos::keep(&receipt, "photo".into(), now_ms());
     let (one, other) = tokio::join!(keep(), keep());
     one.unwrap();
     other.unwrap();

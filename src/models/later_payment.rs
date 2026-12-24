@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
+use laravel::auth::{Access, policy};
 use laravel::model::model;
 use laravel::str::Uuid;
 
-use crate::models::{Payment, RefSource, Shift, UndoHistory};
+use crate::models::{Payment, RefSource, Shift, ShiftPolicy, UndoHistory, User};
 
 /// Money taken for a sale that was to be paid later (014 research R10). Never changed or deleted;
 /// a mistake is undone. The payment fields follow the rules of `Sale`.
@@ -31,6 +32,15 @@ pub struct LaterPayment {
 }
 
 impl LaterPayment {
+    /// The payment that a tablet recorded under `key`.
+    pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::phone_id.eq(Some(phone)))
+            .filter(Self::submit_key.eq(key.to_owned()))
+            .first()
+            .await
+    }
+
     /// The payment that counts for each of `sales`.
     pub async fn counted(
         sales: impl IntoIterator<Item = Uuid>,
@@ -88,5 +98,34 @@ impl Payments {
     pub fn undo_of(&self, payment: Uuid) -> Option<&UndoHistory> {
         let found = self.0.iter().find(|(p, _)| p.id == payment);
         found.map(|(_, undo)| undo)
+    }
+}
+
+/// The owner reaches every payment, an attendant those in their own open shift.
+pub struct LaterPaymentPolicy;
+
+#[policy]
+impl LaterPaymentPolicy {
+    pub async fn view(user: &User, payment: &LaterPayment) -> laravel::Result<Access> {
+        if user.is_owner() {
+            return Ok(Access::allow());
+        }
+        let shift = match payment.shift_id {
+            Some(id) => Shift::find(id).await?,
+            None => None,
+        };
+        Ok(match shift {
+            Some(shift) => ShiftPolicy::reach(user, &shift),
+            None => Access::deny_as_not_found(),
+        })
+    }
+
+    /// An attendant asks only about money they took themself (014 FR-035).
+    pub async fn request_undo(user: &User, payment: &LaterPayment) -> laravel::Result<Access> {
+        if user.is_owner() || payment.user_id == user.id {
+            Self::view(user, payment).await
+        } else {
+            Ok(Access::deny_as_not_found())
+        }
     }
 }

@@ -1,6 +1,8 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::SaleResource;
+use super::later_payments::PaymentInfo;
 use crate::models::{PaymentCode, PaymentMethodVersion, Shift, User};
 use crate::services::money_taken::Taken;
 use crate::support::payment_qr::{self, banks};
@@ -28,6 +30,8 @@ impl From<&PaymentCode> for AccountRef {
 pub struct MethodSaleResource {
     #[serde(flatten)]
     pub sale: SaleResource,
+    /// The payment that took the money, for a sale to be paid later.
+    pub taken: Option<PaymentInfo>,
     /// None when the method had no payment code.
     pub account: Option<AccountRef>,
 }
@@ -49,9 +53,18 @@ impl MethodSaleResource {
                 codes.get(&code).map(AccountRef::from)
             })
             .collect();
+        let paid: Vec<_> = taken.iter().map(|t| Some(t.payment.as_ref()?.id)).collect();
         let sales = taken.into_iter().map(|t| t.sale).collect();
         let sales = SaleResource::many(sales, shifts, viewer, currency).await?;
-        let rows = sales.into_iter().zip(accounts);
-        Ok(rows.map(|(sale, account)| Self { sale, account }).collect())
+        let rows = sales.into_iter().zip(paid).zip(accounts);
+        let row = |((sale, paid), account): ((SaleResource, Option<Uuid>), _)| {
+            let taken = sale.payments.iter().find(|p| Some(p.id) == paid).cloned();
+            Self {
+                sale,
+                taken,
+                account,
+            }
+        };
+        Ok(rows.map(row).collect())
     }
 }

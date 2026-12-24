@@ -4,8 +4,11 @@
 mod f014_common;
 
 use app::actions::Made;
+use app::actions::later_payments::{self, NewLaterPayment};
+use app::actions::places::Place;
 use app::actions::queue_steps::{self, Into as Load, NewStep, NewSteps};
-use app::actions::sales::{self, Place};
+use app::actions::sale_payments::NewPayment;
+use app::actions::sales;
 use app::models::{Machine, MachineKind, Order};
 use app::services::order_replay::Stage;
 use f014_common::*;
@@ -113,5 +116,32 @@ async fn f014_fr003_sales_at_once_get_numbers_of_their_own(app: Application) {
     numbers.sort_unstable();
     numbers.dedup();
     assert_eq!(numbers.len(), 3 * ROUNDS);
+    assert_history_agrees().await;
+}
+
+#[laravel::test(app = on_its_own_file)]
+async fn f014_fr032_two_payments_at_once_pay_once(app: Application) {
+    let f = migrated_floor(&app).await;
+    for round in 0..ROUNDS {
+        let order = f.sell_later(None, 1, 0).await;
+        let pay = async || {
+            let new = NewLaterPayment {
+                submit_key: laravel::str::random(32),
+                payment: NewPayment::Cash,
+                release: false,
+            };
+            let place = Place::Shown {
+                shop: f.p.shop.id,
+                shift: None,
+            };
+            let made = Made::at(f.now());
+            later_payments::take(&f.p.owner, &order, place, new, None, &made).await
+        };
+        let (one, two) = tokio::join!(pay(), pay());
+        assert!(one.is_ok() != two.is_ok(), "round {round}: {one:?} {two:?}");
+        assert_eq!(f003::phone::status(one.and(two)), 409);
+        f.wait(SEC);
+    }
+    assert_eq!(f003::count("later_payments").await, ROUNDS as i64);
     assert_history_agrees().await;
 }

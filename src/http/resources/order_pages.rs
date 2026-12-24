@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{OrderRow, SaleResource};
+use super::{OrderRow, SaleResource, Till};
 use crate::actions::is_late;
-use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Shift, Shop, User};
+use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Shop, User};
 use crate::services::order_replay::{Outcome, Run};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -19,6 +19,7 @@ pub struct OrderPage {
     pub sale: SaleResource,
     /// The oldest first.
     pub steps: Vec<StepRow>,
+    pub till: Till,
     pub shop_id: Uuid,
     pub time_zone: String,
     pub server_now_ms: i64,
@@ -57,23 +58,20 @@ impl OrderPage {
             true => view,
             false => QueueView::beside(order_states::of(vec![order]).await?),
         };
-        let rows = OrderRow::many(shop.id, &view).await?.into_iter();
+        let rows = OrderRow::many(&shop, &view).await?.into_iter();
         let state = view.orders.iter().find(|o| o.order.id == id);
         let (Some(state), Some(row)) = (state, rows.into_iter().find(|row| row.id == id)) else {
             return Ok(None);
         };
-        let shift = match state.sale.shift_id {
-            Some(id) => Shift::find(id).await?,
-            None => None,
-        };
-        let shifts: Vec<Shift> = shift.into_iter().collect();
         let sales = vec![state.sale.clone()];
-        let sales = SaleResource::many(sales, &shifts, viewer, &shop.currency).await?;
+        let sales = SaleResource::many(sales, &[], viewer, &shop.currency).await?;
         let steps = StepRow::many(state).await?;
+        let till = Till::of(&shop).await?;
         Ok(sales.into_iter().next().map(|sale| Self {
             order: row,
             sale,
             steps,
+            till,
             shop_id: shop.id,
             time_zone: shop.time_zone,
             server_now_ms: now_ms,

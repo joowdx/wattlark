@@ -8,11 +8,13 @@ use serde_json::json;
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ShiftFilter;
 use crate::http::resources::{
-    MethodTotalResource, MoneyResource, NoShiftRow, SaleResource, ShiftSummary, VoidInfo,
+    EarlierPayment, MethodTotalResource, MoneyResource, NoShiftRow, SaleResource, ShiftSummary,
+    VoidInfo,
 };
 use crate::models::{NoShiftDay, Shift, Shop, User};
 use crate::services::Clock;
 use crate::services::method_totals::MethodTotals;
+use crate::services::money_taken;
 use crate::services::sales_periods::SalesPeriod;
 use crate::services::shift_places::{self, Placed};
 use crate::support::Money;
@@ -60,8 +62,12 @@ pub async fn show(
     let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
     let shifts = [shift];
     let summary = ShiftSummary::many(&shifts, &shop.currency, clock.wall_ms()).await?;
-    let placed = shift_places::sales_of(&shifts).await?.into_iter();
-    let (after, within): (Vec<_>, Vec<_>) = placed.partition(|p| p.after_closing);
+    let placed = shift_places::sales_of(&shifts).await?;
+    let taken = money_taken::in_shifts(&shifts, &placed).await?;
+    let earlier = EarlierPayment::among(&taken, &user, &shop.currency).await?;
+    let not_paid = money_taken::not_paid(&shifts[0], &placed).await?;
+    let not_paid = SaleResource::many(not_paid, &shifts, &user, &shop.currency).await?;
+    let (after, within): (Vec<_>, Vec<_>) = placed.into_iter().partition(|p| p.after_closing);
     let rows = |placed: Vec<Placed>| placed.into_iter().map(|p| p.sale).collect();
     let sales = SaleResource::many(rows(within), &shifts, &user, &shop.currency).await?;
     let after_closing = SaleResource::many(rows(after), &shifts, &user, &shop.currency).await?;
@@ -83,6 +89,8 @@ pub async fn show(
             sales,
             after_closing,
             pending_at_close,
+            not_paid,
+            earlier,
             can_close => shifts[0].is_open(),
             time_zone => shop.time_zone,
         },

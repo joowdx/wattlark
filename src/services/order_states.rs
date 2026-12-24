@@ -6,7 +6,8 @@ use laravel::db;
 use laravel::str::Uuid;
 
 use crate::models::{
-    MachineKind, Order, QueueEntry, QueueStep, Sale, SaleLine, SaleState, VoidHistory,
+    LaterPayment, MachineKind, Order, Payment, QueueEntry, QueueStep, Sale, SaleLine, SaleState,
+    VoidHistory,
 };
 use crate::services::order_replay::{self, Entry, OrderNow, Outcome, Run, RunState, Sold, Stage};
 
@@ -20,6 +21,8 @@ pub struct OrderState {
     pub void: SaleState,
     /// When the owner approved the void of its sale.
     pub voided_ms: Option<i64>,
+    /// What the customer still has to pay; None once it is paid or its sale is voided.
+    pub owed_minor: Option<i64>,
 }
 
 impl OrderState {
@@ -142,6 +145,7 @@ pub async fn put_in(
 pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
     let sale_ids: Vec<Uuid> = orders.iter().map(|o| o.sale_id).collect();
     let voids = VoidHistory::of(&sale_ids).await?;
+    let paid = LaterPayment::counted(sale_ids.iter().copied()).await?;
     let mut sales: HashMap<Uuid, Sale> = Sale::query()
         .filter(Sale::id.is_in(sale_ids.iter().copied()))
         .get()
@@ -177,7 +181,8 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
             let lines = lines.remove(&order.sale_id).unwrap_or_default();
             let entries = entries.remove(&order.id).unwrap_or_default();
             let history = voids.get(&sale.id).cloned().unwrap_or_default();
-            Some(state(order, sale, &lines, entries, &history))
+            let owed = sale.payment == Payment::Later && !paid.contains_key(&sale.id);
+            Some(state(order, sale, &lines, entries, &history, owed))
         })
         .collect())
 }
@@ -188,11 +193,13 @@ fn state(
     lines: &[SaleLine],
     entries: Vec<QueueEntry>,
     voids: &VoidHistory,
+    owed: bool,
 ) -> OrderState {
     let items = [MachineKind::Washer, MachineKind::Dryer].map(|kind| runs(lines, kind));
     let items = items.concat();
     OrderState {
         now: order_replay::replay(sold(&items, sale.ts_ms), &steps(&entries)),
+        owed_minor: (owed && voids.approved_ms().is_none()).then_some(sale.total_minor),
         items,
         order,
         sale,
@@ -225,4 +232,23 @@ fn runs(lines: &[SaleLine], kind: MachineKind) -> Vec<(Run, String)> {
         .zip(1..)
         .map(|(name, no)| (Run { kind, no }, name))
         .collect()
+}
+
+/// The orders of `shop` nobody has paid, the oldest first; those already released too.
+pub async fn unpaid(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
+    let later = Sale::query()
+        .filter(Sale::shop_id.eq(shop))
+        .filter(Sale::payment.eq(Payment::Later))
+        .get()
+        .await?;
+    let sales: Vec<Uuid> = later.into_iter().map(|s| s.id).collect();
+    let paid = LaterPayment::counted(sales.iter().copied()).await?;
+    let orders = Order::query()
+        .filter(Order::sale_id.is_in(sales.into_iter().filter(|id| !paid.contains_key(id))))
+        .get()
+        .await?;
+    let mut orders = of(orders).await?;
+    orders.retain(|o| o.owed_minor.is_some());
+    orders.sort_by_key(|o| (o.sale.ts_ms, o.order.number));
+    Ok(orders)
 }

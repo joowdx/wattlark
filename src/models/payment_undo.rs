@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 
+use laravel::auth::{Access, policy};
 use laravel::model::model;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::Outcome;
+use crate::models::{Outcome, User};
 
 /// Somebody's request to take back a later payment. At most one is pending or approved for each.
 #[model]
@@ -31,6 +32,39 @@ pub struct PaymentUndoDecision {
     pub note: Option<String>,
     pub decided_by: Uuid,
     pub ts_ms: i64,
+}
+
+impl PaymentUndoRequest {
+    /// How many of the shop's requests wait for the owner's answer.
+    pub async fn pending_in(shop: Uuid) -> laravel::Result<usize> {
+        let asked = Self::query().filter(Self::shop_id.eq(shop)).count().await?;
+        let decided = PaymentUndoDecision::query()
+            .filter(PaymentUndoDecision::shop_id.eq(shop))
+            .count()
+            .await?;
+        Ok((asked - decided) as usize)
+    }
+
+    pub async fn decision(&self) -> laravel::Result<Option<PaymentUndoDecision>> {
+        PaymentUndoDecision::query()
+            .filter(PaymentUndoDecision::request_id.eq(self.id))
+            .first()
+            .await
+    }
+}
+
+/// Only the owner answers.
+pub struct PaymentUndoRequestPolicy;
+
+#[policy]
+impl PaymentUndoRequestPolicy {
+    pub fn decide(user: &User, _request: &PaymentUndoRequest) -> Access {
+        if user.is_owner() {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
+    }
 }
 
 /// Whether a payment was taken back, derived from its newest request and that request's decision.

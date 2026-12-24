@@ -5,12 +5,13 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
     catalogue_items, code_trials, counters, held_decisions, held_records, home, item_sales,
-    machine_plugs, machine_readings, machine_reconciliations, machines, method_sales,
-    no_shift_sales, order_names, order_steps, orders, payment_code_readings, payment_method_codes,
-    payment_methods, phone_enrolments, phones, plug_enablements, plug_scans, plugs, queues,
+    later_payments, machine_plugs, machine_readings, machine_reconciliations, machines,
+    method_sales, no_shift_sales, order_names, order_steps, orders, payment_code_readings,
+    payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
+    payment_undo_requests, phone_enrolments, phones, plug_enablements, plug_scans, plugs, queues,
     receipt_photos, reconciliations, released_orders, sales, sessions, setup, shift_closings,
     shift_reconciliations, shifts, shop_events, shop_live_feeds, shop_statuses, shops, stock,
-    stock_entries, stock_entry_reversals, system, void_decisions, void_requests,
+    stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
 };
 use crate::http::middleware::{
     audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
@@ -43,7 +44,12 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/settings", shops::edit);
                 route.get("/shops/{shop}/queue", queues::show);
                 route.get("/shops/{shop}/released-orders", released_orders::index);
+                route.get("/shops/{shop}/unpaid-orders", unpaid_orders::index);
                 route.get("/orders/{order}", orders::show);
+                route.get(
+                    "/payments/{later_payment}/receipt-photo",
+                    payment_photos::show,
+                );
                 route.get("/shops/{shop}/status", shop_statuses::show);
                 route.get("/shops/{shop}/live", shop_live_feeds::show);
                 route.get("/shops/{shop}/events", shop_events::index);
@@ -106,6 +112,15 @@ pub fn routes(route: &mut Router) {
                     route.post("/sales/{sale}/void-requests", void_requests::store);
                     route.post("/orders/{order}/steps", order_steps::store);
                     route.put("/orders/{order}/name", order_names::update);
+                    route.post("/orders/{order}/payments", later_payments::store);
+                    route.post(
+                        "/payments/{later_payment}/undo",
+                        payment_undo_requests::store,
+                    );
+                    route.post(
+                        "/payment-undo-requests/{payment_undo_request}/decision",
+                        payment_undo_decisions::store,
+                    );
                     route.post("/shops", shops::store);
                     route.patch("/shops/{shop}", shops::update);
                     route.post("/shops/{shop}/machines", machines::store);

@@ -16,6 +16,10 @@ pub(super) enum Slot {
     Sale(Uuid),
     VoidRequest(Uuid),
     VoidDecision(Uuid),
+    /// Money taken for a sale paid later.
+    Payment(Uuid),
+    PaymentUndoRequest(Uuid),
+    PaymentUndoDecision(Uuid),
 }
 
 pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
@@ -29,6 +33,9 @@ pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
         ("sale", "record") => Slot::Sale(id),
         ("void", "request") => Slot::VoidRequest(id),
         ("void", "approve" | "reject") => Slot::VoidDecision(id),
+        ("payment", "record") => Slot::Payment(id),
+        ("payment_undo", "request") => Slot::PaymentUndoRequest(id),
+        ("payment_undo", "approve" | "reject") => Slot::PaymentUndoDecision(id),
         _ => return None,
     })
 }

@@ -27,7 +27,7 @@ pub async fn index(
                     .is_none_or(|id| o.release().is_some_and(|e| e.user_id == id))
             });
             let view = QueueView::beside(orders);
-            (OrderRow::many(shop.id, &view).await?, Refused::new())
+            (OrderRow::many(&shop, &view).await?, Refused::new())
         }
         Err(refused) => (Vec::new(), refused),
     };

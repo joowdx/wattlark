@@ -1,6 +1,8 @@
 //! Marking steps on an order (014 US2, US3; research R6, R7): one save of steps, all or none. The
 //! replay decides whether a step fits, the same way it does when the order is read.
 
+mod checks;
+
 use laravel::db;
 use laravel::http::StatusCode;
 use laravel::prelude::*;
@@ -8,7 +10,7 @@ use laravel::str::Uuid;
 
 use super::queue_entries::{self, Details, Submission};
 use super::{Made, Refusal};
-use crate::models::{Machine, MachineKind, Order, QueueEntry, QueueStep, User};
+use crate::models::{Order, QueueEntry, QueueStep, User};
 use crate::services::order_replay::{NoEffect, OrderNow, Outcome, Run, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_news;
@@ -77,7 +79,11 @@ pub async fn mark(
             phone,
             made,
         };
-        let entries = Marking::of(order, by, new.after).await?.all(&new).await?;
+        let marking = Marking::of(actor, order, by).await?;
+        if marking.order.entries.last().map(|e| e.id) != new.after {
+            return Err(checks::moved_on(&marking.now));
+        }
+        let entries = marking.all(&new.steps).await?;
         queue_news::after_save(order.shop_id).await?;
         Ok(entries)
     })
@@ -96,6 +102,17 @@ pub async fn mark(
     }
 }
 
+/// Gives the clothes of `order` to the customer in the transaction of the payment for them.
+pub(super) async fn release(
+    actor: &User,
+    order: &Order,
+    by: Submission<'_>,
+) -> laravel::Result<()> {
+    let marking = Marking::of(actor, order, by).await?;
+    marking.all(&[NewStep::Released { reason: None }]).await?;
+    Ok(())
+}
+
 async fn stored(order: &Order, key: &str) -> laravel::Result<Vec<QueueEntry>> {
     QueueEntry::query()
         .filter(QueueEntry::order_id.eq(order.id))
@@ -108,6 +125,7 @@ async fn stored(order: &Order, key: &str) -> laravel::Result<Vec<QueueEntry>> {
 /// The order while the steps of one save are added to it.
 struct Marking<'a> {
     by: Submission<'a>,
+    by_owner: bool,
     order: OrderState,
     now: OrderNow,
     added: Vec<QueueEntry>,
@@ -115,14 +133,12 @@ struct Marking<'a> {
 }
 
 impl<'a> Marking<'a> {
-    async fn of(order: &Order, by: Submission<'a>, after: Option<Uuid>) -> laravel::Result<Self> {
+    async fn of(actor: &User, order: &Order, by: Submission<'a>) -> laravel::Result<Self> {
         let state = order_states::of(vec![order.clone()]).await?.pop();
         let order = state.or_abort(404)?;
-        if order.entries.last().map(|e| e.id) != after {
-            return Err(moved_on(&order.now));
-        }
         Ok(Self {
             by,
+            by_owner: actor.is_owner(),
             now: order.now.clone(),
             order,
             added: Vec::new(),
@@ -130,11 +146,11 @@ impl<'a> Marking<'a> {
         })
     }
 
-    async fn all(mut self, new: &NewSteps) -> laravel::Result<Vec<QueueEntry>> {
+    async fn all(mut self, steps: &[NewStep]) -> laravel::Result<Vec<QueueEntry>> {
         if self.order.left_ms().is_some() && self.now.stage != Stage::Released {
-            return Err(does_not_fit());
+            return Err(checks::does_not_fit());
         }
-        for step in &new.steps {
+        for step in steps {
             self.one(step).await?;
         }
         Ok(self.added)
@@ -155,8 +171,8 @@ impl<'a> Marking<'a> {
                 (QueueStep::NotDone, Details { reason, ..of(run) })
             }
             NewStep::Packed => (QueueStep::Packed, Details::default()),
-            NewStep::Released { reason } => (QueueStep::Released, self.release(reason)?),
-            NewStep::Undo { undoes, reason } => (QueueStep::Undo, self.undo(*undoes, reason)?),
+            NewStep::Released { reason } => (QueueStep::Released, self.released(reason)?),
+            NewStep::Undo { undoes, reason } => (QueueStep::Undo, self.undone(*undoes, reason)?),
         };
         self.add(step, details).await
     }
@@ -176,14 +192,14 @@ impl<'a> Marking<'a> {
                 None,
                 "Say which machine each wash and dry was in, or that it was not done.",
             )),
-            Some(Outcome::NoEffect(NoEffect::Released)) => Err(moved_on(&self.now)),
-            _ => Err(does_not_fit()),
+            Some(Outcome::NoEffect(NoEffect::Released)) => Err(checks::moved_on(&self.now)),
+            _ => Err(checks::does_not_fit()),
         }
     }
 
     /// Checks the machine, and takes out the order in it when that is what was said (R6).
     async fn load(&mut self, into: &Into) -> laravel::Result<Details> {
-        let machine = usable(self.order.order.shop_id, into).await?;
+        let machine = checks::usable(self.order.order.shop_id, into).await?;
         let view = QueueView::of(machine.shop_id).await?;
         let others: Vec<_> = view
             .in_machine(machine.id)
@@ -213,71 +229,4 @@ impl<'a> Marking<'a> {
             ..Details::default()
         })
     }
-
-    /// Clothes that are not ready are given back only with a reason.
-    fn release(&self, reason: &Option<String>) -> laravel::Result<Details> {
-        if self.now.stage < Stage::Ready && reason.is_none() {
-            return Err(Refusal::error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "reason_needed",
-                Some("reason"),
-                "This order is not ready. Say why it is released now.",
-            ));
-        }
-        Ok(Details {
-            reason: reason.clone(),
-            ..Details::default()
-        })
-    }
-
-    fn undo(&self, undoes: Uuid, reason: &Option<String>) -> laravel::Result<Details> {
-        if self.now.stage == Stage::Released && reason.is_none() {
-            return Err(Refusal::invalid("reason", "Say why it is not released."));
-        }
-        Ok(Details {
-            undoes: Some(undoes),
-            reason: reason.clone(),
-            ..Details::default()
-        })
-    }
-}
-
-/// The active machine of the shop that takes the run.
-async fn usable(shop: Uuid, into: &Into) -> laravel::Result<Machine> {
-    let refused = |message: String| Refusal::invalid("machine_id", message);
-    let machine = Machine::query()
-        .filter(Machine::id.eq(into.machine))
-        .filter(Machine::shop_id.eq(shop))
-        .first()
-        .await?
-        .ok_or_else(|| refused("Pick a machine of this shop.".to_owned()))?;
-    if machine.kind != into.run.kind {
-        let kind = match into.run.kind {
-            MachineKind::Washer => "washer",
-            MachineKind::Dryer => "dryer",
-        };
-        return Err(refused(format!("Pick a {kind}.")));
-    }
-    if !machine.active {
-        return Err(refused(format!("{} is not used any more.", machine.name)));
-    }
-    Ok(machine)
-}
-
-/// Somebody else marked a step on it since the device last read the queue.
-fn moved_on(now: &OrderNow) -> laravel::Error {
-    let (code, message) = match now.stage {
-        Stage::Released => ("already_released", "This order was already released."),
-        _ => ("order_changed", "This order was just changed."),
-    };
-    Refusal::error(StatusCode::CONFLICT, code, None, message)
-}
-
-fn does_not_fit() -> laravel::Error {
-    Refusal::error(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "step_not_possible",
-        None,
-        "This step does not fit the order any more.",
-    )
 }

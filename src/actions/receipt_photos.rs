@@ -1,10 +1,11 @@
-//! A receipt's photo arrives from the tablet after its sale (015 US8, research R12).
+//! A receipt's photo arrives from the tablet after its sale (015 US8, research R12) or its later
+//! payment (014).
 
 use laravel::http::StatusCode;
 use laravel::storage::Bytes;
 
 use super::{Refusal, phone_records};
-use crate::models::{HeldDecision, Phone, Sale};
+use crate::models::{HeldDecision, LaterPayment, Phone, Receipt, Sale};
 use crate::services::receipt_photos;
 use crate::support::sha256_hex;
 
@@ -15,25 +16,31 @@ pub enum Delivery {
     Known,
 }
 
-/// Stores `photo` of the sale that `phone` recorded under `key`.
+/// Stores `photo` of the sale or the payment that `phone` recorded under `key`.
 pub async fn store(
     phone: &Phone,
     key: &str,
     photo: Bytes,
     now_ms: i64,
 ) -> laravel::Result<Delivery> {
-    let Some(sale) = Sale::recorded_on(phone.id, key).await? else {
+    let sale = Sale::recorded_on(phone.id, key).await?;
+    let payment = match sale {
+        Some(_) => None,
+        None => LaterPayment::recorded_on(phone.id, key).await?,
+    };
+    let receipt = sale.as_ref().map(Receipt::from);
+    let Some(receipt) = receipt.or(payment.as_ref().map(Receipt::from)) else {
         return Err(no_sale(phone, key).await?);
     };
-    let sha256 = match &sale.photo_sha256 {
-        Some(sha256) if !sale.is_past_photos(now_ms) => sha256,
+    let sha256 = match receipt.photo_sha256 {
+        Some(sha256) if !receipt.is_past(now_ms) => sha256,
         _ => return Err(not_needed()),
     };
-    if *sha256 != sha256_hex(&photo) {
+    if sha256 != sha256_hex(&photo) {
         let message = "This is not the photo the sale was recorded with.";
         return Err(Refusal::conflict("photo_differs", "photo", message));
     }
-    let new = receipt_photos::keep(&sale, photo, now_ms).await?;
+    let new = receipt_photos::keep(&receipt, photo, now_ms).await?;
     Ok(if new {
         Delivery::Stored
     } else {

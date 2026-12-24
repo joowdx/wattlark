@@ -3,7 +3,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::http::resources::{OrderRow, QueuePage};
+use crate::http::resources::{OrderRow, QueuePage, Till};
 use crate::models::Shop;
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
@@ -24,8 +24,9 @@ pub async fn show(
         orders,
         machines,
         server_now_ms,
+        till => Till::of(&shop).await?,
         // Read at the first search.
-        released => inertia::optional(async move || OrderRow::released(shop.id, now_ms).await),
+        released => inertia::optional(async move || OrderRow::released(&shop, now_ms).await),
     };
     Ok(inertia::render("Queue/Index", page))
 }

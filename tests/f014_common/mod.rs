@@ -4,12 +4,14 @@
 
 #[path = "../f003_common/mod.rs"]
 pub mod f003;
+pub mod money;
 
 use std::sync::Arc;
 
 use app::actions::Made;
+use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;
-use app::actions::sales::{self, NewLine, NewSale, Place};
+use app::actions::sales::{self, NewLine, NewSale};
 use app::models::{
     ApplianceProfile, Cycle, CycleClosing, Machine, MachineKind, Order, Plug, QueueEntry, Sale,
     Shop, Witness,

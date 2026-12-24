@@ -5,7 +5,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::requests::shifts::NoShiftFilter;
-use crate::http::resources::{MethodTotalResource, MoneyResource, NoShiftRow, SaleResource};
+use crate::http::resources::{
+    EarlierPayment, MethodTotalResource, MoneyResource, NoShiftRow, SaleResource,
+};
 use crate::models::{NoShiftDay, Shop, User};
 use crate::services::method_totals::MethodTotals;
 use crate::services::sales_periods::NoShift;
@@ -35,7 +37,9 @@ pub async fn show(
     };
     let mut methods = MethodTotals::default();
     rows.iter().for_each(|r| methods.merge(&r.took));
+    let earlier = EarlierPayment::with_no_shift(&found.taken, &found.sales, &user, &shop.currency);
     let page = props! {
+        earlier => earlier.await?,
         date,
         owner_id => owner,
         sold_by => owners.join(", "),

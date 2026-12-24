@@ -1,8 +1,9 @@
 //! What an attendant does from the shop's phone (010 FR-023): the policy the app's routes check,
 //! then the action the browser counter runs too. A refusal comes back as its error.
 
+use app::actions::places::Place;
 use app::actions::sale_payments::{NewPayment, NewReference};
-use app::actions::sales::{NewLine, NewSale, Place};
+use app::actions::sales::{NewLine, NewSale};
 use app::actions::{Made, sales, shift_closings, shifts, void_requests};
 use app::models::{RefSource, Sale, SalePolicy, Shift, ShiftPolicy, User, VoidRequest};
 use app::services::Clock;

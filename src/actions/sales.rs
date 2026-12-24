@@ -7,11 +7,12 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
+use super::places::{Entering, Place};
 use super::sale_payments::{self, NewPayment};
 use super::sale_pricing::price_lines;
 use super::{Made, Refusal, orders};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleLine, Shift, Shop, StockEntry,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleLine, Shop, StockEntry,
     StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
@@ -33,72 +34,6 @@ pub struct NewLine {
     pub item_id: Uuid,
     pub quantity: i64,
     pub shown_minor: i64,
-}
-
-/// Where a sale goes.
-#[derive(Clone, Copy)]
-pub enum Place<'a> {
-    /// The attendant's own shift, open unless the sale was made without the server.
-    Shift(&'a Shift),
-    /// The owner's Counter: the open shift the page showed, or none. The sale is refused when that
-    /// is no longer so, so it never lands where the owner was not told.
-    Shown { shop: Uuid, shift: Option<Uuid> },
-}
-
-impl Place<'_> {
-    fn shop(&self) -> Uuid {
-        match self {
-            Self::Shift(shift) => shift.shop_id,
-            Self::Shown { shop, .. } => *shop,
-        }
-    }
-
-    /// The shift the sale is stored in; None stores it with no shift.
-    async fn shift_for(&self, made: &Made) -> laravel::Result<Option<Shift>> {
-        match *self {
-            Self::Shift(shift) => {
-                let shift = Shift::find(shift.id).await?;
-                let shift = shift.filter(|s| s.is_open() || made.waited());
-                Ok(Some(shift.or_abort(404)?))
-            }
-            Self::Shown { shop, shift: shown } => {
-                let open = Shift::open_in(shop).await?;
-                if open.as_ref().map(|s| s.id) == shown {
-                    Ok(open)
-                } else {
-                    Err(place_changed(shop, shown, open).await?)
-                }
-            }
-        }
-    }
-}
-
-/// `409 sale_place_changed`, saying where the sale would go now.
-async fn place_changed(
-    shop: Uuid,
-    shown: Option<Uuid>,
-    open: Option<Shift>,
-) -> laravel::Result<laravel::Error> {
-    let message = if let Some(shift) = open {
-        format!(
-            "{} has opened a shift. This sale will go into it. Record it again to confirm.",
-            shift.attendant().await?
-        )
-    } else {
-        let closed = match shown {
-            Some(id) => Shift::find(id).await?.filter(|s| s.shop_id == shop),
-            None => None,
-        };
-        let whose = match closed {
-            Some(shift) => format!("{}'s", shift.attendant().await?),
-            None => "That".to_owned(),
-        };
-        format!(
-            "{whose} shift has closed. This sale will go under your name with no shift. \
-             Record it again to confirm."
-        )
-    };
-    Ok(Refusal::conflict("sale_place_changed", "_form", message))
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -137,9 +72,14 @@ async fn store(
     phone: Option<Uuid>,
     made: &Made,
 ) -> laravel::Result<Sale> {
-    let shift = place.shift_for(made).await?;
+    let shift = place.shift_for(Entering::Sale, made).await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
+    let washed = priced.iter().any(|l| l.item.kind.machine().is_some());
+    if matches!(new.payment, NewPayment::Later) && !washed {
+        let message = "Only a wash or a dry can be paid later.";
+        return Err(Refusal::invalid("payment", message));
+    }
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()

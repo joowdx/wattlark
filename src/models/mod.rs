@@ -54,7 +54,7 @@ pub use cycle::{
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use held_name::HeldName;
-pub use later_payment::{LaterPayment, Payments};
+pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
@@ -63,7 +63,9 @@ pub use order_number::OrderNumber;
 pub use payment_code::{PaymentCode, PaymentCodeFactory};
 pub use payment_method::{PaymentMethod, PaymentMethodFactory, PaymentMethodPolicy};
 pub use payment_method_version::{PaymentMethodVersion, PaymentMethodVersionFactory};
-pub use payment_undo::{PaymentUndoDecision, PaymentUndoRequest, UndoHistory, UndoState};
+pub use payment_undo::{
+    PaymentUndoDecision, PaymentUndoRequest, PaymentUndoRequestPolicy, UndoHistory, UndoState,
+};
 pub use phone::{
     ENROLMENT_CODE_MS, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone, PhoneFactory,
     PhonePolicy, token_hash,
@@ -78,7 +80,7 @@ pub use plug::{Plug, PlugFactory};
 pub use queue_entry::{QueueEntry, QueueStep};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
-pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, ReceiptPhoto, ReceiptPhotoPolicy};
+pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, Receipt, ReceiptPhoto, ReceiptPhotoPolicy};
 pub use reconciliation::ReconciliationInputs;
 pub use sale::{ItemTotal, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SalePolicy};
 pub use server_run::ServerRun;

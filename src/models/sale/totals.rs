@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::{Sale, SaleLine};
-use crate::models::{CatalogueItem, ItemKind, SaleState, VoidHistory};
+use crate::models::{CatalogueItem, ItemKind, LaterPayment, Payment, SaleState, VoidHistory};
 
 /// What one item sold over a range (003 data-model.md "Item totals").
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,6 +19,8 @@ pub struct ItemTotal {
     pub colour: Option<i64>,
     pub quantity: i64,
     pub amount_minor: i64,
+    /// The part of `amount_minor` that nobody has paid yet (014 FR-034).
+    pub unpaid_minor: i64,
 }
 
 impl Sale {
@@ -47,6 +49,10 @@ impl Sale {
             })
             .map(|s| (s.id, s.ts_ms))
             .collect();
+        let later = sales.iter().filter(|s| s.payment == Payment::Later);
+        let later: Vec<Uuid> = later.map(|s| s.id).collect();
+        let paid = LaterPayment::counted(later.iter().copied()).await?;
+        let owed = |sale: &Uuid| later.contains(sale) && !paid.contains_key(sale);
         let mut lines = SaleLine::query()
             .filter(SaleLine::sale_id.is_in(counted.keys().copied()))
             .get()
@@ -54,11 +60,17 @@ impl Sale {
         lines.sort_by_key(|l| (counted[&l.sale_id], l.line_no));
         let mut totals: Vec<ItemTotal> = Vec::new();
         for line in lines {
+            let unpaid = if owed(&line.sale_id) {
+                line.line_total_minor
+            } else {
+                0
+            };
             match totals.iter_mut().find(|t| t.item_id == line.item_id) {
                 Some(t) => {
                     t.name = line.item_name;
                     t.quantity += line.quantity;
                     t.amount_minor += line.line_total_minor;
+                    t.unpaid_minor += unpaid;
                 }
                 None => totals.push(ItemTotal {
                     item_id: line.item_id,
@@ -68,6 +80,7 @@ impl Sale {
                     colour: None,
                     quantity: line.quantity,
                     amount_minor: line.line_total_minor,
+                    unpaid_minor: unpaid,
                 }),
             }
         }

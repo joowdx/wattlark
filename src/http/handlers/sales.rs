@@ -6,7 +6,8 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::actions::Made;
-use crate::actions::sales::{self, Place};
+use crate::actions::places::Place;
+use crate::actions::sales;
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
 use crate::models::{Order, OrderName, Shift, Shop, User};

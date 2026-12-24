@@ -5,8 +5,9 @@
 #[path = "../f010_common/mod.rs"]
 pub mod f010;
 
+use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;
-use app::actions::sales::{self, NewLine, NewSale, Place};
+use app::actions::sales::{self, NewLine, NewSale};
 use app::actions::{Made, order_numbers, shift_closings};
 use app::models::{PaymentMethodVersion, Phone, PhoneSignIn, Sale, Shift};
 use app::support::{Money, now_ms};

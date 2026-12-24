@@ -234,9 +234,11 @@ pub fn error(code: &str) -> &'static str {
         "username_taken" => "An account with this username already exists in this shop.",
         "mac_taken" => "A plug with this MAC address is already registered.",
         "method_not_allowed" => "That action is not allowed.",
+        "already_paid" => "Already paid.",
         "already_released" => "This order was already released.",
         "name_taken" => "That name is already used.",
         "not_found" => "That item does not exist.",
+        "not_paid" => "This order is not paid.",
         "not_local" => "Setup must be done on the server machine.",
         "order_changed" => "This order was just changed.",
         "password_refused" => "The plugs refused this account's password.",
@@ -248,6 +250,7 @@ pub fn error(code: &str) -> &'static str {
         "unauthenticated" => "Sign in first.",
         "unsupported_driver" => "That plug type is not supported.",
         "use_the_app" => "Use the Wattlark app on the shop's phone.",
+        "voided" => "The sale of this order was voided.",
         _ => "The server refused the action.",
     }
 }
