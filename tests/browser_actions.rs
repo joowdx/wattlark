@@ -152,7 +152,7 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
         &[],
     )
     .await;
-    has(&tab, &shop("/phones"), &["Enrol a phone", "Revoke"], &[]).await;
+    has(&tab, &shop("/phones"), &["Enrol a device", "Revoke"], &[]).await;
     has(
         &tab,
         &shop("/settings"),

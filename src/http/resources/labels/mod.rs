@@ -242,7 +242,7 @@ pub fn error(code: &str) -> &'static str {
         "scan_running" => "A scan is already running for this shop. Wait for it to finish.",
         "unauthenticated" => "Sign in first.",
         "unsupported_driver" => "That plug type is not supported.",
-        "use_the_app" => "Use the Wattlark app on the shop's phone.",
+        "use_the_app" => "Use the Wattlark app on the shop's device.",
         _ => "The server refused the action.",
     }
 }

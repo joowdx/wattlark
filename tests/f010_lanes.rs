@@ -21,7 +21,7 @@ async fn f010_as7_6_an_attendant_cannot_sign_in_on_the_web(app: Application) {
         .satisfies("errors", |errors: Value| {
             errors
                 .to_string()
-                .contains("Use the Wattlark app on the shop's phone.")
+                .contains("Use the Wattlark app on the shop's device.")
         });
 }
 

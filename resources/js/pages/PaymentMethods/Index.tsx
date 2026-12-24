@@ -31,7 +31,7 @@ export default function PaymentMethods({
 
     return (
         <>
-            <PageHeader label="Setup" title="Payment methods">
+            <PageHeader label="Setup" title="Payments">
                 <p>How customers can pay.</p>
                 <p className="mt-1 text-sm">
                     A change applies to sales from then on; past sales keep what
@@ -105,7 +105,7 @@ export default function PaymentMethods({
 }
 
 PaymentMethods.layout = {
-    title: 'Payment methods',
+    title: 'Payments',
     section: 'setup',
     tint: '#333333',
 };

@@ -15,13 +15,13 @@ const PAGES = {
     machines: { label: 'Machines', href: machines.index.url },
     plugs: { label: 'Plugs', href: plugs.index.url },
     accounts: { label: 'Accounts', href: accounts.index.url },
-    items: { label: 'Price list', href: catalogueItems.index.url },
+    items: { label: 'Prices', href: catalogueItems.index.url },
     'payment-methods': {
-        label: 'Payment methods',
+        label: 'Payments',
         href: paymentMethods.index.url,
     },
     attendants: { label: 'Attendants', href: attendants.index.url },
-    phones: { label: 'Phones', href: phones.index.url },
+    phones: { label: 'Devices', href: phones.index.url },
     shop: { label: 'Shop', href: shops.edit.url },
 };
 

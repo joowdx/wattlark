@@ -196,7 +196,7 @@ class KeptRecordsTest : ScreenTest() {
         assertEquals(EnrolMode.Type, enrol.state.value.mode)
         show { EnrolScreen(enrol, reason = ErrorCode.Revoked) }
 
-        see("The owner removed this phone")
+        see("The owner removed this device")
         val line = see("1 record is still kept and will be sent.")
         line.assertExists()
         runBlocking { shop.records.sent(kept().single()) }

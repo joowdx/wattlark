@@ -126,8 +126,8 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             says: "Shown on every sale made from it",
             ..form(
                 path("phones"),
-                button("main", "Enrol a phone"),
-                "Enrol a phone",
+                button("main", "Enrol a device"),
+                "Enrol a device",
                 &ids("phone", &["name"]),
             )
         },

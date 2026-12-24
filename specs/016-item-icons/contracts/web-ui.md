@@ -31,7 +31,7 @@ those of spec 011. "Wide" is 821 px and up; "narrow" is below that.
 - With reduced motion on, it appears and goes at once.
 
 **Titles**: "Add item", "Edit Bleach"; "Add machine", "Edit Washer 1"; "Add account", "New password for
-Liza"; "Add attendant", "New password for Jun"; "Enrol a phone"; "Reverse stock entry of Bleach"; "Void
+Liza"; "Add attendant", "New password for Jun"; "Enrol a device"; "Reverse stock entry of Bleach"; "Void
 sale"; and with 015 "Add payment method", "Edit GCash". The name is the thing's own.
 
 **Different forms**
@@ -39,7 +39,7 @@ sale"; and with 015 "Add payment method", "Edit GCash". The name is the thing's 
 | Form | Difference |
 |---|---|
 | Machine | details and plug are two parts, each with its own save button; saving one keeps it open. The footer has Done in place of Cancel, and Done asks first if a part has changes that are not saved. A plug taken from another machine asks first, over the form. |
-| Enrol a phone | after saving, the same overlay shows the code, its picture and the fingerprint, closed only by the close button or Done |
+| Enrol a device | after saving, the same overlay shows the code, its picture and the fingerprint, closed only by the close button or Done |
 | Reverse, Void sale | says what will happen, asks for the reason, and the button does it with no second question |
 
 ## Item form
@@ -55,7 +55,7 @@ Icon, Color. The page says "Color", never "Colour".
 - Icon and colour are sent as hidden fields. Changing Kind sets that kind's starting choice. A washer or
   dryer item shows the machine's picture and neither choice.
 
-## Price list
+## Prices
 
 | | Wide | Narrow |
 |---|---|---|

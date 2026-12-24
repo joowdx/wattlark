@@ -373,7 +373,7 @@ async fn f016_as4_4_the_code_stays_until_it_is_closed(app: Application) {
     tab.sign_in(&format!("/shops/{}/phones", f.shop)).await;
 
     for way_out in ["Done", "Close"] {
-        tab.open_form(&button("main", "Enrol a phone"), "Enrol a phone")
+        tab.open_form(&button("main", "Enrol a device"), "Enrol a device")
             .await;
         tab.fill("#phone-name", "Counter phone").await;
         tab.click(&button(OVERLAY, "Show a code")).await;

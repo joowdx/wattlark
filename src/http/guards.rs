@@ -138,7 +138,7 @@ impl PhoneTokens {
 }
 
 fn not_enrolled() -> laravel::Error {
-    Refusal::unauthorized("not_enrolled", "this phone is not enrolled with the shop")
+    Refusal::unauthorized("not_enrolled", "this device is not enrolled with the shop")
 }
 
 /// The app's version code from `X-Wattlark-App`, if it sent a number.
@@ -149,11 +149,11 @@ pub fn app_version(request: &Request) -> Option<i64> {
 fn ended(reason: EndReason) -> laravel::Error {
     let message = match reason {
         EndReason::SignedOut => "signed out",
-        EndReason::Replaced => "someone else signed in on this phone",
+        EndReason::Replaced => "someone else signed in on this device",
         EndReason::ShiftClosed => "the shift was closed",
         EndReason::Disabled => "this account can no longer sign in here",
         EndReason::PasswordReset => "the password was reset",
-        EndReason::Revoked => "this phone was removed from the shop",
+        EndReason::Revoked => "this device was removed from the shop",
     };
     Refusal::unauthorized(reason.code(), message)
 }

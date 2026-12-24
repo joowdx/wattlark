@@ -21,10 +21,10 @@
         <item quantity="other">Too many tries. Wait %d seconds and try again.</item>
     </plurals>
 
-    <string name="enrol_title">Enrol this phone</string>
-    <string name="enrol_reason_revoked">The owner removed this phone. Enrol it again with a new code.</string>
-    <string name="enrol_reason_not_enrolled">This phone is not enrolled any more. Ask the owner for a new code.</string>
-    <string name="enrol_scan_hint">Scan the code on the owner\'s Phones screen.</string>
+    <string name="enrol_title">Enrol this device</string>
+    <string name="enrol_reason_revoked">The owner removed this device. Enrol it again with a new code.</string>
+    <string name="enrol_reason_not_enrolled">This device is not enrolled any more. Ask the owner for a new code.</string>
+    <string name="enrol_scan_hint">Scan the code on the owner\'s Devices screen.</string>
     <string name="enrol_scan_again">Scan again</string>
     <string name="enrol_type_instead">Type the address instead</string>
     <string name="enrol_scan_instead">Scan the code instead</string>
@@ -38,7 +38,7 @@
     <string name="enrol_confirm_matches">It matches — enrol</string>
     <string name="enrol_confirm_differs">It doesn\'t match</string>
     <string name="enrol_fingerprint_description">Server fingerprint: %1$s</string>
-    <string name="enrol_problem_not_an_enrol_code">That isn\'t a Wattlark enrolment code. Scan the code on the owner\'s Phones screen.</string>
+    <string name="enrol_problem_not_an_enrol_code">That isn\'t a Wattlark enrolment code. Scan the code on the owner\'s Devices screen.</string>
     <string name="enrol_problem_no_camera">The camera isn\'t available. Type the server address and code instead.</string>
     <string name="enrol_problem_bad_address">Type the server address as the owner\'s screen shows it, for example 192.168.1.10:8721.</string>
     <string name="enrol_problem_missing_code">Type the enrolment code.</string>
@@ -60,12 +60,12 @@
     <string name="signin_reason_password_reset">The owner reset this password. Sign in with the new one.</string>
     <string name="signin_reason_ended">Your session ended. Sign in again.</string>
     <string name="signin_problem_owner_account">Owner accounts can\'t sign in on the app. Use the browser.</string>
-    <string name="signin_problem_wrong_shop">This account belongs to another shop. Use that shop\'s phone.</string>
+    <string name="signin_problem_wrong_shop">This account belongs to another shop. Use that shop\'s device.</string>
     <string name="signin_problem_refused">Check the username and password.</string>
     <string name="signin_problem_wrong_password">Wrong username or password.</string>
     <string name="signin_problem_first_needs_server">The first sign-in on this tablet needs the server.</string>
     <string name="signin_problem_tablet_full">This tablet is full. Make room, then sign in again.</string>
-    <string name="signin_problem_untrusted">This isn\'t the shop server this phone was enrolled with. Don\'t sign in. Tell the owner.</string>
+    <string name="signin_problem_untrusted">This isn\'t the shop server this device was enrolled with. Don\'t sign in. Tell the owner.</string>
 
     <string name="loading">Loading</string>
     <string name="busy">Please wait</string>

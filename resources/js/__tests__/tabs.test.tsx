@@ -100,15 +100,15 @@ describe('the Setup tabs', () => {
             'Machines',
             'Plugs',
             'Accounts',
-            'Price list',
-            'Payment methods',
+            'Prices',
+            'Payments',
             'Attendants',
-            'Phones',
+            'Devices',
             'Shop',
         ]);
         expect(
             screen
-                .getByRole('link', { name: 'Price list' })
+                .getByRole('link', { name: 'Prices' })
                 .getAttribute('aria-current'),
         ).toBe('page');
     });

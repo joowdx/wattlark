@@ -48,9 +48,9 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
 
 A `content` that fails gets the same texts on `content`.
 
-## Payment methods (`PaymentMethods/Index`)
+## Payments (`PaymentMethods/Index`)
 
-In the shop's menu after Price list.
+In the shop's menu after Prices.
 
 - **List**: Cash first, without buttons. Then methods by name, turned-off ones last and marked `Off`. Each has
   the name, `Personal` or `Business`, bank, account name, `ends in 4821`, and one of `Amount is in the code`,

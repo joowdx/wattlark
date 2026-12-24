@@ -17,7 +17,7 @@ api /api/attendant/v1 . app_version, then:
 ```
 
 - Web sign-in (`sessions::store`) refuses attendant accounts with "Use the Wattlark app on the
-  shop's phone." (AS7-6, FR-023). `attendant_idle` is no longer needed on web routes; its logic
+  shop's device." (AS7-6, FR-023). `attendant_idle` is no longer needed on web routes; its logic
   moves into the token guard.
 - `actions::attendants::end_sessions` (disable, password reset) also ends the attendant's
   `phone_sessions` with the matching reason.

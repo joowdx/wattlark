@@ -58,7 +58,7 @@ export default function Catalogue({
         <>
             <PageHeader
                 label="Setup"
-                title="Price list"
+                title="Prices"
                 picture={items.length > 0 && <Mosaic of={items} />}
             >
                 {items.length === 1 ? '1 item' : `${items.length} items`} · What
@@ -110,4 +110,4 @@ export default function Catalogue({
     );
 }
 
-Catalogue.layout = { title: 'Price list', section: 'setup', tint: '#4B2A86' };
+Catalogue.layout = { title: 'Prices', section: 'setup', tint: '#4B2A86' };
