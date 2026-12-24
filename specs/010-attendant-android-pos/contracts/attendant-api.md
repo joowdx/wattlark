@@ -24,7 +24,15 @@ carries `X-Wattlark-Api: 1`.
 | 429 | `throttled` | sign-in or enrolment throttle (`Retry-After`) |
 | 503 | `audit_broken` | history verification failed: shifts, sales, void requests and stock entries refused (spec, Edge Cases) |
 
+> **Changed by 013**: the code `idle` is gone, a session no longer ends by time (AS1-9); the app locks
+> instead. `replaced` is new: another attendant signed in on the same tablet. While `audit_broken` or
+> `app_outdated` is answered, the app keeps its records and sends them later
+> ([013 contracts/device-records.md](../../013-offline-selling/contracts/device-records.md)).
+
 ## Unauthenticated (device level)
+
+> **Changed by 013**: `POST /contact` and `POST /records` work with the tablet's token and nobody signed in
+> ([013 contracts/device-records.md](../../013-offline-selling/contracts/device-records.md)).
 
 ### `POST /enrolments` — redeem a code (AS7-1)
 
@@ -37,7 +45,11 @@ Refusals: 409 `code_used` / `code_expired`, 422 unknown code (same message as ex
 
 Header `X-Wattlark-Phone: <phone_token>`. Body `{ "username", "password" }` → `201 {
 "session_token", "user": { "id", "name" }, "idle_limit_ms": 900000 }`. Throttled 5/min per
-username+IP (`login:` key, as 003). Ends no other session.
+username+IP (`login:` key, as 003).
+
+> **Changed by 013**: the answer also has `sign_in_id` and `sign_in_key`, and any other live session on this
+> tablet ends as `replaced`. `POST /sessions/resumed` exchanges the key of a sign-in made offline for a
+> session. `idle_limit_ms` is the limit for locking; `POST /enrolments` and `GET /me` answer it too.
 
 ## Authenticated (`Authorization: Bearer <session_token>`)
 
@@ -62,7 +74,7 @@ Shift | null }`
 `{ "machines": [ { "id", "running": true|false } ] }` — the same active machines as `/catalogue`.
 `running` is true only when 009's status is Running. Nothing else is sent: no other status, cause, plug,
 power or cycle. The app reads it about every 5 s while Sell is on screen, so it checks the session
-like any call (401 `idle` past the limit) but does not stamp it or the device (research R18).
+like any call but does not stamp it or the device (research R18).
 
 > **Changed by 013**: the five write addresses below (`POST /shifts`, `/shifts/current/closing`, `/sales`,
 > `/sales/{sale}/void-requests`, `/stock-entries`) are gone. The app sends each as a record to
