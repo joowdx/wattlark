@@ -1,5 +1,6 @@
 mod app_version;
 mod audit;
+mod device_headers;
 mod handle_inertia_requests;
 mod hosts;
 mod loopback;
@@ -9,6 +10,7 @@ mod setup;
 
 pub use app_version::{MIN_APP_VERSION, supported_app};
 pub use audit::audit_ok;
+pub use device_headers::{last_record, server_time};
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use hosts::shop_hosts;
 pub use loopback::loopback_only;

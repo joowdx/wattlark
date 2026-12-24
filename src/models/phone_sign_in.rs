@@ -28,6 +28,14 @@ impl SignInEnd {
             Self::Revoked => "revoked",
         }
     }
+
+    /// What the app is told; a renewed sign-in was the attendant's own doing.
+    pub fn told(self) -> &'static str {
+        match self {
+            Self::Renewed => "signed_out",
+            other => other.code(),
+        }
+    }
 }
 
 /// One live row per tablet and attendant. Ends once, never reopens.

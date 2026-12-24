@@ -4,6 +4,7 @@
 pub mod accounts;
 pub mod attendants;
 pub mod catalogue_items;
+pub mod contacts;
 pub mod enrolments;
 pub mod logins;
 pub mod machine_plugs;

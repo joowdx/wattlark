@@ -94,3 +94,16 @@ pub fn only(response: &TestResponse, result: &str) -> Value {
     assert_eq!(body["results"][0]["result"], result, "{body}");
     body["results"][0]["body"].clone()
 }
+
+/// Asks the server how things stand, as the app does every few seconds.
+pub fn contact(
+    app: &Application,
+    on_screen: bool,
+    waiting: i64,
+    sign_in: Option<Uuid>,
+) -> TestRequest {
+    app.post("/api/attendant/v1/contact")
+        .header("x-wattlark-app", APP)
+        .header("x-wattlark-phone", PHONE_TOKEN)
+        .json(json!({ "waiting": waiting, "on_screen": on_screen, "sign_in_id": sign_in }))
+}

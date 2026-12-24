@@ -4,6 +4,7 @@
 pub mod app_shifts;
 pub mod attendants;
 pub mod catalogue;
+pub mod contacts;
 pub mod days;
 pub mod machine_plugs;
 pub mod phones;

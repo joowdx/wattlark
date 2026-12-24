@@ -4,6 +4,7 @@
 use laravel::auth::RequestGuard;
 use laravel::container::singleton;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::actions::Refusal;
 use crate::models::{EndReason, Phone, PhoneSession, User};
@@ -55,14 +56,31 @@ pub async fn live_session(request: &Request) -> laravel::Result<Option<PhoneSess
 }
 
 async fn checked_session(request: &Request, now: i64) -> laravel::Result<Option<PhoneSession>> {
+    match session_state(request, now).await? {
+        SessionState::None => Ok(None),
+        SessionState::Live(session) => Ok(Some(*session)),
+        SessionState::Ended(_, reason) => Err(ended(reason)),
+    }
+}
+
+/// How the session of the request's bearer token stands.
+pub enum SessionState {
+    /// No token, or an unknown one.
+    None,
+    Live(Box<PhoneSession>),
+    /// The phone it was on, and why it ended.
+    Ended(Uuid, EndReason),
+}
+
+pub async fn session_state(request: &Request, now: i64) -> laravel::Result<SessionState> {
     let Some(token) = request.bearer_token() else {
-        return Ok(None);
+        return Ok(SessionState::None);
     };
     let Some(session) = PhoneSession::by_token(token).await? else {
-        return Ok(None);
+        return Ok(SessionState::None);
     };
     if let Some(reason) = session.end_reason {
-        return Err(ended(reason));
+        return Ok(SessionState::Ended(session.phone_id, reason));
     }
     let phone = Phone::find_or_fail(session.phone_id).await?;
     let user = User::find_or_fail(session.user_id).await?;
@@ -75,9 +93,9 @@ async fn checked_session(request: &Request, now: i64) -> laravel::Result<Option<
     };
     if let Some(reason) = reason {
         PhoneSession::end(session.id, reason, now).await?;
-        return Err(ended(reason));
+        return Ok(SessionState::Ended(session.phone_id, reason));
     }
-    Ok(Some(session))
+    Ok(SessionState::Live(Box::new(session)))
 }
 
 /// The session behind an authenticated attendant request, after [`AttendantTokens`] passed it.

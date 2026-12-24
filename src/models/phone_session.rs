@@ -108,7 +108,8 @@ impl PhoneSession {
         Ok(())
     }
 
-    /// Marks the session and its phone as just used.
+    /// Marks the session and its phone as just used. A phone whose contact is overdue keeps when it
+    /// was last seen until its next contact, which writes down how long it was away.
     pub async fn touch(&self, app_version: Option<i64>, now_ms: i64) -> laravel::Result<()> {
         let (id, phone) = (self.id, self.phone_id);
         db::query!(
@@ -118,7 +119,8 @@ impl PhoneSession {
         .update()
         .await?;
         db::query!(
-            "UPDATE phones SET last_seen_ms = max(coalesce(last_seen_ms, 0), {now_ms}),
+            "UPDATE phones SET last_seen_ms = CASE WHEN contact_due_ms < {now_ms} THEN last_seen_ms
+                    ELSE max(coalesce(last_seen_ms, 0), {now_ms}) END,
                     app_version = coalesce({app_version}, app_version)
              WHERE id = {phone}"
         )

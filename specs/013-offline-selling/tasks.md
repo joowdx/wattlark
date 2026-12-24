@@ -138,11 +138,11 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   `src/http/handlers/api/attendant/records.rs`; the route in `src/routes/api.rs`; the new `Sale` and
   `Shift` fields in `src/http/resources/{app_sales,app_shapes}.rs`. A time later than
   arrival or earlier than the record before is moved and marked (research R10)
-- [ ] T018 Failing tests in `tests/f013_contact.rs`, then `src/actions/contacts.rs`,
+- [X] T018 Failing tests in `tests/f013_contact.rs`, then `src/actions/contacts.rs`,
   `src/http/handlers/api/attendant/contacts.rs` and the route, for `POST /contact`: every field of the
   answer, `phones.waiting` and `phones.contact_due_ms` as in data-model.md, one `phone_stretches` row
   after a missed contact, no use counted for the session
-- [ ] T019 Failing tests in `tests/f013_contact.rs`, then a middleware
+- [X] T019 Failing tests in `tests/f013_contact.rs`, then a middleware
   `src/http/middleware/device_headers.rs` for `X-Wattlark-Now` on every answer of the group and
   `X-Wattlark-Through` on the four read answers
 

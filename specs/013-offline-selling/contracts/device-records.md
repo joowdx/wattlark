@@ -27,11 +27,10 @@ not_enrolled`. Neither counts as use by the attendant.
 Asked every 3 seconds while the app is on screen, and by the background job.
 
 ```json
-{ "waiting": 3, "last_seq": 47, "on_screen": true, "sign_in_id": "…" }
+{ "waiting": 3, "on_screen": true, "sign_in_id": "…" }
 ```
 
-`last_seq` is the highest number the tablet has given; `sign_in_id` is of the signed-in attendant, or
-null.
+`sign_in_id` is of the signed-in attendant, or null.
 
 ```json
 { "through": 44, "revoked": false, "sign_in": "live", "session": "live", "recording": true }

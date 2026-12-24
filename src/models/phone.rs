@@ -3,6 +3,7 @@
 //! session token. Both are stored only as SHA-256 hex (research R1).
 
 use laravel::auth::{Access, policy};
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use sha2::{Digest, Sha256};
@@ -59,6 +60,25 @@ impl Phone {
             .filter(Self::token_hash.eq(token_hash(token)))
             .first()
             .await
+    }
+
+    /// Keeps a contact: what waits on the phone and when the next one is due.
+    pub async fn contacted(
+        &self,
+        waiting: i64,
+        app_version: Option<i64>,
+        due_ms: i64,
+        now_ms: i64,
+    ) -> laravel::Result<()> {
+        let id = self.id;
+        db::query!(
+            "UPDATE phones SET last_seen_ms = {now_ms}, contact_due_ms = {due_ms},
+                    waiting = {waiting}, app_version = coalesce({app_version}, app_version)
+             WHERE id = {id}"
+        )
+        .update()
+        .await?;
+        Ok(())
     }
 
     /// The names of the phones `ids`, revoked ones included, in one query.
