@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * One thing on a page with what can be done to it: its picture, its name, a few words, its
- * buttons. `below` is the form a button opens. Stands in a `<ul className="flex flex-col gap-3">`.
+ * buttons. `below` stands under all of it. Stands in a `<ul className="flex flex-col gap-3">`.
  */
 export default function Row({
     picture,

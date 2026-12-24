@@ -33,7 +33,7 @@ type Props = {
     onSaved?: SentTo['onSuccess'];
     children: (state: State) => ReactNode;
 };
-export type Question = {
+type Question = {
     title: string;
     description: string;
     yes: string;
