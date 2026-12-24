@@ -67,7 +67,8 @@ An attendant's proven password on one tablet.
 | `from_ms` | when the password was accepted |
 | `ended_ms`, `end_reason` | both or none; `renewed`, `password_reset`, `disabled`, `revoked` |
 
-One live row per tablet and attendant. Ends once, never reopens. A new password sign-in renews it.
+One live row per tablet and attendant. Ends once, never reopens. A new password sign-in renews it; the
+tablet is told `signed_out` for a sign-in that ended as `renewed`.
 
 ### phone_records
 
@@ -79,7 +80,7 @@ One row per record received. Append-only.
 | `record_key` | 16 to 64 characters; unique per tablet |
 | `seq` | `>= 1`; the tablet's number; indexed, not unique |
 | `kind` | `shift_open`, `shift_close`, `sale`, `void_request`, `stock` |
-| `user_id` | the attendant named in the record; null only when held as `unreadable` |
+| `user_id` | the attendant named in the record; null only when held as `unreadable`, or as `unknown_sign_in` when the shop has no such attendant |
 | `sign_in_id` | null only when held as `unknown_sign_in` or `unreadable` |
 | `made_ms`, `time_certain`, `arrived_ms` | `made_ms <= arrived_ms` |
 | `payload` | what the tablet sent, as JSON |
@@ -120,11 +121,12 @@ Record on the server
 ## Change history
 
 - Every stored record writes the same entry as today. Its data gains `arrived_ms`, `time_certain` and,
-  where new, the record's key. The entry names the tablet and the attendant. The entry's own time is
+  for a record from a tablet, its key and `seq`. The entry names the tablet and the attendant. The entry's own time is
   the server's clock at arrival.
 - New entity `phone_record` with actions `hold`, `accept`, `refuse`.
-- `sales_ledger` and `stock_ledger` check the new columns, and `phone_records` against `hold` entries,
-  like every other row.
+- `sales_ledger` and `stock_ledger` check the new columns. `phone_ledger` checks every `phone_records` row:
+  a held one against its `hold` entry, a stored one against the entry of what it stored (tablet, key,
+  `seq`, both times). An entry whose row is gone is found too, so a missing number cannot be hidden.
 
 ## Worked out when read (never stored)
 

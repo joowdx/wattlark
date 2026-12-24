@@ -5,6 +5,9 @@ Shapes and texts: [device-records.md](contracts/device-records.md), [app-ui.md](
 
 ## Prepare
 
+While building, use the `wattlark-check` server and an emulator; the owner's data and tablet come in only
+at T097.
+
 Tables change in place, so back up `data/`, run `laravel migrate:fresh` and go through setup: one shop,
 two washers, two dryers, a price list with a product at 10 on hand, attendants Jun and Ana, one enrolled
 tablet. Sign in as Jun on the tablet once and choose a PIN.
@@ -34,8 +37,10 @@ npm run types && npm run lint && npm run format:check && npm test && npm run bui
 cd android && ./gradlew lint testDebugUnitTest
 ```
 
+On an emulator only: this removes the app afterwards, with its enrolment and its waiting records.
+
 ```bash
-cd android && ./gradlew connectedDebugAndroidTest
+cd android && ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ```
 
 SC-005 (50 cut connections) and SC-006 (same day online and offline) are part of these.

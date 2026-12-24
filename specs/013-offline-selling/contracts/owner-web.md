@@ -35,7 +35,7 @@ One card per record: what it is, the attendant, the tablet, `Made 14:05 · arriv
 |---|---|
 | `made_after_revoke` | Made after this device was revoked |
 | `made_after_disable` | Made after {name} was disabled |
-| `unknown_sign_in` | {name} never signed in on this device |
+| `unknown_sign_in` | {name} never signed in on this device; `Someone` when the shop has no such attendant |
 | `gcash_ref_used` | This GCash reference is already on another sale (link) |
 | `unknown_price` | {item} never had the price {amount} |
 | `shift_already_closed` | This shift is already closed |

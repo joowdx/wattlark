@@ -42,7 +42,8 @@ null.
 | `sign_in`, `session` | `live`, `none`, `signed_out`, `shift_closed`, `replaced`, `disabled`, `password_reset`, `revoked` |
 | `recording` | false while the history check fails; the app keeps its records and says so |
 
-`session` is about the bearer token, when one is sent. The call writes `last_seen_ms`,
+`sign_in` is `signed_out` for a sign-in that a newer one renewed. `session` is about the bearer token,
+when one is sent. The call writes `last_seen_ms`,
 `contact_due_ms` and `waiting`, and a `phone_stretches` row after a missed contact.
 
 ### `POST /records` → `200`
@@ -59,7 +60,7 @@ null.
 
 - 1 to 50 records in rising `seq`. Each is processed in its own transaction, in order.
 - `attendant` is the user's id. It must be the user of `sign_in_id`, else the record is held as
-  `unknown_sign_in`.
+  `unknown_sign_in`, also when the shop has no such attendant.
 - `attended: true`: exactly one record, and `Authorization: Bearer` of a live session of the same
   sign-in. `made_ms` is ignored; the server's clock is used.
 
@@ -122,10 +123,10 @@ Exchanges the key opened by the password offline for a session, in the shape of 
 
 | Status | code | When |
 |---|---|---|
-| 401 | `password_reset`, `disabled`, `revoked`, `signed_out` | the sign-in has ended or was renewed |
+| 401 | `password_reset`, `disabled`, `revoked`, `signed_out` | the sign-in has ended; `signed_out` when it was renewed |
 | 429 | `throttled` | as for `POST /sessions` |
 
-Resuming, like sending, is by the machine: it writes no new sign-in to the history, only a session row.
+Resuming, like sending, is by the machine: it writes no new sign-in, only a session row.
 
 ## Read answers
 

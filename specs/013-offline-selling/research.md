@@ -73,6 +73,8 @@ the owner has just decided; if the database still cannot hold it, the page says 
 Deciding a held shift offers the same decision for the records that wait for it.
 
 A price that changed, or an item or machine that was retired, is not a reason to hold (AS3-4, AS3-5).
+Nor is a password reset: the old password works on an offline tablet until its next contact (spec, Edge
+Cases), so what was made with it is stored.
 
 **Rationale**: Nothing is dropped, later records go on, and one rule covers every kind.
 

@@ -29,7 +29,8 @@ itself, and locks with a PIN instead of signing out.
 Tablet: SQLite in the app's private storage (new), DataStore with Keystore encryption (exists).
 
 **Testing**: `cargo test` (HTTP, actions, generated days, browser tests with axe), vitest, Gradle unit
-tests with a pinned mock server, instrumented tests on an emulator and the shop's tablet.
+tests with a pinned mock server, instrumented tests on an emulator only (they remove the app afterwards); measurements
+and the walk-through on the shop's tablet.
 
 **Target Platform**: Shop PC on the shop network; Android 8 (API 26) and up, target 37.
 
@@ -54,7 +55,7 @@ with its fallback (research R16).
 | Principle | Check | Status |
 |---|---|---|
 | I. Laravel for Rust in production | The app applies only the checks needed to record. It keeps each record until the server confirms it. The server runs the same actions again and its result counts | Pass |
-| II. Append-only, tamper-evident | Late records are new rows and new history entries with both times; held decisions are new rows. Times come from the last server time and the tablet's running clock, marked when uncertain. Nothing in the app changes or removes a kept record; missing and held ones are shown | Pass |
+| II. Append-only, tamper-evident | Late records are new rows and new history entries with both times; held decisions are new rows. Times come from the last server time and the tablet's running clock, marked when uncertain. Nothing in the app changes or removes a kept record; missing and held ones are shown. Sign-ins and contact times: see below | Pass |
 | III. Machines are the witness | Detection is untouched. The check says when a tablet may still have sales | Pass |
 | IV. Adapters and profiles | Not touched | Pass |
 | V. Test-first | 51 scenarios, each with a test named after it, plus the two generated suites in research R17 | Pass |
@@ -62,11 +63,15 @@ with its fallback (research R16).
 | VII. Laravel structure and SOLID | Lean handlers, one action per use case, no rule in handlers or React; time through `laravel::now()` | Pass |
 | Security constraints | Records need the tablet's token and a sign-in proven by password. No password is stored; content on the tablet is encrypted | Pass |
 
-**Post-design re-check (after Phase 1)**: Pass. Two points looked at again:
+**Post-design re-check (after Phase 1)**: Pass. Three points looked at again:
 
 - A record the server refuses while the attendant is looking is taken back (research R1). It was never
   kept for later or shown as saved, so principle II's rule on kept records holds, and it is what 010
   does today. Anything short of a clear refusal keeps it.
+- `phone_sign_ins`, `phone_stretches` and the contact columns of `phones` get no history entry, as 010's
+  sessions and `last_seen_ms` get none today. They say when a tablet was used or reached; they change no
+  device, user or price. What decides about a record is in the history: enrolling and revoking a tablet,
+  disabling an attendant or resetting a password, and each record with its attendant and tablet.
 - Sending with nobody signed in is still authenticated, by the tablet and the sign-in named on the
   record. A record without a valid sign-in is held.
 
@@ -130,6 +135,9 @@ as their neighbours are.
 3. Times and tables, then `/records` and `/contact`, with 010's tests moved over.
 4. Tablet: record list and sending (US1, US3, US5), the bar (US2), a whole day (US4).
 5. Owner's screens (US6). PIN lock (US7).
+
+The shop starts to use it only after step 5: before it the owner cannot see a held record. Until then
+the work runs on a check server with its own data, as the owner's database is rebuilt once, at the end.
 
 Until step 5 the app still signs out on closing the app, as today; after step 3 it no longer signs out
 for being idle on the server, so the app's own idle sign-out stays until the lock replaces it.

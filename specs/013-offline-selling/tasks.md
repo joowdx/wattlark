@@ -5,8 +5,8 @@
 [contracts/app-ui.md](contracts/app-ui.md), [contracts/owner-web.md](contracts/owner-web.md),
 [quickstart.md](quickstart.md).
 
-**Prerequisite**: 011 US2 (`specs/011-owner-web-look/tasks.md`, T027 to T037) is built. US6 here places
-owner sales by time on top of it. Phases 1 to 5 can start before it; US6 cannot.
+**Prerequisite**: 011 US2 (`specs/011-owner-web-look/tasks.md`, T027 to T037) is built before Phase 1.
+US6 here places owner sales by time on top of it.
 
 **Tests**: required (constitution V). Write each test first and see it fail.
 
@@ -25,8 +25,16 @@ owner sales by time on top of it. Phases 1 to 5 can start before it; US6 cannot.
 - Every write is one action in `src/actions/`, in one transaction, with its audit entry inside. Time
   comes only from `laravel::now()`.
 - `src` Rust files stay under 300 lines (`tests/structure.rs`); handlers hold no database code.
-- Migrations 000009 and 000010 are edited in place. The owner's database is rebuilt once, at the end,
-  and only with their yes.
+- Migrations 000009 and 000010 are edited in place, so from T007 on this code does not fit the owner's
+  database. That one is rebuilt once, at T097, and only with their yes. Until then never start the
+  `wattlark` server with this code: checkpoints use `wattlark-check` from `.claude/launch.json`, with its
+  own data in `data/check`, and an emulator enrolled with it.
+- At a checkpoint, a quickstart step that cuts the Wi-Fi, restarts the tablet or moves its clock is shown
+  by its automated test. All steps are done by hand on the shop's tablet in T098.
+- Device tests run on an emulator only: they remove the app afterwards, with its enrolment and its
+  waiting records.
+- **Not for the shop before US6 is done** (constitution II): until T076, T079 and T081 the owner cannot
+  see a held record, and an overlapping shift is held.
 - App and server keep working together at every checkpoint: 010's write addresses stay until T038.
 - Never change a setting on the tablet or an emulator, and never use `adb shell monkey`.
 - **Expected red**: after T002, the "no ID missing" parity check lists 013 IDs still without a test,
@@ -77,7 +85,8 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
 - [ ] T009 Create `database/migrations/2026_12_24_000011_create_phone_record_tables.rs` and register it in
   `src/app.rs`: data-model.md tables `phone_sign_ins`, `phone_records`, `held_decisions` and
   `phone_stretches` with every rule stated there, the column `phone_sessions.sign_in_id`, and the
-  trigger `sales_open_shift` in its new form. SQL stays portable to PostgreSQL
+  trigger `sales_open_shift` in its new form. SQL stays portable to PostgreSQL. Give `wattlark-check` in
+  `.claude/launch.json` its own `WATTLARK_TLS_PORT=8731` and rebuild `data/check` with the new tables
 - [ ] T010 Add `src/actions/made.rs`: a value with the time made, arrival, certainty and record key, and
   `Made::now()` for anything recorded online or on the web. Use it in place of `now_ms` in
   `src/actions/{sales,shifts,shift_closings,void_requests,stock}.rs`, and add the columns of T007 and T008
@@ -96,18 +105,21 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   `held_decisions.ts_ms`) and `src/models/phone_stretch.rs` (data-model.md `phone_stretches.from_ms`,
   `phone_stretches.to_ms`)
 - [ ] T012 Put the new columns into the change history, with failing tests first in
-  `tests/f013_history.rs` (both times, the tablet and the attendant named; an edited `phone_records` row
-  or arrival time is found): entity `phone_record` with its actions in `src/models/audit_entry.rs`, the
+  `tests/f013_history.rs` (both times, the tablet and the attendant named; an edited or deleted
+  `phone_records` row, stored or held, and an edited arrival time are found; data-model.md "Change
+  history"): entity `phone_record` with its actions in `src/models/audit_entry.rs`, the
   columns in `src/services/sales_ledger/` and `src/services/stock_ledger.rs`, a new
   `src/services/phone_ledger.rs`, and its call in `src/services/audit_gate.rs`
 
 ### Server: sign-ins, records and contact
 
 - [ ] T013 Stop ending idle sessions in `src/http/guards.rs` and `src/models/phone_session.rs`
-  (data-model.md `phone_sessions.end_reason`, `phone_sessions.last_active_ms`); keep `idle_limit_ms` in
-  the answer. Change the 010 AS1-9 and AS8-10 tests in `tests/f010_skeleton.rs`,
-  `tests/f010_app_sessions.rs`, `tests/f010_machine_states.rs` and `tests/f003_lanes.rs` to the new
-  rule under their names. The app's own idle sign-out stays until T089
+  (data-model.md `phone_sessions.end_reason`, `phone_sessions.last_active_ms`); keep `idle_limit_ms` in the
+  sign-in answer and add it to `POST /enrolments` and `GET /me`, in
+  `src/http/handlers/api/attendant/{enrolments,me}.rs`, with a test in `tests/f010_app_sessions.rs`. Change
+  the 010 AS1-9 and AS8-10 tests in `tests/f010_skeleton.rs`, `tests/f010_app_sessions.rs`,
+  `tests/f010_machine_states.rs` and `tests/f003_lanes.rs` to the new rule under their names. The app's own
+  idle sign-out stays until T089
 - [ ] T014 Failing tests in `tests/f013_sign_ins.rs` with shared helpers in `tests/f013_common/mod.rs`:
   a password sign-in returns `sign_in_id` and `sign_in_key`, renews the earlier one, and ends another
   attendant's session on the tablet as `replaced` with their shift left open; a reset, a disable and a
@@ -118,11 +130,13 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   kind attended gives the 010 body or the 010 refusal and a refusal stores nothing; each kind waiting is
   stored with both times and works with no session; a shift or sale named by key; a known key gives its
   first answer; two results and `200` when the third record fails; envelope errors; a session of another
-  sign-in is refused; `audit_broken` stores nothing
+  sign-in is refused; `audit_broken` stores nothing; the read answers give a sale's `key`, `arrived_ms`,
+  `late` and `time_certain` and a shift's `key`
 - [ ] T017 Implement T016: `src/actions/phone_records/mod.rs` (one request), `apply.rs` (one record, in its
   own transaction with a savepoint, held as `cannot_store` when a rule refuses it) and `references.rs`
   (names by key); a guard in `src/http/guards.rs` that also recognises revoked tablets;
-  `src/http/handlers/api/attendant/records.rs`; the route in `src/routes/api.rs`. A time later than
+  `src/http/handlers/api/attendant/records.rs`; the route in `src/routes/api.rs`; the new `Sale` and
+  `Shift` fields in `src/http/resources/{app_sales,app_shapes}.rs`. A time later than
   arrival or earlier than the record before is moved and marked (research R10)
 - [ ] T018 Failing tests in `tests/f013_contact.rs`, then `src/actions/contacts.rs`,
   `src/http/handlers/api/attendant/contacts.rs` and the route, for `POST /contact`: every field of the
@@ -136,10 +150,10 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
 
 - [ ] T020 [P] Write the rules of `shop.db` once as failing tests in
   `android/app/src/sharedTest/java/app/wattlark/attendant/RecordStoreRules.kt`, a source folder that
-  `android/app/build.gradle.kts` adds to both kinds of test; run on the memory version by `$UNIT/records/MemoryRecordStoreTest.kt` and on the real one by
-  `$DEVICE/ShopDbTest.kt`: numbers without gaps; a number is freed only for the highest asking record;
-  `asking` becomes `waiting` when opened again; content is not readable in the file; a failed write
-  leaves no record
+  `android/app/build.gradle.kts` adds to both kinds of test; run on the memory version by
+  `$UNIT/records/MemoryRecordStoreTest.kt` and on the real one by `$DEVICE/ShopDbTest.kt`: numbers without
+  gaps; a number is freed only for the highest asking record; `asking` becomes `waiting` when opened again;
+  content is not readable in the file; a failed write leaves no record
 - [ ] T021 Implement T020 in `$APP/records/RecordStore.kt` (interface), `$APP/records/ShopDb.kt` (journal and
   `synchronous` as in research R8) and `$UNIT/records/MemoryRecordStore.kt`: data-model.md tables
   `enrolments`, `records`, `boots` and `cache`
@@ -147,9 +161,9 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   `$APP/records/MadeClock.kt` (research R10): the date setting has no effect; a restart followed by
   contact gives exact times; a start that never met the server gives a marked time not earlier than the
   record before
-- [ ] T023 Add records, contact, `sign_in_id`, `sign_in_key`, the new `Sale` and `Shift` fields and the two
-  headers to `$APP/api/AttendantApi.kt` and `$APP/api/Dto.kt`, feeding every `X-Wattlark-Now` to the
-  clock of T022; tests in `$UNIT/api/ApiResultTest.kt`
+- [ ] T023 Add records, contact, `sign_in_id`, `sign_in_key`, `idle_limit_ms`, the new `Sale` and `Shift`
+  fields and the two headers to `$APP/api/AttendantApi.kt` and `$APP/api/Dto.kt`, feeding every
+  `X-Wattlark-Now` to the clock of T022; tests in `$UNIT/api/ApiResultTest.kt`
 - [ ] T024 Failing tests `f013_as2_5_…` and `f013_sc003_…` in `$UNIT/contact/ServerContactTest.kt`, then
   `$APP/contact/ServerContact.kt` (research R15): tries, limits, the 5 seconds, the return, and one
   state for offline, sending, not recording and too old
@@ -174,8 +188,8 @@ GCash; all are listed as waiting and are in the totals.
   start), `f013_as1_3_…` (3 seconds, nothing typed again), `f013_sc002_…` (at once when known to be
   offline); a clear refusal gives the record back; a server error does not; a full disk says not saved
 - [ ] T028 [P] [US1] Failing tests in `$UNIT/records/ShownFiguresTest.kt`: `f013_as1_4_…` (order, mark,
-  totals, expected cash) and `f013_as1_6_…` (8 left, the tablet's own figure), and nothing counted twice
-  while sending
+  totals, expected cash) and `f013_as1_6_…` (8 left, the tablet's own figure), nothing counted twice
+  while sending, and an uncertain time written `about 14:20`
 - [ ] T029 [P] [US1] Failing tests `f013_as1_2_…` in `$UNIT/sale/SaleViewModelTest.kt` and `f013_as1_5_…` in
   `$UNIT/sale/MachineStatesTest.kt`
 - [ ] T030 [US1] Failing device test in `$DEVICE/OfflineSaleTest.kt`: the independent test above on the
@@ -192,10 +206,11 @@ GCash; all are listed as waiting and are in the totals.
   full."
 - [ ] T034 [US1] Unknown states while offline, every machine still offered, in
   `$APP/ui/sale/MachineStates.kt` and `$APP/ui/components/MachineSheet.kt`
-- [ ] T035 [US1] Waiting sales, their mark and the totals in `$APP/ui/shift/ShiftViewModel.kt`,
-  `$APP/ui/shift/ShiftScreen.kt` and `$APP/ui/shift/SaleRow.kt`
-- [ ] T036 [US1] Send shift opening and closing, void requests and stock through T031, online behaviour as in
-  010, in `$APP/ui/shift/ShiftViewModel.kt` and `$APP/ui/stock/StockViewModel.kt`
+- [ ] T035 [US1] Waiting sales, their mark, an uncertain time as `about 14:20` and the totals in
+  `$APP/ui/shift/ShiftViewModel.kt`, `$APP/ui/shift/ShiftScreen.kt` and `$APP/ui/shift/SaleRow.kt`
+- [ ] T036 [US1] Send shift opening and closing, void requests and stock through T031, online behaviour as
+  in 010 and "Not saved. This tablet is full." for each of them, in `$APP/ui/shift/ShiftViewModel.kt` and
+  `$APP/ui/stock/StockViewModel.kt`
 - [ ] T037 [US1] Stop blocking a signed-in attendant when the server is away, in `$APP/Screen.kt`,
   `$APP/AppContainer.kt` and `$APP/ui/home/HomeScreen.kt`; change the 010 AS1-6 tests to the new rule
   under their names
@@ -245,7 +260,8 @@ nothing; the server has each once with the right times.
 - [ ] T044 [P] [US3] Failing tests in `tests/f013_sending.rs`: `f013_as3_2_…`, `f013_as3_4_…` (price
   changed), `f013_as3_5_…` (item and machine retired) and `f013_as3_7_…` (held, later ones stored)
 - [ ] T045 [P] [US3] Failing tests in `tests/f013_held_reasons.rs`: one per reason of research R4, each
-  counted in no total
+  counted in no total; an attendant the shop does not have; and a sale made with the old password after a
+  reset, which is stored
 - [ ] T046 [P] [US3] Failing tests in `$UNIT/records/SenderTest.kt`: `f013_as3_1_…`, `f013_as3_3_…` and
   `f013_as3_8_…`; pauses between tries; at most 50 at once; 100 records within a minute
 - [ ] T047 [US3] Failing test `f013_sc005_…` in `$UNIT/records/CutConnectionTest.kt`: 50 seeded runs against
@@ -263,7 +279,8 @@ nothing; the server has each once with the right times.
 - [ ] T051 [US3] `$APP/records/SendWork.kt` and its start in `$APP/AttendantApp.kt`: every 15 minutes with
   no network condition, as measured in T005
 
-**Checkpoint**: quickstart step 4 works. **US1 to US3 together are the first version worth using.**
+**Checkpoint**: quickstart step 4 works. US1 to US3 together are the first version worth trying, on the
+emulator; the shop waits for US6.
 
 ## Phase 6: User Story 4 - A whole day without the server (Priority: P1)
 
@@ -275,10 +292,9 @@ with everything in it.
 ### Tests for User Story 4
 
 - [ ] T052 [P] [US4] Failing tests in `tests/f013_whole_day.rs`: `f013_sc001_…` (sign-in, opening, 100
-  sales, stock in, a count, a void request and closing in one delivery), and expected cash at closing by
-  the times made
+  sales, stock in, a count, a void request and closing in one delivery)
 - [ ] T053 [P] [US4] Failing tests in `tests/f013_resumed_sessions.rs` for `POST /sessions/resumed`: every
-  row of its table, and no new sign-in in the history
+  row of its table, and no new `phone_sign_ins` row
 - [ ] T054 [P] [US4] Failing tests in `$UNIT/lock/OfflineSignInTest.kt`: `f013_as4_1_…`, `f013_as4_2_…`, the
   growing wait after 5 wrong passwords, and that neither the password nor a hash of it is stored
 - [ ] T055 [P] [US4] Failing tests in `$UNIT/shift/OfflineShiftTest.kt`: `f013_as4_3_…`, `f013_as4_4_…`,
@@ -340,7 +356,8 @@ clash with nothing lost.
 ### Tests for User Story 6
 
 - [ ] T068 [P] [US6] Failing tests in `tests/f013_late_shifts.rs`: `f013_as6_1_…`, `f013_as6_2_…`,
-  `f013_as6_5_…`, a shift closed on the web while the tablet sells, and an owner sale stored with no
+  `f013_as6_5_…`, expected cash at closing by the times made, a shift closed on the web while the tablet
+  sells, and an owner sale stored with no
   shift that a late opening covers
 - [ ] T069 [P] [US6] Failing tests in `tests/f013_overlaps.rs`: `f013_as6_3_…` for both cases, and which
   shift an owner's sale and an attendant's app use when two are open
@@ -355,7 +372,8 @@ clash with nothing lost.
 - [ ] T073 [US6] Failing generated tests `f013_sc006_…` and `f013_as6_7_…` in `tests/f013_generated.rs`: the
   same days online and offline give the same totals, units, variances and verdicts
 - [ ] T074 [P] [US6] Failing vitests in `resources/js/__tests__/late-records.test.tsx` for the texts of
-  contracts/owner-web.md: the held card, the adjustment, both times, the offline line
+  contracts/owner-web.md: the held card, the adjustment, both times, the offline line, and
+  the shift that the Counter names when two are open
 
 ### Implementation for User Story 6
 
@@ -365,7 +383,8 @@ clash with nothing lost.
 - [ ] T076 [US6] Store an overlapping opening (data-model.md `shifts.overlaps_id`) in `src/actions/shifts.rs`,
   and let every caller of `Shift::open_in` cope with two open shifts: `src/models/shift.rs`,
   `src/actions/sales.rs`, `src/http/handlers/{counters,attendants}.rs`,
-  `src/http/handlers/api/attendant/mod.rs` and `src/http/resources/app_shapes.rs`
+  `src/http/handlers/api/attendant/mod.rs` and `src/http/resources/app_shapes.rs`. The Counter names the
+  shift it uses when two are open: `src/http/resources/counters.rs` and `resources/js/pages/Counter.tsx`
 - [ ] T077 [US6] Overlapping shifts as one group and sales after closing by time, in
   `src/actions/reconciliations/{attribution,scope,reconcile}.rs` (research R13)
 - [ ] T078 [US6] `src/services/stock_figures.rs`: units and variances in the order made (research R14), used
@@ -383,7 +402,7 @@ clash with nothing lost.
   `resources/js/pages/Reconciliation/{Index,Machine}.tsx`, `resources/js/pages/ItemSales.tsx` and
   `resources/js/pages/VoidRequests.tsx`; the adjustment in `resources/js/components/ShiftSummary.tsx`
 - [ ] T083 [US6] Last online, waiting count and offline stretches in `src/http/resources/phones.rs` and
-  `resources/js/pages/Phones.tsx`
+  `resources/js/pages/Phones.tsx`. Needs T067, which edits the same files
 - [ ] T084 [US6] Add the held records page to `owner_pages` in `tests/browser_common/mod.rs`, so that the
   layout and accessibility tests cover it
 
@@ -441,15 +460,14 @@ it was. Repeat with no connection.
 ## Dependencies
 
 ```text
-Setup → Foundational: server (T006–T019) ─┬→ US1 → US2 → US3 → US4 → US5 → US7 → Polish
-                      tablet (T020–T026) ─┘                 ↘ US6 ────────────↗
-011 US2 ─────────────────────────────────────────────────────↗
+011 US2 → Setup → Foundational: server (T006–T019) ─┬→ US1 → US2 → US3 → US4 → US5 → US7 → Polish
+                                tablet (T020–T026) ─┘                 ↘ US6 ────────────↗
 ```
 
 - **US2** needs US1's records to count. **US3** needs US1; its bar text needs US2.
 - **US4** needs US3 only to prove that the day arrives.
 - **US6** is all server and web. It needs the held reasons of US3 (T049) and 011 US2, and can run beside
-  US4, US5 and US7.
+  US4, US5 and US7, except T083: it waits for T067 of US5, as both edit the devices page.
 - **US7** needs the keys of US4 (T058) and the bar of US2 (T041).
 - T005 blocks only T051 and T088.
 - Inside a story: tests, then models and actions, then handlers, then screens.
@@ -468,6 +486,8 @@ Setup → Foundational: server (T006–T019) ─┬→ US1 → US2 → US3 → U
 
 1. **Smallest useful version**: Setup, Foundational, US1, US2 and US3. A drop of the Wi-Fi no longer
    stops the counter, and everything arrives. US1 alone shows the idea but keeps records on the tablet.
+   Try it on the emulator; the shop starts after US6, when the owner can see what was held.
 2. **US4 and US5** next, before relying on it for a day without the server.
-3. **US6** can be built at the same time by a second session, as it shares no file with the app.
+3. **US6** can be built at the same time by a second session, as it shares no file with the app;
+   only T083 waits for T067.
 4. **US7** last. Until then the app still signs out after 15 minutes, as today.
