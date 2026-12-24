@@ -326,10 +326,11 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 
 **Controls**
 
-- **FR-030**: Every control on the owner's pages (a field, list to choose from, searchable list, date,
-  tick box, choice between a few, button, table, pop-up, sheet or question) MUST come from the site's one
-  set of controls. None MUST be drawn by the browser or made for one page alone. This changes the tick
-  box on a held record, the searchable list of time zones, the tables, and the tiles on the Counter; they
+- **FR-030**: Every control on every page of the site, pages added by other specs included (a field, list
+  to choose from, searchable list, date, date and time, tick box, choice between a few, button, link that
+  looks like a button, table, pop-up, sheet or question) MUST come from the site's one set of controls. None MUST be drawn by the browser or made for one page alone. This changes the tick
+  box on a held record, the searchable list of time zones, the tables, the tiles on the Counter, and the links between the pages
+  of a section; they
   MUST keep what they do today.
 
 **Records**
@@ -382,7 +383,7 @@ two pictures. Cut the connection and open Sell again: the picture is still there
   except one more press for each of these: Edit and Retire on a narrow Price list, which are in the
   item's menu; and adding the first item, account or attendant, and the new password of a refused
   account, whose forms used to be open already (FR-026).
-- **SC-010**: A check of every owner page finds no control outside the site's one set.
+- **SC-010**: A check of every page of the site finds no control outside the site's one set.
 
 ## Assumptions
 

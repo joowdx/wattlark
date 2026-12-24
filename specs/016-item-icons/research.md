@@ -116,12 +116,14 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 | `DataTable` (raw table) | shadcn `Table` inside the same part; its phone cards stay |
 | `ItemCards` (raw buttons) | `Button` tiles, same look |
 | `Field.tsx` (Label, Input, hint, error) | same part, built from shadcn `Field` |
+| `DateField`, `DateTimeField` (already `Calendar` in a `Popover`), `Choice` (already `Select`) | the pickers stay; their label and error come from shadcn `Field` too |
+| `Tabs.tsx` (links made to look like buttons) | `Button asChild` around the link, count in a `Badge`, same look |
 | `components/Empty.tsx` | same part, built from shadcn `Empty`; may take a button |
 
 - **Check**: A vitest reads every file outside `ui/` and fails on a raw `<button>`, `<select>`,
-  `<textarea>`, `<table>`, `<dialog>` or `<input>` that is not `type="hidden"`, or on
-  a hand-made one with a role such as `listbox`, `option`, `checkbox`, `radio`, `dialog` or `menu`
-  (SC-010).
+  `<textarea>`, `<table>`, `<dialog>`, `<details>` or `<input>` that is not `type="hidden"`, or on
+  a hand-made one with a role such as `combobox`, `listbox`, `option`, `checkbox`, `radio`,
+  `switch`, `slider`, `dialog` or `menu` (SC-010). It reads new pages too, 015's included.
 - **Rationale**: Changing the shared parts from inside means the pages that use them do not change.
 
 ## R11. The Price list on a narrow window

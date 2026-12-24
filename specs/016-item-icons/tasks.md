@@ -64,7 +64,8 @@
   throwing away, network and server fault message, focus on the first mistake
 - [ ] T008 [P] Rebuild `resources/js/components/Field.tsx` on shadcn `Field` (`data-invalid` and
   `aria-invalid` included) and `resources/js/components/Empty.tsx` on shadcn `Empty`, letting it take a
-  button as well as a link; pages that use them do not change
+  button as well as a link; take the label and error of `DateField.tsx`, `DateTimeField.tsx` and
+  `Choice.tsx` from `Field` too; pages that use them do not change
 - [ ] T009 Add browser helpers in `tests/browser_common/overlay.rs`: open a form by its button, press
   inside the open overlay, note the place of the page's parts and its scroll position before and after
 
@@ -233,7 +234,8 @@ picture and the same amounts.
 - [ ] T040 [P] [US4] Rebuild `resources/js/components/SearchList.tsx` on `Command` in `Popover`; it keeps
   what it gives to `Choice.tsx`, which works inside a form over the page
 - [ ] T041 [P] [US4] Use `Checkbox` in `resources/js/components/HeldRecordCard.tsx` and `Button` tiles in
-  `resources/js/components/ItemCards.tsx`, with the same look
+  `resources/js/components/ItemCards.tsx`, and `Button asChild` with `Badge` for the links in
+  `resources/js/components/Tabs.tsx`, with the same look
 - [ ] T042 [P] [US4] Rebuild `resources/js/components/DataTable.tsx` on shadcn `Table`, keeping its phone
   cards
 - [ ] T043 [US4] Change the steps for these forms in `tests/browser_actions.rs`, `tests/browser_forms.rs`,
