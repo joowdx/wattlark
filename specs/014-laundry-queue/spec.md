@@ -132,7 +132,8 @@ tablet shows each stage and machine as it changes.
 3. **AS2-3** **Given** that list, **When** the attendant picks Washer 2, **Then** the order moves to
    Washing and shows Washer 2, on every tablet and on the web.
 4. **AS2-4** **Given** the attendant already started Washer 2 by hand, **When** they pick it for the
-   order, **Then** it is accepted although it is running.
+   order, **Then** it is accepted although it is running. *Changed by 017, once built: after they say that
+   the clothes are already in it.*
 5. **AS2-5** **Given** an order in Washer 2 with a dry still to do, **When** the attendant puts it in
    Dryer 1, **Then** it moves to Drying and Washer 2 is shown without it, with no separate tap.
 6. **AS2-6** **Given** an order in Washer 2 and no free dryer, **When** the attendant taps Taken out,
