@@ -40,7 +40,8 @@ On an emulator only, as it removes the app afterwards:
 cd android && ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ```
 
-SC-002, SC-003, SC-004, SC-006, SC-007 and SC-009 are part of these.
+SC-002, SC-003, SC-004, SC-006, SC-007, SC-009, SC-010 and the number of SC-011 are part of these. The 30 seconds of
+SC-011 are timed by hand in step 7.
 
 ## Measure first (research R14)
 
@@ -54,7 +55,7 @@ SC-002, SC-003, SC-004, SC-006, SC-007 and SC-009 are part of these.
 
 | # | Do | Expect | Covers |
 |---|----|--------|--------|
-| 1 | Open Payment methods in a new shop | Only Cash, nothing to change on it | FR-001, AS5-6 |
+| 1 | Open Payments in a new shop | Only Cash, nothing to change on it | FR-001, AS5-6 |
 | 2 | Add a method from a saved code; time it | Right details, name filled in, `Add`; under 2 minutes | US1, SC-001 |
 | 3 | Give a web link's code, a one-payment code and a photo without a code | Each refused with its own reason | AS1-4, AS1-5, AS1-7 |
 | 4 | Sell on the tablet before trying the code | Plain code, `The customer types ₱140.00.` | AS3-1, AS2-4 |

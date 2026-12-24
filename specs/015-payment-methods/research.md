@@ -308,10 +308,10 @@ shows its reason, and FR-019 covers an amount that an app does not take.
 
 ## R15. The number of a method without a code (2026-12-25)
 
-**Decision**: `payment_method_versions` gains `number`, stored as typed without the spaces around it. A version
-has either a code or a number, never both and never neither. The server checks the form: an optional "+", then 4
-to 30 digits, with spaces and hyphens allowed between them. Changing the number adds a version. Giving the method
-a code makes a version without the number. Two methods may have the same number.
+**Decision**: `payment_method_versions` gains `number`, stored as typed without the spaces around it. A version has
+either a code or a number, never both and never neither. The server checks the form: an optional "+", then 4 to 30
+digits, with spaces and hyphens allowed between them, at most 60 characters in all. Changing the number adds a
+version. Giving the method a code makes a version without the number. Two methods may have the same number.
 
 **Rationale**: Everything of R3 then holds for the number too: AS6-7 (old sales keep the old number, the history
 has both), R6 (a tablet that showed the old number) and R7 (tablets learn of it, and keep it for offline use,

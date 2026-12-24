@@ -5,7 +5,7 @@
 **Created**: 2026-12-24
 
 **Status**: Approved 2026-12-24. Changed 2026-12-25: US6 (name and number) and US9 (delete) are new, planned as
-tasks T106 to T135, and not yet built.
+tasks T106 to T136, and not yet built.
 
 **Input**: User description: "why are we limited to gcash? [...] can you keep open? like can we add anytime?
 like let's say, BPI, Gcash, Maya. But it should not be hardcoded. We can have option to display QR. Inorder
@@ -411,8 +411,9 @@ attendants.
   never heard of MUST work like any other.
 - **FR-004**: A method MUST have a name that no other method of the shop has, and either a payment code or a
   number. Cash has neither.
-- **FR-040**: A number MUST have 4 to 30 digits. Spaces, hyphens and a leading "+" MAY be typed between them and
-  MUST be shown as typed. The page MUST say that the number is not checked with any bank.
+- **FR-040**: A number MUST have 4 to 30 digits. It MAY have a "+" in front and spaces and hyphens between the
+  digits, at most 60 characters in all, and MUST be shown as typed. The page MUST say that the number is not checked
+  with any bank.
 - **FR-041**: When a method with a number is picked, the app and the owner's Counter MUST show its name, the
   number and the amount to send, online and offline. FR-021 and FR-022 apply to it.
 - **FR-005**: Every method except cash MUST ask for a reference number unless the owner turned that off. The

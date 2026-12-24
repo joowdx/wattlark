@@ -46,7 +46,7 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
 | `one_payment` | `picture` | This code is for one payment. Use the account's reusable code, without an amount. |
 | `account_taken` | `picture` | This account is already used by {method}. |
 | `name_taken` | `name` | {name} is already in the list. |
-| `bad_number` | `number` | Use 4 to 30 digits. Spaces, hyphens and a + in front are fine. |
+| `bad_number` | `number` | Use 4 to 30 digits, at most 60 characters in all. Spaces, hyphens and a + in front are fine. |
 | `method_used` | `payment_method` | {method} has been used, so it cannot be deleted. Turn it off instead. |
 | `other_account` | `content` | This code belongs to another account. Confirm the change. |
 | `code_replaced` | `worked` | The code was replaced meanwhile. Try the new one. |
@@ -86,7 +86,8 @@ In the shop's menu after Prices.
 - A method with a code shows the same card: shop, method, kind, code, account name, amount, `Code not
   accepted`, and the text for a code without an amount. The page asks the server for the code of the total
   shown.
-- A method with a number shows the card with shop, method, the number and the amount, both large. No code, no tag.
+- A method with a number shows the card with shop, method, the number and the amount, both large. A long number
+  breaks as in the app ([app-ui.md](app-ui.md) "Pay with {method}"). No code, no tag.
 - The reference number is typed. No photos.
 
 ## Shifts, days without a shift, periods

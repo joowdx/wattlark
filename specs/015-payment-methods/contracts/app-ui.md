@@ -31,8 +31,9 @@ From top to bottom; the button stays in place at the bottom.
 - The kind is a light green tag (`#4ade80`): `InstaPay QR` for a personal code, `QR Ph` for a business code.
   These are words, not the official marks.
 - **A number instead of a code**: the card shows the shop, the method, the number exactly as the owner typed it, and
-  the amount. Number and amount have the same large figure. A long number breaks at its spaces or hyphens onto a
-  second line; it is never cut or made smaller. No tag, no `Code not accepted`, and no `The customer types …`.
+  the amount. Number and amount have the same large figure. A long number breaks at its spaces or hyphens onto the
+  next line, and one without them wherever the line is full; it is never cut or made smaller. No tag, no
+  `Code not accepted`, and no `The customer types …`.
 - When the method changes or is deleted while this screen is open, the screen stays as the customer saw it, and the
   sale is recorded with that.
 - `Code not accepted` changes to the code without an amount and to the text for it, until the screen closes.

@@ -47,7 +47,7 @@ async fn photo_of(sale: &Sale) -> ReceiptPhoto {
 }
 
 #[laravel::test]
-async fn f015_sc009_as8_10_a_photo_is_gone_on_day_91_and_its_sale_stays(app: Application) {
+async fn f015_as8_10_a_photo_is_gone_on_day_91_and_its_sale_stays(app: Application) {
     let disk = storage::fake("receipts").unwrap();
     let (kit, [sale, _]) = two_with_photos(&app).await;
     let path = photo_of(&sale).await.path;

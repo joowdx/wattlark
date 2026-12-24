@@ -119,6 +119,7 @@ database/migrations/
 └── 2026_12_24_000012_create_payment_tables.rs             # new
 src/
 ├── support/payment_qr/       # new: fields, code, banks, picture
+├── support/account_number.rs # new: the form of a number
 ├── config/filesystems.rs     # new: disk "receipts" in the data directory
 ├── models/                   # new: payment_method (factory, policy), payment_method_version,
 │                             #      payment_code, shift_method_total, receipt_photo
