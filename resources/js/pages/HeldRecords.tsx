@@ -1,7 +1,6 @@
 import Heading from '@/components/Heading';
 import HeldRecordCard from '@/components/HeldRecordCard';
 import SalesNav from '@/components/SalesNav';
-import AppLayout from '@/layouts/AppLayout';
 import type { HeldRecordRow } from '@/types';
 
 /** What the shop's tablets sent that needs the owner's word, oldest first, then the last ones decided (013 AS6-4). */
@@ -13,7 +12,7 @@ export default function HeldRecords({
     decided: HeldRecordRow[];
 }) {
     return (
-        <AppLayout title="Held records" section="sales">
+        <>
             <SalesNav current="held" />
             <Heading
                 title="Held records"
@@ -47,6 +46,8 @@ export default function HeldRecords({
                     </ul>
                 </section>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+HeldRecords.layout = { title: 'Held records', section: 'sales' };

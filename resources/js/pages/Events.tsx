@@ -6,7 +6,6 @@ import Choice from '@/components/Choice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/useNow';
-import AppLayout from '@/layouts/AppLayout';
 import { causeText, useLabels } from '@/lib/labels';
 import {
     durationText,
@@ -80,7 +79,7 @@ export default function Events({
     const refused = Object.keys(fields).length > 0;
 
     return (
-        <AppLayout title="Events" section="events">
+        <>
             <div className="space-y-4">
                 <Heading
                     title="Events"
@@ -133,9 +132,11 @@ export default function Events({
                     </Button>
                 </div>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+Events.layout = { title: 'Events', section: 'events' };
 
 function FilterForm({
     shopId,

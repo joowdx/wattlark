@@ -15,7 +15,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import AppLayout from '@/layouts/AppLayout';
 import { ITEM_KINDS } from '@/lib/labels';
 import { itemSales } from '@/lib/routes';
 import type { ItemKind, Money, SharedProps } from '@/types';
@@ -49,7 +48,7 @@ export default function ItemSales({
     const [processing, setProcessing] = useState(false);
 
     return (
-        <AppLayout title="Item totals" section="sales">
+        <>
             <SalesNav current="items" />
             <Heading
                 title="Item totals"
@@ -160,6 +159,8 @@ export default function ItemSales({
                     </Table>
                 </div>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+ItemSales.layout = { title: 'Item totals', section: 'sales' };

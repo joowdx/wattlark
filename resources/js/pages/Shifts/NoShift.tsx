@@ -3,7 +3,6 @@ import Heading from '@/components/Heading';
 import OfflineNotice from '@/components/OfflineNotice';
 import SaleList from '@/components/SaleList';
 import SalesNav from '@/components/SalesNav';
-import AppLayout from '@/layouts/AppLayout';
 import type { Money, Sale, SharedProps } from '@/types';
 
 /**
@@ -34,7 +33,7 @@ export default function NoShiftSales({
     ];
 
     return (
-        <AppLayout title="Sales with no shift" section="sales">
+        <>
             <SalesNav current="shifts" />
             <Heading
                 title="Sales with no shift"
@@ -63,6 +62,8 @@ export default function NoShiftSales({
                 allVoids
                 empty="No sales without a shift on this day."
             />
-        </AppLayout>
+        </>
     );
 }
+
+NoShiftSales.layout = { title: 'Sales with no shift', section: 'sales' };

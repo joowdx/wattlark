@@ -121,12 +121,14 @@ Facts come from this repository, the installed laravel-rust 0.2.0 docs and the i
 
 ## R10. Font
 
-- **Decision**: Inter, bundled through the `@fontsource-variable/inter` package (OFL) and served from
-  `/build`. Latin and Latin-extended files only; the second holds ₱ (U+20B1). `font-display: swap`,
-  with a system fallback.
+- **Decision**: Inter. The Latin file of `@fontsource-variable/inter` (OFL), and ₱ (U+20B1) alone cut
+  from the app's three Inter files into `resources/fonts/inter-peso-*.ttf` (1 KB each), all served from
+  `/build`. `font-display: swap`, with a system fallback.
 - **Rationale**: The mock-up and the app use Inter. A build-time package keeps pages offline
-  (`check:offline`), and the content policy already allows fonts from the server itself.
-- **Alternatives**: The app's three TTF files: about three times larger than one variable woff2.
+  (`check:offline`), and the content policy already allows fonts from the server itself. ₱ is the only
+  sign outside the Latin file that the pages use.
+- **Alternatives**: The package's Latin-extended file for one sign: over the 120 KB limit together
+  with the Latin one. The app's three TTF files: about three times larger than one variable woff2.
 
 ## R11. The frame around every page
 

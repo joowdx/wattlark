@@ -2,15 +2,13 @@
 //! the registered plugs on no machine (005 AS2-4).
 
 use laravel::str::Uuid;
-use std::collections::HashMap;
 
 use serde::Serialize;
 
 use super::ReadingResource;
 pub use crate::actions::plug_states::StatusState;
-use crate::actions::plug_states::{self, PlugState, ShopState};
+use crate::actions::plug_states::{PlugState, ShopState};
 use crate::models::{GapCause, MachineKind, Shop};
-use crate::services::PlugLive;
 
 #[derive(Debug, Serialize)]
 pub struct PlugStatus {
@@ -75,16 +73,6 @@ impl ShopStatusResource {
             machines,
             unassigned,
         }
-    }
-
-    /// For the status page's props, which build on this resource.
-    pub async fn load(
-        shop: &Shop,
-        live: &HashMap<Uuid, PlugLive>,
-        now_ms: i64,
-    ) -> laravel::Result<Self> {
-        let state = plug_states::of_shop(shop, live, now_ms).await?;
-        Ok(Self::new(shop, state, now_ms))
     }
 }
 

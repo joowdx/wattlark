@@ -99,13 +99,8 @@ impl Tab {
         if self.wait_for(ready, WAIT).await.is_none() {
             panic!("nothing to click: {el}");
         }
-        let at = self
-            .js(format!(
-                "(e => {{ e.scrollIntoView({{ block: 'center' }}); const r = e.getBoundingClientRect();
-                  return [r.x + r.width / 2, r.y + r.height / 2]; }})({el})"
-            ))
-            .await;
-        let (x, y) = (at[0].as_f64().unwrap(), at[1].as_f64().unwrap());
+        self.bring_to_centre(el).await;
+        let (x, y) = self.centre(el).await;
         for count in 1..=times {
             for kind in [
                 DispatchMouseEventType::MousePressed,

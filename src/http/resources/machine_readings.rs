@@ -8,9 +8,9 @@ use serde::Serialize;
 
 use super::cycles::CycleView;
 use super::readings_window::{Asked, ReadingWindow, WindowLimits, WindowLinks};
-use super::shop_statuses::PlugStatus;
 use super::{ReadingResource, StatusMachine, StatusPage};
-use crate::actions::plug_states::StatusState;
+use crate::actions::machine_statuses::StoredCycles;
+use crate::actions::plug_states::{MachineState, PlugState};
 use crate::actions::reading_series::{self, ReadingSeries, WindowTotals};
 use crate::models::{Cycle, Machine, Reading, Shop};
 use crate::services::PlugLive;
@@ -47,15 +47,13 @@ impl MachineReadingsPage {
         let shown = match status.machines.into_iter().find(|m| m.id == machine.id) {
             Some(m) => m,
             None => {
-                let named = (machine.id, machine.name.clone(), machine.kind);
-                let bare = PlugStatus {
-                    ip: None,
-                    state: StatusState::Unassigned,
-                    gap_cause: None,
-                    since_ms: 0,
-                    last_reading: None,
+                let bare = MachineState {
+                    machine: machine.clone(),
+                    plug: None,
+                    state: PlugState::bare(0),
                 };
-                StatusMachine::new(shop, named, (bare, None), now_ms).await?
+                let cycles = StoredCycles::of(shop.id).await?;
+                StatusMachine::new(shop, bare, &cycles, now_ms).await?
             }
         };
         let window = ReadingWindow::load(asked, shop.id, machine.id, now_ms).await?;

@@ -1,74 +1,17 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeEventSource } from '@/__tests__/fakeEventSource';
 import ConnectionBanner from '@/components/ConnectionBanner';
-import { useLiveShop } from '@/hooks/useLiveShop';
+import { LiveShopProvider, useLiveShop } from '@/hooks/useLiveShop';
+import { showsFlash } from '@/lib/refresh';
 
 const reload = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ router: { reload } }));
 
 // research R21: per-device state from the `state` and `reading` events (compat §9), ages
 // against the server clock, a banner while disconnected, and a reconnect 3 s after CLOSED.
-
-type Listener = (ev: MessageEvent | Event) => void;
-
-class FakeEventSource {
-    static readonly CONNECTING = 0;
-    static readonly OPEN = 1;
-    static readonly CLOSED = 2;
-    static all: FakeEventSource[] = [];
-
-    readonly url: string;
-    readyState = FakeEventSource.CONNECTING;
-    closed = false;
-    private listeners = new Map<string, Listener[]>();
-
-    constructor(url: string) {
-        this.url = url;
-        FakeEventSource.all.push(this);
-    }
-
-    static last(): FakeEventSource {
-        return FakeEventSource.all[FakeEventSource.all.length - 1];
-    }
-
-    addEventListener(type: string, fn: Listener) {
-        this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
-    }
-
-    removeEventListener(type: string, fn: Listener) {
-        this.listeners.set(
-            type,
-            (this.listeners.get(type) ?? []).filter((l) => l !== fn),
-        );
-    }
-
-    close() {
-        this.closed = true;
-        this.readyState = FakeEventSource.CLOSED;
-    }
-
-    open() {
-        this.readyState = FakeEventSource.OPEN;
-        this.fire('open', new Event('open'));
-    }
-
-    send(type: 'state' | 'reading', data: object) {
-        this.fire(type, new MessageEvent(type, { data: JSON.stringify(data) }));
-    }
-
-    /** The browser retries by itself (CONNECTING) or gives up (CLOSED). */
-    fail(readyState: number) {
-        this.readyState = readyState;
-        this.fire('error', new Event('error'));
-    }
-
-    private fire(type: string, ev: Event) {
-        for (const fn of this.listeners.get(type) ?? []) {
-            fn(ev as MessageEvent);
-        }
-    }
-}
 
 const SERVER_NOW = 1_768_435_200_000;
 const CLIENT_NOW = SERVER_NOW - 7_000; // the browser's clock is 7 s behind the server's
@@ -302,7 +245,12 @@ describe('the shop notice (009 R6)', () => {
 
         act(() => es.send('state', status('a', 'no_reading')));
         expect(reload).toHaveBeenCalledTimes(1);
-        expect(reload).toHaveBeenLastCalledWith({ only: ['banners'] });
+        expect(reload).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                only: ['banners'],
+                preserveErrors: true,
+            }),
+        );
 
         act(() => {
             es.send('state', status('a', 'no_reading'));
@@ -312,5 +260,102 @@ describe('the shop notice (009 R6)', () => {
 
         act(() => es.send('state', status('a', 'connecting')));
         expect(reload).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('the one connection of the frame (011 US3)', () => {
+    function framed(shopId: string, options = {}) {
+        const wrapper = ({ children }: { children: ReactNode }) =>
+            createElement(LiveShopProvider, { shopId: '4', children });
+
+        return renderHook(
+            (props: object) =>
+                useLiveShop(shopId, {
+                    serverNowMs: SERVER_NOW,
+                    thresholdMs: 10_000,
+                    ...props,
+                }),
+            { wrapper, initialProps: options },
+        );
+    }
+
+    const running = { code: 'running', since_ms: SERVER_NOW };
+
+    it('f011 AS3-5 serves a page of the same shop without a second stream', () => {
+        const { result, unmount } = framed('4');
+        act(() => {
+            FakeEventSource.last().open();
+            FakeEventSource.last().send('reading', reading('1', SERVER_NOW));
+        });
+
+        expect(FakeEventSource.all).toHaveLength(1);
+        expect(result.current.device('1').reading?.power_w).toBe(812.5);
+        unmount();
+        expect(FakeEventSource.last().closed).toBe(true);
+    });
+
+    it('f011 AS3-5 shows what the stream said over the props the page came with', () => {
+        const idle = {
+            ...state('1', 'recording'),
+            status: { code: 'idle', since_ms: 0 },
+        };
+        const { result, rerender } = framed('4', {
+            initial: { 1: { state: idle } },
+        });
+        expect(result.current.device('1').state?.status?.code).toBe('idle');
+
+        act(() => {
+            FakeEventSource.last().open();
+            FakeEventSource.last().send('state', { ...idle, status: running });
+        });
+        expect(result.current.device('1').state?.status?.code).toBe('running');
+
+        // A page loaded well after that event knows better: the stream may have been cut since.
+        rerender({
+            serverNowMs: SERVER_NOW + 60_000,
+            initial: { 1: { state: idle } },
+        });
+        expect(result.current.device('1').state?.status?.code).toBe('idle');
+    });
+
+    it('f011 AS3-5 takes the newer of the page reading and the streamed one', () => {
+        const { result, rerender } = framed('4');
+        act(() => {
+            FakeEventSource.last().open();
+            FakeEventSource.last().send('reading', reading('1', SERVER_NOW));
+        });
+        rerender({
+            initial: {
+                1: { reading: { ts_ms: SERVER_NOW - 5_000, power_w: 1 } },
+            },
+        });
+        expect(result.current.device('1').reading?.power_w).toBe(812.5);
+        rerender({
+            initial: {
+                1: { reading: { ts_ms: SERVER_NOW + 5_000, power_w: 1 } },
+            },
+        });
+        expect(result.current.device('1').reading?.power_w).toBe(1);
+    });
+
+    it('keeps a message on screen when it asks the server for something else', () => {
+        framed('4');
+        showsFlash({ success: 'Saved.' });
+        const es = FakeEventSource.last();
+        act(() => {
+            es.open();
+            es.send('state', {
+                ...state('1', 'recording'),
+                status: { code: 'idle', since_ms: 0 },
+            });
+            es.send('state', {
+                ...state('1', 'gap'),
+                status: { code: 'no_reading', since_ms: 0 },
+            });
+        });
+        const next = { flash: {} };
+        reload.mock.lastCall![0].onBeforeUpdate(next);
+
+        expect(next.flash).toEqual({ success: 'Saved.' });
     });
 });

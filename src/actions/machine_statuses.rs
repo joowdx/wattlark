@@ -2,10 +2,12 @@
 //! is never stored: the pages and the live feed derive it again whenever they show it.
 
 use laravel::str::Uuid;
+use std::collections::HashMap;
+
 use serde::Serialize;
 
-use crate::actions::plug_states::StatusState;
-use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason, ServerRun};
+use crate::actions::plug_states::{PlugState, StatusState};
+use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason, Machine, ServerRun};
 
 /// How long a machine says Finished after its cycle ended (009 R4).
 pub const FINISHED_FOR_MS: i64 = 15 * 60_000;
@@ -99,17 +101,45 @@ pub struct StatusInputs {
     pub last_ended: Option<CycleNote>,
 }
 
-impl StatusInputs {
-    /// Reads what a plug's state leaves out: the machine's two cycles and this run's start.
-    pub async fn with_stored(self, machine: Uuid) -> laravel::Result<Self> {
-        let open = Cycle::open_of_machine(machine).await?;
-        let last_ended = Cycle::last_ended_of_machine(machine).await?;
+/// The cycles of a shop's machines and this run's start, read at once: what a plug's state leaves
+/// out of a status.
+pub struct StoredCycles {
+    run_start_ms: Option<i64>,
+    open: HashMap<Uuid, CycleNote>,
+    last_ended: HashMap<Uuid, CycleNote>,
+}
+
+impl StoredCycles {
+    pub async fn of(shop: Uuid) -> laravel::Result<Self> {
+        let notes = |cycles: Vec<Cycle>| {
+            let note = |c: &Cycle| (c.machine_id, CycleNote::from(c));
+            cycles.iter().map(note).collect()
+        };
         Ok(Self {
             run_start_ms: ServerRun::latest_start().await?,
-            open_cycle: open.as_ref().map(CycleNote::from),
-            last_ended: last_ended.as_ref().map(CycleNote::from),
-            ..self
+            open: notes(Cycle::open_in(shop).await?),
+            last_ended: notes(Cycle::last_ended_in(shop).await?),
         })
+    }
+
+    /// The machine's status, with what the owner can do about it.
+    pub fn status(
+        &self,
+        machine: &Machine,
+        account: Option<Uuid>,
+        plug: &PlugState,
+        now_ms: i64,
+    ) -> MachineStatus {
+        let inputs = StatusInputs {
+            state: plug.state,
+            gap_cause: plug.gap_cause,
+            since_ms: plug.since_ms,
+            last_reading_ms: plug.last_reading.as_ref().map(|r| r.ts_ms),
+            run_start_ms: self.run_start_ms,
+            open_cycle: self.open.get(&machine.id).copied(),
+            last_ended: self.last_ended.get(&machine.id).copied(),
+        };
+        derive(&inputs, now_ms).with_next(machine.shop_id, account)
     }
 }
 

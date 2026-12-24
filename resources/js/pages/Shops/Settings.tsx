@@ -5,7 +5,6 @@ import Heading from '@/components/Heading';
 import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import { shops } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
@@ -45,7 +44,7 @@ export default function ShopsSettings({
     const key = `${shop.name}|${shop.time_zone}|${shop.gap_threshold_s}|${shop.currency}`;
 
     return (
-        <AppLayout title="Shop settings" section="setup">
+        <>
             <SetupNav shopId={shop.id} current="shop" />
 
             <div className="max-w-2xl space-y-6">
@@ -167,6 +166,8 @@ export default function ShopsSettings({
                     </Link>
                 </p>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+ShopsSettings.layout = { title: 'Shop settings', section: 'setup' };

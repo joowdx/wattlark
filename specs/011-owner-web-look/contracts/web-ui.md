@@ -38,8 +38,9 @@ tight spacing. The focus ring (`--ring`) follows the highlight.
   page.
 - **Account menu** (round button, top right): Signed in as, Highlight (Green, Amber as a radio group),
   Log out.
-- Sales shows the sum of waiting voids and stock alerts, as now. "Skip to content" stays first.
-- Notices, connection loss and the history-failed banner sit at the top of the main panel.
+- Sales shows the sum of waiting voids, held records and stock alerts, as now. "Skip to content" stays first.
+- Notices, connection loss, a phone that is offline (013) and the history-failed banner sit at the top
+  of the main panel.
 
 ## Parts
 
@@ -54,8 +55,8 @@ tight spacing. The focus ring (`--ring`) follows the highlight.
 | `Empty` | What is missing and a button to add it |
 | `OwnerMark` | The word "Owner" beside the name of who recorded a sale |
 
-Header colours: Status blue `#27479C`; Shifts, Price list violet `#4B2A86`; Voids brown `#6B4A08`; Item
-totals plum `#7A1B4C`; Stock, System green `#0D5A4D`; Machines (check), Events rust `#7D2013`; Counter
+Header colours: Status blue `#27479C`; Shifts, Price list violet `#4B2A86`; Voids, Held records brown
+`#6B4A08`; Item totals plum `#7A1B4C`; Stock, System green `#0D5A4D`; Machines (check), Events rust `#7D2013`; Counter
 blue; a machine's page takes its kind's dark colour; the rest `#333333`. White text on each is at least
 4.5:1.
 
@@ -75,10 +76,11 @@ bar are not live regions, so a change is announced once.
 
 | Page | Section, tab | Must still be possible (SC-008) |
 |------|--------------|---------------------------------|
-| `Shifts/Index` | Sales, Shifts | filter by attendant and days; clear the filter; open a shift's page; totals; phones and clock marks; **new** no-shift rows |
-| `Shifts/Show` | Sales, Shifts | see totals, sales, voids, voids pending at close and devices; void a sale; close the shift; open its machine check |
+| `Shifts/Index` | Sales, Shifts | filter by attendant and days; clear the filter; open a shift's page; totals; phones and clock marks; the offline notice; see shifts counted together; **new** no-shift rows |
+| `Shifts/Show` | Sales, Shifts | see totals, sales, voids, voids pending at close and devices; late times, notes and what changed after the close; void a sale; close the shift; open its machine check |
 | `Shifts/NoShift` | Sales, Shifts | **new**: see one day's owner sales; void a sale |
 | `VoidRequests` | Sales, Voids | approve, reject |
+| `HeldRecords` | Sales, Held records (the tab only once there was one, between Voids and Item totals) | accept, or refuse with a reason; see who decided each and when |
 | `ItemSales` | Sales, Item totals | filter by days |
 | `Stock/Index` | Sales, Stock | record stock in, write-off, count; filter by days; open an item |
 | `Stock/Show` | Sales, Stock | see entries; reverse one; filter by days |
@@ -93,7 +95,7 @@ bar are not live regions, so a change is announced once.
 | `Accounts` | Setup | add an account; change its password |
 | `Catalogue` | Setup, Price list | add an item, with unit and opening stock for a product; change name, unit, price, low-stock level; retire, return |
 | `Attendants` | Setup | add; set a password; disable, enable; see who has an open shift |
-| `Phones` | Setup | make an enrolment code; revoke a phone |
+| `Phones` | Setup | make an enrolment code; revoke a phone; see when each was last online, what waits on it and its offline stretches |
 | `Shops/Create`, `Shops/Settings` | Setup, Shop | add a shop; change its settings |
 | `System` | System | storage; run the history check; read the change history, older and newest |
 | `Login`, `Setup`, `Error` | none | sign in; first-time setup; read the error, go back or sign out |

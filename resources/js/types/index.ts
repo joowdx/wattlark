@@ -85,6 +85,31 @@ export type SharedProps = {
     heldRecords: { waiting: number; ever: boolean } | null;
     /** Tablets that are offline and may still bring records (013 AS6-1). */
     offlineDevices: OfflineDevice[];
+    /** What the frame around every page shows of the shop (011 US3); null without one. */
+    frame?: Frame | null;
+};
+
+export type Frame = {
+    server_now_ms: number;
+    /** The shop's active machines, by name. */
+    machines: FrameMachine[];
+    open_shift: FrameShift | null;
+};
+
+export type FrameMachine = {
+    id: string;
+    name: string;
+    kind: 'washer' | 'dryer';
+    device_id: string | null;
+    /** `null` without a plug. */
+    status: MachineStatus | null;
+};
+
+export type FrameShift = {
+    id: string;
+    attendant: string;
+    opened_ms: number;
+    expected: Money;
 };
 
 export type OfflineDevice = {

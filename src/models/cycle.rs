@@ -137,6 +137,28 @@ impl Cycle {
             .await
     }
 
+    /// The shop's open cycles, one a machine at most.
+    pub async fn open_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::ended_ms.is_null())
+            .get()
+            .await
+    }
+
+    /// [`Self::last_ended_of_machine`] for every machine of the shop at once.
+    pub async fn last_ended_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT c.* FROM machines m
+             JOIN cycles c ON c.id = (SELECT e.id FROM cycles e
+                                      WHERE e.machine_id = m.id AND e.ended_ms IS NOT NULL
+                                      ORDER BY e.started_ms DESC LIMIT 1)
+             WHERE m.shop_id = {shop}"
+        )
+        .select_as()
+        .await
+    }
+
     pub async fn find_started(machine_id: Uuid, started_ms: i64) -> laravel::Result<Option<Self>> {
         Self::query()
             .filter(Self::machine_id.eq(machine_id))
@@ -221,59 +243,6 @@ impl CycleGap {
     pub async fn events_of(cycle_id: Uuid) -> laravel::Result<Vec<Uuid>> {
         db::query!("SELECT event_id FROM cycle_gaps WHERE cycle_id = {cycle_id} ORDER BY event_id")
             .select_as::<Uuid>()
-            .await
-    }
-}
-
-/// Activity that was neither a cycle nor standby. Inserted once, when it ends.
-#[model(table = "unrecognised_activity")]
-pub struct UnrecognisedActivity {
-    pub id: Uuid,
-    pub shop_id: Uuid,
-    pub machine_id: Uuid,
-    pub device_id: Uuid,
-    pub profile_id: Uuid,
-    pub started_ms: i64,
-    pub ended_ms: i64,
-    pub energy_wh: f64,
-    pub peak_w: f64,
-    pub created_ms: i64,
-}
-
-impl UnrecognisedActivity {
-    pub async fn record(
-        w: Witness,
-        started_ms: i64,
-        ended_ms: i64,
-        energy_wh: f64,
-        peak_w: f64,
-    ) -> laravel::Result<()> {
-        let id = str::uuid7();
-        let now = crate::support::now_ms();
-        let (shop, machine, device, profile) = (w.shop_id, w.machine_id, w.device_id, w.profile_id);
-        db::query!(
-            "INSERT INTO unrecognised_activity (id, shop_id, machine_id, device_id, profile_id,
-                                                started_ms, ended_ms, energy_wh, peak_w, created_ms)
-             VALUES ({id}, {shop}, {machine}, {device}, {profile}, {started_ms}, {ended_ms},
-                     {energy_wh}, {peak_w}, {now})
-             ON CONFLICT (machine_id, started_ms) DO NOTHING"
-        )
-        .insert()
-        .await?;
-        Ok(())
-    }
-
-    pub async fn of_machine_between(
-        machine_id: Uuid,
-        from_ms: i64,
-        to_ms: i64,
-    ) -> laravel::Result<Vec<Self>> {
-        Self::query()
-            .filter(Self::machine_id.eq(machine_id))
-            .filter(Self::started_ms.ge(from_ms))
-            .filter(Self::started_ms.lt(to_ms))
-            .order_by(Self::started_ms)
-            .get()
             .await
     }
 }

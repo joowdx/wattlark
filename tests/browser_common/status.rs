@@ -2,9 +2,11 @@
 
 use std::time::Duration;
 
+use app::models::{Cycle, CycleClosing, Machine, Witness};
 use app::services::DriverError;
 use app::support::fake::Behaviour;
 use laravel::Application;
+use laravel::str::Uuid;
 
 use super::*;
 
@@ -63,4 +65,40 @@ pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
     assert_eq!(tab.js(hint).await, true, "no scan hint");
     assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");
     chrome.close().await;
+}
+
+/// What the recorder does when its detector opens a cycle: store it, then tell the screens.
+pub async fn start_run(t: &Api, (shop, machine, device): (Uuid, Uuid, Uuid), started_ms: i64) {
+    let profile_id = Machine::find(machine).await.unwrap().unwrap().profile_id;
+    let witness = Witness {
+        shop_id: shop,
+        machine_id: machine,
+        device_id: device,
+        profile_id,
+        profile_validated: true,
+    };
+    Cycle::open(witness, started_ms).await.unwrap();
+    t.recorder.live().cycle(device, machine, started_ms).await;
+}
+
+/// Closes the run that `start_run` opened, as finished now.
+pub async fn finish_run(t: &Api, f: &Fixture, started_ms: i64) {
+    let closing = CycleClosing {
+        ended_ms: t.now(),
+        reason: None,
+        energy_wh: 300.0,
+        peak_w: 2000.0,
+    };
+    Cycle::close(f.machine, started_ms, closing).await.unwrap();
+    t.recorder
+        .live()
+        .cycle(f.device, f.machine, started_ms)
+        .await;
+}
+
+impl Fixture {
+    /// The shop, machine and plug a run is seen on.
+    pub fn run(&self) -> (Uuid, Uuid, Uuid) {
+        (self.shop, self.machine, self.device)
+    }
 }

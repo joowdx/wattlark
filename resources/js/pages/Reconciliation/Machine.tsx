@@ -17,7 +17,6 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import AppLayout from '@/layouts/AppLayout';
 import { reconciliations, shiftReconciliations } from '@/lib/routes';
 import type {
     MachineRow,
@@ -266,7 +265,7 @@ export default function ReconciliationMachine({
     const refused = Object.values(fields);
 
     return (
-        <AppLayout title={machine.name} section="sales">
+        <>
             <SalesNav
                 current={period.kind === 'days' ? 'machines' : 'shifts'}
             />
@@ -317,6 +316,15 @@ export default function ReconciliationMachine({
                 </Alert>
             )}
             {refused.length === 0 && <Entries entries={entries} tz={tz} />}
-        </AppLayout>
+        </>
     );
 }
+
+ReconciliationMachine.layout = ({
+    machine,
+}: {
+    machine: MachineRow['machine'];
+}) => ({
+    title: machine.name,
+    section: 'sales',
+});

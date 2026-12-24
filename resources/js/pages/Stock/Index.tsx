@@ -25,7 +25,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import AppLayout from '@/layouts/AppLayout';
 import { stock, stockEntries } from '@/lib/routes';
 import type {
     ShopSummary,
@@ -73,7 +72,7 @@ export default function StockIndex({
     const [now] = useState(() => Date.now());
 
     return (
-        <AppLayout title="Stock" section="sales">
+        <>
             <SalesNav current="stock" />
             <Heading
                 title="Stock"
@@ -129,9 +128,11 @@ export default function StockIndex({
                     />
                 </>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+StockIndex.layout = { title: 'Stock', section: 'sales' };
 
 function RangeForm({
     action,

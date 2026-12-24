@@ -2,7 +2,6 @@ import { Link } from '@inertiajs/react';
 import { CheckIcon } from 'lucide-react';
 import CauseText from '@/components/CauseText';
 import { ShopTime } from '@/components/ShopTime';
-import { Badge } from '@/components/ui/badge';
 import { statusText, useLabels } from '@/lib/labels';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -16,10 +15,12 @@ type Props = {
     tz: string;
 };
 
-const VARIANTS: Record<string, 'default' | 'secondary' | 'destructive'> = {
-    running: 'default',
-    finished: 'secondary',
-    offline: 'destructive',
+const INK: Record<string, string> = {
+    running: 'text-foreground',
+    finished: 'text-good',
+    offline: 'text-destructive-foreground',
+    no_plug: 'text-warning',
+    no_reading: 'text-warning',
 };
 
 /**
@@ -29,25 +30,22 @@ const VARIANTS: Record<string, 'default' | 'secondary' | 'destructive'> = {
 export default function MachineStatusBadge({ status, nowMs, tz }: Props) {
     const labels = useLabels();
     const { code, since_ms } = status;
-    const quiet = !(code in VARIANTS) && code !== 'idle';
 
     return (
-        <span className="flex flex-wrap items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
             <span aria-live="polite">
-                <Badge
+                <span
                     data-status={code}
-                    variant={VARIANTS[code] ?? 'outline'}
-                    className={cn('gap-1.5', quiet && 'text-muted-foreground')}
-                >
-                    {code === 'running' && (
-                        <span
-                            aria-hidden="true"
-                            className="size-1.5 rounded-full bg-primary-foreground motion-safe:animate-pulse"
-                        />
+                    className={cn(
+                        'inline-flex items-center gap-1 text-sm font-semibold',
+                        INK[code] ?? 'text-muted-foreground',
                     )}
-                    {code === 'finished' && <CheckIcon aria-hidden="true" />}
+                >
+                    {code === 'finished' && (
+                        <CheckIcon aria-hidden="true" className="size-4" />
+                    )}
                     {statusText(labels, code)}
-                </Badge>
+                </span>
             </span>
             <Since code={code} sinceMs={since_ms} nowMs={nowMs} tz={tz} />
         </span>
@@ -66,7 +64,7 @@ function Since({
     tz: string;
 }) {
     const text = (children: React.ReactNode) => (
-        <span className="text-sm text-muted-foreground">{children}</span>
+        <span className="text-sm">{children}</span>
     );
 
     switch (code) {
@@ -102,7 +100,7 @@ export function OfflineDetail({ status }: { status: MachineStatus }) {
             {status.next && (
                 <Link
                     href={status.next.href}
-                    className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4"
+                    className="relative z-10 inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
                 >
                     {status.next.text}
                 </Link>

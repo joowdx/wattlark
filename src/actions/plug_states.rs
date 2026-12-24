@@ -41,6 +41,19 @@ pub struct PlugState {
     pub last_reading: Option<Reading>,
 }
 
+impl PlugState {
+    /// The state of a machine with no plug.
+    pub fn bare(since_ms: i64) -> Self {
+        Self {
+            ip: None,
+            state: StatusState::Unassigned,
+            gap_cause: None,
+            since_ms,
+            last_reading: None,
+        }
+    }
+}
+
 /// An active machine, the plug fitted to it if any, and that plug's state (or `Unassigned`).
 pub struct MachineState {
     pub machine: Machine,
@@ -60,55 +73,110 @@ pub struct ShopPlugs {
     pub fitted: Vec<Assignment>,
 }
 
-pub async fn of_shop(
+/// What the database knows of a shop's plugs, read at once so no plug needs its own query.
+struct Stored {
+    latest: HashMap<Uuid, Reading>,
+    open_gaps: HashMap<Uuid, Event>,
+    disabled_ms: HashMap<Uuid, i64>,
+}
+
+impl Stored {
+    async fn of(shop: Uuid) -> laravel::Result<Self> {
+        let latest = Reading::latest_in(shop).await?.into_iter();
+        let gaps = Event::open_gaps_in(shop).await?.into_iter();
+        let disabled = Event::disabled_in(shop).await?.into_iter();
+        Ok(Self {
+            latest: latest.map(|r| (r.device_id, r)).collect(),
+            open_gaps: gaps.filter_map(|g| Some((g.device_id?, g))).collect(),
+            // Oldest first, so the last one stays.
+            disabled_ms: disabled
+                .filter_map(|e| Some((e.device_id?, e.started_ms)))
+                .collect(),
+        })
+    }
+
+    /// Disabled since it was last disabled; else what its poller says; else, before the poller's
+    /// first tick, the open gap if there is one.
+    fn state(&self, plug: &Plug, live: &HashMap<Uuid, PlugLive>, now_ms: i64) -> PlugState {
+        let l = live.get(&plug.id).filter(|_| plug.enabled);
+        let read = l.and_then(|l| l.last_reading.clone());
+        let ip = l.and_then(|l| l.ip.clone());
+        let (state, gap_cause, since_ms) = if !plug.enabled {
+            let since = self.disabled_ms.get(&plug.id).copied().unwrap_or(now_ms);
+            (StatusState::Disabled, None, since)
+        } else if let Some(l) = l {
+            (l.state.into(), l.gap_cause, l.since_ms)
+        } else {
+            match self.open_gaps.get(&plug.id) {
+                Some(gap) => (StatusState::Gap, gap.cause, gap.started_ms),
+                None => (StatusState::Recording, None, now_ms),
+            }
+        };
+        PlugState {
+            ip: ip.or_else(|| plug.last_ip.clone()),
+            state,
+            gap_cause,
+            since_ms,
+            last_reading: read.or_else(|| self.latest.get(&plug.id).cloned()),
+        }
+    }
+}
+
+/// An active machine with the plug fitted to it, if any, and that plug's state.
+pub type Fitted = (Machine, Option<(Plug, PlugState)>);
+
+/// The active machines by name, then the plugs on no machine.
+pub async fn fitted(
     shop: &Shop,
     live: &HashMap<Uuid, PlugLive>,
     now_ms: i64,
-) -> laravel::Result<ShopState> {
+) -> laravel::Result<(Vec<Fitted>, Vec<(Plug, PlugState)>)> {
     let machines = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
         .filter(Machine::active.eq(true))
         .order_by(Machine::name)
         .get()
         .await?;
-    let mut plugs: HashMap<Uuid, Plug> = Plug::query()
-        .filter(Plug::shop_id.eq(shop.id))
-        .get()
-        .await?
-        .into_iter()
-        .map(|p| (p.id, p))
-        .collect();
-    let fitted: HashMap<Uuid, Uuid> = Assignment::open_in_shop(shop.id)
-        .await?
+    let ShopPlugs { mut plugs, fitted } = of_plugs(shop, live, now_ms).await?;
+    let on: HashMap<Uuid, Uuid> = fitted
         .into_iter()
         .map(|a| (a.machine_id, a.device_id))
         .collect();
-    let mut out = Vec::new();
-    for machine in machines {
-        let plug = fitted
-            .get(&machine.id)
-            .and_then(|id| plugs.get(id))
-            .cloned();
-        let state = match &plug {
-            Some(p) => of_plug(p, live, now_ms).await?,
-            None => of_bare_machine(machine.id).await?,
+    let machines = machines
+        .into_iter()
+        .map(|machine| {
+            let plug = on
+                .get(&machine.id)
+                .and_then(|id| plugs.iter().find(|(p, _)| p.id == *id))
+                .cloned();
+            (machine, plug)
+        })
+        .collect();
+    plugs.retain(|(p, _)| !on.values().any(|id| *id == p.id));
+    plugs.sort_by_key(|(p, _)| p.id);
+    Ok((machines, plugs))
+}
+
+pub async fn of_shop(
+    shop: &Shop,
+    live: &HashMap<Uuid, PlugLive>,
+    now_ms: i64,
+) -> laravel::Result<ShopState> {
+    let (fitted, unassigned) = fitted(shop, live, now_ms).await?;
+    let mut machines = Vec::with_capacity(fitted.len());
+    for (machine, plug) in fitted {
+        let (plug, state) = match plug {
+            Some((plug, state)) => (Some(plug), state),
+            None => (None, of_bare_machine(machine.id).await?),
         };
-        out.push(MachineState {
+        machines.push(MachineState {
             machine,
             plug,
             state,
         });
     }
-    plugs.retain(|id, _| !fitted.values().any(|f| f == id));
-    let mut loose: Vec<Plug> = plugs.into_values().collect();
-    loose.sort_by_key(|p| p.id);
-    let mut unassigned = Vec::with_capacity(loose.len());
-    for p in loose {
-        let state = of_plug(&p, live, now_ms).await?;
-        unassigned.push((p, state));
-    }
     Ok(ShopState {
-        machines: out,
+        machines,
         unassigned,
     })
 }
@@ -124,48 +192,16 @@ pub async fn of_plugs(
         .order_by(Plug::mac)
         .get()
         .await?;
-    let mut plugs = Vec::with_capacity(all.len());
-    for p in all {
-        let state = of_plug(&p, live, now_ms).await?;
-        plugs.push((p, state));
-    }
+    let stored = Stored::of(shop.id).await?;
+    let plugs = all
+        .into_iter()
+        .map(|p| {
+            let state = stored.state(&p, live, now_ms);
+            (p, state)
+        })
+        .collect();
     let fitted = Assignment::open_in_shop(shop.id).await?;
     Ok(ShopPlugs { plugs, fitted })
-}
-
-/// Disabled since it was last disabled; else what its poller says; else, before the poller's
-/// first tick, the open gap if there is one.
-pub async fn of_plug(
-    plug: &Plug,
-    live: &HashMap<Uuid, PlugLive>,
-    now_ms: i64,
-) -> laravel::Result<PlugState> {
-    let l = live.get(&plug.id).filter(|_| plug.enabled);
-    let last_reading = match l.and_then(|l| l.last_reading.clone()) {
-        Some(r) => Some(r),
-        None => Reading::latest(plug.id).await?,
-    };
-    let ip = l
-        .and_then(|l| l.ip.clone())
-        .or_else(|| plug.last_ip.clone());
-    let (state, gap_cause, since_ms) = if !plug.enabled {
-        let since = Event::last_disabled_ms(plug.id).await?.unwrap_or(now_ms);
-        (StatusState::Disabled, None, since)
-    } else if let Some(l) = l {
-        (l.state.into(), l.gap_cause, l.since_ms)
-    } else {
-        match Event::open_gap_for_plug(plug.id).await? {
-            Some(gap) => (StatusState::Gap, gap.cause, gap.started_ms),
-            None => (StatusState::Recording, None, now_ms),
-        }
-    };
-    Ok(PlugState {
-        ip,
-        state,
-        gap_cause,
-        since_ms,
-        last_reading,
-    })
 }
 
 /// A machine with no plug: since its last plug came off, or else since it was created.
@@ -174,11 +210,5 @@ async fn of_bare_machine(machine: Uuid) -> laravel::Result<PlugState> {
         Some(ms) => Some(ms),
         None => AuditEntry::first_ms_of(AuditEntity::Machine, machine).await?,
     };
-    Ok(PlugState {
-        ip: None,
-        state: StatusState::Unassigned,
-        gap_cause: None,
-        since_ms: since.unwrap_or(0),
-        last_reading: None,
-    })
+    Ok(PlugState::bare(since.unwrap_or(0)))
 }

@@ -3,9 +3,11 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use crate::http::resources::{Banner, Labels, OfflineDevice, ShopChoice, StockRow, UserResource};
+use crate::http::resources::{
+    Banner, Frame, Labels, OfflineDevice, ShopChoice, StockRow, UserResource,
+};
 use crate::models::{Shop, User, VoidRequest};
-use crate::services::held_records;
+use crate::services::{Clock, LiveFeed, held_records};
 
 const LAST_SHOP: &str = "last_shop";
 
@@ -39,6 +41,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let role = owner.as_ref().map(|user| user.role);
         let is_owner = owner.as_ref().is_some_and(User::is_owner);
         let stock_shop = current.filter(|_| is_owner).cloned();
+        let frame_shop = stock_shop.clone();
         Ok(props! {
             role => role,
             owner => owner.map(UserResource::from),
@@ -72,6 +75,16 @@ impl inertia::Middleware for HandleInertiaRequests {
                 match current_id {
                     Some(shop) if is_owner => OfflineDevice::of(shop).await,
                     _ => Ok(Vec::new()),
+                }
+            }),
+            // The side list and the bottom bar (011 routes.md); reloaded alone every 30 s.
+            frame => inertia::try_lazy(move || {
+                let shop = frame_shop.clone();
+                async move {
+                    let Some(shop) = shop else { return Ok(None) };
+                    let live = laravel::resolve::<LiveFeed>().await?.snapshot();
+                    let now_ms = laravel::resolve::<dyn Clock>().await?.wall_ms();
+                    Frame::load(&shop, &live, now_ms).await.map(Some)
                 }
             }),
             // The owner's count of active products low or below zero in this shop (AS6-1).

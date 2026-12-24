@@ -20,7 +20,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import AppLayout from '@/layouts/AppLayout';
 import { durationText } from '@/lib/time';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
 import type { Money, NoShiftRow, SharedProps, ShiftSummary } from '@/types';
@@ -74,7 +73,7 @@ export default function ShiftsIndex({
     const shop = usePage<SharedProps>().props.currentShop!;
 
     return (
-        <AppLayout title="Shifts" section="sales">
+        <>
             <SalesNav current="shifts" />
             <Heading
                 title="Shifts"
@@ -101,9 +100,11 @@ export default function ShiftsIndex({
                     tz={shop.time_zone}
                 />
             )}
-        </AppLayout>
+        </>
     );
 }
+
+ShiftsIndex.layout = { title: 'Shifts', section: 'sales' };
 
 function FilterForm({
     shopId,

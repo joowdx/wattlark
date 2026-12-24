@@ -29,14 +29,16 @@ async fn open_readings(chrome: &Chrome, server: &Server, f: &Fixture, size: (i64
     let tab = chrome.tab(server, size).await;
     tab.sign_in(&readings(f)).await;
     tab.must(format!("{CHART} !== null"), "no chart").await;
-    tab.js(format!("{CHART}.scrollIntoView({{ block: 'center' }})"))
-        .await;
+    tab.bring_to_centre(CHART).await;
     tab.js("window.__same_page = 1").await;
     tab
 }
 
+/// How far the page is scrolled: `main` scrolls inside the frame (011).
+const SCROLLED: &str = "document.querySelector('main').scrollTop";
+
 async fn scroll_y(tab: &Tab) -> f64 {
-    tab.js("window.scrollY").await.as_f64().unwrap()
+    tab.js(SCROLLED).await.as_f64().unwrap()
 }
 
 #[laravel::test(app = browser_common::create)]
@@ -92,16 +94,12 @@ async fn f008_as3_5_the_page_does_not_scroll_under_a_wheel_over_the_chart(app: A
     tokio::time::sleep(SETTLE).await;
     assert_eq!(scroll_y(&tab).await, y, "the page scrolled under the chart");
 
-    let off = (
-        at.0,
-        at.1 - tab
-            .js(format!("{CHART}.getBoundingClientRect().height"))
-            .await
-            .as_f64()
-            .unwrap(),
-    );
+    let above = tab
+        .js(format!("{CHART}.getBoundingClientRect().top - 12"))
+        .await;
+    let off = (at.0, above.as_f64().unwrap());
     tab.wheel(off, 0.0, 120.0, 0).await;
-    let scrolled = format!("window.scrollY !== {y}");
+    let scrolled = format!("{SCROLLED} !== {y}");
     tab.must(scrolled, "the page did not scroll off the chart")
         .await;
     chrome.close().await;
@@ -118,8 +116,7 @@ async fn f008_as3_6_a_pinch_zooms_and_one_finger_scrolls_the_page(app: Applicati
     let server = serve(&app).await;
     let tab = open_readings(&chrome, &server, &f, PHONE).await;
     tab.touch_screen().await;
-    tab.js(format!("{CHART}.scrollIntoView({{ block: 'center' }})"))
-        .await;
+    tab.bring_to_centre(CHART).await;
     let before = length(&tab).await;
 
     let (x, y) = tab.centre(CHART).await;
@@ -136,7 +133,7 @@ async fn f008_as3_6_a_pinch_zooms_and_one_finger_scrolls_the_page(app: Applicati
     let top = scroll_y(&tab).await;
     tab.drag_fingers(&[(x, y + 60.0)], &[(x, y - 140.0)], 10)
         .await;
-    let scrolled = format!("window.scrollY > {top}");
+    let scrolled = format!("{SCROLLED} > {top}");
     tab.must(scrolled, "one finger did not scroll the page")
         .await;
     chrome.close().await;
@@ -170,7 +167,8 @@ async fn f008_as4_1_a_sideways_wheel_moves_the_window_earlier(app: Application) 
         "the length changed"
     );
     assert_eq!(
-        tab.js("window.scrollX").await,
+        tab.js("window.scrollX + document.querySelector('main').scrollLeft")
+            .await,
         0,
         "the page scrolled sideways"
     );
@@ -259,8 +257,7 @@ async fn f008_sc002_each_wheel_step_redraws_within_100_ms(app: Application) {
         let tab = chrome.tab(&server, size).await;
         tab.sign_in(&format!("{}?last=43200", readings(&f))).await;
         tab.must(format!("{CHART} !== null"), "no chart").await;
-        tab.js(format!("{CHART}.scrollIntoView({{ block: 'center' }})"))
-            .await;
+        tab.bring_to_centre(CHART).await;
         let count = tab.js(COUNT).await.as_f64().unwrap();
         assert!(count >= 43_000.0, "only {count} readings in the window");
         tab.js(TIME_REDRAWS).await;

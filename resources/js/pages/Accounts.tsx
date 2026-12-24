@@ -7,7 +7,6 @@ import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { accountPasswords, accounts as accountRoutes } from '@/lib/routes';
 import type { Account, SharedProps } from '@/types';
@@ -27,7 +26,7 @@ export default function Accounts({
     const [adding, setAdding] = useState(accounts.length === 0);
 
     return (
-        <AppLayout title="Accounts" section="setup">
+        <>
             <SetupNav shopId={shopId} current="accounts" />
 
             <div className="max-w-2xl space-y-4">
@@ -56,9 +55,11 @@ export default function Accounts({
                     <AccountItem key={a.id} account={a} />
                 ))}
             </ul>
-        </AppLayout>
+        </>
     );
 }
+
+Accounts.layout = { title: 'Accounts', section: 'setup' };
 
 function AddAccount({
     shopId,

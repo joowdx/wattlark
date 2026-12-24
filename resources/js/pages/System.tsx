@@ -10,7 +10,6 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import AppLayout from '@/layouts/AppLayout';
 import { auditVerifications, system } from '@/lib/routes';
 import { fmtInZone, zone } from '@/lib/time';
 import type { VerifyResult } from '@/types';
@@ -45,7 +44,7 @@ export default function System({
     const { verify } = usePage().flash;
 
     return (
-        <AppLayout title="System" section="system">
+        <>
             <Heading
                 title="System"
                 description="Storage, the change-history check and every change made."
@@ -99,9 +98,11 @@ export default function System({
                     </div>
                 )}
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+System.layout = { title: 'System', section: 'system' };
 
 function Storage({ storage }: { storage: Props['storage'] }) {
     const rows: [string, string][] = [

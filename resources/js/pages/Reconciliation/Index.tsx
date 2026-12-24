@@ -9,7 +9,6 @@ import SalesNav from '@/components/SalesNav';
 import StretchList from '@/components/StretchList';
 import { ShopTime } from '@/components/ShopTime';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import AppLayout from '@/layouts/AppLayout';
 import type {
     MachineRow,
     ReconciliationPeriod,
@@ -89,7 +88,7 @@ export default function ReconciliationIndex({
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
 
     return (
-        <AppLayout title={title(period)} section="sales">
+        <>
             <SalesNav
                 current={period.kind === 'days' ? 'machines' : 'shifts'}
             />
@@ -177,6 +176,15 @@ export default function ReconciliationIndex({
                 closes counts in that shift. Counts only: no sale is matched to
                 a particular cycle.
             </p>
-        </AppLayout>
+        </>
     );
 }
+
+ReconciliationIndex.layout = ({
+    period,
+}: {
+    period: ReconciliationPeriod;
+}) => ({
+    title: title(period),
+    section: 'sales',
+});

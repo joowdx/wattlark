@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import AppLayout from '@/layouts/AppLayout';
 import { MachineSelect } from '@/pages/Plugs';
 import { plugs } from '@/lib/routes';
 import type { Account, FormErrors, Machine, SharedProps } from '@/types';
@@ -46,7 +45,7 @@ export default function Scan({
     const fresh = result.found.filter((f) => f.registered_device_id === null);
 
     return (
-        <AppLayout title="Scan results" section="setup">
+        <>
             <SetupNav shopId={shop.id} current="plugs" />
 
             <div className="max-w-2xl space-y-6">
@@ -116,9 +115,11 @@ export default function Scan({
                     </>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+Scan.layout = { title: 'Scan results', section: 'setup' };
 
 function FoundItem({
     found,
