@@ -11,7 +11,9 @@ like let's say, BPI, Gcash, Maya. But it should not be hardcoded. We can have op
 to display qr, we should validate it. Then we style it our OWN. We do not do bare QR upload. It looks ugly.
 You can research InstaPayQR or QRPh. I don't even think we need to add list of banks or ewallets? can we
 just scan QR, take the details inside qr i think with it we can already know WHAT bank is it? ewallet or
-bank? idk. please research and confirm. [...] If we can SPECIFY the amount the better."
+bank? idk. please research and confirm. [...] If we can SPECIFY the amount the better. [...] we should be
+able to identify if personal or business. Also, is it possible that we can snap a photo of receipt instead
+of manually typing it?"
 
 ## Overview
 
@@ -31,6 +33,7 @@ amount of the sale in it.
 | Do all banks and e-wallets use the same code? | Yes. The national standard covers them all, so one code can be paid from any participating bank or e-wallet app |
 | Does the code say which bank it is? | Yes, as the bank's identification code (GCash is `GXCHPHM2XXX`), not as a name. Known codes get their name filled in. For an unknown one the owner types the name |
 | Does it say bank or e-wallet? | No. Nothing in the system needs to know |
+| Does it say personal or business? | Yes. The two kinds are marked differently in the code |
 | Does it say whose account it is? | Yes, as a name. Some apps hide part of it, such as `JU****N D.` |
 | Can it be checked? | It can be shown to be complete, undamaged and a Philippine payment code. That the account exists and is the owner's is only proven by a payment |
 | Can the amount be put in it? | Yes, the standard has a place for it. One other developer reports that GCash and MariBank accepted this. No source was found for BPI or Maya, so each code is tried once before the amount is used |
@@ -39,11 +42,13 @@ A payment method is **the account that receives the money**, not the app the cus
 with Maya can pay the shop's GCash code, and that sale is a GCash sale.
 
 The system never contacts a bank or e-wallet. It cannot know that a payment arrived. The attendant looks at
-the customer's screen and types the reference number, as today.
+the customer's screen and takes a photo of the receipt on it. The tablet reads the reference number from the
+photo, and the attendant checks it. Typing the number always works too.
 
 Out of scope: confirming payments automatically (needs a contract with a bank or payment company, and the
 internet); refunds through a bank; paying one sale with two methods; fees; scanning a customer's code;
-bank and e-wallet logos; printed QR stands.
+detecting edited or fake receipts; receipt photos on the owner's Counter; bank and e-wallet logos; printed QR
+stands.
 
 ### Rules this feature changes
 
@@ -65,6 +70,8 @@ one sale. This feature is built before 014.
 - Q: Is the list of methods fixed? → A: No. The owner adds methods at any time; none is hard-coded.
 - Q: Is the uploaded QR picture shown? → A: No. The code is checked and drawn in our own design.
 - Q: Does the code carry the amount? → A: Yes, whenever it can.
+- Q: Must personal and business codes be told apart? → A: Yes.
+- Q: Must the reference number be typed? → A: No. The attendant can take a photo of the receipt instead.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -100,7 +107,9 @@ three become methods with the right details.
    **Then** it is refused and that method is named.
 9. **AS1-9** **Given** a personal code, **When** its details are shown, **Then** a note says that banks keep
    personal and business accounts apart and may ask a shop for a business code. It can still be added.
-10. **AS1-10** **Given** an attendant, **When** they try to add, change or turn off a method, **Then** it is
+10. **AS1-10** **Given** methods with personal and business codes, **When** the owner opens the list,
+    **Then** each one says "Personal" or "Business", as marked in its code. The owner cannot change it.
+11. **AS1-11** **Given** an attendant, **When** they try to add, change or turn off a method, **Then** it is
     refused.
 
 ---
@@ -262,6 +271,45 @@ with the same method, reference and amount.
 
 ---
 
+### User Story 8 - A photo of the receipt instead of typing (Priority: P2)
+
+Mia has paid and shows her phone. Jun taps "Take photo" and photographs her screen. The tablet fills in the
+reference number and shows it large beside the photo. Jun compares it with her screen and records the sale.
+
+**Why this priority**: Typing a long number is slow and goes wrong. The photo also lets the owner check a
+payment that is not in the account.
+
+**Independent Test**: Photograph receipts of several apps, online and offline. The right number is filled in,
+or the attendant types it, and the owner sees the photo with the sale.
+
+**Acceptance Scenarios**:
+
+1. **AS8-1** **Given** a method that asks for a reference number, **When** the attendant photographs a
+   receipt, **Then** the number found is filled in and shown with the photo, and nothing is recorded until
+   the attendant confirms.
+2. **AS8-2** **Given** a receipt with several numbers that could be the reference, **When** it is read,
+   **Then** they are offered with the words beside them, and the attendant picks one.
+3. **AS8-3** **Given** a photo in which no number is found, **When** it was read, **Then** the attendant can
+   take another or type the number, and the photo is kept with the sale.
+4. **AS8-4** **Given** a number filled in from a photo, **When** the attendant corrects it, **Then** the
+   corrected number is recorded, and the owner sees that it was changed by hand and what was read.
+5. **AS8-5** **Given** an amount on the receipt that differs from the sale's total, **When** it is read,
+   **Then** the app shows both amounts before the sale is recorded. The attendant decides.
+6. **AS8-6** **Given** a number already on another sale, **When** it comes from a photo, **Then** it is
+   refused as in AS2-8.
+7. **AS8-7** **Given** no connection, **When** a photo is taken, **Then** it is read on the tablet as usual,
+   and is sent after the sale once there is a connection.
+8. **AS8-8** **Given** a sale with a photo, **When** the owner opens it, **Then** they see the photo, and
+   lists say which sales have one and which numbers were typed.
+9. **AS8-9** **Given** an attendant, **When** their sale was recorded, **Then** they can see its photo only
+   while their shift is open.
+10. **AS8-10** **Given** a photo older than 90 days, **When** the day ends, **Then** the photo is erased. The
+    sale, its reference number and the note that it had a photo remain.
+11. **AS8-11** **Given** a tablet without permission to use the camera, **When** the attendant sells, **Then**
+    typing the number works.
+
+---
+
 ### Edge Cases
 
 - A picture holds two QR codes: refused, and the page asks for a picture with one.
@@ -279,6 +327,12 @@ with the same method, reference and amount.
 - The total is above what InstaPay allows in one payment: the customer's bank refuses it, and another method
   is used.
 - The shop has no method except cash: the attendant is not asked to choose.
+- The photo is blurred, dark or shows glare: read as far as possible, otherwise AS8-3.
+- The receipt shows an older payment: its number is refused if it was used here before (AS8-6). Otherwise the
+  attendant and the owner can see the date on the photo.
+- The attendant photographs something else: the owner sees it with the sale.
+- The tablet is out of space for photos: the sale is still recorded and says that it has no photo.
+- A photo cannot be sent: it is tried again, and never holds back sales.
 - A sale voided by mistake is recorded again with the same reference: allowed, as in 003.
 - Two shops on one server: each has its own methods.
 
@@ -312,6 +366,8 @@ with the same method, reference and amount.
 - **FR-010**: Before a code is added, the page MUST show the bank or its identification code, the account
   name, the end of the account number, and whether the code is personal or business. Only the owner's
   confirmation adds it.
+- **FR-038**: Personal or business MUST be taken from the code, MUST be shown wherever the owner sees the
+  method, and MUST NOT be changeable by hand. A code of neither kind MUST be refused.
 - **FR-011**: The bank's name MUST be filled in when the system knows its identification code, and MUST be
   asked for when it does not. The names it knows are suggestions the owner can change.
 - **FR-012**: The page MUST say that these checks do not prove the account is the owner's.
@@ -351,6 +407,26 @@ with the same method, reference and amount.
 - **FR-028**: A sale made offline with a method that has changed since MUST be stored as it was made and
   marked for the owner. It MUST NOT be refused for that reason.
 
+**Receipt photos**
+
+- **FR-029**: For any method that asks for a reference number, the app MUST let the attendant take a photo of
+  the receipt instead of typing. Typing MUST always be possible, and a photo MUST NOT be required.
+- **FR-030**: The photo MUST be read on the tablet, without the internet, and MUST NOT be sent to anyone but
+  the shop's server.
+- **FR-031**: What was read MUST be a suggestion. The attendant MUST see it with the photo and confirm it, and
+  the rules of FR-005 MUST apply to it.
+- **FR-032**: A sale MUST keep whether its number was read, read and corrected, or typed. When corrected, it
+  MUST keep what was read.
+- **FR-033**: When the amount read differs from the total, the app MUST say so before the sale is recorded,
+  and the owner MUST see it with the sale.
+- **FR-034**: Only a photo taken at that moment MUST be accepted, not one from the tablet's gallery, and
+  photos MUST NOT appear in the gallery.
+- **FR-035**: The photo of a recorded sale MUST NOT be replaced or removed in the app. The server MUST be able
+  to show that it is the one taken for the sale.
+- **FR-036**: Photos MUST be visible only to the owner, and to the attendant of the sale while their shift is
+  open. They MUST be erased from the server and the tablet 90 days after the sale.
+- **FR-037**: Photos MUST NOT delay recording or sending a sale.
+
 ### Key Entities
 
 - **Payment method**: the shop's name for one way to be paid: name, on or off, asks for a reference number or
@@ -359,6 +435,8 @@ with the same method, reference and amount.
   name, personal or business, who added it and when, and the result of the try-out. Replaced by a new one,
   never changed.
 - **Sale** (003): names its payment method instead of cash or GCash, and the payment code shown, if any.
+- **Receipt photo**: belongs to one sale: the picture, when it was taken, what was read from it, and when it
+  was erased.
 - **Shift** (003): its closing figures hold one total for each method.
 
 ## Success Criteria *(mandatory)*
@@ -377,6 +455,9 @@ with the same method, reference and amount.
 - **SC-006**: From picking a method to a code on the screen takes under 1 second, online and offline.
 - **SC-007**: In 100% of tested shifts, the totals of all methods and cash add up to the shift's sales that
   are not voided.
+- **SC-008**: From a set of at least 30 photographed receipts of at least 4 bank or e-wallet apps, the right
+  number is filled in or offered for 90% of them, and in under 3 seconds.
+- **SC-009**: 91 days after a sale, its receipt photo cannot be found on the server or the tablet.
 
 ## Assumptions
 
@@ -387,6 +468,10 @@ with the same method, reference and amount.
   accounts apart. It does not address shops directly, but a bank may act on an account used for business.
 - With a business code the shop usually pays the bank's fee, and with a personal code the customer's bank may
   charge the customer. The system does not count fees.
+- A receipt photo shows what was on the customer's phone. It does not prove that the money arrived, because a
+  receipt can be edited. The owner's account is the proof.
+- Photos may show a customer's name and part of their number, so they are kept only as long as an owner needs
+  to compare a month with the accounts: 90 days.
 - Bank logos and the official QR Ph or InstaPay marks are left out: their rules of use were not found in
   public. The bank's name is written as text.
 - No shop uses the system yet, so older GCash sales need no conversion, and GCash is added like any other
