@@ -413,7 +413,7 @@ money and check as the same day sent at once.
   an emulator, and fix what fails
 - [X] T092 A review of the whole change by a fresh reader against constitution VII and the security row of
   `specs/014-laundry-queue/plan.md`; fix what is right
-- [ ] T093 With the owner's yes: let the tablet send what waits, back up `data/`, rebuild the database, install the
+- [x] T093 With the owner's yes: let the tablet send what waits, back up `data/`, rebuild the database, install the
   app (`specs/014-laundry-queue/quickstart.md` "Prepare")
 - [ ] T094 Do quickstart steps 1 to 20 with the owner and write the results into
   `specs/014-laundry-queue/quickstart.md`

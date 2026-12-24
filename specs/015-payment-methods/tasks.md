@@ -583,7 +583,7 @@ to 20 work on the check server and the emulator.
 - [X] T134 After the merge into `master`: tell the session that builds 014 to add `later_payments` to
   `src/services/method_use.rs`, to give its payments the new mark, and to take app version 5 in
   `specs/014-laundry-queue/tasks.md`
-- [ ] T135 With the owner's yes, best together with 014: let the tablet send what waits, back up `data/`, rebuild the
+- [x] T135 With the owner's yes, best together with 014: let the tablet send what waits, back up `data/`, rebuild the
   database, update the shop's server and the tablet's app (`specs/015-payment-methods/quickstart.md` "Prepare")
 - [ ] T105 Do quickstart steps 1 to 9 and 15 to 20 with the owner, SC-011's 30 seconds in step 7 included, and write
   the results into `specs/015-payment-methods/quickstart.md`. Needs T135
