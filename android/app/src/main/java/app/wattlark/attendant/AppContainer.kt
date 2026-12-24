@@ -31,6 +31,7 @@ import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.photos.ReceiptRecorder
 import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.queue.OrderNumbers
+import app.wattlark.attendant.queue.ShownQueue
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.FollowedAnswer
@@ -106,13 +107,15 @@ class AppContainer(
         val token = deviceStore.deviceToken().orEmpty()
         call { orderNumbers(token) }
     }
-    private val queue = FollowedAnswer(cache, Answer.InQueue, Queue::revision) { call { queue() } }
-    private val releasedOrders = FollowedAnswer(cache, Answer.Released, ReleasedOrders::releasedRevision) { call { releasedOrders() } }
+    private val keptQueue = FollowedAnswer(cache, Answer.InQueue, Queue::revision) { call { queue() } }
+    private val keptReleased = FollowedAnswer(cache, Answer.Released, ReleasedOrders::releasedRevision) { call { releasedOrders() } }
 
     val offlineSignIn = OfflineSignIn(deviceStore, tablet)
 
     /** Also until a session that began without the server has the server's token. */
     val serverIsAway: Flow<Boolean> = combine(contact.state, session.state, ::isAway).distinctUntilChanged()
+
+    val queue = ShownQueue(cache, records, clock, serverIsAway)
 
     private val recorder = Recorder(records, tablet, clock, cache, scope, ::isAway) { request ->
         val token = deviceStore.deviceToken().orEmpty()
@@ -255,8 +258,8 @@ class AppContainer(
         if (session.token == null) return
         paymentMethods.follow(standing.methodsRevision)
         orderNumbers.fill()
-        queue.follow(standing.queueRevision)
-        releasedOrders.follow(standing.releasedRevision)
+        keptQueue.follow(standing.queueRevision)
+        keptReleased.follow(standing.releasedRevision)
     }
 
     /** Exchanges the key of a sign-in without the server for a session; tried again at the next contact. */

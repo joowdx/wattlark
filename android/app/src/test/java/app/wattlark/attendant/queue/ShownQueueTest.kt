@@ -1,0 +1,233 @@
+package app.wattlark.attendant.queue
+
+import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.Load
+import app.wattlark.attendant.api.LoadState
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.OrderVoid
+import app.wattlark.attendant.api.Queue
+import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.ReleasedOrders
+import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Entry.OrderMarked.Mark
+import app.wattlark.attendant.records.FakeTablet
+import app.wattlark.attendant.records.KeptRecord
+import app.wattlark.attendant.records.MadeClock
+import app.wattlark.attendant.records.MemoryRecordStore
+import app.wattlark.attendant.records.Others
+import app.wattlark.attendant.records.Paid
+import app.wattlark.attendant.records.RecordState
+import app.wattlark.attendant.records.Seller
+import app.wattlark.attendant.records.ShopCache
+import app.wattlark.attendant.records.TabletEnrolment
+import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.records.madeBy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ShownQueueTest {
+    private val store = MemoryRecordStore()
+    private val tablet = FakeTablet()
+    private val clock = MadeClock(store, tablet, CoroutineScope(UnconfinedTestDispatcher()))
+    private val cache = ShopCache(store, clock)
+    private val away = MutableStateFlow(false)
+    private val shown = ShownQueue(cache, store, clock, away)
+    private lateinit var enrolment: TabletEnrolment
+
+    private val wash = Run(MachineKind.Washer, 1)
+    private val dry = Run(MachineKind.Dryer, 1)
+    private val washer1 = Ref("w1", "Washer 1")
+    private val washer2 = Ref("w2", "Washer 2")
+
+    private val toWash = Order("o1", number = 27, name = "Ana Cruz", soldMs = 900_000, washes = 1, dries = 1, machines = emptyList())
+    private val washing = Order(
+        "o2", number = 28, soldMs = 910_000, washes = 1, dries = 0, owedMinor = 7_000,
+        entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, wash, washer2, tsMs = 920_000)),
+        machines = listOf(Load("w2", LoadState.Running, sinceMs = 920_000, again = false)),
+    )
+    private val released = Order(
+        "o3", number = 127, soldMs = 800_000, washes = 0, dries = 1,
+        entries = listOf(OrderEntry("e2", "k2", QueueStep.Released, tsMs = 850_000, by = "Ben")),
+    )
+
+    @Before
+    fun setUp() = runTest {
+        enrolment = store.enrol("p1", "phone-token", Ref("s1", "Main St"), ServerAddress("192.168.1.20", 8731, "pin"))
+        clock.heard(1_000_000)
+        given(through = 0)
+    }
+
+    @Test
+    fun f014_as2_1_the_queue_is_by_stage_and_the_released_ones_are_apart() = runTest {
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(washing, toWash.copy(id = "o4", soldMs = 905_000), toWash)), through = 0))
+
+        val orders = shown.orders.first()
+
+        assertEquals(listOf("o1", "o4", "o2"), orders.queue.map { it.order.id })
+        assertEquals(listOf(Stage.ToWash, Stage.ToWash, Stage.Washing), orders.queue.map { it.now.stage })
+        assertEquals(listOf("o3"), orders.released.map { it.order.id })
+        assertEquals("e1", orders.queue.last().after)
+        assertTrue(orders.queue.all { it.unsent.isEmpty() })
+    }
+
+    @Test
+    fun f014_as6_1_a_day_without_the_server_from_sale_to_release() = runTest {
+        away.value = true
+        val sale = made(sold(number = 30, name = "Carla", paid = Paid.Later))
+        val order = Which(key = sale)
+
+        assertEquals(Stage.ToWash, order(30).now.stage)
+        assertEquals(6_000L, order(30).order.owedMinor)
+        assertEquals("Carla" to order, order(30).order.name to order(30).which)
+
+        made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
+        assertEquals(Stage.Washing, order(30).now.stage)
+        made(marked(order, Mark(QueueStep.Packed)))
+        made(Entry.OrderPaid(order, 30, Which(id = "shift1"), Paid.Cash, 6_000))
+        assertNull(order(30).order.owedMinor)
+        made(marked(order, Mark(QueueStep.Released)))
+
+        val gone = shown.orders.first().released.first()
+        assertEquals(30L, gone.order.number)
+        assertEquals("Ana", gone.now.undoesNext?.by)
+        assertEquals("each record waits once", 5, gone.unsent.size)
+    }
+
+    @Test
+    fun f014_as6_1_a_step_not_sent_is_undone_by_its_record() = runTest {
+        val order = Which(id = "o1")
+        val key = made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
+        val last = order(27).now.undoesNext!!
+
+        assertEquals(Which(key = key), order(27).which(last))
+        assertNull("the server gave no step yet", order(27).after)
+        made(Entry.StepUndone(order, after = null, undoes = Which(key = key)))
+
+        assertEquals(Stage.ToWash, order(27).now.stage)
+    }
+
+    @Test
+    fun f014_as3_5_a_released_order_comes_back_when_the_release_is_undone() = runTest {
+        val shownReleased = shown.orders.first().released.single()
+        val release = shownReleased.which(shownReleased.now.undoesNext!!)
+
+        made(Entry.StepUndone(shownReleased.which, shownReleased.after, release, "Wrong order"))
+
+        assertEquals(Which(id = "e2"), release)
+        assertEquals(Stage.ToDry, order(127).now.stage)
+        assertEquals(emptyList<ShownOrder>(), shown.orders.first().released)
+    }
+
+    @Test
+    fun f014_as2_7_the_other_order_is_taken_out_of_the_machine() = runTest {
+        made(marked(Which(id = "o1"), Mark(QueueStep.PutIn, wash, washer2, others = Others.TakenOut)))
+
+        assertEquals(Stage.Washing, order(27).now.stage)
+        assertEquals(Stage.ToFold to 1, order(28).now.stage to order(28).unsent.size)
+        assertEquals("it holds no run any more", emptyList<Load>(), order(28).machines)
+
+        made(marked(Which(id = "o4"), Mark(QueueStep.PutIn, wash, washer2, others = Others.Together)))
+        assertEquals(Stage.Washing, order(27).now.stage)
+    }
+
+    @Test
+    fun f014_a_name_and_an_asked_void_show_at_once() = runTest {
+        made(Entry.OrderNamed(Which(id = "o2"), "Dina"))
+        made(Entry.VoidAsked(Which(id = "sale2"), "Wrong item", Which(id = "o2")))
+
+        assertEquals("Dina" to OrderVoid.Requested, order(28).order.name to order(28).order.void)
+    }
+
+    @Test
+    fun f014_a_step_that_was_refused_leaves_the_order_as_the_server_has_it() = runTest {
+        val step = record(marked(Which(id = "o1"), Mark(QueueStep.PutIn, wash, washer1)), RecordState.Asking)
+        assertEquals(Stage.Washing, order(27).now.stage)
+
+        store.takeBack(step)
+
+        assertEquals(Stage.ToWash to emptySet<String>(), order(27).now.stage to order(27).unsent)
+    }
+
+    @Test
+    fun f014_what_the_server_already_included_counts_once() = runTest {
+        made(sold(number = 30))
+        made(marked(Which(id = "o1"), Mark(QueueStep.PutIn, wash, washer1)))
+        val stored = toWash.copy(entries = listOf(OrderEntry("e5", "k5", QueueStep.PutIn, wash, washer1, tsMs = 1_000_000)))
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(stored, washing, toWash.copy(id = "o5", number = 30))), through = 2))
+
+        val orders = shown.orders.first()
+
+        assertEquals(listOf(27L, 28L, 30L), orders.queue.map { it.order.number }.sorted())
+        assertEquals(1, order(27).order.entries.size)
+        assertTrue(orders.queue.all { it.unsent.isEmpty() })
+    }
+
+    @Test
+    fun f014_a_sale_that_came_back_only_among_the_released_ones_counts_once() = runTest {
+        val sale = made(sold(number = 30))
+        val gone = released.copy(id = "o6", key = sale, number = 30)
+        cache.keep(Answer.Released, ApiResult.Ok(ReleasedOrders(2, listOf(gone)), through = 1))
+
+        val orders = shown.orders.first()
+
+        assertEquals(listOf(27L, 28L), orders.queue.map { it.order.number }.sorted())
+        assertEquals(listOf("o6"), orders.released.map { it.order.id })
+    }
+
+    @Test
+    fun f014_without_the_server_nothing_is_said_of_the_machines() = runTest {
+        assertEquals(LoadState.Running, order(28).machines.single().state)
+
+        away.value = true
+
+        assertEquals(emptyList<Load>(), order(28).machines)
+        assertEquals("where it was put stays", washer2, order(28).now.runs.single().machine)
+    }
+
+    @Test
+    fun f014_as3_2_an_order_is_found_by_its_number_or_a_part_of_its_name() = runTest {
+        val orders = shown.orders.first().let { it.queue + it.released }
+        fun found(query: String) = orders.filter { it.isFound(query) }.map { it.order.id }
+
+        assertEquals(listOf("o1", "o2"), found("2"))
+        assertEquals(listOf("o1"), found(" cruz"))
+        assertEquals(listOf("o3"), found("127"))
+        assertEquals(emptyList<String>(), found("ben"))
+    }
+
+    private suspend fun given(through: Long) {
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(1, listOf(toWash, washing)), through))
+        cache.keep(Answer.Released, ApiResult.Ok(ReleasedOrders(1, listOf(released)), through))
+    }
+
+    private suspend fun order(number: Long) = shown.orders.first().queue.single { it.order.number == number }
+
+    private fun marked(order: Which, mark: Mark) = Entry.OrderMarked(order, after = null, steps = listOf(mark))
+
+    private fun sold(number: Long, name: String? = null, paid: Paid = Paid.Cash) =
+        Entry.SaleMade(Which(id = "shift1"), paid, listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, null, 1, 6_000)), number, name)
+
+    private suspend fun record(entry: Entry, state: RecordState): KeptRecord {
+        tablet.elapsed += 1_000
+        return store.add(enrolment, entry.madeBy(Seller("sign-in-1", Ref("u1", "Ana")), tablet), state)
+    }
+
+    private suspend fun made(entry: Entry): String = record(entry, RecordState.Waiting).made.key
+}

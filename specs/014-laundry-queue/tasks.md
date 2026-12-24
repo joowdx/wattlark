@@ -359,7 +359,7 @@ money and check as the same day sent at once.
   answer that arrives late, more below 150, none left), then `$APP/queue/OrderNumbers.kt`. Needs T075
 - [X] T077 [US6] Failing tests in `$UNIT/queue/KeptQueueTest.kt`, then reading the queue and released orders when their
   revision differs, in `$APP/records/FollowedAnswer.kt` and `$APP/AppContainer.kt`. Needs T075
-- [ ] T078 [US6] Failing tests in `$UNIT/queue/ShownQueueTest.kt`: kept orders with unsent steps, sales and
+- [X] T078 [US6] Failing tests in `$UNIT/queue/ShownQueueTest.kt`: kept orders with unsent steps, sales and
   payments; a step that was refused; search; offline without machine states. Then `$APP/queue/ShownQueue.kt`. Needs
   T073 and T075
 - [X] T079 [US8] Failing tests in `$UNIT/records/ShownFiguresTest.kt`, then sales paid later and later payments in

@@ -79,7 +79,7 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
     }
 
     fun openShift(userId: String): Flow<ShownShift?> = combine(cache.watch(Answer.OpenShift(userId)), store.records) { last, records ->
-        val missing = missing(records, last?.through ?: 0)
+        val missing = store.notIn(last?.through ?: 0, records)
         val times = clock.timesOf(missing)
         missing.zip(times).filter { (record, _) -> record.made.attendant.id == userId }
             .fold(last?.let { ShownShift(it.value) }) { shift, (record, time) -> shift.after(record, time) }
@@ -88,7 +88,7 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
     /** Whose shift is open as far as this tablet knows, null when none. */
     suspend fun shiftHolder(): Ref? {
         val last = cache.last(Answer.ShiftInShop)
-        return missing(store.records.first(), last?.through ?: 0).fold(last?.value?.attendant) { holder, record ->
+        return store.notIn(last?.through ?: 0, store.records.first()).fold(last?.value?.attendant) { holder, record ->
             when (record.made.kind) {
                 RecordKind.ShiftOpen -> record.made.attendant
                 RecordKind.ShiftClose -> null
@@ -100,7 +100,7 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
     private fun <T : Any> shown(answer: Answer<T>, change: (T, List<Entry>, List<MadeTime>) -> T): Flow<Shown<T>?> =
         combine(cache.watch(answer), store.records) { last, records ->
             last ?: return@combine null
-            val missing = missing(records, last.through)
+            val missing = store.notIn(last.through, records)
             val (entries, times) = missing.zip(clock.timesOf(missing)).mapNotNull { (record, time) -> record.entry()?.let { it to time } }.unzip()
             Shown(
                 change(last.value, entries, times),
@@ -108,13 +108,13 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
                 own = entries.any { it is Entry.StockMoved || it is Entry.SaleMade && it.lines.any { line -> line.kind == ItemKind.Product } },
             )
         }
+}
 
-    /** The records of this enrolment that an answer does not include. */
-    private suspend fun missing(records: List<KeptRecord>, through: Long): List<KeptRecord> {
-        if (records.isEmpty()) return records
-        val enrolment = store.enrolments().lastOrNull()?.id
-        return records.filter { it.enrolmentId == enrolment && it.seq > through }
-    }
+/** Those of [records] made in this enrolment that an answer does not include, which goes [through] the last it does. */
+internal suspend fun RecordStore.notIn(through: Long, records: List<KeptRecord>): List<KeptRecord> {
+    if (records.isEmpty()) return records
+    val enrolment = enrolments().lastOrNull()?.id
+    return records.filter { it.enrolmentId == enrolment && it.seq > through }
 }
 
 private fun Entry.counts(itemId: String) = this is Entry.StockMoved && move == StockEntryType.Count && lines.any { it.itemId == itemId }

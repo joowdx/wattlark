@@ -54,7 +54,7 @@ class KeptQueueTest {
     fun close() = shop.close()
 
     @Test
-    fun f014_as2_7_only_the_list_that_changed_is_asked_for_again() = runBlocking {
+    fun f014_as2_3_only_the_list_that_changed_is_asked_for_again() = runBlocking {
         val onScreen = launch { shop.container.keepContact() }
         received(queue = 4, released = 2)
         shop.container.contact.tryNow()

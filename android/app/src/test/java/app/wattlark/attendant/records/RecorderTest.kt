@@ -198,7 +198,7 @@ class RecorderTest {
     }
 
     @Test
-    fun f014_as2_7_a_refused_step_shows_the_order_as_it_is_now() = runTest {
+    fun f014_a_refused_step_shows_the_order_as_it_is_now() = runTest {
         val recorder = recorder()
         val order = Order("o1", number = 27, soldMs = 1, washes = 1, dries = 0, machines = emptyList())
         cache().keep(Answer.InQueue, ApiResult.Ok(Queue(5, listOf(order)), through = 0))
