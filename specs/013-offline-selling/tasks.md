@@ -45,15 +45,15 @@ US6 here places owner sales by time on top of it.
 
 **Purpose**: make room for the change and measure what only the tablet can tell.
 
-- [ ] T001 [P] Mark the replaced rules listed in spec.md "Rules this feature changes" with one line each
+- [X] T001 [P] Mark the replaced rules listed in spec.md "Rules this feature changes" with one line each
   pointing to spec 013, where still missing, in `specs/003-pos-sales/spec.md` and
   `specs/010-attendant-android-pos/spec.md`; keep their IDs
-- [ ] T002 [P] Add `("013", "013")` to `SPECS` and the owner gates `013/SC-004`, `013/SC-008` and
+- [X] T002 [P] Add `("013", "013")` to `SPECS` and the owner gates `013/SC-004`, `013/SC-008` and
   `013/SC-009` (quickstart M1, steps 14 and 7) in `src/support/parity.rs`, with a test in
   `tests/parity.rs` that a Kotlin name starting with `f013_` keeps its spec
-- [ ] T003 [P] Add `androidx.work:work-runtime` 2.12.0 to `android/gradle/libs.versions.toml` and
+- [X] T003 [P] Add `androidx.work:work-runtime` 2.12.0 to `android/gradle/libs.versions.toml` and
   `android/app/build.gradle.kts`
-- [ ] T004 [P] Split `src/services/sales_ledger.rs` (295 lines) into `src/services/sales_ledger/mod.rs`,
+- [X] T004 [P] Split `src/services/sales_ledger.rs` (295 lines) into `src/services/sales_ledger/mod.rs`,
   `data.rs` and `check.rs`, with no change in behaviour
 - [ ] T005 Measure the three questions of research R16 on the shop's tablet (quickstart M1 to M3) with a
   throwaway build on its own branch and its own application id, so that the enrolled app stays. Write

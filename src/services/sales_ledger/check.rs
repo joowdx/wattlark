@@ -1,99 +1,17 @@
-//! Rows ⇄ audit entries for the POS tables (003 research R4a). Triggers stop edits through the
-//! app; this catches an edit made by someone who dropped a trigger: every stored row must equal
-//! the audit entry written with it, and every POS entry must still have its row.
-//!
-//! The `*_data` builders are the single source of an entry's `data`: actions write them, the check
-//! compares them. An entry may carry extra keys (`previous_minor`, `pending`); only these count.
+//! The walk over rows and entries.
 
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
-use serde_json::{Value, json};
+use serde_json::Value;
 
+use super::data::{
+    line_data, price_data, sale_columns, shift_close_data, shift_open_data, void_decision_data,
+    void_request_data,
+};
 use crate::models::{
     AuditEntry, ChainStatus, ItemPrice, Sale, SaleLine, Shift, VoidDecision, VoidRequest,
 };
-
-pub fn sale_data(sale: &Sale, lines: &[SaleLine]) -> Value {
-    let mut data = sale_columns(sale);
-    data["lines"] = lines.iter().map(line_data).collect();
-    data
-}
-
-pub fn shift_open_data(shift: &Shift) -> Value {
-    json!({
-        "opened_by": shift.opened_by,
-        "opened_ms": shift.opened_ms,
-        "float_minor": shift.float_minor,
-        "opened_phone_id": shift.opened_phone_id,
-    })
-}
-
-pub fn shift_close_data(shift: &Shift) -> Value {
-    json!({
-        "closed_by": shift.closed_by,
-        "closed_ms": shift.closed_ms,
-        "counted_minor": shift.counted_minor,
-        "expected_minor": shift.expected_minor,
-        "gcash_minor": shift.gcash_minor,
-        "closed_phone_id": shift.closed_phone_id,
-    })
-}
-
-pub fn price_data(price: &ItemPrice) -> Value {
-    json!({
-        "price_id": price.id,
-        "price_minor": price.price_minor,
-        "from_ms": price.from_ms,
-        "set_by": price.set_by,
-    })
-}
-
-pub fn void_request_data(request: &VoidRequest) -> Value {
-    json!({
-        "sale_id": request.sale_id,
-        "reason": request.reason,
-        "requested_by": request.requested_by,
-        "ts_ms": request.ts_ms,
-        "phone_id": request.phone_id,
-    })
-}
-
-pub fn void_decision_data(decision: &VoidDecision) -> Value {
-    json!({
-        "request_id": decision.request_id,
-        "outcome": decision.outcome,
-        "note": decision.note,
-        "decided_by": decision.decided_by,
-        "ts_ms": decision.ts_ms,
-    })
-}
-
-fn sale_columns(sale: &Sale) -> Value {
-    json!({
-        "shift_id": sale.shift_id,
-        "recorded_by": sale.recorded_by,
-        "ts_ms": sale.ts_ms,
-        "payment": sale.payment,
-        "gcash_ref": sale.gcash_ref,
-        "total_minor": sale.total_minor,
-        "submit_key": sale.submit_key,
-        "phone_id": sale.phone_id,
-    })
-}
-
-fn line_data(line: &SaleLine) -> Value {
-    json!({
-        "line_no": line.line_no,
-        "item_id": line.item_id,
-        "item_name": line.item_name,
-        "item_kind": line.item_kind,
-        "machine_id": line.machine_id,
-        "quantity": line.quantity,
-        "unit_price_minor": line.unit_price_minor,
-        "line_total_minor": line.line_total_minor,
-    })
-}
 
 /// Which row an entry records, if it records a POS row.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

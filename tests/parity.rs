@@ -1,5 +1,5 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010 and 011 has a test named after it (Kotlin ones too), or is an
+//! 003, 004, 005, 007, 008, 009, 010, 011 and 013 has a test named after it (Kotlin ones too), or is an
 //! owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
 //! not read them as tests.
 
@@ -103,6 +103,8 @@ fn parity_kotlin_tests_carry_010_ids_unless_they_name_a_spec() {
         "    fun plain_test() {",
         "    @Test",
         "    fun f011_as1_6_owner_mark() {",
+        "    @Test",
+        "    fun f013_as3_2_sent_once() {",
     ]
     .join("\n");
     let names = kotlin_test_names(&source);
@@ -113,10 +115,11 @@ fn parity_kotlin_tests_carry_010_ids_unless_they_name_a_spec() {
             "f010_sc001_sale_in_at_most_8_taps",
             "f010_plain_test",
             "f011_as1_6_owner_mark",
+            "f013_as3_2_sent_once",
         ]
     );
     let ids: Vec<_> = names.iter().filter_map(|n| id_of(n)).collect();
-    assert_eq!(ids, ["010/AS1-5", "010/SC-001", "011/AS1-6"]);
+    assert_eq!(ids, ["010/AS1-5", "010/SC-001", "011/AS1-6", "013/AS3-2"]);
 }
 
 #[test]
@@ -271,7 +274,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 10] = [
+const SPECS: [(&str, &str); 11] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -282,6 +285,7 @@ const SPECS: [(&str, &str); 10] = [
     ("009-states", "# Fixture spec 009\n"),
     ("010-app", "# Fixture spec 010\n"),
     ("011-look", "# Fixture spec 011\n"),
+    ("013-offline", "# Fixture spec 013\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {

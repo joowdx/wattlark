@@ -274,6 +274,7 @@ the owner revokes it, the next action on that device is refused and it returns t
    **Then** it is refused.
 5. **AS7-5** **Given** an enrolled device, **When** the owner revokes it, **Then** its session ends
    at once and its next action is refused.
+   *Changed by 013: at its next contact when the device is offline.*
 6. **AS7-6** **Given** a signed-in attendant, **When** they open the attendant counter screen in a
    browser or sends a counter action from a browser, **Then** it is refused with a message to use
    the app; the owner can still use the browser counter.
@@ -326,6 +327,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
    **Then** it is added like any other; the state never stops a sale.
 10. **AS8-10** **Given** an attendant's session left untouched on Sell while the app keeps reading
     the machines' states, **When** the idle limit passes, **Then** the session ends as in AS1-9.
+    *Changed by 013: the app locks and the session goes on.*
 11. **AS8-11** **Given** a signed-in attendant, **When** their app asks for the machines' states,
     **Then** it gets only which active machines of their shop are running, and nothing about plugs,
     power, cycles or why a state is not known.
@@ -394,6 +396,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
   (damaged, expired, shop use, other with a note).
 - **FR-009**: A count entry MUST store the counted units, the expected units at that moment and the
   variance, and MUST set units on hand to the counted units.
+  *Changed by 013: worked out again when an earlier record arrives late.*
 - **FR-010**: Only the owner MAY reverse a stock entry, with a reason, by adding a reversal entry;
   sold and voided-back entries MUST be reversed only through a sale void.
 - **FR-011**: Stock entries MUST NOT be changed or deleted, and MUST be appended to the

@@ -286,6 +286,7 @@ refused, both through the screens and when requested directly.
   sales, excluding sales with an approved void at close), the difference, the GCash total, the
   pending void requests, who closed it and the server's time; a closed shift MUST NOT accept
   sales, and a later void approval MUST be shown as an adjustment, never by changing the close.
+  *Changed by 013: late sales made in the shift are stored in it and shown as an adjustment.*
 - **FR-013**: A sale MUST be paid by cash or by GCash; a GCash sale MUST carry a reference number
   not already on another sale of the shop, unless that sale has a pending or approved void (so a
   mistaken sale can be re-recorded with the same payment). Only cash counts toward expected cash; GCash totals are shown separately
@@ -293,6 +294,7 @@ refused, both through the screens and when requested directly.
 - **FR-014**: A shop MUST have at most one open shift at a time; only that shift's attendant (or
   the owner) can record sales in it, and only the owner can close a shift opened by someone else.
   *Changed by 011: with no open shift the owner records under their own name.*
+  *Changed by 013: two tablets that were offline can each have opened one, and the owner is told.*
 - **FR-015**: Every sale, void, shift open and close, catalogue change and attendant change MUST
   be appended to the hash-chained change history with the acting user and server time.
 - **FR-016**: An attendant MUST be able to see and act on only their own open shift, its sales,
