@@ -8,7 +8,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, StockEntry, StockType, User,
     VoidDecision, VoidRequest,
 };
-use crate::services::{sales_ledger, stock_ledger};
+use crate::services::{queue_news, sales_ledger, stock_ledger};
 use crate::support::transaction;
 
 pub async fn decide(
@@ -26,7 +26,9 @@ pub async fn decide(
                 "This void request has already been answered.",
             ));
         }
-        store(actor, request, outcome, note, now_ms).await
+        let decision = store(actor, request, outcome, note, now_ms).await?;
+        queue_news::after_save(request.shop_id).await?;
+        Ok(decision)
     })
     .await
 }

@@ -2,9 +2,13 @@
 //! history says that one was set, never which.
 
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 
-use super::Refusal;
-use crate::models::{Order, OrderName};
+use super::queue_entries::{self, Details, Submission};
+use super::{Made, Refusal};
+use crate::models::{Order, OrderName, QueueEntry, QueueStep, User};
+use crate::services::queue_news;
+use crate::support::transaction;
 
 const LONGEST: usize = 40;
 
@@ -39,5 +43,43 @@ pub(super) async fn keep(order: &Order, name: &str, ts_ms: i64) -> laravel::Resu
         })
         .await?;
     }
+    Ok(())
+}
+
+/// Sets the name of `order`, or takes it away. The history says that it changed, never to what.
+pub async fn change(
+    actor: &User,
+    order: &Order,
+    submit_key: &str,
+    name: Option<String>,
+    phone: Option<Uuid>,
+    made: &Made,
+) -> laravel::Result<()> {
+    let name = checked(name)?;
+    transaction::write(async || {
+        if QueueEntry::known(order.shop_id, submit_key).await? {
+            return Ok(());
+        }
+        match &name {
+            Some(name) => keep(order, name, made.ms).await?,
+            None => forget(order.id).await?,
+        }
+        let by = Submission {
+            user: actor.id,
+            key: submit_key,
+            phone,
+            made,
+        };
+        queue_entries::store(order, QueueStep::Named, Details::default(), &by, 1).await?;
+        queue_news::after_save(order.shop_id).await
+    })
+    .await
+}
+
+async fn forget(order: Uuid) -> laravel::Result<()> {
+    OrderName::query()
+        .filter(OrderName::order_id.eq(order))
+        .delete()
+        .await?;
     Ok(())
 }

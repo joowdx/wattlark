@@ -2,13 +2,13 @@
 
 use laravel::model::create;
 
+use super::queue_entries::{self, Details, Submission};
 use super::sales::NewSale;
 use super::{Made, Refusal, order_names, order_numbers};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueEntry, QueueStep, Sale,
-    SaleLine,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueStep, Sale, SaleLine,
 };
-use crate::services::queue_ledger;
+use crate::services::{queue_ledger, queue_news};
 
 /// Makes the order of `sale`; a sale of only products and services has none.
 pub(super) async fn make(
@@ -42,7 +42,7 @@ pub(super) async fn make(
         order_names::keep(&order, &name, sale.ts_ms).await?;
         named(&order, sale, made).await?;
     }
-    Ok(())
+    queue_news::after_save(order.shop_id).await
 }
 
 fn refuse_extras(new: &NewSale) -> laravel::Result<()> {
@@ -58,27 +58,12 @@ fn refuse_extras(new: &NewSale) -> laravel::Result<()> {
 
 /// That the sale came with a name, never which. The sale's id is its key: a sale is stored once.
 async fn named(order: &Order, sale: &Sale, made: &Made) -> laravel::Result<()> {
-    let entry = create!(QueueEntry {
-        shop_id: order.shop_id,
-        order_id: order.id,
-        step: QueueStep::Named,
-        user_id: sale.recorded_by,
-        ts_ms: sale.ts_ms,
-        arrived_ms: sale.arrived_ms,
-        time_certain: sale.time_certain,
-        phone_id: sale.phone_id,
-        submit_key: sale.id.to_string(),
-        position: 1,
-    })
-    .await?;
-    AuditEntry::append(NewAuditEntry {
-        actor: Some(made.actor(sale.recorded_by)),
-        shop: Some(order.shop_id),
-        entity: AuditEntity::QueueEntry,
-        entity_id: entry.id,
-        action: AuditAction::Record,
-        data: queue_ledger::entry_data(&entry),
-    })
-    .await?;
+    let by = Submission {
+        user: sale.recorded_by,
+        key: &sale.id.to_string(),
+        phone: sale.phone_id,
+        made,
+    };
+    queue_entries::store(order, QueueStep::Named, Details::default(), &by, 1).await?;
     Ok(())
 }

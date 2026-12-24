@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use laravel::db;
 use laravel::str::Uuid;
 
-use crate::models::{MachineKind, Order, QueueEntry, Sale, SaleLine, VoidHistory};
-use crate::services::order_replay::{self, OrderNow, Run, Sold, Stage};
+use crate::models::{MachineKind, Order, QueueEntry, Sale, SaleLine, SaleState, VoidHistory};
+use crate::services::order_replay::{self, Entry, OrderNow, Run, Sold, Stage};
 
 pub struct OrderState {
     pub order: Order,
@@ -15,6 +15,7 @@ pub struct OrderState {
     pub items: Vec<(Run, String)>,
     pub entries: Vec<QueueEntry>,
     pub now: OrderNow,
+    pub void: SaleState,
     /// When the owner approved the void of its sale.
     pub voided_ms: Option<i64>,
 }
@@ -24,6 +25,12 @@ impl OrderState {
     pub fn item(&self, run: Run) -> Option<&str> {
         let (_, name) = self.items.iter().find(|(r, _)| *r == run)?;
         Some(name)
+    }
+
+    /// What `added` would make of it, after the entries it has.
+    pub fn with(&self, added: &[QueueEntry]) -> OrderNow {
+        let sold = sold(&self.items, self.sale.ts_ms);
+        order_replay::replay(sold, &steps(self.entries.iter().chain(added)))
     }
 
     /// When it left the queue; None while it is in it. A voided one stays while clothes of it are
@@ -95,8 +102,8 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
             let sale = sales.remove(&order.sale_id)?;
             let lines = lines.remove(&order.sale_id).unwrap_or_default();
             let entries = entries.remove(&order.id).unwrap_or_default();
-            let voided_ms = voids.get(&sale.id).and_then(VoidHistory::approved_ms);
-            Some(state(order, sale, &lines, entries, voided_ms))
+            let history = voids.get(&sale.id).cloned().unwrap_or_default();
+            Some(state(order, sale, &lines, entries, &history))
         })
         .collect())
 }
@@ -106,28 +113,37 @@ fn state(
     sale: Sale,
     lines: &[SaleLine],
     entries: Vec<QueueEntry>,
-    voided_ms: Option<i64>,
+    voids: &VoidHistory,
 ) -> OrderState {
-    let washes = sold(lines, MachineKind::Washer);
-    let dries = sold(lines, MachineKind::Dryer);
-    let sold = Sold {
-        washes: washes.len() as i64,
-        dries: dries.len() as i64,
-        ms: sale.ts_ms,
-    };
-    let steps: Vec<_> = entries.iter().filter_map(QueueEntry::to_replay).collect();
+    let items = [MachineKind::Washer, MachineKind::Dryer].map(|kind| runs(lines, kind));
+    let items = items.concat();
     OrderState {
-        now: order_replay::replay(sold, &steps),
-        items: [washes, dries].concat(),
+        now: order_replay::replay(sold(&items, sale.ts_ms), &steps(&entries)),
+        items,
         order,
         sale,
         entries,
-        voided_ms,
+        void: voids.state(),
+        voided_ms: voids.approved_ms(),
+    }
+}
+
+fn steps<'a>(entries: impl IntoIterator<Item = &'a QueueEntry>) -> Vec<Entry> {
+    let entries = entries.into_iter();
+    entries.filter_map(QueueEntry::to_replay).collect()
+}
+
+fn sold(items: &[(Run, String)], ms: i64) -> Sold {
+    let count = |kind| items.iter().filter(|(run, _)| run.kind == kind).count() as i64;
+    Sold {
+        washes: count(MachineKind::Washer),
+        dries: count(MachineKind::Dryer),
+        ms,
     }
 }
 
 /// The runs of `kind` in `lines`, numbered from 1, each with its item's name.
-fn sold(lines: &[SaleLine], kind: MachineKind) -> Vec<(Run, String)> {
+fn runs(lines: &[SaleLine], kind: MachineKind) -> Vec<(Run, String)> {
     lines
         .iter()
         .filter(|l| l.item_kind.machine() == Some(kind))

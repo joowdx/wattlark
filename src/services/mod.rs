@@ -15,6 +15,8 @@ pub mod phone_ledger;
 pub mod photo_retention;
 pub mod plug_driver;
 pub mod queue_ledger;
+pub mod queue_news;
+pub mod queue_view;
 pub mod receipt_photos;
 pub mod recorder;
 pub mod retention;
@@ -39,6 +41,7 @@ pub use network_scanner::{Found, NetworkScanner};
 pub use plug_driver::{
     Credentials, DeviceInfo, DriverError, Meter, PlugAddress, PlugConnection, PlugDriver,
 };
+pub use queue_news::QueueNews;
 pub use scans::Scans;
 pub use secret_box::{Secret, SecretBox};
 pub use transport::{Handshake, Transport};

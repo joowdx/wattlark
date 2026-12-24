@@ -11,6 +11,7 @@ use serde::Serialize;
 use super::cycles::{CycleView, cycles_today};
 use crate::actions::machine_statuses::MachineStatus;
 use crate::models::{Cycle, GapCause, Shop};
+use crate::services::queue_news::QueueChange;
 use crate::services::{LiveKind, LiveMsg, PlugLive, PollState};
 
 #[derive(Debug, Serialize)]
@@ -44,11 +45,18 @@ pub struct LiveCycle {
     pub machine_id: Uuid,
 }
 
+/// The shop's queue changed: whoever shows it reads it again (014 research R16).
+#[derive(Debug, Serialize)]
+pub struct LiveQueue {
+    pub revision: i64,
+}
+
 #[derive(Debug)]
 pub enum LiveEvent {
     State(LiveState),
     Reading(LiveReading),
     Cycle(LiveCycle),
+    Queue(LiveQueue),
 }
 
 impl LiveEvent {
@@ -74,6 +82,12 @@ impl LiveEvent {
             ts_ms: r.ts_ms,
             voltage_v: r.voltage_v,
         }))
+    }
+
+    /// The event for one change of a queue, if it is the shop's.
+    pub fn queue(shop: Uuid, change: QueueChange) -> Option<Self> {
+        let revision = change.revision;
+        (change.shop == shop).then_some(Self::Queue(LiveQueue { revision }))
     }
 
     /// What a new subscriber is sent first: per plug of the shop, by id, its state and then its
@@ -134,6 +148,7 @@ impl From<LiveEvent> for Event {
             LiveEvent::State(body) => Event::new("state", Json(body)),
             LiveEvent::Reading(body) => Event::new("reading", Json(body)),
             LiveEvent::Cycle(body) => Event::new("cycle", Json(body)),
+            LiveEvent::Queue(body) => Event::new("queue", Json(body)),
         }
     }
 }

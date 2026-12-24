@@ -197,6 +197,16 @@ impl Cycle {
         .await
     }
 
+    /// The shop's cycles that had not ended by `ms`, open ones included.
+    pub async fn not_ended_by(shop: Uuid, ms: i64) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT * FROM cycles
+             WHERE shop_id = {shop} AND (ended_ms IS NULL OR ended_ms > {ms})"
+        )
+        .select_as()
+        .await
+    }
+
     pub async fn started_between_count(
         machine_id: Uuid,
         from_ms: i64,

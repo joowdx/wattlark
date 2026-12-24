@@ -109,6 +109,7 @@ async fn live_route_sends_state_then_readings(app: Application) {
                 LiveEvent::State(b) => ("state", serde_json::to_value(b).unwrap()),
                 LiveEvent::Reading(b) => ("reading", serde_json::to_value(b).unwrap()),
                 LiveEvent::Cycle(b) => ("cycle", serde_json::to_value(b).unwrap()),
+                LiveEvent::Queue(b) => ("queue", serde_json::to_value(b).unwrap()),
             };
             if name == want {
                 return body;
@@ -182,6 +183,7 @@ fn drain(
             LiveEvent::State(b) => ("state", serde_json::to_value(b).unwrap()),
             LiveEvent::Reading(b) => ("reading", serde_json::to_value(b).unwrap()),
             LiveEvent::Cycle(b) => ("cycle", serde_json::to_value(b).unwrap()),
+            LiveEvent::Queue(b) => ("queue", serde_json::to_value(b).unwrap()),
         })
         .collect()
 }

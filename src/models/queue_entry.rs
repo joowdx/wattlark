@@ -46,6 +46,15 @@ pub struct QueueEntry {
 }
 
 impl QueueEntry {
+    /// Whether the submission `key` was saved already.
+    pub async fn known(shop: Uuid, key: &str) -> laravel::Result<bool> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::submit_key.eq(key.to_owned()))
+            .exists()
+            .await
+    }
+
     /// As the replay reads it; None for a row that lacks what its step needs, which the database
     /// refuses.
     pub fn to_replay(&self) -> Option<Entry> {

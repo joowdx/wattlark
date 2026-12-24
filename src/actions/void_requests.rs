@@ -10,7 +10,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, Sale, SaleState, User,
     VoidHistory, VoidRequest,
 };
-use crate::services::sales_ledger;
+use crate::services::{queue_news, sales_ledger};
 use crate::support::transaction;
 
 pub async fn request(
@@ -64,6 +64,7 @@ pub async fn request(
         if actor.is_owner() {
             void_decisions::store(actor, &request, Outcome::Approve, None, made.ms).await?;
         }
+        queue_news::after_save(sale.shop_id).await?;
         Ok(request)
     })
     .await

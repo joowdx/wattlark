@@ -13,7 +13,7 @@ use app::actions::plug_scans::{self, BROADCAST, ScanRequest, ScannedPlug, Scanni
 use app::models::{Machine, Plug, Shop, User, Vendor};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
-use app::services::{Clock, Drivers, LiveFeed, Scans, Secret, SecretBox};
+use app::services::{Clock, Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
 use app::support::fake::{FAKE_DRIVER, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState};
 
 mod queries;
@@ -247,7 +247,7 @@ fn recorder(
     let deps = Deps {
         clock: clock.clone(),
         drivers: drivers.clone(),
-        live: LiveFeed::new(clock.clone()),
+        live: LiveFeed::new(clock.clone(), QueueNews::new(0)),
         net_diag: Arc::new(diag.clone()),
         rediscovery: Rediscovery::default(),
     };

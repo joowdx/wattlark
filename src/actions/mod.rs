@@ -28,6 +28,8 @@ pub mod plug_registrations;
 pub mod plug_scans;
 pub mod plug_states;
 pub mod plugs;
+mod queue_entries;
+pub mod queue_steps;
 pub mod reading_series;
 pub mod readings;
 pub mod receipt_photos;

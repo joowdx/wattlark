@@ -1,0 +1,80 @@
+//! The queue of a shop beside its machines: what each machine holds, and which of them started
+//! again after their load (014 research R5).
+
+use laravel::str::Uuid;
+
+use crate::models::Cycle;
+use crate::services::order_replay::{Run, RunNow, RunState};
+use crate::services::order_states::{self, OrderState};
+
+pub struct QueueView {
+    /// Those sold first at the front.
+    pub orders: Vec<OrderState>,
+    /// The runs whose machine started again since they were put in it.
+    again: Vec<(Uuid, Run)>,
+}
+
+impl QueueView {
+    /// Read with a fixed number of queries.
+    pub async fn of(shop: Uuid) -> laravel::Result<Self> {
+        let orders = order_states::in_queue(shop).await?;
+        let watched: Vec<_> = orders.iter().flat_map(watched).collect();
+        let cycles = match watched.iter().map(|w| w.since_ms).min() {
+            Some(oldest_ms) => Cycle::not_ended_by(shop, oldest_ms).await?,
+            None => Vec::new(),
+        };
+        let again = watched.iter().filter(|w| w.started_again(&cycles));
+        Ok(Self {
+            again: again.map(|w| (w.order, w.run)).collect(),
+            orders,
+        })
+    }
+
+    pub fn started_again(&self, order: Uuid, run: Run) -> bool {
+        self.again.contains(&(order, run))
+    }
+
+    /// The runs in `machine` now, with their orders. After it started again it holds none of them.
+    pub fn in_machine(&self, machine: Uuid) -> impl Iterator<Item = (&OrderState, Run)> {
+        self.orders
+            .iter()
+            .flat_map(|order| order.now.runs.iter().map(move |run| (order, run)))
+            .filter(move |(order, now)| {
+                now.state == RunState::In
+                    && now.machine == Some(machine)
+                    && !self.started_again(order.order.id, now.run)
+            })
+            .map(|(order, now)| (order, now.run))
+    }
+}
+
+/// A run in a machine, and from when that machine's cycles matter to it.
+struct Watched {
+    order: Uuid,
+    run: Run,
+    machine: Uuid,
+    since_ms: i64,
+}
+
+fn watched(order: &OrderState) -> impl Iterator<Item = Watched> {
+    let id = order.order.id;
+    let runs = order.now.runs.iter();
+    runs.filter_map(move |now: &RunNow| {
+        Some(Watched {
+            order: id,
+            run: now.run,
+            machine: now.machine.filter(|_| now.state == RunState::In)?,
+            since_ms: now.watched_ms?,
+        })
+    })
+}
+
+impl Watched {
+    /// The first cycle that had not ended yet is the work on this run; another one is not.
+    fn started_again(&self, cycles: &[Cycle]) -> bool {
+        let later = cycles.iter().filter(|c| {
+            c.machine_id == self.machine && c.ended_ms.is_none_or(|end| end > self.since_ms)
+        });
+        later.count() > 1
+    }
+}

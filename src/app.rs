@@ -21,7 +21,8 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
-    AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, Scans, SecretBox, SystemClock,
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, QueueNews, Scans, SecretBox,
+    SystemClock,
 };
 use crate::services::{photo_retention, retention};
 use crate::support::disk_free_space::DiskFreeSpace;
@@ -51,7 +52,13 @@ pub fn configure() -> ApplicationBuilder {
             });
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);
-            app.singleton(async |app| Ok(LiveFeed::new(app.resolve::<dyn Clock>().await?)));
+            app.singleton(async |app| {
+                Ok(QueueNews::new(app.resolve::<dyn Clock>().await?.wall_ms()))
+            });
+            app.singleton(async |app| {
+                let queue = (*app.resolve::<QueueNews>().await?).clone();
+                Ok(LiveFeed::new(app.resolve::<dyn Clock>().await?, queue))
+            });
             app.instance(Scans::default());
             app.instance(AuditGate::default());
             app.instance(TlsFront::default());

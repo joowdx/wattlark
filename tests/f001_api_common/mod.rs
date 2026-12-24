@@ -12,7 +12,7 @@ use app::models::User;
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::storage::{FreeSpace, StorageMonitor};
-use app::services::{Clock, Drivers, LiveFeed, NetDiag, Secret, SecretBox};
+use app::services::{Clock, Drivers, LiveFeed, NetDiag, QueueNews, Secret, SecretBox};
 use app::support::fake::{
     FAKE_DRIVER, FakeFreeSpace, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState,
 };
@@ -79,7 +79,7 @@ impl Api {
         let drivers = Drivers::new()
             .with_driver(Arc::new(lan.driver()))
             .with_scanner(Arc::new(lan.scanner()));
-        let live = LiveFeed::new(Arc::new(clock.clone()));
+        let live = LiveFeed::new(Arc::new(clock.clone()), QueueNews::new(0));
         let deps = Deps {
             clock: Arc::new(clock.clone()),
             drivers: drivers.clone(),

@@ -9,7 +9,7 @@ use app::actions::accounts::{self, NewAccount};
 use app::models::{Account, AuditEntry, Shop, User, Vendor};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
-use app::services::{Drivers, LiveFeed, Scans, Secret, SecretBox};
+use app::services::{Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
 use app::support::fake::{FakeLan, FakeNetDiag, ManualClock};
 
 pub const USERNAME: &str = "owner@example.test";
@@ -38,7 +38,7 @@ pub async fn kit() -> Kit {
     let deps = Deps {
         clock: clock.clone(),
         drivers: drivers.clone(),
-        live: LiveFeed::new(clock.clone()),
+        live: LiveFeed::new(clock.clone(), QueueNews::new(0)),
         net_diag: Arc::new(FakeNetDiag::default()),
         rediscovery: Rediscovery::default(),
     };

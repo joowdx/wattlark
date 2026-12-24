@@ -20,6 +20,7 @@ mod machines;
 mod method_sales;
 mod money;
 mod no_shift_rows;
+mod orders;
 mod payment_methods;
 mod phones;
 mod plug_pages;
@@ -58,6 +59,7 @@ pub use machines::{MachineResource, ProfileOption};
 pub use method_sales::MethodSaleResource;
 pub use money::MoneyResource;
 pub use no_shift_rows::NoShiftRow;
+pub use orders::{MarkedStep, OrderRow, QueuePage};
 pub use payment_methods::{
     AppMethodTotal, AppPaymentMethods, CodeReading, MethodRef, MethodTotalResource,
     PaymentMethodRow,

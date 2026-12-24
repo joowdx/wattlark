@@ -55,6 +55,18 @@ export const sessions = {
     destroy: route('post', '/logout'),
 };
 
+export const queues = {
+    show: route('get', '/shops/{shop}/queue'),
+};
+
+export const orderSteps = {
+    store: route('post', '/orders/{order}/steps'),
+};
+
+export const orderNames = {
+    update: route('put', '/orders/{order}/name'),
+};
+
 export const receiptPhotos = {
     show: route('get', '/sales/{sale}/receipt-photo'),
 };

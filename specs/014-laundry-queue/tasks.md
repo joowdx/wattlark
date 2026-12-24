@@ -153,32 +153,32 @@ and one order with one wash and one dry waits.
 **Independent test**: take one order with a wash and a dry from To wash to Ready in one window; a second window
 shows each stage and machine without a reload.
 
-- [ ] T025 [P] [US2] Failing tests in `tests/f014_steps.rs`: AS2-3, AS2-4, AS2-5, AS2-6, AS2-7 (both answers), AS2-9
+- [X] T025 [P] [US2] Failing tests in `tests/f014_steps.rs`: AS2-3, AS2-4, AS2-5, AS2-6, AS2-7 (both answers), AS2-9
   (`runs_open` with an unmarked run, then packed with its machine or reason in one save), AS2-10, AS2-11; a run put
   in twice, a run not sold, a retired machine and one of the other kind refused; a `not_done` without a reason
   refused; `undo` of the last step; a name changed and taken away later; `order_changed` with the order as it is;
   the same `submit_key` twice; nothing written while the history check fails; no sale, payment, shift or stock row
   changed (FR-019)
-- [ ] T026 [P] [US2] Failing tests in `tests/f014_queue.rs`: AS2-1, AS2-2, AS2-8, AS2-12 (also `still_in`, and R5's
+- [X] T026 [P] [US2] Failing tests in `tests/f014_queue.rs`: AS2-1, AS2-2, AS2-8, AS2-12 (also `still_in`, and R5's
   limit); a machine without a plug and one retired with an order in it; a void requested, and an approved void
   (research R15): before anything was put in, in each stage after it, also between two machines, with a put-in
   that arrives later, and with its only put-in undone; 100 orders with a fixed number of queries
-- [ ] T027 [P] [US2] Failing tests in `tests/f014_news.rs`: a step, a sale, a payment, a name, a void decision, a
+- [X] T027 [P] [US2] Failing tests in `tests/f014_news.rs`: a step, a sale, a payment, a name, a void decision, a
   cycle's start and its end each raise the shop's counter once after the save; a failed save does not; another
   shop's counter stays; the web's live feed sends `queue`
-- [ ] T028 [P] [US2] Race tests in `tests/f014_races.rs`: two put-ins of one run, two orders into one machine and
+- [X] T028 [P] [US2] Race tests in `tests/f014_races.rs`: two put-ins of one run, two orders into one machine and
   two sales at once: no 500, one effect
 - [ ] T029 [P] [US2] Failing tests in `resources/js/__tests__/queue.test.tsx`: groups with numbers, words and signs,
   each row's status by `contracts/app-ui.md` "Queue", a load's own button, the machines with free ones first, the
   question for a machine that holds another order, `packed` with something unmarked, `Undo`, and what is shown after
   `order_changed`
-- [ ] T030 [US2] `src/actions/queue_steps.rs`: one submission of one or more steps with their history entries, the
+- [X] T030 [US2] `src/actions/queue_steps.rs`: one submission of one or more steps with their history entries, the
   other order's `take_out`, and `after` (research R6, R7). Needs T025
-- [ ] T031 [US2] `src/services/queue_view.rs`: orders in the queue with replay, machine states, "started again" from
+- [X] T031 [US2] `src/services/queue_view.rs`: orders in the queue with replay, machine states, "started again" from
   cycles, void state and who follows whom; `src/http/resources/orders.rs`. Needs T026
-- [ ] T032 [US2] `src/services/queue_news.rs`, told by the actions, by `src/services/recorder.rs` when a cycle
+- [X] T032 [US2] `src/services/queue_news.rs`, told by the actions, by `src/services/recorder.rs` when a cycle
   starts or ends, and heard by `src/services/live_feed.rs` with `src/http/resources/live_events.rs`. Needs T027
-- [ ] T033 [US2] `src/http/requests/orders.rs`, `src/http/handlers/order_steps.rs`,
+- [X] T033 [US2] `src/http/requests/orders.rs`, `src/http/handlers/order_steps.rs`,
   `src/http/handlers/order_names.rs` and `src/http/handlers/queues.rs` with their routes in `src/routes/web.rs`.
   Needs T030 and T031
 - [ ] T034 [US2] `resources/js/pages/Queue/Index.tsx` with `resources/js/components/QueueGroups.tsx`,

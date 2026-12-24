@@ -12,6 +12,7 @@ use tokio::sync::broadcast;
 use crate::actions::machine_statuses::{self, CycleNote, MachineStatus, StatusInputs};
 use crate::models::{Cycle, GapCause, Reading};
 use crate::services::clock::SharedClock;
+use crate::services::queue_news::QueueNews;
 
 /// How many messages a slow subscriber may fall behind before it skips some.
 const FEED_CAPACITY: usize = 1024;
@@ -94,16 +95,18 @@ pub struct LiveFeed {
     cycles: Arc<Mutex<HashMap<Uuid, MachineCycles>>>,
     run_start: Arc<Mutex<Option<i64>>>,
     clock: SharedClock,
+    queue: QueueNews,
     feed: broadcast::Sender<LiveMsg>,
 }
 
 impl LiveFeed {
-    pub fn new(clock: SharedClock) -> Self {
+    pub fn new(clock: SharedClock, queue: QueueNews) -> Self {
         Self {
             map: Default::default(),
             cycles: Default::default(),
             run_start: Default::default(),
             clock,
+            queue,
             feed: broadcast::channel(FEED_CAPACITY).0,
         }
     }
@@ -170,8 +173,11 @@ impl LiveFeed {
     /// Reads the machine's cycles again, then broadcasts that one of them changed, and the plug's
     /// new status if it changed with it.
     pub async fn cycle(&self, plug: Uuid, machine: Uuid, started_ms: i64) {
-        if let Err(e) = self.load_cycles(machine).await {
-            tracing::warn!(%machine, error = %e, "cannot read the machine's cycles");
+        match self.load_cycles(machine).await {
+            // The queue shows what its machines do.
+            Ok(Some(shop)) => self.queue.tell(shop),
+            Ok(None) => {}
+            Err(e) => tracing::warn!(%machine, error = %e, "cannot read the machine's cycles"),
         }
         let Some(live) = self.rederive(plug) else {
             return;
@@ -195,8 +201,9 @@ impl LiveFeed {
         self.feed.subscribe()
     }
 
-    /// Reads the machine's open and last ended cycle into the feed.
-    pub async fn load_cycles(&self, machine: Uuid) -> laravel::Result<()> {
+    /// Reads the machine's open and last ended cycle into the feed; returns the shop of a machine
+    /// that has one.
+    pub async fn load_cycles(&self, machine: Uuid) -> laravel::Result<Option<Uuid>> {
         let open = Cycle::open_of_machine(machine).await?;
         let last_ended = Cycle::last_ended_of_machine(machine).await?;
         let cycles = MachineCycles {
@@ -204,7 +211,7 @@ impl LiveFeed {
             last_ended: last_ended.as_ref().map(CycleNote::from),
         };
         self.lock_cycles().insert(machine, cycles);
-        Ok(())
+        Ok(open.or(last_ended).map(|c| c.shop_id))
     }
 
     /// Derives the plug's status again, broadcasting it if it changed.

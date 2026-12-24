@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use app::actions::machine_statuses::StatusCode;
 use app::models::{Cycle, CycleClosing, Machine, Plug, Reading, Shop, Witness};
-use app::services::{Clock, LiveFeed, LiveKind, LiveMsg, PlugLive, PollState};
+use app::services::{Clock, LiveFeed, LiveKind, LiveMsg, PlugLive, PollState, QueueNews};
 use app::support::fake::ManualClock;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -26,7 +26,7 @@ async fn kit() -> Kit {
     let plug = Plug::factory().recycle(&shop).create().await.unwrap();
     let clock = Arc::new(ManualClock::now());
     let now = clock.wall_ms();
-    let feed = LiveFeed::new(clock.clone());
+    let feed = LiveFeed::new(clock.clone(), QueueNews::new(now));
     feed.set_run_start(now - 60 * MIN);
     let w = Witness {
         shop_id: shop.id,
