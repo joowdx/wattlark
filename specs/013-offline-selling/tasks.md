@@ -449,9 +449,9 @@ it was. Repeat with no connection.
 
 - [X] T094 [P] Bring `specs/010-attendant-android-pos/contracts/attendant-api.md` and `app-ui.md` up to date
   with a line to 013 at each change
-- [ ] T095 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and the new web pages
+- [X] T095 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and the new web pages
   against the contracts; run both large-text and screen-reader checks in `$DEVICE/AccessibilityTest.kt`
-- [ ] T096 Run every automated check in `specs/013-offline-selling/quickstart.md` and fix what fails
+- [X] T096 Run every automated check in `specs/013-offline-selling/quickstart.md` and fix what fails
 - [ ] T097 With the owner's yes: back up `data/`, rebuild the database, install the app on the tablet and
   enrol it (`specs/013-offline-selling/quickstart.md` "Prepare")
 - [ ] T098 Do quickstart M1 to M3 again on the finished app and steps 1 to 14 with the owner, and write the
