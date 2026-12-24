@@ -11,7 +11,9 @@ import app.wattlark.attendant.api.SignIn
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.device.open
 import app.wattlark.attendant.json
+import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.sessionOf
 import app.wattlark.attendant.ui.signin.SignInProblem
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import java.io.File
@@ -72,7 +74,7 @@ class OfflineSignInTest {
 
         signIn("secret")
         val session = shop.container.session.state.filterIsInstance<SessionState.Active>().first()
-        assertEquals(SessionState.Active(token = null, ANA, "si1", signInKey = "k1"), session)
+        assertEquals(sessionOf(ANA, token = null, "si1", "k1").copy(gate = Gate.ChoosingPin), session)
     }
 
     @Test
@@ -178,7 +180,7 @@ class OfflineSignInTest {
     @Test
     fun f013_the_sign_in_gets_its_session_when_the_server_is_back() = runTest(timeout = 20.seconds) {
         val asked = answering { apiResponse(201, """{"session_token":"s2","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000,"sign_in_id":"si1","sign_in_key":"k1"}""") }
-        shop.container.session.startOffline(ANA, "si1", "k1")
+        shop.container.session.start(sessionOf(ANA, token = null, "si1", "k1"))
 
         assertTrue("nothing is asked without a session", shop.container.call { me() } is ApiResult.Unreachable)
         assertTrue(shop.container.serverIsAway.first())
@@ -189,7 +191,7 @@ class OfflineSignInTest {
         assertFalse(shop.container.serverIsAway.first())
         contact.cancel()
 
-        assertEquals(SessionState.Active("s2", ANA, "si1"), session)
+        assertEquals(sessionOf(ANA, "s2", "si1", "k1"), session)
         val request = asked.single { it.url.encodedPath.endsWith("/sessions/resumed") }
         assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])
         assertEquals("si1" to "k1", request.json()["sign_in_id"]!!.jsonPrimitive.content to request.json()["sign_in_key"]!!.jsonPrimitive.content)
@@ -199,7 +201,7 @@ class OfflineSignInTest {
     fun f013_a_sign_in_that_ended_meanwhile_signs_out_and_opens_no_more() = runTest(timeout = 20.seconds) {
         offline.remember("ana", "secret", KEPT)
         answering { apiResponse(401, """{"message":"Your password was reset.","code":"password_reset"}""") }
-        shop.container.session.startOffline(ANA, "si1", "k1")
+        shop.container.session.start(sessionOf(ANA, token = null, "si1", "k1"))
 
         val contact = launch(Dispatchers.IO) { shop.container.keepContact() }
         val ended = shop.container.session.state.filterIsInstance<SessionState.Ended>().first()
@@ -212,7 +214,7 @@ class OfflineSignInTest {
     @Test
     fun f013_a_reset_password_heard_from_the_server_opens_nothing_offline() = runTest(timeout = 20.seconds) {
         offline.remember("ana", "secret", KEPT)
-        shop.container.session.start("s1", ANA, "si1", idleLimitMs = 900_000)
+        shop.container.session.start(sessionOf(ANA, "s1", "si1"))
         shop.server.enqueue(apiResponse(401, """{"message":"Your password was reset.","code":"password_reset"}"""))
 
         shop.container.call { me() }

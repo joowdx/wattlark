@@ -41,6 +41,7 @@ fun ConfirmSheet(
     onConfirm: (reason: String?) -> Unit,
     onDismiss: () -> Unit,
     message: String? = null,
+    cancelLabel: String = stringResource(R.string.confirm_sheet_cancel),
     reasonLabel: String? = null,
     reasonKeyboard: KeyboardType = KeyboardType.Text,
     busy: Boolean = false,
@@ -77,7 +78,7 @@ fun ConfirmSheet(
             }
             problem?.let { ProblemText(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedPill(stringResource(R.string.confirm_sheet_cancel), onDismiss, Modifier.weight(1f), enabled = !busy)
+                OutlinedPill(cancelLabel, onDismiss, Modifier.weight(1f), enabled = !busy)
                 Button(
                     onClick = { onConfirm(reason.trim().takeIf { needsReason }) },
                     enabled = canConfirm,

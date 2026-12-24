@@ -96,6 +96,11 @@ Any 401 ─▶ Sign in (with reason)        426 ─▶ Update needed (blocking)
 audit_broken ─▶ "Recording has stopped. Call the owner." (blocking)
 ```
 
+> **Changed by 013**: a password sign-in without a PIN on this tablet goes to **Choose a PIN** first. The
+> idle limit, `Lock` and opening the app go to the **Lock screen**, and the PIN goes back to the same screen
+> with what was typed. 426 and `audit_broken` no longer block an enrolled tablet: the bar says it and the
+> records wait ([013 contracts/app-ui.md](../../013-offline-selling/contracts/app-ui.md)).
+
 The system Back gesture closes the open sheet, the sale screen or Count, and keeps what was typed as
 today.
 
@@ -107,6 +112,7 @@ today.
 | `ScreenHeader` | Coloured fade, optional avatar, screen title. |
 | Avatar | Round, highlight colour, the attendant's first letter. On Sell and Stock. Opens `AccountSheet`. Read as "Account, *name*". |
 | `AccountSheet` | Attendant's name; phone and shop name; **Highlight** with two 56 dp rows, Green and Amber, as one radio group, each with a colour dot and a tick on the chosen one; Sign out. A choice applies at once and the sheet stays open. |
+| `AccountSheet`, changed by 013 | `Lock` and `Change PIN` stand above Sign out. |
 | `KindChips` | All · Wash · Dry · Products · Services, wrapping to a second line. One selected at a time. Filters without a server call. |
 | `MachineServiceCard` | Washer and dryer services, two side by side, at least 116 dp high (170 on a tablet): name, price, the picture half out of the corner, count badge, and a state line. Opens `MachineSheet`. |
 | `ItemCard` | Products and services: square picture, name on one line, price, and for a product "22 on hand · sachet" with the unit as stored. When flagged, that line is "Low · 4 left" in the warning colour or "Below zero · −2" in the problem colour. One tap adds one. |
@@ -117,6 +123,7 @@ today.
 | `QuantityStepper` | Round − and + with the number between. |
 | `ActionSheet` | Picture, title, one line of facts, then 56 dp action rows with icons. |
 | `ConfirmSheet` | Close shift, void request and sign out. These are never one tap. |
+| Offline bar (013) | One line above the tabs or at the bottom edge, only while offline, sending or waiting. |
 | `StatusBanner` | At the top, under the header. "Can't reach the shop server — nothing was recorded" (problem colour; the draft is kept) or "Prices changed — check the sale" (warning colour). |
 | Tab bar | Icon and 14 sp label. The open tab is white with a filled icon, the others grey. |
 
@@ -187,7 +194,10 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Enrol | "Type the address instead", "Scan the code instead" | Same |
 | Enrol | Type address and code, Next; "It matches — enrol", "It doesn't match" | Same |
 | Sign in | Type username and password (password manager can fill them); Sign in by button or keyboard | Same |
-| Recording has stopped | Try again | Same |
+| Recording has stopped | Try again | Gone with 013: the bar says it |
+| Choose a PIN (013) | Type 4 digits, then again; Cancel while changing it | New |
+| Lock (013) | Type the PIN; Use password; Someone else, with a question before an unfinished sale is cleared | New |
+| Account sheet (013) | Lock; Change PIN | Above Sign out |
 | Home | Try again when the server cannot be reached | Same |
 | Home | Sell, Shift and Stock tabs; pull down to refresh each | Same |
 | Open shift | Type the float; Open shift | Same |
@@ -222,7 +232,8 @@ New: open the account sheet, and choose Green or Amber.
   yet. …", "No sales in this shift yet."
 - **Wording**: an attendant reads what it means for them, never where or how the owner does it.
 - **Refused**: the message for the API code, in the problem colour, next to the button that was used.
-- **Unreachable**: `StatusBanner`; what was typed stays. A failed read of the machines' states shows no
+- **Unreachable** (changed by 013): the offline bar; what is recorded is kept and sent later. Only what needs
+  the server says so, and what was typed stays. A failed read of the machines' states shows no
   banner, only "State not known".
 - **Busy**: the button shows progress and cannot be tapped twice.
 - **Done**: a message: "Sale recorded · ₱ 247.50", stock saved, or a removed line with Undo.

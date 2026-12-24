@@ -120,18 +120,23 @@ anyone with the tablet's token could act as any attendant.
 ## R7. The PIN lock
 
 **Decision**: The lock is only in the app; the server knows nothing of PINs. The PIN goes through the
-same derivation, then through an HMAC key that cannot leave the Android Keystore. Only the result, the
-salt and the count of wrong attempts are stored, and the count is saved before the answer is shown.
+same derivation with 20,000 rounds, then through an HMAC key that cannot leave the Android Keystore. Only
+the result, the salt and the count of wrong attempts are stored, and the count is saved before the answer
+is shown.
 
-- The app locks 15 minutes after the last touch, measured on a clock that settings cannot change, and
-  always when the process starts.
+- The app locks 15 minutes after the last use, measured on a clock that settings cannot change. Use is a
+  touch, a key or what a screen reader or switch presses, in the app or in a sheet over it, and opening
+  the app. It also locks whenever it is opened anew: Android 8 to 11 keep the process of a closed app.
+- A PIN opens only its own attendant's session. When the Keystore fails there is no PIN to check, and the
+  password opens the app.
 - The lock replaces the screen instead of covering it, so a screen reader cannot reach what is behind.
   Typed data stays in the view models.
 - The session and its token are kept encrypted across restarts. The server no longer ends idle sessions.
 - "Someone else" ends the session here at once and on the server at the next contact.
 
 **Rationale**: 4 digits are only 10,000 choices. The Keystore key ties guessing to the tablet, and the
-5-attempt limit ends it there.
+5-attempt limit ends it there. More rounds would add little to that and make opening slow: with 210,000 the
+longest of 10 unlocks took 612 ms on an emulator on 2026-12-24, over the half second of R16.
 
 **Alternatives**: Check the PIN on the server: does not work offline, and FR-027 keeps it off the
 server. Android's own screen lock: one lock for the tablet, not one per attendant.
@@ -277,7 +282,7 @@ These cannot be settled by reading. The first Android tasks measure them, before
 |---|---|
 | Does the 15-minute job run and reach the server with Wi-Fi that has no internet, the app closed and the tablet on its charger? | Add Android's Wi-Fi callback that starts the app, then state the measured time |
 | May a background job use the local network with the Android 17 permission granted? | Send only while the app is open, and change SC-004 with the owner |
-| Is unlocking under half a second with 210,000 rounds? | Lower the rounds for the PIN only |
+| Is unlocking under half a second with 210,000 rounds? | Lower the rounds for the PIN only. Done (R7); M3 still measures it on the tablet |
 
 ## R17. Order of work and tests
 

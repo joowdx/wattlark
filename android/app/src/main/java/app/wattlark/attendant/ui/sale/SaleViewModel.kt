@@ -126,8 +126,13 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
                 _state.update { it.copy(payment = it.payment.offering(methods)) }
             }
         }
+        viewModelScope.launch { state.collect { container.unfinishedSale.value = it.lines.isNotEmpty() } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
+    }
+
+    override fun onCleared() {
+        container.unfinishedSale.value = false
     }
 
     /** The server's time as the tablet reckons it. */
