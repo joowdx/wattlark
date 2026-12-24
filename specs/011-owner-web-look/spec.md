@@ -66,7 +66,7 @@ by exactly its total.
    expected cash becomes ₱ 1,510.00.
 3. **AS1-3** **Given** jun's open shift, **When** the owner records a GCash sale, **Then** it is
    stored in jun's shift, marked as the owner's, its amount is in the shift's GCash total and the
-   expected cash does not change.
+   expected cash does not change. *Changed by 015: so for every payment method except cash.*
 4. **AS1-4** **Given** the Counter, **When** the owner opens it, **Then** it says before recording
    where the sale goes: into the named attendant's open shift, or under the owner with no shift.
 5. **AS1-5** **Given** a Counter opened while jun's shift was open, **When** that shift closes before
@@ -109,7 +109,8 @@ cycle. The day's check shows Washer 2 as 1 sold, 1 counted, Matches.
    jun's shift in the machine check, and the shift's closed cash figures do not change.
 6. **AS2-6** **Given** a day with owner sales made with no shift, **When** the owner opens Shifts for
    that day, **Then** one row named for the owner with "No shift" shows their cash, GCash and voided
-   totals, no expected, counted or difference, and opens the list of those sales.
+   totals, no expected, counted or difference, and opens the list of those sales. *Changed by 015: one total
+   for each method used.*
 
 ---
 
@@ -250,7 +251,7 @@ Buttons, the current tab and running machines change at once and stay that way n
 - **FR-010**: Shifts MUST show, for each day that has them, one row for the owner's sales with no
   shift, with their cash, GCash and voided totals and a way to open the list of sales. That row MUST
   be included in the page's totals for cash, GCash and voided, and MUST be left out when the list is
-  narrowed to one attendant.
+  narrowed to one attendant. *Changed by 015: one total for each method used, instead of GCash.*
 
 **Look and layout**
 

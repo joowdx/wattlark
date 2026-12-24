@@ -38,7 +38,8 @@ for it on the shop's network.
 Out of scope: an owner app on Android (the owner keeps the browser screens); selling while the
 server cannot be reached; barcode scanning; supplier management, purchase orders and cost or
 profit reports; products sold in fractions of a unit; receipt printers and card or e-wallet
-integrations (GCash stays recorded by hand, as in 003); iOS.
+integrations (GCash stays recorded by hand, as in 003); iOS. *Changed by 015: any payment method the owner
+adds, with its QR code on the screen and the reference number read from a photo.*
 
 ## Clarifications
 
@@ -100,7 +101,7 @@ shift screen in the browser shows the same sale, lines, totals and expected cash
    *Changed by 013: the sale is kept on the tablet and sent later.*
 7. **AS1-7** **Given** an open shift, **When** the attendant closes it in the app with a counted
    amount, **Then** the shift closes as in 003 (expected cash, difference, GCash total, pending
-   voids) and the attendant is signed out of the app.
+   voids) and the attendant is signed out of the app. *Changed by 015: one total for each method used.*
 8. **AS1-8** **Given** a sale in the attendant's open shift, **When** they request a void with a
    reason in the app, **Then** a void request is stored as in 003 and the owner decides it in the
    browser.

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved 2026-12-24
 
 **Input**: User description: "earlier i said that we need labels for selling in dry and wash. but
 currently when selling we must already select from the beginning which should we select. but in reality
@@ -387,7 +387,8 @@ closed.
 - **FR-004**: A sale that makes an order MUST offer one optional name of 1 to 40 characters. It MUST NOT
   be required. Nothing else about the customer MUST be asked for. The name MUST be changeable later.
 - **FR-005**: A sale that makes an order MUST be paid by cash or GCash when it is recorded, or be recorded
-  as Pay later. Any other sale MUST be paid when it is recorded.
+  as Pay later. Any other sale MUST be paid when it is recorded. *Changed by 015: by cash or by any method
+  the shop has turned on, here and wherever this document says GCash.*
 
 **The queue**
 

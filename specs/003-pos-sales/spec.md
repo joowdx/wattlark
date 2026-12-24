@@ -63,7 +63,8 @@ closing summary shows the correct expected cash and difference.
    attendant, the shift and the server's time, and the sale appears in the shift's list.
 3. **AS1-3** **Given** an open shift, **When** the attendant records a sale paid by GCash,
    **Then** the GCash reference number is required and stored with the sale, and the sale does not
-   count toward expected cash.
+   count toward expected cash. *Changed by 015: so does every payment method except cash, unless the owner
+   turned its reference number off.*
 4. **AS1-4** **Given** an item marked as a washer service, **When** the attendant adds it, **Then**
    they must pick one active washer of this shop before the sale can be recorded; an item that is
    not a machine service needs no machine.
@@ -71,7 +72,7 @@ closing summary shows the correct expected cash and difference.
    60.00 with an approved void), GCash sales of 300.00, **When** the attendant closes the shift
    with a counted 1,700.00, **Then** the shift is closed with expected cash 1,680.00, difference
    +20.00 and GCash total 300.00, and no one can record sales in it any more. *Changed by 011: the
-   owner's sales in the shift count in it too.*
+   owner's sales in the shift count in it too.* *Changed by 015: one total for each method used.*
 6. **AS1-6** **Given** an attendant and no open shift in the shop, **When** they try to record a
    sale, **Then** it is refused and they are offered to open a shift. *Changed by 011: the owner needs
    no shift.*
@@ -176,7 +177,7 @@ day shows only that shift, and the totals match the sales listed.
 1. **AS4-1** **Given** shifts by two attendants, **When** the owner opens the shifts screen,
    **Then** every shift of the current shop is listed newest first with attendant, opened and
    closed times in the shop's time zone, float, cash sales, GCash sales, voided total, pending
-   voids, expected cash, counted cash and difference.
+   voids, expected cash, counted cash and difference. *Changed by 015: one total for each method used.*
 2. **AS4-2** **Given** the shifts screen, **When** the owner filters by attendant and date range,
    **Then** only matching shifts are listed and the totals row sums just those; the filter is kept
    in the page address.
@@ -239,7 +240,7 @@ refused, both through the screens and when requested directly.
 - The attendant on the open shift has gone home without closing it: the next attendant cannot
   open a shift until the owner closes it (AS4-4).
 - A GCash reference number already used on another sale in the shop: refused, saying which sale
-  has it, unless that sale has a pending or approved void.
+  has it, unless that sale has a pending or approved void. *Changed by 015: whatever the payment method.*
 - An attendant is disabled while their void request is pending: the owner can still approve or
   reject it.
 - A shift left open over several days: allowed, and shown with its age on the owner's shifts
@@ -287,10 +288,12 @@ refused, both through the screens and when requested directly.
   pending void requests, who closed it and the server's time; a closed shift MUST NOT accept
   sales, and a later void approval MUST be shown as an adjustment, never by changing the close.
   *Changed by 013: late sales made in the shift are stored in it and shown as an adjustment.*
+  *Changed by 015: one total for each payment method used, instead of the GCash total.*
 - **FR-013**: A sale MUST be paid by cash or by GCash; a GCash sale MUST carry a reference number
   not already on another sale of the shop, unless that sale has a pending or approved void (so a
   mistaken sale can be re-recorded with the same payment). Only cash counts toward expected cash; GCash totals are shown separately
-  for the owner to check against their GCash records.
+  for the owner to check against their GCash records. *Changed by 015: a sale is paid by cash or by any
+  method the shop has turned on, with a reference number unless the owner turned it off for that method.*
 - **FR-014**: A shop MUST have at most one open shift at a time; only that shift's attendant (or
   the owner) can record sales in it, and only the owner can close a shift opened by someone else.
   *Changed by 011: with no open shift the owner records under their own name.*
@@ -324,7 +327,8 @@ refused, both through the screens and when requested directly.
   expected cash, difference.
 - **Sale**: in one shift; time, attendant, payment method (cash or GCash, with the GCash
   reference), total, a mark that identifies one
-  submission (so a retry is recognised), and lines.
+  submission (so a retry is recognised), and lines. *Changed by 015: names one of the shop's payment
+  methods.*
 - **Sale line**: item, unit price at the time, quantity, machine (for a machine service), line
   total.
 - **Void request**: names one sale; reason, requested by, time.
@@ -363,7 +367,8 @@ refused, both through the screens and when requested directly.
   dryer service.
 - The owner can also open the shop's shift and record sales (for example when covering); the
   owner is not limited by the attendant rules.
-- GCash payments are recorded by hand; the server never contacts GCash.
+- GCash payments are recorded by hand; the server never contacts GCash. *Changed by 015: true of every
+  bank and e-wallet; the reference number can be read from a photo of the receipt.*
 - Attendant sign-in uses the same sign-in screen as the owner; after sign-in each role lands on
   its own home screen.
 - The idle limit for attendant sessions is 15 minutes; the owner's limit is unchanged from 005.

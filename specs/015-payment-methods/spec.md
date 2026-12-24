@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved 2026-12-24
 
 **Input**: User description: "why are we limited to gcash? [...] can you keep open? like can we add anytime?
 like let's say, BPI, Gcash, Maya. But it should not be hardcoded. We can have option to display QR. Inorder
