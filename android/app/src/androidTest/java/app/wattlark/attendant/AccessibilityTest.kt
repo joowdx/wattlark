@@ -48,7 +48,10 @@ class AccessibilityTest : ScreenTest() {
         tap(spoken("Detergent"))
         check()
         tap(button("Pay"))
+        see(button("GCash"))
+        check()
         tap(button("GCash"))
+        see("Pay with GCash")
         check()
     }
 

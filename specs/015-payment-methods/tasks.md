@@ -258,21 +258,21 @@ details. Needs T014.
 **Independent test**: sell with a method that has a code, read the shown code: exact amount, same account.
 A code that takes an amount comes from a factory until US3.
 
-- [ ] T052 [P] [US2] Failing tests in `$UNIT/pay/PaymentQrTest.kt` over `tests/fixtures/payment_qr.json`:
+- [X] T052 [P] [US2] Failing tests in `$UNIT/pay/PaymentQrTest.kt` over `tests/fixtures/payment_qr.json`:
   AS2-1, AS2-2 (a changed bank, account or name gives no code), and `f015_sc003_…`: 1,000 generated totals
   drawn by `QrPattern` and read back
 - [X] T053 [P] [US2] Failing tests in `tests/f015_showing.rs`: AS2-1, AS2-2 and AS2-9 for `GET
   /payment-methods/{payment_method}/code`; plain when the code does not take an amount; `f015_sc003_…` read
   back with `rqrr`; no code is 404; no such method is 404; showing records nothing
-- [ ] T054 [P] [US2] Failing tests in `$UNIT/sale/PayingTest.kt`: AS2-4, AS2-5 (also with the amount to type),
+- [X] T054 [P] [US2] Failing tests in `$UNIT/sale/PayingTest.kt`: AS2-4, AS2-5 (also with the amount to type),
   AS2-6 (no sale before `Record`), AS2-7 (items still there), AS2-8 (names the sale, also one waiting on this
   tablet), no code when the comparison fails
-- [ ] T055 [P] [US2] Failing tests in `$DEVICE/PayScreenTest.kt`: AS2-3 (shop, method, account name, full
+- [X] T055 [P] [US2] Failing tests in `$DEVICE/PayScreenTest.kt`: AS2-3 (shop, method, account name, full
   name, amount; sizes of research R9 on a phone and a tablet), `f015_sc006_…` under 1 second, largest text,
   the screen reader's sentence
-- [ ] T056 [US2] `$APP/pay/PaymentQr.kt` (amount and comparison) and `$APP/pay/QrPattern.kt` (pattern from
+- [X] T056 [US2] `$APP/pay/PaymentQr.kt` (amount and comparison) and `$APP/pay/QrPattern.kt` (pattern from
   ZXing). Needs T052
-- [ ] T057 [US2] `$APP/ui/pay/PaymentCard.kt` and `$APP/ui/pay/PayScreen.kt` with the texts of
+- [X] T057 [US2] `$APP/ui/pay/PaymentCard.kt` and `$APP/ui/pay/PayScreen.kt` with the texts of
   `contracts/app-ui.md`; the screen stays on while it shows; its way in and back in
   `$APP/ui/sale/SaleOverScreen.kt` and `$APP/ui/sale/SalePayment.kt`. Needs T054 to T056
 - [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total, `src/support/payment_qr/drawing.rs` draws it by

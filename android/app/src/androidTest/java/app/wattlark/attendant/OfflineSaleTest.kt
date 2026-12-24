@@ -25,8 +25,8 @@ class OfflineSaleTest : ScreenTest() {
         tap(spoken("Shoe cleaning"))
         tap(button("Pay"))
         tap(button("GCash"))
-        type("GCash reference number", "G-9")
-        tap(button("Confirm ₱ 250.00"))
+        type("Reference number", "G900009")
+        tap(button("Record ₱ 250.00"))
         see(tab("Shift"))
 
         openTab("Shift")

@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.pay.ReadReceipt
+import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.records.Answer
@@ -54,6 +55,9 @@ sealed interface SaleProblem {
     /** Nothing was kept; the sale stays on screen. */
     data object TabletFull : SaleProblem
 
+    /** The number is on a sale that is still on this tablet (015 AS2-8); the server says the same of its own. */
+    data class ReferenceUsed(val totalMinor: Long, val madeMs: Long, val nowMs: Long) : SaleProblem
+
     /** Any other refusal (`invalid`, `reference_used`, ...): the server's own words. */
     data class Refused(val message: String?) : SaleProblem
 }
@@ -85,6 +89,9 @@ data class SaleScreenState(
     val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
     val count: Long get() = lines.sumOf { it.quantity }
     val totalMinor: Long get() = lines.sumOf { it.totalMinor }
+
+    /** The code on the payment screen, for the total as it is now. */
+    val code: ShownCode? get() = payment.code(totalMinor)
     val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && payment.isComplete
 
     fun machinesFor(item: CatalogueItem): List<Machine> {
@@ -199,18 +206,25 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun payCash() = pay { cash() }
 
-    fun payBy(methodId: String) = pay { by(methodId) }
+    /** A line removed before stays out: the customer may already scan the total. */
+    fun payBy(methodId: String) {
+        forgetRemoved()
+        pay { by(methodId) }
+    }
+
+    fun codeNotAccepted() = pay { codeRefused() }
 
     fun referenceChanged(text: String) = pay { copy(reference = text) }
 
-    /** Replaces an earlier photo, but not once the sale is being recorded (015 FR-035). */
-    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) {
-        if (!_state.value.busy) pay { with(TakenReceipt(photo, read)) }
-    }
+    /** Replaces an earlier photo. */
+    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) = pay { with(TakenReceipt(photo, read)) }
 
     fun pickNumber(number: String) = pay { picking(number) }
 
-    private fun pay(change: SalePayment.() -> SalePayment) = _state.update { it.copy(payment = it.payment.change(), problem = null) }
+    /** Nothing changes any more once the sale is being recorded (015 FR-035). */
+    private fun pay(change: SalePayment.() -> SalePayment) = _state.update {
+        if (it.busy) it else it.copy(payment = it.payment.change(), problem = null)
+    }
 
     fun dismissRecorded() = _state.update { it.copy(recorded = null) }
 
@@ -222,6 +236,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(busy = true, problem = null, banner = null) }
         viewModelScope.launch {
             val sale = draft.sale(paid) ?: return@launch problem(SaleProblem.NoOpenShift)
+            usedReference(draft.payment)?.let { return@launch problem(it) }
             val photo = draft.payment.receipt?.photo?.takeIf { sale.photo != null }
             val (result, photoKept) = if (photo == null) RecordedWithPhoto(container.record(sale), photoKept = false) else container.record(sale, photo)
             val photoLost = photo != null && !photoKept
@@ -239,6 +254,11 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
                 }
             }
         }
+    }
+
+    private suspend fun usedReference(payment: SalePayment): SaleProblem? {
+        val number = payment.number?.takeIf { payment.method?.asksReference == true } ?: return null
+        return container.waitingSales.withReference(number)?.let { SaleProblem.ReferenceUsed(it.totalMinor, it.madeMs, nowMs()) }
     }
 
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }

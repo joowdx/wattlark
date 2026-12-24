@@ -22,7 +22,7 @@ From top to bottom; the button stays in place at the bottom.
 | Card, white | `{shop}`, `BPI`, the code, the account name, the full name below it if there is one |
 | Amount | `₱140.00` as a large figure under the code, inside the card |
 | Below the card, code without amount | `The customer types ₱140.00.` |
-| Below the card, code with amount | text button `Code not accepted` |
+| Below the card, code with amount | button `Code not accepted` |
 | Reference, if the method asks for one | field `Reference number`, and button `Take photo` |
 | Bottom | `Record ₱140.00` |
 
@@ -33,8 +33,9 @@ From top to bottom; the button stays in place at the bottom.
 - If the comparison of research R8 fails, there is no code: `This code cannot be shown. Use another payment
   method.`
 - Wide screens put the card left and the rest right.
-- `Record` is enabled when the reference has its form or none is asked for. It never says that a payment
-  arrived.
+- `Record` is enabled when the reference has its form or none is asked for. Spaces in it do not count. It never
+  says that a payment arrived.
+- A line that was removed from the sale cannot be brought back (`Undo`) once a method is chosen.
 - A screen reader reads the card as one: `Code for ₱140.00, BPI, JUAN D.`
 
 ## Take photo

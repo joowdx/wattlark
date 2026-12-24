@@ -6,10 +6,14 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.PaymentMethods
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.pay.FoundNumber
+import app.wattlark.attendant.pay.PaymentExamples
 import app.wattlark.attendant.pay.ReadReceipt
+import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
@@ -31,7 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Paying by a method: the photo of the customer's receipt, before and while the sale is recorded (015 US8). */
+/** Paying by a method: the code on screen (015 US2), and the photo of the customer's receipt (US8). */
 class PayingTest {
     @get:Rule
     val main = MainRule()
@@ -49,6 +53,129 @@ class PayingTest {
 
     @After
     fun tearDown() = shop.close()
+
+    @Test
+    fun f015_as2_1_the_code_on_screen_holds_the_sales_total() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        assertEquals(ShownCode.Ready(CODE.withAmount.getValue(14_000), customerTypes = false), sale.state.value.code)
+
+        sale.payCash()
+        assertNull("cash has no code", sale.state.value.code)
+        sale.payBy("card")
+        assertNull("this method has none either", sale.state.value.code)
+    }
+
+    @Test
+    fun f015_a_removed_line_cannot_come_back_once_the_code_shows_the_total() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.payCash()
+        val line = sale.state.value.lines.first()
+        sale.remove(line)
+        assertEquals(line, sale.state.value.removed)
+
+        sale.payBy("bpi")
+        assertNull(sale.state.value.removed)
+    }
+
+    @Test
+    fun f015_as2_2_without_the_same_account_no_code_is_shown() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS.replace(CODE.content, CODE.content.dropLast(9))
+
+        assertEquals(ShownCode.Broken, payingByBpi().state.value.code)
+    }
+
+    @Test
+    fun f015_as2_4_a_code_that_takes_no_amount_is_the_owners_and_the_customer_types() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS.replace(""""takes_amount":true""", """"takes_amount":false""")
+
+        assertEquals(ShownCode.Ready(CODE.content, customerTypes = true), payingByBpi().state.value.code)
+    }
+
+    @Test
+    fun f015_as2_5_a_code_not_accepted_is_shown_without_the_amount_until_the_screen_closes() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+
+        sale.codeNotAccepted()
+        assertEquals(ShownCode.Ready(CODE.content, customerTypes = true), sale.state.value.code)
+
+        sale.payCash()
+        sale.payBy("bpi")
+        assertEquals(ShownCode.Ready(CODE.withAmount.getValue(14_000), customerTypes = false), sale.state.value.code)
+    }
+
+    @Test
+    fun f015_as2_6_no_sale_exists_until_it_is_recorded_with_its_reference() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        listOf("", "12345", "7012-345678", "7".repeat(33)).forEach {
+            sale.referenceChanged(it)
+            assertFalse(it, sale.state.value.canConfirm)
+        }
+        sale.referenceChanged("7012 345 678901")
+        assertTrue(sale.state.value.canConfirm)
+        assertTrue(shop.records.records.first().isEmpty())
+
+        val data = sale.recordedData()
+        assertEquals("\"v1\"", data["version_id"].toString())
+        assertEquals("""{"number":"7012345678901","source":"typed"}""", data["reference"].toString())
+    }
+
+    @Test
+    fun f015_as2_7_going_back_from_the_code_records_nothing_and_keeps_the_items() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        val before = sale.state.value
+
+        sale.payCash()
+
+        val state = sale.state.value
+        assertEquals(before.lines, state.lines)
+        assertTrue("the sale is still open", state.sheetOpen)
+        assertTrue(state.payment.isCash)
+        assertTrue(shop.records.records.first().isEmpty())
+    }
+
+    @Test
+    fun f015_as2_8_a_number_of_a_sale_waiting_on_this_tablet_is_refused_naming_that_sale() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        shop.server.close()
+        sale.referenceChanged("7012345678901")
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        sale.payAgain("card")
+        sale.confirm()
+        sale.state.first { it.recorded != null && it.lines.isEmpty() }
+        sale.payAgain("bpi")
+        sale.referenceChanged("7012345678901")
+        sale.confirm()
+        val state = sale.state.first { it.problem != null }
+
+        val kept = shop.records.records.first()
+        val used = state.problem as SaleProblem.ReferenceUsed
+        assertEquals(14_000L, used.totalMinor)
+        assertEquals(shop.container.clock.timesOf(kept).first().ms, used.madeMs)
+        assertEquals("the items are still there", 1, state.lines.size)
+        assertFalse(state.busy)
+        assertEquals("nothing more is kept", 2, kept.size)
+
+        shop.container.record(Entry.VoidAsked(Which(key = kept.first().made.key), "Wrong item"))
+        sale.confirm()
+        sale.state.first { it.recorded != null && it.lines.isEmpty() }
+    }
+
+    @Test
+    fun f015_nothing_changes_while_the_sale_is_being_recorded() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.referenceChanged("7012345678901")
+        shop.answerRecords(RECORDED)
+
+        sale.confirm()
+        sale.payCash()
+        sale.referenceChanged("1111111")
+
+        assertEquals("7012345678901", sale.state.value.payment.reference)
+        assertFalse(sale.state.value.payment.isCash)
+        sale.state.first { it.recorded != null }
+    }
 
     @Test
     fun f015_as8_1_the_number_found_is_filled_in_and_nothing_is_recorded_until_confirmed() = runTest(timeout = 20.seconds) {
@@ -245,6 +372,12 @@ class PayingTest {
         return sale
     }
 
+    private fun SaleViewModel.payAgain(method: String) {
+        tap(state.value.catalogue!!.items.single())
+        openSheet()
+        payBy(method)
+    }
+
     private suspend fun SaleViewModel.recordedData(): JsonObject {
         shop.answerRecords(RECORDED)
         confirm()
@@ -260,8 +393,9 @@ class PayingTest {
     private companion object {
         val PHOTO = ReceiptPhoto("the picture".toByteArray())
         const val USED = "This reference is already on the ₱140.00 sale of 14:05."
-        const val METHODS = """{"revision":2,"methods":[
-            {"id":"bpi","version_id":"v1","name":"BPI","asks_reference":true},
+        val CODE = PaymentExamples.personal
+        val METHODS = """{"revision":2,"methods":[
+            {"id":"bpi","version_id":"v1","name":"BPI","asks_reference":true,"code":{"content":"${CODE.content}","account_name":"${CODE.accountName}","takes_amount":true}},
             {"id":"card","version_id":"v2","name":"Card","asks_reference":false}]}"""
         const val CATALOGUE = """{"items":[{"id":"shoe","name":"Shoe cleaning","kind":"service","price_minor":14000}],"machines":[]}"""
         const val RECORDED = """{"id":"sale1","ts_ms":1765800000000,"payment":"method","total_minor":14000,"state":"recorded","lines":[],"on_hand":{}}"""

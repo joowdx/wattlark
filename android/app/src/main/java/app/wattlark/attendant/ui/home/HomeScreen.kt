@@ -121,7 +121,7 @@ private fun OpenShiftHome(container: AppContainer, shown: ShownShift, state: Shi
         label = "over the tabs",
     ) { over ->
         when (over) {
-            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop.currency, snackbar) }
+            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, snackbar) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
             null -> Tabs(tab, onTab = { tab = it }, state, shiftViewModel, saleViewModel, stockViewModel) {
                 val account = Account(shown.shift.openedBy.name) { accountOpen = true }

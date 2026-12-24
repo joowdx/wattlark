@@ -69,6 +69,8 @@ sealed interface Entry {
     data class SaleMade(val shift: Which, val paid: Paid, val lines: List<Line>) : Entry {
         @Serializable
         data class Line(val item: Ref, val kind: ItemKind, val machine: Ref?, val quantity: Long, val priceMinor: Long)
+
+        val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }
 
     @Serializable

@@ -42,6 +42,7 @@ import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
+import app.wattlark.attendant.records.WaitingSales
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
 import java.io.IOException
@@ -92,6 +93,7 @@ class AppContainer(
     val photos = PhotoStore(photoFiles, photoList, clock)
 
     val figures = ShownFigures(cache, records, clock)
+    val waitingSales = WaitingSales(records, clock)
 
     val paymentMethods = PaymentMethodList(cache) { call { paymentMethods() } }
 
