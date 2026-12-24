@@ -11,7 +11,12 @@ import SetupTabs from '@/components/SetupTabs';
 import { Button } from '@/components/ui/button';
 import { useWide } from '@/hooks/useWide';
 import { catalogueItems as routes } from '@/lib/routes';
-import type { CatalogueItem, ItemKind, SharedProps } from '@/types';
+import type {
+    CatalogueItem,
+    ItemKind,
+    PictureChoices,
+    SharedProps,
+} from '@/types';
 
 /** What is open over the list: the form for a new item or for one of them, or a question. */
 type Open =
@@ -23,9 +28,13 @@ type Open =
 export default function Catalogue({
     items,
     kinds,
+    pictures,
+    suggested_colour,
 }: {
     items: CatalogueItem[];
     kinds: ItemKind[];
+    pictures: PictureChoices;
+    suggested_colour: number;
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
     const wide = useWide();
@@ -91,6 +100,8 @@ export default function Catalogue({
                 <ItemForm
                     shopId={shop.id}
                     kinds={kinds}
+                    pictures={pictures}
+                    suggestedColour={suggested_colour}
                     item={open.form === 'edit' ? open.item : undefined}
                     onClose={close}
                 />

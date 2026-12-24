@@ -107,6 +107,7 @@ StockIndex.layout = { title: 'Stock', section: 'sales', tint: '#0D5A4D' };
 
 const pictureOf = ({ item }: StockRow) => ({
     kind: 'product' as const,
+    icon: item.icon,
     colour: item.colour,
 });
 

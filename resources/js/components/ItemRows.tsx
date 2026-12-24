@@ -44,6 +44,7 @@ export default function ItemRows({
                     <ItemMedia className="translate-y-0! self-center!">
                         <Picture
                             kind={item.kind}
+                            icon={item.icon}
                             colour={item.colour}
                             dimmed={!item.active}
                             size={48}

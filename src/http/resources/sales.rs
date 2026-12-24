@@ -22,7 +22,8 @@ pub struct SaleLineResource {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
-    /// The colour of a product's picture.
+    /// The item's picture as it is now; None for a washer or dryer item.
+    pub icon: Option<String>,
     pub colour: Option<i64>,
     pub machine: Option<MachineRef>,
     pub quantity: i64,
@@ -112,7 +113,7 @@ impl SaleResource {
             .into_iter()
             .map(|m| (m.id, m.name))
             .collect();
-        let colours = CatalogueItem::colours(lines.values().flatten().map(|l| l.item_id)).await?;
+        let pictures = CatalogueItem::pictures(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -166,9 +167,11 @@ impl SaleResource {
                         .remove(&sale.id)
                         .unwrap_or_default()
                         .into_iter()
-                        .map(|l| SaleLineResource {
+                        .map(|l| (pictures.get(&l.item_id).cloned().unzip(), l))
+                        .map(|((icon, colour), l)| SaleLineResource {
                             item_id: l.item_id,
-                            colour: colours.get(&l.item_id).copied(),
+                            icon,
+                            colour,
                             machine: l.machine_id.map(|id| MachineRef {
                                 id,
                                 name: machines.get(&id).cloned().unwrap_or_default(),

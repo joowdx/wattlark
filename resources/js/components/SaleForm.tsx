@@ -267,6 +267,7 @@ function SaleLine({
                 {item && (
                     <Picture
                         kind={item.kind}
+                        icon={item.icon}
                         colour={item.colour}
                         size={44}
                         className="tablet:hidden"

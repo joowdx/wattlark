@@ -6,6 +6,7 @@ mod catalogue_item;
 mod cycle;
 mod event;
 mod held_decision;
+pub mod item_picture;
 mod machine;
 mod phone;
 mod phone_record;

@@ -14,8 +14,10 @@ pub struct CounterItem {
     pub name: String,
     pub kind: ItemKind,
     pub price: MoneyResource,
-    /// These four are set for products only.
+    /// The picture of a product or service.
+    pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// These three are set for products only.
     pub unit: Option<String>,
     pub on_hand: Option<i64>,
     pub low: Option<bool>,
@@ -38,6 +40,7 @@ impl CounterItem {
                     price: MoneyResource::new(Money(price.price_minor), &shop.currency),
                     id: item.id,
                     kind: item.kind,
+                    icon: item.icon,
                     colour: item.colour,
                     unit: item.unit,
                     name: item.name,

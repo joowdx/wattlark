@@ -161,3 +161,109 @@ async fn f016_as1_9_one_row_for_each_item_in_a_narrow_window(app: Application) {
     );
     chrome.close().await;
 }
+
+/// The boxes of what `selector` finds in the open form, as `[left, top, width, height]`.
+async fn boxes(tab: &Tab, selector: &str) -> Vec<[f64; 4]> {
+    let found = tab
+        .js(format!(
+            "[...document.querySelectorAll('{OVERLAY} {selector}')].map(e => e.getBoundingClientRect())
+               .map(r => [r.left, r.top, r.width, r.height])"
+        ))
+        .await;
+    serde_json::from_value(found).expect("boxes")
+}
+
+fn choice(label: &str) -> String {
+    format!("document.querySelector('{OVERLAY} [role=radio][aria-label=\"{label}\"]')")
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f016_fr017_the_picture_and_its_choices_at_every_width(app: Application) {
+    let Some(chrome) = chrome("f016_fr017").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    let path = format!("/shops/{}/items", f.shop);
+    tab.sign_in(&path).await;
+
+    for width in [360, 480, 660, 820, 821, 1280] {
+        tab.resize(width, 900).await;
+        tab.open(&path).await;
+        let add = button("main", "Add item");
+        tab.open_form(&add, "Add item").await;
+        tab.choose("item-kind", "Product").await;
+        tab.still().await;
+
+        let icons = boxes(&tab, "[data-choices=icon] [role=radio]").await;
+        assert_eq!(icons.len(), 13, "{width}: icons");
+        for [_, _, w, h] in icons {
+            assert!((44.0..=64.0).contains(&w), "{width}: an icon {w} px wide");
+            assert!((w - h).abs() <= 1.0, "{width}: an icon {w} by {h}");
+        }
+        let colours = boxes(&tab, "[data-choices=colour] [role=radio]").await;
+        assert_eq!(colours.len(), 13, "{width}: colors");
+        for [_, _, w, h] in colours {
+            assert_eq!((w, h), (44.0, 44.0), "{width}: a color");
+        }
+
+        let [_, top, _, height] = boxes(&tab, "[data-part=picture] [data-picture]").await[0];
+        let [_, label, ..] = boxes(&tab, "label[for=item-name]").await[0];
+        let [_, price, _, tall] = boxes(&tab, "#item-price").await[0];
+        assert!(
+            (top - label).abs() <= 2.0,
+            "{width}: it starts at {top}, Name at {label}"
+        );
+        assert!(
+            (top + height - price - tall).abs() <= 2.0,
+            "{width}: it ends at {}, Price at {}",
+            top + height,
+            price + tall
+        );
+    }
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f016_fr017_a_picture_is_chosen_by_keyboard_alone(app: Application) {
+    let Some(chrome) = chrome("f016_fr017_keyboard").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in(&format!("/shops/{}/items", f.shop)).await;
+    let add = button("main", "Add item");
+    tab.open_form(&add, "Add item").await;
+    tab.choose("item-kind", "Service").await;
+    tab.fill("#item-name", "Shoe cleaning").await;
+    tab.fill("#item-price", "120").await;
+
+    // One stop for the icons and one for the colors; the arrows move inside each.
+    let focused = |label: &str| format!("document.activeElement === {}", choice(label));
+    tab.tab_on().await;
+    tab.must(focused("Stars"), "Tab does not reach the icons")
+        .await;
+    tab.arrow_right().await;
+    tab.must(focused("Shoe"), "the arrow does not move").await;
+    tab.space().await;
+    tab.tab_on().await;
+    tab.must(focused("Teal"), "Tab does not reach the colors")
+        .await;
+    tab.arrow_right().await;
+    tab.must(focused("Violet"), "the arrow does not move").await;
+    tab.arrow_right().await;
+    tab.must(focused("Pink"), "the arrow does not move").await;
+    tab.space().await;
+    tab.tab_on().await;
+    tab.enter().await;
+    tab.form_closed().await;
+
+    let saved = "SELECT count(*) FROM catalogue_items
+                 WHERE name = 'Shoe cleaning' AND icon = 'shoe' AND colour = 1";
+    assert_eq!(eventually(saved, 1).await, 1, "not saved as chosen");
+    chrome.close().await;
+}

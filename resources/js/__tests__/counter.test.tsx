@@ -92,7 +92,13 @@ const money = (minor: number) => ({
     minor,
     text: `₱${(minor / 100).toFixed(2)}`,
 });
-const unstocked = { colour: null, unit: null, on_hand: null, low: null };
+const unstocked = {
+    icon: null,
+    colour: null,
+    unit: null,
+    on_hand: null,
+    low: null,
+};
 const items = [
     {
         id: 'wash',
@@ -270,7 +276,12 @@ describe('SaleForm', () => {
     });
 
     it('f011 AS4-1 says how many of a product are left, and when that is low', () => {
-        const product = { ...items[2], kind: 'product' as const, colour: 0 };
+        const product = {
+            ...items[2],
+            kind: 'product' as const,
+            icon: 'sachet',
+            colour: 0,
+        };
         render(
             <SaleForm
                 shopId="shop-1"

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
     AlertDialog,
@@ -59,6 +59,13 @@ export default function FormOverlay({
     const settled = useRef(new Map<HTMLFormElement, string>());
     const askedFrom = useRef<HTMLElement>(null);
 
+    // A keyboard that opens leaves less of the form; the field in use stays in what is left.
+    useEffect(() => {
+        document.activeElement
+            ?.closest('[data-overlay-body] *')
+            ?.scrollIntoView({ block: 'nearest' });
+    }, [area.height]);
+
     const leave = () => {
         if (busy) {
             return;
@@ -114,7 +121,7 @@ export default function FormOverlay({
                 <Dialog open onOpenChange={onOpenChange}>
                     <DialogContent
                         {...content}
-                        className="flex flex-col gap-0 p-0 sm:max-w-xl"
+                        className="flex flex-col gap-0 p-0 transition-none sm:max-w-xl"
                         style={{
                             top: area.top + area.height / 2,
                             maxHeight: area.height - 48,

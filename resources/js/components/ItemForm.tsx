@@ -3,27 +3,45 @@ import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import FormOverlay from '@/components/FormOverlay';
 import { OverlayForm } from '@/components/OverlayForm';
+import { PLAIN } from '@/components/ItemPicture';
+import type { ItemPictureKind } from '@/components/ItemPicture';
 import Picture from '@/components/Picture';
+import PicturePicker from '@/components/PicturePicker';
+import type { Chosen } from '@/components/PicturePicker';
 import { FieldDescription } from '@/components/ui/field';
 import { ITEM_KINDS } from '@/lib/labels';
 import { catalogueItems as routes } from '@/lib/routes';
-import type { CatalogueItem, ItemKind } from '@/types';
+import type { CatalogueItem, ItemKind, PictureChoices } from '@/types';
 
 /** Adds an item to the price list, or changes `item`, over the page. */
 export default function ItemForm({
     shopId,
     kinds,
+    pictures,
+    suggestedColour,
     item,
     onClose,
 }: {
     shopId: string;
     kinds: ItemKind[];
+    pictures: PictureChoices;
+    suggestedColour: number;
     item?: CatalogueItem;
     onClose: () => void;
 }) {
     // The page behind may bring the item again while the form is open: the form keeps its own.
     const [start] = useState(item);
     const [kind, setKind] = useState<ItemKind>(start?.kind ?? kinds[0]);
+    const starting = (of: ItemKind): Chosen => {
+        if (start?.icon && start.colour !== null) {
+            return { icon: start.icon, colour: start.colour };
+        }
+
+        return of === 'product'
+            ? { icon: PLAIN.product.icon, colour: suggestedColour }
+            : PLAIN.service;
+    };
+    const [chosen, setChosen] = useState(() => starting(kind));
     const id = start ? `item-${start.id}` : 'item';
 
     return (
@@ -52,9 +70,10 @@ export default function ItemForm({
                                     id={`${id}-kind`}
                                     name="kind"
                                     value={kind}
-                                    onValueChange={(k) =>
-                                        setKind(k as ItemKind)
-                                    }
+                                    onValueChange={(k) => {
+                                        setKind(k as ItemKind);
+                                        setChosen(starting(k as ItemKind));
+                                    }}
                                     aria-invalid={
                                         errors.kind ? true : undefined
                                     }
@@ -66,8 +85,12 @@ export default function ItemForm({
                             </Field>
                         )}
                         <div className="flex items-start gap-5 phone:gap-3">
-                            <div data-part="picture" className="w-40 shrink-0">
-                                <Picture kind={kind} colour={start?.colour} />
+                            {/* As tall as Name and Price beside it (FR-006). */}
+                            <div
+                                data-part="picture"
+                                className="w-[10.65rem] shrink-0"
+                            >
+                                <Picture kind={kind} {...chosen} />
                             </div>
                             <div className="flex min-w-0 flex-1 flex-col gap-5">
                                 <Field
@@ -97,6 +120,16 @@ export default function ItemForm({
                         {kind === 'product' && (
                             <Stock id={id} item={start} errors={errors} />
                         )}
+                        {!start && isPictured(kind) && (
+                            <PicturePicker
+                                id={id}
+                                kind={kind}
+                                choices={pictures}
+                                chosen={chosen}
+                                onChoose={setChosen}
+                                errors={errors}
+                            />
+                        )}
                         {start && (
                             <FieldDescription>
                                 {ITEM_KINDS[start.kind]} stays as it is. To sell
@@ -109,6 +142,11 @@ export default function ItemForm({
             </OverlayForm>
         </FormOverlay>
     );
+}
+
+/** Whether the owner chooses the picture; a washer or dryer item has the machine's. */
+function isPictured(kind: ItemKind): kind is ItemPictureKind {
+    return kind === 'service' || kind === 'product';
 }
 
 /** What only a product has: its unit, what is on the shelf when it is added, and when it is low. */

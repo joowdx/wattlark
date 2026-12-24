@@ -75,6 +75,7 @@ const sale: Sale = {
         {
             item_name: 'Wash',
             item_kind: 'washer',
+            icon: null,
             colour: null,
             machine: null,
             quantity: 1,

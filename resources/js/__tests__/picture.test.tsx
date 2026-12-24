@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import MachineCard from '@/components/MachineCard';
 import Picture, { MachinePicture } from '@/components/Picture';
+import type { PictureProps } from '@/components/Picture';
+import items from '../../pictures/items.json';
 
 // 011 AS3-2 to AS3-4: a machine's picture moves only while the server says Running, whatever its
 // watts are, and the word that says the same is always beside it.
@@ -118,18 +120,44 @@ describe('Picture', () => {
         expect(moving(card('dryer', 'idle', 1800))).toHaveLength(0);
     });
 
-    it('draws twelve products in different colours, and never fails on a number it does not know', () => {
-        const colours = Array.from({ length: 12 }, (_, colour) => {
-            const { container } = render(
-                <Picture kind="product" colour={colour} />,
+    it('f016 FR-013 every icon is drawn, and none of them moves', () => {
+        const drawn = new Set<string>();
+
+        for (const icon of Object.keys(items)) {
+            const { container, unmount } = render(
+                <Picture kind="service" icon={icon} colour={1} />,
             );
+            expect(container.querySelector('path'), icon).toBeTruthy();
+            expect(moving(container), icon).toHaveLength(0);
+            drawn.add(container.innerHTML);
+            unmount();
+        }
 
-            return container.querySelector<HTMLElement>('[data-picture]')!.style
-                .backgroundImage;
-        });
+        expect(drawn.size).toBe(26);
+        const colours = Array.from({ length: 13 }, (_, colour) =>
+            ground({ kind: 'product', colour }),
+        );
+        expect(new Set(colours).size).toBe(13);
+    });
 
-        expect(new Set(colours).size).toBe(12);
-        const { container } = render(<Picture kind="product" colour={99} />);
-        expect(container.querySelector('[data-picture=product]')).toBeTruthy();
+    it('f016 FR-010 an icon or colour it does not know is drawn as the plain picture', () => {
+        const plain = { service: 'stars', product: 'sachet' };
+
+        for (const kind of ['service', 'product'] as const) {
+            const { container: known } = render(
+                <Picture kind={kind} icon={plain[kind]} />,
+            );
+            const { container: unknown } = render(
+                <Picture kind={kind} icon="from-a-later-version" colour={99} />,
+            );
+            expect(unknown.innerHTML).toBe(known.innerHTML);
+        }
     });
 });
+
+function ground(of: PictureProps) {
+    const { container } = render(<Picture {...of} />);
+
+    return container.querySelector<HTMLElement>('[data-picture]')!.style
+        .backgroundImage;
+}

@@ -43,6 +43,7 @@ export default function ItemTable({
                                 picture={
                                     <Picture
                                         kind={item.kind}
+                                        icon={item.icon}
                                         colour={item.colour}
                                         dimmed={!item.active}
                                         size={42}

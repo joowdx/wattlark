@@ -11,7 +11,7 @@ export default function Mosaic({
     size,
     className,
 }: {
-    of: Pick<PictureProps, 'kind' | 'colour'>[];
+    of: Pick<PictureProps, 'kind' | 'icon' | 'colour'>[];
     size?: number;
     className?: string;
 }) {

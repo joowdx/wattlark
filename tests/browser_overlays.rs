@@ -257,9 +257,12 @@ async fn f016_as1_7_title_and_buttons_stay_in_view(app: Application) {
         tab.open(&page.path).await;
         tab.open_form(&page.add(), "Add item").await;
         tab.choose("item-kind", "Product").await;
+        tab.fill("#item-low", "4").await;
         tab.resize(width, height).await;
         let scrolls = "(e => e.scrollHeight > e.clientHeight + 40)(document.querySelector('[data-overlay-body]'))";
         tab.must(scrolls, "the fields do not scroll").await;
+        let what = format!("{width}x{height}: the field in use when the keyboard opens");
+        tab.in_view(&q("#item-low"), &what).await;
         for field in ["#item-name", "#item-low"] {
             tab.fill(field, "5").await;
             for (what, el) in [

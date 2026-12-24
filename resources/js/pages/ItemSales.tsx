@@ -19,6 +19,7 @@ type Row = {
     item_id: string;
     name: string;
     kind: ItemKind;
+    icon: string | null;
     colour: number | null;
     quantity: number;
     amount: Money;
@@ -122,6 +123,7 @@ export default function ItemSales({
                                     picture={
                                         <Picture
                                             kind={r.kind}
+                                            icon={r.icon}
                                             colour={r.colour}
                                             size={42}
                                         />

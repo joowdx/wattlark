@@ -25,6 +25,7 @@ export default function ItemCards({
                 >
                     <Picture
                         kind={item.kind}
+                        icon={item.icon}
                         colour={item.colour}
                         className="mb-2.5 w-full shadow-[0_8px_24px_rgba(0,0,0,.4)]"
                     />

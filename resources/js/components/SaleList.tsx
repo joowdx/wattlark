@@ -116,7 +116,11 @@ export default function SaleList({
 
 /** What was sold: one item's picture, or several as one. */
 export function SalePicture({ lines }: { lines: SaleLine[] }) {
-    const items = lines.map((l) => ({ kind: l.item_kind, colour: l.colour }));
+    const items = lines.map((l) => ({
+        kind: l.item_kind,
+        icon: l.icon,
+        colour: l.colour,
+    }));
 
     return items.length === 1 ? (
         <Picture {...items[0]} size={64} />

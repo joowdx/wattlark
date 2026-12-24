@@ -1,11 +1,10 @@
 //! 011 data-model.md: a sale may have no shift, and a product has a colour. The database refuses
-//! what the actions refuse.
+//! what the actions refuse. 016 replaced the rule that a colour never changes: see
+//! `f016_schema_a_picture_can_change_and_the_kind_still_cannot`.
 
 mod f003_common;
 
-use app::models::{
-    AuditAction, AuditEntity, CatalogueItem, ChainStatus, Phone, Sale, Shift, Shop, User,
-};
+use app::models::{AuditAction, AuditEntity, ChainStatus, Phone, Sale, Shift, Shop, User};
 use app::services::{AuditGate, sales_ledger};
 use f003_common::ledger::{record, run};
 use laravel::str::Uuid;
@@ -50,9 +49,11 @@ impl Rows {
     }
 
     async fn item(&self, kind: &str, unit: Option<&str>, colour: &str) -> Result<u64, String> {
+        let pictured = matches!(kind, "product" | "service");
+        let icon = if pictured { "'soap'" } else { "NULL" };
         run(&format!(
-            "INSERT INTO catalogue_items (id, shop_id, name, kind, unit, colour, created_ms)
-             VALUES ('{}', '{}', '{}', '{kind}', {}, {colour}, 1)",
+            "INSERT INTO catalogue_items (id, shop_id, name, kind, unit, icon, colour, created_ms)
+             VALUES ('{}', '{}', '{}', '{kind}', {}, {icon}, {colour}, 1)",
             laravel::str::uuid7(),
             self.shop.id,
             laravel::str::random(12),
@@ -118,38 +119,21 @@ async fn f011_schema_a_sales_shift_is_open_and_of_its_shop(_app: Application) {
 }
 
 #[laravel::test]
-async fn f011_schema_exactly_the_products_have_a_colour(_app: Application) {
+async fn f011_schema_exactly_the_products_and_services_have_a_colour(_app: Application) {
     let r = rows().await;
-    for colour in ["0", "11"] {
-        assert_eq!(r.item("product", Some("sachet"), colour).await, Ok(1));
+    // 016 gives services a colour too, and adds teal (12).
+    for (kind, unit) in [("product", Some("sachet")), ("service", None)] {
+        for colour in ["0", "12"] {
+            assert_eq!(r.item(kind, unit, colour).await, Ok(1));
+        }
+        for colour in ["-1", "13", "NULL"] {
+            refused_with(r.item(kind, unit, colour).await, "CHECK");
+        }
     }
-    for colour in ["-1", "12", "NULL"] {
-        refused_with(r.item("product", Some("sachet"), colour).await, "CHECK");
-    }
-    for kind in ["washer", "dryer", "service"] {
+    for kind in ["washer", "dryer"] {
         assert_eq!(r.item(kind, None, "NULL").await, Ok(1));
         refused_with(r.item(kind, None, "3").await, "CHECK");
     }
-}
-
-#[laravel::test]
-async fn f011_schema_a_products_colour_never_changes(_app: Application) {
-    let r = rows().await;
-    let item = CatalogueItem::factory()
-        .recycle(&r.shop)
-        .product("sachet")
-        .create()
-        .await
-        .unwrap();
-    let set = |colour: i64| {
-        format!(
-            "UPDATE catalogue_items SET colour = {colour} WHERE id = '{}'",
-            item.id
-        )
-    };
-    let now = item.colour.expect("a product has a colour");
-    assert_eq!(run(&set(now)).await, Ok(1));
-    refused_with(run(&set((now + 1) % 12)).await, "keeps");
 }
 
 #[laravel::test]

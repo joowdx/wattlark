@@ -107,7 +107,9 @@ impl Tab {
     }
 
     async fn rendered(&self, path: &str) {
-        let ready = "document.readyState === 'complete' && document.querySelector('main') !== null";
+        // A font that arrives later still moves the page.
+        let ready = "document.readyState === 'complete' && document.querySelector('main') !== null
+                     && document.fonts.status === 'loaded'";
         self.must(ready, &format!("{path} did not render")).await;
     }
 

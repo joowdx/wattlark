@@ -40,7 +40,7 @@ pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShif
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
-pub use catalogue::CatalogueRow;
+pub use catalogue::{CatalogueRow, PictureChoices};
 pub use counters::CounterItem;
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
 pub use event_rows::EventRow;

@@ -55,6 +55,7 @@ pub fn audit_action(a: &str) -> &'static str {
 pub fn audit_field(key: &str) -> String {
     match key {
         "lines" => "items".into(),
+        "colour" => "color".into(),
         "previous_minor" => "was".into(),
         "counted_minor" => "cash counted".into(),
         "expected_minor" => "cash expected".into(),

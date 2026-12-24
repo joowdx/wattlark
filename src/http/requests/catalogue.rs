@@ -1,7 +1,8 @@
 //! Price-list items (003 US2, 010 US2): a name of 1–60 characters, a kind, and a price above zero
 //! typed like `60.00` (003 research R3). A product also has a unit of 1–20 characters, the units on
 //! the shelf when added, and an optional low-stock level (010 data-model.md catalogue_items.unit,
-//! catalogue_items.low_stock); the actions refuse these on other kinds.
+//! catalogue_items.low_stock); the actions refuse these on other kinds, and an icon or colour (016)
+//! that is not one of the item's kind.
 
 use laravel::validation::Sometimes;
 
@@ -25,6 +26,8 @@ pub struct StoreItem {
     pub opening: Option<i64>,
     #[validate(min_value(0), max_value(1_000_000))]
     pub low_stock: Option<i64>,
+    pub icon: Option<String>,
+    pub colour: Option<i64>,
 }
 
 impl From<StoreItem> for NewItem {
@@ -36,6 +39,8 @@ impl From<StoreItem> for NewItem {
             unit: input.unit,
             opening: input.opening,
             low_stock: input.low_stock,
+            icon: input.icon,
+            colour: input.colour,
         }
     }
 }

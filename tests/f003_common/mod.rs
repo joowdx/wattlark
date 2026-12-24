@@ -48,7 +48,8 @@ pub async fn pos() -> Pos {
     let item = |name: &'static str, kind: ItemKind, price: i64| {
         CatalogueItem::factory()
             .recycle(&shop)
-            .state(move |i, _| i.name(name).kind(kind))
+            .of(kind)
+            .state(move |i, _| i.name(name))
             .priced(price, owner.id)
             .create()
     };

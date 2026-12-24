@@ -275,6 +275,7 @@ describe('ItemSales', () => {
                         item_id: 'i-wash',
                         name: 'Wash',
                         kind: 'washer',
+                        icon: null,
                         colour: null,
                         quantity: 3,
                         amount: peso(18_000),

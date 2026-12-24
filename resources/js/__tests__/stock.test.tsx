@@ -67,7 +67,13 @@ function show(
     render(
         <StockShow
             shop={{ id: 'shop-1', time_zone: 'Asia/Manila' } as ShopSummary}
-            item={{ id: 'item-1', name: 'Detergent', unit: 'sachet' }}
+            item={{
+                id: 'item-1',
+                name: 'Detergent',
+                unit: 'sachet',
+                icon: 'detergent',
+                colour: 0,
+            }}
             filters={{ from: null, to: null }}
             fields={{}}
             report={report}

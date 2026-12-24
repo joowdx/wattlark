@@ -52,7 +52,8 @@ export default function StockShow({
         id: string;
         name: string;
         unit: string | null;
-        colour?: number | null;
+        icon: string | null;
+        colour: number | null;
     };
     filters: StockRangeFilters;
     fields: StockRangeFields;
@@ -67,7 +68,13 @@ export default function StockShow({
             <PageHeader
                 label="Sales"
                 title={item.name}
-                picture={<Picture kind="product" colour={item.colour} />}
+                picture={
+                    <Picture
+                        kind="product"
+                        icon={item.icon}
+                        colour={item.colour}
+                    />
+                }
             >
                 {`Stock${item.unit ? ` in ${item.unit} units` : ''} by the shop's calendar days.`}
             </PageHeader>

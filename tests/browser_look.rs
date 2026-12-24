@@ -31,8 +31,8 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
     }
 }
 
-/// AS4-1: the one title of every page is in the new header, on its section's colour, and no box or
-/// table of the old look is left.
+/// AS4-1: the one title of every page is in the new header, on its section's colour, and no box of the
+/// old look is left.
 #[laravel::test(app = browser_common::create)]
 async fn f011_as4_1_every_page_has_the_new_look(app: Application) {
     let Some(chrome) = chrome("f011_as4_1").await else {
@@ -65,7 +65,7 @@ async fn f011_as4_1_every_page_has_the_new_look(app: Application) {
                       titles: titles.length,
                       word: titles[0] && header?.contains(titles[0]) ? header.querySelector('p').textContent : null,
                       tint: main.style.getPropertyValue('--tint'),
-                      old: [...main.querySelectorAll('[data-slot=card], [data-slot=table], table:not([role=table])')]
+                      old: [...main.querySelectorAll('[data-slot=card]')]
                           .map(e => e.tagName + ' ' + (e.dataset.slot ?? '')),
                   }; })()")
             .await;

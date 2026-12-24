@@ -5,7 +5,7 @@ import GapBadge from '@/components/GapBadge';
 import MachineStatusBadge, {
     OfflineDetail,
 } from '@/components/MachineStatusBadge';
-import { colours, MachinePicture } from '@/components/Picture';
+import { machineColour, MachinePicture } from '@/components/Picture';
 import { cn } from '@/lib/utils';
 import type { MachineStatus } from '@/types';
 
@@ -245,7 +245,7 @@ export default function MachineCard({
                     <Strip
                         values={strip}
                         gap={offline}
-                        colour={large ? '#fff' : colours(machine)[0]}
+                        colour={large ? '#fff' : machineColour(machine)}
                         tall={large}
                     />
                 )}

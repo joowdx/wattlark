@@ -171,7 +171,8 @@ export type CatalogueItem = {
     id: string;
     name: string;
     kind: ItemKind;
-    /** Products only: the number of its picture's colours. */
+    /** Services and products only: what its picture shows, and the number of its colour. */
+    icon: string | null;
     colour: number | null;
     active: boolean;
     price: Money;
@@ -286,6 +287,12 @@ export type CycleHistory = {
 
 // The counter (spec 003 contracts/ui-props.md).
 
+/** What the item form offers for a picture, in the order shown (016). */
+export type PictureChoices = {
+    icons: Record<'service' | 'product', { icon: string; name: string }[]>;
+    colours: { colour: number; name: string }[];
+};
+
 export type Payment = 'cash' | 'gcash';
 export type SaleState =
     'recorded' | 'void_pending' | 'voided' | 'void_rejected';
@@ -293,6 +300,7 @@ export type SaleState =
 export type SaleLine = {
     item_name: string;
     item_kind: ItemKind;
+    icon: string | null;
     colour: number | null;
     machine: { id: string; name: string } | null;
     quantity: number;
@@ -431,8 +439,10 @@ export type CounterItem = {
     name: string;
     kind: ItemKind;
     price: Money;
-    /** These four are set for products only. */
+    /** Services and products only. */
+    icon: string | null;
     colour: number | null;
+    /** These three are set for products only. */
     unit: string | null;
     on_hand: number | null;
     low: boolean | null;
@@ -464,6 +474,7 @@ export type StockRow = {
         id: string;
         name: string;
         unit: string | null;
+        icon: string | null;
         colour: number | null;
         low_stock: number | null;
         on_hand: number;

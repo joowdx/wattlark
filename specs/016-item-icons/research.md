@@ -136,10 +136,11 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 
 ## R12. Weight of the Status page
 
-- **Decision**: The item drawings are imported by the item part of `Picture` only, in a module of their
-  own (`ItemPicture.tsx`). Status draws machines only, through `Picture`'s machine part.
-- **Rationale**: Status loads 186.1 KB of 250 KB today. The drawings (under 5 KB), dialog and cmdk are
-  only on pages that use them. `check:bundle` proves it.
+- **Decision**: The item drawings are in a module of their own (`ItemPicture.tsx`), loaded with the
+  frame. Dialog, sheet and cmdk are only on pages that use them.
+- **Rationale**: The bar at the bottom of every page, Status included, shows a service's and a product's
+  picture, so keeping the drawings out of the first load would need a second copy of those two. They add
+  5 KB: Status loads 192.0 KB of 250 KB. `check:bundle` proves it.
 
 ## R13. The tablet
 

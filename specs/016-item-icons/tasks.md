@@ -117,52 +117,51 @@ show those pictures on the Price list and the Counter.
 
 ### Tests for User Story 2
 
-- [ ] T016 [P] [US2] Write failing tests in `tests/f016_pictures.rs`: the table's CHECK and trigger for
+- [X] T016 [P] [US2] Write failing tests in `tests/f016_pictures.rs`: the table's CHECK and trigger for
   `icon` and `colour`; each refusal in contracts/routes.md, with nothing saved; choices left out; the
   suggested colour (least used, lowest number, retired ones count, only this shop's, all 12 used); that
   `items.json` has a drawing for each icon of the set and no other, and `colours.json` 13 colours; the
   Create entry in the history says "color: Pink; icon: Shoe"; AS2-1 and AS2-2 (the page's `pictures` and
   `suggested_colour`); AS2-5 and SC-002 (added without choosing); a person who is not the owner is
   refused
-- [ ] T017 [P] [US2] Write failing tests in `tests/f016_everywhere.rs` for AS2-4 and SC-005: the same icon
+- [X] T017 [P] [US2] Write failing tests in `tests/f016_everywhere.rs` for AS2-4 and SC-005: the same icon
   and colour in every prop listed in contracts/routes.md "Other props", and null for washers and dryers
-- [ ] T018 [P] [US2] Write failing vitests in `resources/js/__tests__/picker.test.tsx` for AS2-3, AS2-6,
+- [X] T018 [P] [US2] Write failing vitests in `resources/js/__tests__/picker.test.tsx` for AS2-3, AS2-6,
   AS2-7 and AS2-8, names read out, the chosen one marked by a tick, arrow keys; and in `picture.test.tsx`
   that an unknown icon falls back and no item moves
-- [ ] T019 [P] [US2] Write failing browser tests in `tests/browser_price_list.rs`: icon choices 44–64 px at
+- [X] T019 [P] [US2] Write failing browser tests in `tests/browser_price_list.rs`: icon choices 44–64 px at
   the six widths; the picture as tall as Name and Price together; the picker by keyboard alone
 
 ### Implementation for User Story 2
 
-- [ ] T020 [US2] Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs` in place: data-model.md
+- [X] T020 [US2] Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs` in place: data-model.md
   `catalogue_items.icon` and `catalogue_items.colour`, and the trigger as described there. SQL stays
   portable to PostgreSQL. Follow it in the direct inserts of `tests/f010_schema.rs` and
   `tests/f011_schema.rs`
-- [ ] T021 [US2] Create the set in `src/models/item_picture.rs` (data-model.md "The set": keys, kinds,
+- [X] T021 [US2] Create the set in `src/models/item_picture.rs` (data-model.md "The set": keys, kinds,
   names, plain picture of a kind, 13 colours), and give `src/models/catalogue_item.rs` its `icon`, with
   `pictures(ids)` in place of `colours(ids)` and factories that set data-model.md
   `catalogue_items.icon` and `catalogue_items.colour`
-- [ ] T022 [US2] Create `src/actions/item_pictures.rs` (check a choice against data-model.md
+- [X] T022 [US2] Create `src/actions/item_pictures.rs` (check a choice against data-model.md
   `catalogue_items.icon` and `catalogue_items.colour`; `suggested_colour`) and use it in `create` in
   `src/actions/catalogue_items.rs`, with both in the Create entry, shown by name and
   as "color" and "icon" in `src/http/resources/history.rs` and `src/http/resources/labels/history.rs`
   (research R5); remove `free_colour`. Add the two
   fields in `src/http/requests/catalogue.rs` and follow the `NewItem` uses in `tests/` and
   `database/seeders/`
-- [ ] T023 [US2] Send `pictures` and `suggested_colour` from `src/http/handlers/catalogue_items.rs`, and
+- [X] T023 [US2] Send `pictures` and `suggested_colour` from `src/http/handlers/catalogue_items.rs`, and
   `icon` beside `colour` in `src/http/resources/{catalogue,counters,sales,stock}.rs`,
   `src/http/handlers/{stock,item_sales}.rs` and `src/models/sale.rs` (289 lines: first move item totals
   into `src/models/sale/totals.rs`)
-- [ ] T024 [US2] Update `tests/f011_colours.rs` for the rules 016 replaces, each with a note naming 016
+- [X] T024 [US2] Update `tests/f011_colours.rs` for the rules 016 replaces, each with a note naming 016
   (research R4)
-- [ ] T025 [P] [US2] Turn the mock-up's 26 drawings into `resources/pictures/items.json` (data-model.md
+- [X] T025 [P] [US2] Turn the mock-up's 26 drawings into `resources/pictures/items.json` (data-model.md
   "items.json"), paths only, and compare each one's picture with the mock-up's; put the 13 colours in
   `resources/pictures/colours.json`
-- [ ] T026 [US2] Create `resources/js/components/ItemPicture.tsx` and give `Picture.tsx` its `icon` prop
-  and its item colours from `colours.json`, keeping the drawings out of the Status page's script
-  (research R12); add `icon` to `resources/js/types/index.ts` and pass it in every use of `Picture` for
+- [X] T026 [US2] Create `resources/js/components/ItemPicture.tsx` and give `Picture.tsx` its `icon` prop
+  and its item colours from `colours.json`, in a module of its own (research R12); add `icon` to `resources/js/types/index.ts` and pass it in every use of `Picture` for
   an item
-- [ ] T027 [US2] Create `resources/js/components/PicturePicker.tsx` to contracts/web-ui.md "Item form"
+- [X] T027 [US2] Create `resources/js/components/PicturePicker.tsx` to contracts/web-ui.md "Item form"
   (`ToggleGroup` for each choice, hidden fields, names from the page's prop) and use it in
   `ItemForm.tsx`, with the starting choice set by kind
 

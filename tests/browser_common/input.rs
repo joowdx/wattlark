@@ -46,6 +46,18 @@ impl Tab {
         self.press("Escape", 27, None, false).await;
     }
 
+    pub async fn tab_on(&self) {
+        self.press("Tab", 9, None, false).await;
+    }
+
+    pub async fn arrow_right(&self) {
+        self.press("ArrowRight", 39, None, false).await;
+    }
+
+    pub async fn space(&self) {
+        self.press(" ", 32, Some(" "), false).await;
+    }
+
     /// Types into whatever has the focus.
     pub async fn type_keys(&self, text: &str) {
         self.page
@@ -137,6 +149,12 @@ impl Tab {
         let shown = format!("document.getElementById({id:?}).textContent.includes({label:?})");
         self.must(shown, &format!("{label} not chosen in #{id}"))
             .await;
+        // The list gives the focus back when it is gone, after its closing movement.
+        self.must(
+            "document.querySelector('[role=listbox]') === null",
+            "the list stays",
+        )
+        .await;
     }
 
     /// Holds every write request for `ms` and lists it in `window.__writes`, as on a slow shop

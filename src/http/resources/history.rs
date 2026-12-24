@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::labels;
-use crate::models::{AuditEntry, Shop};
+use crate::models::{AuditEntry, Shop, item_picture};
 use crate::support::Money;
 
 /// Parts of a key never shown, whatever an entry holds.
@@ -105,9 +105,13 @@ fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
         Value::Null => None,
         Value::Bool(yes) => Some(if *yes { "yes" } else { "no" }.to_owned()),
         Value::Number(n) if key.ends_with("_minor") => Some(Money(n.as_i64()?).format(currency)),
+        Value::Number(n) if key == "colour" => {
+            item_picture::colour_name(n.as_i64()?).map(str::to_owned)
+        }
         Value::Number(n) => Some(n.to_string()),
         Value::String(s) if s.parse::<Uuid>().is_ok() => None,
         Value::String(s) if key == "held_reason" => Some(s.replace('_', " ")),
+        Value::String(s) if key == "icon" => item_picture::icon_name(s).map(str::to_owned),
         Value::String(s) => Some(s.clone()),
         Value::Array(lines) => {
             let lines: Vec<_> = lines.iter().filter_map(sale_line).collect();
@@ -115,8 +119,8 @@ fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
         }
         Value::Object(change) => Some(format!(
             "{} to {}",
-            change.get("from")?.as_str()?,
-            change.get("to")?.as_str()?
+            text(key, change.get("from")?, currency)?,
+            text(key, change.get("to")?, currency)?
         )),
     }
 }
