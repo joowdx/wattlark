@@ -1,8 +1,10 @@
 # Contract: Attendant API, `/api/attendant/v1`
 
-Changes to [010's API](../../010-attendant-android-pos/contracts/attendant-api.md) and
-[013's records](../../013-offline-selling/contracts/device-records.md). Everything not named here stays. Not
-deployed, so v1 is changed in place. The app becomes version 3, and version 3 is the lowest accepted.
+Changes to [010's API](../../010-attendant-android-pos/contracts/attendant-api.md) and [013's
+records](../../013-offline-selling/contracts/device-records.md). Everything not named here stays. Not deployed, so
+v1 is changed in place. The app became version 3 with this. The number (2026-12-25) makes it version 4, and version
+4 the lowest accepted: an older app would show no number, and the customer could not pay. 014 takes the version
+after it.
 
 ## `GET /payment-methods` → `200`
 
@@ -21,18 +23,18 @@ not in it.
         "takes_amount": true
       }
     },
-    { "id": "…", "version_id": "…", "name": "Card", "asks_reference": true }
+    { "id": "…", "version_id": "…", "name": "Maya", "asks_reference": true, "number": "0917 555 0123" }
   ]
 }
 ```
 
 `kind` is `personal` or `business`. `takes_amount` is false for a code that was not tried. `account_name` or
-`full_name` may be missing, never both.
+`full_name` may be missing, never both. A method has either `code` or `number`; `number` is shown exactly as sent.
 
 ## `POST /contact`
 
-The answer gains `methods_revision`, the shop's current revision. When it differs from the kept list's, the
-app asks for the list.
+The answer gains `methods_revision`, the shop's current revision. It also rises when a method is deleted. When it
+differs from the kept list's, the app asks for the list.
 
 ## `POST /records`, kind `sale`
 
@@ -60,7 +62,7 @@ app asks for the list.
 | Case | Attended | Waited |
 |---|---|---|
 | the number is on a live sale | `409 reference_used`, naming that sale | held, `reference_used` |
-| the method changed or is off | stored | stored |
+| the method changed, is off or was deleted | stored | stored |
 | the version is not the shop's | `422` | held, `cannot_store` |
 
 ## `POST /receipt-photos`

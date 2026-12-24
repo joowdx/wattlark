@@ -2,7 +2,7 @@
 
 Read on 2026-12-24 for spec 015. The official technical specification is kept by the Philippine Payments
 Management, Inc. and was not found in public. The layout below comes from real codes decoded by others, so it
-is **observed, not official**. The technical decisions (R1 to R14) follow the findings.
+is **observed, not official**. The technical decisions (R1 to R17) follow the findings.
 
 ## What a code holds
 
@@ -150,9 +150,10 @@ method. The code `gcash_ref_used` becomes `reference_used`, also as a reason for
 
 ## R6. Sales with old details
 
-**Decision**: The server accepts any version that the method ever had, online too, and never refuses a sale
-because a method changed. The owner sees "Made with old details" when the version's name, code or on/off was
-no longer the current one at the time the sale was made. This is worked out when read.
+**Decision**: The server accepts any version that the method ever had, online too, and never refuses a sale because
+a method changed. The owner sees "Made with old details" when the version's name, code, number or on/off was no
+longer the current one at the time the sale was made. This is worked out when read. A sale of a deleted method has
+its own mark (R16).
 
 **Rationale**: The customer has already paid by then, so refusing would lose a real payment (FR-028). The same
 holds in the few seconds before a tablet hears of a change. The app offers only methods that are on (FR-006).
@@ -162,12 +163,13 @@ online only: two rules for one case, and the customer has paid there too.
 
 ## R7. Tablets learn of a change in 5 seconds
 
-**Decision**: The answer to `POST /contact`, asked every 3 seconds, gains `methods_revision`: how many versions
-the shop has. When it differs from the kept list's, the app fetches `GET /payment-methods` at once. The list
-is a new `Answer` in `ShopCache`.
+**Decision**: The answer to `POST /contact`, asked every 3 seconds, gains `methods_revision`: how many versions the
+shop has, plus how many of them have ended. When it differs from the kept list's, the app fetches `GET
+/payment-methods` at once. The list is a new `Answer` in `ShopCache`.
 
-**Rationale**: Versions are only added, so the count changes with every change. No new polling: 3 seconds plus
-one small request (AS7-3).
+**Rationale**: Versions are only added and end only once, so the number rises with every change, and also when a
+method is deleted (R16), which ends a version and adds none. No new polling: 3 seconds plus one small request
+(AS7-3).
 
 **Alternatives considered**: Methods inside `/catalogue`: it is fetched when a screen opens, not on change. A
 push connection for the app: a new mechanism for a rare event.
@@ -303,3 +305,60 @@ attendant still checks what was paid. Field 62 filled in nothing, so it is never
 **Not measured**: a code of GCash or BPI, a business code, a photo of a stand, and a second code of one account.
 US1 to US3 were built with this, because no result of the open codes changes the design: a code that is refused
 shows its reason, and FR-019 covers an amount that an app does not take.
+
+## R15. The number of a method without a code (2026-12-25)
+
+**Decision**: `payment_method_versions` gains `number`, stored as typed without the spaces around it. A version
+has either a code or a number, never both and never neither. The server checks the form: an optional "+", then 4
+to 30 digits, with spaces and hyphens allowed between them. Changing the number adds a version. Giving the method
+a code makes a version without the number. Two methods may have the same number.
+
+**Rationale**: Everything of R3 then holds for the number too: AS6-7 (old sales keep the old number, the history
+has both), R6 (a tablet that showed the old number) and R7 (tablets learn of it, and keep it for offline use,
+AS6-8) need nothing new. A bank account and a mobile number have no common form, and no bank can be asked, so
+the page only says that the number is not checked.
+
+**Alternatives considered**: The number on `payment_methods`: it can change, and old sales need the old one. A
+row in `payment_codes` without content: every reader of a code would need an exception. Only digits stored, with
+the server's own spacing: groups differ between banks, and FR-040 says as typed. A name of the account's owner
+beside the number: not asked for; the method's name is the owner's to choose.
+
+## R16. Deleting a method ends its last version (2026-12-25)
+
+**Decision**: Nothing is removed. Deleting sets `superseded_ms` of the current version and adds no next one; **a
+method without a current version is deleted**. The history gets an entry `payment_method`, `delete` with who, when,
+and the whole last version with its code. `sales_ledger` accepts an ended last version only with that entry, and
+the entry only with an ended last version.
+
+A sale may still arrive from a tablet that was offline. It is stored as in R6. It is marked `Made with a deleted
+method` whenever its method is deleted, whatever its time: a deleted method had no sale when it was deleted, so
+every sale it has came later. The mark takes the place of `Made with old details`.
+
+**Rationale**: Constitution II allows no deleting, and an offline tablet may still send a sale that names the
+version (AS9-8). Every list, the name check, the account check, the Counter and the app already ask for current
+versions only, so AS9-1 and AS9-6 follow without a new condition, and every address that changes a method answers
+`404` for a deleted one. Two reads need care, because they must also work for a deleted method: the page "Method
+sales" takes the name of the last version, and totals already use the name of the newest sale.
+
+**Alternatives considered**: Really deleting the rows: loses the proof, and an offline sale has nothing to name.
+A `deleted` column: an exception in each query and in both unique indexes. Turning the method off and hiding it:
+its name and account would stay taken.
+
+## R17. When a method counts as used (2026-12-25)
+
+**Decision**: One function, `services/method_use.rs`, answers which methods of a shop are used. A method is used
+when one of its versions is named by a sale, voided or not, or by a record that waits for the owner's decision. The
+list asks it to say `can_delete`. The delete action asks it again inside its own write transaction, and refuses
+with `method_used`.
+
+For waiting records it reads `data.version_id` of what the tablet sent, of any kind and also when the rest cannot
+be read. A record that the owner refused does not count. Trying a code (US3) names no version in a sale, so it does
+not count either.
+
+**Rationale**: SQLite runs one write at a time, so a sale is either there before the check or comes after the
+deletion and gets its mark (AS9-5, and the case of a method deleted while it is picked). One function means that
+the page and the server cannot disagree for long, and that 014 has one place to add to: its `later_payments` also
+name a version. A waiting payment of 014 is a waiting record and counts already.
+
+**Alternatives considered**: A foreign key that blocks deleting: nothing is deleted (R16), and a waiting record has
+no key. A "used" flag on the method: a second truth beside the sales.

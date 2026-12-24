@@ -30,7 +30,11 @@ From top to bottom; the button stays in place at the bottom.
 - The card is dark on white in every theme. Sizes as in research R9. The screen stays on while it shows.
 - The kind is a light green tag (`#4ade80`): `InstaPay QR` for a personal code, `QR Ph` for a business code.
   These are words, not the official marks.
-- **No code**: the card shows the shop, the method and the amount.
+- **A number instead of a code**: the card shows the shop, the method, the number exactly as the owner typed it, and
+  the amount. Number and amount have the same large figure. A long number breaks at its spaces or hyphens onto a
+  second line; it is never cut or made smaller. No tag, no `Code not accepted`, and no `The customer types …`.
+- When the method changes or is deleted while this screen is open, the screen stays as the customer saw it, and the
+  sale is recorded with that.
 - `Code not accepted` changes to the code without an amount and to the text for it, until the screen closes.
 - Back returns to the sale with all items; nothing is recorded.
 - If the comparison of research R8 fails, there is no code: `This code cannot be shown. Use another payment
@@ -40,7 +44,8 @@ From top to bottom; the button stays in place at the bottom.
 - `Record` is enabled when the reference has its form or none is asked for. Spaces in it do not count. It never
   says that a payment arrived.
 - A line that was removed from the sale cannot be brought back (`Undo`) once a method is chosen.
-- A screen reader reads the card as one: `Code for ₱140.00, BPI, InstaPay QR, JUAN D.`
+- A screen reader reads the card as one: `Code for ₱140.00, BPI, InstaPay QR, JUAN D.` With a number:
+  `Send ₱140.00 to Maya, number 0917 555 0123.`
 
 ## Take photo
 
