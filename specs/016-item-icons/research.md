@@ -144,9 +144,9 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 
 ## R14. Order of work, and the other branch
 
-- **Decision**: 016 is built on its own branch and worktree from `master`, in this order: the set and
-  storage; pictures on all pages; shared parts; Price list form (US1–US3); other forms (US4); tablet
-  (US5). US5 starts only when branch `claude/epic-zhukovsky-893610` (specs 014 and 015) is on `master`.
+- **Decision**: 016 is built on its own branch and worktree from `master`, in this order: the shared
+  form part; the Price list and its form (US1); the set, storage, pictures and choices (US2, US3); other
+  forms (US4); tablet (US5). US5 starts only when branch `claude/epic-zhukovsky-893610` (specs 014 and 015) is on `master`.
 - **Rationale**: That branch changes 137 files. It does not touch `actions/catalogue_items.rs`,
   `Catalogue.tsx`, `Picture.tsx`, `DataTable.tsx` or `ItemCards.tsx`, where most of 016's website work
   is. Both edit `create_pos_tables.rs`, `catalogue_item.rs`, `resources/sales.rs`, `counters.rs`,

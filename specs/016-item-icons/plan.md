@@ -122,8 +122,9 @@ tests/                            # f016_common/, f016_pictures.rs, f016_picture
                                   # browser_forms.rs, browser_layout.rs and parity.rs changed
 ```
 
-**Structure Decision**: The present layout stays. Order: the set and storage, pictures on every page,
-shared parts, the item form and Price list (US1 to US3), the other forms (US4), then the tablet (US5).
+**Structure Decision**: The present layout stays. Order: the shared form part, the Price list and its form
+(US1), the set, storage, pictures on every page and the choices (US2, US3), the other forms (US4), then
+the tablet (US5).
 Every commit leaves a working site.
 
 **With the other branch**: `claude/epic-zhukovsky-893610` (specs 014 and 015) should be on `master`
