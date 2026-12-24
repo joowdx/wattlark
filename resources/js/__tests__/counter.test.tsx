@@ -146,6 +146,7 @@ function sale(methods: CounterMethod[] = [debit, gcash]) {
             items={items}
             currency="PHP"
             methods={methods}
+            names={['Ana', 'Mrs. Reyes']}
             submitKey="k1"
         />,
     );
@@ -198,6 +199,7 @@ describe('SaleForm', () => {
                     payment: 'cash',
                     version_id: null,
                     reference: null,
+                    name: null,
                     lines: [
                         {
                             item_id: 'wash',
@@ -213,6 +215,63 @@ describe('SaleForm', () => {
                 },
             },
         ]);
+    });
+
+    it('f014 AS1-3 takes a name for a wash, offering those in the queue', () => {
+        sale();
+        const field = () =>
+            screen.queryByLabelText<HTMLInputElement>(
+                'Name on the bag (optional)',
+            );
+        add('Detergent');
+        expect(field()).toBeNull();
+        add('Wash');
+        fireEvent.change(field()!, { target: { value: 'rey' } });
+        const offered = within(
+            screen.getByRole('group', { name: 'Names in the queue' }),
+        );
+        expect(
+            offered.getAllByRole('button').map((b) => b.textContent),
+        ).toEqual(['Mrs. Reyes']);
+        fireEvent.click(offered.getByRole('button'));
+        expect(field()!.value).toBe('Mrs. Reyes');
+        expect(
+            screen.queryByRole('group', { name: 'Names in the queue' }),
+        ).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
+        expect(state.posted[0].body).toMatchObject({ name: 'Mrs. Reyes' });
+    });
+
+    it('f014 AS1-3 sends no name once the wash is taken out', () => {
+        sale();
+        add('Detergent');
+        add('Wash');
+        fireEvent.change(screen.getByLabelText('Name on the bag (optional)'), {
+            target: { value: 'Ana' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Wash' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
+        expect(state.posted[0].body).toMatchObject({ name: null });
+    });
+
+    it('f014 AS1-2 shows the number to write on the bag after the sale', () => {
+        sale();
+        add('Wash');
+        fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
+        act(() =>
+            state.succeed?.({
+                props: { submit_key: 'k2' },
+                flash: { order: { id: 'order-1', number: 27, name: 'Ana' } },
+            }),
+        );
+        const sheet = screen.getByRole('dialog', { name: 'Order' });
+        expect(within(sheet).getByText('27')).toBeTruthy();
+        expect(within(sheet).getByText('Ana')).toBeTruthy();
+        expect(within(sheet).getByText('Write 27 on the bag.')).toBeTruthy();
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Leave it waiting' }),
+        );
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('shows a server error on its line', () => {
@@ -326,6 +385,7 @@ describe('SaleForm', () => {
                 ]}
                 currency="PHP"
                 methods={[]}
+                names={[]}
                 submitKey="k1"
             />,
         );
@@ -365,6 +425,7 @@ function counter(
             items={items}
             methods={more.methods ?? [gcash]}
             sales={more.sales ?? []}
+            order_names={[]}
             submit_key={submit_key}
             recording_stopped={more.recording_stopped ?? false}
         />
@@ -375,6 +436,7 @@ const record = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
 
 const owners: Sale = {
+    order: { id: 'order-1', number: 27 },
     id: 'sale-1',
     ts_ms: Date.UTC(2026, 11, 24, 2),
     arrived_ms: Date.UTC(2026, 11, 24, 2),
@@ -423,6 +485,7 @@ describe('Counter', () => {
         const alone = { ...owners, id: 'sale-2', place: null };
         render(counter(juns, 'k1', { sales: [owners, alone] }));
         expect(screen.getByText("In jun's shift")).toBeTruthy();
+        expect(screen.getAllByText('Order 27')).toHaveLength(2);
         expect(screen.getByText('No shift')).toBeTruthy();
     });
 
@@ -485,7 +548,7 @@ describe('Counter', () => {
         const { rerender } = render(counter(null, 'k1'));
         add('Detergent');
         record();
-        act(() => state.succeed?.({ props: { submit_key: 'k2' } }));
+        act(() => state.succeed?.({ props: { submit_key: 'k2' }, flash: {} }));
         rerender(counter(null, 'k2'));
         expect(screen.getByText('Pick an item to start.')).toBeTruthy();
         add('Detergent');

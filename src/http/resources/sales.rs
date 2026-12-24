@@ -6,8 +6,8 @@ use serde::Serialize;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    CatalogueItem, ItemKind, Outcome, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy, User,
-    VoidHistory,
+    CatalogueItem, ItemKind, Order, Outcome, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy,
+    User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -57,6 +57,8 @@ pub struct PlaceInfo {
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
+    /// Its order, when it sold a wash or a dry (014).
+    pub order: Option<OrderRef>,
     #[serde(skip)]
     pub key: String,
     pub ts_ms: i64,
@@ -77,6 +79,28 @@ pub struct SaleResource {
     pub state: SaleState,
     pub voids: Vec<VoidInfo>,
     pub can_request_void: bool,
+}
+
+/// An order by the number that is on the bag.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct OrderRef {
+    pub id: Uuid,
+    pub number: i64,
+}
+
+impl OrderRef {
+    /// By sale; a sale of only products and services has none.
+    async fn of_sales(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, Self>> {
+        let orders = Order::query()
+            .filter(Order::sale_id.is_in(sales.iter().copied()))
+            .get()
+            .await?;
+        let reference = |o: Order| {
+            let (id, number) = (o.id, o.number);
+            (o.sale_id, Self { id, number })
+        };
+        Ok(orders.into_iter().map(reference).collect())
+    }
 }
 
 impl SaleResource {
@@ -100,6 +124,7 @@ impl SaleResource {
             lines.entry(line.sale_id).or_default().push(line);
         }
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
+        let mut orders = OrderRef::of_sales(&ids).await?;
         let pictures = CatalogueItem::pictures(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
@@ -136,6 +161,7 @@ impl SaleResource {
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
                 Some(Self {
                     id: sale.id,
+                    order: orders.remove(&sale.id),
                     key: sale.submit_key,
                     ts_ms: sale.ts_ms,
                     arrived_ms: sale.arrived_ms,

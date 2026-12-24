@@ -1,11 +1,15 @@
 //! Why a record that waited is held for the owner instead of stored (013 research R4).
 
 use laravel::db;
+use laravel::model::create;
 use laravel::validation::InvalidInput;
 
 use super::{Reference, Work, known};
 use crate::actions::{Made, Refusal};
-use crate::models::{AuditAction, AuditEntity, AuditEntry, HeldReason, Phone, RecordOutcome, User};
+use crate::models::{
+    AuditAction, AuditEntity, AuditEntry, HeldName, HeldReason, Phone, PhoneRecord, RecordOutcome,
+    User,
+};
 
 /// The owner's change that a record made after it needs their word for (AS6-4).
 pub(super) async fn owners_change(
@@ -46,6 +50,32 @@ pub(super) async fn parent(
     Ok(row
         .filter(|r| r.outcome == RecordOutcome::Held)
         .map(|r| r.record_key))
+}
+
+/// Keeps the customer's `name` of the held `record` until the owner decides (014 research R9).
+pub(super) async fn keep_name(record: &PhoneRecord, name: &str) -> laravel::Result<()> {
+    create!(HeldName {
+        record_id: record.id,
+        shop_id: record.shop_id,
+        name: name.to_owned(),
+    })
+    .await?;
+    Ok(())
+}
+
+/// `work` with the name kept for its `record`, which is deleted here.
+pub(super) async fn with_name(
+    record: &PhoneRecord,
+    mut work: Option<Work>,
+) -> laravel::Result<Option<Work>> {
+    let Some(held) = HeldName::find(record.id).await? else {
+        return Ok(work);
+    };
+    if let Some(Work::Sale { sale, .. }) = &mut work {
+        sale.name = Some(held.name.clone());
+    }
+    held.delete().await?;
+    Ok(work)
 }
 
 /// Why the record that failed with `error` is held; the error itself when the server is at fault

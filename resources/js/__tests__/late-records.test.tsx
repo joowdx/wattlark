@@ -99,6 +99,8 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
         type: 'sale',
         payment: 'method',
         sale_id: null,
+        order_number: null,
+        name: null,
         method: { id: 'm-gcash', name: 'GCash' },
         reference: 'GC-1',
         ref_source: 'typed',
@@ -474,6 +476,7 @@ const closed: ShiftSummary = {
 };
 
 const sale: Sale = {
+    order: null,
     id: 'sale-1',
     ts_ms: at('15:20'),
     arrived_ms: at('16:40'),

@@ -3,7 +3,7 @@
 
 mod f003_common;
 
-use f003_common::{Pos, open_shift, phone, pos, sell, voids};
+use f003_common::{Pos, open_shift, phone, pos, queue, sell, voids};
 use laravel::testing::prelude::*;
 
 /// Who and what of each entry, newest first.
@@ -29,18 +29,28 @@ async fn f005_as5_3_the_history_reads_in_the_owners_words(app: Application) {
     phone::request_void(&p.ana, &sale, "Customer changed their mind")
         .await
         .unwrap();
+    queue::put_in(&sale, p.washer.id, app::support::now_ms()).await;
     let request = voids::latest_request(&sale).await;
     voids::decide(&app, &p, &request, "reject", "").await;
 
     let rows = history(&app, &p).await;
-    let starts = ["Void #", "Void #", "Sale #", "Shift #"];
+    let starts = [
+        "Void #",
+        "Order step #",
+        "Void #",
+        "Order #",
+        "Sale #",
+        "Shift #",
+    ];
     let says = [
         "rejected",
+        "recorded — machine: washer; number: 1; step: put in",
         "requested — reason: Customer changed their mind",
+        "added — dries: 0; number: 1; washes: 1",
         "recorded — items: 2 × Detergent, 1 × Wash; payment: cash; total: ₱90.00",
         "opened — float: ₱500.00",
     ];
-    for (i, (who, what)) in rows.iter().take(4).enumerate() {
+    for (i, (who, what)) in rows.iter().take(6).enumerate() {
         assert_eq!(who, if i == 0 { "owner" } else { "ana" });
         assert!(what.starts_with(starts[i]), "{what}");
         assert!(what.ends_with(says[i]), "{what}");

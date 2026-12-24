@@ -16,6 +16,12 @@ pub struct Order {
     pub number: i64,
 }
 
+impl Order {
+    pub async fn of_sale(sale: Uuid) -> laravel::Result<Option<Self>> {
+        Self::query().filter(Self::sale_id.eq(sale)).first().await
+    }
+}
+
 /// The owner and everyone of the order's shop work on it.
 pub struct OrderPolicy;
 

@@ -7,7 +7,7 @@ pub mod f010;
 
 use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale, Place};
-use app::actions::{Made, shift_closings};
+use app::actions::{Made, order_numbers, shift_closings};
 use app::models::{PaymentMethodVersion, Phone, PhoneSignIn, Sale, Shift};
 use app::support::{Money, now_ms};
 #[allow(unused_imports)]
@@ -36,7 +36,8 @@ pub async fn sign_in(app: &Application, username: &str) -> Signed {
     sign_in_on(app, PHONE_TOKEN, username).await
 }
 
-/// Signs `username` in on the tablet with `token`.
+/// Signs `username` in on the tablet with `token`, which then gets its order numbers: 1 to 200 on
+/// the first tablet of the shop.
 pub async fn sign_in_on(app: &Application, token: &str, username: &str) -> Signed {
     let response = app
         .post("/api/attendant/v1/sessions")
@@ -45,6 +46,8 @@ pub async fn sign_in_on(app: &Application, token: &str, username: &str) -> Signe
         .json(json!({ "username": username, "password": PASSWORD }))
         .await;
     response.assert_status(201);
+    let phone = Phone::by_token(token).await.unwrap().unwrap();
+    order_numbers::give(&phone, now_ms()).await.unwrap();
     let body = response.json();
     let text = |at: &Value| {
         at.as_str()
@@ -231,6 +234,8 @@ pub async fn owner_sells_line(kit: &Kit, shown: Option<&Shift>, line: NewLine) -
         submit_key: laravel::str::random(32),
         payment: NewPayment::Cash,
         lines: vec![line],
+        order_number: None,
+        name: None,
     };
     let made = Made::now();
     sales::record(&kit.pos.owner, place, new, None, &made)

@@ -158,6 +158,12 @@ function Content({ content }: { content: HeldContent }) {
                             </li>
                         ))}
                     </ul>
+                    {content.order_number !== null && (
+                        <p>
+                            Order {content.order_number}
+                            {content.name && `, ${content.name}`}
+                        </p>
+                    )}
                     <p>
                         {paidBy(content.method?.name)}
                         {content.reference &&

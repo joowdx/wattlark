@@ -6,7 +6,7 @@
 pub mod f003;
 pub mod tls;
 
-use app::actions::phone_records;
+use app::actions::{order_numbers, phone_records};
 use app::models::{CatalogueItem, Phone, PhoneSession, Shift, StockEntry, User};
 use app::support::now_ms;
 use f003::Pos;
@@ -120,7 +120,9 @@ pub fn api_get(app: &Application, path: &str, token: &str) -> TestRequest {
 }
 
 /// Records `data` as the app does while its attendant waits for the answer. The record's key is
-/// `submit_key` when `data` has one; a sale or a closing that names no shift is for the open one.
+/// `submit_key` when `data` has one; a sale or a closing that names no shift is for the open
+/// one, and a wash or a dry that names no order number gets the tablet's next.
+/// A `name` in `data` goes beside it.
 pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value) -> TestResponse {
     let session = PhoneSession::by_token(token).await.unwrap().unwrap();
     let fields = data.as_object_mut().unwrap();
@@ -133,6 +135,12 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
         let id = open.map_or_else(Uuid::nil, |shift| shift.id);
         fields.insert("shift".to_owned(), json!({ "id": id }));
     }
+    if kind == "sale" && !fields.contains_key("order_number") && has_run(&fields["lines"]).await {
+        let phone = Phone::find_or_fail(session.phone_id).await.unwrap();
+        let numbers = order_numbers::give(&phone, now_ms()).await.unwrap();
+        fields.insert("order_number".to_owned(), json!(numbers[0]));
+    }
+    let name = fields.remove("name").unwrap_or_default();
     let seq = match phone_records::known(session.phone_id, &key).await.unwrap() {
         Some(row) => row.seq,
         None => phone_records::last_seq(session.phone_id).await.unwrap() + 1,
@@ -140,7 +148,7 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
     let record = json!({
         "seq": seq, "key": key, "kind": kind, "data": data,
         "sign_in_id": session.sign_in_id, "attendant": session.user_id,
-        "made_ms": now_ms(), "time_certain": true,
+        "made_ms": now_ms(), "time_certain": true, "name": name,
     });
     api_post(
         app,
@@ -150,6 +158,15 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
     )
     .header("x-wattlark-phone", PHONE_TOKEN)
     .await
+}
+
+/// Whether `lines` sell a wash or a dry, which needs an order number.
+async fn has_run(lines: &Value) -> bool {
+    let lines = lines.as_array().into_iter().flatten();
+    let ids = lines.filter_map(|l| l["item_id"].as_str()?.parse::<Uuid>().ok());
+    let items = CatalogueItem::query().filter(CatalogueItem::id.is_in(ids));
+    let items = items.get().await.unwrap();
+    items.iter().any(|i| i.kind.machine().is_some())
 }
 
 /// What the server made of a record it stored.

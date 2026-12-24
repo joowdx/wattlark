@@ -5,6 +5,7 @@ pub mod contacts;
 pub mod enrolments;
 pub mod machine_states;
 pub mod me;
+pub mod order_numbers;
 pub mod payment_methods;
 pub mod receipt_photos;
 pub mod records;

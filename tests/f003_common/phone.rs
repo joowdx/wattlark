@@ -68,6 +68,8 @@ pub async fn sell(
                 shown_minor: line.shown_minor,
             })
             .collect(),
+        order_number: None,
+        name: None,
     };
     sales::record(
         user,

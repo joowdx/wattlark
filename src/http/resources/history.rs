@@ -14,8 +14,8 @@ use crate::support::Money;
 /// Parts of a key never shown, whatever an entry holds.
 const SECRET: [&str; 3] = ["password", "ciphertext", "nonce"];
 /// Keys that say nothing to the owner, or repeat the row's own words.
-const INTERNAL: [&str; 7] = [
-    "key", "seq", "payload", "record", "pending", "outcome", "type",
+const INTERNAL: [&str; 8] = [
+    "key", "seq", "payload", "record", "pending", "outcome", "type", "position",
 ];
 const INTERNAL_ENDS: [&str; 3] = ["_ms", "_key", "_certain"];
 
@@ -110,7 +110,7 @@ fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
         }
         Value::Number(n) => Some(n.to_string()),
         Value::String(s) if s.parse::<Uuid>().is_ok() => None,
-        Value::String(s) if key == "held_reason" => Some(s.replace('_', " ")),
+        Value::String(s) if key == "held_reason" || key == "step" => Some(s.replace('_', " ")),
         Value::String(s) if key == "icon" => item_picture::icon_name(s).map(str::to_owned),
         Value::String(s) => Some(s.clone()),
         Value::Array(lines) => {

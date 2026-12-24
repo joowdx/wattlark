@@ -21,9 +21,9 @@ async fn f013_sc001_a_whole_day_offline_arrives_in_one_delivery(app: Application
     app.travel(9.hours());
     let shift = json!({ "key": key(1) });
     let soap = kit.product.id;
-    let sale = |soaps: i64| {
+    let sale = |soaps: i64, order: i64| {
         json!({
-            "shift": shift, "payment": "cash",
+            "shift": shift, "order_number": order, "payment": "cash",
             "lines": [
                 { "item_id": kit.pos.wash.id, "quantity": 1,
                   "shown_minor": 6_000 },
@@ -38,7 +38,7 @@ async fn f013_sc001_a_whole_day_offline_arrives_in_one_delivery(app: Application
             json!({ "type": "stock_in", "lines": [{ "item_id": soap, "quantity": 200 }] }),
         ),
     ];
-    made.extend((0..SALES).map(|_| ("sale", sale(1))));
+    made.extend((1..=SALES).map(|n| ("sale", sale(1, n))));
     made.push((
         "stock",
         json!({ "type": "count", "lines": [{ "item_id": soap, "counted": 120 }] }),

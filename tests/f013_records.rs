@@ -21,6 +21,7 @@ fn sale(kit: &Kit, shift: Value) -> Value {
     let p = &kit.pos;
     json!({
         "shift": shift,
+        "order_number": 1,
         "payment": "cash",
         "lines": [
             { "item_id": p.wash.id, "quantity": 1, "shown_minor": 6_000 },
@@ -526,6 +527,7 @@ async fn f013_records_read_answers_tell_both_times_and_the_keys(app: Application
     let shift = json!({ "key": key(1) });
     let mut unsure = ana.record(3, "sale", now_ms() - 30_000, sale(&kit, shift.clone()));
     unsure["time_certain"] = json!(false);
+    unsure["data"]["order_number"] = json!(2);
     let sent = [
         ana.record(1, "shift_open", from, opening()),
         ana.record(2, "sale", from + MINUTE, sale(&kit, shift)),

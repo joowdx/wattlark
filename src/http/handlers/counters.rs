@@ -1,13 +1,15 @@
 //! `GET /shops/{shop}/counter`: where the owner rings up sales. It says where a sale goes, the
 //! attendant's open shift or no shift, and lists the owner's own sales today (011 AS1-4).
 
+use std::collections::BTreeSet;
+
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::resources::{CounterItem, CounterMethod, SaleResource};
-use crate::models::{Sale, Shift, Shop, User};
-use crate::services::{AuditGate, Clock, shift_totals};
+use crate::models::{OrderName, Sale, Shift, Shop, User};
+use crate::services::{AuditGate, Clock, order_states, shift_totals};
 use crate::support::shop_time;
 
 pub async fn show(
@@ -24,6 +26,7 @@ pub async fn show(
             items => CounterItem::for_shop(&shop).await?,
             methods => CounterMethod::for_shop(&shop).await?,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
+            order_names => names_in_queue(&shop).await?,
             submit_key => laravel::str::random(32),
             recording_stopped => !audit.ok(),
         },
@@ -43,6 +46,13 @@ async fn open_shift(shop: &Shop) -> laravel::Result<Option<serde_json::Value>> {
             "others": others.iter().map(name).collect::<Vec<_>>(),
         })
     }))
+}
+
+/// The customers' names of the orders in the queue, so that a second order of one is typed the same.
+async fn names_in_queue(shop: &Shop) -> laravel::Result<BTreeSet<String>> {
+    let orders = order_states::in_queue(shop.id).await?;
+    let names = OrderName::of(orders.iter().map(|o| o.order.id)).await?;
+    Ok(names.into_values().collect())
 }
 
 /// `user`'s own sales since the shop's midnight, newest first.

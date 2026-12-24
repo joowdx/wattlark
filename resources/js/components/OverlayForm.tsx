@@ -103,7 +103,7 @@ export function OverlayBody({ children }: { children: ReactNode }) {
 }
 
 /** The only button of an overlay with nothing left to send, or with parts saved by themselves. */
-export function OverlayDone() {
+export function OverlayDone({ label = 'Done' }: { label?: string }) {
     const { busy, leave } = useOverlay();
 
     return (
@@ -114,7 +114,7 @@ export function OverlayDone() {
                 disabled={busy}
                 onClick={leave}
             >
-                Done
+                {label}
             </Button>
         </Footer>
     );

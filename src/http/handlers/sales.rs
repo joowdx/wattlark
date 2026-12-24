@@ -3,12 +3,13 @@
 
 use laravel::inertia;
 use laravel::prelude::*;
+use serde_json::json;
 
 use crate::actions::Made;
 use crate::actions::sales::{self, Place};
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
-use crate::models::{Shift, Shop, User};
+use crate::models::{Order, OrderName, Shift, Shop, User};
 use crate::services::Clock;
 use crate::support::Money;
 
@@ -31,6 +32,11 @@ pub async fn store(
         }
         None => format!("Recorded {total}. No shift open."),
     };
+    if let Some(order) = Order::of_sale(sale.id).await? {
+        let name = OrderName::of([order.id]).await?.remove(&order.id);
+        let shown = json!({ "id": order.id, "number": order.number, "name": name });
+        inertia::flash("order", shown)?;
+    }
     inertia::flash("success", message)?;
     Ok(redirect!(counters::show, shop.id))
 }

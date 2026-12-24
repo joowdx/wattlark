@@ -1,5 +1,7 @@
 //! Steps of a sale's order, stored directly.
 
+#![allow(dead_code)]
+
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, Machine, NewAuditEntry, Order, OrderNumber, QueueEntry,
     QueueStep, Sale, SaleLine,
@@ -85,6 +87,25 @@ pub async fn step_of(sale: &Sale, order: &Order, machine: &Machine, no: i64, ts_
         run_kind: Some(machine.kind),
         run_no: Some(no),
         machine_id: Some(machine.id),
+        user_id: sale.recorded_by,
+        ts_ms,
+        arrived_ms: ts_ms,
+        time_certain: true,
+        submit_key: laravel::str::random(32),
+        position: 1,
+    })
+    .await
+    .unwrap();
+    let data = queue_ledger::entry_data(&step);
+    record(sale, AuditEntity::QueueEntry, step.id, data).await;
+}
+
+/// `order` given back at `ts_ms`.
+pub async fn released(sale: &Sale, order: &Order, ts_ms: i64) {
+    let step = create!(QueueEntry {
+        shop_id: sale.shop_id,
+        order_id: order.id,
+        step: QueueStep::Released,
         user_id: sale.recorded_by,
         ts_ms,
         arrived_ms: ts_ms,

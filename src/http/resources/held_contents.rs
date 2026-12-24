@@ -13,7 +13,9 @@ use crate::actions::sale_payments;
 use crate::actions::sales::NewSale;
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::records::read_back;
-use crate::models::{CatalogueItem, HeldReason, PhoneRecord, Sale, Shop, WriteOffReason};
+use crate::models::{
+    CatalogueItem, HeldName, HeldReason, Order, OrderName, PhoneRecord, Sale, Shop, WriteOffReason,
+};
 use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
@@ -30,6 +32,9 @@ pub enum HeldContent {
         payment: SalePaymentResource,
         /// The stored sale, once accepted.
         sale_id: Option<Uuid>,
+        /// The number and the name on the bag of a wash or a dry.
+        order_number: Option<i64>,
+        name: Option<String>,
         total: MoneyResource,
         lines: Vec<HeldSaleLine>,
     },
@@ -117,6 +122,7 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
 
 async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel::Result<Read> {
     let items = items(shop, sale.lines.iter().map(|l| l.item_id).collect()).await?;
+    let order_number = sale.order_number;
     let mut wrong_price = None;
     if record.held_reason == Some(HeldReason::UnknownPrice) {
         for line in &sale.lines {
@@ -155,13 +161,28 @@ async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel:
     Ok(Read {
         content: Some(HeldContent::Sale {
             payment,
+            name: name_on_bag(record, stored.as_ref()).await?,
             sale_id: stored.map(|s| s.id),
+            order_number,
             total: money(total, shop),
             lines: lines.collect(),
         }),
         clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
         wrong_price,
     })
+}
+
+/// The customer's name: kept with the record until the owner decides, then with the order.
+async fn name_on_bag(
+    record: &PhoneRecord,
+    stored: Option<&Sale>,
+) -> laravel::Result<Option<String>> {
+    let Some(sale) = stored else {
+        return Ok(HeldName::find(record.id).await?.map(|held| held.name));
+    };
+    let order = Order::of_sale(sale.id).await?;
+    let names = OrderName::of(order.map(|o| o.id)).await?;
+    Ok(names.into_values().next())
 }
 
 async fn read_stock(shop: &Shop, new: NewStock) -> laravel::Result<HeldContent> {

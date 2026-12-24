@@ -98,6 +98,31 @@ async fn f014_fr018_a_removed_order_or_step_is_found(app: Application) {
 }
 
 #[laravel::test]
+async fn f014_fr018_a_wash_sold_without_its_order_is_found(app: Application) {
+    let p = pos().await;
+    audit_catalogue(&p.owner, &p.shop).await;
+    let shift = open_shift(&app, &p.ana, &p).await;
+    let detergent = [p.line(&p.detergent, 1).await];
+    sell(&app, &p.ana, &p, &shift, None, &detergent).await;
+    assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
+
+    let wash = [p.line(&p.wash, 1).await];
+    let id = sell(&app, &p.ana, &p, &shift, None, &wash).await.id;
+    for table in ["orders", "audit_log"] {
+        run(&format!("DROP TRIGGER {table}_no_delete"))
+            .await
+            .unwrap();
+    }
+    run("DELETE FROM orders").await.unwrap();
+    // The order's entry is the last one, so the chain still holds without it.
+    run("DELETE FROM audit_log WHERE entity = 'order'")
+        .await
+        .unwrap();
+    let entity = "sales";
+    assert_eq!(verdict().await, ChainStatus::Unrecorded { entity, id });
+}
+
+#[laravel::test]
 async fn f014_fr018_an_added_step_is_found(app: Application) {
     kit(&app).await;
     let id = uuid7();

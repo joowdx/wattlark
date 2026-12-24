@@ -41,6 +41,9 @@ pub fn routes(route: &mut Router) {
                         "/sales/{sale}/receipt-photo",
                         attendant::receipt_photos::show,
                     );
+                    route.middleware(audit_ok).group(|route| {
+                        route.post("/order-numbers", attendant::order_numbers::store);
+                    });
                     route.middleware(last_record).group(|route| {
                         route.get("/me", attendant::me::show);
                         route.get("/catalogue", attendant::catalogue::index);

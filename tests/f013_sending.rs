@@ -18,10 +18,17 @@ fn opening() -> Value {
     json!({ "opening_float_minor": 50_000 })
 }
 
+/// `sale` with `number` on its bag.
+fn numbered(number: i64, mut sale: Value) -> Value {
+    sale["order_number"] = json!(number);
+    sale
+}
+
 /// One wash for 6,000 and two sachets for 1,500 each, in the shift of record 1.
 fn sale(kit: &Kit) -> Value {
     json!({
         "shift": { "key": key(1) },
+        "order_number": 1,
         "payment": "cash",
         "lines": [
             { "item_id": kit.pos.wash.id, "quantity": 1,
@@ -77,7 +84,7 @@ async fn f013_as3_2_a_record_whose_answer_was_lost_is_there_once(app: Applicatio
     let again = [
         sent[0].clone(),
         sent[1].clone(),
-        ana.record(3, "sale", from + 2 * MINUTE, sale(&kit)),
+        ana.record(3, "sale", from + 2 * MINUTE, numbered(2, sale(&kit))),
     ];
     let second = send(&app, &again).await.json();
     assert_eq!(results(&second), ["stored"; 3], "{second}");

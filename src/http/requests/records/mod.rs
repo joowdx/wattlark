@@ -12,8 +12,8 @@ use laravel::validation::Validate;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::actions::Refusal;
 use crate::actions::phone_records::{Reference, Sent, Work};
+use crate::actions::{Refusal, order_names};
 use crate::models::RecordKind;
 use sales::SaleData;
 use shifts::{ShiftCloseData, ShiftOpenData};
@@ -88,22 +88,49 @@ async fn read_one(raw: &Value, attended: bool) -> laravel::Result<Sent> {
         return Err(envelope("Each record needs its number and its key."));
     };
     let kind = part(raw, "kind");
-    let work = match work(kind, &key, raw["data"].clone()).await {
-        Ok(work) => Some(work),
-        Err(error) if attended || error.status().is_server_error() => return Err(error),
-        Err(_) => None,
+    let mut raw = raw.clone();
+    let name = raw.as_object_mut().and_then(|fields| fields.remove("name"));
+    let read = async {
+        let name = customers_name(kind, name)?;
+        let mut work = work(kind, &key, raw["data"].clone()).await?;
+        if let Work::Sale { sale, .. } = &mut work {
+            sale.name.clone_from(&name);
+        }
+        Ok::<_, laravel::Error>((work, name))
+    };
+    let (work, name) = match read.await {
+        Ok((work, name)) => (Some(work), name),
+        Err(error) if attended || error.status().is_server_error() => {
+            return Err(error);
+        }
+        Err(_) => (None, None),
     };
     Ok(Sent {
         seq,
         key,
         kind,
-        sign_in_id: part::<Uuid>(raw, "sign_in_id"),
-        attendant: part::<Uuid>(raw, "attendant"),
-        made_ms: part(raw, "made_ms"),
-        time_certain: part(raw, "time_certain").unwrap_or(false),
+        sign_in_id: part::<Uuid>(&raw, "sign_in_id"),
+        attendant: part::<Uuid>(&raw, "attendant"),
+        made_ms: part(&raw, "made_ms"),
+        time_certain: part(&raw, "time_certain").unwrap_or(false),
+        name,
         payload: raw.to_string(),
         work,
     })
+}
+
+/// The name beside the `data` of a sale, read before anything of the record is kept.
+fn customers_name(
+    kind: Option<RecordKind>,
+    name: Option<Value>,
+) -> laravel::Result<Option<String>> {
+    let refuse = |message| Err(Refusal::invalid("name", message));
+    match name {
+        None | Some(Value::Null) => Ok(None),
+        Some(_) if kind != Some(RecordKind::Sale) => refuse("Only a sale has a customer's name."),
+        Some(Value::String(name)) => order_names::checked(Some(name)),
+        Some(_) => refuse("This name cannot be read."),
+    }
 }
 
 fn part<T: DeserializeOwned>(raw: &Value, name: &str) -> Option<T> {

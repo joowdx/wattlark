@@ -29,6 +29,7 @@ const made = Date.UTC(2026, 11, 2, 1, 30);
 
 const sale: MethodSale = {
     id: 'sale-1',
+    order: null,
     ts_ms: made,
     arrived_ms: made,
     time_certain: true,

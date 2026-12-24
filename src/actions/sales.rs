@@ -9,7 +9,7 @@ use laravel::str::Uuid;
 
 use super::sale_payments::{self, NewPayment};
 use super::sale_pricing::price_lines;
-use super::{Made, Refusal};
+use super::{Made, Refusal, orders};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleLine, Shift, Shop, StockEntry,
     StockType, User,
@@ -22,6 +22,10 @@ pub struct NewSale {
     pub submit_key: String,
     pub payment: NewPayment,
     pub lines: Vec<NewLine>,
+    /// The number the tablet gave the order of its wash or dry; the web gets one at the sale.
+    pub order_number: Option<i64>,
+    /// The customer's name for that order.
+    pub name: Option<String>,
 }
 
 #[derive(Clone)]
@@ -190,6 +194,7 @@ async fn store(
         data,
     })
     .await?;
+    orders::make(&sale, &lines, new, made).await?;
     Ok(sale)
 }
 

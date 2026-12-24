@@ -20,6 +20,8 @@ type Props = {
     /** The shop's methods that are on; cash is always offered. */
     methods: CounterMethod[];
     sales: Sale[];
+    /** The customers' names of the orders in the queue. */
+    order_names: string[];
     submit_key: string;
     recording_stopped: boolean;
 };
@@ -44,6 +46,7 @@ export default function Counter({
     items,
     methods,
     sales,
+    order_names,
     submit_key,
     recording_stopped,
 }: Props) {
@@ -73,6 +76,7 @@ export default function Counter({
                 currency={shop.currency}
                 items={items}
                 methods={methods}
+                names={order_names}
                 submitKey={submit_key}
                 stopped={recording_stopped}
             />

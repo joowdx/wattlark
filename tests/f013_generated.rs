@@ -134,6 +134,8 @@ fn day(kit: &Kit, dice: &mut Dice, first: i64) -> Vec<Step> {
         json!([{ "item_id": item, "quantity": quantity,
                  "shown_minor": price }])
     };
+    // The tablet has the numbers 1 to 200, half of them for each day.
+    let bag = |seq: i64| seq - first + if first == 1 { 1 } else { 101 };
     let mut seq = first;
     let mut sales = vec![];
     let mut steps = vec![Step::Record("shift_open", opening())];
@@ -163,6 +165,9 @@ fn day(kit: &Kit, dice: &mut Dice, first: i64) -> Vec<Step> {
                     "payment": "cash",
                     "lines": lines,
                 });
+                if machine.is_some() {
+                    data["order_number"] = json!(bag(seq));
+                }
                 if gcash {
                     by_gcash(kit, &mut data, &format!("GC{first:04}{n:04}"));
                 }
@@ -452,9 +457,10 @@ fn f013_as6_7_shifts_open_at_once_are_checked_as_one() {
 async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Application) {
     let (kit, ana, ben, from) = f013_common::hour_of_two(&app, "ben").await;
     let plugs = metered(&kit).await;
-    let wash = |shift: i64, quantity: i64| {
+    let wash = |shift: i64, order: i64| {
         json!({ "shift": { "key": key(shift) }, "payment": "cash",
-                "lines": [{ "item_id": kit.pos.wash.id, "quantity": quantity, "shown_minor": 6_000 }] })
+                "order_number": order,
+                "lines": [{ "item_id": kit.pos.wash.id, "quantity": 2, "shown_minor": 6_000 }] })
     };
     // Two washes in each shift; the machine cannot tell whose were whose.
     for minute in [3, 8, 14, 17] {
@@ -462,12 +468,12 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
     }
     let one = [
         ana.record(1, "shift_open", from, opening()),
-        ana.record(2, "sale", from + 2 * MINUTE, wash(1, 2)),
+        ana.record(2, "sale", from + 2 * MINUTE, wash(1, 1)),
         ana.record(3, "shift_close", from + 10 * MINUTE, counted(1, 62_000)),
     ];
     let other = [
         ben.record(101, "shift_open", from + 5 * MINUTE, opening()),
-        ben.record(102, "sale", from + 6 * MINUTE, wash(101, 2)),
+        ben.record(102, "sale", from + 6 * MINUTE, wash(101, 201)),
         ben.record(103, "shift_close", from + 20 * MINUTE, counted(101, 62_000)),
     ];
     assert_eq!(outcomes(&app, &one).await, ["stored"; 3]);

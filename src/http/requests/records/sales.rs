@@ -3,8 +3,7 @@ use laravel::str::Uuid;
 use super::NamedInput;
 use crate::actions::phone_records::Work;
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
-use crate::actions::sales::NewSale;
-use crate::http::requests::sales::SaleLineInput;
+use crate::actions::sales::{NewLine, NewSale};
 use crate::models::{Payment, RefSource};
 
 #[laravel::input]
@@ -23,7 +22,21 @@ pub(super) struct SaleData {
     #[validate(prohibited_if(payment, "cash"))]
     photo: Option<PhotoInput>,
     #[validate(required.message("Add at least one item."), max_items(50))]
-    lines: Vec<SaleLineInput>,
+    lines: Vec<LineData>,
+    /// The one of its own numbers that the tablet gave the order of a wash or a dry.
+    order_number: Option<i64>,
+}
+
+#[laravel::input]
+struct LineData {
+    #[validate(required)]
+    item_id: Uuid,
+    #[validate(required, min_value(1), max_value(999))]
+    quantity: i64,
+    #[validate(required)]
+    shown_minor: i64,
+    #[validate(prohibited.message("A sale names no machine."))]
+    machine_id: Option<Uuid>,
 }
 
 #[laravel::input]
@@ -55,18 +68,34 @@ impl SaleData {
             shift: self.shift.reference()?,
             sale: NewSale {
                 submit_key: key.to_owned(),
-                payment: paid_by(self.version_id, self.reference, self.photo),
+                payment: paid_by(self.payment, self.version_id, self.reference, self.photo),
                 lines: self.lines.into_iter().map(Into::into).collect(),
+                order_number: self.order_number,
+                name: None,
             },
         })
     }
 }
 
+impl From<LineData> for NewLine {
+    fn from(line: LineData) -> Self {
+        Self {
+            item_id: line.item_id,
+            quantity: line.quantity,
+            shown_minor: line.shown_minor,
+        }
+    }
+}
+
 fn paid_by(
+    payment: Payment,
     version: Option<Uuid>,
     reference: Option<ReferenceInput>,
     photo: Option<PhotoInput>,
 ) -> NewPayment {
+    if payment == Payment::Later {
+        return NewPayment::Later;
+    }
     let Some(version) = version else {
         return NewPayment::Cash;
     };

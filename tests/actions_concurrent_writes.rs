@@ -75,6 +75,8 @@ async fn sell_detergent(p: &Pos, shift: &Shift, key: String) -> laravel::Result<
         submit_key: key,
         payment: NewPayment::Cash,
         lines: vec![line],
+        order_number: None,
+        name: None,
     };
     sales::record(&p.ana, Place::Shift(shift), sale, None, &Made::now()).await
 }

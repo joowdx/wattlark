@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::model::model;
 use laravel::str::Uuid;
 
@@ -11,4 +13,17 @@ pub struct OrderName {
     pub name: String,
     /// When the name was given.
     pub ts_ms: i64,
+}
+
+impl OrderName {
+    /// The names of `orders` that have one.
+    pub async fn of(
+        orders: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashMap<Uuid, String>> {
+        let names = Self::query()
+            .filter(Self::order_id.is_in(orders))
+            .get()
+            .await?;
+        Ok(names.into_iter().map(|n| (n.order_id, n.name)).collect())
+    }
 }

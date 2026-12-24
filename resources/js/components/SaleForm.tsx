@@ -3,13 +3,15 @@ import { useRef, useState } from 'react';
 import Empty from '@/components/Empty';
 import FormError from '@/components/FormError';
 import ItemCards from '@/components/ItemCards';
+import NameField from '@/components/NameField';
+import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH } from '@/components/PaymentChoice';
 import Picture from '@/components/Picture';
 import { QuantityField } from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
-import type { CounterItem, CounterMethod } from '@/types';
+import type { CounterItem, CounterMethod, Flash, OrderMade } from '@/types';
 
 type Draft = {
     key: number;
@@ -33,6 +35,7 @@ export default function SaleForm({
     currency,
     items,
     methods,
+    names,
     submitKey,
     stopped = false,
 }: {
@@ -42,16 +45,20 @@ export default function SaleForm({
     currency: string;
     items: CounterItem[];
     methods: CounterMethod[];
+    /** The customers' names of the orders in the queue. */
+    names: string[];
     submitKey: string;
     stopped?: boolean;
 }) {
     const [key, setKey] = useState(submitKey);
     const [next, setNext] = useState(0);
+    const [made, setMade] = useState<OrderMade>();
     const total = useRef<HTMLParagraphElement>(null);
     const form = useForm({
         // `cash` or the id of a method, so that a method keeps its place when it is changed.
         pay_by: CASH,
         reference: '',
+        name: '',
         lines: [] as Draft[],
     });
     const { data, processing } = form;
@@ -65,6 +72,10 @@ export default function SaleForm({
         data.lines
             .filter((l) => l.item_id === item.id)
             .reduce((sum, l) => sum + units(l), 0);
+    // Only a wash or a dry makes an order, and only an order has a customer's name.
+    const laundry = data.lines.some((l) =>
+        ['washer', 'dryer'].includes(byId.get(l.item_id)?.kind ?? ''),
+    );
     const price = (l: Draft) => byId.get(l.item_id)?.price.minor ?? 0;
     // As shown; the server adds it up again from its own prices.
     const totalMinor = data.lines.reduce(
@@ -107,6 +118,7 @@ export default function SaleForm({
         payment: method ? 'method' : CASH,
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
+        name: (laundry && d.name.trim()) || null,
         lines: d.lines.map((l) => ({
             item_id: l.item_id,
             quantity: units(l),
@@ -121,6 +133,9 @@ export default function SaleForm({
             onSuccess: (page) => {
                 setKey(page.props.submit_key as string);
                 form.reset();
+                // The button is off now, so the keyboard goes on from here once the order is closed.
+                total.current?.focus();
+                setMade((page.flash as Flash).order);
             },
         });
     };
@@ -139,91 +154,104 @@ export default function SaleForm({
     }
 
     return (
-        <form
-            onSubmit={submit}
-            className="grid items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
-            aria-label="New sale"
-        >
-            <ItemCards items={items} picked={picked} onPick={pick} />
-            {/* On a phone this box is only its parts, so that the total can stay in view. */}
-            <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:flex-col min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
-                <div className="flex flex-col gap-3 phone:rounded-[10px] phone:bg-[#1c1c1c] phone:p-4">
-                    {data.lines.length === 0 ? (
-                        <p className="py-2 text-muted-foreground">
-                            Pick an item to start.
-                        </p>
-                    ) : (
-                        <ul
-                            aria-label="This sale"
-                            className="flex flex-col gap-3"
-                        >
-                            {data.lines.map((line, i) => (
-                                <SaleLine
-                                    key={line.key}
-                                    line={line}
-                                    item={byId.get(line.item_id)}
-                                    amount={moneyText(
-                                        price(line) * units(line),
-                                        currency,
-                                    )}
-                                    error={(field) => lineError(i, field)}
-                                    onChange={(change) =>
-                                        setLine(line.key, change)
-                                    }
-                                    onRemove={() => removeLine(line.key)}
-                                />
-                            ))}
-                        </ul>
-                    )}
-                    {errors.lines && (
+        <>
+            <form
+                onSubmit={submit}
+                className="grid items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
+                aria-label="New sale"
+            >
+                <ItemCards items={items} picked={picked} onPick={pick} />
+                {/* On a phone this box is only its parts, so that the total can stay in view. */}
+                <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:flex-col min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
+                    <div className="flex flex-col gap-3 phone:rounded-[10px] phone:bg-[#1c1c1c] phone:p-4">
+                        {data.lines.length === 0 ? (
+                            <p className="py-2 text-muted-foreground">
+                                Pick an item to start.
+                            </p>
+                        ) : (
+                            <ul
+                                aria-label="This sale"
+                                className="flex flex-col gap-3"
+                            >
+                                {data.lines.map((line, i) => (
+                                    <SaleLine
+                                        key={line.key}
+                                        line={line}
+                                        item={byId.get(line.item_id)}
+                                        amount={moneyText(
+                                            price(line) * units(line),
+                                            currency,
+                                        )}
+                                        error={(field) => lineError(i, field)}
+                                        onChange={(change) =>
+                                            setLine(line.key, change)
+                                        }
+                                        onRemove={() => removeLine(line.key)}
+                                    />
+                                ))}
+                            </ul>
+                        )}
+                        {errors.lines && (
+                            <p
+                                className="text-sm font-semibold text-destructive"
+                                role="alert"
+                            >
+                                {errors.lines}
+                            </p>
+                        )}
+                        {laundry && (
+                            <NameField
+                                value={data.name}
+                                names={names}
+                                onChange={(name) => form.setData('name', name)}
+                                error={errors.name}
+                            />
+                        )}
+                        <PaymentChoice
+                            methods={methods}
+                            payBy={data.pay_by}
+                            onPayBy={(v) => form.setData('pay_by', v)}
+                            reference={data.reference}
+                            onReference={(v) => form.setData('reference', v)}
+                            totalMinor={totalMinor}
+                            errors={errors}
+                        />
+                        <FormError errors={errors} />
+                    </div>
+                    <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
                         <p
-                            className="text-sm font-semibold text-destructive"
-                            role="alert"
+                            ref={total}
+                            tabIndex={-1}
+                            role="status"
+                            className="outline-none min-[821px]:order-first min-[821px]:mb-3"
                         >
-                            {errors.lines}
+                            <span className="block text-sm text-muted-foreground">
+                                Total
+                            </span>
+                            <strong className="block text-[2.625rem] leading-[1.1] font-bold tracking-[-.05em] tabular-nums phone:text-2xl">
+                                {moneyText(totalMinor, currency)}
+                            </strong>
                         </p>
-                    )}
-                    <PaymentChoice
-                        methods={methods}
-                        payBy={data.pay_by}
-                        onPayBy={(v) => form.setData('pay_by', v)}
-                        reference={data.reference}
-                        onReference={(v) => form.setData('reference', v)}
-                        totalMinor={totalMinor}
-                        errors={errors}
-                    />
-                    <FormError errors={errors} />
+                        <Button
+                            type="submit"
+                            className="min-[821px]:mt-3 min-[821px]:w-full"
+                            disabled={
+                                processing ||
+                                stopped ||
+                                data.lines.length === 0 ||
+                                !(cash || method)
+                            }
+                            aria-busy={processing || undefined}
+                        >
+                            {processing ? 'Recording…' : 'Record sale'}
+                        </Button>
+                    </div>
                 </div>
-                <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
-                    <p
-                        ref={total}
-                        tabIndex={-1}
-                        role="status"
-                        className="outline-none min-[821px]:order-first min-[821px]:mb-3"
-                    >
-                        <span className="block text-sm text-muted-foreground">
-                            Total
-                        </span>
-                        <strong className="block text-[2.625rem] leading-[1.1] font-bold tracking-[-.05em] tabular-nums phone:text-2xl">
-                            {moneyText(totalMinor, currency)}
-                        </strong>
-                    </p>
-                    <Button
-                        type="submit"
-                        className="min-[821px]:mt-3 min-[821px]:w-full"
-                        disabled={
-                            processing ||
-                            stopped ||
-                            data.lines.length === 0 ||
-                            !(cash || method)
-                        }
-                        aria-busy={processing || undefined}
-                    >
-                        {processing ? 'Recording…' : 'Record sale'}
-                    </Button>
-                </div>
-            </div>
-        </form>
+            </form>
+            {made && (
+                <NewOrder order={made} onClose={() => setMade(undefined)} />
+            )}
+        </>
     );
 }
 

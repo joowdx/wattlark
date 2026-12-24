@@ -74,7 +74,7 @@ pub use reconciliations::{
     TogetherResource,
 };
 pub use sale_payments::SalePaymentResource;
-pub use sales::{SaleResource, VoidInfo};
+pub use sales::{OrderRef, SaleResource, VoidInfo};
 pub use shifts::ShiftSummary;
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;

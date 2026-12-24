@@ -45,6 +45,11 @@ export default function SaleList({
                     title={
                         <span className="flex flex-wrap items-center gap-2">
                             {sale.total.text}
+                            {sale.order && (
+                                <Badge variant="outline">
+                                    Order {sale.order.number}
+                                </Badge>
+                            )}
                             <Badge variant="outline">
                                 {paidBy(sale.method?.name)}
                             </Badge>

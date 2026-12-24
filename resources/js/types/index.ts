@@ -41,7 +41,13 @@ export type Flash = {
     reading?: CodeReading;
     /** The method that just got a code, to be tried next (015 US3). */
     try_code?: string;
+    /** The order that the sale just made (014 AS1-2). */
+    order?: OrderMade;
 };
+
+export type OrderRef = { id: string; number: number };
+
+export type OrderMade = OrderRef & { name: string | null };
 
 export type EnrolmentShown = {
     phone_name: string;
@@ -410,6 +416,8 @@ export type SalePayment = {
 
 export type Sale = SalePayment & {
     id: string;
+    /** Its order, when it sold a wash or a dry (014). */
+    order: OrderRef | null;
     ts_ms: number;
     arrived_ms: number;
     time_certain: boolean;

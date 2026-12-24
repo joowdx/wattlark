@@ -27,6 +27,8 @@ pub struct StoreSale {
     pub reference: Option<String>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     pub lines: Vec<SaleLineInput>,
+    /// The customer's, for a wash or a dry.
+    pub name: Option<String>,
 }
 
 #[laravel::input]
@@ -50,7 +52,10 @@ impl From<SaleLineInput> for NewLine {
 }
 
 /// The browser has no camera, so its reference is always typed.
-fn paid_by(version: Option<Uuid>, reference: Option<String>) -> NewPayment {
+fn paid_by(payment: Payment, version: Option<Uuid>, reference: Option<String>) -> NewPayment {
+    if payment == Payment::Later {
+        return NewPayment::Later;
+    }
     let Some(version) = version else {
         return NewPayment::Cash;
     };
@@ -70,8 +75,10 @@ impl From<StoreSale> for NewSale {
     fn from(input: StoreSale) -> Self {
         Self {
             submit_key: input.submit_key,
-            payment: paid_by(input.version_id, input.reference),
+            payment: paid_by(input.payment, input.version_id, input.reference),
             lines: input.lines.into_iter().map(Into::into).collect(),
+            order_number: None,
+            name: input.name,
         }
     }
 }

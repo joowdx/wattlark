@@ -36,6 +36,7 @@ pub async fn decide(
     refuse_second(record, now_ms).await?;
     let store = transaction::write(async || {
         let decision = write(owner, record, answer, now_ms).await?;
+        let work = held::with_name(record, work).await?;
         if answer.outcome == HeldOutcome::Accept {
             Box::pin(accept(owner, record, work, answer.anyway)).await?;
         }

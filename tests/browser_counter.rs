@@ -171,6 +171,56 @@ async fn f003_fr019_the_counter_at_360_px_by_keyboard(app: Application) {
     chrome.close().await;
 }
 
+/// 014 US1: a wash sold with the name of a customer whose order is in the queue; the number to write
+/// on the bag comes up by itself, and the next sale can start from the keyboard after it.
+#[laravel::test(app = browser_common::create)]
+async fn f014_as1_2_the_number_for_the_bag_comes_up_after_the_sale(app: Application) {
+    let Some(chrome) = chrome("f014_as1_2_the_number_for_the_bag_comes_up_after_the_sale").await
+    else {
+        return;
+    };
+    let axe = axe_source();
+    let p = pos().await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_at_the_counter(&tab, &p).await;
+    let counter = p.counter();
+    let sheet = "[role=dialog]";
+    let leave = button(sheet, "Leave it waiting");
+    let sell = async |number: i64| {
+        tab.click(&record_sale()).await;
+        let shown = format!(
+            "document.querySelector('{sheet}')?.textContent.includes('Write {number} on the bag.')"
+        );
+        tab.must(&shown, "the number is not shown").await;
+    };
+
+    tab.click(&first_item()).await;
+    tab.fill("#name-on-bag", "Mrs. Reyes").await;
+    sell(1).await;
+    tab.fits(&counter, PHONE.0).await;
+    tab.axe_clean(&counter, &axe).await;
+    tab.tab_to(&leave).await;
+    tab.enter().await;
+    tab.must(
+        "document.querySelector('[role=dialog]') === null
+         && document.querySelector('form[aria-label=\"New sale\"]').contains(document.activeElement)",
+        "the focus did not go back to the sale",
+    )
+    .await;
+
+    tab.click(&first_item()).await;
+    tab.fill("#name-on-bag", "rey").await;
+    tab.fits(&counter, PHONE.0).await;
+    tab.axe_clean(&counter, &axe).await;
+    tab.click(&button("[aria-label=\"Names in the queue\"]", "Mrs. Reyes"))
+        .await;
+    sell(2).await;
+    let named = "SELECT count(*) FROM order_names WHERE name = 'Mrs. Reyes'";
+    assert_eq!(eventually(named, 2).await, 2);
+    chrome.close().await;
+}
+
 /// AS2-9 and research R9: the code with the total in it is there in under a second, at least 280 px
 /// wide on a phone, and the sale names the method and the number typed.
 #[laravel::test(app = browser_common::create)]

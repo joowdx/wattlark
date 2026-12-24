@@ -113,36 +113,36 @@ and the check gets its runs in the same step, so nothing is red in between.
 **Independent test**: with every washer running, sell a wash and a dry on the Counter: no machine is asked for,
 and one order with one wash and one dry waits.
 
-- [ ] T015 [P] [US1] Failing tests in `tests/f014_orders.rs`: AS1-1, AS1-3 (name kept, or none), AS1-4, AS1-5,
+- [X] T015 [P] [US1] Failing tests in `tests/f014_orders.rs`: AS1-1, AS1-3 (name kept, or none), AS1-4, AS1-5,
   AS1-6, AS1-7, a name of 41 characters refused, `Pay later` not yet known, and a sale refused when the shop has no
   active machine of the kind
-- [ ] T016 [P] [US1] Failing tests in `tests/f014_order_numbers.rs`: 200 given, topped up, the same ones answered
+- [X] T016 [P] [US1] Failing tests in `tests/f014_order_numbers.rs`: 200 given, topped up, the same ones answered
   again; round after 9999; numbers of unreleased orders, of orders that left the queue in the last 30 days and
   unused ones of a tablet skipped; those of a tablet revoked 31 days ago given again; two requests at once never
   share one; a number of another tablet, used twice or missing is refused attended and held when it waited
-- [ ] T017 [P] [US1] Failing tests in `resources/js/__tests__/counter.test.tsx`: no machine field, the name with
+- [X] T017 [P] [US1] Failing tests in `resources/js/__tests__/counter.test.tsx`: no machine field, the name with
   names of unreleased orders offered, none for products only, and AS1-2: the number after the sale with `Put in a
   machine` and `Leave it waiting`
-- [ ] T018 [US1] `src/actions/order_numbers.rs`: give to a tablet or one sale, and use, under the write lock
+- [X] T018 [US1] `src/actions/order_numbers.rs`: give to a tablet or one sale, and use, under the write lock
   (research R8). Needs T016
-- [ ] T019 [US1] `src/actions/orders.rs` makes the order in the sale's save, with its history entry; called from
+- [X] T019 [US1] `src/actions/orders.rs` makes the order in the sale's save, with its history entry; called from
   `src/actions/sales.rs`; `src/services/queue_ledger.rs` now also finds a sale of a wash or dry without its order,
   with its test in `tests/f014_history.rs`. Needs T018
-- [ ] T020 [US1] `src/actions/order_names.rs`: set at the sale; the name made last stays; history says only that one
+- [X] T020 [US1] `src/actions/order_names.rs`: set at the sale; the name made last stays; history says only that one
   was set (research R9). Needs T019
-- [ ] T021 [US1] `POST /order-numbers` in `src/http/handlers/api/attendant/order_numbers.rs` and
+- [X] T021 [US1] `POST /order-numbers` in `src/http/handlers/api/attendant/order_numbers.rs` and
   `src/routes/api.rs`; `order_number` and `name` of a `sale` record in `src/http/requests/records/` and
   `src/actions/phone_records/apply.rs`. The name is taken off before `phone_records.payload` is kept, and goes to
   `held_names` when the record is held (`src/actions/phone_records/held.rs`,
   `src/actions/phone_records/decisions.rs`). Needs T020
-- [ ] T022 [US1] `src/http/handlers/counters.rs`, `src/http/requests/sales.rs`, `src/http/resources/counters.rs`,
+- [X] T022 [US1] `src/http/handlers/counters.rs`, `src/http/requests/sales.rs`, `src/http/resources/counters.rs`,
   `resources/js/pages/Counter.tsx`, `resources/js/components/SaleForm.tsx` and
   `resources/js/components/SaleLineFields.tsx` by `contracts/owner-web.md` "Counter"; until T034 the answer after
   the sale has only `Leave it waiting`. Needs T017 and T020
-- [ ] T023 [US1] The order's number on a sale in `src/http/resources/sales.rs`, `src/http/resources/app_sales.rs`,
+- [X] T023 [US1] The order's number on a sale in `src/http/resources/sales.rs`, `src/http/resources/app_sales.rs`,
   `src/http/resources/held_contents.rs`, `resources/js/components/SaleList.tsx` and
   `resources/js/components/HeldRecordCard.tsx`, tests first in `tests/f014_shapes.rs`
-- [ ] T024 [US1] Selling a wash with a name on the Counter in `tests/browser_counter.rs`
+- [X] T024 [US1] Selling a wash with a name on the Counter in `tests/browser_counter.rs`
 
 **Checkpoint**: the independent test passes on the check server.
 

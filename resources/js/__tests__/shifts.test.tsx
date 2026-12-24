@@ -392,6 +392,7 @@ describe('ItemSales', () => {
 describe('A shift with owner sales', () => {
     it('f011 AS1-6 marks the owner’s sales and names their part of the cash', () => {
         const sale = (id: string, recorded_by: string): Sale => ({
+            order: null,
             id,
             ts_ms: open.opened_ms,
             arrived_ms: open.opened_ms,

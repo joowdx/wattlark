@@ -16,6 +16,8 @@ pub fn audit_entity(e: &str) -> &'static str {
         "phone" => "Phone",
         "stock" => "Stock",
         "phone_record" => "Phone record",
+        "order" => "Order",
+        "queue_entry" => "Order step",
         _ => "Record",
     }
 }
@@ -64,6 +66,8 @@ pub fn audit_field(key: &str) -> String {
         "delta" => "change".into(),
         "low_stock" => "low at".into(),
         "held_reason" => "why held".into(),
+        "run_kind" => "machine".into(),
+        "run_no" => "number".into(),
         "gap_threshold_s" => "seconds to a gap".into(),
         other => other.trim_end_matches("_minor").replace('_', " "),
     }

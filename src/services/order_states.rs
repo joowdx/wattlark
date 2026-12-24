@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 
+use laravel::db;
 use laravel::str::Uuid;
 
-use crate::models::{MachineKind, Order, QueueEntry, Sale, SaleLine};
-use crate::services::order_replay::{self, OrderNow, Run, Sold};
+use crate::models::{MachineKind, Order, QueueEntry, Sale, SaleLine, VoidHistory};
+use crate::services::order_replay::{self, OrderNow, Run, Sold, Stage};
 
 pub struct OrderState {
     pub order: Order,
@@ -14,6 +15,8 @@ pub struct OrderState {
     pub items: Vec<(Run, String)>,
     pub entries: Vec<QueueEntry>,
     pub now: OrderNow,
+    /// When the owner approved the void of its sale.
+    pub voided_ms: Option<i64>,
 }
 
 impl OrderState {
@@ -22,11 +25,42 @@ impl OrderState {
         let (_, name) = self.items.iter().find(|(r, _)| *r == run)?;
         Some(name)
     }
+
+    /// When it left the queue; None while it is in it. A voided one stays while clothes of it are
+    /// in the shop (research R15).
+    pub fn left_ms(&self) -> Option<i64> {
+        match self.voided_ms {
+            _ if self.now.stage == Stage::Released => Some(self.now.since_ms),
+            Some(ms) if !self.now.handled => Some(ms),
+            _ => None,
+        }
+    }
+}
+
+/// The orders in the queue of `shop`, those sold first at the front.
+pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
+    // A release always counts unless it is taken back, so an order with neither a release nor an
+    // undo is in the queue, and one with a release alone is not.
+    let orders: Vec<Order> = db::query!(
+        "SELECT o.* FROM orders o JOIN sales s ON s.id = o.sale_id
+         WHERE o.shop_id = {shop} AND (
+             NOT EXISTS (SELECT 1 FROM queue_entries e
+                         WHERE e.order_id = o.id AND e.step = 'released')
+             OR EXISTS (SELECT 1 FROM queue_entries e
+                        WHERE e.order_id = o.id AND e.step = 'undo'))
+         ORDER BY s.ts_ms, o.id"
+    )
+    .select_as()
+    .await?;
+    let mut states = of(orders).await?;
+    states.retain(|o| o.left_ms().is_none());
+    Ok(states)
 }
 
 /// The state of each of `orders`, in their order, with a fixed number of queries.
 pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
     let sale_ids: Vec<Uuid> = orders.iter().map(|o| o.sale_id).collect();
+    let voids = VoidHistory::of(&sale_ids).await?;
     let mut sales: HashMap<Uuid, Sale> = Sale::query()
         .filter(Sale::id.is_in(sale_ids.iter().copied()))
         .get()
@@ -61,12 +95,19 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
             let sale = sales.remove(&order.sale_id)?;
             let lines = lines.remove(&order.sale_id).unwrap_or_default();
             let entries = entries.remove(&order.id).unwrap_or_default();
-            Some(state(order, sale, &lines, entries))
+            let voided_ms = voids.get(&sale.id).and_then(VoidHistory::approved_ms);
+            Some(state(order, sale, &lines, entries, voided_ms))
         })
         .collect())
 }
 
-fn state(order: Order, sale: Sale, lines: &[SaleLine], entries: Vec<QueueEntry>) -> OrderState {
+fn state(
+    order: Order,
+    sale: Sale,
+    lines: &[SaleLine],
+    entries: Vec<QueueEntry>,
+    voided_ms: Option<i64>,
+) -> OrderState {
     let washes = sold(lines, MachineKind::Washer);
     let dries = sold(lines, MachineKind::Dryer);
     let sold = Sold {
@@ -81,6 +122,7 @@ fn state(order: Order, sale: Sale, lines: &[SaleLine], entries: Vec<QueueEntry>)
         order,
         sale,
         entries,
+        voided_ms,
     }
 }
 

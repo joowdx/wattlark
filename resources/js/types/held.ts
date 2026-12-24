@@ -33,6 +33,9 @@ export type HeldContent =
           type: 'sale';
           /** The stored sale, once accepted. */
           sale_id: string | null;
+          /** The number and the name on the bag of a wash or a dry. */
+          order_number: number | null;
+          name: string | null;
           total: Money;
           lines: {
               name: string;

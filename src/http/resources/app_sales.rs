@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppMethodTotal, AppShift, MethodRef, SaleResource, ShiftSummary};
+use super::{AppMethodTotal, AppShift, MethodRef, OrderRef, SaleResource, ShiftSummary};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
@@ -135,6 +135,8 @@ impl AppMachineStates {
 #[derive(Debug, Serialize)]
 pub struct AppSale {
     pub id: Uuid,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order: Option<OrderRef>,
     /// The app's own key for it.
     pub key: String,
     pub ts_ms: i64,
@@ -170,6 +172,7 @@ impl From<SaleResource> for AppSale {
     fn from(sale: SaleResource) -> Self {
         Self {
             id: sale.id,
+            order: sale.order,
             key: sale.key,
             ts_ms: sale.ts_ms,
             arrived_ms: sale.arrived_ms,

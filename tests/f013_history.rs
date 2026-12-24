@@ -162,6 +162,8 @@ impl Shoppe {
                 quantity: 1,
                 shown_minor: 1_500,
             }],
+            order_number: None,
+            name: None,
         };
         let sale = sales::record(&self.ana, place, new, Some(self.phone.id), &made)
             .await

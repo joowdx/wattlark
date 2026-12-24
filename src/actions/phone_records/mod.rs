@@ -39,7 +39,9 @@ pub struct Sent {
     pub attendant: Option<Uuid>,
     pub made_ms: Option<i64>,
     pub time_certain: bool,
-    /// All that the tablet sent for it, as JSON.
+    /// The customer's name that came with it, which never goes into `payload`.
+    pub name: Option<String>,
+    /// All else that the tablet sent for it, as JSON.
     pub payload: String,
     /// What to record; None when the data cannot be read.
     pub work: Option<Work>,
@@ -125,6 +127,7 @@ async fn keep(
         made: &made,
         named: named_attendant(phone, &sent).await?,
         waits_for: sent.work.as_ref().and_then(held::named_key),
+        name: sent.name,
         payload: sent.payload,
     };
     let reason = match (sent.work, &by) {
@@ -161,6 +164,7 @@ struct New<'a> {
     made: &'a Made,
     /// The key of the shift or sale it names.
     waits_for: Option<String>,
+    name: Option<String>,
     payload: String,
 }
 
@@ -172,6 +176,9 @@ impl New<'_> {
             other => other,
         };
         let row = self.insert(Some((reason, parent))).await?;
+        if let Some(name) = &self.name {
+            held::keep_name(&row, name).await?;
+        }
         AuditEntry::append(NewAuditEntry {
             actor: self.by.map(|(_, user)| user.id),
             shop: Some(row.shop_id),

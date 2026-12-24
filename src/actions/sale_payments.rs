@@ -12,6 +12,7 @@ use crate::support::{Money, shop_time};
 #[derive(Clone)]
 pub enum NewPayment {
     Cash,
+    Later,
     Method {
         version: Uuid,
         reference: Option<NewReference>,
@@ -62,6 +63,9 @@ impl Paid {
 /// Any version of a method of `shop` is taken, also one the owner has replaced or turned off since:
 /// the customer has paid by then (research R6).
 pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Result<Paid> {
+    if matches!(new, NewPayment::Later) {
+        return Err(Refusal::invalid("payment", "Pick how it is paid."));
+    }
     let NewPayment::Method {
         version,
         reference,
