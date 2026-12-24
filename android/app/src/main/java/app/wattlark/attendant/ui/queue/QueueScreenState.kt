@@ -51,7 +51,7 @@ sealed interface QueueSheet {
     data class PutBack(override val of: Which) : QueueSheet
 
     /** Takes what is owed; with a [release] the order goes back to its customer right after. */
-    data class Payment(override val of: Which, val release: Mark?, val payment: SalePayment) : QueueSheet
+    data class Payment(override val of: Which, val owedMinor: Long, val release: Mark?, val payment: SalePayment) : QueueSheet
 
     /** Asks why the order's sale has to be voided. */
     data class Void(override val of: Which) : QueueSheet
@@ -74,6 +74,9 @@ sealed interface QueueProblem {
 
     /** The payment is recorded without it. */
     data object PhotoLost : QueueProblem
+
+    /** The payment is recorded without it, and [problem] is with the release behind it. */
+    data class AndPhotoLost(val problem: QueueProblem) : QueueProblem
 
     data class Refused(val message: String?) : QueueProblem
 }
@@ -112,9 +115,10 @@ data class QueueScreenState(
 
     fun find(which: Which): ShownOrder? = (orders + released).find { it.order.isThe(which) }
 
-    /** Whose clothes are in [machine], other than those of [of]. */
+    /** Whose clothes are in [machine], other than those of [of]. After it started again it holds nobody's (014 AS2-12). */
     fun othersIn(machine: Machine, of: Which): List<OrderLabel> = orders
         .filter { shown -> !shown.order.isThe(of) && shown.now.runs.any { it.state == RunState.In && it.machine?.id == machine.id } }
+        .filterNot { shown -> shown.machines.any { it.id == machine.id && it.again } }
         .map { it.label }
 
     /** An order that is not paid, whoever sold it, and one whose money is in the own shift (014 FR-037). */

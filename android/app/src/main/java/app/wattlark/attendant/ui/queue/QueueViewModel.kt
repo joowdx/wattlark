@@ -6,6 +6,7 @@ import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Machine
+import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
@@ -76,7 +77,8 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun show(sheet: QueueSheet) = _state.update { it.copy(sheet = sheet, problem = null) }
+    /** Not while a step is recorded: what comes of it is about the order that is open. */
+    fun show(sheet: QueueSheet) = _state.update { if (it.busy) it else it.copy(sheet = sheet, problem = null) }
 
     fun close() = _state.update { it.copy(sheet = null, problem = null) }
 
@@ -116,12 +118,12 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** The clothes are out by now, so another order in the same machine is no question. */
-    fun wasIn(machine: Machine) = answer { run ->
+    fun wasIn(asked: Run, machine: Machine) = answer(asked) { run ->
         val others = Others.Together.takeIf { _ -> _state.value.othersIn(machine, of).isNotEmpty() }
         Mark(QueueStep.PutIn, run, machine.ref, others = others)
     }
 
-    fun wasNotDone(reason: String) = answer { run -> Mark(QueueStep.NotDone, run, reason = reason) }
+    fun wasNotDone(asked: Run, reason: String) = answer(asked) { run -> Mark(QueueStep.NotDone, run, reason = reason) }
 
     /** At once when nothing is left to do; otherwise the reason is asked for. */
     fun release() = ofOpen { order ->
@@ -136,7 +138,8 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     fun takePayment() = ofOpen { askPayment(it, release = null) }
 
     private fun askPayment(order: ShownOrder, release: Mark?) {
-        show(QueueSheet.Payment(order.which, release, SalePayment(_state.value.methods)))
+        val owed = order.order.owedMinor ?: return
+        show(QueueSheet.Payment(order.which, owed, release, SalePayment(_state.value.methods)))
         viewModelScope.launch { container.paymentMethods.refresh() }
     }
 
@@ -149,17 +152,16 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     fun take() = ofOpen { order ->
         val sheet = _state.value.sheet as? QueueSheet.Payment ?: return@ofOpen
         val shift = _state.value.shift ?: return@ofOpen
-        val owed = order.order.owedMinor ?: return@ofOpen
         val paid = sheet.payment.paid ?: return@ofOpen
         recording {
             val used = container.usedReference(sheet.payment)
             if (used != null) return@recording _state.update { it.copy(busy = false, problem = QueueProblem.ReferenceUsed(used)) }
-            val money = Entry.OrderPaid(order.which, order.order.number, shift.which, paid, owed)
+            val money = Entry.OrderPaid(order.which, order.order.number, shift.which, paid, sheet.owedMinor)
             val (result, photoLost) = container.record(money, sheet.payment.receipt?.photo)
             if (result.isOnRecord && sheet.release != null) {
                 val marks = listOf(sheet.release)
                 val step = order.marked(marks)
-                settle(order, step, container.record(step)) { stepped(order, order.done(marks).copy(photoLost = photoLost)) }
+                settle(order, step, container.record(step), photoLost) { stepped(order, order.done(marks).copy(photoLost = photoLost)) }
             } else {
                 settle(order, money, result) { copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.PhotoLost.takeIf { photoLost }) }
             }
@@ -183,9 +185,11 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     /** Unless another step was recorded in the meantime. */
     fun forgetDone(done: StepDone) = _state.update { if (it.done === done) it.copy(done = null) else it }
 
-    private fun answer(mark: QueueSheet.Packing.(Run) -> Mark) {
+    /** Only while [asked] is the question: a second tap must not answer the next one. */
+    private fun answer(asked: Run, mark: QueueSheet.Packing.(Run) -> Mark) {
         val packing = _state.value.sheet as? QueueSheet.Packing ?: return
-        val answers = packing.answers + packing.mark(packing.asked)
+        if (packing.asked != asked) return
+        val answers = packing.answers + packing.mark(asked)
         if (answers.size < packing.runs.size) {
             show(packing.copy(answers = answers, notDone = false))
         } else {
@@ -212,16 +216,28 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { does() }
     }
 
-    /** Shows what became of [entry], with the orders as they are after it; [onRecord] when it is recorded. */
-    private suspend fun settle(order: ShownOrder, entry: Entry, result: Recorded, onRecord: QueueScreenState.() -> QueueScreenState) {
+    /**
+     * Shows what became of [entry], with the orders as they are after it; [onRecord] when it is recorded.
+     * [photoLost] is about the payment before it.
+     */
+    private suspend fun settle(
+        order: ShownOrder,
+        entry: Entry,
+        result: Recorded,
+        photoLost: Boolean = false,
+        onRecord: QueueScreenState.() -> QueueScreenState,
+    ) {
+        // Its answer has only the order that was put in, not those that were taken out for it.
+        if (result is Recorded.Stored && entry is Entry.OrderMarked && entry.steps.any { it.others == Others.TakenOut }) container.refreshInQueue()
         val orders = container.queue.orders.first()
         _state.update { state ->
             val now = state.copy(orders = orders.queue, released = orders.released, busy = false)
-            when (result) {
+            val settled = when (result) {
                 is Recorded.Stored, Recorded.Kept -> now.onRecord()
                 Recorded.Full -> now.copy(sheet = now.sheetAfter(entry, order.which), problem = QueueProblem.TabletFull)
                 is Recorded.Refused -> now.refused(result.why, order.which, entry)
             }
+            if (photoLost) settled.copy(problem = settled.problem?.let(QueueProblem::AndPhotoLost)) else settled
         }
         if ((result as? Recorded.Refused)?.why?.code == ErrorCode.AlreadyPaid) container.refreshQueue()
     }
@@ -229,11 +245,13 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     private fun QueueScreenState.stepped(order: ShownOrder, done: StepDone?) =
         copy(sheet = null, done = done?.copy(undo = find(order.which)?.undo()))
 
-    /** Another tablet may have taken the money while the payment is on screen here. */
+    /** Another tablet may have taken the money while the payment is on screen here, or the owner voided the order. */
     private fun QueueScreenState.showing(orders: ShownOrders): QueueScreenState {
         val now = copy(orders = orders.queue, released = orders.released)
         val paying = now.open.takeIf { sheet is QueueSheet.Payment && !busy } ?: return now
-        return if (paying.order.owedMinor == null) now.copy(sheet = QueueSheet.Steps(paying.which), problem = QueueProblem.AlreadyPaid) else now
+        if (paying.order.owedMinor != null) return now
+        val problem = if (paying.order.void == OrderVoid.Voided) QueueProblem.OrderChanged else QueueProblem.AlreadyPaid
+        return now.copy(sheet = QueueSheet.Steps(paying.which), problem = problem)
     }
 
     private fun QueueScreenState.offering(methods: List<PaymentMethod>?): QueueScreenState {

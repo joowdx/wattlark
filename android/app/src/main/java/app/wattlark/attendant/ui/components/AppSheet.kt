@@ -85,13 +85,19 @@ fun SheetHead(title: String, facts: String?, picture: (@Composable (Modifier) ->
 
 /** A 56 dp row that is one button. */
 @Composable
-fun SheetRow(onClick: () -> Unit, modifier: Modifier = Modifier, leading: @Composable () -> Unit, text: @Composable () -> Unit) {
+fun SheetRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leading: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = ScreenMargin, vertical = 6.dp),
     ) {

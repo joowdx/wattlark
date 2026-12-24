@@ -151,6 +151,32 @@ class TakePaymentTest {
     }
 
     @Test
+    fun f014_a_lost_photo_is_said_also_when_the_release_is_refused() = test {
+        queue.show(QueueSheet.Steps(packed.which))
+        queue.release()
+        val photo = ReceiptPhoto("the picture".toByteArray())
+        queue.pay { by("maya").with(TakenReceipt(photo, ReadReceipt(listOf(FoundNumber("7012345678901", "Ref No.")), amountMinor = null))) }
+        shop.answerInTurn("stored" to "{}", "refused" to """{"message":"Changed.","code":"order_changed"}""")
+        folder.root.resolve("photos").writeText("in the way")
+
+        queue.take()
+        val state = queue.state.first { !it.busy && it.problem != null }
+
+        assertEquals(QueueProblem.AndPhotoLost(QueueProblem.OrderChanged), state.problem)
+    }
+
+    @Test
+    fun f014_an_order_voided_during_its_payment_is_not_called_paid() = test {
+        queue.show(QueueSheet.Steps(washing.which))
+        queue.takePayment()
+
+        shop.hasInQueue(washing.copy(owedMinor = null, void = OrderVoid.Voided), packed, paid)
+        val state = queue.state.first { it.problem != null }
+
+        assertEquals(QueueProblem.OrderChanged, state.problem)
+    }
+
+    @Test
     fun f014_an_order_that_was_paid_already_says_so() = test {
         shop.answerRecords("""{"message":"Paid.","code":"already_paid"}""", outcome = "refused")
         queue.show(QueueSheet.Steps(washing.which))

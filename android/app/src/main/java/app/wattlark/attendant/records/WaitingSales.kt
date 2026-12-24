@@ -13,7 +13,11 @@ class WaitingSales(private val store: RecordStore, private val clock: MadeClock)
         val records = ofThisShop(store.records.first())
         val entries = records.map { it.entry() }
         val takenBack = entries.mapNotNull { (it as? Entry.VoidAsked)?.sale?.key ?: (it as? Entry.UndoAsked)?.payment?.key }.toSet()
-        val at = records.indices.firstOrNull { nth -> records[nth].made.key !in takenBack && entries[nth]?.reference == number } ?: return null
+        val voided = entries.mapNotNull { (it as? Entry.VoidAsked)?.order }.toSet()
+        val at = records.indices.firstOrNull { nth ->
+            val entry = entries[nth]
+            entry?.reference == number && records[nth].made.key !in takenBack && (entry as? Entry.OrderPaid)?.order !in voided
+        } ?: return null
         return WaitingSale(entries[at]?.moneyMinor ?: 0, clock.timesOf(records)[at].ms)
     }
 

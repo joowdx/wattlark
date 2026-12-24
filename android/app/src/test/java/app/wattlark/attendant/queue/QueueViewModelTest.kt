@@ -2,6 +2,7 @@ package app.wattlark.attendant.queue
 
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.Load
@@ -10,9 +11,12 @@ import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.THROUGH_HEADER
+import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
@@ -34,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -135,10 +140,11 @@ class QueueViewModelTest {
 
         queue.pack()
         assertEquals(wash, (queue.state.value.sheet as QueueSheet.Packing).asked)
-        queue.wasIn(washer2)
-        assertEquals(dry, (queue.state.value.sheet as QueueSheet.Packing).asked)
+        queue.wasIn(wash, washer2)
+        queue.wasIn(wash, washer2)
+        assertEquals("a second tap answers nothing", dry, (queue.state.value.sheet as QueueSheet.Packing).asked)
         assertEquals("nothing is recorded until all is answered", emptyList<Entry>(), kept())
-        queue.wasNotDone("Hung outside")
+        queue.wasNotDone(dry, "Hung outside")
         val state = recorded()
 
         assertEquals(
@@ -211,6 +217,46 @@ class QueueViewModelTest {
 
         assertEquals(listOf("w1", "w2"), machines.map { it.machine.id })
         assertEquals(listOf(emptyList(), listOf(OrderLabel(28, "Ben"))), machines.map { it.holds })
+    }
+
+    @Test
+    fun f014_as2_12_a_machine_that_started_again_holds_the_order_no_more() = test {
+        val again = ben.copy(machines = listOf(Load("w2", LoadState.Running, sinceMs = 9_000, again = true)))
+        shop.hasInQueue(ana, again)
+
+        queue.state.first { it.find(ben.which)?.machines?.single()?.again == true }
+
+        assertEquals(emptyList<OrderLabel>(), queue.state.value.othersIn(washer2, ana.which))
+    }
+
+    @Test
+    fun f014_as2_7_the_clothes_taken_out_stay_out_once_the_server_has_the_step() = test {
+        val into = OrderEntry("e2", "k2", QueueStep.PutIn, wash, Ref("w2", "Washer 2"), tsMs = 9_000)
+        val out = OrderEntry("e3", "k2", QueueStep.TakeOut, wash, tsMs = 9_000)
+        val loaded = ana.copy(entries = listOf(into))
+        shop.answerRecords(ApiJson.encodeToString(loaded))
+        val after = apiResponse(200, ApiJson.encodeToString(Queue(2, listOf(loaded, ben.copy(entries = ben.entries + out)))))
+        shop.server.enqueue(after.newBuilder().addHeader(THROUGH_HEADER, 1).build())
+        queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
+        queue.pick(washer2)
+
+        queue.others(Others.TakenOut)
+
+        assertEquals(Stage.ToFold, recorded().find(ben.which)?.now?.stage)
+    }
+
+    @Test
+    fun f014_no_other_order_is_opened_while_a_step_is_recorded() = test {
+        shop.server.close()
+        val asked = QueueSheet.NotDone(ana.which, wash)
+        queue.show(asked)
+
+        queue.notDone("Hung outside")
+        val busy = queue.state.value.busy
+        queue.show(QueueSheet.Steps(ben.which))
+
+        assertTrue(busy)
+        assertEquals(asked, queue.state.value.sheet)
     }
 
     @Test

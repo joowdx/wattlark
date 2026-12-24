@@ -312,7 +312,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         } else {
             lines.map { if (it.key == line.key) it.copy(quantity = it.quantity + 1) else it }
         }
-        return copy(lines = more, payment = if (lines.isEmpty()) payment.forNextSale() else payment, removed = null, recorded = null)
+        val sale = if (lines.isEmpty()) copy(payment = payment.forNextSale(), name = "") else this
+        return sale.copy(lines = more, removed = null, recorded = null)
     }
 
     private fun SaleScreenState.after(sale: RecordedSale) = copy(

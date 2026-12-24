@@ -106,7 +106,8 @@ private fun MachineRow(row: PickableMachine, enabled: Boolean, onPick: () -> Uni
     val holds = row.holds.map { nameOf(it) }
     val spoken = (listOfNotNull(row.machine.name, word) + holds).joinToString(", ")
     SheetRow(
-        onClick = { if (enabled) onPick() },
+        onClick = onPick,
+        enabled = enabled,
         modifier = Modifier.semantics { contentDescription = spoken },
         leading = { Picture(ItemPicture(row.machine.kind.item), Modifier.size(44.dp), running = row.state == MachineState.Running) },
     ) {

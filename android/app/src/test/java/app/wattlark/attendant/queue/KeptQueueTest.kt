@@ -2,8 +2,12 @@ package app.wattlark.attendant.queue
 
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.THROUGH_HEADER
 import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Which
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -32,6 +36,9 @@ class KeptQueueTest {
 
     @Volatile private var releasedRevision = 2
 
+    /** The last record of the tablet that the server has. */
+    @Volatile private var through = 0
+
     @Before
     fun open() {
         shop = TestShop(folder.newFolder())
@@ -39,10 +46,16 @@ class KeptQueueTest {
             override fun dispatch(request: RecordedRequest): MockResponse = when (request.last()) {
                 "contact" -> apiResponse(
                     200,
-                    """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true,"methods_revision":1,
+                    """{"through":$through,"revoked":false,"sign_in":"live","session":"live","recording":true,"methods_revision":1,
                         "queue_revision":$queueRevision,"released_revision":$releasedRevision}""",
                 )
-                "queue" -> apiResponse(200, """{"revision":$queueRevision,"orders":[]}""")
+                "records" -> {
+                    through = 1
+                    val order = """{"id":"o1","number":27,"name":"Ana","sold_ms":1,"washes":1,"dries":0,"machines":[]}"""
+                    val key = request.record()["key"]
+                    apiResponse(200, """{"results":[{"seq":1,"key":$key,"result":"stored","body":$order}],"through":1}""")
+                }
+                "queue" -> apiResponse(200, """{"revision":$queueRevision,"orders":[]}""").newBuilder().addHeader(THROUGH_HEADER, through).build()
                 "released-orders" -> apiResponse(200, """{"released_revision":$releasedRevision,"orders":[]}""")
                 "order-numbers" -> apiResponse(200, """{"numbers":${(101..300).toList()}}""")
                 else -> apiResponse(200, """{"revision":1,"methods":[]}""")
@@ -77,6 +90,18 @@ class KeptQueueTest {
         onScreen.cancel()
 
         assertEquals(emptyMap<String, Int>(), timesAsked())
+    }
+
+    @Test
+    fun f014_the_list_is_read_again_also_after_a_step_of_this_tablet() = runBlocking {
+        val onScreen = launch { shop.container.keepContact() }
+        received(queue = 4, released = 2)
+        shop.container.record(Entry.OrderNamed(Which(id = "o1"), "Ana"))
+        assertEquals(1L, shop.container.cache.last(Answer.InQueue)?.through)
+
+        queueRevision = 5
+        received(queue = 5, released = 2)
+        onScreen.cancel()
     }
 
     private suspend fun received(queue: Long, released: Long) = withTimeout(10.seconds) {

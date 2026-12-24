@@ -118,9 +118,13 @@ private fun StepRecorded(done: StepDone?, viewModel: QueueViewModel, snackbar: S
     val undo = stringResource(R.string.sale_undo)
     LaunchedEffect(done) {
         text ?: return@LaunchedEffect
-        val result = snackbar.showSnackbar(text, actionLabel = undo.takeIf { done.undo != null }, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) viewModel.undo(done)
-        viewModel.forgetDone(done)
+        try {
+            val result = snackbar.showSnackbar(text, actionLabel = undo.takeIf { done.undo != null }, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) viewModel.undo(done)
+        } finally {
+            // Also when another tab is opened: later the step may not be the last one.
+            viewModel.forgetDone(done)
+        }
     }
 }
 

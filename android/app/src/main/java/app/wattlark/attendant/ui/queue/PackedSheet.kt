@@ -31,7 +31,7 @@ fun PackedSheet(
     viewModel: QueueViewModel,
 ) {
     if (sheet.notDone) {
-        WhyNotDone(sheet.asked.kind, state.busy, problem, onSave = viewModel::wasNotDone, onBack = { viewModel.show(sheet.copy(notDone = false)) })
+        WhyNotDone(sheet.asked.kind, state.busy, problem, onSave = { viewModel.wasNotDone(sheet.asked, it) }, onBack = { viewModel.show(sheet.copy(notDone = false)) })
         return
     }
     val washer = sheet.asked.kind == MachineKind.Washer
@@ -41,7 +41,7 @@ fun PackedSheet(
         LazyColumn {
             item { SheetHead(stringResource(if (washer) R.string.packed_which_washer else R.string.packed_which_dryer, what), nameOf(order.label)) }
             problem?.let { item { ProblemText(it, Modifier.padding(horizontal = ScreenMargin)) } }
-            machines(state, sheet.asked.kind, sheet, states, viewModel::wasIn)
+            machines(state, sheet.asked.kind, sheet, states) { viewModel.wasIn(sheet.asked, it) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
                     OutlinedPill(

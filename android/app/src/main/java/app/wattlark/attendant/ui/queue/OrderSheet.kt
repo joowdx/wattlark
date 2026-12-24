@@ -244,6 +244,7 @@ fun queueProblemText(problem: QueueProblem, nowMs: Long, shop: Shop): String = w
     QueueProblem.OrderChanged -> stringResource(R.string.queue_order_changed)
     QueueProblem.AlreadyPaid -> stringResource(R.string.payment_already)
     QueueProblem.PhotoLost -> stringResource(R.string.photo_not_saved)
+    is QueueProblem.AndPhotoLost -> "${queueProblemText(problem.problem, nowMs, shop)} ${stringResource(R.string.photo_not_saved)}"
     is QueueProblem.ReferenceUsed -> usedReferenceText(problem.used, shop)
     QueueProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
     is QueueProblem.AlreadyReleased -> releasedText(problem.ms, problem.by, nowMs, shop.timeZone)

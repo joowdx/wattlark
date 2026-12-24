@@ -44,7 +44,7 @@ fun TakePaymentScreen(
     onOpenShift: () -> Unit,
 ) {
     val nowMs by viewModel.nowMs.collectAsStateWithLifecycle(order.order.soldMs)
-    val owed = order.order.owedMinor ?: return
+    val owed = sheet.owedMinor
     val payment = sheet.payment
     val amount = formatMoney(owed, shop.currency)
     val take = stringResource(if (sheet.release == null) R.string.payment_take_amount else R.string.payment_take_and_release, amount)

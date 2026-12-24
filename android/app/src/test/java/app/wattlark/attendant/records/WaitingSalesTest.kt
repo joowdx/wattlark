@@ -34,6 +34,16 @@ class WaitingSalesTest {
         assertNull(waiting.withReference("REF222"))
     }
 
+    @Test
+    fun f014_as8_8_the_void_of_an_order_frees_the_reference_of_its_later_payment() = runTest {
+        clock.heard(1_000_000)
+        made(Entry.OrderPaid(Which(id = "o1"), 27, SHIFT, by("REF222"), 14_000))
+
+        made(Entry.VoidAsked(Which(id = "sale1"), "Wrong items", Which(id = "o1")))
+
+        assertNull(waiting.withReference("REF222"))
+    }
+
     private fun by(reference: String) = Paid.By(Ref("maya", "Maya"), "v1", PaymentReference(reference, ReferenceSource.Typed))
 
     private suspend fun made(entry: Entry): String {

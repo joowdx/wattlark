@@ -162,6 +162,17 @@ class SaleViewModelTest {
     }
 
     @Test
+    fun f014_as1_3_the_name_of_a_sale_that_was_emptied_is_not_on_the_next_one() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+        sale.nameChanged("Ana")
+        sale.state.value.lines.forEach(sale::remove)
+
+        sale.tap(sale.state.value.catalogue!!.items.first())
+
+        assertEquals("", sale.state.value.name)
+    }
+
+    @Test
     fun f014_as8_1_a_sale_with_a_wash_can_be_recorded_to_be_paid_later() = runTest(timeout = 20.seconds) {
         val sale = drafted()
         server.close()

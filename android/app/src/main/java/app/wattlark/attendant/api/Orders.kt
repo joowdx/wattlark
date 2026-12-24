@@ -123,15 +123,6 @@ data class LaterPayment(
     val canBeTakenBack: Boolean get() = undo == null || undo == UndoState.Rejected
 }
 
-/** The answer to a request to take a payment back. */
-@Serializable
-data class PaymentUndo(
-    val id: String,
-    @SerialName("payment_id") val paymentId: String,
-    val reason: String,
-    @SerialName("ts_ms") val tsMs: Long,
-)
-
 @Serializable
 enum class PaidWhen {
     @SerialName("at_once") AtOnce,
