@@ -188,9 +188,7 @@ pub struct AppSaleLine {
 impl From<SaleResource> for AppSale {
     fn from(sale: SaleResource) -> Self {
         let shift = sale.place.map(|p| p.shift_id);
-        let own = |p: &PaymentInfo| {
-            p.state == PaymentState::Counts && p.place.as_ref().map(|p| p.shift_id) == shift
-        };
+        let own = |p: &PaymentInfo| p.state == PaymentState::Counts && p.shift_id == shift;
         let taken = sale.payments.into_iter().find(own);
         Self {
             id: sale.id,

@@ -62,8 +62,9 @@ export default function LoadSteps({
     return (
         <>
             <ul>
-                {lines.map(({ shown }) => (
-                    <li key={shown}>{shown}</li>
+                {lines.map(({ shown }, i) => (
+                    // Two washes in one machine read the same.
+                    <li key={i}>{shown}</li>
                 ))}
             </ul>
             {order.runs

@@ -182,7 +182,6 @@ describe('voids', () => {
         const payment: PaymentInfo = {
             ...sale,
             id: 'pay-1',
-            late: false,
             by: 'ben',
             amount: money(6_000),
             state: 'counts',

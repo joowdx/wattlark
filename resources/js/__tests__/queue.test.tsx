@@ -35,6 +35,7 @@ const page = vi.hoisted(() => ({
     url: '/shops/s1/queue',
     flash: {} as { step?: unknown },
     posted: [] as unknown[],
+    replaced: [] as unknown[],
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -58,6 +59,7 @@ vi.mock('@inertiajs/react', () => ({
             visit.onStart();
         },
         reload: () => {},
+        replace: (to: unknown) => page.replaced.push(to),
     },
     Link: ({ children, ...rest }: React.ComponentProps<'a'>) => (
         <a {...rest}>{children}</a>
@@ -153,6 +155,7 @@ beforeEach(() => {
     page.url = '/shops/s1/queue';
     page.flash = {};
     page.posted.length = 0;
+    page.replaced.length = 0;
 });
 
 afterEach(() => {
@@ -375,6 +378,26 @@ describe('an order in the queue', () => {
         });
     });
 
+    it('f014 AS2-10 says it for each of two washes in the same machine', () => {
+        const complained = vi.spyOn(console, 'error');
+        show([
+            order(27, {
+                stage: 'washing',
+                runs: [
+                    run('washer', 1, inside('w1', 'Washer 1')),
+                    run('washer', 2, inside('w1', 'Washer 1')),
+                ],
+            }),
+        ]);
+        fireEvent.click(row(27));
+
+        expect(within(sheet()).getAllByText('Washer 1, running')).toHaveLength(
+            2,
+        );
+        expect(complained).not.toHaveBeenCalled();
+        complained.mockRestore();
+    });
+
     it('f014 AS2-11 a wrong machine is put right', () => {
         show([
             order(27, {
@@ -545,6 +568,38 @@ describe('after a step', () => {
         });
     });
 
+    it('f014 AS5-2 says why the step could not be taken back', () => {
+        const queue = () => (
+            <Queue
+                to_check={[]}
+                orders={[]}
+                machines={MACHINES}
+                till={{ open_shift: null, methods: [] }}
+                server_now_ms={NOW}
+            />
+        );
+        page.flash = { step };
+        const { rerender } = render(queue());
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        // The answer to a refused step says nothing about the one before.
+        page.flash = {};
+        rerender(queue());
+        act(() => {
+            last().visit.onError({
+                _code: 'order_changed',
+                _form: 'This order was just changed.',
+            });
+            last().visit.onFinish();
+        });
+
+        expect(screen.getByText('This order was just changed.')).toBeTruthy();
+        expect(screen.queryByText('27 is in Washer 2')).toBeNull();
+
+        page.flash = { step: { ...step, text: '28 is packed', undoes: 'e10' } };
+        rerender(queue());
+        expect(screen.queryByText('This order was just changed.')).toBeNull();
+    });
+
     it('f014 AS2-11 offers no Undo of an undo', () => {
         page.flash = { step: { ...step, undoes: null } };
         show([]);
@@ -570,5 +625,11 @@ describe('a new order', () => {
         page.url = '/shops/s1/queue?order=o27';
         show([order(27)]);
         expect(sheet().textContent).toContain('Order 27');
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(page.replaced).toEqual([
+            expect.objectContaining({ url: '/shops/s1/queue' }),
+        ]);
     });
 });

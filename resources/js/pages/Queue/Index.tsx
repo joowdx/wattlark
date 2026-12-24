@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
@@ -39,11 +39,14 @@ export default function Queue({
     );
     const [query, setQuery] = useState('');
     const searching = query.trim() !== '';
-    const all = [...orders, ...(released ?? [])];
+    const waiting = new Set(orders.map((o) => o.id));
+    // One put back in the queue may still be among those read before.
+    const back = (released ?? []).filter((o) => !waiting.has(o.id));
+    const all = [...orders, ...back];
     const order = all.find((o) => o.id === open);
     const found = searching ? all.filter((o) => isFound(o, query)) : orders;
     // Another device may have released the order that is open here.
-    const gone = open !== null && !orders.some((o) => o.id === open);
+    const gone = open !== null && !waiting.has(open);
     const looksBack = searching || gone;
     const missing = looksBack && released === undefined;
     const { step } = flash as Flash;
@@ -51,16 +54,29 @@ export default function Queue({
     useQueueNews(looksBack ? [...SHOWN, 'released'] : SHOWN);
     // What is typed stays in the browser: only the released orders are asked for.
     useEffect(() => {
-        if (missing) {
+        if (looksBack) {
             refresh(['released']);
         }
-    }, [missing]);
+    }, [looksBack]);
+    const close = () => {
+        setOpen(null);
+
+        // Opened from another page, it would open again with every reload.
+        if (url.includes('?')) {
+            router.replace({
+                url: url.split('?')[0],
+                preserveScroll: true,
+                preserveState: true,
+                preserveFlash: true,
+            });
+        }
+    };
 
     return (
         <div className="flex flex-col gap-7">
             <PageHeader label="The shop" title="Queue" />
             <QueueTabs current="queue" />
-            {step && <StepDone key={step.undoes ?? step.text} step={step} />}
+            <StepDone step={step} />
             <Field
                 id="search"
                 type="search"
@@ -96,7 +112,7 @@ export default function Queue({
                     till={till}
                     now={now}
                     tz={tz}
-                    onClose={() => setOpen(null)}
+                    onClose={close}
                 />
             )}
         </div>

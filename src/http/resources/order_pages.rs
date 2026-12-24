@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::orders::FOUND_MS;
 use super::{OrderRow, SaleResource, Till};
 use crate::actions::is_late;
 use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Shop, User};
@@ -22,6 +23,8 @@ pub struct OrderPage {
     pub till: Till,
     pub shop_id: Uuid,
     pub time_zone: String,
+    /// The queue still opens it: it is in it, or was released in the last 30 days.
+    pub can_mark: bool,
     pub server_now_ms: i64,
 }
 
@@ -53,8 +56,9 @@ impl OrderPage {
         };
         let id = order.id;
         let view = QueueView::of(shop.id).await?;
+        let waits = view.orders.iter().any(|o| o.order.id == id);
         // Out of the queue, no machine holds it.
-        let view = match view.orders.iter().any(|o| o.order.id == id) {
+        let view = match waits {
             true => view,
             false => QueueView::beside(order_states::of(vec![order]).await?),
         };
@@ -63,6 +67,8 @@ impl OrderPage {
         let (Some(state), Some(row)) = (state, rows.into_iter().find(|row| row.id == id)) else {
             return Ok(None);
         };
+        let found = |release: &QueueEntry| release.ts_ms >= now_ms - FOUND_MS;
+        let can_mark = waits || state.release().is_some_and(found);
         let sales = vec![state.sale.clone()];
         let sales = SaleResource::many(sales, &[], viewer, &shop.currency).await?;
         let steps = StepRow::many(state).await?;
@@ -74,6 +80,7 @@ impl OrderPage {
             till,
             shop_id: shop.id,
             time_zone: shop.time_zone,
+            can_mark,
             server_now_ms: now_ms,
         }))
     }

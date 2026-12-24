@@ -13,9 +13,9 @@ import { TakePaymentButton } from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { PANEL } from '@/lib/look';
-import { orderInQueue, stageText } from '@/lib/queue';
+import { orderInQueue, momentText, stageText } from '@/lib/queue';
 import { noShiftSales, shifts } from '@/lib/routes';
-import { localDate, timeOfDay } from '@/lib/time';
+import { localDate } from '@/lib/time';
 import type { OrderRow, OrderStep, RunRow, Sale, Till } from '@/types';
 
 const LINK =
@@ -29,6 +29,8 @@ export default function OrderPage({
     till,
     shop_id,
     time_zone: tz,
+    can_mark,
+    server_now_ms,
 }: {
     order: OrderRow;
     sale: Sale;
@@ -37,10 +39,20 @@ export default function OrderPage({
     till: Till;
     shop_id: string;
     time_zone: string;
+    /** The queue still opens it. */
+    can_mark: boolean;
     server_now_ms: number;
 }) {
     const [naming, setNaming] = useState(false);
-    useQueueNews(['order', 'sale', 'steps', 'till', 'unpaidOrders']);
+    useQueueNews([
+        'order',
+        'sale',
+        'steps',
+        'till',
+        'can_mark',
+        'server_now_ms',
+        'unpaidOrders',
+    ]);
 
     return (
         <div className="flex flex-col gap-7">
@@ -76,14 +88,19 @@ export default function OrderPage({
                         <li key={`${run.kind}${run.no}`} className="py-2">
                             <span className="font-semibold">{run.item}</span>
                             <span className="block text-sm text-muted-foreground">
-                                {runLine(run, tz)}
+                                {runLine(run, server_now_ms, tz)}
                             </span>
                         </li>
                     ))}
                 </ul>
-                <Link href={orderInQueue(shop_id, order.id)} className={LINK}>
-                    Mark a step
-                </Link>
+                {can_mark && (
+                    <Link
+                        href={orderInQueue(shop_id, order.id)}
+                        className={LINK}
+                    >
+                        Mark a step
+                    </Link>
+                )}
             </section>
             <section className="flex flex-col gap-3">
                 <SectionHeading>Sale</SectionHeading>
@@ -124,10 +141,10 @@ OrderPage.layout = ({ order }: { order: OrderRow }) => ({
 });
 
 /** Where a wash or a dry is, or was. */
-function runLine(run: RunRow, tz: string): string {
+function runLine(run: RunRow, now: number, tz: string): string {
     const machine = run.machine?.name;
     const since =
-        run.put_in_ms === null ? '' : timeOfDay(run.put_in_ms, tz, false);
+        run.put_in_ms === null ? '' : momentText(run.put_in_ms, now, tz);
 
     switch (run.state) {
         case 'waiting':

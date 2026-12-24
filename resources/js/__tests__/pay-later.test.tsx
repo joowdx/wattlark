@@ -347,6 +347,51 @@ describe('an order that is not paid', () => {
         });
     });
 
+    it('f014 AS8-3 goes by the same key until something else is sent', () => {
+        openOrder(order('to_dry'));
+        press('Take payment');
+        const key = () => {
+            submit();
+
+            return page.sent.at(-1)!.body.submit_key;
+        };
+        const cash = key();
+        expect(key()).toBe(cash);
+        fireEvent.click(within(sheet()).getByRole('radio', { name: 'GCash' }));
+        const gcash = key();
+        expect(gcash).not.toBe(cash);
+        fireEvent.change(within(sheet()).getByRole('textbox'), {
+            target: { value: '1234567890123' },
+        });
+        expect(key()).not.toBe(gcash);
+    });
+
+    it('f014 AS8-8 a payment that is not sent yet is not thrown away unasked', () => {
+        openOrder(order('to_dry'));
+        press('Take payment');
+        fireEvent.click(within(sheet()).getByRole('radio', { name: 'GCash' }));
+        press('Close');
+
+        expect(screen.getByText('Throw away your changes?')).toBeTruthy();
+    });
+
+    it('f014 AS1-3 a name goes by a new key when it changes, and is not thrown away unasked', () => {
+        openOrder(order('to_dry'));
+        press('Change the name');
+        submit();
+        const first = page.sent.at(-1)!.body;
+        fireEvent.change(within(sheet()).getByRole('textbox'), {
+            target: { value: 'Ana Reyes' },
+        });
+        submit();
+        const second = page.sent.at(-1)!.body;
+
+        expect(second.name).toBe('Ana Reyes');
+        expect(second.submit_key).not.toBe(first.submit_key);
+        press('Close');
+        expect(screen.getByText('Throw away your changes?')).toBeTruthy();
+    });
+
     it('f014 AS8-6 is released without payment only with a reason', () => {
         openOrder(order('ready'));
         press('Release without payment');
@@ -419,12 +464,10 @@ describe('a sale that was to be paid later', () => {
         id: 'p1',
         ts_ms: NOW - HOUR,
         arrived_ms: NOW - HOUR,
-        late: false,
         time_certain: true,
         by: 'ana',
         by_owner: false,
         device: 'Tablet 1',
-        place: { shift_id: 'sh1', attendant: 'ana' },
         amount: money(14_000),
         payment: 'cash',
         method: null,

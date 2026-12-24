@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { FieldGroup } from '@/components/ui/field';
 import { SheetFooter } from '@/components/ui/sheet';
-import { heldBy, useOverlay } from '@/hooks/useOverlay';
+import { heldBy, useKept, useOverlay } from '@/hooks/useOverlay';
 
 const CONTROL = ':is(input:not([type=hidden]), button)';
 
@@ -150,7 +150,7 @@ function SentForm({
     className?: string;
     children: (state: State, trouble: ReactNode, save: ReactNode) => ReactNode;
 }) {
-    const { busy, setBusy, settle, forget } = useOverlay();
+    const { busy, setBusy, settle } = useOverlay();
     const button = useRef<HTMLButtonElement>(null);
     const sent = useRef('');
     const [unreached, setUnreached] = useState(false);
@@ -161,14 +161,7 @@ function SentForm({
         return false;
     };
 
-    useEffect(() => {
-        const element = button.current!.form!;
-        settle(element);
-
-        return () => forget(element);
-        // What a form holds is noted once, when it appears.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    useKept(() => button.current!.form!);
 
     return (
         <Form

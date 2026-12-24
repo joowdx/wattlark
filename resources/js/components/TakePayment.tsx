@@ -3,9 +3,9 @@ import FormOverlay from '@/components/FormOverlay';
 import { OverlayForm } from '@/components/OverlayForm';
 import PaymentChoice, { CASH } from '@/components/PaymentChoice';
 import { Button } from '@/components/ui/button';
+import { useSubmitKey } from '@/hooks/useSubmitKey';
 import { orderText } from '@/lib/queue';
 import { laterPayments } from '@/lib/routes';
-import { newKey } from '@/lib/submitKey';
 import { intoShift } from '@/lib/till';
 import type { OrderRow, Till } from '@/types';
 
@@ -23,7 +23,7 @@ export default function TakePayment({
 }) {
     const [payBy, setPayBy] = useState(CASH);
     const [reference, setReference] = useState('');
-    const [submitKey] = useState(newKey);
+    const keyOf = useSubmitKey();
     // It stays on screen for a moment after the page says that the order is paid.
     const [owed] = useState(order.owed);
     const method = methods.find((m) => m.id === payBy);
@@ -33,14 +33,17 @@ export default function TakePayment({
         <OverlayForm
             form={{
                 ...laterPayments.store.form(order.id),
-                transform: () => ({
-                    shift_id: open_shift?.id ?? null,
-                    submit_key: submitKey,
-                    payment: method ? 'method' : CASH,
-                    version_id: method?.version_id ?? null,
-                    reference: method?.asks_reference ? reference : null,
-                    release,
-                }),
+                transform: () => {
+                    const payment = {
+                        shift_id: open_shift?.id ?? null,
+                        payment: method ? 'method' : CASH,
+                        version_id: method?.version_id ?? null,
+                        reference: method?.asks_reference ? reference : null,
+                        release,
+                    };
+
+                    return { ...payment, submit_key: keyOf(payment) };
+                },
             }}
             save={release ? `${take} and release` : take}
             saving="Saving…"
@@ -59,6 +62,8 @@ export default function TakePayment({
                             {intoShift(open_shift)}
                         </p>
                     </div>
+                    {/* The overlay asks before a choice is thrown away. */}
+                    <input type="hidden" name="payment" value={payBy} />
                     <PaymentChoice
                         methods={methods}
                         payBy={payBy}

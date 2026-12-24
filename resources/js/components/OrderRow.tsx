@@ -39,11 +39,8 @@ export default function OrderRow({
                             {order.name}
                         </span>
                     )}
-                    {lines.map(({ shown }) => (
-                        <span
-                            key={shown}
-                            className="text-sm text-muted-foreground"
-                        >
+                    {lines.map(({ shown }, i) => (
+                        <span key={i} className="text-sm text-muted-foreground">
                             {shown}
                         </span>
                     ))}

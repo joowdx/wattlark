@@ -170,6 +170,29 @@ async fn f014_as5_3_an_order_says_that_its_sale_is_voided(app: Application) {
 }
 
 #[laravel::test]
+async fn f014_as5_1_an_order_can_be_marked_while_the_queue_opens_it(app: Application) {
+    let f = floor(&app).await;
+    let released = f.sell(1, 0, None).await;
+    let voided = f.sell(1, 0, None).await;
+    let can_mark = async |order: &Order| order_page(&f, order).await.prop("can_mark").cloned();
+    assert_eq!(can_mark(&released).await, Some(json!(true)));
+
+    let sale = f.sale(&voided).await;
+    void_requests::request(&f.p.owner, &sale, "Wrong order", None, &Made::at(f.now()))
+        .await
+        .unwrap();
+    f.marked(&released, &[because(step("released"), "Taken home")])
+        .await;
+    // A second passed with the step.
+    f.wait(30 * DAY - SEC);
+    assert_eq!(can_mark(&released).await, Some(json!(true)));
+    assert_eq!(can_mark(&voided).await, Some(json!(false)), "it left");
+
+    f.wait(SEC);
+    assert_eq!(can_mark(&released).await, Some(json!(false)));
+}
+
+#[laravel::test]
 async fn f014_as5_4_released_orders_are_listed_by_day_and_by_who_released_them(app: Application) {
     let f = floor(&app).await;
     let released = async |by: Uuid, reason: Option<&'static str>| {

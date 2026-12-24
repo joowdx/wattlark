@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import NameField from '@/components/NameField';
 import { OverlayForm } from '@/components/OverlayForm';
+import { useSubmitKey } from '@/hooks/useSubmitKey';
 import { orderNames } from '@/lib/routes';
-import { newKey } from '@/lib/submitKey';
 import type { OrderRow } from '@/types';
 
 /** Changes the name an order's bag is found by. */
@@ -15,17 +15,18 @@ export default function NameForm({
     known?: OrderRow[];
 }) {
     const [name, setName] = useState(order.name ?? '');
-    const [submitKey] = useState(newKey);
+    const keyOf = useSubmitKey();
     const names = [...new Set(known.flatMap((o) => o.name ?? []))];
 
     return (
         <OverlayForm
             form={{
                 ...orderNames.update.form(order.id),
-                transform: () => ({
-                    submit_key: submitKey,
-                    name: name.trim() || null,
-                }),
+                transform: () => {
+                    const written = name.trim() || null;
+
+                    return { submit_key: keyOf(written), name: written };
+                },
             }}
             save="Save"
             saving="Saving…"

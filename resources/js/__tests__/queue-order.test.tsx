@@ -13,7 +13,11 @@ import type { OrderRow, OrderStep, RunRow, Sale } from '@/types';
 
 // An order's own page, and the orders given back (014 US5, contracts/owner-web.md).
 
-const page = vi.hoisted(() => ({ got: [] as unknown[] }));
+const page = vi.hoisted(() => ({ got: [] as unknown[], news: [] as string[] }));
+
+vi.mock('@/hooks/useLiveShop', () => ({
+    useQueueNews: (only: string[]) => (page.news = only),
+}));
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
@@ -121,7 +125,11 @@ const step = (id: string, more: Partial<OrderStep> = {}) =>
         outcome: 'stands',
         ...more,
     }) as OrderStep;
-const open = (steps: OrderStep[], more: Partial<OrderRow> = {}) =>
+const open = (
+    steps: OrderStep[],
+    more: Partial<OrderRow> = {},
+    canMark = true,
+) =>
     render(
         <OrderPage
             order={order(more)}
@@ -130,6 +138,7 @@ const open = (steps: OrderStep[], more: Partial<OrderRow> = {}) =>
             till={{ open_shift: null, methods: [] }}
             shop_id="s1"
             time_zone="Asia/Manila"
+            can_mark={canMark}
             server_now_ms={NOW}
         />,
     );
@@ -226,10 +235,29 @@ describe('an order', () => {
         expect(screen.getByRole('banner').textContent).toContain('Washing');
         expect(
             screen.getByRole('list', { name: 'Washes and dries' }).textContent,
-        ).toContain('In Washer 2 since 1:25 PM');
+        ).toContain('In Washer 2 since today, 1:25 PM');
         expect(screen.getByText('₱110.00')).toBeTruthy();
         expect(hrefOf("Open jun's shift")).toBe('/shifts/sh1');
         expect(hrefOf('Mark a step')).toBe('/shops/s1/queue?order=o27');
+    });
+
+    it('f014 AS5-1 says on which day it was put in a machine', () => {
+        const machine = { id: 'm2', name: 'Washer 2' };
+        const put_in_ms = NOW - 24 * 60 * MIN;
+        open([step('e1')], {
+            runs: [run('washer', 1, { state: 'out', machine, put_in_ms })],
+        });
+
+        expect(
+            screen.getByRole('list', { name: 'Washes and dries' }).textContent,
+        ).toContain('Was in Washer 2 from Jan 14, 2:05 PM');
+    });
+
+    it('f014 AS5-1 offers no step for an order the queue no longer opens', () => {
+        open([step('e1')], { void: 'voided' }, false);
+
+        expect(screen.queryByRole('link', { name: 'Mark a step' })).toBeNull();
+        expect(page.news).toContain('can_mark');
     });
 
     it('f014 AS5-3 says that its sale is voided', () => {
@@ -263,7 +291,6 @@ describe('released orders', () => {
                     { id: 'u1', username: 'jun' },
                     { id: 'u2', username: 'owner' },
                 ]}
-                server_now_ms={NOW}
                 filters={{ day: '2026-01-15', released_by: '' }}
                 fields={fields}
             />,
@@ -289,6 +316,12 @@ describe('released orders', () => {
                 .getAttribute('href'),
         ).toBe('/orders/o27');
         expect(second.textContent).toContain('Released early: Wants it wet');
+    });
+
+    it('f014 AS8-9 keep the number of unpaid orders beside them up to date', () => {
+        list([]);
+
+        expect(page.news).toEqual(['orders', 'unpaidOrders']);
     });
 
     it('f014 AS5-4 are asked for by day and by who released them', () => {

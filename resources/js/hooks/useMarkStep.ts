@@ -1,8 +1,8 @@
 import { router } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormErrors } from '@/components/FormError';
+import { useSubmitKey } from '@/hooks/useSubmitKey';
 import { orderSteps } from '@/lib/routes';
-import { newKey } from '@/lib/submitKey';
 import type { StepSent } from '@/types';
 
 type Told = {
@@ -12,23 +12,14 @@ type Told = {
     onRefused?: (errors: FormErrors) => void;
 };
 
-/**
- * Marks steps on an order. The same steps sent again after the server was not reached go by the
- * same key, so they are saved once.
- */
+/** Marks steps on an order. */
 export function useMarkStep(orderId: string, told: Told = {}) {
     const [errors, setErrors] = useState<FormErrors>({});
     const [unreached, setUnreached] = useState(false);
     const [sending, setSending] = useState(false);
-    const tried = useRef<{ what: string; key: string }>(null);
+    const keyOf = useSubmitKey();
 
     function mark(steps: StepSent[], after: string | null) {
-        const what = JSON.stringify([orderId, after, steps]);
-
-        if (tried.current?.what !== what) {
-            tried.current = { what, key: newKey() };
-        }
-
         const notReached = () => {
             setUnreached(true);
 
@@ -37,7 +28,7 @@ export function useMarkStep(orderId: string, told: Told = {}) {
 
         router.post(
             orderSteps.store.url(orderId),
-            { submit_key: tried.current.key, after, steps },
+            { submit_key: keyOf([orderId, after, steps]), after, steps },
             {
                 preserveScroll: true,
                 onStart: () => {

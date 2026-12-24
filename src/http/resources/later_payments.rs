@@ -6,9 +6,8 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::sale_payments::Details;
-use super::sales::{DecisionInfo, OrderRef, PlaceInfo, VoidInfo};
+use super::sales::{DecisionInfo, OrderRef, VoidInfo};
 use super::{MoneyResource, SalePaymentResource};
-use crate::actions::is_late;
 use crate::models::{
     LaterPayment, OrderName, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone,
     Sale, Shift, ShiftPolicy, UndoHistory, UndoState, User,
@@ -33,14 +32,14 @@ pub struct PaymentInfo {
     pub key: String,
     pub ts_ms: i64,
     pub arrived_ms: i64,
-    pub late: bool,
     pub time_certain: bool,
     pub by: String,
     pub by_owner: bool,
     /// The tablet it came from; none when taken on the web.
     pub device: Option<String>,
     /// The shift that took it; none when the owner took it with no shift open.
-    pub place: Option<PlaceInfo>,
+    #[serde(skip)]
+    pub shift_id: Option<Uuid>,
     #[serde(flatten)]
     pub payment: SalePaymentResource,
     pub amount: MoneyResource,
@@ -131,7 +130,6 @@ impl<'a> Known<'a> {
             .get()
             .await?;
         let people = all.iter().map(|(p, _)| p.user_id);
-        let people = people.chain(shifts.iter().map(|s| s.opened_by));
         let people = people.chain(undos().map(|(r, _)| r.requested_by));
         let people = people.chain(undos().filter_map(|(_, d)| Some(d.as_ref()?.decided_by)));
         let phones = all.iter().filter_map(|(p, _)| p.phone_id);
@@ -165,15 +163,11 @@ impl<'a> Known<'a> {
             key: payment.submit_key.clone(),
             ts_ms: payment.ts_ms,
             arrived_ms: payment.arrived_ms,
-            late: is_late(payment.ts_ms, payment.arrived_ms),
             time_certain: payment.time_certain,
             by: self.name(payment.user_id),
             by_owner: self.owners.contains(&payment.user_id),
             device: self.device(payment.phone_id),
-            place: shift.map(|s| PlaceInfo {
-                shift_id: s.id,
-                attendant: self.name(s.opened_by),
-            }),
+            shift_id: payment.shift_id,
             payment: details.unwrap_or_else(|| SalePaymentResource::plain(payment.payment)),
             amount: MoneyResource::new(Money(payment.amount_minor), self.currency),
             state: match (undo.state(), counts) {

@@ -66,7 +66,7 @@ export function isFound(
 }
 
 /** `today, 2:05 PM`, or `Dec 3, 2:05 PM`. */
-export function releasedAt(ms: number, now: number, tz: string): string {
+export function momentText(ms: number, now: number, tz: string): string {
     const day =
         localDate(ms, tz) === localDate(now, tz) ? 'today' : dayText(ms, tz);
 
@@ -194,7 +194,7 @@ export function statusLines(
     tz: string,
 ): Said[] {
     if (order.released) {
-        const at = releasedAt(order.released.ms, now, tz);
+        const at = momentText(order.released.ms, now, tz);
 
         return [{ shown: `Released ${at}`, spoken: `released ${at}` }];
     }

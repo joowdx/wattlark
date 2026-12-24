@@ -29,7 +29,6 @@ export default function Released({
     /** The last one first. */
     orders: OrderRow[];
     people: { id: string; username: string }[];
-    server_now_ms: number;
     filters: Asked;
     /** Why a filter was refused. */
     fields: Partial<Asked>;
@@ -37,7 +36,7 @@ export default function Released({
     const { currentShop } = usePage<SharedProps>().props;
     const tz = currentShop?.time_zone ?? 'UTC';
     const refused = Object.keys(fields).length > 0;
-    useQueueNews(['orders']);
+    useQueueNews(['orders', 'unpaidOrders']);
 
     const columns: Column<OrderRow>[] = [
         {

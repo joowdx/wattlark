@@ -189,6 +189,26 @@ describe('a release', () => {
         ).toBeNull();
     });
 
+    it('f014 AS3-6 is looked for again when the released orders were read before', () => {
+        const back = [released(12)];
+        const { rerender } = render(queue([order(27)], back));
+        fireEvent.click(row(27));
+        expect(page.asked).toHaveLength(0);
+        rerender(queue([], back));
+
+        expect(page.asked.map((a) => a.only)).toEqual([['released']]);
+    });
+
+    it('f014 AS3-3 a reason that is not sent yet is not thrown away unasked', () => {
+        render(queue([order(27)]));
+        fireEvent.click(row(27));
+        press('Release now');
+        write('Taken home wet');
+        fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+
+        expect(screen.getByText('Throw away your changes?')).toBeTruthy();
+    });
+
     it('f014 AS3-1 closes the order here', () => {
         const { rerender } = render(queue([order(27, { stage: 'ready' })]));
         fireEvent.click(row(27));
@@ -276,6 +296,14 @@ describe('the search', () => {
         expect(document.body.textContent).toContain('No order found.');
         search('');
         expect(rows()).toEqual([27, 24]);
+    });
+
+    it('f014 AS3-5 lists an order put back in the queue once', () => {
+        render(queue(orders, [released(24, { name: 'Ben' }), ...back]));
+        search('ben');
+
+        expect(rows()).toEqual([24]);
+        expect(row(24).textContent).not.toContain('Released');
     });
 
     it('f014 FR-020 sends nothing of what is typed', () => {

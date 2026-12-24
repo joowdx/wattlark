@@ -1,11 +1,12 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Field from '@/components/Field';
 import { Button } from '@/components/ui/button';
+import { useKept } from '@/hooks/useOverlay';
 
 const MOST = 200;
 
-/** Asks why, and passes on what was written. */
+/** Asks why in an overlay, and passes on what was written. */
 export default function ReasonForm({
     label = 'Why?',
     save,
@@ -24,11 +25,14 @@ export default function ReasonForm({
     onSave: (reason: string) => void;
 }) {
     const id = useId();
+    const form = useRef<HTMLFormElement>(null);
     const [reason, setReason] = useState('');
     const [missing, setMissing] = useState(false);
+    useKept(() => form.current!);
 
     return (
         <form
+            ref={form}
             noValidate
             className="flex flex-col gap-4"
             onSubmit={(e) => {
@@ -45,6 +49,7 @@ export default function ReasonForm({
         >
             <Field
                 id={id}
+                name="reason"
                 label={label}
                 value={reason}
                 maxLength={MOST}

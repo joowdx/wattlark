@@ -464,13 +464,10 @@ export type PaymentInfo = SalePayment & {
     id: string;
     ts_ms: number;
     arrived_ms: number;
-    late: boolean;
     time_certain: boolean;
     by: string;
     by_owner: boolean;
     device: string | null;
-    /** The shift that took it; null when the owner took it with no shift open. */
-    place: { shift_id: string; attendant: string } | null;
     amount: Money;
     /** `double`: another one was made first, so it pays nothing. */
     state: 'counts' | 'double' | 'undone';

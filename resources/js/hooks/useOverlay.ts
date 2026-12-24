@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
 /** What the parts of an open form ask of the overlay around them (016 contracts/web-ui.md). */
 export type Overlay = {
@@ -27,6 +27,20 @@ export function useOverlay(): Overlay {
     }
 
     return overlay;
+}
+
+/** Has the overlay ask before it throws away what is typed in this form. */
+export function useKept(form: () => HTMLFormElement): void {
+    const { settle, forget } = useOverlay();
+
+    useEffect(() => {
+        const element = form();
+        settle(element);
+
+        return () => forget(element);
+        // What a form holds is noted once, when it appears.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 }
 
 /** Everything a form would send, hidden fields set by React included; a file by its name. */

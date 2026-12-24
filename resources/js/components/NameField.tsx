@@ -32,6 +32,7 @@ export default function NameField({
         <div className="flex flex-col gap-2">
             <Field
                 id="name-on-bag"
+                name="name"
                 label="Name on the bag (optional)"
                 autoComplete="off"
                 maxLength={40}
@@ -51,7 +52,7 @@ export default function NameField({
                             type="button"
                             variant="secondary"
                             size="sm"
-                            className="h-auto min-h-9 max-w-full wrap-anywhere whitespace-normal"
+                            className="h-auto min-h-11 max-w-full wrap-anywhere whitespace-normal"
                             onClick={() => {
                                 onChange(name);
                                 document.getElementById('name-on-bag')?.focus();

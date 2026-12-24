@@ -35,7 +35,6 @@ pub async fn index(
     let page = props! {
         orders,
         people => AttendantOption::many(&people),
-        server_now_ms => now_ms,
         filters,
         fields,
     };

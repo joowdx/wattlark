@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ReasonForm from '@/components/ReasonForm';
 import SheetView from '@/components/SheetView';
 import { Button } from '@/components/ui/button';
-import { releasedAt, soldText } from '@/lib/queue';
+import { momentText, soldText } from '@/lib/queue';
 import type { OrderRow as Order, StepSent } from '@/types';
 
 /** When a released order went and by whom, and the way back to the queue (014 AS3-5, AS3-6). */
@@ -33,7 +33,7 @@ export default function ReleasedOrder({
         <>
             <div>
                 <p>
-                    Released {releasedAt(released.ms, now, tz)}, by{' '}
+                    Released {momentText(released.ms, now, tz)}, by{' '}
                     {released.by}.
                 </p>
                 {released.reason && <p>Reason: {released.reason}</p>}

@@ -75,6 +75,7 @@ export default function PaymentChoice({
             {method?.asks_reference && (
                 <Field
                     id="payment-reference"
+                    name="reference"
                     label={`${method.name} reference number`}
                     hint="From the customer's receipt."
                     autoComplete="off"

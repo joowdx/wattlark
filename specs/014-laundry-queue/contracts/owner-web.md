@@ -10,7 +10,7 @@ shadcn for every control). Owner only.
 | `GET /shops/{shop}/queue` | `queues::show` | page `Queue/Index`; `released` is an optional prop, read at the first search |
 | `GET /shops/{shop}/released-orders` | `released_orders::index` | page `Queue/Released`; `day?`, `released_by?` |
 | `GET /shops/{shop}/unpaid-orders` | `unpaid_orders::index` | page `Queue/Unpaid` |
-| `GET /orders/{order}` | `orders::show` | page `Queue/Order` |
+| `GET /orders/{order}` | `orders::show` | page `Queue/Order`; it offers `Mark a step` only while the queue opens the order |
 | `POST /orders/{order}/steps` | `order_steps::store` | `submit_key`, `after`, `steps` as in [attendant-api.md](attendant-api.md) kind `queue` |
 | `PUT /orders/{order}/name` | `order_names::update` | `submit_key`, `name` or null |
 | `POST /orders/{order}/payments` | `later_payments::store` | `submit_key`, `shift_id` shown, `payment`, `version_id?`, `reference?`, `release` (bool) |
