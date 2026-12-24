@@ -6,11 +6,11 @@ mod f013_common;
 
 use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion, PaymentMethodVersionFactory};
 use f013_common::f010::f003::*;
-use f013_common::f010::{Kit, api_get, kit, record as send, sign_in as attend, stored};
+use f013_common::f010::{Kit, kit, sign_in as attend, stored};
 use f013_common::{MINUTE, Signed, by_method, hour, opening, outcomes, sachets};
 use laravel::model::update;
 use laravel::testing::prelude::*;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 /// The owner replaces `old` at `at_ms` with what `change` makes of a new version named the same.
 async fn replaced(
