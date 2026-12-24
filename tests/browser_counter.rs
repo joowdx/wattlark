@@ -1,13 +1,19 @@
 //! The browser counter in a real browser (003 SC-005, SC-008, FR-019): a double tap records one
 //! sale, a sale and a close run with no request leaving the app's own origin, and the counter at
-//! 360 px passes axe and takes a sale from the keyboard alone. Since 010 FR-023 only the owner
+//! 360 px passes axe and takes a sale from the keyboard alone. A code to scan is there at once (015). Since 010 FR-023 only the owner
 //! uses it; attendants use the app.
 
 mod browser_common;
 mod f003_common;
+mod f015_common;
+mod f015_owner;
 
 use browser_common::*;
 use f003_common::{Pos, open_shift, pos};
+use f015_common::{BPI, example};
+use f015_owner::{add_code, answer, current};
+use std::time::Duration;
+
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -50,7 +56,7 @@ async fn f003_sc005_double_tap_records_one_sale(app: Application) {
 
     tab.double_click(&record_sale()).await;
     assert_eq!(eventually(SALES, 1).await, 1);
-    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
     let writes = tab.js("window.__writes").await;
     let posts = writes
         .as_array()
@@ -151,5 +157,42 @@ async fn f003_fr019_the_counter_at_360_px_by_keyboard(app: Application) {
     let quantity = "SELECT sum(quantity) FROM sale_lines";
     assert_eq!(eventually(quantity, 2).await, 2);
     assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+/// AS2-9 and research R9: the code with the total in it is there in under a second, at least 280 px
+/// wide on a phone, and the sale names the method and the number typed.
+#[laravel::test(app = browser_common::create)]
+async fn f015_sc006_the_code_is_there_in_under_a_second(app: Application) {
+    let Some(chrome) = chrome("f015_sc006_the_code_is_there_in_under_a_second").await else {
+        return;
+    };
+    let axe = axe_source();
+    let p = pos().await;
+    let bpi = add_code(&app, &p, "BPI", &example(BPI).content).await;
+    answer(&app, &p, &bpi, true).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_at_the_counter(&tab, &p).await;
+
+    let form = "form[aria-label=\"New sale\"]";
+    tab.click(&button(form, "BPI")).await;
+    let shown = "(e => e !== null && e.complete && e.naturalWidth > 0
+        && e.getBoundingClientRect().width >= 280)(document.querySelector('form img'))";
+    let took = tab.wait_for(shown, Duration::from_secs(5)).await;
+    let took = took.expect("no code of at least 280 px");
+    assert!(took < Duration::from_secs(1), "the code took {took:?}");
+    let counter = p.counter();
+    tab.fits(&counter, PHONE.0).await;
+    tab.axe_clean(&counter, &axe).await;
+
+    tab.fill("#payment-reference", "BPI0001").await;
+    tab.click(&record_sale()).await;
+    let named = format!(
+        "SELECT count(*) FROM sales WHERE payment_ref = 'BPI0001' AND payment_version_id = '{}'",
+        current(&p, "BPI").await.id
+    );
+    assert_eq!(eventually(&named, 1).await, 1);
+    assert_eq!(tab.failed_loads().await, json!([]), "files failed to load");
     chrome.close().await;
 }

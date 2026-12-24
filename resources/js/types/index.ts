@@ -328,6 +328,15 @@ export type CounterMethod = {
     version_id: string;
     name: string;
     asks_reference: boolean;
+    code: CounterCode | null;
+};
+
+/** Whom a method's code pays, for the card that shows it. */
+export type CounterCode = {
+    account_name: string | null;
+    full_name: string | null;
+    /** Null until the owner tried it. */
+    takes_amount: boolean | null;
 };
 
 /** What one method took, under the name of its newest sale. */

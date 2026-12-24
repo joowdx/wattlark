@@ -12,6 +12,7 @@ use f003_common::*;
 use f015_common::*;
 use f015_owner::*;
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 fn code_url(method: &PaymentMethodVersion, amount: &str) -> String {
     format!("/payment-methods/{}/code{amount}", method.method_id)
@@ -132,4 +133,21 @@ async fn f015_showing_a_code_records_nothing(app: Application) {
     svg(&app, &p, code_url(&method, "?amount_minor=14000")).await;
     assert_eq!(count("sales").await, sales);
     assert_eq!(count("audit_log").await, entries);
+}
+
+/// AS2-9: the Counter knows whom a method's code pays and whether it takes the amount.
+#[laravel::test]
+async fn f015_as2_9_the_counter_knows_the_code_of_a_method(app: Application) {
+    let p = pos().await;
+    method(&app, &p, true).await;
+    let page = app.get(p.counter()).acting_as(&p.owner).await;
+    let page = page.assert_inertia();
+    page.equals("methods.1.name", "Maya").equals(
+        "methods.1.code",
+        json!({
+            "account_name": example(BUSINESS).account_name,
+            "full_name": null,
+            "takes_amount": true,
+        }),
+    );
 }

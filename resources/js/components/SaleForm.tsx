@@ -4,19 +4,15 @@ import { useState } from 'react';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
+import PaymentChoice, { CASH } from '@/components/PaymentChoice';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import {
     MachineField,
     QuantityField,
     soleMachine,
 } from '@/components/SaleLineFields';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { paidBy } from '@/lib/labels';
 import { sales } from '@/lib/routes';
 import type { CounterItem, CounterMachine, CounterMethod } from '@/types';
-
-const CASH = 'cash';
 
 type Draft = {
     key: number;
@@ -24,6 +20,8 @@ type Draft = {
     machine_id: string;
     quantity: string;
 };
+
+const count = (line: Draft) => Number.parseInt(line.quantity, 10) || 0;
 
 /**
  * A sale being rung up (003 AS1-2 to AS1-4): its lines, the payment and the
@@ -50,6 +48,8 @@ export default function SaleForm({
     submitKey: string;
     stopped?: boolean;
 }) {
+    const shownMinor = (itemId: string) =>
+        items.find((it) => it.id === itemId)?.price.minor ?? 0;
     const [key, setKey] = useState(submitKey);
     const [next, setNext] = useState(1);
     const blank = (key: number): Draft => ({
@@ -68,6 +68,11 @@ export default function SaleForm({
     const errors: Partial<Record<string, string>> = form.errors;
     const cash = data.pay_by === CASH;
     const method = methods.find((m) => m.id === data.pay_by);
+    // As shown; the server adds it up again from its own prices.
+    const totalMinor = data.lines.reduce(
+        (sum, line) => sum + shownMinor(line.item_id) * count(line),
+        0,
+    );
     const lineError = (i: number, field: string) =>
         errors[`lines.${i}.${field}`];
 
@@ -103,8 +108,8 @@ export default function SaleForm({
                     item && (item.kind === 'washer' || item.kind === 'dryer')
                         ? l.machine_id || null
                         : null,
-                quantity: Number.parseInt(l.quantity, 10) || 0,
-                shown_minor: item?.price.minor ?? 0,
+                quantity: count(l),
+                shown_minor: shownMinor(l.item_id),
             };
         }),
     }));
@@ -227,47 +232,15 @@ export default function SaleForm({
                 Add another item
             </Button>
 
-            {(methods.length > 0 || !cash) && (
-                <div className="grid gap-1.5">
-                    <Label id="payment-label">Payment</Label>
-                    <ToggleGroup
-                        type="single"
-                        variant="outline"
-                        aria-labelledby="payment-label"
-                        value={data.pay_by}
-                        onValueChange={(v) => v && form.setData('pay_by', v)}
-                        className="flex-wrap self-start"
-                    >
-                        {[{ id: CASH, name: paidBy(null) }, ...methods].map(
-                            (p) => (
-                                <ToggleGroupItem
-                                    key={p.id}
-                                    value={p.id}
-                                    className="min-h-11 px-5"
-                                >
-                                    {p.name}
-                                </ToggleGroupItem>
-                            ),
-                        )}
-                    </ToggleGroup>
-                </div>
-            )}
-            {errors.version_id && (
-                <p className="text-sm text-destructive" role="alert">
-                    {errors.version_id}
-                </p>
-            )}
-            {method?.asks_reference && (
-                <Field
-                    id="payment-reference"
-                    label={`${method.name} reference number`}
-                    hint="From the customer's receipt."
-                    autoComplete="off"
-                    value={data.reference}
-                    onChange={(e) => form.setData('reference', e.target.value)}
-                    error={errors.reference}
-                />
-            )}
+            <PaymentChoice
+                methods={methods}
+                payBy={data.pay_by}
+                onPayBy={(v) => form.setData('pay_by', v)}
+                reference={data.reference}
+                onReference={(v) => form.setData('reference', v)}
+                totalMinor={totalMinor}
+                errors={errors}
+            />
 
             <FormError errors={errors} />
             <Button

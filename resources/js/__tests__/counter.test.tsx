@@ -41,7 +41,11 @@ vi.mock('@inertiajs/react', async () => {
         usePage: () => ({
             props: {
                 role: 'owner',
-                currentShop: { id: 'shop-1', time_zone: 'Asia/Manila' },
+                currentShop: {
+                    id: 'shop-1',
+                    name: 'Main',
+                    time_zone: 'Asia/Manila',
+                },
             },
             flash: {},
         }),
@@ -126,12 +130,14 @@ const gcash: CounterMethod = {
     version_id: 'v-gcash',
     name: 'GCash',
     asks_reference: true,
+    code: null,
 };
 const card: CounterMethod = {
     id: 'm-card',
     version_id: 'v-card',
     name: 'Card',
     asks_reference: false,
+    code: null,
 };
 
 function sale(methods: CounterMethod[] = [card, gcash]) {
@@ -183,6 +189,22 @@ describe('SaleForm', () => {
 
         pick('Item', 'Detergent (₱15.00)');
         expect(screen.queryByLabelText(/which/i)).toBeNull();
+    });
+
+    it('f015 AS2-9 shows the code for the total of the sale', () => {
+        const code = {
+            account_name: null,
+            full_name: null,
+            takes_amount: true,
+        };
+        sale([{ ...gcash, code }]);
+        payBy('GCash');
+        const source = () => screen.getByRole('img').getAttribute('src');
+        expect(source()).toContain('amount_minor=6000&');
+        fireEvent.click(
+            screen.getByRole('button', { name: /add another item/i }),
+        );
+        expect(source()).toContain('amount_minor=12000&');
     });
 
     it('sends the shown price and the machine, and no machine for goods', () => {

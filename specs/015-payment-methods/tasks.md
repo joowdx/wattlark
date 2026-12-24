@@ -231,7 +231,7 @@ details. Needs T014.
 - [X] T045 [P] [US1] Failing tests in `tests/f015_adding_codes.rs`: AS1-3, AS1-9, AS1-10 (kind taken from the
   code, a sent one is ignored), a changed `content` is refused, a code without a name needs a full name, AS6-4
   (a method without a code gets one and keeps its sales), and the history entry with the code
-- [ ] T046 [P] [US1] Failing tests in `resources/js/__tests__/payment-methods.test.tsx`: details after
+- [X] T046 [P] [US1] Failing tests in `resources/js/__tests__/payment-codes.test.tsx`: details after
   reading, name empty and required for an unknown bank, the sentence of FR-012, the note of AS1-9, every
   refusal shown at the picture
 - [X] T047 [US1] `src/actions/payment_codes.rs`: read a picture and answer its details (stores nothing), and
@@ -243,10 +243,11 @@ details. Needs T014.
   `src/routes/web.rs`, `resources/js/lib/routes.ts`. Needs T047
 - [X] T049 [US1] `PUT /payment-methods/{payment_method}/code` for a method without a code, in
   `src/http/handlers/payment_method_codes.rs` and `src/actions/payment_codes.rs`. Needs T048
-- [ ] T050 [US1] `From a QR code` in `resources/js/pages/PaymentMethods/Index.tsx` with new
+- [X] T050 [US1] `From a QR code` in `resources/js/pages/PaymentMethods/Index.tsx` with new
   `resources/js/components/CodeReader.tsx` (picture, details, confirm) and the row's details; a phone offers
   its camera
-- [ ] T051 [US1] The way from picture to method in `tests/browser_forms.rs`, with a code drawn by the test
+- [X] T051 [US1] The way from picture to a tried method in `tests/browser_payments.rs`, with a code drawn by
+  the test
 
 **Checkpoint**: quickstart steps 2 and 3 work.
 
@@ -277,11 +278,11 @@ A code that takes an amount comes from a factory until US3.
 - [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total, `src/support/qr.rs` draws it by
   research R9, `show` in `src/http/handlers/payment_method_codes.rs`, `src/routes/web.rs`,
   `resources/js/lib/routes.ts`. Needs T053
-- [ ] T059 [US2] `resources/js/components/PaymentCard.tsx` and `resources/js/components/PaymentChoice.tsx` in
+- [X] T059 [US2] `resources/js/components/PaymentCard.tsx` and `resources/js/components/PaymentChoice.tsx` in
   `resources/js/components/SaleForm.tsx`, with failing tests first in
-  `resources/js/__tests__/counter.test.tsx` (AS2-9: code follows the total, `Code not accepted`, no choice
+  `resources/js/__tests__/payment-choice.test.tsx` and `counter.test.tsx` (AS2-9: code follows the total, `Code not accepted`, no choice
   with only cash)
-- [ ] T060 [US2] Selling with a code on the Counter in `tests/browser_counter.rs`, with `f015_sc006_…` (code
+- [X] T060 [US2] Selling with a code on the Counter in `tests/browser_counter.rs`, with `f015_sc006_…` (code
   there in under 1 second) and the size of research R9
 
 **Checkpoint**: quickstart steps 4, 6 and 15 work.
@@ -295,12 +296,12 @@ A code that takes an amount comes from a factory until US3.
 - [X] T061 [P] [US3] Failing tests in `tests/f015_trials.rs`: AS3-1, AS3-2, AS3-3, AS3-4, an answer for a
   replaced code is refused, the try-out code holds ₱1.00, the history entry, and `takes_amount` in the app's
   list
-- [ ] T062 [P] [US3] Failing tests of the question, the three answers and the kept answer with its date in
-  `resources/js/__tests__/payment-methods.test.tsx`
+- [X] T062 [P] [US3] Failing tests of the question, the three answers and the kept answer with its date in
+  `resources/js/__tests__/payment-codes.test.tsx`
 - [X] T063 [US3] `src/actions/code_trials.rs` (`data-model.md` `payment_method_versions.takes_amount`),
   `src/http/handlers/code_trials.rs`, its request in `src/http/requests/payment_codes.rs`,
   `src/routes/web.rs`, `resources/js/lib/routes.ts`. Needs T061
-- [ ] T064 [US3] `resources/js/components/CodeTrial.tsx`, opened after adding and from the list in
+- [X] T064 [US3] `resources/js/components/CodeTrial.tsx`, opened after adding and from the list in
   `resources/js/pages/PaymentMethods/Index.tsx`
 
 **Checkpoint**: quickstart step 5 works, with the second phone.
@@ -314,14 +315,14 @@ A code that takes an amount comes from a factory until US3.
 - [X] T065 [P] [US5] Failing tests in `tests/f015_changes.rs`: AS5-1 (name and account of old sales in every
   list), AS5-2 (off and on again), AS5-3 (another account needs `other_account`; the same account does not),
   AS5-4 (the new code is not tried), AS5-5 (who, what, when)
-- [ ] T066 [P] [US5] Failing tests in `resources/js/__tests__/payment-methods.test.tsx`: both accounts side by
+- [X] T066 [P] [US5] Failing tests in `resources/js/__tests__/payment-codes.test.tsx`: both accounts side by
   side, turned-off ones last and marked
 - [X] T067 [US5] Replacing a code in `src/actions/payment_codes.rs`, `active` and `full_name` in
   `src/actions/payment_methods.rs`. Needs T065
-- [ ] T068 [US5] `New code`, `Turn off`, `Turn on` and the full name in
+- [X] T068 [US5] `New code`, `Turn off`, `Turn on` and the full name in
   `resources/js/components/MethodChanges.tsx` and `resources/js/pages/PaymentMethods/Index.tsx`
-- [ ] T069 [US5] The method's changes in words in `src/http/resources/audit_entries.rs` and
-  `src/http/resources/labels/`
+- [X] T069 [US5] AS5-5 is met by the history entries themselves (T065): who, when and what, with the list of
+  what changed. No page shows the history yet, so there are no words to write
 
 **Checkpoint**: quickstart step 1 and the first half of step 8 work.
 

@@ -29,6 +29,7 @@ export default function ConfirmButton({
     processing = false,
     onConfirm,
     variant = 'default',
+    size,
     className,
 }: {
     children: ReactNode;
@@ -41,6 +42,7 @@ export default function ConfirmButton({
     processing?: boolean;
     onConfirm: () => void;
     variant?: ComponentProps<typeof Button>['variant'];
+    size?: ComponentProps<typeof Button>['size'];
     className?: string;
 }) {
     const [open, setOpen] = useState(false);
@@ -51,6 +53,7 @@ export default function ConfirmButton({
                 <Button
                     type="button"
                     variant={variant}
+                    size={size}
                     disabled={processing}
                     className={className}
                 >

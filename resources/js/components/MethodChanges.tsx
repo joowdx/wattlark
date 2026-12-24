@@ -154,6 +154,7 @@ function OnOff({ method }: { method: PaymentMethodRow }) {
             busyLabel="Turning off…"
             processing={busy}
             variant="outline"
+            size="sm"
             onConfirm={() => setActive('0')}
         >
             Turn off

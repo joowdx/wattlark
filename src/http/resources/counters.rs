@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, PaymentMethodVersion, Shop, StockEntry};
+use crate::models::{CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry};
 use crate::support::Money;
 
 #[derive(Debug, Serialize)]
@@ -54,19 +54,36 @@ pub struct CounterMethod {
     pub version_id: Uuid,
     pub name: String,
     pub asks_reference: bool,
+    pub code: Option<CounterCode>,
+}
+
+/// Whom a method's code pays, for the card that shows it.
+#[derive(Debug, Serialize)]
+pub struct CounterCode {
+    pub account_name: Option<String>,
+    pub full_name: Option<String>,
+    /// None until the owner tried it.
+    pub takes_amount: Option<bool>,
 }
 
 impl CounterMethod {
     pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
         let versions = PaymentMethodVersion::on_offer(shop.id).await?;
-        Ok(versions
-            .into_iter()
-            .map(|v| Self {
-                id: v.method_id,
-                version_id: v.id,
-                name: v.name,
-                asks_reference: v.asks_reference,
-            })
-            .collect())
+        let codes = PaymentCode::of_versions(&versions).await?;
+        let methods = versions.into_iter().map(|v| Self {
+            id: v.method_id,
+            version_id: v.id,
+            name: v.name,
+            asks_reference: v.asks_reference,
+            code: v
+                .code_id
+                .and_then(|id| codes.get(&id))
+                .map(|code| CounterCode {
+                    account_name: code.account_name.clone(),
+                    full_name: v.full_name,
+                    takes_amount: v.takes_amount,
+                }),
+        });
+        Ok(methods.collect())
     }
 }
