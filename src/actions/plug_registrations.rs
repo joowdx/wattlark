@@ -1,7 +1,6 @@
 //! Registering a plug (001 FR-003): the owner names its MAC, driver and account; the model and
 //! address come from the shop's last scan when the owner leaves them out.
 
-use laravel::db;
 use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -11,7 +10,7 @@ use super::{Refusal, machine_plugs};
 use crate::models::{Account, AuditAction, AuditEntity, AuditEntry, Machine, NewAuditEntry, Plug};
 use crate::services::recorder::Recorder;
 use crate::services::{Drivers, Scans};
-use crate::support::Mac;
+use crate::support::{Mac, transaction};
 
 #[derive(Debug, Clone)]
 pub struct NewPlug {
@@ -47,7 +46,7 @@ pub async fn register(
     let found = with.scans.found(shop, &new.mac);
     let model = found.as_ref().map(|f| f.model.clone());
     let ip = new.ip.clone().or_else(|| found.map(|f| f.ip));
-    let (plug, touched) = db::transaction(async |_| {
+    let (plug, touched) = transaction::write(async || {
         let account = Account::find(new.account_id)
             .await?
             .filter(|a| a.shop_id == shop)

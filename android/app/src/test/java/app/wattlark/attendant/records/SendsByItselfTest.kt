@@ -88,6 +88,6 @@ class SendsByItselfTest {
     private fun sending(): RecordedRequest = generateSequence { shop.server.takeRequest(1, TimeUnit.SECONDS) }.first { it.url.encodedPath.endsWith("/records") }
 
     private companion object {
-        const val STANDING = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true}"""
+        const val STANDING = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true,"methods_revision":0}"""
     }
 }

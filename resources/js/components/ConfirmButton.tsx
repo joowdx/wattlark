@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -29,7 +29,9 @@ export default function ConfirmButton({
     processing = false,
     onConfirm,
     variant = 'default',
+    size,
     className,
+    ref,
 }: {
     children: ReactNode;
     title: string;
@@ -41,7 +43,9 @@ export default function ConfirmButton({
     processing?: boolean;
     onConfirm: () => void;
     variant?: ComponentProps<typeof Button>['variant'];
+    size?: ComponentProps<typeof Button>['size'];
     className?: string;
+    ref?: Ref<HTMLButtonElement>;
 }) {
     const [open, setOpen] = useState(false);
 
@@ -49,8 +53,10 @@ export default function ConfirmButton({
         <AlertDialog open={open || processing} onOpenChange={setOpen}>
             <AlertDialogTrigger asChild>
                 <Button
+                    ref={ref}
                     type="button"
                     variant={variant}
+                    size={size}
                     disabled={processing}
                     className={className}
                 >

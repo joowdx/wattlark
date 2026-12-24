@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
+import app.wattlark.attendant.api.CodeKind
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
@@ -37,6 +38,9 @@ class ShopCacheTest {
         listOf(CatalogueItem("wash", "Regular wash", ItemKind.Washer, 6_000)),
         listOf(Machine("w1", "Washer 1", MachineKind.Washer)),
     )
+    private fun withShoes(icon: String, colour: Int) =
+        prices.copy(items = listOf(CatalogueItem("shoes", "Shoe cleaning", ItemKind.Service, 25_000, icon = icon, colour = colour)))
+
     private val shift = Shift("shift1", openedMs = 1, openedBy = Ref("u1", "Ana"), floatMinor = 50_000)
 
     @Test
@@ -51,8 +55,26 @@ class ShopCacheTest {
     }
 
     @Test
+    fun f016_as5_2_a_new_price_list_replaces_the_picture_of_an_item() = runTest {
+        val cache = cache()
+        cache.keep(Answer.Prices, ApiResult.Ok(withShoes(icon = "stars", colour = 12), through = 0))
+        cache.keep(Answer.Prices, ApiResult.Ok(withShoes(icon = "shoe", colour = 1), through = 0))
+
+        assertEquals(withShoes(icon = "shoe", colour = 1), cache.last(Answer.Prices)?.value)
+    }
+
+    @Test
+    fun f016_as5_3_the_pictures_last_received_are_there_after_the_app_was_stopped() = runTest {
+        cache().keep(Answer.Prices, ApiResult.Ok(withShoes(icon = "shoe", colour = 1), through = 0))
+
+        val shoes = cache().last(Answer.Prices)?.value?.items?.single()
+        assertEquals("shoe", shoes?.icon)
+        assertEquals(1, shoes?.colour)
+    }
+
+    @Test
     fun f015_cache_has_the_payment_methods_after_the_app_was_stopped() = runTest {
-        val methods = PaymentMethods(3, listOf(PaymentMethod("maya", "v1", "Maya", asksReference = true, PaymentCode("0002", fullName = "Ana Reyes", takesAmount = false))))
+        val methods = PaymentMethods(3, listOf(PaymentMethod("maya", "v1", "Maya", asksReference = true, PaymentCode("0002", CodeKind.Personal, fullName = "Ana Reyes", takesAmount = false))))
 
         cache().keep(Answer.Methods, ApiResult.Ok(methods, through = 0))
 

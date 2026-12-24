@@ -4,7 +4,6 @@
 
 use std::net::IpAddr;
 
-use laravel::db;
 use laravel::hash::{self, Password};
 use laravel::model::create;
 use laravel::rate_limit::{self, Limit};
@@ -12,6 +11,7 @@ use laravel::str::Uuid;
 
 use super::Refusal;
 use crate::models::{EndReason, Phone, PhoneSession, PhoneSignIn, SignInEnd, User, token_hash};
+use crate::support::transaction;
 
 pub struct SignedIn {
     pub session: PhoneSession,
@@ -59,7 +59,7 @@ pub async fn sign_in(
         ));
     }
     let sign_in_key = laravel::str::random(48);
-    let (session, token) = db::transaction(async |_| {
+    let (session, token) = transaction::write(async || {
         PhoneSignIn::end_on(phone.id, user.id, SignInEnd::Renewed, now_ms).await?;
         let sign_in = create!(PhoneSignIn {
             shop_id: phone.shop_id,
@@ -103,7 +103,7 @@ pub async fn resume(
         return Err(Refusal::unauthorized(reason.told(), "sign in again"));
     }
     let user = User::find_or_fail(sign_in.user_id).await?;
-    let (session, token) = db::transaction(async |_| open(&sign_in, now_ms).await).await?;
+    let (session, token) = transaction::write(async || open(&sign_in, now_ms).await).await?;
     Ok(SignedIn {
         session,
         token,

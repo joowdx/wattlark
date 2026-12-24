@@ -189,14 +189,22 @@ amount: the tablet must split the fields for the comparison anyway.
 
 ## R9. Drawing the code
 
-**Decision**: Web: the server's `support/qr.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the pattern,
-drawn on a Compose canvas. Both use error correction M, a 4-module edge, `#121212` on white, and nothing on
-top of the code. A code with an amount is about 180 characters and 49 modules wide. It is at least 280 dp wide
-on a phone (4.4 cm) and 360 dp on a tablet, smaller only if the
-screen is. On the web it is 320 CSS pixels wide (8.5 cm on a usual screen), and never under 280.
+**Decision** (the owner, 2026-12-24: no plain codes): every payment code has the look of the owner's Paayo
+app, in Wattlark's colours. Dark modules (`#04210f`) that run into each other with round ends, eyes with a
+green ring (`#16a34a`) and a dark centre, and the bolt on a light green disc (`#4ade80`) in the middle, a
+twentieth of the code's area. Error correction H (30 %) makes up for the modules under it. The white edge is a
+tenth of the picture on each side, more than the 4 modules a scanner needs.
 
-**Rationale**: A scanner needs about a tenth of the distance as width: 3 cm for 30 cm (FR-016). ZXing is plain
-Java, so unit tests can read back what was drawn (SC-003).
+Web: the server's `support/payment_qr/drawing.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the
+pattern, `pay/QrPattern.kt`, drawn on a Compose canvas. The picture with its edge is at least 320 dp wide on a
+phone (the code itself 4 cm) and 440 dp on a tablet, smaller only if the screen is. On the web it is 352 CSS
+pixels wide, and never under 280. The code that enrols a phone is not a payment code and stays plain.
+
+**Rationale**: A scanner needs about a tenth of the distance as width: 3 cm for 30 cm (FR-016). The owner
+scanned this look with GCash and Maya: the payment screen had the amount. The plain drawing of the same text
+failed in GCash. ZXing is plain Java, so unit tests can read back what was drawn (SC-003). Readers in
+libraries (`rqrr`, ZXing) look for sharp corners of the eyes and may not find this look, so the tests read the
+modules where they stand; the search is proven with real apps (quickstart M2).
 
 **Alternatives considered**: ML Kit, already in the app, only reads. An own encoder: hard to get right.
 
@@ -271,3 +279,27 @@ check.
 
 Real codes and receipts are personal data: they stay in `data/` (not in git). Tests use made-up accounts and
 numbers. M1 and M2 come before US1, M3 before US8.
+
+**M1 so far (2026-12-24)**: one real code, Maya personal (`PAPHPHM1XXX`), from a picture. Read; bank and account
+name known, the name not hidden. Tag 27 has the account in part 04 and no part 03. The shown end is the end of
+the mobile number printed with the code, so its owner knows it. With ₱1.00 put in, only 01, 54 and 63 change.
+
+**M2 so far (2026-12-24)**: the same code in the look of R9, scanned by the owner with GCash.
+
+| Field 01 | Amount | GCash |
+|---|---|---|
+| 11 | none | works |
+| 12 | `1.00` (what Wattlark makes) | works |
+| 12 | `1` | works |
+| 11 | `1.00` | refused |
+
+So an amount always goes with 01 = 12 (R8). The same text as `1.00`, drawn plain with less error correction,
+was refused: the look with level H is a requirement, not only a matter of taste.
+
+Paayo's trials with a personal Landbank code in this look (2026-10-20, its decision 0070): GCash, Maya and
+Landbank read it with an amount. GCash and Landbank lock the amount; Maya lets the customer change it, so the
+attendant still checks what was paid. Field 62 filled in nothing, so it is never added.
+
+**Not measured**: a code of GCash or BPI, a business code, a photo of a stand, and a second code of one account.
+US1 to US3 were built with this, because no result of the open codes changes the design: a code that is refused
+shows its reason, and FR-019 covers an amount that an app does not take.

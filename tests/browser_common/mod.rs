@@ -8,6 +8,10 @@ use laravel::str::Uuid;
 mod api;
 mod gesture;
 mod input;
+mod overlay;
+mod owner_forms;
+mod price_list;
+mod records;
 mod status;
 mod tab;
 
@@ -27,6 +31,10 @@ use tokio::task::{JoinHandle, JoinSet};
 pub use api::*;
 pub use gesture::SHIFT;
 pub use input::{button, q};
+pub use overlay::{OVERLAY, QUESTION};
+pub use owner_forms::*;
+pub use price_list::*;
+pub use records::*;
 pub use status::*;
 pub use tab::Tab;
 
@@ -34,6 +42,7 @@ pub const WAIT: Duration = Duration::from_secs(5);
 /// The test shop's gap threshold: the smallest allowed, to keep the tests short.
 pub const THRESHOLD_S: u64 = 5;
 pub const PHONE: (i64, i64) = (360, 800);
+pub const TABLET: (i64, i64) = (768, 1024);
 pub const DESKTOP: (i64, i64) = (1280, 800);
 
 /// The test app outside debug mode, where the security headers send the CSP these tests check.
@@ -148,6 +157,9 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
+/// Routes that give a picture, not a page.
+const PICTURES: [&str; 3] = ["/receipt-photo", "/code", "/code-trial"];
+
 /// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`,
 /// `{payment_method}` and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
@@ -162,8 +174,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
         .filter(|r| r.methods.iter().any(|m| m == "GET"))
         .filter(|r| r.middleware.iter().any(|m| m.ends_with("Authenticate")))
         .filter(|r| !r.uri.starts_with("/api") && r.uri != "/" && !r.uri.ends_with("/live"))
-        // A picture, not a page.
-        .filter(|r| !r.uri.ends_with("/receipt-photo"))
+        .filter(|r| !PICTURES.iter().any(|picture| r.uri.ends_with(picture)))
         .map(|r| {
             r.uri
                 .replace("{shop}", &f.shop.to_string())

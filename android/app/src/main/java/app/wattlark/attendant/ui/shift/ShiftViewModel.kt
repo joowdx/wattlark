@@ -17,6 +17,7 @@ import app.wattlark.attendant.records.Holder
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.ui.components.parseMoney
+import app.wattlark.attendant.ui.theme.PriceListPictures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +84,7 @@ data class ShiftScreenState(
     val refreshing: Boolean = false,
     /** Receipts' photos that are still on this tablet. */
     val photosToSend: Int = 0,
+    val pictures: PriceListPictures = PriceListPictures(),
 )
 
 /** The attendant's own shift from the last answers and this tablet's records, with or without the server (013 US1). */
@@ -103,6 +105,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
                 .collect { (shop, shown, asked) -> _state.update { it.showing(shop?.value, shown, asked) } }
         }
         viewModelScope.launch { container.photos.kept.collect { kept -> _state.update { it.copy(photosToSend = kept.size) } } }
+        viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }

@@ -66,7 +66,7 @@ async fn f015_the_app_gets_a_methods_code_and_the_names_on_it(app: Application) 
     let body = methods(&app, &token).await;
     assert_eq!(
         body["methods"][0]["code"],
-        json!({ "content": code.content, "account_name": "MA*** S.",
+        json!({ "content": code.content, "kind": code.kind, "account_name": "MA*** S.",
                 "full_name": "Maria Santos", "takes_amount": false })
     );
 }

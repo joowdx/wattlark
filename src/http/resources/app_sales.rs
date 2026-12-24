@@ -35,6 +35,11 @@ pub struct AppItem {
     pub low: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub below_zero: Option<bool>,
+    /// The picture that the owner chose; a machine's service has none (016 US5).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -86,6 +91,8 @@ impl AppItem {
             unit: item.unit,
             name: item.name,
             on_hand,
+            icon: item.icon,
+            colour: item.colour,
         }
     }
 }

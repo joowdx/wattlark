@@ -4,6 +4,7 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
 use crate::models::{PaymentCode, PaymentMethod, Sale, Shop, User};
+use crate::support::Money;
 
 /// A payment method from `from_ms` until the next version replaced it. A sale names the version
 /// it was made with, so a later change never rewrites it (015 research R5).
@@ -65,6 +66,35 @@ impl PaymentMethodVersion {
     /// The same to a customer: only its name, its code and whether it is on are shown to them.
     pub fn shows_the_same_as(&self, other: &Self) -> bool {
         (&self.name, self.code_id, self.active) == (&other.name, other.code_id, other.active)
+    }
+
+    /// What a customer who owes `total` scans: `code`, this version's, with the total in it once the
+    /// owner saw that apps take one (015 FR-019).
+    pub fn text_for(&self, code: &PaymentCode, total: Option<Money>) -> Option<String> {
+        match total {
+            Some(total) if self.takes_amount == Some(true) => code.with_amount(total),
+            _ => Some(code.content.clone()),
+        }
+    }
+
+    /// Since when the owner's last answer about the amount holds, for each of `versions` with one.
+    pub async fn tried_ms(versions: &[Self]) -> laravel::Result<HashMap<Uuid, i64>> {
+        let tried: Vec<&Self> = versions
+            .iter()
+            .filter(|v| v.takes_amount.is_some())
+            .collect();
+        let codes: Vec<Uuid> = tried.iter().filter_map(|v| v.code_id).collect();
+        let query = Self::query().filter(Self::code_id.is_in(codes));
+        let mut all = query.get().await?;
+        all.sort_by_key(|v| std::cmp::Reverse((v.from_ms, v.id)));
+        let since = |now: &Self| {
+            all.iter()
+                .filter(|v| v.method_id == now.method_id)
+                .take_while(|v| (v.code_id, v.takes_amount) == (now.code_id, now.takes_amount))
+                .last()
+                .map(|v| (now.id, v.from_ms))
+        };
+        Ok(tried.into_iter().filter_map(since).collect())
     }
 
     /// The versions that `sales` were made with, by their ids.

@@ -6,7 +6,7 @@ export default function SectionHeading({
     note,
     children,
 }: {
-    id: string;
+    id?: string;
     note?: ReactNode;
     children: ReactNode;
 }) {

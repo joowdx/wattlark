@@ -29,7 +29,8 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
         .expect("the owner");
     let wash = CatalogueItem::factory()
         .recycle(&shop)
-        .state(|i, _| i.name("Wash").kind(ItemKind::Washer))
+        .of(ItemKind::Washer)
+        .state(|i, _| i.name("Wash"))
         .priced(6_000, owner)
         .create()
         .await

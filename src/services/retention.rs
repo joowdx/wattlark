@@ -4,10 +4,9 @@
 use laravel::str::Uuid;
 use std::collections::BTreeMap;
 
-use laravel::db;
-
 use crate::models::{RAW_KEPT_MS, Reading, ReadingMinute};
 use crate::services::recorder::minutes::MinuteSummary;
+use crate::support::transaction;
 
 pub const RETENTION_EVERY_MS: i64 = 86_400_000;
 /// Readings handled per transaction, so the pollers' writes are never held up for long.
@@ -67,7 +66,7 @@ async fn chunk(device: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
             Some(stored(device, &group[0], s))
         })
         .collect();
-    db::transaction(async |_| {
+    transaction::write(async || {
         let mut report = Report::default();
         for s in &summaries {
             report.minutes += u64::from(s.store().await?);

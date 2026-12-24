@@ -1,0 +1,70 @@
+//! The words of the change history (005 AS5-3).
+
+pub fn audit_entity(e: &str) -> &'static str {
+    match e {
+        "shop" => "Shop",
+        "machine" => "Machine",
+        "account" => "Account",
+        "device" => "Plug",
+        "assignment" => "Plug on machine",
+        "user" => "User",
+        "profile" => "Machine profile",
+        "item" => "Item",
+        "shift" => "Shift",
+        "sale" => "Sale",
+        "void" => "Void",
+        "phone" => "Phone",
+        "stock" => "Stock",
+        "phone_record" => "Phone record",
+        _ => "Record",
+    }
+}
+
+pub fn audit_action(a: &str) -> &'static str {
+    match a {
+        "create" => "added",
+        "enable" => "enabled",
+        "disable" => "disabled",
+        "set_password" => "password re-entered",
+        "assign" => "put on",
+        "unassign" => "taken off",
+        "status_change" => "status changed",
+        "address_change" => "address changed",
+        "set_price" => "price changed",
+        "open" => "opened",
+        "close" => "closed",
+        "record" => "recorded",
+        "request" => "requested",
+        "approve" => "approved",
+        "reject" => "rejected",
+        "enrol" => "enrolled",
+        "revoke" => "revoked",
+        "stock_in" => "brought in",
+        "write_off" => "written off",
+        "count" => "counted",
+        "reverse" => "reversed",
+        "opening" => "started",
+        "hold" => "held",
+        "accept" => "accepted",
+        "refuse" => "refused",
+        _ => "changed",
+    }
+}
+
+/// The name of a field an entry holds.
+pub fn audit_field(key: &str) -> String {
+    match key {
+        "lines" => "items".into(),
+        "colour" => "color".into(),
+        "previous_minor" => "was".into(),
+        "counted_minor" => "cash counted".into(),
+        "expected_minor" => "cash expected".into(),
+        "gcash_minor" => "GCash".into(),
+        "gcash_ref" => "GCash reference".into(),
+        "delta" => "change".into(),
+        "low_stock" => "low at".into(),
+        "held_reason" => "why held".into(),
+        "gap_threshold_s" => "seconds to a gap".into(),
+        other => other.trim_end_matches("_minor").replace('_', " "),
+    }
+}

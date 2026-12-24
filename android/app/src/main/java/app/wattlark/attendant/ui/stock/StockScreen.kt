@@ -74,14 +74,14 @@ fun StockScreen(viewModel: StockViewModel, timeZone: String, account: Account, l
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = ScreenMargin), modifier = Modifier.fillMaxSize()) {
             item { Head(state, viewModel, account) }
-            items(state.items.orEmpty(), key = { it.id }) { item -> StockRow(item, state.unitsAreOwn, timeZone, onOpen = { menuFor = item.id }) }
+            items(state.items.orEmpty(), key = { it.id }) { item -> StockRow(item, state, timeZone, onOpen = { menuFor = item.id }) }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
     state.items?.find { it.id == menuFor }?.let { item ->
         StockItemSheet(
             item,
-            state.unitsAreOwn,
+            state,
             onAction = {
                 menuFor = null
                 viewModel.open(it)
@@ -119,7 +119,8 @@ private fun Head(state: StockScreenState, viewModel: StockViewModel, account: Ac
 
 /** One control: picture, name, the flag and the last count, and the units on hand as stored. */
 @Composable
-private fun StockRow(item: StockItem, ownUnits: Boolean, timeZone: String, onOpen: () -> Unit) {
+private fun StockRow(item: StockItem, state: StockScreenState, timeZone: String, onOpen: () -> Unit) {
+    val ownUnits = state.unitsAreOwn
     val counted = item.lastCountMs?.let { stringResource(R.string.stock_last_count, formatShopTime(it, timeZone, withDate = true)) }
         ?: stringResource(R.string.stock_never_counted)
     val spoken = listOf(item.name, spokenStock(item.onHand, item.unit, item.low, item.belowZero, ownUnits), counted).joinToString(", ")
@@ -133,7 +134,7 @@ private fun StockRow(item: StockItem, ownUnits: Boolean, timeZone: String, onOpe
             .heightIn(min = 64.dp)
             .padding(horizontal = ScreenMargin, vertical = 6.dp),
     ) {
-        if (!largeFont()) StockPicture(item, Modifier.size(52.dp))
+        if (!largeFont()) StockPicture(item, state.pictures, Modifier.size(52.dp))
         Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
             Text(item.name, style = MaterialTheme.typography.titleSmall)
             Text(facts(item, counted), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)

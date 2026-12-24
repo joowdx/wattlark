@@ -164,14 +164,14 @@ class SaleViewModelTest {
 
         sale.payBy("maya")
         assertFalse("it asks for the reference", sale.state.value.canConfirm)
-        sale.referenceChanged(" G-77 ")
+        sale.referenceChanged(" G770077 ")
         sale.confirm()
         val after = sale.state.first { it.recorded != null }
 
         val data = shop.taken("/records").record()["data"]!!.jsonObject
         assertEquals("method", data["payment"]!!.jsonPrimitive.content)
         assertEquals("v3", data["version_id"]!!.jsonPrimitive.content)
-        assertEquals("""{"number":"G-77","source":"typed"}""", data["reference"].toString())
+        assertEquals("""{"number":"G770077","source":"typed"}""", data["reference"].toString())
         assertTrue("the next sale begins with cash", after.payment.isCash)
         assertEquals("", after.payment.reference)
     }
@@ -183,7 +183,7 @@ class SaleViewModelTest {
         shop.answerRecords(RECORDED)
         sale.state.first { it.payment.hasChoice }
         sale.payBy("maya")
-        sale.referenceChanged("G-77")
+        sale.referenceChanged("G770077")
 
         sale.payBy("card")
         sale.confirm()
@@ -211,14 +211,14 @@ class SaleViewModelTest {
     }
 
     @Test
-    fun f015_a_chosen_method_that_is_no_longer_offered_cannot_be_confirmed() {
+    fun f015_a_chosen_method_stays_as_it_was_when_it_was_chosen() {
         val card = PaymentMethod("card", "v2", "Card", asksReference = false)
         val chosen = SalePayment().offering(listOf(card)).by("card")
 
-        assertTrue(chosen.isComplete)
-        assertFalse(chosen.offering(emptyList()).isComplete)
-        assertTrue("cash can still be chosen", chosen.offering(emptyList()).hasChoice)
-        assertEquals("v3", chosen.offering(listOf(card.copy(versionId = "v3"))).method?.versionId)
+        assertEquals(card, chosen.offering(emptyList()).method)
+        assertTrue(chosen.offering(emptyList()).isComplete)
+        assertEquals("v2", chosen.offering(listOf(card.copy(versionId = "v3"))).method?.versionId)
+        assertEquals("v3", chosen.offering(listOf(card.copy(versionId = "v3"))).by("card").method?.versionId)
     }
 
     /** A wash on Washer 1 and a sachet, from a freshly loaded catalogue. */

@@ -42,6 +42,22 @@ impl Tab {
         self.press("Enter", 13, Some("\r"), false).await;
     }
 
+    pub async fn escape(&self) {
+        self.press("Escape", 27, None, false).await;
+    }
+
+    pub async fn tab_on(&self) {
+        self.press("Tab", 9, None, false).await;
+    }
+
+    pub async fn arrow_right(&self) {
+        self.press("ArrowRight", 39, None, false).await;
+    }
+
+    pub async fn space(&self) {
+        self.press(" ", 32, Some(" "), false).await;
+    }
+
     /// Types into whatever has the focus.
     pub async fn type_keys(&self, text: &str) {
         self.page
@@ -80,6 +96,14 @@ impl Tab {
         self.type_keys(text).await;
     }
 
+    /// Leaves the field empty.
+    pub async fn clear(&self, selector: &str) {
+        self.fill(selector, "x").await;
+        self.press("Backspace", 8, None, false).await;
+        self.must(format!("{}.value === ''", q(selector)), "not empty")
+            .await;
+    }
+
     pub async fn click(&self, el: &str) {
         self.clicks(el, 1).await;
     }
@@ -100,7 +124,11 @@ impl Tab {
             panic!("nothing to click: {el}");
         }
         self.bring_to_centre(el).await;
-        let (x, y) = self.centre(el).await;
+        self.press_at(self.centre(el).await, times).await;
+    }
+
+    /// Presses the mouse at this point of the window, whatever is there.
+    pub(super) async fn press_at(&self, (x, y): (f64, f64), times: i64) {
         for count in 1..=times {
             for kind in [
                 DispatchMouseEventType::MousePressed,
@@ -129,6 +157,12 @@ impl Tab {
         let shown = format!("document.getElementById({id:?}).textContent.includes({label:?})");
         self.must(shown, &format!("{label} not chosen in #{id}"))
             .await;
+        // The list gives the focus back when it is gone, after its closing movement.
+        self.must(
+            "document.querySelector('[role=listbox]') === null",
+            "the list stays",
+        )
+        .await;
     }
 
     /// Holds every write request for `ms` and lists it in `window.__writes`, as on a slow shop

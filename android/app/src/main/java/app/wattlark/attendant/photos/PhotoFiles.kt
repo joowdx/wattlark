@@ -31,13 +31,16 @@ class PhotoFiles(private val folder: File, private val cipher: TokenCipher) {
         false
     }
 
-    /** Null when it is not there, or can no longer be opened. */
-    fun read(key: String): ByteArray? = try {
-        cipher.open(file(key).readBytes())
-    } catch (_: IOException) {
-        null
-    } catch (_: GeneralSecurityException) {
-        null
+    /** Null when it is not there, or can no longer be opened; an [IOException] when it cannot be read now. */
+    @Throws(IOException::class)
+    fun read(key: String): ByteArray? {
+        val file = file(key)
+        if (!file.exists()) return null
+        return try {
+            cipher.open(file.readBytes())
+        } catch (_: GeneralSecurityException) {
+            null
+        }
     }
 
     fun erase(key: String) {

@@ -1,10 +1,12 @@
+use std::collections::HashMap;
+
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{MachineKind, Shop, User};
+use crate::models::{MachineKind, Shop, User, item_picture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -54,7 +56,8 @@ pub struct CatalogueItem {
     pub unit: Option<String>,
     /// At or below this many units the product shows as low; products only.
     pub low_stock: Option<i64>,
-    /// 0–11, products only: the colour of its picture, set when it is added and never changed.
+    /// The picture of a product or service, from the set of `item_picture` (016).
+    pub icon: Option<String>,
     pub colour: Option<i64>,
     #[default]
     pub active: bool,
@@ -100,6 +103,19 @@ impl CatalogueItem {
             .await
     }
 
+    /// The icon and colour of those of `ids` that have them: products and services.
+    pub async fn pictures(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashMap<Uuid, (String, i64)>> {
+        Ok(Self::query()
+            .filter(Self::id.is_in(ids))
+            .get()
+            .await?
+            .into_iter()
+            .filter_map(|item| Some((item.id, (item.icon?, item.colour?))))
+            .collect())
+    }
+
     /// The shop's active items with their current prices, by kind and then name: what the
     /// counter sells.
     pub async fn on_sale(shop: Uuid) -> laravel::Result<Vec<(Self, ItemPrice)>> {
@@ -131,27 +147,37 @@ impl CatalogueItemFactory {
             kind: ItemKind::Service,
             unit: None,
             low_stock: None,
-            colour: None,
+            icon: Some("stars"),
+            colour: Some(item_picture::TEAL),
             created_ms: crate::support::now_ms(),
+        })
+    }
+
+    /// Makes the item one of `kind`, with the kind's plain picture and a product's unit.
+    pub fn of(self, kind: ItemKind) -> Self {
+        let icon = item_picture::plain_icon(kind);
+        let colour = match kind {
+            ItemKind::Service => Some(item_picture::TEAL),
+            ItemKind::Product => Some(0),
+            ItemKind::Washer | ItemKind::Dryer => None,
+        };
+        self.state(move |item, _| {
+            item.kind(kind)
+                .unit(kind.stocked().then_some("piece"))
+                .icon(icon)
+                .colour(colour)
         })
     }
 
     /// Makes the item a product counted in `unit`s.
     pub fn product(self, unit: &str) -> Self {
         let unit = unit.to_owned();
-        self.state(move |item, _| {
-            item.kind(ItemKind::Product)
-                .unit(Some(&unit))
-                .colour(Some(0))
-        })
+        self.of(ItemKind::Product)
+            .state(move |item, _| item.unit(Some(&unit)))
     }
 
     pub fn service(self) -> Self {
-        self.state(|item, _| {
-            item.kind(ItemKind::Service)
-                .unit(None::<String>)
-                .colour(None::<i64>)
-        })
+        self.of(ItemKind::Service)
     }
 
     /// Gives the item its first price, set by `by`.

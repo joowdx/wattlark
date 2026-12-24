@@ -2,7 +2,6 @@
 //! the owner's answer. The owner's own request is approved at once (FR-011). An attendant asks only
 //! about sales they recorded, not the owner's in their shift (011 AS1-7).
 
-use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 
@@ -12,6 +11,7 @@ use crate::models::{
     VoidHistory, VoidRequest,
 };
 use crate::services::sales_ledger;
+use crate::support::transaction;
 
 pub async fn request(
     actor: &User,
@@ -26,7 +26,7 @@ pub async fn request(
             "The owner recorded this sale. Ask the owner to void it.",
         ));
     }
-    db::transaction(async |_| {
+    transaction::write(async || {
         let history = VoidHistory::of(&[sale.id])
             .await?
             .remove(&sale.id)

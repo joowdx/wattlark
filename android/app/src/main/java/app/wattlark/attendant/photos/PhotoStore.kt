@@ -2,6 +2,7 @@ package app.wattlark.attendant.photos
 
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.NotSaved
+import java.io.IOException
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ class PhotoStore(
     /** Written before the sale of record [key], which then lists it. False when there is no room. */
     suspend fun keep(key: String, photo: ReceiptPhoto): Boolean = onDisk { files.write(key, photo.jpeg) }
 
+    /** Null when it is gone for good; an [IOException] when it cannot be read now. */
     suspend fun read(key: String): ByteArray? = onDisk { files.read(key) }
 
     suspend fun erase(key: String) {

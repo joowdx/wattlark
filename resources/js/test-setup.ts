@@ -12,3 +12,13 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
             dispatchEvent: () => false,
         }) as MediaQueryList;
 }
+
+// Nor does it lay anything out: a list searched by typing asks for its size and scrolls.
+if (typeof window !== 'undefined') {
+    window.ResizeObserver ??= class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
+    Element.prototype.scrollIntoView ??= () => {};
+}

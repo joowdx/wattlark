@@ -12,6 +12,7 @@ mod event_rows;
 mod frame;
 mod held_contents;
 mod held_records;
+mod history;
 pub mod labels;
 mod live_events;
 mod machine_readings;
@@ -41,19 +42,21 @@ pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShif
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
-pub use catalogue::CatalogueRow;
+pub use catalogue::{CatalogueRow, PictureChoices};
 pub use counters::{CounterItem, CounterMethod};
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
 pub use event_rows::EventRow;
 pub use frame::Frame;
 pub use held_records::HeldRecordRow;
+pub use history::HistoryRow;
 pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
 pub use money::MoneyResource;
 pub use payment_methods::{
-    AppMethodTotal, AppPaymentMethods, MethodRef, MethodTotalResource, PaymentMethodRow,
+    AppMethodTotal, AppPaymentMethods, CodeReading, MethodRef, MethodTotalResource,
+    PaymentMethodRow,
 };
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
@@ -73,7 +76,7 @@ pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};
 pub use stock::{StockEntryResource, StockRow, StockSubmission};
-pub use system::{HistoryRow, StorageSummary, VerifyResult};
+pub use system::{StorageSummary, VerifyResult};
 pub use timeline_entries::TimelineEntryResource;
 pub use users::{AttendantRow, SessionResource, UserResource};
 pub use void_requests::VoidRequestRow;

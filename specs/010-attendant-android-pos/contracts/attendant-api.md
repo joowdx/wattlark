@@ -16,8 +16,9 @@ carries `X-Wattlark-Api: 1`.
 | 401 | `not_enrolled` | device token unknown or revoked (sign-in) |
 | 403 | `owner_account` | owner login on the app (AS7-3) |
 | 403 | `wrong_shop` | attendant of another shop (AS7-4) |
+| 403 | `owner_sale` | void request for a sale the owner recorded (011 AS1-7) |
 | 404 | `not_found` | outside the attendant's reach (003 R12) |
-| 409 | `shift_open`, `no_open_shift`, `price_changed`, `gcash_ref_used`, `void_live`, `code_used`, `code_expired` | conflicts |
+| 409 | `shift_open`, `no_open_shift`, `price_changed`, `reference_used` (015), `void_live`, `code_used`, `code_expired` | conflicts |
 | 422 | `invalid` | field errors |
 | 426 | `app_outdated` | `X-Wattlark-App` below minimum |
 | 429 | `throttled` | sign-in or enrolment throttle (`Retry-After`) |
@@ -76,13 +77,17 @@ Body `{ "float_minor": 50000 }` → `201 Shift`. 409 `shift_open` names the atte
 ### `POST /shifts/current/closing` — close (AS1-7)
 
 Body `{ "counted_minor": 170000 }` → `200 { "shift": Shift, "summary": { "expected_minor",
-"difference_minor", "gcash_minor", "pending_voids": [sale_id] } }`; ends the session
-(`shift_closed`).
+"difference_minor", "methods": [{ "id", "name", "total_minor" }], "pending_voids": [sale_id] } }`; ends the
+session (`shift_closed`).
 
 ### `POST /sales` — record (AS1-2, AS1-3, AS1-5, AS3-1, AS3-3)
 
+> **Changed by 015**: a sale is paid in cash or by one of the shop's payment methods, no longer by GCash alone.
+> Their list, `version_id`, `reference` and `photo`:
+> [015's API](../../015-payment-methods/contracts/attendant-api.md).
+
 ```json
-{ "submit_key": "uuid", "payment": "cash|gcash", "gcash_ref": "…?",
+{ "submit_key": "uuid", "payment": "cash|method", "version_id": "…?", "reference": { }, "photo": { },
   "lines": [ { "item_id": "…", "quantity": 2, "machine_id": "…?", "shown_minor": 1500 } ] }
 ```
 
@@ -92,7 +97,8 @@ product. 409 `price_changed` names each stale line in `errors` (`lines.N.item_id
 
 ### `POST /sales/{sale}/void-requests` (AS1-8)
 
-Body `{ "reason": "…" }` → `201 { id, sale_id, reason, ts_ms }`. 404 outside the own open shift; 409 `void_live`.
+Body `{ "reason": "…" }` → `201 { id, sale_id, reason, ts_ms }`. 404 outside the own open shift; 409 `void_live`;
+403 `owner_sale` when the owner recorded it: "The owner recorded this sale. Ask the owner to void it."
 
 ### `POST /stock-entries` — stock in, write-off, count (AS4-1, AS5-1..4)
 
@@ -112,10 +118,12 @@ non-product items, missing reason/note.
 ## Shapes
 
 - **Shift**: `{ id, opened_ms, opened_by: {id,name}, float_minor, closed_ms?, counted_minor?,
-  expected_minor?, gcash_minor? }`
-- **Sale**: `{ id, ts_ms, payment, gcash_ref?, total_minor, state:
-  "recorded|void_pending|voided|void_rejected", lines: [ { item_id, item_name, item_kind,
-  machine?: {id,name}, quantity, unit_price_minor, line_total_minor } ] }`
+  expected_minor?, methods?: [{ id, name, total_minor }] }` (015)
+- **Sale**: `{ id, ts_ms, recorded_by, by_owner, payment, method?: {id,name}, reference?, ref_source?, photo,
+  total_minor, state: "recorded|void_pending|voided|void_rejected", lines: [ { item_id, item_name, item_kind,
+  machine?: {id,name}, quantity, unit_price_minor, line_total_minor } ] }`. `recorded_by` is a username;
+  `by_owner` is true when that is the owner, whose cash sale joins the open shift (011). `method` to `photo`
+  are of 015
 - **StockEntry**: `{ id, item_id, type, delta, counted?, expected?, reason?, note?, ts_ms }`
 
 ## Idempotency

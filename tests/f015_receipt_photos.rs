@@ -6,7 +6,7 @@ mod f013_common;
 mod f015_photos;
 
 use app::models::{PhoneRecord, ReceiptPhoto, Sale, Shift};
-use app::services::AuditGate;
+use app::services::{AuditGate, receipt_photos};
 use f013_common::f010::f003::*;
 use f013_common::f010::{Kit, PHONE_TOKEN, api_get, kit, sign_in, stored};
 use f013_common::{
@@ -285,7 +285,7 @@ async fn f015_as8_9_an_attendant_sees_the_photo_only_while_the_shift_is_open(app
     get(&ana.token).await.assert_status(404);
 }
 
-/// The owner's sale in the attendant's shift is not the attendant's.
+/// The owner's sale in the attendant's shift is not the attendant's, with a photo or without.
 #[laravel::test]
 async fn f015_as8_9_a_sale_of_somebody_else_shows_no_photo(app: Application) {
     let _disk = storage::fake("receipts").unwrap();
@@ -294,6 +294,12 @@ async fn f015_as8_9_a_sale_of_somebody_else_shows_no_photo(app: Application) {
     stored(&app, &token, "shift_open", opening()).await;
     let shift = Shift::open_in(kit.pos.shop.id).await.unwrap().unwrap();
     let sale = f013_common::owner_sells(&kit, Some(&shift)).await;
+    let bytes = photo(1).into();
+    receipt_photos::keep(&sale, bytes, sale.ts_ms)
+        .await
+        .unwrap();
+    let response = app.get(address(&sale)).acting_as(&kit.pos.owner).await;
+    response.assert_ok();
     let response = api_get(&app, &address(&sale), &token).await;
     response.assert_status(404);
     let nothing = format!("/sales/{}/receipt-photo", laravel::str::Uuid::nil());

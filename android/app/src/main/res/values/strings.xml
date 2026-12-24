@@ -126,7 +126,7 @@
     <string name="sale_back">Back to items</string>
     <string name="sale_total">Total</string>
     <string name="sale_cash">Cash</string>
-    <string name="sale_reference">%1$s reference number</string>
+    <string name="sale_only_cash_yet">Other payment methods are not available yet.</string>
     <string name="sale_confirm">Confirm %1$s</string>
     <string name="sale_remove">Remove</string>
     <string name="sale_quantity_less">One less %1$s</string>
@@ -142,6 +142,18 @@
     <string name="sale_state_void_rejected">Void rejected</string>
     <string name="sale_by_owner">%1$s · Owner</string>
     <string name="sale_more">More for the sale at %1$s</string>
+
+    <string name="pay_with">Pay with %1$s</string>
+    <string name="pay_back">Back to the sale</string>
+    <string name="pay_code_spoken">Code for %1$s</string>
+    <string name="pay_code_personal" translatable="false">InstaPay QR</string>
+    <string name="pay_code_business" translatable="false">QR Ph</string>
+    <string name="pay_code_broken">This code cannot be shown. Use another payment method.</string>
+    <string name="pay_code_refused">Code not accepted</string>
+    <string name="pay_customer_types">The customer types %1$s.</string>
+    <string name="pay_reference">Reference number</string>
+    <string name="pay_reference_used">This reference is already on the %1$s sale of %2$s.</string>
+    <string name="pay_record">Record %1$s</string>
 
     <string name="sale_photo">Photo</string>
     <string name="photo_title">Photo of the receipt</string>

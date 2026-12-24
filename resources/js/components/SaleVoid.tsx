@@ -1,13 +1,10 @@
-import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Field from '@/components/Field';
+import FormOverlay from '@/components/FormOverlay';
 import LateTimes from '@/components/LateTimes';
+import { OverlayForm } from '@/components/OverlayForm';
 import { Button } from '@/components/ui/button';
-import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+import { FieldDescription } from '@/components/ui/field';
 import { VOID_OUTCOMES, withDevice } from '@/lib/labels';
 import { voidRequests } from '@/lib/routes';
 import type { Sale, VoidInfo } from '@/types';
@@ -44,53 +41,45 @@ export function VoidNote({ info }: { info: VoidInfo }) {
 /** Asking for a void, with the reason the owner will read; the owner's own request voids at once. */
 export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
     const [open, setOpen] = useState(false);
-    const form = useForm({ reason: '' });
-    const id = `void-reason-${sale.id}`;
-    const submit = () =>
-        form.post(voidRequests.store.url(sale.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                form.reset();
-                setOpen(false);
-            },
-        });
+    const label = owner ? 'Void sale' : 'Request void';
 
     return (
-        <Collapsible open={open} onOpenChange={setOpen}>
-            <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="self-start">
-                    {owner ? 'Void sale' : 'Request void'}
-                </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="flex flex-col gap-3 pt-2">
-                <Field
-                    id={id}
-                    label="Reason"
-                    hint={
-                        owner
-                            ? 'The sale leaves the totals once you void it.'
-                            : 'The owner reads this before answering.'
-                    }
-                    autoComplete="off"
-                    value={form.data.reason}
-                    onChange={(e) => form.setData('reason', e.target.value)}
-                    error={form.errors.reason}
-                />
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="self-start"
-                    disabled={form.processing}
-                    onClick={submit}
-                >
-                    {form.processing
-                        ? 'Sending…'
-                        : owner
-                          ? 'Void sale'
-                          : 'Send request'}
-                </Button>
-            </CollapsibleContent>
-        </Collapsible>
+        <>
+            <Button
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => setOpen(true)}
+            >
+                {label}
+            </Button>
+            {open && (
+                <FormOverlay title={label} onClose={() => setOpen(false)}>
+                    <OverlayForm
+                        form={voidRequests.store.form(sale.id)}
+                        save={owner ? 'Void sale' : 'Send request'}
+                        saving={owner ? 'Voiding…' : 'Sending…'}
+                        destructive={owner}
+                    >
+                        {({ errors }) => (
+                            <>
+                                <FieldDescription>
+                                    {owner
+                                        ? 'The sale leaves the totals once you void it.'
+                                        : 'The owner reads this before answering.'}
+                                </FieldDescription>
+                                <Field
+                                    id={`void-reason-${sale.id}`}
+                                    name="reason"
+                                    label="Reason"
+                                    autoComplete="off"
+                                    error={errors.reason}
+                                />
+                            </>
+                        )}
+                    </OverlayForm>
+                </FormOverlay>
+            )}
+        </>
     );
 }

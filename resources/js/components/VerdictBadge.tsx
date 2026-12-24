@@ -1,17 +1,10 @@
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import type { MachineRow, Verdict } from '@/types';
 
-const variants: Record<
-    Verdict,
-    'default' | 'secondary' | 'destructive' | 'outline'
-> = {
-    more_counted: 'destructive',
-    more_sold: 'destructive',
-    cannot_check: 'outline',
-    uncertain: 'outline',
-    not_validated: 'outline',
-    not_metered: 'outline',
-    matches: 'secondary',
+const COLOURS: Partial<Record<Verdict, string>> = {
+    more_counted: 'text-destructive',
+    more_sold: 'text-warning',
+    matches: 'text-good',
 };
 
 /**
@@ -26,14 +19,11 @@ export default function VerdictBadge({
     return (
         <span
             data-verdict={row.verdict}
-            className="flex flex-col items-start gap-1"
+            className="flex flex-col items-start gap-0.5"
         >
-            <Badge
-                variant={variants[row.verdict]}
-                className="h-auto whitespace-normal"
-            >
+            <span className={cn('font-semibold', COLOURS[row.verdict])}>
                 {row.verdict_label}
-            </Badge>
+            </span>
             {row.causes_label && (
                 <span className="text-sm text-muted-foreground">
                     {row.causes_label}

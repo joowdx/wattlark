@@ -40,21 +40,11 @@ class TestShop(private val folder: File) : AutoCloseable {
     val server: MockWebServer = httpsServer(certificate)
     val records = MemoryRecordStore()
     val tablet = FakeTablet()
-    val container: AppContainer
+    private val device = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
+    private val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
+    val container: AppContainer = started()
 
     init {
-        val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
-        val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
-        container = AppContainer(
-            DeviceStore(data, PlainCipher),
-            DisplayStore(display),
-            records,
-            records,
-            PhotoFiles(File(folder, "photos"), PlainCipher),
-            tablet,
-            appVersion = 3,
-            scope = scope,
-        )
         runBlocking {
             container.enrol(
                 ServerAddress(HOST, server.port, certificate.pin()),
@@ -64,6 +54,18 @@ class TestShop(private val folder: File) : AutoCloseable {
         server.dispatcher = ByTurn()
         container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
     }
+
+    /** The app opened again: only what is stored on the tablet is there. */
+    fun started() = AppContainer(
+        DeviceStore(device, PlainCipher),
+        DisplayStore(display),
+        records,
+        records,
+        PhotoFiles(File(folder, "photos"), PlainCipher),
+        tablet,
+        appVersion = 3,
+        scope = scope,
+    )
 
     /** The body of the answer to every `GET payment-methods`; the shop has only cash until it is set. */
     @Volatile var methods = """{"revision":0,"methods":[]}"""

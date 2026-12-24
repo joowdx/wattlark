@@ -1,32 +1,25 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Choice from '@/components/Choice';
-import DateField from '@/components/DateField';
+import DataTable from '@/components/DataTable';
+import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
+import Mosaic from '@/components/Mosaic';
+import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
-import SalesNav from '@/components/SalesNav';
-import { ShopTime } from '@/components/ShopTime';
-import { Badge } from '@/components/ui/badge';
+import PageHeader from '@/components/PageHeader';
+import Picture from '@/components/Picture';
+import StockRangeForm from '@/components/StockRangeForm';
+import SalesTabs from '@/components/SalesTabs';
+import SectionHeading from '@/components/SectionHeading';
+import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { stock, stockEntries } from '@/lib/routes';
+import { PANEL } from '@/lib/look';
+import { cn } from '@/lib/utils';
 import type {
+    Money,
     ShopSummary,
     StockRangeFields,
     StockRangeFilters,
@@ -69,209 +62,163 @@ export default function StockIndex({
     rows: StockRow[];
     reasons: WriteOffReason[];
 }) {
-    const [now] = useState(() => Date.now());
-
     return (
         <>
-            <SalesNav current="stock" />
-            <Heading
+            <PageHeader
+                label="Sales"
                 title="Stock"
-                description="Units on hand for each product, and what went missing or turned up over the shop's calendar days."
-            />
+                picture={rows.length > 0 && <Mosaic of={rows.map(pictureOf)} />}
+            >
+                <p>{summary(rows)}</p>
+                <p className="mt-1 max-w-2xl text-sm">
+                    Units on hand for each product, and what went missing or
+                    turned up over the shop's calendar days.
+                </p>
+            </PageHeader>
+            <SalesTabs current="stock" />
             <OfflineNotice lastDay={filters.to} />
-            <RangeForm
+            <StockRangeForm
                 action={stock.index.url(shop.id)}
                 filters={filters}
                 fields={fields}
             />
             {rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    No products yet. Add one on the price list.
-                </p>
+                <Empty>No products yet. Add one on the price list.</Empty>
             ) : (
                 <>
-                    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Product</TableHead>
-                                    <TableHead className="text-right">
-                                        On hand
-                                    </TableHead>
-                                    <TableHead className="hidden sm:table-cell">
-                                        Last count
-                                    </TableHead>
-                                    <TableHead className="text-right">
-                                        Missing
-                                    </TableHead>
-                                    <TableHead className="text-right">
-                                        Surplus
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {rows.map((r) => (
-                                    <StockLine
-                                        key={r.item.id}
-                                        row={r}
-                                        tz={shop.time_zone}
-                                        now={now}
-                                    />
-                                ))}
-                            </TableBody>
-                        </Table>
+                    <Button asChild className="self-start min-[1400px]:hidden">
+                        <a href="#record-stock">Record stock</a>
+                    </Button>
+                    <div className="grid items-start gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_23rem]">
+                        <StockTable rows={rows} tz={shop.time_zone} />
+                        <RecordStock
+                            shopId={shop.id}
+                            rows={rows}
+                            reasons={reasons}
+                        />
                     </div>
-                    <RecordStock
-                        shopId={shop.id}
-                        rows={rows}
-                        reasons={reasons}
-                    />
                 </>
             )}
         </>
     );
 }
 
-StockIndex.layout = { title: 'Stock', section: 'sales' };
+StockIndex.layout = { title: 'Stock', section: 'sales', tint: '#0D5A4D' };
 
-function RangeForm({
-    action,
-    filters,
-    fields,
-}: {
-    action: string;
-    filters: StockRangeFilters;
-    fields: StockRangeFields;
-}) {
-    const [data, setData] = useState({
-        from: filters.from ?? '',
-        to: filters.to ?? '',
-    });
-    const [processing, setProcessing] = useState(false);
+const pictureOf = ({ item }: StockRow) => ({
+    kind: 'product' as const,
+    icon: item.icon,
+    colour: item.colour,
+});
 
+/** `3 products · 1 low · 1 below zero`. */
+function summary(rows: StockRow[]): string {
+    const below = rows.filter((r) => r.item.below_zero).length;
+    const low = rows.filter((r) => r.item.low && !r.item.below_zero).length;
+
+    return [
+        rows.length === 1 ? '1 product' : `${rows.length} products`,
+        low > 0 && `${low} low`,
+        below > 0 && `${below} below zero`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
+function StockTable({ rows, tz }: { rows: StockRow[]; tz: string }) {
     return (
-        <form
-            action={action}
-            method="get"
-            onSubmit={(e) => {
-                e.preventDefault();
-                router.get(
-                    action,
-                    Object.fromEntries(
-                        Object.entries(data).filter(([, v]) => v !== ''),
+        <DataTable
+            label="Stock"
+            rows={rows}
+            rowKey={(r) => r.item.id}
+            columns={[
+                {
+                    key: 'product',
+                    label: 'Product',
+                    cell: (r) => (
+                        <Named
+                            picture={<Picture {...pictureOf(r)} size={42} />}
+                        >
+                            <Link
+                                href={stock.show.url(r.item.id)}
+                                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                            >
+                                {r.item.name}
+                            </Link>
+                        </Named>
                     ),
-                    {
-                        onStart: () => setProcessing(true),
-                        onFinish: () => setProcessing(false),
-                    },
-                );
-            }}
-            className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
-        >
-            <DateField
-                id="stock-from"
-                name="from"
-                label="From"
-                value={data.from}
-                onChange={(from) => setData({ ...data, from })}
-                error={fields.from}
-            />
-            <DateField
-                id="stock-to"
-                name="to"
-                label="To"
-                value={data.to}
-                onChange={(to) => setData({ ...data, to })}
-                error={fields.to}
-            />
-            <div className="col-span-2 flex items-center gap-3">
-                <Button
-                    type="submit"
-                    variant="outline"
-                    disabled={processing}
-                    aria-busy={processing || undefined}
-                >
-                    Show
-                </Button>
-                <Link
-                    href={action}
-                    className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
-                >
-                    Clear
-                </Link>
-            </div>
-        </form>
+                },
+                {
+                    key: 'on_hand',
+                    label: 'On hand',
+                    align: 'end',
+                    cell: ({ item }) => (
+                        <>
+                            <span className="text-xl font-bold">
+                                {item.on_hand}
+                            </span>
+                            {item.unit && (
+                                <span className="text-sm text-muted-foreground">
+                                    {' '}
+                                    {item.unit}
+                                </span>
+                            )}
+                        </>
+                    ),
+                },
+                {
+                    key: 'last_count',
+                    label: 'Last count',
+                    cell: ({ item }) =>
+                        item.last_count_ms === null ? (
+                            'Never'
+                        ) : (
+                            <DayTime ms={item.last_count_ms} tz={tz} />
+                        ),
+                },
+                {
+                    key: 'missing',
+                    label: 'Missing',
+                    align: 'end',
+                    cell: (r) => unitsWorth(r.missing, r.missing_value),
+                },
+                {
+                    key: 'surplus',
+                    label: 'Surplus',
+                    align: 'end',
+                    cell: (r) => unitsWorth(r.surplus, r.surplus_value),
+                },
+                {
+                    key: 'level',
+                    label: 'Level',
+                    cell: ({ item }) => level(item),
+                },
+            ]}
+        />
     );
 }
 
-function StockLine({
-    row,
-    tz,
-    now,
-}: {
-    row: StockRow;
-    tz: string;
-    now: number;
-}) {
-    const { item } = row;
-    const lastCount =
-        item.last_count_ms === null ? (
-            'Never'
-        ) : (
-            <ShopTime
-                ms={item.last_count_ms}
-                tz={tz}
-                seconds={false}
-                showZone={false}
-                nowMs={now}
-            />
-        );
-
+function unitsWorth(count: number, value: Money) {
     return (
-        <TableRow>
-            <TableCell className="whitespace-normal">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <Link
-                        href={stock.show.url(item.id)}
-                        className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline md:min-h-0"
-                    >
-                        {item.name}
-                    </Link>
-                    {item.below_zero ? (
-                        <Badge variant="destructive">Below zero</Badge>
-                    ) : (
-                        item.low && <Badge variant="secondary">Low</Badge>
-                    )}
-                </span>
-                <span className="block text-xs text-muted-foreground sm:hidden">
-                    Counted {lastCount}
-                </span>
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-                {item.on_hand}
-                {item.unit && (
-                    <span className="block text-xs text-muted-foreground">
-                        {item.unit}
-                    </span>
-                )}
-            </TableCell>
-            <TableCell className="hidden text-muted-foreground sm:table-cell">
-                {lastCount}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-                {row.missing}
-                <span className="block text-xs text-muted-foreground">
-                    {row.missing_value.text}
-                </span>
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-                {row.surplus}
-                <span className="block text-xs text-muted-foreground">
-                    {row.surplus_value.text}
-                </span>
-            </TableCell>
-        </TableRow>
+        <>
+            {count}
+            <span className="block text-sm whitespace-nowrap text-muted-foreground">
+                {value.text}
+            </span>
+        </>
     );
+}
+
+function level(item: StockRow['item']) {
+    if (item.below_zero) {
+        return (
+            <span className="font-semibold text-destructive">Below zero</span>
+        );
+    }
+
+    return item.low ? (
+        <span className="font-semibold text-warning">Low</span>
+    ) : null;
 }
 
 const newKey = () => crypto.randomUUID();
@@ -328,33 +275,31 @@ function RecordStock({
     };
 
     return (
-        <Card className="max-w-md">
-            <CardHeader>
-                <CardTitle>
-                    <h2 id="record-stock">Record stock</h2>
-                </CardTitle>
-                <CardDescription>
-                    Units received, written off, or counted on the shelf.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <form
-                    onSubmit={submit}
-                    aria-labelledby="record-stock"
-                    className="flex flex-col gap-6"
-                >
-                    <FormError errors={errors} />
-                    {[errors.entries, errors.submit_key].map(
-                        (message) =>
-                            message && (
-                                <p
-                                    key={message}
-                                    className="text-sm text-red-600 dark:text-red-400"
-                                >
-                                    {message}
-                                </p>
-                            ),
-                    )}
+        <section className={cn(PANEL, 'flex flex-col gap-5')}>
+            <SectionHeading
+                id="record-stock"
+                note="Units received, written off, or counted on the shelf."
+            >
+                Record stock
+            </SectionHeading>
+            <form
+                onSubmit={submit}
+                aria-labelledby="record-stock"
+                className="flex flex-col gap-5"
+            >
+                <FormError errors={errors} />
+                {[errors.entries, errors.submit_key].map(
+                    (message) =>
+                        message && (
+                            <p
+                                key={message}
+                                className="text-sm font-semibold text-destructive"
+                            >
+                                {message}
+                            </p>
+                        ),
+                )}
+                <div className="grid gap-5 min-[821px]:grid-cols-2 min-[1400px]:grid-cols-1">
                     <Field id="stock-type" label="Record" error={errors.type}>
                         <Choice
                             id="stock-type"
@@ -456,16 +401,16 @@ function RecordStock({
                             />
                         </>
                     )}
-                    <Button
-                        type="submit"
-                        className="self-start"
-                        disabled={processing}
-                        aria-busy={processing || undefined}
-                    >
-                        {processing ? 'Saving…' : 'Record'}
-                    </Button>
-                </form>
-            </CardContent>
-        </Card>
+                </div>
+                <Button
+                    type="submit"
+                    className="self-start"
+                    disabled={processing}
+                    aria-busy={processing || undefined}
+                >
+                    {processing ? 'Saving…' : 'Record'}
+                </Button>
+            </form>
+        </section>
     );
 }

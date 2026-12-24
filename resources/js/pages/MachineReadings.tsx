@@ -5,7 +5,7 @@ import MachineStatusBadge, {
     OfflineDetail,
 } from '@/components/MachineStatusBadge';
 import PageHeader from '@/components/PageHeader';
-import { colours, MachinePicture } from '@/components/Picture';
+import { machineColour, MachinePicture } from '@/components/Picture';
 import PowerChart, { wattsText } from '@/components/PowerChart';
 import ReadingStats from '@/components/ReadingStats';
 import ReadingsTable from '@/components/ReadingsTable';
@@ -200,7 +200,7 @@ export default function MachineReadings(props: {
                 </SectionHeading>
                 <div className="mt-4">
                     <PowerChart
-                        colour={colours(kind)[0]}
+                        colour={machineColour(kind)}
                         points={points}
                         fromMs={fromMs}
                         toMs={toMs}

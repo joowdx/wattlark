@@ -16,14 +16,16 @@ use crate::models::{
     StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
-use crate::support::Money;
+use crate::support::{Money, transaction};
 
+#[derive(Clone)]
 pub struct NewSale {
     pub submit_key: String,
     pub payment: NewPayment,
     pub lines: Vec<NewLine>,
 }
 
+#[derive(Clone)]
 pub struct NewLine {
     pub item_id: Uuid,
     pub machine_id: Option<Uuid>,
@@ -108,7 +110,7 @@ pub async fn record(
     if let Some(sale) = known(place.shop(), &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = db::transaction(async |_| store(actor, place, &new, phone, made).await).await;
+    let stored = transaction::write(async || store(actor, place, &new, phone, made).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {

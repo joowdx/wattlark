@@ -272,7 +272,7 @@ class EnrolmentTest {
         // What waits is sent at the same time, and may come first.
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = if (request.url.encodedPath.endsWith("/contact")) {
-                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true,"methods_revision":0}""")
                     .newBuilder().addHeader(NOW_HEADER, "1798084800000").build()
             } else {
                 apiResponse(503, "{}")
@@ -315,7 +315,7 @@ class EnrolmentTest {
     private fun answering(records: (RecordedRequest) -> MockResponse) {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = if (request.url.encodedPath.endsWith("/contact")) {
-                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true,"methods_revision":0}""")
             } else {
                 records(request)
             }

@@ -3,7 +3,7 @@ use laravel::db::AnyTransaction;
 // Spec 003: attendants, the price list, shifts, sales and voids. Composite foreign keys keep each
 // row in its shop; amounts are whole centavos. Spec 010 adds products, services and the phone
 // each sale, void request and shift came from (`phones` is created in 000010). Spec 011 lets the
-// owner sell with no shift and gives each product a colour. Spec 013 keeps two times for what a
+// owner sell with no shift. Spec 016 gives each product and service an icon and a colour. Spec 013 keeps two times for what a
 // tablet may send later: when it was made (`ts_ms`, `opened_ms`, `closed_ms`) and when it arrived.
 const SQL: &str = r#"
 ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
@@ -15,11 +15,13 @@ CREATE TABLE catalogue_items (
     kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'product', 'service')),
     unit       TEXT    CHECK (unit IS NULL OR length(trim(unit)) BETWEEN 1 AND 20),
     low_stock  INTEGER CHECK (low_stock IS NULL OR (low_stock >= 0 AND kind = 'product')),
-    colour     INTEGER CHECK (colour IS NULL OR colour BETWEEN 0 AND 11),
+    icon       TEXT,
+    colour     INTEGER CHECK (colour IS NULL OR colour BETWEEN 0 AND 12),
     active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     created_ms INTEGER NOT NULL,
     CHECK ((kind = 'product') = (unit IS NOT NULL)),
-    CHECK ((kind = 'product') = (colour IS NOT NULL)),
+    CHECK ((kind IN ('product', 'service')) = (icon IS NOT NULL)),
+    CHECK ((kind IN ('product', 'service')) = (colour IS NOT NULL)),
     UNIQUE (shop_id, name),
     UNIQUE (id, shop_id)
 );
@@ -162,8 +164,7 @@ BEGIN SELECT RAISE(ABORT, 'catalogue items are never deleted; retire them'); END
 CREATE TRIGGER catalogue_items_fixed BEFORE UPDATE ON catalogue_items
 WHEN NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
   OR NEW.kind IS NOT OLD.kind OR NEW.created_ms IS NOT OLD.created_ms
-  OR NEW.colour IS NOT OLD.colour
-BEGIN SELECT RAISE(ABORT, 'an item keeps its shop, kind and colour'); END;
+BEGIN SELECT RAISE(ABORT, 'an item keeps its shop and kind'); END;
 
 CREATE TRIGGER item_prices_no_update BEFORE UPDATE ON item_prices
 BEGIN SELECT RAISE(ABORT, 'prices are append-only; add a new price'); END;

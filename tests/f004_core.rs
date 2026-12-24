@@ -62,7 +62,8 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
     let shift = open_shift(other.id, &k.p.stranger, k.at("09:00")).await;
     let wash = CatalogueItem::factory()
         .recycle(other)
-        .state(|i, _| i.name("Wash").kind(ItemKind::Washer))
+        .of(ItemKind::Washer)
+        .state(|i, _| i.name("Wash"))
         .priced(6_000, k.p.owner.id)
         .create()
         .await

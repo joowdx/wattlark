@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.sale.DraftLine
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.picture
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +85,7 @@ private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = ScreenMargin, vertical = 6.dp),
     ) {
-        if (!largeFont()) Picture(item.kind, pictureColors(item.kind, item.id), Modifier.size(52.dp))
+        if (!largeFont()) Picture(item.picture, Modifier.size(52.dp))
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken }) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clearAndSetSemantics {})
             Text(

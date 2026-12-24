@@ -1,13 +1,14 @@
 import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import DataTable from '@/components/DataTable';
 import type { Column } from '@/components/DataTable';
-import Heading from '@/components/Heading';
+import Empty from '@/components/Empty';
 import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
+import PageHeader from '@/components/PageHeader';
 import SaleMarks from '@/components/SaleMarks';
-import SalesNav from '@/components/SalesNav';
-import { ShopTime } from '@/components/ShopTime';
+import SalesTabs from '@/components/SalesTabs';
+import { DayTime } from '@/components/ShopTime';
+import StatTile from '@/components/StatTile';
 import { withDevice } from '@/lib/labels';
 import type {
     MethodSale,
@@ -38,21 +39,18 @@ export default function MethodSales({
 
     return (
         <>
-            <SalesNav current="shifts" />
-            <Heading
-                title={`${method.name} sales`}
-                description={`${withinText(filters, attendant)} Voided sales are left out.`}
-            />
+            <PageHeader label="Sales" title={`${method.name} sales`}>
+                {withinText(filters, attendant)} Voided sales are left out.
+            </PageHeader>
+            <SalesTabs current="shifts" />
             {at_closing && at_closing.minor !== total.minor && (
-                <p className="text-sm">
+                <p>
                     The total was {at_closing.text} at closing. Sales arrived or
                     were voided since.
                 </p>
             )}
             {sales.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    No {method.name} sales here.
-                </p>
+                <Empty>No {method.name} sales here.</Empty>
             ) : (
                 <SalesTable sales={sales} total={total} tz={tz} />
             )}
@@ -60,7 +58,11 @@ export default function MethodSales({
     );
 }
 
-MethodSales.layout = { title: 'Sales by payment method', section: 'sales' };
+MethodSales.layout = {
+    title: 'Sales by payment method',
+    section: 'sales',
+    tint: '#4B2A86',
+};
 
 function withinText(filters: MethodSalesFilters, attendant: string | null) {
     const { shift, day, from, to } = filters;
@@ -97,12 +99,11 @@ function SalesTable({
     total: Money;
     tz: string;
 }) {
-    const [nowMs] = useState(() => Date.now());
     const columns: Column<MethodSale>[] = [
         {
             key: 'time',
             label: 'Time',
-            cell: (sale) => <SoldAt sale={sale} tz={tz} nowMs={nowMs} />,
+            cell: (sale) => <SoldAt sale={sale} tz={tz} />,
         },
         {
             key: 'reference',
@@ -142,14 +143,11 @@ function SalesTable({
 
     return (
         <>
-            <dl className="rounded-xl border bg-card p-4 shadow-xs">
-                <dt className="text-sm text-muted-foreground">
-                    Total of{' '}
-                    {sales.length === 1 ? '1 sale' : `${sales.length} sales`}
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">
-                    {total.text}
-                </dd>
+            <dl className="self-start">
+                <StatTile
+                    label={`Total of ${sales.length === 1 ? '1 sale' : `${sales.length} sales`}`}
+                    value={total.text}
+                />
             </dl>
             <DataTable
                 label="Sales"
@@ -161,24 +159,10 @@ function SalesTable({
     );
 }
 
-function SoldAt({
-    sale,
-    tz,
-    nowMs,
-}: {
-    sale: MethodSale;
-    tz: string;
-    nowMs: number;
-}) {
+function SoldAt({ sale, tz }: { sale: MethodSale; tz: string }) {
     return (
         <>
-            <ShopTime
-                ms={sale.ts_ms}
-                tz={tz}
-                seconds={false}
-                showZone={false}
-                nowMs={nowMs}
-            />
+            <DayTime ms={sale.ts_ms} tz={tz} />
             <LateTimes
                 ms={sale.ts_ms}
                 arrivedMs={sale.arrived_ms}

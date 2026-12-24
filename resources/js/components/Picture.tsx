@@ -1,44 +1,35 @@
 import type { CSSProperties } from 'react';
+import { ItemDrawing, itemShades } from '@/components/ItemPicture';
+import type { Shades } from '@/components/ItemPicture';
 import { cn } from '@/lib/utils';
 import type { ItemKind, MachineStatus } from '@/types';
 
 // The drawings that stand where Spotify has covers (011 contracts/web-ui.md "Pictures"). They
 // only repeat what a word beside them says, so a screen reader is not told about them.
 
-type Pair = readonly [light: string, dark: string];
+type MachineKind = Extract<ItemKind, 'washer' | 'dryer'>;
 
-const KINDS: Record<Exclude<ItemKind, 'product'>, Pair> = {
-    washer: ['#3b8bff', '#0b2c70'],
-    dryer: ['#ff7b42', '#7d2013'],
-    service: ['#22c9a2', '#07514a'],
+const KINDS: Record<MachineKind, Shades> = {
+    washer: { light: '#3b8bff', deep: '#0b2c70' },
+    dryer: { light: '#ff7b42', deep: '#7d2013' },
 };
 
-/** By the number the server keeps on each product, so its colour never changes. */
-const PRODUCTS: readonly Pair[] = [
-    ['#b45cff', '#3e1478'],
-    ['#ff5c93', '#701240'],
-    ['#7577ff', '#23207a'],
-    ['#ffc247', '#6b4a08'],
-    ['#a3d63a', '#3c5209'],
-    ['#ff6464', '#7a1414'],
-    ['#e86be8', '#63125f'],
-    ['#5fd0f0', '#0e4f66'],
-    ['#c9a27a', '#523619'],
-    ['#5bc46b', '#14532b'],
-    ['#b9c2d0', '#3a4252'],
-    ['#dcd44a', '#57520a'],
-];
+/** A machine's own colour, for the chart or the text that belongs to it. */
+export function machineColour(kind: MachineKind): string {
+    return KINDS[kind].light;
+}
 
-/** A kind's two colours, for the card or chart that belongs to it. */
-export function colours(kind: ItemKind, colour?: number | null): Pair {
-    return kind === 'product'
-        ? (PRODUCTS[colour ?? 0] ?? PRODUCTS[0])
-        : KINDS[kind];
+/** What a picture is drawn on. */
+export function ground({ light, deep }: Shades): CSSProperties {
+    return {
+        backgroundImage: `radial-gradient(circle at 25% 15%, ${light}, ${deep})`,
+    };
 }
 
 export type PictureProps = {
     kind: ItemKind;
-    /** A product's number, 0 to 11. */
+    /** A service's or product's own; without them it has the plain picture of its kind. */
+    icon?: string | null;
     colour?: number | null;
     running?: boolean;
     dimmed?: boolean;
@@ -51,6 +42,7 @@ export type PictureProps = {
 
 export default function Picture({
     kind,
+    icon,
     colour,
     running = false,
     dimmed = false,
@@ -58,7 +50,8 @@ export default function Picture({
     size,
     className,
 }: PictureProps) {
-    const [light, dark] = colours(kind, colour);
+    const machine = kind === 'washer' || kind === 'dryer';
+    const shades = machine ? KINDS[kind] : itemShades(kind, colour);
 
     return (
         <div
@@ -66,9 +59,7 @@ export default function Picture({
             data-picture={kind}
             data-dimmed={dimmed || undefined}
             style={{
-                ...(!bare && {
-                    backgroundImage: `radial-gradient(circle at 25% 15%, ${light}, ${dark})`,
-                }),
+                ...(!bare && ground(shades)),
                 ...(size !== undefined && { width: size }),
             }}
             className={cn(
@@ -82,16 +73,10 @@ export default function Picture({
             {bare && (
                 <div className="absolute inset-[8%] rounded-full shadow-[0_12px_28px_rgba(0,0,0,.45)]" />
             )}
-            {kind === 'washer' || kind === 'dryer' ? (
+            {machine ? (
                 <Machine kind={kind} running={running} />
             ) : (
-                <svg viewBox="0 0 100 100" className="absolute inset-0">
-                    {kind === 'service' ? (
-                        <Stars />
-                    ) : (
-                        <Packet light={light} dark={dark} />
-                    )}
-                </svg>
+                <ItemDrawing kind={kind} icon={icon} colour={colour} />
             )}
         </div>
     );
@@ -102,7 +87,7 @@ export function MachinePicture({
     kind,
     status,
     ...rest
-}: Omit<PictureProps, 'kind' | 'colour' | 'running' | 'dimmed'> & {
+}: Omit<PictureProps, 'kind' | 'icon' | 'colour' | 'running' | 'dimmed'> & {
     kind: ItemKind;
     status: MachineStatus | null;
 }) {
@@ -116,21 +101,15 @@ export function MachinePicture({
     );
 }
 
-function Machine({
-    kind,
-    running,
-}: {
-    kind: 'washer' | 'dryer';
-    running: boolean;
-}) {
-    const [light, dark] = KINDS[kind];
+function Machine({ kind, running }: { kind: MachineKind; running: boolean }) {
+    const { light, deep } = KINDS[kind];
 
     return (
         <>
-            <svg viewBox="0 0 100 100" className="absolute inset-0">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
                 <circle cx="50" cy="50" r="42" fill="#fff" opacity=".25" />
                 <circle cx="50" cy="50" r="36" fill="#fff" />
-                <circle cx="50" cy="50" r="28" fill={dark} />
+                <circle cx="50" cy="50" r="28" fill={deep} />
                 {!running &&
                     (kind === 'washer' ? (
                         <StillWater light={light} />
@@ -150,7 +129,7 @@ function Machine({
                     )}
                 </div>
             )}
-            <svg viewBox="0 0 100 100" className="absolute inset-0">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
                 <path
                     d="M29 42a23 23 0 0 1 12-13"
                     fill="none"
@@ -301,61 +280,6 @@ function StillHeat({ light }: { light: string }) {
                     stroke={i === 1 ? '#ffe0a3' : light}
                 />
             ))}
-        </g>
-    );
-}
-
-function star(x: number, y: number, r: number): string {
-    const near = r * 0.14;
-
-    return (
-        `M${x} ${y - r}Q${x + near} ${y - near} ${x + r} ${y}` +
-        `Q${x + near} ${y + near} ${x} ${y + r}` +
-        `Q${x - near} ${y + near} ${x - r} ${y}` +
-        `Q${x - near} ${y - near} ${x} ${y - r}Z`
-    );
-}
-
-function Stars() {
-    return (
-        <g fill="#fff">
-            <path d={star(45, 55, 34)} opacity=".96" />
-            <path d={star(78, 24, 14)} opacity=".8" />
-            <path d={star(80, 76, 9)} opacity=".6" />
-        </g>
-    );
-}
-
-const PACKET =
-    'M28 16' +
-    Array.from(
-        { length: 9 },
-        (_, j) => `L${28 + 5.5 * j} ${16 + (j % 2 ? -4 : 0)}`,
-    ).join('') +
-    'L72 84' +
-    Array.from(
-        { length: 9 },
-        (_, j) => `L${72 - 5.5 * j} ${84 + (j % 2 ? 4 : 0)}`,
-    ).join('') +
-    'Z';
-
-function Packet({ light, dark }: { light: string; dark: string }) {
-    return (
-        <g transform="rotate(-10 50 50)">
-            <path d={PACKET} fill="#fff" opacity=".95" />
-            <path d="M28 30H72V70H28Z" fill={light} />
-            <circle cx="50" cy="50" r="13" fill="#fff" />
-            <path
-                d="M50 40c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14Z"
-                fill={dark}
-            />
-            <path
-                d="M28 23H72M28 77H72"
-                stroke={light}
-                strokeWidth="1.5"
-                opacity=".6"
-            />
-            <path d="M60 16h7v68h-7z" fill="#fff" opacity=".22" />
         </g>
     );
 }

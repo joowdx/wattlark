@@ -1,15 +1,24 @@
-import { Form, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
+import Empty from '@/components/Empty';
 import Field from '@/components/Field';
-import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
-import SetupNav from '@/components/SetupNav';
+import type { FormErrors } from '@/components/FormError';
+import FormOverlay from '@/components/FormOverlay';
+import Initial from '@/components/Initial';
+import { OverlayForm } from '@/components/OverlayForm';
+import PageHeader from '@/components/PageHeader';
+import PasswordForm, { PASSWORDS } from '@/components/PasswordForm';
+import Row from '@/components/Row';
+import SetupTabs from '@/components/SetupTabs';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FieldDescription } from '@/components/ui/field';
 import { attendantPasswords, attendants as routes } from '@/lib/routes';
 import type { Attendant, SharedProps } from '@/types';
+
+const ADD = 'Add attendant';
 
 /** The shop's attendant accounts: add one, disable or enable it, set a new password (003 US2). */
 export default function Attendants({
@@ -18,52 +27,66 @@ export default function Attendants({
     attendants: Attendant[];
 }) {
     const shopId = usePage<SharedProps>().props.currentShop!.id;
-    const [adding, setAdding] = useState(attendants.length === 0);
+    /** The form over the page: for a new attendant, or for this one's password. */
+    const [open, setOpen] = useState<'add' | Attendant | null>(null);
+    const add = () => setOpen('add');
+    const close = () => setOpen(null);
+    const onShift = attendants.filter((a) => a.open_shift).length;
+    const disabled = attendants.filter((a) => !a.enabled).length;
 
     return (
         <>
-            <SetupNav shopId={shopId} current="attendants" />
+            <PageHeader label="Setup" title="Attendants">
+                <p>
+                    {[
+                        attendants.length === 1
+                            ? '1 attendant'
+                            : `${attendants.length} attendants`,
+                        onShift > 0 && `${onShift} with a shift open`,
+                        disabled > 0 && `${disabled} disabled`,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </p>
+                <p className="mt-1 text-sm">
+                    Counter staff sign in with these. They see only this shop's
+                    counter and their own shifts.
+                </p>
+            </PageHeader>
+            <SetupTabs shopId={shopId} current="attendants" />
 
-            <div className="max-w-2xl space-y-4">
-                <Heading
-                    title="Attendants"
-                    description="Counter staff sign in with these. They see only this shop's counter and their own shifts."
-                />
-                {adding ? (
-                    <AddAttendant
-                        shopId={shopId}
-                        onDone={() => setAdding(false)}
-                        onCancel={
-                            attendants.length > 0
-                                ? () => setAdding(false)
-                                : undefined
-                        }
-                    />
-                ) : (
-                    <Button onClick={() => setAdding(true)}>
-                        Add attendant
+            {attendants.length === 0 ? (
+                <Empty action={{ label: ADD, onClick: add }}>
+                    There are no attendants yet. Add one for each person who
+                    sells at the counter.
+                </Empty>
+            ) : (
+                <>
+                    <Button data-add className="self-start" onClick={add}>
+                        {ADD}
                     </Button>
-                )}
-            </div>
-
-            <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs empty:hidden">
-                {attendants.map((a) => (
-                    <AttendantItem key={a.id} attendant={a} />
-                ))}
-            </ul>
+                    <ul className="flex flex-col gap-3">
+                        {attendants.map((a) => (
+                            <AttendantItem
+                                key={a.id}
+                                attendant={a}
+                                onNewPassword={() => setOpen(a)}
+                            />
+                        ))}
+                    </ul>
+                </>
+            )}
+            {open === 'add' && <AddAttendant shopId={shopId} onClose={close} />}
+            {open !== null && open !== 'add' && (
+                <NewPassword attendant={open} onClose={close} />
+            )}
         </>
     );
 }
 
-Attendants.layout = { title: 'Attendants', section: 'setup' };
+Attendants.layout = { title: 'Attendants', section: 'setup', tint: '#333333' };
 
-function PasswordFields({
-    id,
-    errors,
-}: {
-    id: string;
-    errors: Record<string, string>;
-}) {
+function PasswordFields({ id, errors }: { id: string; errors: FormErrors }) {
     return (
         <>
             <Field
@@ -89,63 +112,75 @@ function PasswordFields({
 
 function AddAttendant({
     shopId,
-    onDone,
-    onCancel,
+    onClose,
 }: {
     shopId: string;
-    onDone: () => void;
-    onCancel?: () => void;
+    onClose: () => void;
 }) {
     return (
-        <Form
-            {...routes.store.form(shopId)}
-            onSuccess={onDone}
-            resetOnError={['password', 'password_confirmation']}
-            disableWhileProcessing
-            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
-        >
-            {({ processing, errors }) => (
-                <>
-                    <FormError errors={errors} />
-                    <Field
-                        id="attendant-username"
-                        name="username"
-                        label="Username"
-                        hint="What they type to sign in."
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        error={errors.username}
-                    />
-                    <PasswordFields id="attendant" errors={errors} />
-                    <div className="flex gap-3">
-                        <Button
-                            type="submit"
-                            disabled={processing}
-                            aria-busy={processing || undefined}
-                        >
-                            {processing ? 'Adding…' : 'Add the attendant'}
-                        </Button>
-                        {onCancel && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={onCancel}
-                            >
-                                Cancel
-                            </Button>
-                        )}
-                    </div>
-                </>
-            )}
-        </Form>
+        <FormOverlay title={ADD} onClose={onClose}>
+            <OverlayForm
+                form={routes.store.form(shopId)}
+                save="Add the attendant"
+                saving="Adding…"
+                passwords={PASSWORDS}
+            >
+                {({ errors }) => (
+                    <>
+                        <Field
+                            id="attendant-username"
+                            name="username"
+                            label="Username"
+                            hint="What they type to sign in."
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            error={errors.username}
+                        />
+                        <PasswordFields id="attendant" errors={errors} />
+                    </>
+                )}
+            </OverlayForm>
+        </FormOverlay>
     );
 }
 
-function AttendantItem({ attendant }: { attendant: Attendant }) {
+function NewPassword({
+    attendant,
+    onClose,
+}: {
+    attendant: Attendant;
+    onClose: () => void;
+}) {
+    return (
+        <PasswordForm
+            username={attendant.username}
+            form={attendantPasswords.update.form(attendant.id)}
+            onClose={onClose}
+        >
+            {({ errors }) => (
+                <>
+                    <PasswordFields
+                        id={`attendant-${attendant.id}`}
+                        errors={errors}
+                    />
+                    <FieldDescription>
+                        Saving signs {attendant.username} out everywhere.
+                    </FieldDescription>
+                </>
+            )}
+        </PasswordForm>
+    );
+}
+
+function AttendantItem({
+    attendant,
+    onNewPassword,
+}: {
+    attendant: Attendant;
+    onNewPassword: () => void;
+}) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
-    const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
-    const id = `attendant-${attendant.id}`;
     const setEnabled = (enabled: boolean) =>
         router.patch(
             routes.update.url(attendant.id),
@@ -158,38 +193,29 @@ function AttendantItem({ attendant }: { attendant: Attendant }) {
         );
 
     return (
-        <li id={id} className="px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
-                        <h2 className="truncate text-sm font-medium">
-                            {attendant.username}
-                        </h2>
-                        {!attendant.enabled && (
-                            <Badge variant="secondary">Disabled</Badge>
-                        )}
-                        {attendant.open_shift && (
-                            <Badge variant="outline">Shift open</Badge>
-                        )}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                        {'Added '}
-                        <ShopTime
-                            ms={attendant.created_ms}
-                            tz={tz}
-                            seconds={false}
-                        />
-                    </div>
-                </div>
-                <div className="flex flex-none gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        aria-expanded={open}
-                        aria-controls={`${id}-form`}
-                        onClick={() => setOpen(!open)}
-                    >
-                        {open ? 'Close' : 'New password'}
+        <Row
+            id={`attendant-${attendant.id}`}
+            picture={
+                <Initial
+                    name={attendant.username}
+                    className="size-16 text-2xl"
+                />
+            }
+            title={
+                <span className="flex flex-wrap items-center gap-2">
+                    {attendant.username}
+                    {!attendant.enabled && (
+                        <Badge variant="secondary">Disabled</Badge>
+                    )}
+                    {attendant.open_shift && (
+                        <Badge variant="outline">Shift open</Badge>
+                    )}
+                </span>
+            }
+            actions={
+                <>
+                    <Button variant="outline" onClick={onNewPassword}>
+                        New password
                     </Button>
                     {attendant.enabled ? (
                         <ConfirmButton
@@ -209,7 +235,6 @@ function AttendantItem({ attendant }: { attendant: Attendant }) {
                         </ConfirmButton>
                     ) : (
                         <Button
-                            size="sm"
                             disabled={busy}
                             aria-busy={busy || undefined}
                             onClick={() => setEnabled(true)}
@@ -217,39 +242,11 @@ function AttendantItem({ attendant }: { attendant: Attendant }) {
                             {busy ? 'Enabling…' : 'Enable'}
                         </Button>
                     )}
-                </div>
-            </div>
-            {open && (
-                <Form
-                    id={`${id}-form`}
-                    {...attendantPasswords.update.form(attendant.id)}
-                    options={{ preserveScroll: true }}
-                    resetOnError
-                    resetOnSuccess
-                    onSuccess={() => setOpen(false)}
-                    disableWhileProcessing
-                    className="mt-4 flex max-w-md flex-col gap-6 pb-2"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <FormError errors={errors} />
-                            <PasswordFields id={id} errors={errors} />
-                            <p className="text-sm text-muted-foreground">
-                                Saving signs {attendant.username} out
-                                everywhere.
-                            </p>
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Saving…' : 'Save the password'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-            )}
-        </li>
+                </>
+            }
+        >
+            {'Added '}
+            <ShopTime ms={attendant.created_ms} tz={tz} seconds={false} />
+        </Row>
     );
 }

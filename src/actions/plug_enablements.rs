@@ -1,7 +1,6 @@
 //! Enabling and disabling a plug (001 FR-012). Disabling stops its poller before anything is
 //! written, so no reading lands after the `device_disabled` event.
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::json;
@@ -12,6 +11,7 @@ use crate::models::{
 use crate::services::cycles::journal;
 use crate::services::recorder::Recorder;
 use crate::services::{PlugLive, PollState};
+use crate::support::transaction;
 
 pub async fn enable(
     actor: Uuid,
@@ -83,7 +83,7 @@ async fn write(
     enabled: bool,
     now_ms: i64,
 ) -> laravel::Result<(Plug, Option<Uuid>)> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         update!(Plug::query().filter(Plug::id.eq(plug.id)) { enabled }).await?;
         let machine = Assignment::open_for_plug(plug.id)
             .await?

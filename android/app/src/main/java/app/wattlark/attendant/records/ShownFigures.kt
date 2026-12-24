@@ -141,7 +141,7 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     method = (paid as? Paid.By)?.method,
     reference = (paid as? Paid.By)?.reference?.number,
     photo = if (photo == null) PhotoState.None else PhotoState.Waiting,
-    totalMinor = lines.sumOf { it.quantity * it.priceMinor },
+    totalMinor = totalMinor,
     state = SaleState.Recorded,
     recordedBy = made.attendant.name,
     lines = lines.map { SaleLine(it.item.id, it.item.name, it.kind, it.machine, it.quantity, it.priceMinor, it.quantity * it.priceMinor) },

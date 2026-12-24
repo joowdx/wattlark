@@ -1,7 +1,6 @@
 //! Machines: open, rename and retire (001 FR-004). Which plug measures a machine is
 //! [`super::machine_plugs`].
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
@@ -9,6 +8,7 @@ use serde_json::{Map, Value, json};
 use super::{Refusal, machine_profiles};
 use crate::models::{AuditAction, AuditEntity, AuditEntry, Machine, MachineKind, NewAuditEntry};
 use crate::services::recorder::Recorder;
+use crate::support::transaction;
 
 #[derive(Debug, Clone)]
 pub struct NewMachine {
@@ -28,7 +28,7 @@ pub struct MachineChanges {
 }
 
 pub async fn create(actor: Uuid, shop: Uuid, new: NewMachine) -> laravel::Result<Machine> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         refuse_taken_name(shop, &new.name, None).await?;
         let profile = super::machine_profiles::for_new(new.kind, new.profile_id).await?;
         let machine = create!(Machine {
@@ -62,7 +62,7 @@ pub async fn update(
     changes: MachineChanges,
 ) -> laravel::Result<Machine> {
     let MachineChanges { name, active, .. } = changes;
-    db::transaction(async |_| {
+    transaction::write(async || {
         if let Some(n) = &name {
             refuse_taken_name(machine.shop_id, n, Some(machine.id)).await?;
         }

@@ -1,7 +1,6 @@
 //! Which plug measures a machine (001 FR-004). An assignment is a dated row: changing it closes
 //! the open row and opens a new one, so past readings keep the machine they were taken for.
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
@@ -11,6 +10,7 @@ use crate::models::{
     Assignment, AuditAction, AuditEntity, AuditEntry, Machine, NewAuditEntry, Plug,
 };
 use crate::services::recorder::Recorder;
+use crate::support::transaction;
 
 /// Fits `plug` to the machine or takes its plug off with `None`; with `move_it`, a plug held by
 /// another machine is taken off there first instead of being refused.
@@ -37,7 +37,7 @@ pub async fn set(
     now_ms: i64,
     recorder: &Recorder,
 ) -> laravel::Result<()> {
-    let touched = db::transaction(async |_| match plug {
+    let touched = transaction::write(async || match plug {
         Some(plug) => assign(actor, machine, plug, now_ms).await,
         None => unassign(actor, machine, now_ms).await,
     })
@@ -54,7 +54,7 @@ async fn move_to(
     now_ms: i64,
     recorder: &Recorder,
 ) -> laravel::Result<()> {
-    let touched = db::transaction(async |_| {
+    let touched = transaction::write(async || {
         let mut touched = Vec::new();
         if let Some(open) = Assignment::open_for_plug(plug).await?
             && open.machine_id != machine.id

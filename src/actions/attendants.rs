@@ -13,6 +13,7 @@ use crate::models::{
     Role, SignInEnd, User,
 };
 use crate::services::Secret;
+use crate::support::transaction;
 
 pub struct NewAttendant {
     pub shop: Uuid,
@@ -23,7 +24,7 @@ pub struct NewAttendant {
 pub async fn create(actor: Uuid, new: NewAttendant, now_ms: i64) -> laravel::Result<User> {
     // Hashed before the transaction so the slow part holds no lock.
     let hash = laravel::hash::make(new.password.expose()).await?;
-    db::transaction(async |_| {
+    transaction::write(async || {
         let taken = User::query()
             .filter(User::username.eq(new.username.clone()))
             .exists()
@@ -60,7 +61,7 @@ pub async fn create(actor: Uuid, new: NewAttendant, now_ms: i64) -> laravel::Res
 }
 
 pub async fn set_enabled(actor: Uuid, user: &User, enabled: bool) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         update!(User::query().filter(User::id.eq(user.id)) { enabled }).await?;
         if !enabled {
             end_sessions(user.id, EndReason::Disabled, SignInEnd::Disabled).await?;
@@ -76,7 +77,7 @@ pub async fn set_enabled(actor: Uuid, user: &User, enabled: bool) -> laravel::Re
 
 pub async fn set_password(actor: Uuid, user: &User, password: Secret) -> laravel::Result<()> {
     let hash = laravel::hash::make(password.expose()).await?;
-    db::transaction(async |_| {
+    transaction::write(async || {
         update!(User::query().filter(User::id.eq(user.id)) { password: hash.clone() }).await?;
         end_sessions(user.id, EndReason::PasswordReset, SignInEnd::PasswordReset).await?;
         audit(

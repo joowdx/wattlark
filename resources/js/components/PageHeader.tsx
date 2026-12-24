@@ -20,13 +20,14 @@ export default function PageHeader({
 }) {
     return (
         <header
+            data-part="header"
             className={cn(
                 'flex items-end gap-6 pt-3 phone:flex-col phone:items-start phone:gap-4 phone:pt-1',
                 className,
             )}
         >
             {picture && (
-                <div className="w-50 shrink-0 rounded-lg shadow-[0_16px_56px_rgba(0,0,0,.55)] phone:w-38 tablet:w-38">
+                <div className="w-50 shrink-0 *:shadow-[0_16px_56px_rgba(0,0,0,.55)] phone:w-38 tablet:w-38">
                     {picture}
                 </div>
             )}

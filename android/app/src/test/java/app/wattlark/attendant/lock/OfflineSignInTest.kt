@@ -150,7 +150,9 @@ class OfflineSignInTest {
 
     @Test
     fun f013_neither_the_password_nor_a_hash_of_it_is_stored() = runTest(timeout = 20.seconds) {
-        offline.remember("ana", "correct horse", KEPT)
+        // Long enough not to turn up in the sealed text by chance.
+        val signIn = KEPT.copy(signInKey = "a sign-in key")
+        offline.remember("ana", "correct horse", signIn)
 
         // The test's tablet key changes nothing, so this is what is left without the Keystore.
         val stored = File(folder.root, "device.preferences_pb").readText().unsealed()
@@ -158,10 +160,10 @@ class OfflineSignInTest {
         val attendant = shop.container.deviceStore.attendants().single()
         assertTrue("the test looks where the attendant is kept", stored.contains(attendant.key.salt))
         assertFalse(stored.contains("correct horse"))
-        assertFalse("the sign-in key is sealed", stored.contains(KEPT.signInKey))
+        assertFalse("the sign-in key is sealed", stored.contains(signIn.signInKey))
         // A right password shows only by opening the key; nothing here can be compared with it.
         assertEquals(KnownAttendant("ana", ANA, "si1", attendant.key), attendant)
-        assertFalse(attendant.key == SecretKeys().seal(KEPT.signInKey, "correct horse"))
+        assertFalse(attendant.key == SecretKeys().seal(signIn.signInKey, "correct horse"))
     }
 
     @Test
@@ -230,7 +232,7 @@ class OfflineSignInTest {
                 asked += request
                 return when {
                     request.url.encodedPath.endsWith("/contact") ->
-                        apiResponse(200, """{"through":0,"revoked":false,"sign_in":"live","session":"none","recording":true}""")
+                        apiResponse(200, """{"through":0,"revoked":false,"sign_in":"live","session":"none","recording":true,"methods_revision":0}""")
                     request.url.encodedPath.endsWith("/sessions/resumed") -> resumed()
                     else -> apiResponse(500, "{}")
                 }

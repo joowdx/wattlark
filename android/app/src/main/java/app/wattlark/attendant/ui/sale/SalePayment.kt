@@ -4,34 +4,53 @@ import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReferenceSource
+import app.wattlark.attendant.pay.ReferenceNumber
+import app.wattlark.attendant.pay.ShownCode
+import app.wattlark.attendant.pay.shownFor
 import app.wattlark.attendant.records.Paid
 
-/** How the sale on screen is paid: in cash until one of the shop's [methods] is chosen (015). */
+/** How the sale on screen is paid: in cash until one of the shop's methods is chosen (015). */
 data class SalePayment(
-    val methods: List<PaymentMethod> = emptyList(),
-    private val methodId: String? = null,
+    private val offered: List<PaymentMethod>? = null,
+    /** The chosen method as it was then: the customer pays what is on screen (015 FR-024). Null for cash. */
+    val method: PaymentMethod? = null,
     val reference: String = "",
     val receipt: TakenReceipt? = null,
+    /** The customer's app refused the code with the amount in it. */
+    private val customerTypes: Boolean = false,
 ) {
-    val isCash: Boolean get() = methodId == null
+    /** False until the tablet has received once what the shop takes. */
+    val isKnown: Boolean get() = offered != null
 
-    /** The chosen method as it is now; null for cash, and when the method is no longer offered. */
-    val method: PaymentMethod? get() = methods.find { it.id == methodId }
+    val methods: List<PaymentMethod> get() = offered.orEmpty()
+
+    val isCash: Boolean get() = method == null
 
     /** False when the shop takes only cash. */
     val hasChoice: Boolean get() = methods.isNotEmpty() || !isCash
 
-    val isComplete: Boolean get() = isCash || method?.let { !it.asksReference || reference.isNotBlank() } ?: false
+    val isComplete: Boolean get() = method?.asksReference != true || number != null
+
+    /** The reference without its spaces, once it has the form of one. */
+    val number: String? get() = ReferenceNumber.of(reference)
+
+    /** What the customer scans to pay [totalMinor]; null when the method has no code. */
+    fun code(totalMinor: Long): ShownCode? = method?.code?.shownFor(totalMinor, customerTypes)
 
     /** Null while the payment is not complete. */
-    val paid: Paid? get() = if (isCash) Paid.Cash else method?.takeIf { isComplete }?.let { by(it) }
+    val paid: Paid? get() = if (!isComplete) null else method?.let { by(it) } ?: Paid.Cash
 
-    /** What the shop takes now; the choice stays. */
-    fun offering(methods: List<PaymentMethod>) = copy(methods = methods)
+    /** What the shop takes now; a method that was chosen before stays as it was. */
+    fun offering(methods: List<PaymentMethod>) = copy(offered = methods)
 
-    fun cash() = copy(methodId = null)
+    /** Leaves the method that was on screen, with its photo and what its code went through. */
+    fun cash() = withoutReceipt().copy(method = null, customerTypes = false)
 
-    fun by(methodId: String) = copy(methodId = methodId)
+    /** Nothing changes when the method was turned off a moment ago. */
+    fun by(methodId: String) = methods.find { it.id == methodId }?.let { copy(method = it, customerTypes = false) } ?: this
+
+    /** From now on the customer types the amount (015 AS2-5). */
+    fun codeRefused() = copy(customerTypes = true)
 
     /** The number found is filled in; of several the attendant picks one (015 AS8-1, AS8-2). */
     fun with(receipt: TakenReceipt) = copy(receipt = receipt, reference = receipt.picked.orEmpty())
@@ -41,12 +60,12 @@ data class SalePayment(
     /** A number beside a photo goes with it: alone it would pass for a typed one. */
     fun withoutReceipt() = if (receipt == null) this else copy(receipt = null, reference = "")
 
-    fun forNextSale() = SalePayment(methods)
+    fun forNextSale() = SalePayment(offered)
 
     private fun by(method: PaymentMethod): Paid.By {
         val paid = Paid.By(Ref(method.id, method.name), method.versionId)
         if (!method.asksReference) return paid
-        val number = reference.trim()
+        val number = checkNotNull(number) { "The payment is complete" }
         return paid.copy(
             reference = receipt?.referenceOf(number) ?: PaymentReference(number, ReferenceSource.Typed),
             photo = receipt?.note,

@@ -58,15 +58,12 @@ object ReceiptReader {
         val parts = text.trim(' ', ':', '#', '.').split(' ').filter { it.isNotEmpty() }
         val first = parts.firstOrNull()?.takeIf { NUMBER_PART.matches(it) && !DATE.matches(it) } ?: return null
         val groups = parts.drop(1).takeWhile { part -> part.all { it in '0'..'9' } }
-        return (first.replace("-", "") + groups.joinToString("")).takeIf { it.length in LENGTHS }
+        return (first.replace("-", "") + groups.joinToString("")).takeIf { it.length in ReferenceNumber.LENGTHS }
     }
 
     private fun firstMoney(text: String): Long? = MONEY.find(text)?.let { minor(it.value) }
 
     private fun minor(money: String): Long = BigDecimal(money.replace(",", "")).movePointRight(2).longValueExact()
-
-    /** Those that a sale's reference may have. */
-    private val LENGTHS = 6..32
 
     /** In line heights. */
     private const val FARTHEST_BELOW = 2

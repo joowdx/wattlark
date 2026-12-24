@@ -37,6 +37,10 @@ export type Flash = {
     verify?: VerifyResult;
     /** A one-time phone enrolment code, shown once (010 AS7-1). */
     enrolment?: EnrolmentShown;
+    /** What the picture of a payment code says (015 US1). */
+    reading?: CodeReading;
+    /** The method that just got a code, to be tried next (015 US3). */
+    try_code?: string;
 };
 
 export type EnrolmentShown = {
@@ -129,7 +133,7 @@ export type Account = {
     password_set_ms: number | null;
 };
 
-/** An amount and its words in the shop's currency (spec 003); React never adds amounts. */
+/** An amount and its words in the shop's currency (spec 003). React adds amounts only for the counter's running total. */
 export type Money = { minor: number; text: string };
 
 export type ItemKind = 'washer' | 'dryer' | 'product' | 'service';
@@ -171,6 +175,9 @@ export type CatalogueItem = {
     id: string;
     name: string;
     kind: ItemKind;
+    /** Services and products only: what its picture shows, and the number of its colour. */
+    icon: string | null;
+    colour: number | null;
     active: boolean;
     price: Money;
     price_from_ms: number;
@@ -284,7 +291,35 @@ export type CycleHistory = {
 
 // The counter (spec 003 contracts/ui-props.md).
 
+/** What the item form offers for a picture, in the order shown (016). */
+export type PictureChoices = {
+    icons: Record<'service' | 'product', { icon: string; name: string }[]>;
+    colours: { colour: number; name: string }[];
+};
+
 export type Payment = 'cash' | 'method';
+
+/** The account that a payment code names (015). */
+export type CodeAccount = {
+    kind: 'personal' | 'business';
+    /** Its name is null for a bank the server does not know. */
+    bank: { id: string; name: string | null };
+    account_name: string | null;
+    account_end: string;
+};
+
+export type CodeReading = CodeAccount & {
+    content: string;
+    other_account: boolean;
+};
+
+export type MethodCode = CodeAccount & {
+    id: string;
+    full_name: string | null;
+    /** Null until the owner tried it. */
+    takes_amount: boolean | null;
+    tried_ms: number | null;
+};
 
 /** A payment method in the owner's list (015 US6). */
 export type PaymentMethodRow = {
@@ -292,6 +327,7 @@ export type PaymentMethodRow = {
     name: string;
     active: boolean;
     asks_reference: boolean;
+    code: MethodCode | null;
 };
 
 /** A payment method of the shop, as the Counter offers it (015). */
@@ -301,6 +337,16 @@ export type CounterMethod = {
     version_id: string;
     name: string;
     asks_reference: boolean;
+    code: CounterCode | null;
+};
+
+/** Whom a method's code pays, for the card that shows it. */
+export type CounterCode = {
+    kind: CodeAccount['kind'];
+    account_name: string | null;
+    full_name: string | null;
+    /** Null until the owner tried it. */
+    takes_amount: boolean | null;
 };
 
 /** What one method took, under the name of its newest sale. */
@@ -318,6 +364,8 @@ export type SaleState =
 export type SaleLine = {
     item_name: string;
     item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
     machine: { id: string; name: string } | null;
     quantity: number;
     unit_price: Money;
@@ -478,8 +526,10 @@ export type CounterItem = {
     name: string;
     kind: ItemKind;
     price: Money;
-    /** These four are set for products only. */
+    /** Services and products only. */
+    icon: string | null;
     colour: number | null;
+    /** These three are set for products only. */
     unit: string | null;
     on_hand: number | null;
     low: boolean | null;
@@ -511,6 +561,8 @@ export type StockRow = {
         id: string;
         name: string;
         unit: string | null;
+        icon: string | null;
+        colour: number | null;
         low_stock: number | null;
         on_hand: number;
         low: boolean;

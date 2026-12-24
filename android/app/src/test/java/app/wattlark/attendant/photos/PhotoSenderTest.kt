@@ -178,6 +178,27 @@ class PhotoSenderTest {
     }
 
     @Test
+    fun f015_a_photo_that_cannot_be_read_now_is_kept_and_sent_later() = runTest {
+        photographed("a1")
+        photographed("a2")
+        val picture = File(root.root, "photos/a1")
+        val bytes = picture.readBytes()
+        // Something at its place that is there but gives no bytes.
+        picture.delete()
+        picture.mkdir()
+        val sender = sender()
+
+        sender.sendWaiting()
+        assertEquals(listOf("a2"), sentKeys())
+        assertEquals(listOf("a1"), photos.kept.first().map { it.key })
+
+        picture.delete()
+        picture.writeBytes(bytes)
+        sender.sendWaiting()
+        assertEquals(listOf("a2", "a1"), sentKeys())
+    }
+
+    @Test
     fun f015_sc009_an_old_photo_is_erased_and_not_sent_also_while_records_wait() = runTest {
         MadeClock(records, tablet, backgroundScope).heard(1_000_000)
         runCurrent()

@@ -6,8 +6,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 
 /** True from 600 dp width, where the contract's tablet sizes apply. */
 val LocalTablet = staticCompositionLocalOf { false }
@@ -45,9 +47,12 @@ fun AttendantTheme(
     content: @Composable () -> Unit,
 ) {
     val tablet = LocalConfiguration.current.screenWidthDp >= 600
+    val assets = LocalContext.current.assets
+    val pictures = remember { PictureSet.read(assets) }
     CompositionLocalProvider(
         LocalMotionAllowed provides motionAllowed,
         LocalTablet provides tablet,
+        LocalPictureSet provides pictures,
         LocalContentColor provides AppColors.Text,
     ) {
         MaterialTheme(

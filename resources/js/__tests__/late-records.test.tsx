@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LateTimes from '@/components/LateTimes';
 import OfflineNotice from '@/components/OfflineNotice';
-import SalesNav from '@/components/SalesNav';
+import SalesTabs from '@/components/SalesTabs';
 import ShiftSummaryCard from '@/components/ShiftSummary';
 import HeldRecords from '@/pages/HeldRecords';
 import ShiftShow from '@/pages/Shifts/Show';
@@ -278,6 +278,19 @@ describe('held records', () => {
         expect(screen.queryByText('Accept anyway')).toBeNull();
     });
 
+    it('f016 AS4-7 the tick box is the one of the set, and its words tick it too', () => {
+        render(<HeldRecords open={[held({ waiting: 1 })]} decided={[]} />);
+        const box = screen.getByRole('checkbox', {
+            name: 'Same answer for the 1 record of this sale',
+        });
+        expect(box.dataset.slot).toBe('checkbox');
+        expect(box.getAttribute('aria-checked')).toBe('false');
+        fireEvent.click(screen.getByText(/^Same answer for the/));
+        expect(box.getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(box);
+        expect(box.getAttribute('aria-checked')).toBe('false');
+    });
+
     it('f013 AS6-4 another problem is told, and may be accepted anyway', () => {
         state.errors = {
             _code: 'reference_used',
@@ -326,16 +339,18 @@ describe('held records', () => {
     });
 
     it('f013 AS6-4 the menu counts them, and leaves the page out until there was one', () => {
-        const { rerender } = render(<SalesNav current="shifts" />);
+        const { rerender } = render(<SalesTabs current="shifts" />);
         expect(screen.queryByText(/Held records/)).toBeNull();
 
         state.props = { heldRecords: { waiting: 2, ever: true } };
-        rerender(<SalesNav current="shifts" />);
-        const link = screen.getByRole('link', { name: '2 held records' });
+        rerender(<SalesTabs current="shifts" />);
+        const link = screen.getByRole('link', {
+            name: 'Held records, 2 waiting',
+        });
         expect(link.getAttribute('href')).toBe('/shops/shop-1/held-records');
 
         state.props = { heldRecords: { waiting: 0, ever: true } };
-        rerender(<SalesNav current="shifts" />);
+        rerender(<SalesTabs current="shifts" />);
         expect(screen.getByRole('link', { name: 'Held records' })).toBeTruthy();
     });
 });
@@ -516,17 +531,19 @@ describe('a shift', () => {
         const figure = (label: RegExp) => {
             const dt = screen.getByText(label, { selector: 'dt' });
 
-            return [text(dt), text(dt.nextElementSibling!)];
+            return Array.from(dt.parentElement!.children, (el) => text(el));
         };
 
         expect(figure(/^Float/)).toEqual(['Float', '₱500.00']);
         expect(figure(/^Cash sales/)).toEqual([
-            'Cash sales₱1420.00 now.',
+            'Cash sales',
             '₱700.00',
+            '₱1420.00 now.',
         ]);
         expect(figure(/^GCash sales/)).toEqual([
-            'GCash salesNot in the drawer.',
+            'GCash sales',
             '₱300.00',
+            'Not in the drawer.',
         ]);
         expect(figure(/^Expected in/)).toEqual([
             'Expected in the drawer',
@@ -545,16 +562,14 @@ describe('a shift', () => {
         const figure = (label: RegExp) => {
             const dt = screen.getByText(label, { selector: 'dt' });
 
-            return [text(dt), text(dt.nextElementSibling!)];
+            return text(dt.parentElement!);
         };
-        expect(figure(/^GCash sales/)).toEqual([
-            'GCash salesNone now. Not in the drawer.',
-            '₱300.00',
-        ]);
-        expect(figure(/^Maya sales/)).toEqual([
-            'Maya sales₱40.00 now. Not in the drawer.',
-            '—',
-        ]);
+        expect(figure(/^GCash sales/)).toBe(
+            'GCash sales₱300.00None now. Not in the drawer.',
+        );
+        expect(figure(/^Maya sales/)).toBe(
+            'Maya sales—₱40.00 now. Not in the drawer.',
+        );
     });
 
     it('f013 AS6-1 AS6-3 names the times offline, the other shift and what was made after closing', () => {

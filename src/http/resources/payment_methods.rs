@@ -4,9 +4,11 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
+use crate::actions::payment_codes::Reading;
 use crate::models::{PaymentCode, PaymentMethodVersion, ShiftMethodTotal, Shop};
 use crate::services::method_totals::MethodTotals;
-use crate::support::Money;
+use crate::support::payment_qr::{CodeKind, account_end, banks};
+use crate::support::{Money, transaction};
 
 /// A method in the owner's list.
 #[derive(Debug, Serialize)]
@@ -15,16 +17,88 @@ pub struct PaymentMethodRow {
     pub name: String,
     pub active: bool,
     pub asks_reference: bool,
+    pub code: Option<MethodCode>,
+}
+
+/// The account a method's code pays into, enough for its owner to know it.
+#[derive(Debug, Serialize)]
+pub struct MethodCode {
+    pub id: Uuid,
+    pub kind: CodeKind,
+    pub bank: BankRef,
+    pub account_name: Option<String>,
+    pub account_end: String,
+    pub full_name: Option<String>,
+    /// None until the owner tried it.
+    pub takes_amount: Option<bool>,
+    /// Since when `takes_amount` is known.
+    pub tried_ms: Option<i64>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BankRef {
+    pub id: String,
+    /// None for a bank the table does not know.
+    pub name: Option<&'static str>,
+}
+
+impl BankRef {
+    fn new(id: &str) -> Self {
+        Self {
+            id: id.to_owned(),
+            name: banks::suggested_name(id),
+        }
+    }
+}
+
+/// What the picture of a code says, for the owner to confirm.
+#[derive(Debug, Serialize)]
+pub struct CodeReading {
+    pub content: String,
+    pub kind: CodeKind,
+    pub bank: BankRef,
+    pub account_end: String,
+    pub account_name: Option<String>,
+    pub other_account: bool,
+}
+
+impl From<&Reading> for CodeReading {
+    fn from(reading: &Reading) -> Self {
+        let code = &reading.code;
+        Self {
+            content: code.content().to_owned(),
+            kind: code.kind(),
+            bank: BankRef::new(code.bank_id()),
+            account_end: code.account_end().to_owned(),
+            account_name: code.account_name().map(str::to_owned),
+            other_account: reading.other_account,
+        }
+    }
 }
 
 impl PaymentMethodRow {
     pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
-        let versions = PaymentMethodVersion::current(shop.id).await?.into_iter();
-        let rows = versions.map(|v| Self {
+        let versions = PaymentMethodVersion::current(shop.id).await?;
+        let mut codes = PaymentCode::of_versions(&versions).await?;
+        let tried = PaymentMethodVersion::tried_ms(&versions).await?;
+        let rows = versions.into_iter().map(|v| Self {
             id: v.method_id,
-            name: v.name,
             active: v.active,
             asks_reference: v.asks_reference,
+            code: v
+                .code_id
+                .and_then(|id| codes.remove(&id))
+                .map(|code| MethodCode {
+                    id: code.id,
+                    kind: code.kind,
+                    bank: BankRef::new(&code.bank_id),
+                    account_name: code.account_name,
+                    account_end: account_end(&code.account).to_owned(),
+                    full_name: v.full_name,
+                    takes_amount: v.takes_amount,
+                    tried_ms: tried.get(&v.id).copied(),
+                }),
+            name: v.name,
         });
         Ok(rows.collect())
     }
@@ -115,6 +189,7 @@ pub struct AppPaymentMethod {
 #[derive(Debug, Serialize)]
 pub struct AppPaymentCode {
     pub content: String,
+    pub kind: CodeKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub account_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -124,7 +199,12 @@ pub struct AppPaymentCode {
 }
 
 impl AppPaymentMethods {
+    /// The methods and their revision as they are at one moment, so that no change is missed.
     pub async fn load(shop: &Shop) -> laravel::Result<Self> {
+        transaction::read(async || Self::now(shop).await).await
+    }
+
+    async fn now(shop: &Shop) -> laravel::Result<Self> {
         let versions = PaymentMethodVersion::on_offer(shop.id).await?;
         let shown = versions.iter().filter_map(|v| v.code_id);
         let mut codes = PaymentCode::query()
@@ -154,6 +234,7 @@ impl AppPaymentMethod {
             asks_reference: version.asks_reference,
             code: code.map(|code| AppPaymentCode {
                 content: code.content,
+                kind: code.kind,
                 account_name: code.account_name,
                 full_name: version.full_name,
                 takes_amount: version.takes_amount == Some(true),

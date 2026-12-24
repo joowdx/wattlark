@@ -87,6 +87,9 @@ data class CatalogueItem(
     @SerialName("on_hand") val onHand: Long? = null,
     val low: Boolean? = null,
     @SerialName("below_zero") val belowZero: Boolean? = null,
+    /** The picture that the owner chose for a service or product; null for a machine's service. */
+    val icon: String? = null,
+    val colour: Int? = null,
 )
 
 @Serializable

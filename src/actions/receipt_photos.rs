@@ -4,7 +4,7 @@ use laravel::http::StatusCode;
 use laravel::storage::Bytes;
 
 use super::{Refusal, phone_records};
-use crate::models::{HeldDecision, Phone, ReceiptPhoto, Sale};
+use crate::models::{HeldDecision, Phone, Sale};
 use crate::services::receipt_photos;
 use crate::support::sha256_hex;
 
@@ -33,11 +33,12 @@ pub async fn store(
         let message = "This is not the photo the sale was recorded with.";
         return Err(Refusal::conflict("photo_differs", "photo", message));
     }
-    if ReceiptPhoto::find(sale.id).await?.is_some() {
-        return Ok(Delivery::Known);
-    }
-    receipt_photos::keep(&sale, photo, now_ms).await?;
-    Ok(Delivery::Stored)
+    let new = receipt_photos::keep(&sale, photo, now_ms).await?;
+    Ok(if new {
+        Delivery::Stored
+    } else {
+        Delivery::Known
+    })
 }
 
 /// Why there is no sale: its record was refused, or did not arrive or is still held.

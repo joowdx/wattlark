@@ -171,6 +171,7 @@ style and every action from before still works.
    the machines running with how long; picking one opens it.
 5. **AS4-5** **Given** a phone 360 px wide, **When** any page opens, **Then** the five sections are at
    the bottom, tables become one card per row, and nothing is cut off or needs sideways scrolling.
+   *Changed by [016](../016-item-icons/spec.md): the Price list has one row for each item.*
 6. **AS4-6** **Given** a tablet width, **When** any page opens, **Then** the side panel shrinks to
    pictures and every section and machine still has a name for a screen reader.
 7. **AS4-7** **Given** every action the owner could do before this feature, other than opening a shift
@@ -269,7 +270,8 @@ Buttons, the current tab and running machines change at once and stay that way n
   remain, except opening a shift of the owner's own.
 - **FR-016**: Pictures MUST be drawn by the site from the machine's or item's kind; the owner uploads
   nothing. Items of kind product MUST differ in colour so neighbours are easy to tell apart, and an
-  item's colour MUST stay the same from day to day.
+  item's colour MUST stay the same from day to day. *Changed by [016](../016-item-icons/spec.md): the
+  owner chooses the icon and colour of a service or product.*
 
 **Running machines**
 

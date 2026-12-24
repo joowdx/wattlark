@@ -1,13 +1,17 @@
 import { usePage } from '@inertiajs/react';
 import CountedTogether from '@/components/CountedTogether';
-import Heading from '@/components/Heading';
+import Empty from '@/components/Empty';
+import Mosaic from '@/components/Mosaic';
 import OfflineNotice from '@/components/OfflineNotice';
+import PageHeader from '@/components/PageHeader';
 import ReconciliationFilter from '@/components/ReconciliationFilter';
 import type { ReconciliationFilters } from '@/components/ReconciliationFilter';
 import ReconciliationRows from '@/components/ReconciliationRows';
-import SalesNav from '@/components/SalesNav';
+import SalesTabs from '@/components/SalesTabs';
+import SectionHeading from '@/components/SectionHeading';
+import { DayTime } from '@/components/ShopTime';
+import StatTile from '@/components/StatTile';
 import StretchList from '@/components/StretchList';
-import { ShopTime } from '@/components/ShopTime';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type {
     MachineRow,
@@ -19,9 +23,7 @@ import type {
 } from '@/types';
 
 function title(period: ReconciliationPeriod): string {
-    return period.kind === 'shift'
-        ? `${period.attendant}'s shift against the machines`
-        : 'Sales against the machines';
+    return period.kind === 'shift' ? `${period.attendant}'s shift` : 'Machines';
 }
 
 function Totals({ totals }: { totals: ReconciliationTotals }) {
@@ -29,27 +31,17 @@ function Totals({ totals }: { totals: ReconciliationTotals }) {
         totals.by_verdict.more_counted + totals.by_verdict.more_sold;
 
     return (
-        <dl className="grid grid-cols-3 gap-3 rounded-xl border bg-card p-4 shadow-xs">
-            <div>
-                <dt className="text-sm text-muted-foreground">Sold</dt>
-                <dd className="text-2xl font-semibold tabular-nums">
-                    {totals.sold}
-                </dd>
-            </div>
-            <div>
-                <dt className="text-sm text-muted-foreground">Counted</dt>
-                <dd className="text-2xl font-semibold tabular-nums">
-                    {totals.at_least
+        <dl className="grid grid-cols-3 gap-3 phone:grid-cols-2">
+            <StatTile label="Sold" value={totals.sold} />
+            <StatTile
+                label="Counted"
+                value={
+                    totals.at_least
                         ? `at least ${totals.counted}`
-                        : totals.counted}
-                </dd>
-            </div>
-            <div>
-                <dt className="text-sm text-muted-foreground">Do not match</dt>
-                <dd className="text-2xl font-semibold tabular-nums">
-                    {mismatched}
-                </dd>
-            </div>
+                        : totals.counted
+                }
+            />
+            <StatTile label="Do not match" value={mismatched} />
         </dl>
     );
 }
@@ -86,38 +78,35 @@ export default function ReconciliationIndex({
     fields?: Partial<Record<'from' | 'to' | 'attendant', string>>;
 }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
+    const machines = rows.length > 0 ? rows : no_shift;
 
     return (
         <>
-            <SalesNav
-                current={period.kind === 'days' ? 'machines' : 'shifts'}
-            />
-            <Heading
+            <PageHeader
+                label="Sales"
                 title={title(period)}
-                description={
-                    period.kind === 'shift' ? (
-                        <>
-                            Opened{' '}
-                            <ShopTime
-                                ms={period.opened_ms}
-                                tz={tz}
-                                seconds={false}
-                            />
-                            {period.closed_ms !== null && (
-                                <>
-                                    , closed{' '}
-                                    <ShopTime
-                                        ms={period.closed_ms}
-                                        tz={tz}
-                                        seconds={false}
-                                    />
-                                </>
-                            )}
-                            .
-                        </>
-                    ) : undefined
+                picture={
+                    machines.length > 0 && (
+                        <Mosaic of={machines.map((r) => r.machine)} />
+                    )
                 }
-            />
+            >
+                {period.kind === 'shift' ? (
+                    <>
+                        Opened <DayTime ms={period.opened_ms} tz={tz} />
+                        {period.closed_ms !== null && (
+                            <>
+                                , closed{' '}
+                                <DayTime ms={period.closed_ms} tz={tz} />
+                            </>
+                        )}
+                        .
+                    </>
+                ) : (
+                    'Cycles sold and cycles counted, machine by machine.'
+                )}
+            </PageHeader>
+            <SalesTabs current="machines" />
             {filters && (
                 <ReconciliationFilter
                     shopId={shop_id}
@@ -150,25 +139,29 @@ export default function ReconciliationIndex({
                 </Alert>
             )}
             {rows.length + no_shift.length === 0 ? (
-                <p className="rounded-xl border bg-card p-6 text-muted-foreground">
-                    No machine sales or cycles in this period.
-                </p>
+                <Empty>No machine sales or cycles in this period.</Empty>
             ) : (
                 <Totals totals={totals} />
             )}
-            {rows.length > 0 && <ReconciliationRows rows={rows} tz={tz} />}
+            {rows.length > 0 && (
+                <ReconciliationRows label="Machines" rows={rows} tz={tz} />
+            )}
             {no_shift.length > 0 && (
                 <section
                     aria-labelledby="no-shift"
                     className="flex flex-col gap-3"
                 >
-                    <Heading
+                    <SectionHeading
                         id="no-shift"
-                        variant="small"
-                        title="With no shift open"
-                        description="The owner's own sales and the machines' use outside every shift."
+                        note="The owner's own sales and the machines' use outside every shift."
+                    >
+                        With no shift open
+                    </SectionHeading>
+                    <ReconciliationRows
+                        label="With no shift open"
+                        rows={no_shift}
+                        tz={tz}
                     />
-                    <ReconciliationRows rows={no_shift} tz={tz} />
                 </section>
             )}
             <p className="text-sm text-muted-foreground">
@@ -187,4 +180,5 @@ ReconciliationIndex.layout = ({
 }) => ({
     title: title(period),
     section: 'sales',
+    tint: '#7D2013',
 });

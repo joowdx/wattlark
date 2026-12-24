@@ -1,7 +1,6 @@
 //! The owner's answer to a void request (003 AS3-2, AS3-3). A request has one answer; only an
 //! approval takes the sale out of the totals.
 
-use laravel::db;
 use laravel::model::create;
 
 use super::Refusal;
@@ -10,6 +9,7 @@ use crate::models::{
     VoidDecision, VoidRequest,
 };
 use crate::services::{sales_ledger, stock_ledger};
+use crate::support::transaction;
 
 pub async fn decide(
     actor: &User,
@@ -18,7 +18,7 @@ pub async fn decide(
     note: Option<String>,
     now_ms: i64,
 ) -> laravel::Result<VoidDecision> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         if request.decision().await?.is_some() {
             return Err(Refusal::conflict(
                 "decided",

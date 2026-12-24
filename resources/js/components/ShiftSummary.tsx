@@ -5,22 +5,18 @@ import {
     eitherMethod,
     ofMethod,
 } from '@/components/MethodTotals';
+import SectionHeading from '@/components/SectionHeading';
+import StatTile from '@/components/StatTile';
 import ShiftAdjustment from '@/components/ShiftAdjustment';
-import { ShopTime } from '@/components/ShopTime';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { DayTime } from '@/components/ShopTime';
 import { withDevice } from '@/lib/labels';
 import type { MethodTotal, Money, ShiftSummary as Summary } from '@/types';
 
 /**
  * What a shift took and what the drawer should hold (003 AS1-5): the float plus cash sales is
- * expected; other payments are not in the drawer. A closed shift adds the count and the difference, and shows
- * the sales it had at its closing, so the figures add up; what they are now stands beside them.
+ * expected; other payments are not in the drawer. A closed shift adds the count and the difference,
+ * and shows the sales it had at its closing, so the figures add up; what they are now stands beside
+ * them.
  */
 export default function ShiftSummary({
     shift,
@@ -70,53 +66,44 @@ export default function ShiftSummary({
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>
-                    {withDevice(shift.attendant, shift.opened_device)}, opened{' '}
-                    <ShopTime ms={shift.opened_ms} tz={tz} seconds={false} />
-                    {shift.closed_ms !== null && (
-                        <>
-                            , closed{' '}
-                            <ShopTime
-                                ms={shift.closed_ms}
-                                tz={tz}
-                                seconds={false}
-                            />
-                        </>
-                    )}
-                    <ShiftLateTimes shift={shift} />
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-                    {rows.map(([label, amount, note], i) => (
-                        <div key={i} className="contents">
-                            <dt className="text-muted-foreground">
-                                {label}
-                                {note && (
-                                    <span className="block text-xs">
-                                        {note}
-                                    </span>
-                                )}
-                            </dt>
-                            <dd className="text-right font-medium tabular-nums">
-                                {amount}
+        <section aria-label={title} className="flex flex-col gap-4">
+            <SectionHeading
+                note={
+                    <>
+                        {withDevice(shift.attendant, shift.opened_device)},
+                        opened <DayTime ms={shift.opened_ms} tz={tz} />
+                        {shift.closed_ms !== null && (
+                            <>
+                                , closed{' '}
+                                <DayTime ms={shift.closed_ms} tz={tz} />
+                            </>
+                        )}
+                        <ShiftLateTimes shift={shift} />
+                    </>
+                }
+            >
+                {title}
+            </SectionHeading>
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3 phone:grid-cols-2">
+                {rows.map(([label, amount, note], i) => (
+                    <StatTile key={i} label={label} value={amount}>
+                        {note && (
+                            <dd className="mt-1 text-sm text-muted-foreground">
+                                {note}
                             </dd>
-                        </div>
-                    ))}
-                </dl>
-                <ShiftAdjustment shift={shift} />
-                {shift.pending_count > 0 && (
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        {shift.pending_count === 1
-                            ? '1 void request is waiting for the owner.'
-                            : `${shift.pending_count} void requests are waiting for the owner.`}
-                    </p>
-                )}
-            </CardContent>
-        </Card>
+                        )}
+                    </StatTile>
+                ))}
+            </dl>
+            <ShiftAdjustment shift={shift} />
+            {shift.pending_count > 0 && (
+                <p className="text-warning">
+                    {shift.pending_count === 1
+                        ? '1 void request is waiting for the owner.'
+                        : `${shift.pending_count} void requests are waiting for the owner.`}
+                </p>
+            )}
+        </section>
     );
 }
 

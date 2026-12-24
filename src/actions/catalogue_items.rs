@@ -1,22 +1,19 @@
 //! The price list (003 US2, 010 US2): add an item with its kind and first price, and for a product
-//! its unit and opening stock; rename, retire or reactivate it, and change its price or low-stock
-//! level. A price is never edited; a change appends one (003 research R8). The kind never changes.
+//! its unit and opening stock, and for a product or service its picture (016); rename, retire or
+//! reactivate it, and change its price, low-stock level or picture. A price is never edited; a
+//! change appends one (003 research R8). The kind never changes.
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
-use super::Refusal;
+use super::{Refusal, item_pictures};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice, NewAuditEntry,
-    StockEntry, StockType,
+    StockEntry, StockType, item_picture,
 };
 use crate::services::{sales_ledger, stock_ledger};
-use crate::support::Money;
-
-/// How many picture colours a product can have.
-const COLOURS: i64 = 12;
+use crate::support::{Money, transaction};
 
 pub struct NewItem {
     pub name: String,
@@ -26,6 +23,9 @@ pub struct NewItem {
     pub unit: Option<String>,
     pub opening: Option<i64>,
     pub low_stock: Option<i64>,
+    /// The picture of a product or service; None takes the one the form suggests (016 AS2-5).
+    pub icon: Option<String>,
+    pub colour: Option<i64>,
 }
 
 /// What an owner changes on an item; `None` keeps the stored value.
@@ -39,6 +39,8 @@ pub struct ItemChanges {
     pub unit: Option<String>,
     /// `Some(None)` clears the level.
     pub low_stock: Option<Option<i64>>,
+    pub icon: Option<String>,
+    pub colour: Option<i64>,
 }
 
 pub async fn create(
@@ -61,21 +63,23 @@ pub async fn create(
             "only a product has a unit and stock",
         ));
     }
+    item_pictures::check(new.kind, new.icon.as_deref(), new.colour)?;
     let unit = unit.map(str::to_owned);
-    db::transaction(async |_| {
+    let plain = item_picture::plain_icon(new.kind).map(str::to_owned);
+    let icon = new.icon.clone().or(plain);
+    transaction::write(async || {
         refuse_taken_name(shop, &new.name, None).await?;
-        let name = new.name.trim().to_owned();
-        let colour = if product {
-            Some(free_colour(shop, &name).await?)
-        } else {
-            None
+        let colour = match new.colour {
+            Some(chosen) => Some(chosen),
+            None => item_pictures::starting_colour(shop, new.kind).await?,
         };
         let item = create!(CatalogueItem {
             shop_id: shop,
-            name,
+            name: new.name.trim().to_owned(),
             kind: new.kind,
             unit: unit.clone(),
             low_stock: new.low_stock,
+            icon: icon.clone(),
             colour,
             created_ms: now_ms,
         })
@@ -88,6 +92,10 @@ pub async fn create(
             data["unit"] = json!(item.unit);
             data["low_stock"] = json!(item.low_stock);
         }
+        if let (Some(icon), Some(colour)) = (&item.icon, item.colour) {
+            data["icon"] = json!(icon);
+            data["colour"] = json!(colour);
+        }
         audit(actor, &item, AuditAction::Create, data).await?;
         if product {
             open_stock(actor, &item, new.opening.unwrap_or(0), now_ms).await?;
@@ -95,24 +103,6 @@ pub async fn create(
         Ok(item)
     })
     .await
-}
-
-/// The colour the shop's products use least, never that of a neighbour by name (011 research R12).
-async fn free_colour(shop: Uuid, name: &str) -> laravel::Result<i64> {
-    let products = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop))
-        .filter(CatalogueItem::kind.eq(ItemKind::Product))
-        .order_by(CatalogueItem::name)
-        .get()
-        .await?;
-    let place = products.partition_point(|p| p.name.as_str() < name);
-    let before = place.checked_sub(1).and_then(|i| products.get(i));
-    let neighbours = [before, products.get(place)].map(|p| p.and_then(|p| p.colour));
-    let used = |colour: i64| products.iter().filter(|p| p.colour == Some(colour)).count();
-    Ok((0..COLOURS)
-        .filter(|colour| !neighbours.contains(&Some(*colour)))
-        .min_by_key(|colour| used(*colour))
-        .expect("there are more colours than neighbours"))
 }
 
 /// The product's first stock entry: the units on the shelf when it was added (AS2-2).
@@ -158,6 +148,8 @@ pub async fn update(
         kind,
         unit,
         low_stock,
+        icon,
+        colour,
     } = changes;
     if kind.is_some_and(|k| k != item.kind) {
         return Err(Refusal::conflict(
@@ -173,8 +165,9 @@ pub async fn update(
             "only a product has a unit and stock",
         ));
     }
+    item_pictures::check(item.kind, icon.as_deref(), colour)?;
     let name = name.map(|n| n.trim().to_owned());
-    db::transaction(async |_| {
+    transaction::write(async || {
         if let Some(n) = &name {
             refuse_taken_name(item.shop_id, n, Some(item.id)).await?;
         }
@@ -191,12 +184,20 @@ pub async fn update(
         if let Some(l) = low_stock.filter(|l| *l != item.low_stock) {
             changed.insert("low_stock".into(), json!(l));
         }
+        if let Some(i) = icon.as_ref().filter(|i| Some(*i) != item.icon.as_ref()) {
+            changed.insert("icon".into(), json!({ "from": item.icon, "to": i }));
+        }
+        if let Some(c) = colour.filter(|c| Some(*c) != item.colour) {
+            changed.insert("colour".into(), json!({ "from": item.colour, "to": c }));
+        }
         if !changed.is_empty() {
             update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
                 name: name.clone().unwrap_or_else(|| item.name.clone()),
                 active: active.unwrap_or(item.active),
                 unit: unit.clone().or_else(|| item.unit.clone()),
                 low_stock: low_stock.unwrap_or(item.low_stock),
+                icon: icon.clone().or_else(|| item.icon.clone()),
+                colour: colour.or(item.colour),
             })
             .await?;
             audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;

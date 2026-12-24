@@ -1,19 +1,15 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
+import Initial from '@/components/Initial';
 import LateTimes from '@/components/LateTimes';
+import Row from '@/components/Row';
 import SaleMarks from '@/components/SaleMarks';
-import { ShopTime } from '@/components/ShopTime';
+import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
 import { heldDecisions, noShiftSales, shifts } from '@/lib/routes';
 import type {
@@ -141,12 +137,7 @@ function Content({ content }: { content: HeldContent }) {
                             For{' '}
                             <SaleLink to={content.sale}>
                                 the sale of {content.sale.total.text},{' '}
-                                <ShopTime
-                                    ms={content.sale.ts_ms}
-                                    tz={tz}
-                                    seconds={false}
-                                    showZone={false}
-                                />
+                                <DayTime ms={content.sale.ts_ms} tz={tz} />
                             </SaleLink>
                             {': '}
                         </>
@@ -203,45 +194,46 @@ function Content({ content }: { content: HeldContent }) {
  */
 export default function HeldRecordCard({ record }: { record: HeldRecordRow }) {
     const { decision } = record;
+    const who = record.attendant ?? 'Someone';
 
     return (
-        <li id={`held-${record.id}`} className="scroll-mt-20">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{title(record)}</CardTitle>
-                    <CardDescription>
-                        {record.attendant ?? 'Someone'} · {record.device}
-                        <LateTimes
-                            always
-                            ms={record.made_ms}
-                            arrivedMs={record.arrived_ms}
-                            certain={record.time_certain}
-                            className="text-sm"
-                        />
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4 text-sm">
-                    <p data-testid="held-reason" className="font-medium">
-                        <Reason record={record} />
-                    </p>
-                    {record.content && (
-                        <div className="text-muted-foreground">
-                            <Content content={record.content} />
-                        </div>
-                    )}
-                    {record.raw && (
-                        <pre className="max-h-48 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs break-all whitespace-pre-wrap">
-                            {record.raw}
-                        </pre>
-                    )}
-                    {decision ? (
-                        <Decided decision={decision} />
-                    ) : (
-                        <Decide record={record} />
-                    )}
-                </CardContent>
-            </Card>
-        </li>
+        <Row
+            id={`held-${record.id}`}
+            className="scroll-mt-20"
+            picture={
+                <Initial name={who} className="size-16 self-start text-2xl" />
+            }
+            title={title(record)}
+            below={
+                decision ? (
+                    <Decided decision={decision} />
+                ) : (
+                    <Decide record={record} />
+                )
+            }
+        >
+            <p>
+                {who} · {record.device}
+            </p>
+            <LateTimes
+                always
+                ms={record.made_ms}
+                arrivedMs={record.arrived_ms}
+                certain={record.time_certain}
+            />
+            <p
+                data-testid="held-reason"
+                className="mt-2 text-base font-semibold text-foreground"
+            >
+                <Reason record={record} />
+            </p>
+            {record.content && <Content content={record.content} />}
+            {record.raw && (
+                <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted p-3 font-mono text-sm break-all whitespace-pre-wrap">
+                    {record.raw}
+                </pre>
+            )}
+        </Row>
     );
 }
 
@@ -251,20 +243,12 @@ function Decided({
     decision: NonNullable<HeldRecordRow['decision']>;
 }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
-    const [nowMs] = useState(() => Date.now());
 
     return (
         <p>
             {decision.outcome === 'accept' ? 'Accepted' : 'Refused'} by{' '}
-            {decision.by},{' '}
-            <ShopTime
-                ms={decision.ts_ms}
-                tz={tz}
-                seconds={false}
-                showZone={false}
-                nowMs={nowMs}
-            />
-            : “{decision.reason}”
+            {decision.by}, <DayTime ms={decision.ts_ms} tz={tz} />: “
+            {decision.reason}”
         </p>
     );
 }
@@ -283,7 +267,7 @@ function Decide({ record }: { record: HeldRecordRow }) {
     return (
         <form
             onSubmit={(e) => e.preventDefault()}
-            className="flex max-w-md flex-col gap-4 border-t pt-4"
+            className="flex max-w-xl flex-col gap-4 border-t pt-4"
         >
             <p className="text-muted-foreground">
                 Not in any total until you decide.
@@ -299,13 +283,12 @@ function Decide({ record }: { record: HeldRecordRow }) {
                 error={errors.reason}
             />
             {record.waiting > 0 && (
-                <label className="flex min-h-11 items-center gap-3">
-                    <input
-                        type="checkbox"
-                        className="size-5 accent-primary"
+                <Label className="flex min-h-11 items-center gap-3 text-base leading-normal font-normal">
+                    <Checkbox
+                        className="size-5"
                         checked={form.data.with_waiting}
-                        onChange={(e) =>
-                            form.setData('with_waiting', e.target.checked)
+                        onCheckedChange={(ticked) =>
+                            form.setData('with_waiting', ticked === true)
                         }
                     />
                     <span>
@@ -315,10 +298,10 @@ function Decide({ record }: { record: HeldRecordRow }) {
                             : `${record.waiting} records`}{' '}
                         of this {parent(record.kind)}
                     </span>
-                </label>
+                </Label>
             )}
             {errors.outcome && (
-                <p role="alert" className="text-destructive-foreground">
+                <p role="alert" className="text-destructive">
                     {errors.outcome}
                 </p>
             )}

@@ -305,7 +305,7 @@ describe('the frame (011 US3)', () => {
         expect(bar.textContent).not.toContain('Washer 4');
         expect(
             within(bar)
-                .getByRole('link', { name: '2 more running' })
+                .getByRole('link', { name: '+2 more running' })
                 .getAttribute('href'),
         ).toBe('/shops/1/status');
     });
@@ -380,5 +380,23 @@ describe('AuthLayout', () => {
             'Wrong username or password.',
         );
         expect(screen.getByText('On the shop network only.')).toBeTruthy();
+    });
+
+    it('f011 AS4-1 greets in large words beside the shop’s pictures', () => {
+        state.props = props();
+        state.flash = {};
+        const { container } = render(
+            <AuthLayout title="Sign in" heading="Your shop, live.">
+                <form aria-label="Sign in" />
+            </AuthLayout>,
+        );
+
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+            'Your shop, live.',
+        );
+        const wall = container.querySelector('[data-part=pictures]')!;
+        expect(wall.querySelectorAll('[data-picture]')).toHaveLength(24);
+        expect(wall.querySelector('[data-picture=washer]')).toBeTruthy();
+        expect(wall.getAttribute('aria-hidden')).toBe('true');
     });
 });

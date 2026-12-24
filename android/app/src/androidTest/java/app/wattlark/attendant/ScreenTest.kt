@@ -59,14 +59,16 @@ abstract class ScreenTest(enrolled: Boolean = true) {
     }
 
     /** [screen] at 360 dp and 200 % font, the smallest it has to work at; [tag] marks its edges. */
-    protected fun showSmallest(tag: String = "screen", screen: @Composable () -> Unit) = show {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f) then DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 720.dp))) {
+    protected fun showSmallest(tag: String = "screen", screen: @Composable () -> Unit) = showAt(DpSize(360.dp, 720.dp), fontScale = 2f, tag, screen)
+
+    protected fun showAt(size: DpSize, fontScale: Float = 1f, tag: String = "screen", screen: @Composable () -> Unit) = show {
+        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale) then DeviceConfigurationOverride.ForcedSize(size)) {
             density = LocalDensity.current
             Box(modifier = Modifier.fillMaxSize().testTag(tag)) { screen() }
         }
     }
 
-    /** Of the last [showSmallest]. */
+    /** Of the last [showAt]. */
     protected lateinit var density: Density
         private set
 

@@ -10,7 +10,7 @@ vi.mock('@/layouts/AppLayout', () => ({
     default: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 
-vi.mock('@/components/SalesNav', () => ({ default: () => null }));
+vi.mock('@/components/SalesTabs', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
@@ -67,7 +67,13 @@ function show(
     render(
         <StockShow
             shop={{ id: 'shop-1', time_zone: 'Asia/Manila' } as ShopSummary}
-            item={{ id: 'item-1', name: 'Detergent', unit: 'sachet' }}
+            item={{
+                id: 'item-1',
+                name: 'Detergent',
+                unit: 'sachet',
+                icon: 'detergent',
+                colour: 0,
+            }}
             filters={{ from: null, to: null }}
             fields={{}}
             report={report}

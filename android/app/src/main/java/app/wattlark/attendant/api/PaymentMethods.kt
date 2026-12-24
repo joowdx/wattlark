@@ -29,10 +29,17 @@ data class PaymentMethod(
 @Serializable
 data class PaymentCode(
     val content: String,
+    val kind: CodeKind,
     @SerialName("account_name") val accountName: String? = null,
     @SerialName("full_name") val fullName: String? = null,
     @SerialName("takes_amount") val takesAmount: Boolean,
 )
+
+@Serializable
+enum class CodeKind {
+    @SerialName("personal") Personal,
+    @SerialName("business") Business,
+}
 
 @Serializable
 data class PaymentReference(

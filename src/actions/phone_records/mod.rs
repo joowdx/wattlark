@@ -22,12 +22,13 @@ use crate::models::{
     PhoneSession, PhoneSignIn, RecordKind, RecordOutcome, User,
 };
 use crate::services::phone_ledger;
-use crate::support::Money;
+use crate::support::{Money, transaction};
 
 pub use decisions::{Answer as OwnersAnswer, decide};
 pub use references::Reference;
 
 /// A record as it arrived. What could not be read is missing, so it can still be held.
+#[derive(Clone)]
 pub struct Sent {
     pub seq: i64,
     pub key: String,
@@ -42,6 +43,7 @@ pub struct Sent {
     pub work: Option<Work>,
 }
 
+#[derive(Clone)]
 pub enum Work {
     ShiftOpen { float: Money },
     ShiftClose { shift: Reference, counted: Money },
@@ -95,7 +97,7 @@ pub async fn take(
     }
     let key = sent.key.clone();
     // Boxed, here and below: the actions inside nest deep enough to fill a thread's stack.
-    match db::transaction(async |_| Box::pin(keep(phone, sent, session)).await).await {
+    match transaction::write(async || Box::pin(keep(phone, sent, session)).await).await {
         Ok(row) => Ok(Answer::Kept(Box::new(row))),
         // The same record won a race with this request.
         Err(error) if db::is_unique_violation(&error) => known(phone.id, &key)
@@ -133,7 +135,7 @@ async fn keep(
                 return new.hold(reason).await;
             }
             // A savepoint: what a refused record wrote goes, and the record itself is still held.
-            let stored = db::transaction(async |_| {
+            let stored = transaction::write(async || {
                 let row = new.insert(None).await?;
                 Box::pin(apply::apply(phone, user, work, &made, session)).await?;
                 Ok(row)

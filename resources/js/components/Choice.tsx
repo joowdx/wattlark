@@ -4,6 +4,7 @@ import SearchList from '@/components/SearchList';
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
     SelectTrigger,
     SelectValue,
@@ -93,14 +94,16 @@ export default function Choice({
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
-                {options.map((o) => (
-                    <SelectItem
-                        key={String(o.value)}
-                        value={toItem(String(o.value))}
-                    >
-                        {o.label}
-                    </SelectItem>
-                ))}
+                <SelectGroup>
+                    {options.map((o) => (
+                        <SelectItem
+                            key={String(o.value)}
+                            value={toItem(String(o.value))}
+                        >
+                            {o.label}
+                        </SelectItem>
+                    ))}
+                </SelectGroup>
             </SelectContent>
         </Select>
     );

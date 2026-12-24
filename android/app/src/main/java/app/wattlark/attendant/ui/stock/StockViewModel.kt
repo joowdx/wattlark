@@ -11,6 +11,7 @@ import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.ui.components.Status
+import app.wattlark.attendant.ui.theme.PriceListPictures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +83,7 @@ data class StockScreenState(
     val busy: Boolean = false,
     val problem: StockProblem? = null,
     val saved: SavedStock? = null,
+    val pictures: PriceListPictures = PriceListPictures(),
 ) {
     /** The count is a screen of its own, over the tabs. */
     val counting: Boolean get() = open && draft?.sheet is StockSheet.Count
@@ -98,6 +100,7 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
                 _state.update { it.copy(items = units.value.items, unitsAreOwn = away || units.own, loading = false, banner = null) }
             }
         }
+        viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }

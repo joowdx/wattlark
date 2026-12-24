@@ -2,7 +2,9 @@ import { Form } from '@inertiajs/react';
 import Field from '@/components/Field';
 import Choice from '@/components/Choice';
 import { Button } from '@/components/ui/button';
+import { PANEL } from '@/lib/look';
 import { plugScans } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type { Account, FormErrors } from '@/types';
 
 /**
@@ -22,7 +24,7 @@ export default function ScanForm({
 }) {
     if (accounts.length === 0) {
         return (
-            <p id="scan" className="text-sm text-muted-foreground">
+            <p id="scan" className={cn(PANEL, 'text-muted-foreground')}>
                 Add the shop&rsquo;s TP-Link account first: the plugs answer a
                 scan only when it signs in with that account.
             </p>
@@ -34,7 +36,10 @@ export default function ScanForm({
             {...plugScans.store.form(shopId)}
             id="scan"
             disableWhileProcessing
-            className="flex flex-col gap-6"
+            className={cn(
+                PANEL,
+                'grid grid-cols-1 gap-5 min-[821px]:grid-cols-2',
+            )}
         >
             {({ processing }) => (
                 <>
@@ -75,7 +80,7 @@ export default function ScanForm({
                     />
                     <Button
                         type="submit"
-                        className="self-start"
+                        className="col-span-full justify-self-start"
                         disabled={processing}
                         aria-busy={processing || undefined}
                     >

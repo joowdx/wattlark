@@ -1,27 +1,26 @@
-import { Link, router, useForm } from '@inertiajs/react';
-import { Fragment, useState } from 'react';
-import ConfirmButton from '@/components/ConfirmButton';
-import DateField from '@/components/DateField';
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import DataTable from '@/components/DataTable';
+import Empty from '@/components/Empty';
 import Field from '@/components/Field';
-import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
+import FormOverlay from '@/components/FormOverlay';
 import LateTimes from '@/components/LateTimes';
 import OfflineNotice from '@/components/OfflineNotice';
-import SalesNav from '@/components/SalesNav';
-import { ShopTime } from '@/components/ShopTime';
+import { OverlayForm } from '@/components/OverlayForm';
+import PageHeader from '@/components/PageHeader';
+import Picture from '@/components/Picture';
+import StockRangeForm from '@/components/StockRangeForm';
+import SalesTabs from '@/components/SalesTabs';
+import SectionHeading from '@/components/SectionHeading';
+import { DayTime } from '@/components/ShopTime';
+import StatTile from '@/components/StatTile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { FieldDescription } from '@/components/ui/field';
 import { WRITE_OFF_REASONS, withDevice } from '@/lib/labels';
 import { stock, stockEntryReversals } from '@/lib/routes';
 import type {
+    Money,
     ShopSummary,
     StockEntryRow,
     StockEntryType,
@@ -50,69 +49,75 @@ export default function StockShow({
     entries,
 }: {
     shop: ShopSummary;
-    item: { id: string; name: string; unit: string | null };
+    item: {
+        id: string;
+        name: string;
+        unit: string | null;
+        icon: string | null;
+        colour: number | null;
+    };
     filters: StockRangeFilters;
     fields: StockRangeFields;
     report: StockReport;
     entries: StockEntryRow[];
 }) {
-    const [now] = useState(() => Date.now());
     // They come in the order made, which the time alone does not give (013 AS6-6).
     const newest = [...entries].reverse();
+    /** The entry whose reverse form is open. */
+    const [reversing, setReversing] = useState<string | null>(null);
 
     return (
         <>
-            <SalesNav current="stock" />
-            <div>
-                <Link
-                    href={stock.index.url(shop.id)}
-                    className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                >
-                    ← All products
-                </Link>
-                <Heading
-                    title={item.name}
-                    description={`Stock${item.unit ? ` in ${item.unit} units` : ''} by the shop's calendar days.`}
-                />
-            </div>
+            <PageHeader
+                label="Sales"
+                title={item.name}
+                picture={
+                    <Picture
+                        kind="product"
+                        icon={item.icon}
+                        colour={item.colour}
+                    />
+                }
+            >
+                {`Stock${item.unit ? ` in ${item.unit} units` : ''} by the shop's calendar days.`}
+            </PageHeader>
+            <SalesTabs current="stock" />
+            <Link
+                href={stock.index.url(shop.id)}
+                className="inline-flex min-h-11 items-center self-start underline-offset-4 hover:underline"
+            >
+                ← All products
+            </Link>
             <OfflineNotice lastDay={filters.to} />
-            <RangeForm
+            <StockRangeForm
                 action={stock.show.url(item.id)}
                 filters={filters}
                 fields={fields}
             />
             <Summary report={report} />
-            {newest.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    No stock entries on these days.
-                </p>
-            ) : (
-                <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Time</TableHead>
-                                <TableHead>Entry</TableHead>
-                                <TableHead className="text-right">
-                                    Change
-                                </TableHead>
-                                <TableHead>
-                                    <span className="sr-only">Action</span>
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {newest.map((row) => (
-                                <EntryLine
-                                    key={row.entry.id}
-                                    row={row}
-                                    tz={shop.time_zone}
-                                    now={now}
-                                />
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+            <section
+                aria-labelledby="stock-entries"
+                className="flex flex-col gap-4"
+            >
+                <SectionHeading id="stock-entries" note="Newest first.">
+                    Entries
+                </SectionHeading>
+                {newest.length === 0 ? (
+                    <Empty>No stock entries on these days.</Empty>
+                ) : (
+                    <EntryTable
+                        rows={newest}
+                        tz={shop.time_zone}
+                        onReverse={setReversing}
+                    />
+                )}
+            </section>
+            {reversing && (
+                <ReverseEntry
+                    entryId={reversing}
+                    item={item.name}
+                    onClose={() => setReversing(null)}
+                />
             )}
         </>
     );
@@ -121,120 +126,45 @@ export default function StockShow({
 StockShow.layout = ({ item }: { item: { name: string } }) => ({
     title: `${item.name} stock`,
     section: 'sales',
+    tint: '#0D5A4D',
 });
-
-function RangeForm({
-    action,
-    filters,
-    fields,
-}: {
-    action: string;
-    filters: StockRangeFilters;
-    fields: StockRangeFields;
-}) {
-    const [data, setData] = useState({
-        from: filters.from ?? '',
-        to: filters.to ?? '',
-    });
-    const [processing, setProcessing] = useState(false);
-
-    return (
-        <form
-            action={action}
-            method="get"
-            onSubmit={(e) => {
-                e.preventDefault();
-                router.get(
-                    action,
-                    Object.fromEntries(
-                        Object.entries(data).filter(([, v]) => v !== ''),
-                    ),
-                    {
-                        onStart: () => setProcessing(true),
-                        onFinish: () => setProcessing(false),
-                    },
-                );
-            }}
-            className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
-        >
-            <DateField
-                id="stock-from"
-                name="from"
-                label="From"
-                value={data.from}
-                onChange={(from) => setData({ ...data, from })}
-                error={fields.from}
-            />
-            <DateField
-                id="stock-to"
-                name="to"
-                label="To"
-                value={data.to}
-                onChange={(to) => setData({ ...data, to })}
-                error={fields.to}
-            />
-            <div className="col-span-2 flex items-center gap-3">
-                <Button
-                    type="submit"
-                    variant="outline"
-                    disabled={processing}
-                    aria-busy={processing || undefined}
-                >
-                    Show
-                </Button>
-                <Link
-                    href={action}
-                    className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
-                >
-                    Clear
-                </Link>
-            </div>
-        </form>
-    );
-}
 
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 function Summary({ report }: { report: StockReport }) {
-    const lines = (Object.keys(TYPES) as StockEntryType[])
-        .filter((t) => report.by_type[t] !== undefined)
-        .map((t) => ({
-            label: TYPES[t],
-            value: signed(report.by_type[t] ?? 0),
-        }));
+    const changes = (Object.keys(TYPES) as StockEntryType[]).filter(
+        (t) => report.by_type[t] !== undefined,
+    );
 
     return (
         <section
             aria-labelledby="stock-summary"
-            className="max-w-md rounded-xl border bg-card p-4 shadow-xs"
+            className="flex flex-col gap-4"
         >
-            <h2 id="stock-summary" className="mb-3 text-base font-medium">
-                Summary
-            </h2>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-                <dt>Opening</dt>
-                <dd className="text-right tabular-nums">{report.opening}</dd>
-                {lines.map((l) => (
-                    <Fragment key={l.label}>
-                        <dt className="text-muted-foreground">{l.label}</dt>
-                        <dd className="text-right tabular-nums">{l.value}</dd>
-                    </Fragment>
+            <SectionHeading id="stock-summary">Summary</SectionHeading>
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3 phone:grid-cols-2">
+                <StatTile label="Opening" value={report.opening} />
+                {changes.map((t) => (
+                    <StatTile
+                        key={t}
+                        label={TYPES[t]}
+                        value={signed(report.by_type[t] ?? 0)}
+                    />
                 ))}
-                <dt className="text-muted-foreground">Missing</dt>
-                <dd className="text-right tabular-nums">
-                    {report.missing} · {report.missing_value.text}
-                </dd>
-                <dt className="text-muted-foreground">Surplus</dt>
-                <dd className="text-right tabular-nums">
-                    {report.surplus} · {report.surplus_value.text}
-                </dd>
-                <dt className="border-t pt-2 font-medium">Closing</dt>
-                <dd className="border-t pt-2 text-right font-medium tabular-nums">
-                    {report.closing}
-                </dd>
+                <StatTile label="Missing" value={report.missing}>
+                    <Worth value={report.missing_value} />
+                </StatTile>
+                <StatTile label="Surplus" value={report.surplus}>
+                    <Worth value={report.surplus_value} />
+                </StatTile>
+                <StatTile label="Closing" value={report.closing} />
             </dl>
         </section>
     );
+}
+
+function Worth({ value }: { value: Money }) {
+    return <dd className="mt-1 text-sm text-muted-foreground">{value.text}</dd>;
 }
 
 /** The count's figures as worked out now, and the difference when counted if that was another. */
@@ -268,131 +198,131 @@ function facts(row: StockEntryRow): string | null {
 const detail = (row: StockEntryRow) =>
     [facts(row), row.entry.note].filter(Boolean).join(' · ');
 
-function EntryLine({
-    row,
+function EntryTable({
+    rows,
     tz,
-    now,
+    onReverse,
 }: {
-    row: StockEntryRow;
+    rows: StockEntryRow[];
     tz: string;
-    now: number;
+    onReverse: (entryId: string) => void;
 }) {
-    const { entry } = row;
-    const [reversing, setReversing] = useState(false);
+    return (
+        <DataTable
+            label="Entries"
+            rows={rows}
+            rowKey={(row) => row.entry.id}
+            columns={[
+                {
+                    key: 'entry',
+                    label: 'Entry',
+                    cell: (row) => <EntryFacts row={row} />,
+                },
+                {
+                    key: 'time',
+                    label: 'Time',
+                    cell: (row) => (
+                        <>
+                            <DayTime ms={row.entry.ts_ms} tz={tz} />
+                            <LateTimes
+                                ms={row.entry.ts_ms}
+                                arrivedMs={row.arrived_ms}
+                                certain={row.time_certain}
+                            />
+                        </>
+                    ),
+                },
+                {
+                    key: 'change',
+                    label: 'Change',
+                    align: 'end',
+                    cell: (row) => (
+                        <span className="text-xl font-bold">
+                            {signed(row.variance ?? row.entry.delta)}
+                        </span>
+                    ),
+                },
+                {
+                    key: 'action',
+                    label: 'Action',
+                    align: 'end',
+                    cell: (row) => entryAction(row, onReverse),
+                },
+            ]}
+        />
+    );
+}
+
+function EntryFacts({ row }: { row: StockEntryRow }) {
     const text = detail(row);
-    const formId = `reverse-${entry.id}`;
 
     return (
         <>
-            <TableRow>
-                <TableCell className="align-top whitespace-normal">
-                    <ShopTime
-                        ms={entry.ts_ms}
-                        tz={tz}
-                        seconds={false}
-                        showZone={false}
-                        nowMs={now}
-                    />
-                    <LateTimes
-                        ms={entry.ts_ms}
-                        arrivedMs={row.arrived_ms}
-                        certain={row.time_certain}
-                    />
-                </TableCell>
-                <TableCell className="align-top whitespace-normal">
-                    <span className="font-medium">{TYPES[entry.type]}</span>
-                    {text && (
-                        <span className="block text-muted-foreground">
-                            {text}
-                        </span>
-                    )}
-                    {row.recorded_by && (
-                        <span className="block text-xs text-muted-foreground">
-                            by {withDevice(row.recorded_by, row.device)}
-                        </span>
-                    )}
-                </TableCell>
-                <TableCell className="text-right align-top tabular-nums">
-                    {signed(row.variance ?? entry.delta)}
-                </TableCell>
-                <TableCell className="text-right align-top">
-                    {row.reversed ? (
-                        <Badge variant="outline">Reversed</Badge>
-                    ) : (
-                        row.reversible && (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="min-h-11 md:min-h-8"
-                                aria-expanded={reversing}
-                                aria-controls={formId}
-                                onClick={() => setReversing(!reversing)}
-                            >
-                                {reversing ? 'Close' : 'Reverse'}
-                            </Button>
-                        )
-                    )}
-                </TableCell>
-            </TableRow>
-            {reversing && row.reversible && !row.reversed && (
-                <TableRow>
-                    <TableCell colSpan={4} className="whitespace-normal">
-                        <ReverseForm
-                            id={formId}
-                            entryId={entry.id}
-                            onDone={() => setReversing(false)}
-                        />
-                    </TableCell>
-                </TableRow>
+            <span className="font-semibold">{TYPES[row.entry.type]}</span>
+            {text && (
+                <span className="block text-sm font-normal text-muted-foreground">
+                    {text}
+                </span>
+            )}
+            {row.recorded_by && (
+                <span className="block text-sm font-normal text-muted-foreground">
+                    by {withDevice(row.recorded_by, row.device)}
+                </span>
             )}
         </>
     );
 }
 
-function ReverseForm({
-    id,
-    entryId,
-    onDone,
-}: {
-    id: string;
-    entryId: string;
-    onDone: () => void;
-}) {
-    const form = useForm({ note: '' });
-    const send = () =>
-        form.post(stockEntryReversals.store.url(entryId), {
-            preserveScroll: true,
-            onSuccess: onDone,
-        });
+function entryAction(row: StockEntryRow, onReverse: (id: string) => void) {
+    if (row.reversed) {
+        return <Badge variant="outline">Reversed</Badge>;
+    }
 
-    return (
-        <form
-            id={id}
-            onSubmit={(e) => e.preventDefault()}
-            className="flex max-w-md flex-col gap-4 py-2"
+    return row.reversible ? (
+        <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onReverse(row.entry.id)}
         >
-            <FormError errors={form.errors} />
-            <Field
-                id={`${id}-note`}
-                label="Why is this entry wrong?"
-                autoComplete="off"
-                required
-                value={form.data.note}
-                onChange={(e) => form.setData('note', e.target.value)}
-                error={form.errors.note}
-            />
-            <ConfirmButton
-                title="Reverse this entry?"
-                description="A reversal entry cancels its change to the stock. The entry stays in the history."
-                confirmLabel="Reverse"
-                busyLabel="Reversing…"
-                processing={form.processing}
-                variant="outline"
-                className="self-start"
-                onConfirm={send}
+            Reverse
+        </Button>
+    ) : null;
+}
+
+/** Asks why an entry is wrong, over the page, and reverses it (016 AS4-5). */
+function ReverseEntry({
+    entryId,
+    item,
+    onClose,
+}: {
+    entryId: string;
+    item: string;
+    onClose: () => void;
+}) {
+    return (
+        <FormOverlay title={`Reverse stock entry of ${item}`} onClose={onClose}>
+            <OverlayForm
+                form={stockEntryReversals.store.form(entryId)}
+                save="Reverse"
+                saving="Reversing…"
+                destructive
             >
-                Reverse
-            </ConfirmButton>
-        </form>
+                {({ errors }) => (
+                    <>
+                        <FieldDescription>
+                            A reversal entry cancels its change to the stock.
+                            The entry stays in the history.
+                        </FieldDescription>
+                        <Field
+                            id={`reverse-${entryId}-note`}
+                            name="note"
+                            label="Why is this entry wrong?"
+                            autoComplete="off"
+                            error={errors.note}
+                        />
+                    </>
+                )}
+            </OverlayForm>
+        </FormOverlay>
     );
 }

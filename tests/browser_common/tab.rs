@@ -6,10 +6,16 @@ use std::time::{Duration, Instant};
 use chromiumoxide::Page;
 use chromiumoxide::cdp::browser_protocol::emulation::SetDeviceMetricsOverrideParams;
 use chromiumoxide::cdp::browser_protocol::log::{self, EventEntryAdded, LogEntrySource};
+use chromiumoxide::cdp::browser_protocol::page::AddScriptToEvaluateOnNewDocumentParams;
 use futures::StreamExt;
 use serde_json::Value;
 
 use super::{OWNER_PASSWORD, OWNER_USERNAME, Task, WAIT};
+
+/// Inertia puts a new page's own scroll position back a frame after it renders: it asks for that
+/// frame, then says `navigate`.
+const NOTE_SCROLL_IS_BACK: &str = "document.addEventListener('inertia:navigate',
+    () => requestAnimationFrame(() => { window.scrollIsBack = true; }), { once: true });";
 
 pub struct Tab {
     pub page: Page,
@@ -28,6 +34,11 @@ impl Tab {
         page.execute(log::EnableParams::default())
             .await
             .expect("log");
+        page.execute(AddScriptToEvaluateOnNewDocumentParams::new(
+            NOTE_SCROLL_IS_BACK,
+        ))
+        .await
+        .expect("scroll note");
         let log = Arc::new(Mutex::new(Vec::new()));
         let sink = log.clone();
         let listening = tokio::spawn(async move {
@@ -107,7 +118,10 @@ impl Tab {
     }
 
     async fn rendered(&self, path: &str) {
-        let ready = "document.readyState === 'complete' && document.querySelector('main') !== null";
+        // A font that arrives later still moves the page, and so does Inertia.
+        let ready = "document.readyState === 'complete' && document.querySelector('main') !== null
+                     && document.fonts.status === 'loaded'
+                     && (window.scrollIsBack || !document.querySelector('[scroll-region]'))";
         self.must(ready, &format!("{path} did not render")).await;
     }
 

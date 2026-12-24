@@ -60,4 +60,6 @@ data class Standing(
     @SerialName("sign_in") val signIn: String,
     val session: String,
     val recording: Boolean,
+    /** That of the shop's [PaymentMethods] now. */
+    @SerialName("methods_revision") val methodsRevision: Long,
 )

@@ -26,11 +26,17 @@ function renderZones() {
     return document.querySelector<HTMLInputElement>('input[name=time_zone]')!;
 }
 
+/** Opens the list; the box to type in has the focus. */
+function openList() {
+    fireEvent.click(screen.getByRole('combobox'));
+
+    return screen.getByRole('combobox', { name: 'Search' });
+}
+
 describe('Choice, searchable', () => {
-    it('narrows the list to what is typed, ignoring case and underscores', () => {
+    it('f016 AS4-7 narrows the list to what is typed, ignoring case and underscores', () => {
         renderZones();
-        fireEvent.click(screen.getByRole('combobox'));
-        fireEvent.change(screen.getByRole('searchbox'), {
+        fireEvent.change(openList(), {
             target: { value: 'new york' },
         });
 
@@ -38,10 +44,9 @@ describe('Choice, searchable', () => {
         expect(shown).toEqual(['America/New_York']);
     });
 
-    it('picks the highlighted match with Enter and sends it with the form', () => {
+    it('f016 AS4-7 picks the highlighted match with Enter and sends it with the form', () => {
         const hidden = renderZones();
-        fireEvent.click(screen.getByRole('combobox'));
-        const search = screen.getByRole('searchbox');
+        const search = openList();
         fireEvent.change(search, { target: { value: 'asia' } });
         fireEvent.keyDown(search, { key: 'ArrowDown' });
         fireEvent.keyDown(search, { key: 'Enter' });
@@ -53,9 +58,9 @@ describe('Choice, searchable', () => {
         );
     });
 
-    it('picks an option by tapping it', () => {
+    it('f016 AS4-7 picks an option by tapping it', () => {
         const hidden = renderZones();
-        fireEvent.click(screen.getByRole('combobox'));
+        openList();
         fireEvent.click(screen.getByRole('option', { name: 'UTC' }));
 
         expect(hidden.value).toBe('UTC');
@@ -63,12 +68,24 @@ describe('Choice, searchable', () => {
 
     it('says so when nothing matches', () => {
         renderZones();
-        fireEvent.click(screen.getByRole('combobox'));
-        fireEvent.change(screen.getByRole('searchbox'), {
+        fireEvent.change(openList(), {
             target: { value: 'atlantis' },
         });
 
         expect(screen.queryAllByRole('option')).toHaveLength(0);
         expect(screen.getByText('Nothing matches.')).toBeTruthy();
+    });
+
+    it('f016 AS4-7 opens at the zone it has, with every zone in the order given', () => {
+        renderZones();
+        openList();
+        const options = screen.getAllByRole('option');
+
+        expect(options.map((o) => o.textContent)).toEqual(
+            zones.map((z) => z.label),
+        );
+        const at = options.find((o) => o.ariaSelected === 'true');
+        expect(at?.textContent).toBe('Asia/Manila');
+        expect(document.querySelector('[data-slot=command]')).toBeTruthy();
     });
 });

@@ -1,9 +1,12 @@
-//! 011 research R12, FR-016: the server gives each product a picture colour when it is added.
+//! 011 research R12, FR-016: the server gives each product a picture colour when it is added. 016
+//! replaced three of its rules (016 research R4): the owner can choose and change the colour, a
+//! service has one too, and neighbours in the price list may have the same one.
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
-use app::models::{AuditEntry, CatalogueItem, ItemKind, Shop, User};
-use app::support::{Money, now_ms};
+use app::models::{CatalogueItem, ItemKind, LineSpec, Sale, Shop, User};
+use app::support::{Money, now_ms, shop_time};
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 struct Fx {
     owner: User,
@@ -26,6 +29,8 @@ impl Fx {
             unit: kind.stocked().then(|| "sachet".to_owned()),
             opening: None,
             low_stock: None,
+            icon: None,
+            colour: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())
             .await
@@ -35,20 +40,6 @@ impl Fx {
     async fn add(&self, name: &str) -> i64 {
         let item = self.add_to(&self.shop, name, ItemKind::Product).await;
         item.colour.expect("a product has a colour")
-    }
-
-    /// The shop's product colours in price list order.
-    async fn colours(&self) -> Vec<i64> {
-        CatalogueItem::query()
-            .filter(CatalogueItem::shop_id.eq(self.shop.id))
-            .filter(CatalogueItem::kind.eq(ItemKind::Product))
-            .order_by(CatalogueItem::name)
-            .get()
-            .await
-            .unwrap()
-            .into_iter()
-            .filter_map(|item| item.colour)
-            .collect()
     }
 }
 
@@ -69,21 +60,6 @@ async fn f011_colours_the_least_used_comes_first(_app: Application) {
 }
 
 #[laravel::test]
-async fn f011_colours_neighbours_in_the_price_list_differ(_app: Application) {
-    let fx = fx().await;
-    // Every new product lands between the same two, so their colours come up again and again.
-    fx.add("A").await;
-    fx.add("Z").await;
-    for n in 0..40 {
-        let place = if n % 2 == 0 { n } else { 99 - n };
-        fx.add(&format!("M{place:02}")).await;
-        let colours = fx.colours().await;
-        let mut pairs = colours.windows(2);
-        assert!(pairs.all(|pair| pair[0] != pair[1]), "{colours:?}");
-    }
-}
-
-#[laravel::test]
 async fn f011_colours_stay_after_a_rename_or_a_later_item(_app: Application) {
     let fx = fx().await;
     let item = fx.add_to(&fx.shop, "Bleach", ItemKind::Product).await;
@@ -100,15 +76,80 @@ async fn f011_colours_stay_after_a_rename_or_a_later_item(_app: Application) {
     assert_eq!((now.name.as_str(), now.colour), ("Whitener", item.colour));
 }
 
+/// 016 gives a service teal and puts both choices in the history.
 #[laravel::test]
-async fn f011_colours_are_for_products_only_and_not_in_the_history(_app: Application) {
+async fn f011_colours_are_not_for_machine_items(_app: Application) {
     let fx = fx().await;
-    fx.add("Bleach").await;
-    for kind in [ItemKind::Washer, ItemKind::Dryer, ItemKind::Service] {
+    for (kind, colour) in [
+        (ItemKind::Washer, None),
+        (ItemKind::Dryer, None),
+        (ItemKind::Service, Some(12)),
+    ] {
         let item = fx.add_to(&fx.shop, &format!("{kind:?}"), kind).await;
-        assert_eq!(item.colour, None);
+        assert_eq!(item.colour, colour);
     }
-    let entries = AuditEntry::query().get().await.unwrap();
-    assert!(!entries.is_empty());
-    assert!(entries.iter().all(|e| !e.data.contains("colour")));
+}
+
+#[laravel::test]
+async fn f011_colours_reach_every_list_of_products(app: Application) {
+    let fx = fx().await;
+    let soap = fx.add_to(&fx.shop, "Soap", ItemKind::Product).await;
+    fx.add_to(&fx.shop, "Bleach", ItemKind::Product).await;
+    let fold = fx.add_to(&fx.shop, "Fold", ItemKind::Service).await;
+    let line = |item: &CatalogueItem| LineSpec {
+        item_id: item.id,
+        item_name: item.name.clone(),
+        item_kind: item.kind,
+        machine_id: None,
+        quantity: 1,
+        unit_price_minor: 1_500,
+    };
+    let shop = fx.shop.id;
+    Sale::factory()
+        .state(move |sale, _| sale.shop_id(shop))
+        .no_shift()
+        .lines(vec![line(&soap), line(&fold)])
+        .create()
+        .await
+        .unwrap();
+
+    for (path, list, at) in [
+        ("items", "items", "/colour"),
+        ("stock", "rows", "/item/colour"),
+        ("item-sales", "rows", "/colour"),
+    ] {
+        let page = app
+            .get(format!("/shops/{}/{path}", fx.shop.id))
+            .acting_as(&fx.owner)
+            .await
+            .assert_ok()
+            .assert_inertia();
+        let rows = page.prop(list).unwrap().as_array().unwrap().clone();
+        let colour = |name: &str| {
+            rows.iter()
+                .find(|r| r["name"] == name || r["item"]["name"] == name)
+                .map(|r| r.pointer(at).cloned())
+        };
+        assert_eq!(colour("Soap"), Some(Some(json!(soap.colour))), "{path}");
+        if path != "stock" {
+            assert_eq!(colour("Fold"), Some(Some(json!(12))), "{path}");
+        }
+    }
+    let page = app
+        .get(format!("/items/{}/stock", soap.id))
+        .acting_as(&fx.owner)
+        .await
+        .assert_inertia();
+    assert_eq!(page.prop("item").unwrap()["colour"], json!(soap.colour));
+
+    let now = shop_time::local_text(now_ms(), &fx.shop.time_zone).unwrap();
+    let today = &now[..10];
+    let page = app
+        .get(format!("/shops/{}/no-shift-sales/{today}", fx.shop.id))
+        .acting_as(&fx.owner)
+        .await
+        .assert_inertia();
+    let lines = &page.prop("sales").unwrap()[0]["lines"];
+    assert_eq!(lines[0]["colour"], json!(soap.colour));
+    assert_eq!(lines[1]["colour"], json!(12));
 }

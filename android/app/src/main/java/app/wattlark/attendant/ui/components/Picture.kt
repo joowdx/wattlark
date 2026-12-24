@@ -23,21 +23,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.ui.theme.ItemPicture
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
+import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.PictureColors
 import app.wattlark.attendant.ui.theme.PictureShape
 
 const val MOVING_TAG = "picture-moving"
-
-private val products = listOf(PictureColors.Product0, PictureColors.Product1, PictureColors.Product2)
-
-/** A product's colour comes from its id, so it is the same on every screen and never changes. */
-fun pictureColors(kind: ItemKind, itemId: String): PictureColors = when (kind) {
-    ItemKind.Washer -> PictureColors.Washer
-    ItemKind.Dryer -> PictureColors.Dryer
-    ItemKind.Service -> PictureColors.Service
-    ItemKind.Product -> products[itemId.sumOf { it.code } % products.size]
-}
 
 fun pictureMoves(running: Boolean, motionAllowed: Boolean) = running && motionAllowed
 
@@ -47,17 +39,19 @@ fun pictureMoves(running: Boolean, motionAllowed: Boolean) = running && motionAl
  */
 @Composable
 fun Picture(
-    kind: ItemKind,
-    colors: PictureColors,
+    picture: ItemPicture,
     modifier: Modifier = Modifier,
     running: Boolean = false,
     framed: Boolean = true,
 ) {
+    val kind = picture.kind
+    val set = LocalPictureSet.current
+    val colors = set.colors(picture)
     val moves = pictureMoves(running, LocalMotionAllowed.current) && kind in setOf(ItemKind.Washer, ItemKind.Dryer)
     val frame = if (framed) Modifier.clip(PictureShape).gradient(colors) else Modifier
     Box(modifier = modifier.aspectRatio(1f).then(frame)) {
         if (!moves) {
-            Spacer(Modifier.fillMaxSize().pieces { stillPicture(kind, colors) })
+            Spacer(Modifier.fillMaxSize().pieces { set.drawing(picture)?.map { it.piece(colors) } ?: stillMachine(kind, colors) })
             return@Box
         }
         Spacer(Modifier.fillMaxSize().pieces { door(colors) })

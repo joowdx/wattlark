@@ -1,13 +1,15 @@
 // Fails when the status page's first-load JavaScript exceeds 250 KB gzipped (research R24,
 // T069): the app entry plus the Status page chunk and every chunk they import statically, from
 // public/build/manifest.json. Until the Status page exists, the entry alone is checked.
+// Fails too when the font files together exceed 120 KB (011 plan, T076).
 // Usage: node build/check-bundle.mjs [dir]
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const LIMIT = 250 * 1000;
+const FONT_LIMIT = 120 * 1000;
 const ENTRY = 'resources/js/app.tsx';
 const PAGE = 'resources/js/pages/Status.tsx';
 
@@ -68,12 +70,22 @@ for (const key of chunks) {
     console.log(`  ${(size / 1000).toFixed(1).padStart(7)} KB  ${file}`);
 }
 
-const verdict = total <= LIMIT ? 'ok' : 'too large';
-const line = `check-bundle: ${verdict}, ${(total / 1000).toFixed(1)} KB gzipped of ${LIMIT / 1000} KB`;
+// Font files are compressed already, so their own size is what a browser downloads.
+const fonts = readdirSync(dir, { recursive: true })
+    .filter((file) => /\.(woff2?|ttf|otf)$/.test(file))
+    .reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
 
-if (total > LIMIT) {
-    console.error(line);
-    process.exit(1);
-}
+const report = (size, limit, what) => {
+    const verdict = size <= limit ? 'ok' : 'too large';
+    const line = `check-bundle: ${verdict}, ${(size / 1000).toFixed(1)} KB ${what} of ${limit / 1000} KB`;
 
-console.log(line);
+    if (size > limit) {
+        console.error(line);
+        process.exitCode = 1;
+    } else {
+        console.log(line);
+    }
+};
+
+report(total, LIMIT, 'gzipped');
+report(fonts, FONT_LIMIT, 'of fonts');

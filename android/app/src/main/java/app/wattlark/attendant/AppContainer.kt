@@ -20,6 +20,7 @@ import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.lock.OfflineSignIn
+import app.wattlark.attendant.pay.PaymentMethodList
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.photos.PhotoList
 import app.wattlark.attendant.photos.PhotoSender
@@ -41,6 +42,7 @@ import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
+import app.wattlark.attendant.records.WaitingSales
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
 import java.io.IOException
@@ -91,6 +93,9 @@ class AppContainer(
     val photos = PhotoStore(photoFiles, photoList, clock)
 
     val figures = ShownFigures(cache, records, clock)
+    val waitingSales = WaitingSales(records, clock)
+
+    val paymentMethods = PaymentMethodList(cache) { call { paymentMethods() } }
 
     val offlineSignIn = OfflineSignIn(deviceStore, tablet)
 
@@ -230,7 +235,12 @@ class AppContainer(
         val token = deviceStore.deviceToken().orEmpty()
         val api = enrolledApi()
         return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = session.active?.signInId)) }
-            .also { if (it is ApiResult.Ok) scope.launch { resumeSession(api, token) } }
+            .also { if (it is ApiResult.Ok) scope.launch { follow(it.value, api, token) } }
+    }
+
+    private suspend fun follow(standing: Standing, api: AttendantApi, phoneToken: String) {
+        resumeSession(api, phoneToken)
+        if (session.token != null) paymentMethods.follow(standing.methodsRevision)
     }
 
     /** Exchanges the key of a sign-in without the server for a session; tried again at the next contact. */

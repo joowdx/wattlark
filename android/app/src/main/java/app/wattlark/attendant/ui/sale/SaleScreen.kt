@@ -58,10 +58,11 @@ import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
+import app.wattlark.attendant.ui.theme.ItemPicture
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
+import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.MOTION_MS
-import app.wattlark.attendant.ui.theme.PictureColors
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 
@@ -137,7 +138,7 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
                 Skeleton(116, columns = 2)
                 Skeleton(150, 150, columns = 3)
             }
-            state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), viewModel::loadCatalogue)
+            state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), { viewModel.loadCatalogue() })
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
             else -> ServiceCards(state, states, viewModel, shop.currency)
         }
@@ -184,10 +185,13 @@ private fun ServiceCards(state: SaleScreenState, states: MachineStates, viewMode
 private fun SaleScreenState.inSale(item: CatalogueItem): Long = lines.filter { it.item.id == item.id }.sumOf { it.quantity }
 
 private val KindFilter.headerColor: Color
-    get() = when (this) {
+    @Composable get() = when (this) {
         KindFilter.All -> HeaderColors.Sell
-        KindFilter.Wash -> PictureColors.Washer.dark
-        KindFilter.Dry -> PictureColors.Dryer.dark
-        KindFilter.Products -> PictureColors.Product0.dark
-        KindFilter.Services -> PictureColors.Service.dark
+        KindFilter.Wash -> plainColor(ItemKind.Washer)
+        KindFilter.Dry -> plainColor(ItemKind.Dryer)
+        KindFilter.Products -> plainColor(ItemKind.Product)
+        KindFilter.Services -> plainColor(ItemKind.Service)
     }
+
+@Composable
+private fun plainColor(kind: ItemKind) = LocalPictureSet.current.colors(ItemPicture(kind)).dark

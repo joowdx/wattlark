@@ -23,6 +23,8 @@ import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.ui.sale.MachineState
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.ItemPicture
+import app.wattlark.attendant.ui.theme.picture
 
 /**
  * The shop's machines of the item's kind; choosing one adds the line. The state is information only (AS8-9);
@@ -33,7 +35,7 @@ fun MachineSheet(item: CatalogueItem, machines: List<Machine>, states: MachineSt
     val choose = stringResource(if (item.kind == ItemKind.Washer) R.string.machine_choose_washer else R.string.machine_choose_dryer)
     AppSheet(onDismiss) {
         LazyColumn {
-            item { SheetHead(item.name, choose) { Picture(item.kind, pictureColors(item.kind, item.id), it) } }
+            item { SheetHead(item.name, choose) { Picture(item.picture, it) } }
             if (states.offline && machines.isNotEmpty()) {
                 item {
                     Text(
@@ -59,7 +61,7 @@ private fun MachineRow(machine: Machine, kind: ItemKind, state: MachineState?, o
     SheetRow(
         onClick = onChoose,
         modifier = Modifier.semantics { contentDescription = spoken },
-        leading = { Picture(kind, pictureColors(kind, machine.id), Modifier.size(44.dp), running = state == MachineState.Running) },
+        leading = { Picture(ItemPicture(kind), Modifier.size(44.dp), running = state == MachineState.Running) },
     ) {
         FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}) {
             Text(machine.name, style = MaterialTheme.typography.titleSmall)

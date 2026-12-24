@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export type Tab = {
     href: string;
@@ -24,34 +25,34 @@ export default function Tabs({
                 const { count = 0 } = tab;
 
                 return (
-                    <Link
+                    <Button
                         key={tab.href}
-                        href={tab.href}
-                        aria-current={tab.current ? 'page' : undefined}
-                        aria-label={
-                            count > 0
-                                ? `${tab.label}, ${tab.countLabel ?? count}`
-                                : undefined
-                        }
-                        className={cn(
-                            'inline-flex min-h-11 items-center gap-2 rounded-full bg-white/13 px-4 text-sm font-semibold transition-colors hover:bg-white/20',
-                            tab.current &&
-                                'bg-primary text-primary-foreground hover:bg-primary',
-                        )}
+                        asChild
+                        size="sm"
+                        variant={tab.current ? 'default' : 'secondary'}
                     >
-                        {tab.label}
-                        {count > 0 && (
-                            <span
-                                className={cn(
-                                    'min-w-5.5 rounded-full bg-primary px-1.5 text-center font-bold text-primary-foreground',
-                                    tab.current &&
-                                        'bg-primary-foreground text-primary',
-                                )}
-                            >
-                                {count}
-                            </span>
-                        )}
-                    </Link>
+                        <Link
+                            href={tab.href}
+                            aria-current={tab.current ? 'page' : undefined}
+                            aria-label={
+                                count > 0
+                                    ? `${tab.label}, ${tab.countLabel ?? count}`
+                                    : undefined
+                            }
+                        >
+                            {tab.label}
+                            {count > 0 && (
+                                <Badge
+                                    variant={
+                                        tab.current ? 'secondary' : 'default'
+                                    }
+                                    className="min-w-5.5 px-1.5 py-0"
+                                >
+                                    {count}
+                                </Badge>
+                            )}
+                        </Link>
+                    </Button>
                 );
             })}
         </nav>

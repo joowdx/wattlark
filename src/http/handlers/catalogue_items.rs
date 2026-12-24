@@ -3,9 +3,9 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::actions::catalogue_items;
+use crate::actions::{catalogue_items, item_pictures};
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
-use crate::http::resources::CatalogueRow;
+use crate::http::resources::{CatalogueRow, PictureChoices};
 use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
 use crate::services::Clock;
 
@@ -28,6 +28,8 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         props! {
             items,
             kinds => [ItemKind::Washer, ItemKind::Dryer, ItemKind::Product, ItemKind::Service],
+            pictures => PictureChoices::all(),
+            suggested_colour => item_pictures::suggested_colour(shop.id).await?,
         },
     ))
 }

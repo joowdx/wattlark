@@ -1,3 +1,4 @@
+import { PANEL } from '@/lib/look';
 import type { Money, ShiftSummary } from '@/types';
 
 /** An amount added or taken away: `+ ₱810.00`, `− ₱90.00`. */
@@ -48,16 +49,13 @@ export default function ShiftAdjustment({ shift }: { shift: ShiftSummary }) {
     }
 
     return (
-        <section
-            aria-labelledby="shift-adjustment"
-            className="mt-4 border-t pt-4"
-        >
-            <h3 id="shift-adjustment" className="mb-2 text-sm font-medium">
+        <section aria-labelledby="shift-adjustment" className={PANEL}>
+            <h3 id="shift-adjustment" className="mb-2 font-bold">
                 Changed after closing
             </h3>
             <dl
                 data-testid="adjustment"
-                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2"
             >
                 {lines.map(([label, amount]) => (
                     <div key={label} className="contents">

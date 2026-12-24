@@ -7,25 +7,33 @@ use laravel::storage::{self, Bytes, Disk, NotFound};
 use laravel::str::Uuid;
 
 use crate::models::{PhotoState, ReceiptPhoto, Sale};
+use crate::support::transaction;
 
 fn disk() -> laravel::Result<Disk> {
     storage::disk("receipts")
 }
 
-/// Stores the photo of `sale`: the file first, so that a row always had one.
-pub async fn keep(sale: &Sale, photo: Bytes, now_ms: i64) -> laravel::Result<()> {
+/// Stores the photo of `sale`: the file first, so that a row always had one. False when it was
+/// here already, also when it arrives twice at once.
+pub async fn keep(sale: &Sale, photo: Bytes, now_ms: i64) -> laravel::Result<bool> {
     let path = format!("{}/{}.jpg", sale.shop_id, sale.id);
     let bytes = photo.len() as i64;
     disk()?.put(&path, photo).await?;
-    create!(ReceiptPhoto {
-        sale_id: sale.id,
-        shop_id: sale.shop_id,
-        path: path,
-        bytes: bytes,
-        arrived_ms: now_ms,
+    transaction::write(async || {
+        if ReceiptPhoto::find(sale.id).await?.is_some() {
+            return Ok(false);
+        }
+        create!(ReceiptPhoto {
+            sale_id: sale.id,
+            shop_id: sale.shop_id,
+            path: path,
+            bytes: bytes,
+            arrived_ms: now_ms,
+        })
+        .await?;
+        Ok(true)
     })
-    .await?;
-    Ok(())
+    .await
 }
 
 /// The photo of `sale`; None when there is none to show.

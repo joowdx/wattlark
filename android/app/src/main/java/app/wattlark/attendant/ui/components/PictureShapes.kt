@@ -3,16 +3,19 @@ package app.wattlark.attendant.ui.components
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.ui.theme.DrawingPiece
 import app.wattlark.attendant.ui.theme.PictureColors
+import app.wattlark.attendant.ui.theme.Shade
 
 /** The mock-up's drawings on a 100 x 100 grid (research R16). */
 internal const val GRID = 100f
@@ -27,7 +30,7 @@ internal class Piece(private val path: Path, private val color: Color, private v
         path,
         color,
         alpha,
-        if (stroke == null) Fill else Stroke(stroke, cap = StrokeCap.Round),
+        if (stroke == null) Fill else Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
 }
 
@@ -35,12 +38,24 @@ internal fun DrawScope.drawPieces(pieces: List<Piece>) = scale(size.width / GRID
     pieces.forEach { it.draw(this) }
 }
 
-internal fun stillPicture(kind: ItemKind, colors: PictureColors): List<Piece> = when (kind) {
-    ItemKind.Washer -> door(colors) + water(colors) + bubbles() + shine()
-    ItemKind.Dryer -> door(colors) + List(HEAT_LINES) { heat(it, colors) } + shine()
-    ItemKind.Product -> sachet(colors)
-    ItemKind.Service -> listOf(star(45f, 55f, 34f, 0.96f), star(78f, 24f, 14f, 0.8f), star(80f, 76f, 9f, 0.6f))
+/** A piece has a fill or a stroke, never both. */
+internal fun DrawingPiece.piece(colors: PictureColors): Piece {
+    val path = path(d).apply { if (evenOdd) fillType = PathFillType.EvenOdd }
+    return Piece(path, colors.of(fill ?: stroke), opacity, width.takeIf { stroke != null })
 }
+
+private fun PictureColors.of(shade: Shade?) = when (shade) {
+    Shade.Light -> light
+    Shade.Deep -> dark
+    Shade.White, null -> Color.White
+}
+
+internal fun stillMachine(kind: ItemKind, colors: PictureColors): List<Piece> =
+    if (kind == ItemKind.Washer) {
+        door(colors) + water(colors) + bubbles() + shine()
+    } else {
+        door(colors) + List(HEAT_LINES) { heat(it, colors) } + shine()
+    }
 
 internal fun door(colors: PictureColors) = listOf(
     Piece(circle(50f, 50f, 42f), Color.White, 0.25f),
@@ -78,38 +93,6 @@ internal fun heat(line: Int, colors: PictureColors, copies: Int = 1): Piece {
     return Piece(path(lines), if (line == 1) Color(0xFFFFE0A3) else colors.light, stroke = 5.5f)
 }
 
-private fun sachet(colors: PictureColors): List<Piece> {
-    val top = (0..8).joinToString("") { "L${28 + it * 5.5} ${if (it % 2 == 1) 12 else 16}" }
-    val bottom = (0..8).joinToString("") { "L${72 - it * 5.5} ${if (it % 2 == 1) 88 else 84}" }
-    return listOf(
-        Piece(tilted("M28 16${top}L72 84${bottom}Z"), Color.White, 0.95f),
-        Piece(tilted("M28 30H72V70H28Z"), colors.light),
-        Piece(circle(50f, 50f, 13f), Color.White),
-        Piece(tilted("M50 40c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14Z"), colors.dark),
-        Piece(tilted("M28 23H72M28 77H72"), colors.light, 0.6f, stroke = 1.5f),
-        Piece(tilted("M60 16h7v68h-7z"), Color.White, 0.22f),
-    )
-}
-
-private fun star(x: Float, y: Float, r: Float, alpha: Float): Piece {
-    val near = r * 0.14f
-    val star = Path().apply {
-        moveTo(x, y - r)
-        quadraticTo(x + near, y - near, x + r, y)
-        quadraticTo(x + near, y + near, x, y + r)
-        quadraticTo(x - near, y + near, x - r, y)
-        quadraticTo(x - near, y - near, x, y - r)
-        close()
-    }
-    return Piece(star, Color.White, alpha)
-}
-
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
-
-private fun tilted(data: String): Path = path(data).apply {
-    translate(Offset(-50f, -50f))
-    transform(Matrix().apply { rotateZ(-10f) })
-    translate(Offset(50f, 50f))
-}
 
 private fun circle(x: Float, y: Float, r: Float) = Path().apply { addOval(Rect(Offset(x, y), r)) }

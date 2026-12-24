@@ -1,22 +1,20 @@
 import { useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import Choice from '@/components/Choice';
-import Field from '@/components/Field';
+import { useRef, useState } from 'react';
+import Empty from '@/components/Empty';
 import FormError from '@/components/FormError';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import ItemCards from '@/components/ItemCards';
+import PaymentChoice, { CASH } from '@/components/PaymentChoice';
+import Picture from '@/components/Picture';
 import {
     MachineField,
     QuantityField,
+    needsMachine,
     soleMachine,
 } from '@/components/SaleLineFields';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { paidBy } from '@/lib/labels';
-import { sales } from '@/lib/routes';
+import { Button } from '@/components/ui/button';
+import { moneyText } from '@/lib/money';
+import { catalogueItems, sales } from '@/lib/routes';
 import type { CounterItem, CounterMachine, CounterMethod } from '@/types';
-
-const CASH = 'cash';
 
 type Draft = {
     key: number;
@@ -25,16 +23,20 @@ type Draft = {
     quantity: string;
 };
 
+const units = (line: Draft) => Number.parseInt(line.quantity, 10) || 0;
+
 /**
- * A sale being rung up (003 AS1-2 to AS1-4): its lines, the payment and the
- * reference, for a method that asks for one (015). The server prices every line; the form sends the price it showed so a change since
- * is refused rather than charged, and the shift it showed so a sale never lands elsewhere (011
- * AS1-5). The `submit_key` makes a retried or double-tapped send one sale: every page brings a new
- * one, but a sale keeps its own until it is stored.
+ * A sale being rung up (003 AS1-2 to AS1-4, 011 AS4-1): the shop's items as cards to tap, and
+ * beside them the sale with its total, the payment and, for a method that asks for one, the
+ * reference (015). The server prices every line; the form sends the price it showed so a change
+ * since is refused rather than charged, and the shift it showed so a sale never lands elsewhere
+ * (011 AS1-5). The `submit_key` makes a retried or double-tapped send one sale: every page brings
+ * a new one, but a sale keeps its own until it is stored.
  */
 export default function SaleForm({
     shopId,
     shiftId,
+    currency,
     items,
     machines,
     methods,
@@ -44,6 +46,7 @@ export default function SaleForm({
     shopId: string;
     /** The open shift the sale goes into; null for none. */
     shiftId: string | null;
+    currency: string;
     items: CounterItem[];
     machines: CounterMachine[];
     methods: CounterMethod[];
@@ -51,40 +54,60 @@ export default function SaleForm({
     stopped?: boolean;
 }) {
     const [key, setKey] = useState(submitKey);
-    const [next, setNext] = useState(1);
-    const blank = (key: number): Draft => ({
-        key,
-        item_id: items[0]?.id ?? '',
-        machine_id: soleMachine(items[0], machines),
-        quantity: '1',
-    });
+    const [next, setNext] = useState(0);
+    const total = useRef<HTMLParagraphElement>(null);
     const form = useForm({
         // `cash` or the id of a method, so that a method keeps its place when it is changed.
         pay_by: CASH,
         reference: '',
-        lines: [blank(0)],
+        lines: [] as Draft[],
     });
     const { data, processing } = form;
     const errors: Partial<Record<string, string>> = form.errors;
     const cash = data.pay_by === CASH;
     const method = methods.find((m) => m.id === data.pay_by);
+    const byId = new Map(items.map((item) => [item.id, item]));
     const lineError = (i: number, field: string) =>
         errors[`lines.${i}.${field}`];
+    const picked = (item: CounterItem) =>
+        data.lines
+            .filter((l) => l.item_id === item.id)
+            .reduce((sum, l) => sum + units(l), 0);
+    const price = (l: Draft) => byId.get(l.item_id)?.price.minor ?? 0;
+    // As shown; the server adds it up again from its own prices.
+    const totalMinor = data.lines.reduce(
+        (sum, l) => sum + price(l) * units(l),
+        0,
+    );
 
-    const setLine = (i: number, change: Partial<Draft>) =>
+    const setLine = (key: number, change: Partial<Draft>) =>
         form.setData(
             'lines',
-            data.lines.map((l, j) => (j === i ? { ...l, ...change } : l)),
+            data.lines.map((l) => (l.key === key ? { ...l, ...change } : l)),
         );
-    const pickItem = (i: number, itemId: string) => {
-        const item = items.find((it) => it.id === itemId);
-        setLine(i, {
-            item_id: itemId,
-            machine_id: soleMachine(item, machines),
-        });
+    const removeLine = (key: number) => {
+        form.setData(
+            'lines',
+            data.lines.filter((l) => l.key !== key),
+        );
+        // The button that was pressed is gone, so the keyboard goes on from the total.
+        total.current?.focus();
     };
-    const addLine = () => {
-        form.setData('lines', [...data.lines, blank(next)]);
+    /** One more of the item; a wash that could go into another machine is a line of its own. */
+    const pick = (item: CounterItem) => {
+        const machine_id = soleMachine(item, machines);
+        const line = data.lines.findLast((l) => l.item_id === item.id);
+
+        if (line && (machine_id !== '' || !needsMachine(item))) {
+            setLine(line.key, { quantity: String(units(line) + 1) });
+
+            return;
+        }
+
+        form.setData('lines', [
+            ...data.lines,
+            { key: next, item_id: item.id, machine_id, quantity: '1' },
+        ]);
         setNext(next + 1);
     };
 
@@ -94,19 +117,12 @@ export default function SaleForm({
         payment: method ? 'method' : CASH,
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
-        lines: d.lines.map((l) => {
-            const item = items.find((it) => it.id === l.item_id);
-
-            return {
-                item_id: l.item_id,
-                machine_id:
-                    item && (item.kind === 'washer' || item.kind === 'dryer')
-                        ? l.machine_id || null
-                        : null,
-                quantity: Number.parseInt(l.quantity, 10) || 0,
-                shown_minor: item?.price.minor ?? 0,
-            };
-        }),
+        lines: d.lines.map((l) => ({
+            item_id: l.item_id,
+            machine_id: l.machine_id || null,
+            quantity: units(l),
+            shown_minor: price(l),
+        })),
     }));
 
     const submit = (e: React.FormEvent) => {
@@ -116,169 +132,187 @@ export default function SaleForm({
             onSuccess: (page) => {
                 setKey(page.props.submit_key as string);
                 form.reset();
-                form.setData('lines', [blank(next)]);
-                setNext(next + 1);
             },
         });
     };
 
     if (items.length === 0) {
         return (
-            <p className="text-sm text-muted-foreground">
+            <Empty
+                action={{
+                    href: catalogueItems.index.url(shopId),
+                    label: 'Open the price list',
+                }}
+            >
                 No items to sell yet. Add them to the price list first.
-            </p>
+            </Empty>
         );
     }
 
     return (
         <form
             onSubmit={submit}
-            className="flex flex-col gap-6"
+            className="grid items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
             aria-label="New sale"
         >
-            <ul className="flex flex-col gap-4">
-                {data.lines.map((line, i) => {
-                    const item = items.find((it) => it.id === line.item_id);
-                    const id = `line-${line.key}`;
-
-                    return (
-                        <li
-                            key={line.key}
-                            className="flex flex-col gap-3 rounded-lg border p-3"
+            <ItemCards items={items} picked={picked} onPick={pick} />
+            {/* On a phone this box is only its parts, so that the total can stay in view. */}
+            <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:flex-col min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
+                <div className="flex flex-col gap-3 phone:rounded-[10px] phone:bg-[#1c1c1c] phone:p-4">
+                    {data.lines.length === 0 ? (
+                        <p className="py-2 text-muted-foreground">
+                            Pick an item to start.
+                        </p>
+                    ) : (
+                        <ul
+                            aria-label="This sale"
+                            className="flex flex-col gap-3"
                         >
-                            <div className="flex items-end gap-2">
-                                <Field
-                                    id={`${id}-item`}
-                                    label="Item"
-                                    className="min-w-0 flex-1"
-                                    error={lineError(i, 'item_id')}
-                                >
-                                    <Choice
-                                        id={`${id}-item`}
-                                        value={line.item_id}
-                                        onValueChange={(v) => pickItem(i, v)}
-                                        aria-invalid={
-                                            lineError(i, 'item_id')
-                                                ? true
-                                                : undefined
-                                        }
-                                        options={items.map((it) => ({
-                                            value: it.id,
-                                            label: `${it.name} (${it.price.text})`,
-                                        }))}
-                                    />
-                                </Field>
-                                {data.lines.length > 1 && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label={`Remove ${item?.name ?? 'line'}`}
-                                        onClick={() =>
-                                            form.setData(
-                                                'lines',
-                                                data.lines.filter(
-                                                    (_, j) => j !== i,
-                                                ),
-                                            )
-                                        }
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                )}
-                            </div>
-                            {item &&
-                                (item.kind === 'washer' ||
-                                    item.kind === 'dryer') && (
-                                    <MachineField
-                                        id={`${id}-machine`}
-                                        kind={item.kind}
-                                        itemName={item.name}
-                                        machines={machines}
-                                        value={line.machine_id}
-                                        onChange={(v) =>
-                                            setLine(i, { machine_id: v })
-                                        }
-                                        error={lineError(i, 'machine_id')}
-                                    />
-                                )}
-                            <QuantityField
-                                id={`${id}-quantity`}
-                                value={line.quantity}
-                                onChange={(v) => setLine(i, { quantity: v })}
-                                error={lineError(i, 'quantity')}
-                            />
-                        </li>
-                    );
-                })}
-            </ul>
-            {errors.lines && (
-                <p className="text-sm text-destructive" role="alert">
-                    {errors.lines}
-                </p>
-            )}
-            <Button
-                type="button"
-                variant="outline"
-                className="self-start"
-                onClick={addLine}
-            >
-                <Plus data-icon="inline-start" />
-                Add another item
-            </Button>
-
-            {(methods.length > 0 || !cash) && (
-                <div className="grid gap-1.5">
-                    <Label id="payment-label">Payment</Label>
-                    <ToggleGroup
-                        type="single"
-                        variant="outline"
-                        aria-labelledby="payment-label"
-                        value={data.pay_by}
-                        onValueChange={(v) => v && form.setData('pay_by', v)}
-                        className="flex-wrap self-start"
-                    >
-                        {[{ id: CASH, name: paidBy(null) }, ...methods].map(
-                            (p) => (
-                                <ToggleGroupItem
-                                    key={p.id}
-                                    value={p.id}
-                                    className="min-h-11 px-5"
-                                >
-                                    {p.name}
-                                </ToggleGroupItem>
-                            ),
-                        )}
-                    </ToggleGroup>
+                            {data.lines.map((line, i) => (
+                                <SaleLine
+                                    key={line.key}
+                                    line={line}
+                                    item={byId.get(line.item_id)}
+                                    amount={moneyText(
+                                        price(line) * units(line),
+                                        currency,
+                                    )}
+                                    machines={machines}
+                                    error={(field) => lineError(i, field)}
+                                    onChange={(change) =>
+                                        setLine(line.key, change)
+                                    }
+                                    onRemove={() => removeLine(line.key)}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                    {errors.lines && (
+                        <p
+                            className="text-sm font-semibold text-destructive"
+                            role="alert"
+                        >
+                            {errors.lines}
+                        </p>
+                    )}
+                    <PaymentChoice
+                        methods={methods}
+                        payBy={data.pay_by}
+                        onPayBy={(v) => form.setData('pay_by', v)}
+                        reference={data.reference}
+                        onReference={(v) => form.setData('reference', v)}
+                        totalMinor={totalMinor}
+                        errors={errors}
+                    />
+                    <FormError errors={errors} />
                 </div>
+                <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
+                    <p
+                        ref={total}
+                        tabIndex={-1}
+                        role="status"
+                        className="outline-none min-[821px]:order-first min-[821px]:mb-3"
+                    >
+                        <span className="block text-sm text-muted-foreground">
+                            Total
+                        </span>
+                        <strong className="block text-[2.625rem] leading-[1.1] font-bold tracking-[-.05em] tabular-nums phone:text-2xl">
+                            {moneyText(totalMinor, currency)}
+                        </strong>
+                    </p>
+                    <Button
+                        type="submit"
+                        className="min-[821px]:mt-3 min-[821px]:w-full"
+                        disabled={
+                            processing ||
+                            stopped ||
+                            data.lines.length === 0 ||
+                            !(cash || method)
+                        }
+                        aria-busy={processing || undefined}
+                    >
+                        {processing ? 'Recording…' : 'Record sale'}
+                    </Button>
+                </div>
+            </div>
+        </form>
+    );
+}
+
+function SaleLine({
+    line,
+    item,
+    amount,
+    machines,
+    error,
+    onChange,
+    onRemove,
+}: {
+    line: Draft;
+    /** Missing once it left the price list. */
+    item: CounterItem | undefined;
+    amount: string;
+    machines: CounterMachine[];
+    error: (field: string) => string | undefined;
+    onChange: (change: Partial<Draft>) => void;
+    onRemove: () => void;
+}) {
+    const id = `line-${line.key}`;
+    const name = item?.name ?? 'Item no longer sold';
+    const itemError = error('item_id');
+    const quantityError = error('quantity');
+
+    return (
+        <li className="flex flex-col gap-2">
+            <div className="flex items-center gap-2.5">
+                {item && (
+                    <Picture
+                        kind={item.kind}
+                        icon={item.icon}
+                        colour={item.colour}
+                        size={44}
+                        className="tablet:hidden"
+                    />
+                )}
+                <div className="min-w-0 flex-1">
+                    <p className="font-bold wrap-anywhere">{name}</p>
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                        {amount}
+                    </p>
+                </div>
+                <QuantityField
+                    id={`${id}-quantity`}
+                    itemName={name}
+                    value={line.quantity}
+                    onChange={(quantity) => onChange({ quantity })}
+                    onRemove={onRemove}
+                    invalid={quantityError !== undefined}
+                />
+            </div>
+            {[itemError, quantityError].map(
+                (message, i) =>
+                    message && (
+                        <p
+                            key={i}
+                            id={i === 1 ? `${id}-quantity-error` : undefined}
+                            className="text-sm font-semibold text-destructive"
+                            role="alert"
+                        >
+                            {message}
+                        </p>
+                    ),
             )}
-            {errors.version_id && (
-                <p className="text-sm text-destructive" role="alert">
-                    {errors.version_id}
-                </p>
-            )}
-            {method?.asks_reference && (
-                <Field
-                    id="payment-reference"
-                    label={`${method.name} reference number`}
-                    hint="From the customer's receipt."
-                    autoComplete="off"
-                    value={data.reference}
-                    onChange={(e) => form.setData('reference', e.target.value)}
-                    error={errors.reference}
+            {item && needsMachine(item) && (
+                <MachineField
+                    id={`${id}-machine`}
+                    kind={item.kind}
+                    itemName={item.name}
+                    machines={machines}
+                    value={line.machine_id}
+                    onChange={(machine_id) => onChange({ machine_id })}
+                    error={error('machine_id')}
                 />
             )}
-
-            <FormError errors={errors} />
-            <Button
-                type="submit"
-                size="lg"
-                className="self-start"
-                disabled={processing || stopped || !(cash || method)}
-                aria-busy={processing || undefined}
-            >
-                {processing ? 'Recording…' : 'Record sale'}
-            </Button>
-        </form>
+        </li>
     );
 }

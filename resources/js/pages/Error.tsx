@@ -1,11 +1,10 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import AppLogoIcon from '@/components/AppLogoIcon';
+import { Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
+import AuthLayout from '@/layouts/AuthLayout';
 import { sessions } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 
-// The Inertia error page (contracts/ui-pages.md), in the starter kit's simple auth layout. The
-// server sends its own reason phrase; the owner gets these plain words instead (005 WebError).
+// The Inertia error page (contracts/ui-pages.md). The server sends its own reason phrase; the owner gets these plain words instead (005 WebError).
 
 const TEXTS: Record<number, { title: string; message: string }> = {
     403: { title: 'Refused', message: 'That action was refused.' },
@@ -45,39 +44,27 @@ export default function ErrorPage({
         : (TEXTS[error.status] ?? (error.status >= 500 ? SERVER : OTHER));
 
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center bg-background p-6 md:p-10">
-            <Head title={title} />
-            <main className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
-                <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                    <AppLogoIcon className="size-5" />
-                </div>
-                <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {error.status}
-                    </p>
-                    <h1 className="text-xl font-medium">{title}</h1>
-                    <p className="text-sm text-muted-foreground">{message}</p>
-                </div>
-                {attendant ? (
-                    <Button asChild>
-                        <Link
-                            href={sessions.destroy.url()}
-                            method="post"
-                            as="button"
-                        >
-                            Sign out
-                        </Link>
-                    </Button>
-                ) : (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => window.history.back()}
+        <AuthLayout title={title} label={error.status} description={message}>
+            {attendant ? (
+                <Button asChild className="self-start">
+                    <Link
+                        href={sessions.destroy.url()}
+                        method="post"
+                        as="button"
                     >
-                        Go back
-                    </Button>
-                )}
-            </main>
-        </div>
+                        Sign out
+                    </Link>
+                </Button>
+            ) : (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="self-start"
+                    onClick={() => window.history.back()}
+                >
+                    Go back
+                </Button>
+            )}
+        </AuthLayout>
     );
 }

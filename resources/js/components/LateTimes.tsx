@@ -44,7 +44,7 @@ export default function LateTimes({
     }
 
     return (
-        <span className={cn('block text-xs text-muted-foreground', className)}>
+        <span className={cn('block text-sm text-muted-foreground', className)}>
             {late && (
                 <>
                     {verb} {time(ms)} · arrived {time(arrivedMs)}

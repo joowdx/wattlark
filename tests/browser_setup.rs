@@ -119,9 +119,10 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     let shop = shop.as_str().expect("the shop id in the address");
 
     tab.open(&format!("/shops/{shop}/machines")).await;
-    tab.click(&button("main", "Add machine")).await;
+    tab.open_form(&button("main", "Add machine"), "Add machine")
+        .await;
     tab.fill("#machine-name", "Washer 1").await;
-    tab.click(&button("main", "Add the machine")).await;
+    tab.click(&button(OVERLAY, "Add the machine")).await;
     tab.must(
         "document.body.textContent.includes('Washer 1 added.')",
         "machine not added",
@@ -136,9 +137,11 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
         .id;
 
     tab.open(&format!("/shops/{shop}/accounts")).await;
+    tab.open_form(&button("main", "Add account"), "Add account")
+        .await;
     tab.fill("#account-username", TAPO_USERNAME).await;
     tab.fill("#account-password", TAPO_PASSWORD).await;
-    tab.click(&button("main", "Add the account")).await;
+    tab.click(&button(OVERLAY, "Add the account")).await;
     tab.must(
         "document.querySelector('li[id^=account-]') !== null",
         "account not added",
@@ -160,10 +163,11 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
         .id;
 
     tab.open(&format!("/shops/{shop}/machines")).await;
-    tab.click(&button("main", "Edit Washer 1")).await;
+    tab.open_form(&button("main", "Edit Washer 1"), "Edit Washer 1")
+        .await;
     tab.choose(&format!("machine-{machine}-plug"), PLUG_MAC)
         .await;
-    tab.click(&button("main", "Put this plug on")).await;
+    tab.click(&button(OVERLAY, "Put this plug on")).await;
     let assigned = format!(
         "document.getElementById('machine-{machine}').textContent.includes('Plug assigned')"
     );
@@ -226,16 +230,18 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
         "no machines page",
     )
     .await;
-    if tab.js(format!("{} === null", q("#machine-name"))).await == true {
-        tab.tab_to(&button("main", "Add machine")).await;
-        tab.enter().await;
-    }
+    tab.tab_to(&button("main", "Add machine")).await;
+    tab.enter().await;
+    tab.still().await;
     tab.tab_to(&q("#machine-name")).await;
     tab.type_keys("Washer 1").await;
     tab.enter().await;
-    let added =
-        "document.querySelector('[id^=machine-]:not(#machine-name):not(#machine-kind)') !== null";
-    tab.must(added, "machine not added").await;
+    tab.must(
+        "document.querySelector('li[id^=machine-]') !== null",
+        "machine not added",
+    )
+    .await;
+    tab.form_closed().await;
 
     tab.tab_to(&section("Setup", "accounts")).await;
     tab.enter().await;
@@ -244,6 +250,9 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
         "no accounts page",
     )
     .await;
+    tab.tab_to(&button("main", "Add account")).await;
+    tab.enter().await;
+    tab.still().await;
     tab.tab_to(&q("#account-username")).await;
     tab.type_keys(TAPO_USERNAME).await;
     tab.tab_to(&q("#account-password")).await;
@@ -254,6 +263,7 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
         "account not added",
     )
     .await;
+    tab.form_closed().await;
 
     tab.tab_to(&section("Setup", "plugs")).await;
     tab.enter().await;

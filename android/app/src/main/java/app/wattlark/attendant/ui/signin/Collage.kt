@@ -21,16 +21,16 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.theme.AppColors
-import app.wattlark.attendant.ui.theme.PictureColors
+import app.wattlark.attendant.ui.theme.ItemPicture
 
 internal val CollageHeight = 330.dp
 
-private val washer = ItemKind.Washer to PictureColors.Washer
-private val dryer = ItemKind.Dryer to PictureColors.Dryer
-private val violet = ItemKind.Product to PictureColors.Product0
-private val pink = ItemKind.Product to PictureColors.Product1
-private val blue = ItemKind.Product to PictureColors.Product2
-private val service = ItemKind.Service to PictureColors.Service
+private val washer = ItemPicture(ItemKind.Washer)
+private val dryer = ItemPicture(ItemKind.Dryer)
+private val violet = ItemPicture(ItemKind.Product)
+private val pink = ItemPicture(ItemKind.Product, colour = 1)
+private val blue = ItemPicture(ItemKind.Product, colour = 2)
+private val service = ItemPicture(ItemKind.Service)
 
 private val rows = listOf(
     listOf(washer, dryer, violet, pink),
@@ -67,7 +67,7 @@ internal fun Collage() {
         ) {
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { (kind, colors) -> Picture(kind, colors, Modifier.weight(1f).aspectRatio(1f)) }
+                    row.forEach { Picture(it, Modifier.weight(1f).aspectRatio(1f)) }
                 }
             }
         }

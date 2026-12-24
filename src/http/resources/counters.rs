@@ -5,8 +5,9 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, PaymentMethodVersion, Shop, StockEntry};
+use crate::models::{CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry};
 use crate::support::Money;
+use crate::support::payment_qr::CodeKind;
 
 #[derive(Debug, Serialize)]
 pub struct CounterItem {
@@ -14,8 +15,10 @@ pub struct CounterItem {
     pub name: String,
     pub kind: ItemKind,
     pub price: MoneyResource,
-    /// These four are set for products only.
+    /// The picture of a product or service.
+    pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// These three are set for products only.
     pub unit: Option<String>,
     pub on_hand: Option<i64>,
     pub low: Option<bool>,
@@ -38,6 +41,7 @@ impl CounterItem {
                     price: MoneyResource::new(Money(price.price_minor), &shop.currency),
                     id: item.id,
                     kind: item.kind,
+                    icon: item.icon,
                     colour: item.colour,
                     unit: item.unit,
                     name: item.name,
@@ -54,19 +58,38 @@ pub struct CounterMethod {
     pub version_id: Uuid,
     pub name: String,
     pub asks_reference: bool,
+    pub code: Option<CounterCode>,
+}
+
+/// Whom a method's code pays, for the card that shows it.
+#[derive(Debug, Serialize)]
+pub struct CounterCode {
+    pub kind: CodeKind,
+    pub account_name: Option<String>,
+    pub full_name: Option<String>,
+    /// None until the owner tried it.
+    pub takes_amount: Option<bool>,
 }
 
 impl CounterMethod {
     pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
         let versions = PaymentMethodVersion::on_offer(shop.id).await?;
-        Ok(versions
-            .into_iter()
-            .map(|v| Self {
-                id: v.method_id,
-                version_id: v.id,
-                name: v.name,
-                asks_reference: v.asks_reference,
-            })
-            .collect())
+        let codes = PaymentCode::of_versions(&versions).await?;
+        let methods = versions.into_iter().map(|v| Self {
+            id: v.method_id,
+            version_id: v.id,
+            name: v.name,
+            asks_reference: v.asks_reference,
+            code: v
+                .code_id
+                .and_then(|id| codes.get(&id))
+                .map(|code| CounterCode {
+                    kind: code.kind,
+                    account_name: code.account_name.clone(),
+                    full_name: v.full_name,
+                    takes_amount: v.takes_amount,
+                }),
+        });
+        Ok(methods.collect())
     }
 }

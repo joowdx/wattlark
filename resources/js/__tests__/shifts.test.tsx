@@ -195,7 +195,7 @@ describe('Shifts/Index', () => {
             '/payment-methods/m-gcash/sales',
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
-            (c) => c.textContent,
+            (c) => (c.lastChild as ChildNode).textContent,
         );
         expect(cells[0]).toContain('No shift');
         expect(cells[0]).toContain('3 sales');
@@ -281,11 +281,16 @@ describe('Shifts/Index', () => {
                     .slice(1, 5)
                     .map((c) => c.textContent),
             );
+        // On a phone each amount has its column's name before it.
+        const amounts = (...texts: string[]) =>
+            ['Cash', 'GCash', 'Maya', 'Voided'].map(
+                (name, i) => name + texts[i],
+            );
         expect(cells).toEqual([
             ['Cash', 'GCash', 'Maya', 'Voided'],
-            ['₱60.00', '₱20.00', '—', '₱50.00'],
-            ['₱60.00', '—', '₱30.00', '₱50.00'],
-            ['₱120.00', '₱20.00', '₱30.00', '₱100.00'],
+            amounts('₱60.00', '₱20.00', '—', '₱50.00'),
+            amounts('₱60.00', '—', '₱30.00', '₱50.00'),
+            amounts('₱120.00', '₱20.00', '₱30.00', '₱100.00'),
         ]);
     });
 
@@ -367,6 +372,8 @@ describe('ItemSales', () => {
                         item_id: 'i-wash',
                         name: 'Wash',
                         kind: 'washer',
+                        icon: null,
+                        colour: null,
                         quantity: 3,
                         amount: peso(18_000),
                     },

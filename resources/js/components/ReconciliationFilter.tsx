@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Choice from '@/components/Choice';
 import DateField from '@/components/DateField';
 import Field from '@/components/Field';
+import Filters from '@/components/Filters';
 import { Button } from '@/components/ui/button';
 import { reconciliations } from '@/lib/routes';
 
@@ -38,7 +39,7 @@ export default function ReconciliationFilter({
     const action = reconciliations.index.url(shopId);
 
     return (
-        <form
+        <Filters
             action={action}
             method="get"
             onSubmit={(e) => {
@@ -48,13 +49,12 @@ export default function ReconciliationFilter({
                     onFinish: () => setProcessing(false),
                 });
             }}
-            className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
         >
             <Field
                 id="filter-attendant"
                 label="Shifts opened by"
                 error={fields.attendant}
-                className="col-span-2"
+                className="col-span-2 min-[821px]:w-48"
             >
                 <Choice
                     id="filter-attendant"
@@ -99,11 +99,11 @@ export default function ReconciliationFilter({
                 </Button>
                 <Link
                     href={action}
-                    className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
+                    className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
                 >
                     Today
                 </Link>
             </div>
-        </form>
+        </Filters>
     );
 }

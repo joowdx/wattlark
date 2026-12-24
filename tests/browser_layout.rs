@@ -23,7 +23,7 @@ async fn f005_sc006_every_page_fits_phone_and_desktop_width(app: Application) {
 
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
-    for (width, height) in [PHONE, DESKTOP] {
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
         for path in &pages {
             tab.visit(path).await;
@@ -124,5 +124,73 @@ async fn f005_sc007_every_screen_loads_from_the_server_alone(app: Application) {
     )
     .await;
     assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+/// 011 AS4-5: at 360 px the five sections are at the bottom, a table is one card per row with each
+/// column's name in its cell (its header row is for screen readers alone), a long text has the
+/// card's whole width, and nothing on the page is cut off at its side.
+#[laravel::test(app = browser_common::create)]
+async fn f011_as4_5_a_phone_has_cards_and_the_sections_at_the_bottom(app: Application) {
+    let Some(chrome) = chrome("f011_as4_5").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in("/system").await;
+    let sections = "(nav => nav.querySelectorAll('a').length === 5
+        && Math.round(nav.getBoundingClientRect().bottom) === innerHeight)
+        (document.querySelector('nav[aria-label=Main]'))";
+    let mut wrong = Vec::new();
+    for path in owner_pages(&app, &f).await {
+        tab.visit(&path).await;
+        tab.fits(&path, PHONE.0).await;
+        if tab.js(sections).await != true {
+            wrong.push(format!("{path}: the sections are not at the bottom"));
+        }
+        let found = tab
+            .js("(() => { const main = document.querySelector('main');
+                  const seen = [...main.querySelectorAll('*')].filter(e => e.checkVisibility());
+                  return {
+                      tables: seen.filter(e => e.tagName === 'TR' && e.closest('tbody') && !['grid', 'block', 'flex'].includes(getComputedStyle(e).display)).length,
+                      squeezed: seen.filter(e => e.tagName === 'TD' && e.textContent.length > 90 && e.clientWidth < e.parentElement.clientWidth * 0.8)
+                          .map(e => e.textContent.trim().slice(0, 30)),
+                      cut: seen.filter(e => e.closest('svg, thead, [data-slot=scroll-area], [data-scrolls]') === null)
+                          .filter(e => { const r = e.getBoundingClientRect(); return r.width > 1 && (r.right > innerWidth + 1 || r.left < -1); })
+                          .map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30)),
+                  }; })()")
+            .await;
+        if found != json!({ "tables": 0, "squeezed": [], "cut": [] }) {
+            wrong.push(format!("{path}: {found}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    chrome.close().await;
+}
+
+/// 016 FR-030: with every field a shadcn one, From and To still stand side by side in a wide window.
+#[laravel::test(app = browser_common::create)]
+async fn f016_fr030_the_days_of_a_filter_share_a_line_when_wide(app: Application) {
+    let Some(chrome) = chrome("f016_fr030").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in("/system").await;
+    for page in ["item-sales", "shifts", "stock", "reconciliations"] {
+        tab.visit(&format!("/shops/{}/{page}", f.shop)).await;
+        let lines = tab
+            .js(
+                "new Set([...document.querySelectorAll('main form [data-slot=field]')]
+                   .filter(e => /^(From|To)/.test(e.textContent))
+                   .map(e => Math.round(e.getBoundingClientRect().top))).size",
+            )
+            .await;
+        assert_eq!(lines, 1, "{page}");
+    }
     chrome.close().await;
 }

@@ -38,8 +38,8 @@ import app.wattlark.attendant.ui.components.SheetHead
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.fitting
 import app.wattlark.attendant.ui.components.formatUnits
-import app.wattlark.attendant.ui.components.pictureColors
 import app.wattlark.attendant.ui.components.unitsOf
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /** The shared shape of Stock in and Write off: the product, a stepper, [fields], the problem, one button. */
 @Composable
@@ -53,7 +53,7 @@ internal fun StockSheetFrame(
 ) {
     AppSheet(viewModel::close) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            StockHead(item, state.unitsAreOwn)
+            StockHead(item, state)
             Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = ScreenMargin)) {
                 QuantityStepper(
                     name = item.name,
@@ -81,7 +81,8 @@ internal fun StockSheetFrame(
 }
 
 @Composable
-private fun StockHead(item: StockItem, ownUnits: Boolean) = SheetHead(item.name, onHandText(item, ownUnits)) { StockPicture(item, it) }
+private fun StockHead(item: StockItem, state: StockScreenState) =
+    SheetHead(item.name, onHandText(item, state.unitsAreOwn)) { StockPicture(item, state.pictures, it) }
 
 /** "22 on hand · sachet", and whose count it is while the server is away. */
 @Composable
@@ -89,7 +90,8 @@ internal fun onHandText(item: StockItem, ownUnits: Boolean) =
     unitsOf(stringResource(R.string.stock_on_hand, formatUnits(item.onHand), item.unit), ownUnits)
 
 @Composable
-internal fun StockPicture(item: StockItem, modifier: Modifier) = Picture(ItemKind.Product, pictureColors(ItemKind.Product, item.id), modifier)
+internal fun StockPicture(item: StockItem, pictures: PriceListPictures, modifier: Modifier) =
+    Picture(pictures.of(item.id, ItemKind.Product), modifier)
 
 /** The number between − and +, as wide as what is typed, so the buttons stay close to it. */
 @Composable
