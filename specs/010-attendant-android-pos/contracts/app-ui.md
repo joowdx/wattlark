@@ -160,8 +160,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
 - **Sale**: full screen, fading from the last line's dark colour to `#161616`. Down-arrow "Back to
   items", "Sale", Total, then the lines: picture, name, "Washer 2 · ₱ 70.00", stepper. A line can also
   be swiped away; either way a message offers Undo. The foot holds Cash and the shop's payment
-  methods, two in a row, the problem text, and "Confirm ₱ 247.50". A method opens its own screen with the
-  code and the reference number ([015](../../015-payment-methods/contracts/app-ui.md)).
+  methods, two in a row, the problem text, and "Confirm ₱ 247.50". A method opens its own screen with its
+  code, or its number when it has none, and the reference number ([015](../../015-payment-methods/contracts/app-ui.md)).
   The selected payment has a
   2 dp highlight edge, highlight text and is read as selected. Keeps one `submit_key` per draft.
 - **Shift**: header with a 2 × 2 mosaic of the last four different items sold (washer, dryer, product and
@@ -209,7 +209,7 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Sale | One more, one less; less at 1 removes the line | Stepper |
 | Sale | Swipe a line away; Undo | Same |
 | Sale | Cash, or a payment method (015) | Foot |
-| Pay with a method (015) | Show the code; type the reference number; record; go back to the sale | Same |
+| Pay with a method (015) | Show the code or the number to pay to; type the reference number; record; go back to the sale | Same |
 | Sale | Confirm; go back and keep the draft | Foot; down-arrow or Back |
 | Shift | Request a void of a recorded sale, or of one whose void was rejected; reason; Send request | Row menu, then the same sheet |
 | Shift | Close shift with the counted cash, after a confirmation | Button at the top |

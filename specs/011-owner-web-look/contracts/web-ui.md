@@ -86,7 +86,7 @@ bar are not live regions, so a change is announced once.
 | `Stock/Show` | Sales, Stock | see entries; reverse one; filter by days |
 | `Reconciliation/Index` | Sales, Machines | choose shift, attendant or days; see verdicts and blind times; open a machine |
 | `Reconciliation/Machine` | Sales, Machines | see its sales, cycles and blind times |
-| `Counter` | Sales, Counter | choose items, machine, quantity, payment, with its code and reference number (015); record; void own sales. *Gone: open and close own shift* |
+| `Counter` | Sales, Counter | choose items, machine, quantity, payment, with its code, or its number when it has none, and the reference number (015); record; void own sales. *Gone: open and close own shift* |
 | `Status` | Status | see every state, watts, volts, amps, last minute, cycles today, next step; see plugs on no machine; open a machine |
 | `MachineReadings` | Status | choose a window, step, zoom, move; latest reading and totals, chart, table; cycles, older cycles; go back to Status |
 | `Events` | Events | filter by machine, kind, cause and time; clear the filter; older and newest events |
@@ -94,7 +94,7 @@ bar are not live regions, so a change is announced once.
 | `Plugs`, `Scan` | Setup | scan the network or one IP address; add a found plug or one by MAC address, with its machine; switch monitoring on or off; enter a refused account's password again |
 | `Accounts` | Setup | add an account; change its password |
 | `Catalogue` | Setup, Prices | add an item, with unit and opening stock for a product; change name, unit, price, low-stock level; retire, return |
-| `PaymentMethods/Index` | Setup, Payments | **by [015](../../015-payment-methods/contracts/owner-web.md)**: add from a QR code or by name; try, change, replace the code; rename, turn off and on |
+| `PaymentMethods/Index` | Setup, Payments | **by [015](../../015-payment-methods/contracts/owner-web.md)**: add from a QR code or by name and number; try, change, replace the code; rename, change the number, turn off and on; delete one that was never used |
 | `PaymentMethods/Sales` | Sales, Shifts | **by 015**: see the sales behind one method's total |
 | `Attendants` | Setup | add; set a password; disable, enable; see who has an open shift |
 | `Phones` | Setup, Devices | make an enrolment code; revoke a device; see when each was last online, what waits on it and its offline stretches |

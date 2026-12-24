@@ -12,6 +12,7 @@ here are for the signed-in owner; writes are refused while history verification 
 | `POST /shops/{shop}/shifts` | Removed; answers 405 |
 | `GET /shops/{shop}/no-shift-sales/{date}` | New. One day's sales with no shift; `date` is `YYYY-MM-DD` in the shop's zone, else 404. `?owner=` keeps one owner's sales |
 | `GET /shops/{shop}/shifts` | Adds the no-shift rows |
+| `DELETE /payment-methods/{payment_method}` | Added by [015](../../015-payment-methods/contracts/owner-web.md): deletes a payment method that was never used |
 | `GET /` | Unchanged: the last shop's Status |
 
 ### `POST /shops/{shop}/sales`

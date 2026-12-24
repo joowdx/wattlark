@@ -574,7 +574,7 @@ to 20 work on the check server and the emulator.
 
 ## Phase 15: Finishing the Change of 2026-12-25
 
-- [ ] T132 [P] Bring `specs/011-owner-web-look/contracts/web-ui.md`, `specs/011-owner-web-look/contracts/routes.md` and
+- [X] T132 [P] Bring `specs/011-owner-web-look/contracts/web-ui.md`, `specs/011-owner-web-look/contracts/routes.md` and
   `specs/010-attendant-android-pos/contracts/app-ui.md` up to date, with a line to 015 at each change
 - [ ] T133 A review of phases 13 and 14 by a fresh reader against constitution II and VII and against
   `specs/015-payment-methods/contracts/`; fix what is right
