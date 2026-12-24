@@ -81,14 +81,14 @@ class KeptRecordsTest : ScreenTest() {
 
         assertEquals(listOf("a1"), updated.records.first().map { it.made.key })
         assertEquals(2L, updated.wait(updated.enrolments().single(), "a2").seq)
-        assertEquals("2", updated.setting("user_version"))
+        assertEquals("3", updated.setting("user_version"))
     }
 
     @Test
     fun f013_as5_1_a_new_tablet_gets_the_same_database_as_an_updated_one(): Unit = runBlocking {
         val new = opened(ADDS_A_COLUMN)
 
-        assertEquals("2", new.setting("user_version"))
+        assertEquals("3", new.setting("user_version"))
         assertEquals(1L, new.wait(new.enrolled("p1"), "a1").seq)
         assertTrue("note" in columnsOfRecords())
     }
@@ -203,7 +203,7 @@ class KeptRecordsTest : ScreenTest() {
         gone(SemanticsMatcher("says what is kept") { node -> node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { "still kept" in it.text } })
     }
 
-    private fun opened(vararg upgrades: (SQLiteDatabase) -> Unit) = ShopDb(context, "$name-$kills.db", upgrades = upgrades.toList()).also { open += it }
+    private fun opened(vararg upgrades: (SQLiteDatabase) -> Unit) = ShopDb(context, "$name-$kills.db", upgrades = ShopDb.UPGRADES + upgrades).also { open += it }
 
     /** The next one opened finds what is on the disk at this moment, as after the app was killed. */
     private fun killed() {

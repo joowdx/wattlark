@@ -2,15 +2,18 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.photos.KeptPhoto
+import app.wattlark.attendant.photos.PhotoList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** [RecordStore] for unit tests; open another one on the same [Disk] to stop and start the app. */
-class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
+/** [RecordStore] and [PhotoList] for unit tests; open another one on the same [Disk] to stop and start the app. */
+class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore, PhotoList {
     class Disk {
         var full = false
         var clockWrites = 0
         internal var records = emptyList<KeptRecord>()
+        internal var photos = emptyList<KeptPhoto>()
         internal var enrolments = emptyList<TabletEnrolment>()
         internal val next = mutableMapOf<Long, Long>()
         internal val clocks = sortedMapOf<Int, BootClock>()
@@ -18,6 +21,7 @@ class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
     }
 
     private val kept: MutableStateFlow<List<KeptRecord>>
+    private val keptPhotos = MutableStateFlow(disk.photos)
 
     init {
         disk.full = false
@@ -26,6 +30,8 @@ class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
     }
 
     override val records: Flow<List<KeptRecord>> get() = kept
+
+    override val photos: Flow<List<KeptPhoto>> get() = keptPhotos
 
     override suspend fun enrol(phoneId: String, token: String, shop: Ref, server: ServerAddress): TabletEnrolment {
         write()
@@ -38,15 +44,16 @@ class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
     override suspend fun enrolments() = disk.enrolments
 
     override suspend fun forget(enrolment: TabletEnrolment): Boolean {
-        if (disk.records.any { it.enrolmentId == enrolment.id }) return false
+        if (disk.records.any { it.enrolmentId == enrolment.id } || disk.photos.any { it.enrolmentId == enrolment.id }) return false
         disk.enrolments = disk.enrolments.filterNot { it.id == enrolment.id }
         return true
     }
 
-    override suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState): KeptRecord {
+    override suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState, photo: String?): KeptRecord {
         write()
         val seq = disk.next.getValue(enrolment.id)
         disk.next[enrolment.id] = seq + 1
+        photo?.let { hash -> changePhotos { it + KeptPhoto(record.key, enrolment.id, hash, record.boot, record.elapsedMs) } }
         return KeptRecord(enrolment.id, seq, state, record).also { new ->
             change { all -> (all + new).sortedWith(compareBy({ it.enrolmentId }, { it.seq })) }
         }
@@ -61,10 +68,13 @@ class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
         if (!asking || disk.next[record.enrolmentId] != record.seq + 1) return false
         disk.next[record.enrolmentId] = record.seq
         sent(record)
+        drop(record.made.key)
         return true
     }
 
     override suspend fun sent(record: KeptRecord) = change { all -> all.filterNot { it.made.key == record.made.key } }
+
+    override suspend fun drop(key: String) = changePhotos { all -> all.filterNot { it.key == key } }
 
     override suspend fun clocks() = disk.clocks.values.toList()
 
@@ -90,6 +100,11 @@ class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
     private fun change(edit: (List<KeptRecord>) -> List<KeptRecord>) {
         disk.records = edit(disk.records)
         kept.value = disk.records
+    }
+
+    private fun changePhotos(edit: (List<KeptPhoto>) -> List<KeptPhoto>) {
+        disk.photos = edit(disk.photos)
+        keptPhotos.value = disk.photos
     }
 
     private fun write() {

@@ -1,7 +1,11 @@
 package app.wattlark.attendant
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import app.wattlark.attendant.device.KeystoreTokenCipher
+import app.wattlark.attendant.device.seal
+import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.ShopDb
 import kotlinx.coroutines.flow.first
@@ -41,6 +45,28 @@ class ShopDbTest : RecordStoreRules() {
         assertTrue("the record is in the file", "a1" in file)
         assertFalse("REF12345" in file)
         assertFalse("token of p1" in file)
+    }
+
+    @Test
+    fun f015_an_update_adds_the_photos_and_keeps_every_record() = runTest {
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile!!.mkdirs() }, null).use { db ->
+            ShopDb.SCHEMA.forEach(db::execSQL)
+            db.version = 1
+            db.execSQL("INSERT INTO enrolments VALUES (1, 'p1', ?, 's1', 'Main St', '127.0.0.1', 8731, 'pin', 3)", arrayOf(KeystoreTokenCipher.seal("token of p1")))
+            listOf("a1", "a2").forEachIndexed { at, key ->
+                db.execSQL(
+                    "INSERT INTO records VALUES (1, ?, ?, 'Waiting', 'Sale', 'sign-in-1', 'u1', 'Ana', 1, 0, ?)",
+                    arrayOf<Any>(at + 1, key, KeystoreTokenCipher.seal("""{"n":$at}""")),
+                )
+            }
+        }
+
+        val store = open()
+
+        assertEquals(listOf("a1" to """{"n":0}""", "a2" to """{"n":1}"""), store.records.first().map { it.made.key to it.made.content })
+        val here = store.enrolments().single()
+        assertEquals(3L, store.add(here, newRecord("a3"), RecordState.Waiting, photo = "hash").seq)
+        assertEquals("a3", store.photoList.photos.first().single().key)
     }
 
     @Test
