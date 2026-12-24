@@ -47,6 +47,9 @@ totals: { sold: number; counted: number; at_least: boolean; by_verdict: Record<V
 open: boolean;                                    // the shift or today is still running: "so far"
 ```
 
+- **Changed by 014**: `sold` counts the washes and dries put in a machine. A row also says how many are not paid
+  yet and gives a hint when a load may have been started unmarked; the shift lists what is sold and waiting and
+  what was not done: [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
 - Empty `rows` (no sale, no cycle, no machine): "No machine sales or cycles in this period."
 - `open` shows "Still running. These numbers will change." above the table.
 
@@ -67,6 +70,8 @@ entries: (
 )[];                                              // by time, then stretch, sale, cycle, unrecognised
 ```
 
+- **Changed by 014**: in place of the sale, the entry is an order put in the machine (`Put in: 27, Wash`), at the
+  time it was put in.
 - No entry links to another entry and none names a mode or programme (FR-005, AS4-3).
 - A cycle in the grace window reads "Started after the close, counted in this shift".
 

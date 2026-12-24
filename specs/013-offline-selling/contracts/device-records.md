@@ -42,6 +42,7 @@ Asked every 3 seconds while the app is on screen, and by the background job.
 | `sign_in`, `session` | `live`, `none`, `signed_out`, `shift_closed`, `replaced`, `disabled`, `password_reset`, `revoked` |
 | `recording` | false while the history check fails; the app keeps its records and says so |
 | `methods_revision` | of the shop's payment methods; when it differs, the app asks for their list ([015](../../015-payment-methods/contracts/attendant-api.md)) |
+| `queue_revision`, `released_revision` | of the queue and of the released orders, likewise (014) |
 
 `sign_in` is `signed_out` for a sign-in that a newer one renewed. `session` is about the bearer token,
 when one is sent. The call writes `last_seen_ms`,
@@ -72,6 +73,10 @@ when one is sent. The call writes `last_seen_ms`,
 | `sale` | `shift`, `lines` as in 010, each line with `shown_minor`; `payment`, `version_id`, `reference`, `photo` as in [015](../../015-payment-methods/contracts/attendant-api.md) |
 | `void_request` | `sale`, `reason` |
 | `stock` | `type`, `lines` as in 010 |
+
+> **Changed by 014**: new kinds `queue`, `payment` and `payment_undo`; a `sale` may be `later` and carries its
+> order's number and no machine; and a customer's name travels beside `data`, in `name`, and is taken off before the
+> record is kept: [014's API](../../014-laundry-queue/contracts/attendant-api.md).
 
 `shift` and `sale` are `{ "id": "…" }` for one that the server has confirmed, or `{ "key": "…" }` for
 one made by an earlier record.

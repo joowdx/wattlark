@@ -38,6 +38,10 @@ setup_done, Authenticate, attendant_idle
 `version_id` and `reference` replaced the GCash reference in 015, which also adds the routes of payment methods:
 [its contract](../../015-payment-methods/contracts/owner-web.md).
 
+> **Changed by 014**: a line has no `machine_id`. A sale with a wash or a dry makes an order with a number and an
+> optional name, and `payment` may be `later`. The routes of the queue, of payments taken later and of undoing
+> them: [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
+
 ## Owner only
 
 | Method | Path | Handler | Input | Success | Refusals |

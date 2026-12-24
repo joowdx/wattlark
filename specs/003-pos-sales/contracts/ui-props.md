@@ -21,6 +21,11 @@ pendingVoids: number | null;          // owner only, for the current shop (AS3-8
 A sale's payment and the totals by method are as changed by
 [015](../../015-payment-methods/contracts/owner-web.md), which also adds the marks of a receipt.
 
+> **Changed by 014**: `SaleLine.machine` and the Counter's `machines` are gone: a machine belongs to an order's
+> wash or dry. A sale has its order's number and when it was paid, and every figure counts money taken. A shift
+> also lists the orders not paid and the payments for earlier orders, and `ItemSales` has `Not paid yet`:
+> [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
+
 ```ts
 type Money = { minor: number; text: string };
 

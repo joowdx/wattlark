@@ -13,6 +13,10 @@ Texts say what something means for the attendant, never what the owner did or mu
 - With more than three methods, or large text, the foot scrolls and `Confirm` stays in place.
 - When the list was never received: only cash, and one line `Other payment methods are not available yet.`
 
+> **Changed by 014**: a sale with a wash or a dry also has `Pay later`, last, so there is a choice in a shop with
+> only cash too. The same choice and the screen below take the payment of an order from the queue, with
+> `Take ₱140.00` on the button: [014's app contract](../../014-laundry-queue/contracts/app-ui.md).
+
 ## Pay with {method} (full screen)
 
 From top to bottom; the button stays in place at the bottom.

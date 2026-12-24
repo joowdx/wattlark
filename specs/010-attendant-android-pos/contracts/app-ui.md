@@ -106,6 +106,11 @@ today.
 
 ## Parts
 
+> **Changed by 014**: a wash or a dry is added with one tap, like any item: `MachineSheet` is gone from Sell, and
+> the machine is chosen in the queue. A `Queue` tab stands between Sell and Shift. The sale has `Name on the bag
+> (optional)` and `Pay later`, and ends with the order's number, large:
+> [014's app contract](../../014-laundry-queue/contracts/app-ui.md).
+
 | Part | Look and behaviour |
 |---|---|
 | `Picture` | Square drawing by kind: a round door with water and bubbles (washer), a door with three heat lines (dryer), a sachet (product), three stars (service). No meaning for screen readers. Moves only when given `running` (below). |
@@ -142,7 +147,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
   2 s. Only position and rotation change.
 - Only machines move. Pictures of the item (sheet head, sale lines, sale bar, Shift, Stock, sign-in)
   are always still.
-- The state is information only. A running machine can be chosen like any other (AS8-9).
+- The state is information only. A running machine can be chosen like any other (AS8-9). Since 014 it is chosen
+  in the queue, where each row also names the order in the machine.
 
 ## Screens
 
@@ -171,7 +177,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
   written under it; a row without one is recorded, and is read as "Recorded". The menu button is there only when
   a void can be asked for, and opens an `ActionSheet` with "Request void".
 - **Shift closed**: Difference as the large figure, then Expected cash, Counted cash, one row for
-  each payment method used (015), Voids waiting, and Done.
+  each payment method used (015), Voids waiting, `Paid for earlier orders` and `Not paid` when there are any (014),
+  and Done.
 - **Stock**: header with avatar, "Count the shelf", then rows: picture, name, "Low" or "Below zero" and
   the last count or "Not counted yet", units on hand as a big number with the unit under it, menu dots.
   The whole row is one control and opens an `ActionSheet`: Stock in, Write off, Count.
@@ -203,15 +210,17 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Open shift | Type the float; Open shift | Same |
 | Sell | Filter by kind | Chips |
 | Sell | Add a product or service | Tap its card |
-| Sell | Add a wash or dry with its machine; close the choice without one | Tap its large card, then a row |
+| Sell | Add a wash or dry (014: no machine at the sale) | Tap its large card |
+| Queue (014) | Put in, move, take out, pack, release, undo, name, search; take a payment; ask for a void | New |
 | Sell | Try again when the price list did not load | Under the banner |
 | Sell | Open the sale; Pay | Sale bar |
 | Sale | One more, one less; less at 1 removes the line | Stepper |
 | Sale | Swipe a line away; Undo | Same |
-| Sale | Cash, or a payment method (015) | Foot |
+| Sale | Cash, a payment method (015), or `Pay later` (014) | Foot |
 | Pay with a method (015) | Show the code or the number to pay to; type the reference number; record; go back to the sale | Same |
 | Sale | Confirm; go back and keep the draft | Foot; down-arrow or Back |
 | Shift | Request a void of a recorded sale, or of one whose void was rejected; reason; Send request | Row menu, then the same sheet |
+| Shift | See payments for earlier orders and orders not paid; undo a payment (014) | New |
 | Shift | Close shift with the counted cash, after a confirmation | Button at the top |
 | Shift | Sign out, after a confirmation | Button at the top, and the account sheet |
 | Shift closed | Done | Same |

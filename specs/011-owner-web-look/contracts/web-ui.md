@@ -25,6 +25,10 @@ tight spacing. The focus ring (`--ring`) follows the highlight.
 
 ## Frame
 
+> **Changed by 014**: a sixth section, `Queue`, between Sales and Status, with `Queue`, `Not paid` and `Released`.
+> A new `queue` event on the live feed keeps it, Status and a machine's page current:
+> [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
+
 | Width | Layout |
 |-------|--------|
 | from 1181 px | Side panel 288 px: shop switcher, five sections, "Your machines". Main panel. Bottom bar |
@@ -79,15 +83,16 @@ bar are not live regions, so a change is announced once.
 | `Shifts/Index` | Sales, Shifts | filter by attendant and days; clear the filter; open a shift's page; totals; phones and clock marks; the offline notice; see shifts counted together; **new** no-shift rows |
 | `Shifts/Show` | Sales, Shifts | see totals, sales, voids, voids pending at close and devices; late times, notes and what changed after the close; void a sale; close the shift; open its machine check |
 | `Shifts/NoShift` | Sales, Shifts | **new**: see one day's owner sales; void a sale |
-| `VoidRequests` | Sales, Voids | approve, reject |
+| `VoidRequests` | Sales, Voids | approve, reject; the same for undoing a payment (014) |
 | `HeldRecords` | Sales, Held records (the tab only once there was one, between Voids and Item totals) | accept, or refuse with a reason; see who decided each and when |
 | `ItemSales` | Sales, Item totals | filter by days |
 | `Stock/Index` | Sales, Stock | record stock in, write-off, count; filter by days; open an item |
 | `Stock/Show` | Sales, Stock | see entries; reverse one; filter by days |
 | `Reconciliation/Index` | Sales, Machines | choose shift, attendant or days; see verdicts and blind times; open a machine |
 | `Reconciliation/Machine` | Sales, Machines | see its sales, cycles and blind times |
-| `Counter` | Sales, Counter | choose items, machine, quantity, payment, with its code, or its number when it has none, and the reference number (015); record; void own sales. *Gone: open and close own shift* |
-| `Status` | Status | see every state, watts, volts, amps, last minute, cycles today, next step; see plugs on no machine; open a machine |
+| `Queue/*` | Queue | **by [014](../../014-laundry-queue/contracts/owner-web.md)**: see and search the queue, move an order through it, take its payment, release it; the lists of unpaid and released orders; an order's steps |
+| `Counter` | Sales, Counter | choose items (no machine since 014), quantity, a name for the bag, payment or `Pay later` (014), with its code, or its number when it has none, and the reference number (015); record; void own sales. *Gone: open and close own shift* |
+| `Status` | Status | see the order in each machine (014); see every state, watts, volts, amps, last minute, cycles today, next step; see plugs on no machine; open a machine |
 | `MachineReadings` | Status | choose a window, step, zoom, move; latest reading and totals, chart, table; cycles, older cycles; go back to Status |
 | `Events` | Events | filter by machine, kind, cause and time; clear the filter; older and newest events |
 | `Machines` | Setup | add, rename, change the kind, take out of use and back; fit or remove a plug; set the profile |

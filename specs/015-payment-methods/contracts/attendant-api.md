@@ -3,8 +3,8 @@
 Changes to [010's API](../../010-attendant-android-pos/contracts/attendant-api.md) and [013's
 records](../../013-offline-selling/contracts/device-records.md). Everything not named here stays. Not deployed, so
 v1 is changed in place. The app became version 3 with this. The number (2026-12-25) makes it version 4, and version
-4 the lowest accepted: an older app would show no number, and the customer could not pay. 014 takes the version
-after it.
+4 the lowest accepted: an older app would show no number, and the customer could not pay. 014 makes
+it version 5.
 
 ## `GET /payment-methods` → `200`
 
@@ -49,6 +49,10 @@ differs from the kept list's, the app asks for the list.
   "photo": { "sha256": "…", "amount_minor": 14000 }
 }
 ```
+
+> **Changed by 014**: `payment` may also be `later`. The money then comes with a record of kind `payment`, which has
+> the same `version_id`, `reference` and `photo`; `POST /receipt-photos` takes its key too:
+> [014's API](../../014-laundry-queue/contracts/attendant-api.md).
 
 | Field | Rule |
 |---|---|

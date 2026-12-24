@@ -40,7 +40,7 @@ enrolled tablet; enrolment still uses the first.
 | Screen | Change |
 |---|---|
 | Sell | Under the search: `Prices from 14:05` (with the date if not today). Units on hand end in `· this tablet` |
-| Machine choice | No motion, no state colour. One line: `Machine states are not known while offline.` Every machine can be chosen |
+| Machine choice (in the queue since 014) | No motion, no state colour. One line: `Machine states are not known while offline.` Every machine can be chosen |
 | Sale, after Confirm | Spinner in the button for at most 3 seconds, then a message `Saved on this tablet`; online the message stays `Recorded` |
 | Sale, a refusal | As in 010 |
 | Shift | Waiting sales listed in order with `Waiting to send`; totals and expected cash include them. Under the totals: `Includes 3 not sent yet` |
@@ -49,6 +49,9 @@ enrolled tablet; enrolment still uses the first.
 | Void | `Void requested` at once; for a waiting sale, `Waiting to send · Void requested` |
 | Stock | Saves with `Saved on this tablet`; units end in `· this tablet`, and a count made here is the last count at once |
 | Storage full | Problem banner `Not saved. This tablet is full.` What was typed stays on the screen. The same for a sale, a shift, a void and stock |
+
+The queue works offline too: what this tablet knows, with its own steps in it. Its marks are in
+[014's app contract](../../014-laundry-queue/contracts/app-ui.md).
 
 An uncertain time is written `about 14:20`.
 

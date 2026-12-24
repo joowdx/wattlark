@@ -15,6 +15,9 @@ here are for the signed-in owner; writes are refused while history verification 
 | `DELETE /payment-methods/{payment_method}` | Added by [015](../../015-payment-methods/contracts/owner-web.md): deletes a payment method that was never used |
 | `GET /` | Unchanged: the last shop's Status |
 
+> **Changed by 014**: new routes for the queue, orders, payments taken later and undoing them; a sale's lines have
+> no machine, and it may have a `name` and be `later`: [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
+
 ### `POST /shops/{shop}/sales`
 
 | Field | Rule |

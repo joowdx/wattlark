@@ -80,6 +80,11 @@ like any call but does not stamp it or the device (research R18).
 > `/sales/{sale}/void-requests`, `/stock-entries`) are gone. The app sends each as a record to
 > `POST /records` (013 contracts/device-records.md). Their answers and error codes stay as written here.
 
+> **Changed by 014**: new reads `GET /queue` and `GET /released-orders`, new `POST /order-numbers`, and new records
+> `queue`, `payment` and `payment_undo`. A sale line has no `machine_id`; a sale with a wash or a dry needs an
+> `order_number` and may be `later`. A void can also be asked for an order that is not paid. The lowest accepted
+> version is 5: [014's API](../../014-laundry-queue/contracts/attendant-api.md).
+
 ### `POST /shifts` — open (AS1-1)
 
 Body `{ "float_minor": 50000 }` → `201 Shift`. 409 `shift_open` names the attendant in `message`.
@@ -135,7 +140,7 @@ non-product items, missing reason/note.
   total_minor, state: "recorded|void_pending|voided|void_rejected", lines: [ { item_id, item_name, item_kind,
   machine?: {id,name}, quantity, unit_price_minor, line_total_minor } ] }`. `recorded_by` is a username;
   `by_owner` is true when that is the owner, whose cash sale joins the open shift (011). `method` to `photo`
-  are of 015
+  are of 015. In 014 `machine` goes, and `order`, `paid` and `taken` come; a shift gains `not_paid` and `earlier`
 - **StockEntry**: `{ id, item_id, type, delta, counted?, expected?, reason?, note?, ts_ms }`
 
 ## Idempotency

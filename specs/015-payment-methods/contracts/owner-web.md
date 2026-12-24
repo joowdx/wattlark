@@ -90,9 +90,12 @@ In the shop's menu after Prices.
 - A method with a number shows the card with shop, method, the number and the amount, both large. A long number
   breaks as in the app ([app-ui.md](app-ui.md) "Pay with {method}"). No code, no tag.
 - The reference number is typed. No photos.
+- **Changed by 014**: `Pay later` for a sale with a wash or a dry, and the same payment choice for an order in the
+  queue: [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
 
 ## Shifts, days without a shift, periods
 
+- **Changed by 014**: the figures and lists below count the payments taken, also those for orders of an earlier shift.
 - `GCash` becomes one figure for each method used. Each opens its list of sales for that shift or period.
 - **Method sales**: time, amount, reference, attendant, account (bank and end, or the number the customer was
   shown), photo; and the total, which is the figure that was tapped. Voided sales are left out.

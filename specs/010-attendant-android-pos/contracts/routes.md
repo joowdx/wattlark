@@ -41,6 +41,9 @@ api /api/attendant/v1 . app_version, then:
 - `Shifts/Show`, sale detail: show the device each sale, void request and shift action came from.
 - Status / home: badge counts for products low or below zero next to pending voids.
 
+> **Added by 014**: the owner's pages and writes of the queue:
+> [014's web contract](../../014-laundry-queue/contracts/owner-web.md).
+
 ## Removed for attendants
 
 - `GET /counter`, `POST /shifts`, `POST /shifts/{shift}/sales`, `POST /shifts/{shift}/closing`,

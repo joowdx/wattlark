@@ -42,6 +42,7 @@ One card per record: what it is, the attendant, the tablet, `Made 14:05 · arriv
 | `shift_already_closed` | This shift is already closed |
 | `void_live` | This sale already has a void request |
 | `waits_for_held` | Belongs to a held {shift, sale} (link) |
+| `not_paid` | {number} is not paid; accepting releases it with the owner's reason ([014](../../014-laundry-queue/contracts/owner-web.md)) |
 | `unreadable`, `cannot_store` | The server could not read or store it |
 
 Below: `Not in any total until you decide.`, a reason field, `Accept` and `Refuse`. Decided ones show

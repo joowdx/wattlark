@@ -15,6 +15,8 @@ CSP hold as on every page.
   same `shift` or `from`/`to` query.
 - A retired (inactive) machine still has its page; it appears on Index only for periods in which
   it has a sale, a cycle or an assignment.
+- **Changed by 014**: sold washes and dries are counted for the machine their order was put in and in the shift
+  when it was put in, no longer for a machine named at the sale.
 - Links in from existing pages: `Shifts/Show` gets "Check against the machines" →
   `/shifts/{shift}/reconciliation`; `SalesNav` gets a fifth entry, "Machines", →
   `/shops/{shop}/reconciliations`.

@@ -396,18 +396,18 @@ money and check as the same day sent at once.
   Needs T085
 - [X] T087 [US2] Queue, order, machine, release and payment in `$DEVICE/AccessibilityTest.kt`: spoken rows, touch
   sizes, 200 % text, stages without colour
-- [ ] T088 `MIN_APP_VERSION` 5 in `src/http/middleware/app_version.rs` and `versionCode` 5 in
+- [X] T088 `MIN_APP_VERSION` 5 in `src/http/middleware/app_version.rs` and `versionCode` 5 in
   `android/app/build.gradle.kts`, with their tests. Needs T086
 
 **Checkpoint**: `cargo test parity` finds a test or gate for every 014 ID. Every automated check is green.
 
 ## Phase 12: Polish
 
-- [ ] T089 [P] Bring the contracts that this feature changes up to date with a line to 014 at each change: in
+- [X] T089 [P] Bring the contracts that this feature changes up to date with a line to 014 at each change: in
   `specs/003-pos-sales/contracts/`, `specs/004-reconciliation/contracts/`,
   `specs/010-attendant-android-pos/contracts/`, `specs/011-owner-web-look/contracts/`,
   `specs/013-offline-selling/contracts/` and `specs/015-payment-methods/contracts/`; mark 012 as replaced
-- [ ] T090 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and `resources/js/pages/Queue/`
+- [X] T090 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and `resources/js/pages/Queue/`
   against the contracts and FR-028
 - [ ] T091 Run every automated check and M1 and M2 of `specs/014-laundry-queue/quickstart.md` on a check server and
   an emulator, and fix what fails
