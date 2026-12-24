@@ -237,7 +237,7 @@ picture and the same amounts.
   `resources/js/components/Tabs.tsx`, with the same look
 - [X] T042 [P] [US4] Rebuild `resources/js/components/DataTable.tsx` on shadcn `Table`, keeping its phone
   cards
-- [ ] T043 [US4] Change the steps for these forms in `tests/browser_actions.rs`, `tests/browser_forms.rs`,
+- [X] T043 [US4] Change the steps for these forms in `tests/browser_actions.rs`, `tests/browser_forms.rs`,
   `tests/browser_layout.rs` and `resources/js/__tests__/{voids,phones,stock}.test.tsx`; remove the parts
   of `Row.tsx` and `collapsible` that nothing uses any more
 - [ ] T044 [US4] If specs 014 and 015 are on `master`, move the two forms of
