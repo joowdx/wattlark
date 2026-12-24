@@ -253,3 +253,44 @@ async fn f015_as6_6_the_counter_shows_a_long_number_whole(app: Application) {
     }
     chrome.close().await;
 }
+
+#[laravel::test(app = browser_common::create)]
+async fn f015_as9_2_the_question_of_deleting_fits(app: Application) {
+    let Some(chrome) = chrome("f015_as9_2_layout").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let shop = Shop::find_or_fail(t.create_shop("Main").await)
+        .await
+        .unwrap();
+    let longest = "M".repeat(40);
+    PaymentMethodVersion::factory()
+        .recycle(&shop)
+        .recycle(t.owner())
+        .named(&longest)
+        .create()
+        .await
+        .unwrap();
+    let page = format!("/shops/{}/payment-methods", shop.id);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+
+    let inside = "(q => [q, ...q.querySelectorAll('*')].every(e => {
+        const r = e.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    }))(document.querySelector('[role=alertdialog]'))";
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        tab.fits(&page, width).await;
+        tab.click(&button("main", "Delete")).await;
+        tab.asks(&format!("Delete {longest}?")).await;
+        tab.still().await;
+        tab.must(inside, &format!("the question is cut off at {width}"))
+            .await;
+        assert_eq!(tab.small_targets().await, json!([]), "at {width}");
+        tab.answer("Cancel").await;
+    }
+    chrome.close().await;
+}

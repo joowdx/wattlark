@@ -44,6 +44,7 @@ const sale: MethodSale = {
     photo: 'none',
     receipt_amount: null,
     old_details: false,
+    deleted_method: false,
     total: peso(3_000),
     lines: [],
     state: 'recorded',

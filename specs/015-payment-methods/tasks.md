@@ -526,47 +526,47 @@ AS8-11 (T098) are missing in the parity check.
 
 **Independent test**: add two methods and sell with one. The unused one can be deleted, the used one cannot.
 
-- [ ] T119 [P] [US9] Failing tests in new `tests/f015_deleting.rs`: AS9-1 (gone from the list, the Counter and the
+- [X] T119 [P] [US9] Failing tests in new `tests/f015_deleting.rs`: AS9-1 (gone from the list, the Counter and the
   app's API), AS9-3, AS9-4 and AS9-5 (`can_delete` and the refusal `method_used`), AS9-6 (same name, same account),
   AS9-7 (who, when and what it was), AS9-9 (a turned-off one); AS1-11 (an attendant is refused); a second delete and
   every other change of a deleted method is 404, but its `…/code` with a `version` still draws the code; nothing
   deleted while the history check fails; `f015_sc010_…` one for each way of being used: a sale, a voided sale, a sale
   with an older version, a record that waits for the owner, also an unreadable one; and one for each that is not: a
   tried code, a refused record
-- [ ] T120 [P] [US9] Failing tests in `tests/f015_history.rs`: a last version ended past the app is found, and a
+- [X] T120 [P] [US9] Failing tests in `tests/f015_history.rs`: a last version ended past the app is found, and a
   `delete` entry whose version is still current is found; in `tests/f015_schema.rs`: the history knows `delete`, and
   a method and its versions still cannot be removed
-- [ ] T121 [P] [US9] Failing tests in `tests/f015_old_details.rs`: AS9-8 (an offline sale of a deleted method, made
+- [X] T121 [P] [US9] Failing tests in `tests/f015_old_details.rs`: AS9-8 (an offline sale of a deleted method, made
   before or after the deletion, is stored with the name and account the tablet showed, counts under that name, and
   is marked `deleted_method`, not `old_details`), the same for an attended sale with the method picked before, and
   for a held one; in `tests/f015_totals.rs`: the page of its sales opens, also for a period without one; in
   `tests/f015_app_methods.rs`: the revision rises when a method is deleted
-- [ ] T122 [US9] The action `delete` (`data-model.md` `audit_log.action`) in
+- [X] T122 [US9] The action `delete` (`data-model.md` `audit_log.action`) in
   `database/migrations/2026_12_04_000004_create_audit_log_table.rs`, `src/models/audit_entry/kinds.rs` and
   `src/http/resources/labels/history.rs`; the message of the trigger that keeps `payment_methods` in
   `database/migrations/2026_12_24_000012_create_payment_tables.rs`. Needs T120
-- [ ] T123 [US9] New `src/services/method_use.rs` (research R17): which methods of a shop are used, from `sales` and
+- [X] T123 [US9] New `src/services/method_use.rs` (research R17): which methods of a shop are used, from `sales` and
   the undecided ones of `src/services/held_records.rs`. Needs T119
-- [ ] T124 [US9] `end` in `src/actions/method_versions.rs` (`data-model.md` `payment_method_versions.superseded_ms`)
+- [X] T124 [US9] `end` in `src/actions/method_versions.rs` (`data-model.md` `payment_method_versions.superseded_ms`)
   and `delete` in `src/actions/payment_methods.rs`, which asks T123 inside its own transaction. Needs T122, T123
-- [ ] T125 [US9] The `delete` entry in `src/services/sales_ledger/entries.rs`, `src/services/sales_ledger/data.rs` and
+- [X] T125 [US9] The `delete` entry in `src/services/sales_ledger/entries.rs`, `src/services/sales_ledger/data.rs` and
   `src/services/sales_ledger/check.rs`. Needs T124
-- [ ] T126 [US9] `destroy` in `src/http/handlers/payment_methods.rs`, its route behind the history check in
+- [X] T126 [US9] `destroy` in `src/http/handlers/payment_methods.rs`, its route behind the history check in
   `src/routes/web.rs`, and `can_delete` in `src/http/resources/payment_methods.rs`. Needs T124
-- [ ] T127 [US9] `src/services/old_details.rs` and `deleted_method` in `src/http/resources/sale_payments.rs`; the
+- [X] T127 [US9] `src/services/old_details.rs` and `deleted_method` in `src/http/resources/sale_payments.rs`; the
   revision in `src/models/payment_method_version.rs`; the last version's name in `src/services/method_totals.rs`.
   Needs T121, T124
-- [ ] T128 [P] [US9] Failing tests in `resources/js/__tests__/payment-methods.test.tsx`: AS9-2 (cancel sends
+- [X] T128 [P] [US9] Failing tests in `resources/js/__tests__/payment-methods.test.tsx`: AS9-2 (cancel sends
   nothing), AS9-3 (no `Delete` without `can_delete`), AS9-5 (the refusal is shown); in
   `resources/js/__tests__/sale-marks.test.tsx` the mark `Made with a deleted method`
-- [ ] T129 [US9] `Delete` with `resources/js/components/ConfirmButton.tsx` in
+- [X] T129 [US9] `Delete` with `resources/js/components/ConfirmButton.tsx` in
   `resources/js/components/MethodChanges.tsx`; `resources/js/components/SaleMarks.tsx`,
   `resources/js/types/index.ts`, `resources/js/types/held.ts` and `resources/js/lib/routes.ts`. Needs T126 to T128
-- [ ] T130 [P] [US9] Tests in `$UNIT/pay/PaymentMethodListTest.kt` (AS9-1: a deleted method leaves the list at the
+- [X] T130 [P] [US9] Tests in `$UNIT/pay/PaymentMethodListTest.kt` (AS9-1: a deleted method leaves the list at the
   next contact) and `$UNIT/sale/SaleViewModelTest.kt` (a method deleted while it is picked: the screen stays and the
   sale goes out with its version); change `$APP/pay/PaymentMethodList.kt` or `$APP/ui/sale/SalePayment.kt` only if one
   fails
-- [ ] T131 [US9] The question of deleting in `tests/browser_a11y.rs` and `tests/browser_layout.rs`, and deleting an
+- [X] T131 [US9] The question of deleting in `tests/browser_a11y.rs` and `tests/browser_layout.rs`, and deleting an
   unused method from the page to the list in `tests/browser_payments.rs`. Needs T129
 
 **Checkpoint**: `cargo test parity` finds a test or gate for every 015 ID except AS8-11 (T098). Quickstart steps 16

@@ -123,6 +123,10 @@ pub fn routes(route: &mut Router) {
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
                     route.post("/shops/{shop}/payment-methods", payment_methods::store);
                     route.patch("/payment-methods/{payment_method}", payment_methods::update);
+                    route.delete(
+                        "/payment-methods/{payment_method}",
+                        payment_methods::destroy,
+                    );
                     route.put(
                         "/payment-methods/{payment_method}/code",
                         payment_method_codes::update,

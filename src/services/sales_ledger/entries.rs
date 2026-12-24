@@ -13,6 +13,8 @@ pub(super) enum Slot {
     Price(Uuid),
     /// A version of a payment method.
     Method(Uuid),
+    /// The end of a method's last version, which deleted the method.
+    MethodEnd(Uuid),
     ShiftOpen(Uuid),
     ShiftClose(Uuid),
     Sale(Uuid),
@@ -32,6 +34,7 @@ fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
     Some(match (entry.entity.as_str(), entry.action.as_str()) {
         ("item", "create" | "set_price") => Slot::Price(named("price_id")?),
         ("payment_method", "create" | "update") => Slot::Method(named("version_id")?),
+        ("payment_method", "delete") => Slot::MethodEnd(named("version_id")?),
         ("shift", "open") => Slot::ShiftOpen(id),
         ("shift", "close") => Slot::ShiftClose(id),
         ("sale", "record") => Slot::Sale(id),

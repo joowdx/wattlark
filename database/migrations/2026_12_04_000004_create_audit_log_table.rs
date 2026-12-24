@@ -15,7 +15,7 @@ CREATE TABLE audit_log (
                       'set_password', 'assign', 'unassign', 'status_change', 'address_change',
                       'set_price', 'open', 'close', 'record', 'request', 'approve', 'reject',
                       'enrol', 'revoke', 'stock_in', 'write_off', 'count', 'reverse', 'opening',
-                      'hold', 'accept', 'refuse')),
+                      'hold', 'accept', 'refuse', 'delete')),
     data          TEXT    NOT NULL,
     prev_hash     BLOB    NOT NULL CHECK (length(prev_hash) = 32),
     hash          BLOB    NOT NULL UNIQUE CHECK (length(hash) = 32),

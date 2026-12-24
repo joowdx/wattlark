@@ -329,6 +329,8 @@ export type PaymentMethodRow = {
     asks_reference: boolean;
     /** What the customer types to pay; null exactly when there is a code. */
     number: string | null;
+    /** No payment was received with it. */
+    can_delete: boolean;
     code: MethodCode | null;
 };
 
@@ -411,6 +413,8 @@ export type SalePayment = {
     receipt_amount: Money | null;
     /** The method was changed before the sale was made. */
     old_details: boolean;
+    /** The method was deleted before the sale arrived. */
+    deleted_method: boolean;
 };
 
 export type Sale = SalePayment & {

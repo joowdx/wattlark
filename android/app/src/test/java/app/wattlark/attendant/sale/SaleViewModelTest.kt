@@ -221,6 +221,25 @@ class SaleViewModelTest {
         assertEquals("v3", chosen.offering(listOf(card.copy(versionId = "v3"))).by("card").method?.versionId)
     }
 
+    @Test
+    fun f015_a_method_deleted_while_it_is_chosen_stays_and_the_sale_names_its_version() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS
+        val sale = drafted()
+        shop.answerRecords(RECORDED)
+        sale.state.first { it.payment.hasChoice }
+        sale.payBy("card")
+
+        shop.methods = """{"revision":4,"methods":[]}"""
+        shop.container.paymentMethods.refresh()
+        val payment = sale.state.first { it.payment.methods.isEmpty() }.payment
+        assertEquals("Card", payment.method?.name)
+        assertTrue(sale.state.value.canConfirm)
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        assertEquals("v2", shop.taken("/records").record()["data"]!!.jsonObject["version_id"]!!.jsonPrimitive.content)
+    }
+
     /** A wash on Washer 1 and a sachet, from a freshly loaded catalogue. */
     private suspend fun drafted(): SaleViewModel {
         shop.hasOpenShift()

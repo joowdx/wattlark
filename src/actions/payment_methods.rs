@@ -1,6 +1,7 @@
 //! The shop's payment methods besides cash (015 US1, US5 and US6): add one, with a payment
 //! code or with the number of its account, and change its name, whether it is offered, whether it
-//! asks for a reference number, the number, and the account's full name.
+//! asks for a reference number, the number, and the account's full name. One that no payment was
+//! received with can be deleted (US9).
 
 use laravel::http::StatusCode;
 use laravel::model::create;
@@ -10,6 +11,7 @@ use super::Refusal;
 use super::method_versions::{self, Setting, Settings};
 use super::payment_codes::{self, NewCode};
 use crate::models::{PaymentCode, PaymentMethod, PaymentMethodVersion};
+use crate::services::method_use;
 use crate::support::{account_number, transaction};
 
 /// Cash is not in the list of methods, and no method may look like it (015 research R4).
@@ -103,6 +105,25 @@ pub async fn update(
         settings.active = changes.active.unwrap_or(settings.active);
         settings.asks_reference = changes.asks_reference.unwrap_or(settings.asks_reference);
         method_versions::next(actor, old, settings, now_ms).await
+    })
+    .await
+}
+
+/// Takes `method` out of every list, unless a payment was received with it (015 research R16, R17).
+pub async fn delete(
+    actor: Uuid,
+    method: &PaymentMethod,
+    now_ms: i64,
+) -> laravel::Result<PaymentMethodVersion> {
+    transaction::write(async || {
+        let last = method.current().await?;
+        if method_use::used(method.shop_id).await?.contains(&method.id) {
+            let name = &last.name;
+            let said =
+                format!("{name} has been used, so it cannot be deleted. Turn it off instead.");
+            return Err(Refusal::conflict("method_used", "payment_method", said));
+        }
+        method_versions::end(actor, last, now_ms).await
     })
     .await
 }

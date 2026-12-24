@@ -105,6 +105,7 @@ const method = (
     active: true,
     asks_reference: true,
     number: more.code ? null : '0917 555 0123',
+    can_delete: false,
     code: null,
     ...more,
 });

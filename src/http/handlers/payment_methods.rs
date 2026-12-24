@@ -42,3 +42,13 @@ pub async fn update(
     inertia::flash("success", format!("{} saved.", saved.name))?;
     Ok(redirect!(index, payment_method.shop_id))
 }
+
+pub async fn destroy(
+    Authenticated(owner): Authenticated<User>,
+    payment_method: PaymentMethod,
+    clock: Inject<dyn Clock>,
+) -> laravel::Result<Redirect> {
+    let deleted = payment_methods::delete(owner.id, &payment_method, clock.wall_ms()).await?;
+    inertia::flash("success", format!("{} deleted.", deleted.name))?;
+    Ok(redirect!(index, payment_method.shop_id))
+}

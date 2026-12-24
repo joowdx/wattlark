@@ -5,8 +5,8 @@ mod f013_common;
 
 use std::sync::Arc;
 
-use app::actions::void_decisions;
-use app::models::{Outcome, PaymentMethodVersion, Sale, VoidRequest};
+use app::actions::{payment_methods, void_decisions};
+use app::models::{Outcome, PaymentMethod, PaymentMethodVersion, Sale, VoidRequest};
 use app::services::Clock;
 use app::support::fake::ManualClock;
 use app::support::now_ms;
@@ -285,6 +285,31 @@ async fn f015_the_sales_of_a_renamed_method_are_in_one_list(app: Application) {
 
 /// The figure of a closed shift is the one stored at its closing; the list says so when it has
 /// changed since.
+/// Its sales came later, from a tablet that did not know. Its link still opens.
+#[laravel::test]
+async fn f015_as9_8_the_sales_of_a_deleted_method_are_in_a_list(app: Application) {
+    let (kit, ana, from) = hour(&app).await;
+    let card = kit.pos.method("Card").await;
+    let method = PaymentMethod::find_or_fail(card.method_id).await.unwrap();
+    payment_methods::delete(kit.pos.owner.id, &method, now_ms())
+        .await
+        .unwrap();
+    let sent = [
+        ana.record(1, "shift_open", from, opening()),
+        ana.record(2, "sale", from + MINUTE, paid(&kit, 1, &card, "CARD001")),
+    ];
+    all_stored(&app, &sent).await;
+
+    let within = format!("shift={}", shift_of(1).await.id);
+    let list = sales_of(&app, &kit, &card, &within).await;
+    assert_eq!(references(&list), ["CARD001"]);
+    adds_up_to(&list, 3_000);
+    list.equals("method.name", "Card");
+    let none = sales_of(&app, &kit, &card, "from=2020-01-01&to=2020-01-02").await;
+    assert!(references(&none).is_empty());
+    none.equals("method.name", "Card");
+}
+
 #[laravel::test]
 async fn f015_a_sale_that_arrives_after_closing_is_in_the_list(app: Application) {
     let (kit, ana, _) = hour(&app).await;

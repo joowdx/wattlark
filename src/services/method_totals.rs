@@ -61,7 +61,7 @@ impl MethodTotals {
 
 /// The sales behind one method's total, newest first.
 pub struct MethodSales {
-    /// As the total has it, or the method's name now when nothing was sold by it.
+    /// As the total has it, or the method's last name when nothing was sold by it.
     pub name: String,
     pub total_minor: i64,
     pub sales: Vec<Sale>,
@@ -88,7 +88,7 @@ impl MethodSales {
         sales.sort_by_key(|s| std::cmp::Reverse((s.ts_ms, s.id)));
         let name = match totals.by_name().first() {
             Some(total) => total.name.clone(),
-            None => method.current().await?.name,
+            None => method.last().await?.name,
         };
         Ok(Self {
             name,

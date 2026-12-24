@@ -3,6 +3,7 @@
 
 mod browser_common;
 
+use app::models::{PaymentMethodVersion, Shop};
 use app::services::DriverError;
 use app::support::fake::Behaviour;
 use browser_common::*;
@@ -232,6 +233,41 @@ async fn f015_as6_5_a_refused_number_at_three_widths(app: Application) {
         .await;
         tab.fits(&page, width).await;
         tab.axe_clean(&page, &axe).await;
+    }
+    chrome.close().await;
+}
+
+/// 015 AS9-2: the question before a method is deleted.
+#[laravel::test(app = browser_common::create)]
+async fn f015_as9_2_the_question_of_deleting_reads_well(app: Application) {
+    let Some(chrome) = chrome("f015_as9_2_a11y").await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let shop = Shop::find_or_fail(t.create_shop("Main").await)
+        .await
+        .unwrap();
+    PaymentMethodVersion::factory()
+        .recycle(&shop)
+        .recycle(t.owner())
+        .named("Card")
+        .create()
+        .await
+        .unwrap();
+    let page = format!("/shops/{}/payment-methods", shop.id);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        tab.click(&button("main", "Delete")).await;
+        tab.asks("Delete Card?").await;
+        tab.still().await;
+        tab.axe_clean(&page, &axe).await;
+        tab.answer("Cancel").await;
     }
     chrome.close().await;
 }

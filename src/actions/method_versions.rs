@@ -1,5 +1,6 @@
 //! The versions of a payment method (015 research R5). A version is never edited: a change ends it
-//! and adds the next, so a sale keeps what it was made with. Every version is in the history.
+//! and adds the next, so a sale keeps what it was made with. Deleting a method ends its last version
+//! and adds none (R16). Every version, and that end, is in the history.
 
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -68,7 +69,7 @@ pub async fn first(by: Setting, settings: Settings) -> laravel::Result<PaymentMe
     transaction::write(async || {
         let version = add(by, settings).await?;
         let data = data(&version).await?;
-        audit(&version, AuditAction::Create, data).await?;
+        audit(by.actor, &version, AuditAction::Create, data).await?;
         Ok(version)
     })
     .await
@@ -93,17 +94,40 @@ pub async fn next(
         from_ms: now_ms.max(old.from_ms),
     };
     transaction::write(async || {
-        update!(PaymentMethodVersion::query().filter(PaymentMethodVersion::id.eq(old.id)) {
-            superseded_ms: Some(by.from_ms)
-        })
-        .await?;
+        supersede(&old, by.from_ms).await?;
         let version = add(by, settings).await?;
         let mut data = data(&version).await?;
         data["changed"] = json!(changed);
-        audit(&version, AuditAction::Update, data).await?;
+        audit(actor, &version, AuditAction::Update, data).await?;
         Ok(version)
     })
     .await
+}
+
+/// Ends `last` with no version after it, which deletes its method.
+pub async fn end(
+    actor: Uuid,
+    mut last: PaymentMethodVersion,
+    now_ms: i64,
+) -> laravel::Result<PaymentMethodVersion> {
+    let end_ms = now_ms.max(last.from_ms);
+    last.superseded_ms = Some(end_ms);
+    transaction::write(async || {
+        supersede(&last, end_ms).await?;
+        let code = PaymentCode::of(&last).await?;
+        let data = sales_ledger::method_end_data(&last, code.as_ref());
+        audit(actor, &last, AuditAction::Delete, data).await
+    })
+    .await?;
+    Ok(last)
+}
+
+async fn supersede(version: &PaymentMethodVersion, end_ms: i64) -> laravel::Result<()> {
+    update!(PaymentMethodVersion::query().filter(PaymentMethodVersion::id.eq(version.id)) {
+        superseded_ms: Some(end_ms)
+    })
+    .await?;
+    Ok(())
 }
 
 async fn add(by: Setting, settings: Settings) -> laravel::Result<PaymentMethodVersion> {
@@ -129,12 +153,13 @@ async fn data(version: &PaymentMethodVersion) -> laravel::Result<Value> {
 }
 
 async fn audit(
+    actor: Uuid,
     version: &PaymentMethodVersion,
     action: AuditAction,
     data: Value,
 ) -> laravel::Result<()> {
     AuditEntry::append(NewAuditEntry {
-        actor: Some(version.set_by),
+        actor: Some(actor),
         shop: Some(version.shop_id),
         entity: AuditEntity::PaymentMethod,
         entity_id: version.method_id,

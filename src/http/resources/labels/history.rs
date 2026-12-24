@@ -16,6 +16,7 @@ pub fn audit_entity(e: &str) -> &'static str {
         "phone" => "Device",
         "stock" => "Stock",
         "phone_record" => "Device record",
+        "payment_method" => "Payment method",
         _ => "Record",
     }
 }
@@ -47,6 +48,7 @@ pub fn audit_action(a: &str) -> &'static str {
         "hold" => "held",
         "accept" => "accepted",
         "refuse" => "refused",
+        "delete" => "deleted",
         _ => "changed",
     }
 }

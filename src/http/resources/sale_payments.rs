@@ -29,6 +29,8 @@ pub struct SalePaymentResource {
     pub receipt_amount: Option<MoneyResource>,
     /// The owner had changed what the method shows before the sale was made.
     pub old_details: bool,
+    /// The owner deleted the method before this sale arrived.
+    pub deleted_method: bool,
 }
 
 impl SalePaymentResource {
@@ -43,6 +45,9 @@ impl SalePaymentResource {
             old_details: sale
                 .version_in(&versions)
                 .is_some_and(|used| history.were_old(used, sale.ts_ms)),
+            deleted_method: sale
+                .version_in(&versions)
+                .is_some_and(|used| history.is_deleted(used)),
             reference: sale.payment_ref.clone(),
             ref_source: sale.ref_source,
             ref_read: sale.ref_read.clone(),
@@ -82,6 +87,9 @@ impl SalePaymentResource {
         Ok(Self {
             payment: Payment::Method,
             method: version.as_ref().map(MethodRef::from),
+            deleted_method: version
+                .as_ref()
+                .is_some_and(|used| history.is_deleted(used)),
             old_details: version.is_some_and(|used| history.were_old(&used, record.made_ms)),
             reference,
             ref_source,
@@ -101,6 +109,7 @@ impl SalePaymentResource {
             photo: PhotoState::None,
             receipt_amount: None,
             old_details: false,
+            deleted_method: false,
         }
     }
 }

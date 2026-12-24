@@ -408,6 +408,7 @@ describe('A shift with owner sales', () => {
             photo: 'none',
             receipt_amount: null,
             old_details: false,
+            deleted_method: false,
             total: peso(1_500),
             lines: [],
             state: 'recorded',

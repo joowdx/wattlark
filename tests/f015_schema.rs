@@ -443,18 +443,22 @@ async fn f015_schema_a_photo_is_kept_once_and_erased_once(_app: Application) {
 #[laravel::test]
 async fn f015_schema_the_history_knows_payment_methods(_app: Application) {
     let r = rows().await;
-    let entry = |entity: &str| {
+    let entry = |entity: &str, action: &str| {
         format!(
             "INSERT INTO audit_log (id, ts_ms, actor_user_id, shop_id, entity, entity_id, action,
                                     data, prev_hash, hash)
-             VALUES ('{}', 1, '{}', '{}', '{entity}', '{}', 'create', '{{}}',
-                     zeroblob(32), randomblob(32))",
+             VALUES ('{}', 1, '{}', '{}', '{entity}', '{}', '{action}', '{{}}',
+                     COALESCE((SELECT hash FROM audit_log ORDER BY rowid DESC LIMIT 1),
+                              zeroblob(32)),
+                     randomblob(32))",
             uuid7(),
             r.owner.id,
             r.shop.id,
             uuid7()
         )
     };
-    accepted(&entry("payment_method")).await;
-    refused(&entry("payment")).await;
+    accepted(&entry("payment_method", "create")).await;
+    accepted(&entry("payment_method", "delete")).await;
+    refused(&entry("payment", "create")).await;
+    refused(&entry("payment_method", "remove")).await;
 }

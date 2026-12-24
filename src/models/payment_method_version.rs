@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 use crate::models::{PaymentCode, PaymentMethod, Sale, Shop, User};
 use crate::support::Money;
 
-/// A payment method from `from_ms` until the next version replaced it. A sale names the version
+/// A payment method from `from_ms` until the next version replaced it or the method was deleted. A sale names the version
 /// it was made with, so a later change never rewrites it (015 research R5).
 #[model]
 pub struct PaymentMethodVersion {
@@ -25,7 +25,7 @@ pub struct PaymentMethodVersion {
     pub takes_amount: Option<bool>,
     pub from_ms: i64,
     pub set_by: Uuid,
-    /// None for the current one.
+    /// None for the current one. A method without one is deleted.
     pub superseded_ms: Option<i64>,
 
     #[belongs_to]
@@ -55,10 +55,13 @@ impl PaymentMethodVersion {
         Ok(versions)
     }
 
-    /// Rises by one with every change of a method of `shop` (015 research R7).
+    /// Rises with every change of a method of `shop`: a change adds a version, and deleting ends one
+    /// (015 research R7).
     pub async fn revision(shop: Uuid) -> laravel::Result<i64> {
-        let versions = Self::query().filter(Self::shop_id.eq(shop));
-        Ok(i64::try_from(versions.count().await?)?)
+        let versions = || Self::query().filter(Self::shop_id.eq(shop));
+        let ended = versions().filter(Self::superseded_ms.is_not_null());
+        let revision = versions().count().await? + ended.count().await?;
+        Ok(i64::try_from(revision)?)
     }
 
     pub fn was_current(&self, at_ms: i64) -> bool {

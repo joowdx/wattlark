@@ -50,6 +50,13 @@ pub fn method_data(version: &PaymentMethodVersion, code: Option<&PaymentCode>) -
     })
 }
 
+/// The last version of a deleted method, whole, with its end.
+pub fn method_end_data(version: &PaymentMethodVersion, code: Option<&PaymentCode>) -> Value {
+    let mut data = method_data(version, code);
+    data["superseded_ms"] = json!(version.superseded_ms);
+    data
+}
+
 fn code_data(code: &PaymentCode) -> Value {
     json!({
         "id": code.id,

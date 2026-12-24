@@ -15,6 +15,8 @@ import type { PaymentMethodRow } from '@/types';
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     patched: [] as { url: string; body: unknown }[],
+    deleted: [] as string[],
+    refusal: null as string | null,
 }));
 
 vi.mock('@/components/SetupTabs', () => ({ default: () => null }));
@@ -36,6 +38,21 @@ vi.mock('@inertiajs/react', () => ({
     router: {
         patch: (url: string, body: unknown) =>
             state.patched.push({ url, body }),
+        delete: (
+            url: string,
+            on: {
+                onError: (errors: Record<string, string>) => void;
+                onFinish: () => void;
+            },
+        ) => {
+            state.deleted.push(url);
+
+            if (state.refusal) {
+                on.onError({ payment_method: state.refusal });
+            }
+
+            on.onFinish();
+        },
     },
     usePage: () => ({ props: { currentShop: { id: 'shop-1' } }, flash: {} }),
 }));
@@ -43,6 +60,8 @@ vi.mock('@inertiajs/react', () => ({
 beforeEach(() => {
     state.errors = {};
     state.patched = [];
+    state.deleted = [];
+    state.refusal = null;
 });
 afterEach(cleanup);
 
@@ -55,6 +74,7 @@ const method = (
     active: true,
     asks_reference: true,
     number: '0917 555 0123',
+    can_delete: false,
     code: null,
     ...more,
 });
@@ -177,5 +197,69 @@ describe('payment methods', () => {
         expect(state.patched).toEqual([
             { url: '/payment-methods/bpi', body: { active: '0' } },
         ]);
+    });
+
+    const askToDelete = (name: string) => {
+        fireEvent.click(
+            within(row(name)).getByRole('button', { name: 'Delete' }),
+        );
+
+        return within(screen.getByRole('alertdialog'));
+    };
+
+    it('f015 AS9-2 deletes only after the question is confirmed', () => {
+        render(
+            <PaymentMethods methods={[method('Card', { can_delete: true })]} />,
+        );
+        const question = askToDelete('Card');
+        expect(question.getByText('Delete Card?')).toBeTruthy();
+        expect(
+            question.getByText('It was never used. This cannot be undone.'),
+        ).toBeTruthy();
+        fireEvent.click(question.getByRole('button', { name: 'Cancel' }));
+        expect(state.deleted).toEqual([]);
+
+        fireEvent.click(
+            askToDelete('Card').getByRole('button', { name: 'Delete' }),
+        );
+        expect(state.deleted).toEqual(['/payment-methods/card']);
+    });
+
+    it('f015 AS9-3 offers no deleting of a method that was used', () => {
+        render(
+            <PaymentMethods
+                methods={[
+                    method('GCash'),
+                    method('BPI', { active: false, can_delete: true }),
+                ]}
+            />,
+        );
+        const buttons = (name: string) =>
+            within(row(name))
+                .getAllByRole('button')
+                .map((button) => button.textContent);
+        expect(buttons('GCash')).toEqual(['Edit', 'Add a code', 'Turn off']);
+        expect(buttons('BPI')).toContain('Delete');
+    });
+
+    it('f015 AS9-5 says why a method that was just used is kept', () => {
+        state.refusal =
+            'Card has been used, so it cannot be deleted. Turn it off instead.';
+        const { rerender } = render(
+            <PaymentMethods methods={[method('Card', { can_delete: true })]} />,
+        );
+        fireEvent.click(
+            askToDelete('Card').getByRole('button', { name: 'Delete' }),
+        );
+        rerender(<PaymentMethods methods={[method('Card')]} />);
+        expect(within(row('Card')).getByRole('alert').textContent).toBe(
+            state.refusal,
+        );
+        expect(
+            within(row('Card')).queryByRole('button', { name: 'Delete' }),
+        ).toBeNull();
+        expect(
+            within(row('Card')).getByRole('button', { name: 'Turn off' }),
+        ).toBeTruthy();
     });
 });

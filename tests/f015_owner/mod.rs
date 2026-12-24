@@ -78,6 +78,11 @@ pub async fn change(
     sent(p, app.patch(url).form(form.to_vec())).await
 }
 
+pub async fn delete(app: &Application, p: &Pos, method: &PaymentMethodVersion) -> AssertablePage {
+    let url = format!("/payment-methods/{}", method.method_id);
+    sent(p, app.delete(url)).await
+}
+
 /// Gives the page a `picture`, for `method` when it is to get the code.
 pub async fn read(
     app: &Application,

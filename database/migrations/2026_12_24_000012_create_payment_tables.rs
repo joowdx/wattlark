@@ -82,7 +82,7 @@ CREATE TRIGGER payment_methods_no_update BEFORE UPDATE ON payment_methods
 BEGIN SELECT RAISE(ABORT, 'a payment method changes by a new version'); END;
 
 CREATE TRIGGER payment_methods_no_delete BEFORE DELETE ON payment_methods
-BEGIN SELECT RAISE(ABORT, 'payment methods are never deleted; turn them off'); END;
+BEGIN SELECT RAISE(ABORT, 'deleting a payment method ends its last version'); END;
 
 CREATE TRIGGER payment_codes_no_update BEFORE UPDATE ON payment_codes
 BEGIN SELECT RAISE(ABORT, 'payment codes are append-only; add a new code'); END;

@@ -147,6 +147,7 @@ export const paymentMethods = {
     index: route('get', '/shops/{shop}/payment-methods'),
     store: route('post', '/shops/{shop}/payment-methods'),
     update: route('patch', '/payment-methods/{payment_method}'),
+    destroy: route('delete', '/payment-methods/{payment_method}'),
 };
 
 export const paymentCodeReadings = {

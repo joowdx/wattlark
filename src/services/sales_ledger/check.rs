@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::data::{
-    line_data, method_data, method_total_data, price_data, sale_columns, shift_close_columns,
-    shift_open_data, void_decision_data, void_request_data,
+    line_data, method_data, method_end_data, method_total_data, price_data, sale_columns,
+    shift_close_columns, shift_open_data, void_decision_data, void_request_data,
 };
 use super::entries::{Ledger, Slot, broken, unrecorded};
 use crate::models::{
@@ -58,16 +58,26 @@ async fn prices(ledger: &mut Ledger) -> laravel::Result<Checked> {
     Ok(Ok(()))
 }
 
-/// Each version of each method, with the code it shows. A code no version shows has no entry.
+/// Each version of each method, with the code it shows, and the end of a last one. A code no version
+/// shows has no entry.
 async fn methods(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let codes = PaymentCode::query().order_by(PaymentCode::added_ms);
     let codes = codes.get().await?;
-    let versions = PaymentMethodVersion::query().order_by(PaymentMethodVersion::from_ms);
+    let versions = PaymentMethodVersion::query()
+        .order_by(PaymentMethodVersion::from_ms)
+        .order_by(PaymentMethodVersion::id);
     let versions = versions.get().await?;
-    for v in &versions {
+    for (at, v) in versions.iter().enumerate() {
         let code = codes.iter().find(|c| Some(c.id) == v.code_id);
         let (table, data) = ("payment_method_versions", method_data(v, code));
         found!(ledger.take(table, v.id, v.shop_id, Slot::Method(v.id), &data));
+        let replaced = versions[at + 1..]
+            .iter()
+            .any(|next| next.method_id == v.method_id);
+        if v.superseded_ms.is_some() && !replaced {
+            let data = method_end_data(v, code);
+            found!(ledger.take(table, v.id, v.shop_id, Slot::MethodEnd(v.id), &data));
+        }
     }
     let shown = |code: &&PaymentCode| versions.iter().any(|v| v.code_id == Some(code.id));
     let spare = codes.iter().find(|code| !shown(code));

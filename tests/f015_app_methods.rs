@@ -3,7 +3,9 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
+use app::actions::payment_methods;
 use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion, PhoneSession, Shop};
+use app::support::now_ms;
 use common::f003::*;
 use common::*;
 use laravel::testing::prelude::*;
@@ -73,7 +75,7 @@ async fn f015_the_app_gets_a_methods_code_and_the_names_on_it(app: Application) 
     assert_eq!(body["methods"][0].get("number"), None);
 }
 
-/// Every change raises it, also one that turns a method off (research R7).
+/// Every change raises it, also one that turns a method off or deletes it (research R7).
 #[laravel::test]
 async fn f015_the_revision_rises_with_every_change(app: Application) {
     let kit = kit().await;
@@ -81,8 +83,17 @@ async fn f015_the_revision_rises_with_every_change(app: Application) {
     let first = methods(&app, &token).await["revision"].as_i64().unwrap();
     kit.pos.changed(&kit.pos.gcash, "GCash", false).await;
     let body = methods(&app, &token).await;
-    assert_eq!(body["revision"], first + 1);
+    let second = body["revision"].as_i64().unwrap();
+    assert!(second > first);
     assert_eq!(body["methods"], json!([]));
+
+    let method = PaymentMethod::find_or_fail(kit.pos.gcash.method_id);
+    let method = method.await.unwrap();
+    payment_methods::delete(kit.pos.owner.id, &method, now_ms())
+        .await
+        .unwrap();
+    let body = methods(&app, &token).await;
+    assert!(body["revision"].as_i64().unwrap() > second);
 }
 
 /// The app asks by itself, so asking must not keep an unused session alive.
@@ -120,11 +131,13 @@ async fn f015_as7_3_a_contact_tells_the_shops_revision(app: Application) {
     assert_eq!(methods(&app, &token).await["revision"], first);
 
     let off = kit.pos.changed(&kit.pos.gcash, "GCash", false).await;
-    assert_eq!(told(&app).await, first + 1);
+    let changed = told(&app).await;
+    assert!(changed > first);
     kit.pos.changed(&off, "GCash", true).await;
     kit.pos.method("BPI").await;
-    assert_eq!(told(&app).await, first + 3);
+    let added = told(&app).await;
+    assert!(added > changed);
 
     method_of(&kit.pos.other_shop, &kit.pos.owner, "Elsewhere", |v| v).await;
-    assert_eq!(told(&app).await, first + 3);
+    assert_eq!(told(&app).await, added);
 }

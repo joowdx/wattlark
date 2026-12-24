@@ -5,6 +5,7 @@ pub mod drivers;
 pub mod held_records;
 pub mod live_feed;
 pub mod method_totals;
+pub mod method_use;
 pub mod net_diag;
 pub mod network_scanner;
 pub mod old_details;
