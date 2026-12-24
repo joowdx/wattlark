@@ -82,7 +82,7 @@ async fn f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales(app: Ap
         .assert_redirect_to(&list);
 
     let names: Vec<String> = on_sale(&p).await.into_iter().map(|(n, _)| n).collect();
-    assert_eq!(names, ["Dry", "Wash"]);
+    assert_eq!(names, ["Wash", "Dry"]);
     assert_eq!(earlier.lines().await.unwrap()[0].item_name, "Detergent");
     app.get(&list)
         .acting_as(&p.owner)

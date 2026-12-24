@@ -27,6 +27,16 @@ impl ItemKind {
         }
     }
 
+    /// Its place on the counter: in the order the work is done, a wash before a dry (014 FR-026).
+    fn place(self) -> u8 {
+        match self {
+            Self::Washer => 0,
+            Self::Dryer => 1,
+            Self::Product => 2,
+            Self::Service => 3,
+        }
+    }
+
     /// Whether the item keeps a stock ledger.
     pub fn stocked(self) -> bool {
         self == Self::Product
@@ -90,14 +100,16 @@ impl CatalogueItem {
             .await
     }
 
-    /// The shop's active items with their current prices, by name: what the counter sells.
+    /// The shop's active items with their current prices, by kind and then name: what the
+    /// counter sells.
     pub async fn on_sale(shop: Uuid) -> laravel::Result<Vec<(Self, ItemPrice)>> {
-        let items = Self::query()
+        let mut items = Self::query()
             .filter(Self::shop_id.eq(shop))
             .filter(Self::active.eq(true))
             .order_by(Self::name)
             .get()
             .await?;
+        items.sort_by_key(|item| item.kind.place());
         let mut priced = Vec::with_capacity(items.len());
         for item in items {
             if let Some(price) = item.current_price().await? {

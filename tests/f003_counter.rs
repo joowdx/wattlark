@@ -65,9 +65,9 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
         .equals("open_shift.attendant", "ana")
         .has_count("items", 3)
         .first("items", |i| {
-            i.equals("name", "Detergent")
-                .equals("kind", "service")
-                .equals("price", json!({ "minor": 1_500, "text": "₱15.00" }))
+            i.equals("name", "Wash")
+                .equals("kind", "washer")
+                .equals("price", json!({ "minor": 6_000, "text": "₱60.00" }))
                 .etc()
         })
         .has_count("machines", 2)

@@ -116,7 +116,7 @@ async fn f003_as1_2_a_changed_price_records_nothing(app: Application) {
     let key = submit_key(&app, &p.owner, &p).await;
     let page = record_page(&app, &p.owner, &p, &shift, sale_form(&key, None, &lines)).await;
     page.equals("errors._code", "price_changed")
-        .first("items", |i| i.equals("name", "Detergent").etc());
+        .first("items", |i| i.equals("name", "Wash").etc());
     assert_eq!(
         line_error(&page, "lines.1.item_id").as_deref(),
         Some("Price changed from ₱60.00 to ₱70.00.")
