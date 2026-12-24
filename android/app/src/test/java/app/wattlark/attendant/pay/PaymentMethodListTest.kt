@@ -1,13 +1,19 @@
 package app.wattlark.attendant.pay
 
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.PaymentMethods
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.LastAnswer
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -87,6 +93,25 @@ class PaymentMethodListTest {
 
         assertEquals(0, timesAsked())
         assertNull(shop.container.cache.last(Answer.Methods))
+    }
+
+    /** Two askers at once: the first answer is on its way while the owner changes a method. */
+    @Test
+    fun f015_as7_3_an_older_list_never_replaces_a_newer_one() = runBlocking {
+        val cache = shop.container.cache
+        val slow = CompletableDeferred<Unit>()
+        var asked = 0L
+        val list = PaymentMethodList(cache) {
+            val revision = ++asked
+            if (revision == 1L) slow.await()
+            ApiResult.Ok(PaymentMethods(revision, emptyList()), through = 0)
+        }
+        val both = List(2) { launch(start = CoroutineStart.UNDISPATCHED) { list.refresh() } }
+        delay(100.milliseconds)
+        slow.complete(Unit)
+        both.joinAll()
+
+        assertEquals(2L, cache.last(Answer.Methods)!!.value.revision)
     }
 
     private suspend fun received(revision: Long): LastAnswer<*>? =

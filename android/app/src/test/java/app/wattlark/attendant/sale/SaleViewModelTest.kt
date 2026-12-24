@@ -211,14 +211,14 @@ class SaleViewModelTest {
     }
 
     @Test
-    fun f015_a_chosen_method_that_is_no_longer_offered_cannot_be_confirmed() {
+    fun f015_a_chosen_method_stays_as_it_was_when_it_was_chosen() {
         val card = PaymentMethod("card", "v2", "Card", asksReference = false)
         val chosen = SalePayment().offering(listOf(card)).by("card")
 
-        assertTrue(chosen.isComplete)
-        assertFalse(chosen.offering(emptyList()).isComplete)
-        assertTrue("cash can still be chosen", chosen.offering(emptyList()).hasChoice)
-        assertEquals("v3", chosen.offering(listOf(card.copy(versionId = "v3"))).method?.versionId)
+        assertEquals(card, chosen.offering(emptyList()).method)
+        assertTrue(chosen.offering(emptyList()).isComplete)
+        assertEquals("v2", chosen.offering(listOf(card.copy(versionId = "v3"))).method?.versionId)
+        assertEquals("v3", chosen.offering(listOf(card.copy(versionId = "v3"))).by("card").method?.versionId)
     }
 
     /** A wash on Washer 1 and a sachet, from a freshly loaded catalogue. */

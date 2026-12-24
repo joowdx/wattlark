@@ -6,6 +6,7 @@ import app.wattlark.attendant.records.NotSaved
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.RetryPause
 import app.wattlark.attendant.records.TabletEnrolment
+import java.io.IOException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -73,7 +74,11 @@ class PhotoSender(
     }
 
     private suspend fun fateOf(photo: KeptPhoto, enrolment: TabletEnrolment): Fate {
-        val jpeg = photos.read(photo.key) ?: return Fate.Erased
+        val jpeg = try {
+            photos.read(photo.key) ?: return Fate.Erased
+        } catch (_: IOException) {
+            return Fate.Later
+        }
         return when (val answer = send(enrolment, photo.key, jpeg)) {
             is ApiResult.Ok -> Fate.Erased
             is ApiResult.Refused -> when (answer.code) {
@@ -89,7 +94,7 @@ class PhotoSender(
         /** The server has it or never wants it. */
         Erased,
 
-        /** Its sale is not stored yet, for example held for the owner. */
+        /** Its sale is not stored yet, for example held for the owner; or the picture cannot be read now. */
         Later,
 
         /** The next photo would do no better. */

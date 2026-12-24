@@ -22,6 +22,7 @@ import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.records.photo
 import app.wattlark.attendant.ui.components.Status
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -142,9 +143,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.paymentMethods.refresh() }
     }
 
-    fun loadCatalogue() {
+    fun loadCatalogue(): Job {
         _state.update { it.copy(loading = it.catalogue == null) }
-        viewModelScope.launch {
+        return viewModelScope.launch {
             try {
                 when (val result = container.call { catalogue() }) {
                     is ApiResult.Ok -> {
@@ -223,7 +224,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Nothing changes any more once the sale is being recorded (015 FR-035). */
     private fun pay(change: SalePayment.() -> SalePayment) = _state.update {
-        if (it.busy) it else it.copy(payment = it.payment.change(), problem = null)
+        if (it.busy) it else it.copy(payment = it.payment.change(), problem = null).withPricesOfNow()
     }
 
     fun dismissRecorded() = _state.update { it.copy(recorded = null) }
@@ -245,15 +246,19 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
                 Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true, photoLost)) }
                 Recorded.Full -> problem(SaleProblem.TabletFull)
                 is Recorded.Refused -> when (result.why.code) {
-                    ErrorCode.PriceChanged -> {
-                        _state.update { it.copy(busy = false, banner = Status.PricesChanged) }
-                        loadCatalogue()
-                    }
+                    ErrorCode.PriceChanged -> pricesRefused()
                     ErrorCode.NoOpenShift -> problem(SaleProblem.NoOpenShift)
                     else -> problem(SaleProblem.Refused(result.why.errors.values.flatten().firstOrNull() ?: result.why.message))
                 }
             }
         }
+    }
+
+    /** The draft keeps its lines at the prices the server now has, also under a code. */
+    private suspend fun pricesRefused() {
+        loadCatalogue().join()
+        val prices = container.figures.prices.first()?.value
+        _state.update { it.copy(busy = false, banner = Status.PricesChanged, lines = it.lines.pricedBy(prices)) }
     }
 
     private suspend fun usedReference(payment: SalePayment): SaleProblem? {
@@ -290,7 +295,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         } else {
             state.lines.map { if (it.key == line.key) it.copy(quantity = it.quantity + 1) else it }
         }
-        state.copy(lines = lines, removed = null, recorded = null)
+        val payment = if (state.lines.isEmpty()) state.payment.forNextSale() else state.payment
+        state.copy(lines = lines, payment = payment, removed = null, recorded = null)
     }
 
     private fun SaleScreenState.after(sale: RecordedSale) = copy(
@@ -312,13 +318,14 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             offline = away,
             unitsAreOwn = away || prices.own,
             banner = banner.takeIf { it == Status.PricesChanged },
-            lines = lines.repriced(prices.value),
-        )
+        ).withPricesOfNow()
     }
 
-    /** After `price_changed` the draft keeps its lines at the prices the server now has. */
-    private fun List<DraftLine>.repriced(catalogue: Catalogue): List<DraftLine> {
-        val current = catalogue.items.associateBy { it.id }
+    /** Once a method is chosen the prices stay: the customer may already be paying the total on screen. */
+    private fun SaleScreenState.withPricesOfNow() = if (payment.isCash) copy(lines = lines.pricedBy(catalogue)) else this
+
+    private fun List<DraftLine>.pricedBy(catalogue: Catalogue?): List<DraftLine> {
+        val current = catalogue?.items.orEmpty().associateBy { it.id }
         return map { line -> current[line.item.id]?.let { line.copy(item = it) } ?: line }
     }
 }
