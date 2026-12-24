@@ -6,7 +6,6 @@ import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Run
-import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.LastAnswer
@@ -45,11 +44,10 @@ data class ShownOrders(val queue: List<ShownOrder>, val released: List<ShownOrde
 /** The server's last lists with the effect of the records that they do not include yet (014 research R17). */
 class ShownQueue(cache: ShopCache, store: RecordStore, clock: MadeClock, serverIsAway: Flow<Boolean>) {
     val orders: Flow<ShownOrders> = combine(
-        cache.watch(Answer.InQueue),
-        cache.watch(Answer.Released),
+        cache.watchOrders(),
         store.records,
         serverIsAway,
-    ) { queue, released, records, away ->
+    ) { (queue, released), records, away ->
         val given = given(queue) { it.orders } + given(released) { it.orders }
         val orders = given.sortedByDescending { it.receivedMs }.distinctBy { it.order.id }
         val missing = store.notIn(minOf(queue?.through ?: 0, released?.through ?: 0), records)

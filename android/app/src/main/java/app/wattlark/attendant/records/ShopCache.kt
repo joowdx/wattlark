@@ -71,6 +71,9 @@ data class Holder(val attendant: Ref?)
 /** [through] is the last record of this tablet that [value] includes; [receivedMs] is the server's time. */
 data class LastAnswer<T>(val value: T, val through: Long, val receivedMs: Long)
 
+/** The two lists that an order is in one of, as they were at the same moment. */
+data class OrderLists(val queue: LastAnswer<Queue>?, val released: LastAnswer<ReleasedOrders>?)
+
 /** Keeps the last answer of each kind on the tablet, and in memory when there is no room for it. */
 class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
     /** Null for an answer that the tablet does not have. */
@@ -86,9 +89,17 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
     /** Null when it was never received, or by an app whose shapes were different. */
     suspend fun <T : Any> last(answer: Answer<T>): LastAnswer<T>? = turn.withLock { find(answer) }
 
-    @Suppress("UNCHECKED_CAST")
     fun <T : Any> watch(answer: Answer<T>): Flow<LastAnswer<T>?> =
-        known.onStart { last(answer) }.filter { answer.name in it }.map { it[answer.name] as LastAnswer<T>? }.distinctUntilChanged()
+        known.onStart { last(answer) }.filter { answer.name in it }.map { it.of(answer) }.distinctUntilChanged()
+
+    fun watchOrders(): Flow<OrderLists> = known
+        .onStart {
+            last(Answer.InQueue)
+            last(Answer.Released)
+        }
+        .filter { Answer.InQueue.name in it && Answer.Released.name in it }
+        .map { OrderLists(it.of(Answer.InQueue), it.of(Answer.Released)) }
+        .distinctUntilChanged()
 
     /** The server said that there is none, when [seen] was here; something newer stays. */
     suspend fun <T : Any> drop(answer: Answer<T>, seen: LastAnswer<T>?) = turn.withLock { if (find(answer) == seen) remove(answer) }
@@ -145,14 +156,15 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
      */
     suspend fun correct(refused: JsonObject) = turn.withLock {
         val order = (refused["order"] as? JsonObject)?.read<Order>() ?: return@withLock
-        find(Answer.InQueue)?.let { put(Answer.InQueue, it.copy(value = it.value.with(order).copy(revision = ASK_AGAIN))) }
-        find(Answer.Released)?.let { put(Answer.Released, it.copy(value = it.value.with(order).copy(releasedRevision = ASK_AGAIN))) }
+        put(
+            find(Answer.InQueue)?.let { New(Answer.InQueue, it.copy(value = it.value.with(order).copy(revision = ASK_AGAIN))) },
+            find(Answer.Released)?.let { New(Answer.Released, it.copy(value = it.value.with(order).copy(releasedRevision = ASK_AGAIN))) },
+        )
     }
 
     private suspend fun changeQueue(order: Order?, seq: Long) {
         if (order == null) return
-        change(Answer.InQueue, seq) { it.with(order) }
-        change(Answer.Released, seq) { it.with(order) }
+        put(changed(Answer.InQueue, seq) { it.with(order) }, changed(Answer.Released, seq) { it.with(order) })
     }
 
     private suspend fun changeOrder(which: Which?, seq: Long, edit: (Order) -> Order) {
@@ -182,24 +194,27 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
         }
     }
 
-    private suspend fun <T : Any> change(answer: Answer<T>, seq: Long, edit: (T) -> T) {
-        val last = find(answer) ?: return
-        if (last.through < seq) put(answer, last.copy(value = edit(last.value), through = seq))
-    }
+    private suspend fun <T : Any> change(answer: Answer<T>, seq: Long, edit: (T) -> T) = put(changed(answer, seq, edit))
 
-    @Suppress("UNCHECKED_CAST")
+    private suspend fun <T : Any> changed(answer: Answer<T>, seq: Long, edit: (T) -> T): New<T>? =
+        find(answer)?.takeIf { it.through < seq }?.let { New(answer, it.copy(value = edit(it.value), through = seq)) }
+
     private suspend fun <T : Any> find(answer: Answer<T>): LastAnswer<T>? {
         if (answer.name !in known.value) {
             val kept = store.cached(answer.name)
             val value = kept?.let { read(answer.shape, it.json) }
             known.update { all -> all + (answer.name to value?.let { LastAnswer(it, kept.through, kept.receivedMs) }) }
         }
-        return known.value[answer.name] as LastAnswer<T>?
+        return known.value.of(answer)
     }
 
-    private suspend fun <T : Any> put(answer: Answer<T>, new: LastAnswer<T>) {
-        ifThereIsRoom { store.keep(answer.name, Cached(ApiJson.encodeToString(answer.shape, new.value), new.through, new.receivedMs)) }
-        known.update { it + (answer.name to new) }
+    private suspend fun <T : Any> put(answer: Answer<T>, last: LastAnswer<T>) = put(New(answer, last))
+
+    /** Whoever watches sees all of [new] at once: an order that goes from one list to the other is never in neither. */
+    private suspend fun put(vararg new: New<*>?) {
+        val all = new.filterNotNull()
+        all.forEach { ifThereIsRoom { store.keep(it.answer.name, it.cached()) } }
+        known.update { known -> known + all.associate { it.answer.name to it.last } }
     }
 
     private suspend fun remove(answer: Answer<*>) {
@@ -207,11 +222,18 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
         known.update { it + (answer.name to null) }
     }
 
+    private class New<T : Any>(val answer: Answer<T>, val last: LastAnswer<T>) {
+        fun cached() = Cached(ApiJson.encodeToString(answer.shape, last.value), last.through, last.receivedMs)
+    }
+
     private companion object {
         /** No revision of the server's. */
         const val ASK_AGAIN = -1L
     }
 }
+
+@Suppress("UNCHECKED_CAST")
+private fun <T : Any> Map<String, LastAnswer<*>?>.of(answer: Answer<T>) = this[answer.name] as LastAnswer<T>?
 
 private fun KeptRecord.newOrder(sale: Sale): Order? =
     (entry() as? Entry.SaleMade)?.order(made, MadeTime(sale.tsMs, sale.timeCertain))

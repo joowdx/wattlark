@@ -1,5 +1,6 @@
 package app.wattlark.attendant.queue
 
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Load
@@ -15,6 +16,7 @@ import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Cached
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
 import app.wattlark.attendant.records.FakeTablet
@@ -24,6 +26,7 @@ import app.wattlark.attendant.records.MemoryRecordStore
 import app.wattlark.attendant.records.Others
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.RecordState
+import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.Seller
 import app.wattlark.attendant.records.ShopCache
 import app.wattlark.attendant.records.TabletEnrolment
@@ -31,10 +34,14 @@ import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.madeBy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -133,6 +140,26 @@ class ShownQueueTest {
         assertEquals(Which(id = "e2"), release)
         assertEquals(Stage.ToDry, order(127).now.stage)
         assertEquals(emptyList<ShownOrder>(), shown.orders.first().released)
+    }
+
+    @Test
+    fun f014_an_order_that_leaves_the_queue_is_never_in_neither_list() = runTest(UnconfinedTestDispatcher()) {
+        val slow = object : RecordStore by store {
+            override suspend fun keep(name: String, answer: Cached) = store.keep(name, answer).also { delay(100) }
+        }
+        val cache = ShopCache(slow, clock)
+        val seen = mutableListOf<List<String>>()
+        backgroundScope.launch { ShownQueue(cache, slow, clock, away).orders.collect { all -> seen += (all.queue + all.released).map { it.order.id }.sorted() } }
+        val gone = toWash.copy(entries = listOf(OrderEntry("e9", "k9", QueueStep.Released, tsMs = 990_000, by = "Ana")), machines = null)
+
+        val sent = record(marked(Which(id = "o1"), Mark(QueueStep.Released)), RecordState.Waiting)
+        cache.include(sent, ApiJson.encodeToJsonElement(gone).jsonObject)
+        store.sent(sent)
+        val undone = record(Entry.StepUndone(Which(id = "o1"), "e9", Which(id = "e9")), RecordState.Waiting)
+        cache.include(undone, ApiJson.encodeToJsonElement(toWash).jsonObject)
+        store.sent(undone)
+
+        assertEquals(setOf(listOf("o1", "o2", "o3")), seen.toSet())
     }
 
     @Test
