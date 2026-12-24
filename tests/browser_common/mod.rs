@@ -21,6 +21,7 @@ use std::time::Duration;
 
 use app::support::fake::ManualClock;
 use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::cdp::browser_protocol::target::CreateTargetParams;
 use futures::StreamExt;
 use laravel::Application;
 use serde_json::{Value, json};
@@ -378,8 +379,28 @@ pub async fn chrome(test: &str) -> Option<Chrome> {
 }
 
 impl Chrome {
-    pub async fn tab(&self, server: &Server, (width, height): (i64, i64)) -> Tab {
-        let page = self.browser.new_page("about:blank").await.expect("tab");
+    pub async fn tab(&self, server: &Server, size: (i64, i64)) -> Tab {
+        self.show(CreateTargetParams::new("about:blank"), server, size)
+            .await
+    }
+
+    /// A window of its own: the tab open before stays in view and goes on drawing.
+    pub async fn window(&self, server: &Server, size: (i64, i64)) -> Tab {
+        let window = CreateTargetParams::builder()
+            .url("about:blank")
+            .new_window(true)
+            .build()
+            .unwrap();
+        self.show(window, server, size).await
+    }
+
+    async fn show(
+        &self,
+        target: CreateTargetParams,
+        server: &Server,
+        (width, height): (i64, i64),
+    ) -> Tab {
+        let page = self.browser.new_page(target).await.expect("tab");
         let tab = Tab::new(page, &server.url).await;
         tab.resize(width, height).await;
         tab

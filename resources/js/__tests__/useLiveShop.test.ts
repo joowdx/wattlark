@@ -4,7 +4,11 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeEventSource } from '@/__tests__/fakeEventSource';
 import ConnectionBanner from '@/components/ConnectionBanner';
-import { LiveShopProvider, useLiveShop } from '@/hooks/useLiveShop';
+import {
+    LiveShopProvider,
+    useLiveShop,
+    useQueueNews,
+} from '@/hooks/useLiveShop';
 import { showsFlash } from '@/lib/refresh';
 
 const reload = vi.hoisted(() => vi.fn());
@@ -357,5 +361,32 @@ describe('the one connection of the frame (011 US3)', () => {
         reload.mock.lastCall![0].onBeforeUpdate(next);
 
         expect(next.flash).toEqual({ success: 'Saved.' });
+    });
+});
+
+describe('useQueueNews', () => {
+    const listen = () =>
+        renderHook(() => useQueueNews(['orders', 'machines']), {
+            wrapper: ({ children }: { children?: ReactNode }) =>
+                createElement(LiveShopProvider, { shopId: '4', children }),
+        });
+    const asked = () => reload.mock.calls.map(([{ only }]) => only);
+
+    it('f014 FR-027 reads the page again when the queue changed', () => {
+        listen();
+        act(() => FakeEventSource.last().open());
+        expect(reload).not.toHaveBeenCalled();
+        act(() => FakeEventSource.last().send('queue', { revision: 2 }));
+
+        expect(asked()).toEqual([['orders', 'machines']]);
+    });
+
+    it('f014 FR-027 reads it again after the stream was down', () => {
+        listen();
+        act(() => FakeEventSource.last().open());
+        act(() => FakeEventSource.last().fail(FakeEventSource.CONNECTING));
+        act(() => FakeEventSource.last().open());
+
+        expect(asked()).toEqual([['orders', 'machines']]);
     });
 });

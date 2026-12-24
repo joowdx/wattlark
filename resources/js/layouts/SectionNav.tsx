@@ -3,6 +3,7 @@ import {
     Activity,
     HistoryIcon,
     Server,
+    ShirtIcon,
     SlidersHorizontal,
     Tag,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import type { SharedProps } from '@/types';
 
 const ICONS: Record<Section, LucideIcon> = {
     sales: Tag,
+    queue: ShirtIcon,
     status: Activity,
     events: HistoryIcon,
     setup: SlidersHorizontal,
@@ -26,7 +28,7 @@ const ICONS: Record<Section, LucideIcon> = {
 };
 
 /**
- * The five sections: a list in the side panel, icons alone when that is narrow, and the row at
+ * The sections: a list in the side panel, icons alone when that is narrow, and the row at
  * the bottom of a phone. One element for all three, so there is one to keep right.
  */
 export default function SectionNav({

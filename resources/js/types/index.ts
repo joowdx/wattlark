@@ -43,11 +43,21 @@ export type Flash = {
     try_code?: string;
     /** The order that the sale just made (014 AS1-2). */
     order?: OrderMade;
+    /** The step just marked on an order (014 US2). */
+    step?: MarkedStep;
 };
 
 export type OrderRef = { id: string; number: number };
 
 export type OrderMade = OrderRef & { name: string | null };
+
+export type MarkedStep = {
+    order: string;
+    text: string;
+    /** What an undo takes back; null when there is nothing to take back. */
+    undoes: string | null;
+    released: boolean;
+};
 
 export type EnrolmentShown = {
     phone_name: string;
@@ -611,3 +621,4 @@ export type StockEntryRow = {
     reversed: boolean;
     reversible: boolean;
 };
+export type * from './queue';

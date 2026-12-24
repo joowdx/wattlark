@@ -168,7 +168,7 @@ shows each stage and machine without a reload.
   shop's counter stays; the web's live feed sends `queue`
 - [X] T028 [P] [US2] Race tests in `tests/f014_races.rs`: two put-ins of one run, two orders into one machine and
   two sales at once: no 500, one effect
-- [ ] T029 [P] [US2] Failing tests in `resources/js/__tests__/queue.test.tsx`: groups with numbers, words and signs,
+- [X] T029 [P] [US2] Failing tests in `resources/js/__tests__/queue.test.tsx`: groups with numbers, words and signs,
   each row's status by `contracts/app-ui.md` "Queue", a load's own button, the machines with free ones first, the
   question for a machine that holds another order, `packed` with something unmarked, `Undo`, and what is shown after
   `order_changed`
@@ -181,10 +181,10 @@ shows each stage and machine without a reload.
 - [X] T033 [US2] `src/http/requests/orders.rs`, `src/http/handlers/order_steps.rs`,
   `src/http/handlers/order_names.rs` and `src/http/handlers/queues.rs` with their routes in `src/routes/web.rs`.
   Needs T030 and T031
-- [ ] T034 [US2] `resources/js/pages/Queue/Index.tsx` with `resources/js/components/QueueGroups.tsx`,
+- [X] T034 [US2] `resources/js/pages/Queue/Index.tsx` with `resources/js/components/QueueGroups.tsx`,
   `OrderRow.tsx`, `StageSign.tsx` and `MachinePicker.tsx`, the section in `resources/js/lib/nav.ts`, and `Put in a
   machine` after a sale on the Counter. Needs T029 and T033
-- [ ] T035 [US2] `f014_sc006_…` in `tests/browser_live.rs`: the way from To wash to Ready, each step shown in a
+- [X] T035 [US2] `f014_sc006_…` in `tests/browser_live.rs`: the way from To wash to Ready, each step shown in a
   second window within 5 seconds without a reload; the page in `tests/browser_a11y.rs` and
   `tests/browser_layout.rs`, also in greyscale and on a phone
 

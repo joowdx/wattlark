@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 use chromiumoxide::Page;
 use chromiumoxide::cdp::browser_protocol::emulation::SetDeviceMetricsOverrideParams;
 use chromiumoxide::cdp::browser_protocol::log::{self, EventEntryAdded, LogEntrySource};
-use chromiumoxide::cdp::browser_protocol::page::AddScriptToEvaluateOnNewDocumentParams;
+use chromiumoxide::cdp::browser_protocol::page::{
+    AddScriptToEvaluateOnNewDocumentParams, CaptureScreenshotFormat,
+};
 use futures::StreamExt;
 use serde_json::Value;
 
@@ -127,11 +129,20 @@ impl Tab {
 
     /// Signs in through the sign-in page, then opens `next`.
     pub async fn sign_in(&self, next: &str) {
+        self.sign_in_as(OWNER_USERNAME, OWNER_PASSWORD, next).await;
+    }
+
+    /// The same as the owner of the 003 shop, who has the factory's password.
+    pub async fn sign_in_as_factory_owner(&self, next: &str) {
+        self.sign_in_as("owner", "password", next).await;
+    }
+
+    async fn sign_in_as(&self, username: &str, password: &str, next: &str) {
         self.open("/login").await;
         self.js(format!(
-            "(() => {{ document.getElementById('login-username').value = {OWNER_USERNAME:?};
+            "(() => {{ document.getElementById('login-username').value = {username:?};
               const pw = document.getElementById('login-password');
-              pw.value = {OWNER_PASSWORD:?}; pw.form.requestSubmit(); }})()"
+              pw.value = {password:?}; pw.form.requestSubmit(); }})()"
         ))
         .await;
         self.must("location.pathname !== '/login'", "not signed in")
@@ -180,6 +191,20 @@ impl Tab {
             "{path}: axe ran no rules: {r}"
         );
         assert_eq!(r["bad"], serde_json::json!([]), "{path}: axe at {r}");
+    }
+
+    /// `el` as it looks in shades of grey.
+    pub async fn grey(&self, el: &str) -> image::GrayImage {
+        self.js(format!("{el}.scrollIntoView({{ block: 'center' }})"))
+            .await;
+        self.js(format!("{el}.id = 'seen-in-grey'")).await;
+        let found = self.page.find_element("#seen-in-grey").await.unwrap();
+        let png = found.screenshot(CaptureScreenshotFormat::Png).await;
+        self.js("document.getElementById('seen-in-grey').removeAttribute('id')")
+            .await;
+        image::load_from_memory(&png.expect("a picture"))
+            .expect("a PNG")
+            .to_luma8()
     }
 
     /// Visible controls under 44 px tall, as "#id "label" NNpx". Links inside a line of text are

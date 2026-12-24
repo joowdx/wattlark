@@ -56,6 +56,8 @@ pub struct RunRow {
     pub state: RunState,
     pub machine: Option<MachineRef>,
     pub put_in_ms: Option<i64>,
+    /// When its machine ended the work on it, while it is still in it.
+    pub finished_ms: Option<i64>,
     /// Its machine started again since: somebody has to say whether it was taken out.
     pub again: bool,
     pub reason: Option<String>,
@@ -181,6 +183,7 @@ impl RunRow {
             state: now.state,
             machine,
             put_in_ms: now.put_in.map(|p| p.ms),
+            finished_ms: view.finished_ms(state.order.id, now.run),
             again: view.started_again(state.order.id, now.run),
             reason: now.reason.clone(),
         }

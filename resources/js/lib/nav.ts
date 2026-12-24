@@ -3,6 +3,7 @@
 
 import {
     machines,
+    queues,
     sessions,
     shifts,
     shopEvents,
@@ -10,10 +11,12 @@ import {
     system,
 } from '@/lib/routes';
 
-export type Section = 'sales' | 'status' | 'events' | 'setup' | 'system';
+export type Section =
+    'sales' | 'queue' | 'status' | 'events' | 'setup' | 'system';
 
 export const SECTIONS: readonly { section: Section; label: string }[] = [
     { section: 'sales', label: 'Sales' },
+    { section: 'queue', label: 'Queue' },
     { section: 'status', label: 'Status' },
     { section: 'events', label: 'Events' },
     { section: 'setup', label: 'Setup' },
@@ -22,6 +25,7 @@ export const SECTIONS: readonly { section: Section; label: string }[] = [
 
 const ROUTES: Partial<Record<Section, (shopId: string) => string>> = {
     sales: (shopId) => shifts.index.url(shopId),
+    queue: (shopId) => queues.show.url(shopId),
     status: (shopId) => shopStatuses.show.url(shopId),
     events: (shopId) => shopEvents.index.url(shopId),
     setup: (shopId) => machines.index.url(shopId),

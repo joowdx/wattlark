@@ -12,7 +12,7 @@ use crate::models::MachineKind;
 use applying::Replay;
 
 /// One wash or one dry of an order, by its number among those sold.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Run {
     pub kind: MachineKind,
     pub no: i64,

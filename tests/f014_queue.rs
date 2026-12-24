@@ -88,10 +88,14 @@ async fn f014_as2_8_a_finished_machine_keeps_its_order(app: Application) {
     f.marked(&order, &[put_in(wash(1), &f.washer2)]).await;
     let cycle = f.starts(&f.washer2).await;
     f.wait(30 * MIN);
+    let page = f.page().await;
+    page.equals("orders.0.runs.0.finished_ms", Value::Null);
     f.ends(&f.washer2, cycle).await;
-    f.wait(12 * MIN);
+    let ended = f.now();
+    f.wait(120 * MIN);
     let page = f.page().await;
     page.equals("orders.0.stage", "washing")
+        .equals("orders.0.runs.0.finished_ms", ended)
         .equals("orders.0.runs.0.again", false);
     assert_eq!(
         machine_named(&page, "Washer 2")["orders"],

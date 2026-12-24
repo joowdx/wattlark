@@ -112,6 +112,7 @@ function createLiveStore(url: string) {
     // Only to tell what an event changed; the components show their seeds themselves.
     const seeds: Seeds = { devices: {}, machines: {} };
     const listeners = new Set<() => void>();
+    const queueListeners = new Set<() => void>();
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let running = false;
@@ -126,6 +127,8 @@ function createLiveStore(url: string) {
             emit({ ...snapshot, connected });
         }
     };
+
+    const queueChanged = () => queueListeners.forEach((l) => l());
 
     const merge = (ev: Event, key: 'state' | 'reading') => {
         let data: (LiveState & LiveReading) | null = null;
@@ -199,7 +202,14 @@ function createLiveStore(url: string) {
 
         const es = new EventSource(url);
         source = es;
-        es.addEventListener('open', () => setConnected(true));
+        es.addEventListener('open', () => {
+            // What changed in the queue while the stream was down was not told.
+            if (!snapshot.connected) {
+                queueChanged();
+            }
+
+            setConnected(true);
+        });
         es.addEventListener('error', () => {
             if (source !== es) {
                 return;
@@ -218,6 +228,7 @@ function createLiveStore(url: string) {
         es.addEventListener('state', (ev) => merge(ev, 'state'));
         es.addEventListener('reading', (ev) => merge(ev, 'reading'));
         es.addEventListener('cycle', mergeCycle);
+        es.addEventListener('queue', queueChanged);
     };
 
     return {
@@ -226,6 +237,13 @@ function createLiveStore(url: string) {
 
             return () => {
                 listeners.delete(listener);
+            };
+        },
+        onQueue(listener: () => void) {
+            queueListeners.add(listener);
+
+            return () => {
+                queueListeners.delete(listener);
             };
         },
         getSnapshot: () => snapshot,
@@ -312,6 +330,17 @@ export function useLiveConnected(): boolean {
     return useSyncExternalStore(
         store?.subscribe ?? NO_STORE.subscribe,
         store ? () => store.getSnapshot().connected : NO_STORE.connected,
+    );
+}
+
+/** Asks for these props again whenever the shop's queue changes (014 research R16). */
+export function useQueueNews(only: string[]): void {
+    const store = useContext(LiveShopContext)?.store;
+    const props = only.join();
+
+    useEffect(
+        () => store?.onQueue(() => refresh(props.split(','))),
+        [store, props],
     );
 }
 

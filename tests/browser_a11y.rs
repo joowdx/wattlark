@@ -2,10 +2,12 @@
 //! critical axe finding on any page at phone and desktop width, and live changes announced.
 
 mod browser_common;
+mod f014_common;
 
 use app::services::DriverError;
 use app::support::fake::Behaviour;
 use browser_common::*;
+use f014_common::{Floor, answered, because, dry, floor, on, put_in, step, wash};
 use laravel::testing::prelude::*;
 
 #[laravel::test(app = browser_common::create)]
@@ -220,5 +222,106 @@ async fn f005_fr019_live_regions(app: Application) {
         .await;
     assert_eq!(tab.js(format!("{announced}({banner})")).await, true);
     server.resume().await;
+    chrome.close().await;
+}
+
+/// An order in each stage, and one of two loads. The dry of the one that is ready was not done.
+async fn an_order_in_every_stage(f: &Floor<'_>) {
+    let washing = f.sell(1, 0, None).await;
+    f.marked(&washing, &[put_in(wash(1), &f.washer2)]).await;
+    let two_loads = f.sell(2, 2, Some("Mrs. Reyes")).await;
+    f.marked(&two_loads, &[put_in(wash(1), &f.p.washer)]).await;
+    let to_dry = f.sell(1, 1, Some("Ana")).await;
+    let shared = answered(put_in(wash(1), &f.washer2), "together");
+    f.marked(&to_dry, std::slice::from_ref(&shared)).await;
+    f.marked(&to_dry, &[on("take_out", wash(1))]).await;
+    let drying = f.sell(0, 1, Some("Ben")).await;
+    f.marked(&drying, &[put_in(dry(1), &f.p.dryer)]).await;
+    let to_fold = f.sell(1, 0, None).await;
+    f.marked(&to_fold, &[shared]).await;
+    f.marked(&to_fold, &[on("take_out", wash(1))]).await;
+    let ready = f
+        .sell(0, 1, Some("A name of forty letters, the longest one"))
+        .await;
+    let not_dried = because(on("not_done", dry(1)), "Taken home wet");
+    f.marked(&ready, &[not_dried, step("packed")]).await;
+}
+
+/// 014 FR-029: the queue and what a tap on an order opens, at each width: no serious axe finding,
+/// nothing past the side, every control at least 44 px tall.
+#[laravel::test(app = browser_common::create)]
+async fn f014_fr029_the_queue_at_three_widths(app: Application) {
+    let Some(chrome) = chrome("f014_fr029_widths").await else {
+        return;
+    };
+    let axe = axe_source();
+    let f = floor(&app).await;
+    an_order_in_every_stage(&f).await;
+    let queue = f.p.path("/queue");
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in_as_factory_owner(&queue).await;
+
+    let sheet = "[role=dialog]";
+    let row = |number: i64| q(&format!("[data-order=\"{number}\"]"));
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.open(&queue).await;
+        let clean = async |what: &str| {
+            tab.still().await;
+            tab.fits(what, width).await;
+            tab.axe_clean(what, &axe).await;
+            assert_eq!(tab.small_targets().await, json!([]), "{what} at {width}");
+        };
+        clean("the queue").await;
+
+        tab.open_form(&row(2), "Order 2").await;
+        clean("an order of two loads").await;
+        tab.click(&button(sheet, "Not done, load 2")).await;
+        clean("why a load is not washed").await;
+        tab.open(&queue).await;
+        tab.open_form(&row(3), "Order 3").await;
+        tab.click(&button(sheet, "Put in a dryer")).await;
+        clean("the dryers").await;
+        tab.click(&q(&format!("{sheet} [data-machine=\"Dryer 1\"]")))
+            .await;
+        clean("whose clothes are in the dryer").await;
+        tab.open(&queue).await;
+        tab.open_form(&row(3), "Order 3").await;
+        tab.click(&button(sheet, "Packed")).await;
+        clean("a load nobody marked").await;
+    }
+    assert_eq!(tab.csp_violations(), Vec::<String>::new());
+    chrome.close().await;
+}
+
+/// 014 FR-029: seen without colour, the sign of each stage differs from every other.
+#[laravel::test(app = browser_common::create)]
+async fn f014_fr029_the_stages_are_told_apart_without_colour(app: Application) {
+    let Some(chrome) = chrome("f014_fr029_grey").await else {
+        return;
+    };
+    let f = floor(&app).await;
+    an_order_in_every_stage(&f).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in_as_factory_owner(&f.p.path("/queue")).await;
+
+    let mut signs = Vec::new();
+    for stage in ["to_wash", "washing", "to_dry", "drying", "to_fold", "ready"] {
+        signs.push((stage, tab.grey(&q(&format!("[data-sign={stage}]"))).await));
+    }
+    for (i, (stage, sign)) in signs.iter().enumerate() {
+        let lines = sign.pixels().filter(|p| p.0[0] > 200).count();
+        assert!(lines > 50, "{stage} has no drawing to see");
+        for (other, drawing) in &signs[i + 1..] {
+            let differ = sign
+                .pixels()
+                .zip(drawing.pixels())
+                .filter(|(a, b)| (a.0[0] > 128) != (b.0[0] > 128))
+                .count();
+            assert!(differ > 100, "{stage} and {other} differ in {differ} dots");
+        }
+    }
     chrome.close().await;
 }

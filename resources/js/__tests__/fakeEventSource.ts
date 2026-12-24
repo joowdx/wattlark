@@ -42,7 +42,7 @@ export class FakeEventSource {
         this.fire('open', new Event('open'));
     }
 
-    send(type: 'state' | 'reading' | 'cycle', data: object) {
+    send(type: 'state' | 'reading' | 'cycle' | 'queue', data: object) {
         this.fire(type, new MessageEvent(type, { data: JSON.stringify(data) }));
     }
 

@@ -17,6 +17,7 @@ import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import { stock, stockEntries } from '@/lib/routes';
 import { PANEL } from '@/lib/look';
+import { newKey } from '@/lib/submitKey';
 import { cn } from '@/lib/utils';
 import type {
     Money,
@@ -220,8 +221,6 @@ function level(item: StockRow['item']) {
         <span className="font-semibold text-warning">Low</span>
     ) : null;
 }
-
-const newKey = () => crypto.randomUUID();
 
 /** A count left empty is sent as nothing rather than 0, so it is refused instead of zeroing the shelf. */
 const units = (text: string) => (text.trim() === '' ? null : Number(text));

@@ -127,7 +127,7 @@ async fn f005_sc007_every_screen_loads_from_the_server_alone(app: Application) {
     chrome.close().await;
 }
 
-/// 011 AS4-5: at 360 px the five sections are at the bottom, a table is one card per row with each
+/// 011 AS4-5: at 360 px the six sections (014 added Queue) are at the bottom, a table is one card per row with each
 /// column's name in its cell (its header row is for screen readers alone), a long text has the
 /// card's whole width, and nothing on the page is cut off at its side.
 #[laravel::test(app = browser_common::create)]
@@ -140,7 +140,7 @@ async fn f011_as4_5_a_phone_has_cards_and_the_sections_at_the_bottom(app: Applic
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
-    let sections = "(nav => nav.querySelectorAll('a').length === 5
+    let sections = "(nav => nav.querySelectorAll('a').length === 6
         && Math.round(nav.getBoundingClientRect().bottom) === innerHeight)
         (document.querySelector('nav[aria-label=Main]'))";
     let mut wrong = Vec::new();

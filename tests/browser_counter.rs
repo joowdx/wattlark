@@ -22,16 +22,7 @@ const OPEN_SHIFTS: &str = "SELECT count(*) FROM shifts WHERE closed_ms IS NULL";
 
 /// Signs the owner in through the sign-in page and opens the counter.
 async fn sign_in_at_the_counter(tab: &Tab, p: &Pos) {
-    tab.open("/login").await;
-    tab.js(
-        "(() => { document.getElementById('login-username').value = 'owner';
-          const pw = document.getElementById('login-password');
-          pw.value = 'password'; pw.form.requestSubmit(); })()",
-    )
-    .await;
-    tab.must("location.pathname !== '/login'", "not signed in")
-        .await;
-    tab.open(&p.counter()).await;
+    tab.sign_in_as_factory_owner(&p.counter()).await;
     tab.must(
         "document.querySelector('form[aria-label=\"New sale\"]') !== null",
         "not at the counter",

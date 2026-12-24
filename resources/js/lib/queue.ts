@@ -1,0 +1,188 @@
+import { queues } from '@/lib/routes';
+import { statusText } from '@/lib/labels';
+import { shortSpanText, spanText } from '@/lib/time';
+import type {
+    Labels,
+    OrderRow,
+    QueueMachine,
+    RunKind,
+    RunRow,
+    RunSent,
+    Stage,
+} from '@/types';
+
+/** The groups of the queue, in the order the clothes go through them. */
+const GROUPS: [Stage, string][] = [
+    ['to_wash', 'To wash'],
+    ['washing', 'Washing'],
+    ['to_dry', 'To dry'],
+    ['drying', 'Drying'],
+    ['to_fold', 'To fold and pack'],
+    ['ready', 'Ready'],
+    ['released', 'Released'],
+];
+const NAMES = Object.fromEntries(GROUPS) as Record<Stage, string>;
+
+export const stageText = (stage: Stage) => NAMES[stage];
+
+export type QueueGroup = { stage: Stage; name: string; orders: OrderRow[] };
+
+/** The queue by stage, the longest waiting first; a stage with no order is left out. */
+export function queueGroups(orders: OrderRow[]): QueueGroup[] {
+    return GROUPS.map(([stage, name]) => ({
+        stage,
+        name,
+        orders: orders
+            .filter((o) => o.stage === stage)
+            .toSorted((a, b) => a.since_ms - b.since_ms),
+    })).filter((group) => group.orders.length > 0);
+}
+
+/** The queue with this order's sheet open. */
+export const orderInQueue = (shopId: string, orderId: string) =>
+    `${queues.show.url(shopId)}?order=${orderId}`;
+
+export const orderText = ({
+    number,
+    name,
+}: Pick<OrderRow, 'number' | 'name'>) =>
+    name ? `${number} ${name}` : `${number}`;
+
+/** What a step names a run by. */
+export const runOf = ({ kind, no }: RunRow): RunSent => ({ kind, no });
+
+export type Load = {
+    no: number;
+    wash?: RunRow;
+    dry?: RunRow;
+    /** Its dry belongs to an earlier load too, which has the buttons for it. */
+    shared: boolean;
+};
+
+/**
+ * The bags an order goes through the machines as: a dry follows the wash of its number, and the last
+ * dry every wash above it (014 research R3).
+ */
+export function loadsOf({ runs }: Pick<OrderRow, 'runs'>): Load[] {
+    const of = (kind: RunKind) =>
+        runs.filter((r) => r.kind === kind).toSorted((a, b) => a.no - b.no);
+    const washes = of('washer');
+    const dries = of('dryer');
+
+    return Array.from(
+        { length: Math.max(washes.length, dries.length) },
+        (_, i) => ({
+            no: i + 1,
+            wash: washes[i],
+            dry: dries[i] ?? dries.at(-1),
+            shared: i >= dries.length,
+        }),
+    );
+}
+
+/** The load's run that is in a machine, or else the next one that waits for one. */
+export function currentRun({ wash, dry, shared }: Load) {
+    const own = shared ? undefined : dry;
+    const inside = [wash, own].find((r) => r?.state === 'in');
+    const waiting = [wash, dry].find((r) => r?.state === 'waiting');
+
+    return { inside, waiting };
+}
+
+/** The sold runs nobody marked, washes first. */
+export const unmarkedRuns = ({ runs }: OrderRow) =>
+    runs
+        .filter((r) => r.state === 'waiting')
+        .toSorted((a, b) => b.kind.localeCompare(a.kind) || a.no - b.no);
+
+type Said = { shown: string; spoken: string };
+const same = (text: string): Said => ({ shown: text, spoken: text });
+
+/** Where a run is and what its machine does. */
+function machineLine(
+    run: RunRow,
+    machines: QueueMachine[],
+    labels: Labels,
+    now: number,
+): Said {
+    const name = run.machine?.name ?? '';
+
+    if (run.again) {
+        return same(`Taken out of ${name}, or still in it?`);
+    }
+
+    if (run.finished_ms !== null) {
+        const ago = now - run.finished_ms;
+
+        return {
+            shown: `${name}, finished ${shortSpanText(ago)} ago`,
+            spoken: `${name}, finished ${spanText(ago)} ago`,
+        };
+    }
+
+    const code = machines.find((m) => m.id === run.machine?.id)?.status.code;
+
+    // It finished other work before these clothes were put in.
+    return code === undefined || code === 'finished'
+        ? same(name)
+        : same(`${name}, ${statusText(labels, code).toLowerCase()}`);
+}
+
+function startedLine(runs: RunRow[], kind: RunKind, plural: string) {
+    const all = runs.filter((r) => r.kind === kind && r.state !== 'not_done');
+    const started = all.filter((r) => r.state !== 'waiting').length;
+
+    return started > 0 && started < all.length
+        ? [same(`${started} of ${all.length} ${plural} started`)]
+        : [];
+}
+
+/** What a row says under the name, one line each, for the eye and for a screen reader. */
+export function statusLines(
+    order: OrderRow,
+    machines: QueueMachine[],
+    labels: Labels,
+    now: number,
+): Said[] {
+    const inside = order.runs.filter((r) => r.state === 'in');
+    const waited = now - order.since_ms;
+
+    return [
+        ...startedLine(order.runs, 'washer', 'washes'),
+        ...startedLine(order.runs, 'dryer', 'dries'),
+        ...inside.map((run) => machineLine(run, machines, labels, now)),
+        ...(inside.length === 0
+            ? [
+                  {
+                      shown: `Waiting ${shortSpanText(waited)}`,
+                      spoken: `waiting ${spanText(waited)}`,
+                  },
+              ]
+            : []),
+    ];
+}
+
+export const VOID_TEXT = { requested: 'Void requested', voided: 'Voided' };
+
+/** The whole row as one item for a screen reader. */
+export function spokenOrder(order: OrderRow, lines: Said[]): string {
+    return [
+        `Order ${order.number}`,
+        order.name,
+        stageText(order.stage).toLowerCase(),
+        ...lines.map((line) => line.spoken),
+        order.void && VOID_TEXT[order.void].toLowerCase(),
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
+
+/** The machines of a kind to pick from: the free ones first, then as they are listed. */
+export function pickable(machines: QueueMachine[], kind: RunKind) {
+    const taken = (m: QueueMachine) =>
+        Number(m.orders.length > 0 || m.status.code === 'running');
+
+    return machines
+        .filter((m) => m.kind === kind)
+        .toSorted((a, b) => taken(a) - taken(b));
+}

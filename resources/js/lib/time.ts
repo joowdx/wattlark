@@ -170,6 +170,11 @@ export function durationText(ms: number): string {
     return `${sec} s`;
 }
 
+/** Whole minutes, for a wait nobody counts in seconds: `0 min`, `12 min`, `3 h 20 min`, `2 d 4 h`. */
+export function shortSpanText(ms: number): string {
+    return ms < 60_000 ? '0 min' : durationText(ms).replace(/ \d+ s$/, '');
+}
+
 /** A window's length to the nearest minute: `12 hours`, `1 hour 30 minutes`, `8 minutes`. */
 export function spanText(ms: number): string {
     const total = Math.round(Math.max(0, ms) / 60_000);

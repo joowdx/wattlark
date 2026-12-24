@@ -1,12 +1,11 @@
 import type { FormDataConvertible } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
-import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, RefObject } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
 import FormError from '@/components/FormError';
 import type { FormErrors } from '@/components/FormError';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import NotReached from '@/components/NotReached';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { FieldGroup } from '@/components/ui/field';
@@ -58,7 +57,7 @@ export function OverlayForm({ onSaved, children, ...part }: Props) {
                     <div className="shrink-0 px-6 empty:hidden phone:px-3.5">
                         {trouble}
                     </div>
-                    <Footer>
+                    <OverlayFooter>
                         {save}
                         <Button
                             type="button"
@@ -68,7 +67,7 @@ export function OverlayForm({ onSaved, children, ...part }: Props) {
                         >
                             Cancel
                         </Button>
-                    </Footer>
+                    </OverlayFooter>
                 </>
             )}
         </SentForm>
@@ -107,7 +106,7 @@ export function OverlayDone({ label = 'Done' }: { label?: string }) {
     const { busy, leave } = useOverlay();
 
     return (
-        <Footer>
+        <OverlayFooter>
             <Button
                 type="button"
                 variant="outline"
@@ -116,11 +115,12 @@ export function OverlayDone({ label = 'Done' }: { label?: string }) {
             >
                 {label}
             </Button>
-        </Footer>
+        </OverlayFooter>
     );
 }
 
-function Footer({ children }: { children: ReactNode }) {
+/** The buttons under an overlay's body, always in sight. */
+export function OverlayFooter({ children }: { children: ReactNode }) {
     const { wide } = useOverlay();
     const Parts = wide ? DialogFooter : SheetFooter;
 
@@ -207,12 +207,7 @@ function SentForm({
                     {children(
                         { errors, processing },
                         unreached ? (
-                            <Alert variant="destructive" className="mb-4">
-                                <AlertCircle />
-                                <AlertDescription>
-                                    Not saved. The server could not be reached.
-                                </AlertDescription>
-                            </Alert>
+                            <NotReached className="mb-4" />
                         ) : (
                             <FormError errors={errors} className="mb-4" />
                         ),

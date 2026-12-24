@@ -1,6 +1,8 @@
 //! The queue of a shop beside its machines: what each machine holds, and which of them started
 //! again after their load (014 research R5).
 
+use std::collections::HashMap;
+
 use laravel::str::Uuid;
 
 use crate::models::Cycle;
@@ -10,8 +12,16 @@ use crate::services::order_states::{self, OrderState};
 pub struct QueueView {
     /// Those sold first at the front.
     pub orders: Vec<OrderState>,
-    /// The runs whose machine started again since they were put in it.
-    again: Vec<(Uuid, Run)>,
+    work: HashMap<(Uuid, Run), Work>,
+}
+
+/// What the machine that holds a run did since.
+#[derive(Clone, Copy)]
+struct Work {
+    /// When its work on this run ended.
+    finished_ms: Option<i64>,
+    /// It started again after that.
+    again: bool,
 }
 
 impl QueueView {
@@ -23,15 +33,19 @@ impl QueueView {
             Some(oldest_ms) => Cycle::not_ended_by(shop, oldest_ms).await?,
             None => Vec::new(),
         };
-        let again = watched.iter().filter(|w| w.started_again(&cycles));
+        let work = watched.iter().map(|w| ((w.order, w.run), w.work(&cycles)));
         Ok(Self {
-            again: again.map(|w| (w.order, w.run)).collect(),
+            work: work.collect(),
             orders,
         })
     }
 
     pub fn started_again(&self, order: Uuid, run: Run) -> bool {
-        self.again.contains(&(order, run))
+        self.work.get(&(order, run)).is_some_and(|w| w.again)
+    }
+
+    pub fn finished_ms(&self, order: Uuid, run: Run) -> Option<i64> {
+        self.work.get(&(order, run))?.finished_ms
     }
 
     /// The runs in `machine` now, with their orders. After it started again it holds none of them.
@@ -71,10 +85,14 @@ fn watched(order: &OrderState) -> impl Iterator<Item = Watched> {
 
 impl Watched {
     /// The first cycle that had not ended yet is the work on this run; another one is not.
-    fn started_again(&self, cycles: &[Cycle]) -> bool {
+    fn work(&self, cycles: &[Cycle]) -> Work {
         let later = cycles.iter().filter(|c| {
             c.machine_id == self.machine && c.ended_ms.is_none_or(|end| end > self.since_ms)
         });
-        later.count() > 1
+        let first = later.clone().min_by_key(|c| c.started_ms);
+        Work {
+            finished_ms: first.and_then(|c| c.ended_ms),
+            again: later.count() > 1,
+        }
     }
 }

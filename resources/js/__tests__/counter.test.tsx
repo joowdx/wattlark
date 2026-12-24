@@ -35,6 +35,9 @@ vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
 
     return {
+        Link: ({ children, ...rest }: React.ComponentProps<'a'>) => (
+            <a {...rest}>{children}</a>
+        ),
         usePage: () => ({
             props: {
                 role: 'owner',

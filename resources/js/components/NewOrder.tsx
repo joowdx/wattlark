@@ -1,12 +1,17 @@
+import { Link } from '@inertiajs/react';
 import FormOverlay from '@/components/FormOverlay';
-import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
+import { OverlayBody, OverlayFooter } from '@/components/OverlayForm';
+import { Button } from '@/components/ui/button';
+import { orderInQueue } from '@/lib/queue';
 import type { OrderMade } from '@/types';
 
 /** What to write on the bag, right after a wash or a dry was sold (014 AS1-2). */
 export default function NewOrder({
+    shopId,
     order,
     onClose,
 }: {
+    shopId: string;
     order: OrderMade;
     onClose: () => void;
 }) {
@@ -27,7 +32,16 @@ export default function NewOrder({
                     </p>
                 </div>
             </OverlayBody>
-            <OverlayDone label="Leave it waiting" />
+            <OverlayFooter>
+                <Button asChild>
+                    <Link href={orderInQueue(shopId, order.id)}>
+                        Put in a machine
+                    </Link>
+                </Button>
+                <Button type="button" variant="outline" onClick={onClose}>
+                    Leave it waiting
+                </Button>
+            </OverlayFooter>
         </FormOverlay>
     );
 }

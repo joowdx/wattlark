@@ -2,11 +2,13 @@
 //! manual clock moves with real time while the page is open, so the recorder polls as served.
 
 mod browser_common;
+mod f014_common;
 
 use std::time::{Duration, Instant};
 
 use browser_common::*;
 use chromiumoxide::cdp::browser_protocol::emulation::SetCpuThrottlingRateParams;
+use f014_common::floor;
 use laravel::testing::prelude::*;
 
 #[laravel::test(app = browser_common::create)]
@@ -201,4 +203,50 @@ async fn f006_sc004_status_page_20_machines_opens_under_2s(app: Application) {
     if let Some(took) = status_page_of_20_machines(&app, test).await {
         assert!(took < Duration::from_secs(2), "took {took:?}");
     }
+}
+
+/// 014 SC-006: each step of an order from To wash to Ready is in a second window within 5 s,
+/// without a reload.
+#[laravel::test(app = browser_common::create)]
+async fn f014_sc006_each_step_shows_in_a_second_window_within_5s(app: Application) {
+    let Some(chrome) = chrome("f014_sc006").await else {
+        return;
+    };
+    let f = floor(&app).await;
+    let _clock = pump(&f.clock);
+    let order = f.sell(1, 1, Some("Mrs. Reyes")).await;
+    let server = serve(&app).await;
+    let queue = f.p.path("/queue");
+    let marking = chrome.tab(&server, PHONE).await;
+    marking.sign_in_as_factory_owner(&queue).await;
+    let watching = chrome.window(&server, DESKTOP).await;
+    watching.open(&queue).await;
+    watching.js("window.__same_page = 1").await;
+    let row = format!("[data-order=\"{}\"]", order.number);
+    let in_stage = |stage: &str| format!("{} !== null", q(&format!("[data-stage={stage}] {row}")));
+    watching.must(in_stage("to_wash"), "not to wash").await;
+
+    let sheet = "[role=dialog]";
+    for (step, machine, stage) in [
+        ("Put in a washer", Some("Washer 2"), "washing"),
+        ("Put in a dryer", Some("Dryer 1"), "drying"),
+        ("Packed", None, "ready"),
+    ] {
+        marking.click(&q(&row)).await;
+        marking.still().await;
+        marking.click(&button(sheet, step)).await;
+        if let Some(machine) = machine {
+            let choice = q(&format!("{sheet} [data-machine=\"{machine}\"]"));
+            marking.click(&choice).await;
+        }
+        let took = watching
+            .wait_for(in_stage(stage), Duration::from_secs(5))
+            .await;
+        assert!(took.is_some(), "{stage} was not shown within 5 s");
+        marking.must(in_stage(stage), "the step is not shown").await;
+        marking.form_closed().await;
+    }
+    assert_eq!(watching.js("window.__same_page").await, 1, "it reloaded");
+    assert_eq!(watching.csp_violations(), Vec::<String>::new());
+    chrome.close().await;
 }

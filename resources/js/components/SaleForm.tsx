@@ -249,7 +249,11 @@ export default function SaleForm({
                 </div>
             </form>
             {made && (
-                <NewOrder order={made} onClose={() => setMade(undefined)} />
+                <NewOrder
+                    shopId={shopId}
+                    order={made}
+                    onClose={() => setMade(undefined)}
+                />
             )}
         </>
     );
