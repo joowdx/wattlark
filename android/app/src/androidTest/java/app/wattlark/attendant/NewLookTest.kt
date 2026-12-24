@@ -110,7 +110,7 @@ class NewLookTest : ScreenTest() {
     }
 
     @Test
-    fun f014_as2_4_a_running_machine_is_picked_like_any_other() {
+    fun as8_9_a_running_machine_is_picked_like_any_other() {
         openWashers()
         tap(spoken("Washer 2, Running"))
         sent("POST records/queue")
