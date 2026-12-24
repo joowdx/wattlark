@@ -10,6 +10,7 @@ Texts say what something means for the attendant, never what the owner did or mu
 - **Otherwise**: `Cash`, then the methods by name, two in a row, 56 dp high, names on at most two lines. From
   150 % font size one in a row.
 - Cash works as today. Tapping a method opens **Pay with {method}**.
+- With more than three methods, or large text, the foot scrolls and `Confirm` stays in place.
 - When the list was never received: only cash, and one line `Other payment methods are not available yet.`
 
 ## Pay with {method} (full screen)
@@ -32,7 +33,8 @@ From top to bottom; the button stays in place at the bottom.
 - Back returns to the sale with all items; nothing is recorded.
 - If the comparison of research R8 fails, there is no code: `This code cannot be shown. Use another payment
   method.`
-- Wide screens put the card left and the rest right.
+- Wide screens put the card left and the rest right. The code takes 70 % of the height, 320 to 440 dp, so that
+  the amount stays in view.
 - `Record` is enabled when the reference has its form or none is asked for. Spaces in it do not count. It never
   says that a payment arrived.
 - A line that was removed from the sale cannot be brought back (`Undo`) once a method is chosen.

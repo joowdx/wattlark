@@ -209,8 +209,8 @@ drawer expects only the cash.
   `$UNIT/shift/ShiftViewModelTest.kt`
 - [X] T040 [US4] Totals by method for a period and for days without a shift, in
   `src/services/method_totals.rs` and `src/http/handlers/shifts.rs`. Needs T037 and T038
-- [X] T041 [US4] `src/http/handlers/method_sales.rs` with `MethodSalesFilter` in `src/http/requests/payment_methods.rs`,
-  its resource in `src/http/resources/sales.rs`, `src/routes/web.rs`, `resources/js/lib/routes.ts`
+- [X] T041 [US4] `src/http/handlers/method_sales.rs` with `MethodSalesFilter` in
+  `src/http/requests/payment_methods.rs`, its resource in `src/http/resources/sales.rs`, `src/routes/web.rs`, `resources/js/lib/routes.ts`
 - [X] T042 [US4] `resources/js/pages/PaymentMethods/Sales.tsx`, and links from every figure of
   `resources/js/components/MethodTotals.tsx`; both in `tests/browser_a11y.rs`
 - [X] T043 [US4] What T039 asks of `$APP/ui/shift/ShiftScreen.kt` and `$APP/ui/shift/ShiftClosedScreen.kt`
@@ -275,8 +275,8 @@ A code that takes an amount comes from a factory until US3.
 - [X] T057 [US2] `$APP/ui/pay/PaymentCard.kt` and `$APP/ui/pay/PayScreen.kt` with the texts of
   `contracts/app-ui.md`; the screen stays on while it shows; its way in and back in
   `$APP/ui/sale/SaleOverScreen.kt` and `$APP/ui/sale/SalePayment.kt`. Needs T054 to T056
-- [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total, `src/support/payment_qr/drawing.rs` draws it by
-  research R9, `show` in `src/http/handlers/payment_method_codes.rs`, `src/routes/web.rs`,
+- [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total,
+  `src/support/payment_qr/drawing.rs` draws it by research R9, `show` in `src/http/handlers/payment_method_codes.rs`, `src/routes/web.rs`,
   `resources/js/lib/routes.ts`. Needs T053
 - [X] T059 [US2] `resources/js/components/PaymentCard.tsx` and `resources/js/components/PaymentChoice.tsx` in
   `resources/js/components/SaleForm.tsx`, with failing tests first in
@@ -437,15 +437,15 @@ emulator with a made-up receipt.
 
 ## Phase 12: Polish
 
-- [ ] T099 [P] Bring `specs/010-attendant-android-pos/contracts/attendant-api.md`,
+- [X] T099 [P] Bring `specs/010-attendant-android-pos/contracts/attendant-api.md`,
   `specs/010-attendant-android-pos/contracts/app-ui.md`
   `specs/013-offline-selling/contracts/device-records.md`, `specs/013-offline-selling/contracts/owner-web.md`,
   `specs/011-owner-web-look/contracts/web-ui.md`, `specs/011-owner-web-look/contracts/routes.md`,
   `specs/003-pos-sales/contracts/ui-props.md` and `specs/003-pos-sales/contracts/routes.md` up to date with a
   line to 015 at each change
-- [ ] T100 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and
+- [X] T100 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and
   `resources/js/pages/PaymentMethods/` against the contracts: what it means for the reader, not how it works
-- [ ] T101 [P] Look for `match` or comparison on a bank or method name in `src/`, `resources/js/` and `$APP`
+- [X] T101 [P] Look for `match` or comparison on a bank or method name in `src/`, `resources/js/` and `$APP`
   (FR-003), and for payment text that says or suggests that money arrived (FR-022)
 - [ ] T102 Run every automated check in `specs/015-payment-methods/quickstart.md` and fix what fails
 - [ ] T103 A review of the whole change by a fresh reader against constitution VII and the security points of

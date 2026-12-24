@@ -18,6 +18,9 @@ pendingVoids: number | null;          // owner only, for the current shop (AS3-8
 
 ## Shared shapes
 
+A sale's payment and the totals by method are as changed by
+[015](../../015-payment-methods/contracts/owner-web.md), which also adds the marks of a receipt.
+
 ```ts
 type Money = { minor: number; text: string };
 
@@ -35,7 +38,7 @@ type VoidInfo = {
 
 type Sale = {
   id: string; ts_ms: number; recorded_by: string;
-  payment: 'cash' | 'gcash'; gcash_ref: string | null;
+  payment: 'cash' | 'method'; method: { id; name } | null; reference: string | null;   // 015
   total: Money; lines: SaleLine[];
   state: 'recorded' | 'void_pending' | 'voided' | 'void_rejected';
   voids: VoidInfo[];                  // newest first
@@ -45,7 +48,8 @@ type Sale = {
 type ShiftSummary = {
   id: string; attendant: string; opened_ms: number; closed_ms: number | null;
   closed_by: string | null; age_ms: number | null;     // open shifts only
-  float: Money; cash: Money; gcash: Money; voided: Money; pending_count: number;
+  float: Money; cash: Money; methods: { id; name; total: Money }[]; voided: Money;     // 015
+  pending_count: number;
   expected: Money; counted: Money | null; difference: Money | null;
   adjustment: Money | null;           // approvals after close
   clock_flag: boolean;                // spans a clock_adjusted event
@@ -87,7 +91,7 @@ kinds: ['washer', 'dryer', 'other'];
 filters: { attendant: string | null; from: string | null; to: string | null };  // YYYY-MM-DD
 attendants: { id; username }[];       // filter choices, owner included
 shifts: ShiftSummary[];               // newest first
-totals: { float; cash; gcash; voided; expected; counted; difference: Money };
+totals: { float; cash; methods; voided; expected; counted; difference: Money };
 ```
 
 ## `Shifts/Show`

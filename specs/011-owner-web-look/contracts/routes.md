@@ -19,14 +19,15 @@ here are for the signed-in owner; writes are refused while history verification 
 | Field | Rule |
 |-------|------|
 | `shift_id` | The open shift the Counter showed, or null. Must be present |
-| `submit_key`, `payment`, `gcash_ref`, `lines[]` | As in 003 and 010 |
+| `submit_key`, `lines[]` | As in 003 and 010 |
+| `payment`, `version_id`, `reference` | `cash` or `method`; the method as the page showed it; the number, typed (015) |
 
 | Outcome | Answer |
 |---------|--------|
 | Stored | Redirect to the Counter. Flash: "Recorded ₱ 95.00 in jun's shift." or "Recorded ₱ 95.00. No shift open." |
 | Same `submit_key` again | Same as stored; nothing new is written |
 | Place changed (`409 sale_place_changed`) | Redirect back with a `_form` error; nothing written; props carry the new place |
-| Price changed, GCash reference used, and so on | As now |
+| Price changed, reference used, and so on | As now |
 
 Error text for a changed place:
 
@@ -50,11 +51,14 @@ against the server's time.
 
 ## Page props
 
+`methods` is one total for each payment method used, `{ id, name, total }`, instead of `gcash`
+([015](../../015-payment-methods/contracts/owner-web.md)).
+
 | Page | Change |
 |------|--------|
 | `Counter` | `state` is removed. `open_shift: { id, attendant, opened_ms } \| null`. `items[]` add `colour`, and for products `on_hand`, `unit`, `low`. `sales`: the owner's own sales today, newest first, each with its place |
-| `Shifts/Index` | `no_shift: [{ date, owner_id, owner, sales, cash, gcash, voided, last_ms }]`; empty when an attendant is chosen. `totals.cash`, `.gcash` and `.voided` include it. `attendants` lists attendants only |
-| `Shifts/NoShift` | New: `date`, `sold_by` (not `owner`, which every page shares as the signed-in account), `sales[]`, `cash`, `gcash`, `voided` |
+| `Shifts/Index` | `no_shift: [{ date, owner_id, owner, sales, cash, methods, voided, last_ms }]`; empty when an attendant is chosen. `totals.cash`, `.methods` and `.voided` include it. `attendants` lists attendants only |
+| `Shifts/NoShift` | New: `date`, `sold_by` (not `owner`, which every page shares as the signed-in account), `sales[]`, `cash`, `methods`, `voided` |
 | `Shifts/Show` | `shift.owner_cash: Money \| null` (null when there is none) |
 | `Reconciliation/Index` | `no_shift: Row[]`, the same shape as `rows`, instead of `{ count, times_ms }`; empty when one shift or attendant is chosen. `totals` include it |
 | `Reconciliation/Machine` | For days, entries with no shift are included and marked `no_shift: true`, and `no_shift` is the machine's own row for them |
