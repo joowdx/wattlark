@@ -3,7 +3,9 @@
 
 mod browser_common;
 
-use app::models::{Shift, Shop, User};
+use app::models::{Machine, Shift, Shop, User};
+use app::services::DriverError;
+use app::support::fake::Behaviour;
 use browser_common::*;
 use chromiumoxide::cdp::browser_protocol::emulation::{MediaFeature, SetEmulatedMediaParams};
 use laravel::testing::prelude::*;
@@ -209,5 +211,83 @@ async fn f011_as4_6_a_tablet_has_pictures_with_names(app: Application) {
             .is_some_and(|n| n.contains("Washer 1")),
         "the machine has no name"
     );
+    chrome.close().await;
+}
+
+/// AS5-4: in green and in amber a good result, a warning and a problem have the same three colours,
+/// and each comes with words. Amber is picked in the menu and is still there after logging out.
+#[laravel::test(app = browser_common::create)]
+async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: Application) {
+    let Some(chrome) = chrome("f011_as5_4").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    let status = format!("/shops/{}/status", f.shop);
+    tab.sign_in(&status).await;
+
+    // A problem (the plug stops answering) and a warning (a machine with no plug) on Status.
+    let shop = Shop::find(f.shop).await.unwrap().expect("the shop");
+    Machine::factory().recycle(&shop).create().await.unwrap();
+    f.plug
+        .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
+    let gap = "document.querySelector('[data-status=offline]') !== null";
+    let within = std::time::Duration::from_secs(THRESHOLD_S + 3);
+    assert!(tab.wait_for(gap, within).await.is_some(), "no gap shown");
+
+    // What each part with a meaning is painted in, and those no words explain.
+    let meanings = "['good', 'warning', 'destructive'].flatMap(name =>
+        [...document.querySelectorAll(`.text-${name}, .text-${name}-foreground`)]
+            .filter(e => e.checkVisibility())
+            .map(e => {
+                const near = e.closest('p, li, td, tr, a, button, article, section') ?? e;
+                const words = /[a-z]{2,}/i.test(e.textContent) || /[a-z]{2,}/i.test(near.textContent);
+                return `${name} ${getComputedStyle(e).color} ${words ? 'with words' : 'ALONE'}`;
+            }))";
+    let highlight = "getComputedStyle(document.querySelector('.bg-primary')).backgroundColor";
+    let pages = owner_pages(&app, &f).await;
+    let mut seen = Vec::new();
+    for (accent, colour) in [
+        ("green", "rgb(74, 222, 128)"),
+        ("amber", "rgb(255, 194, 71)"),
+    ] {
+        if accent == "amber" {
+            tab.click(&button("body", &format!("Account: {OWNER_USERNAME}")))
+                .await;
+            let amber = "[...document.querySelectorAll('[role=menuitemradio]')].find(e => e.textContent.trim() === 'Amber')";
+            tab.click(amber).await;
+            tab.must(format!("{highlight} === {colour:?}"), "not amber at once")
+                .await;
+        }
+        let mut found = std::collections::BTreeSet::new();
+        for path in &pages {
+            tab.visit(path).await;
+            assert_eq!(tab.js(highlight).await, colour, "{path} in {accent}");
+            let here = tab.js(meanings).await;
+            let here = here.as_array().expect("a list").iter();
+            found.extend(here.map(|m| m.as_str().unwrap_or_default().to_owned()));
+        }
+        seen.push(found);
+    }
+    let want = [
+        "destructive rgb(255, 128, 128) with words",
+        "good rgb(74, 222, 128) with words",
+        "warning rgb(255, 194, 71) with words",
+    ];
+    assert_eq!(seen[0].iter().collect::<Vec<_>>(), want, "in green");
+    assert_eq!(seen[1], seen[0], "in amber");
+
+    tab.open(&status).await;
+    tab.click(&button("body", &format!("Account: {OWNER_USERNAME}")))
+        .await;
+    let log_out = "[...document.querySelectorAll('[role=menuitem]')].find(e => e.textContent.trim() === 'Log out')";
+    tab.click(log_out).await;
+    tab.must("location.pathname === '/login'", "not logged out")
+        .await;
+    tab.open("/login").await;
+    assert_eq!(tab.js(highlight).await, "rgb(255, 194, 71)", "sign-in page");
     chrome.close().await;
 }

@@ -158,6 +158,15 @@
     color-scheme: dark;
 }
 
+/*
+ * The owner's other highlight (011 FR-020). Only what is highlighted changes: good, warning and
+ * problem keep their own colours above.
+ */
+:root[data-accent='amber'] {
+    --primary: #ffc247;
+    --primary-foreground: #1a1200;
+}
+
 @layer base {
     * {
         @apply border-border;

@@ -311,21 +311,21 @@ section.
 
 ### Tests for User Story 5
 
-- [ ] T070 [P] [US5] Failing tests in `tests/f011_highlight.rs` for AS5-1 and AS5-3: `data-accent` with
+- [X] T070 [P] [US5] Failing tests in `tests/f011_highlight.rs` for AS5-1 and AS5-3: `data-accent` with
   no cookie, with each known word on the sign-in page and a signed-in page, and green for an unknown
   value or markup, which is never printed
-- [ ] T071 [P] [US5] Failing vitest in `resources/js/__tests__/highlight.test.tsx`: `f011 AS5-2` (the
+- [X] T071 [P] [US5] Failing vitest in `resources/js/__tests__/highlight.test.tsx`: `f011 AS5-2` (the
   change is instant with no request, the cookie is as in contracts/routes.md, and it still switches
   when cookies are blocked)
-- [ ] T072 [P] [US5] Failing browser test `f011_as5_4_…` in `tests/browser_look.rs`: warning, problem and
+- [X] T072 [P] [US5] Failing browser test `f011_as5_4_…` in `tests/browser_look.rs`: warning, problem and
   good colours are equal in both highlights and have words
-- [ ] T073 [US5] Run `f011_sc007_…` in `tests/browser_a11y.rs` in amber as well as green
+- [X] T073 [US5] Run `f011_sc007_…` in `tests/browser_a11y.rs` in amber as well as green
 
 ### Implementation for User Story 5
 
-- [ ] T074 [US5] Create `src/http/middleware/highlight.rs` (two known words, else green), register it and
+- [X] T074 [US5] Create `src/http/middleware/highlight.rs` (two known words, else green), register it and
   leave `accent` out of cookie encryption in `src/app.rs`, and print it in `resources/views/app.html`
-- [ ] T075 [US5] Add the amber values of `--primary`, `--primary-foreground` and `--ring` to
+- [X] T075 [US5] Add the amber values of `--primary`, `--primary-foreground` and `--ring` to
   `resources/css/app.css`, `resources/js/hooks/useHighlight.ts`, and the Green and Amber choice in
   `resources/js/layouts/AccountMenu.tsx`
 

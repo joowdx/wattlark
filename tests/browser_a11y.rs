@@ -79,11 +79,20 @@ async fn f006_every_page_phone_and_desktop(app: Application) {
     chrome.close().await;
 }
 
-/// 011 SC-007: on every page at each width no serious axe finding, every control is at least 44 px
-/// tall and no word is under 14 px.
 #[laravel::test(app = browser_common::create)]
 async fn f011_sc007_every_page_at_three_widths(app: Application) {
-    let Some(chrome) = chrome("f011_sc007").await else {
+    every_page_in(app, "green").await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f011_sc007_every_page_at_three_widths_in_amber(app: Application) {
+    every_page_in(app, "amber").await;
+}
+
+/// 011 SC-007: on every page at each width no serious axe finding, every control is at least 44 px
+/// tall and no word is under 14 px, in either highlight.
+async fn every_page_in(app: Application, accent: &str) {
+    let Some(chrome) = chrome(&format!("f011_sc007_{accent}")).await else {
         return;
     };
     let axe = axe_source();
@@ -93,6 +102,8 @@ async fn f011_sc007_every_page_at_three_widths(app: Application) {
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
+    tab.js(format!("document.cookie = 'accent={accent}; Path=/'"))
+        .await;
 
     let small_words = "[...document.querySelectorAll('body *')]
         .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() !== ''))
@@ -104,6 +115,8 @@ async fn f011_sc007_every_page_at_three_widths(app: Application) {
         tab.resize(width, height).await;
         for path in &pages {
             tab.visit(path).await;
+            let shown = tab.js("document.documentElement.dataset.accent").await;
+            assert_eq!(shown, accent, "{path}");
             tab.fits(path, width).await;
             tab.axe_clean(path, &axe).await;
             for (what, found) in [
