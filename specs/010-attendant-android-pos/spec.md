@@ -435,7 +435,8 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
   [contracts/app-ui.md](contracts/app-ui.md), and MUST be dark whatever the phone's theme is.
 - **FR-025**: Every item and machine MUST have a drawn picture in the colour of its kind. A picture
   is decoration: the name MUST always be text next to it, and a product MUST keep its colour from
-  day to day.
+  day to day. *Changed by [016](../016-item-icons/spec.md): a service or product has the icon and
+  colour the owner chose for it.*
 - **FR-026**: The app MUST offer a highlight setting with green and amber, green by default. The
   choice belongs to the phone, not to the attendant: it MUST last through restarts, sign-outs and
   enrolment, and MUST NOT be sent to the server. It is a display setting, not a record (FR-015).

@@ -20,7 +20,7 @@
 - Routes, fields and messages of the forms stay as they are; only where the form is shown changes.
 - Look at each changed page at 360, 480, 660, 820, 821 and 1280 px before calling it done, whole page
   and open form.
-- Work in a worktree of its own on branch `016-item-icons`, with its own `data/`. Leave the servers on
+- Work in a worktree of its own on branch `claude/016-item-icons`, with its own `data/`. Leave the servers on
   ports 8720, 8721 and 8730 and the shop's tablet alone.
 - Pages keep working at every commit. Commit at the end of each phase, or sooner at a green point.
 - **Expected red**: the parity checks for "no ID missing" (`f006_us4_as1…` and `wattlark:parity`). They
@@ -31,16 +31,16 @@
 
 **Purpose**: a place to work, the shadcn parts and the ID check.
 
-- [ ] T001 Check whether `claude/epic-zhukovsky-893610` (specs 014 and 015) is on `master`. Create the
-  worktree and branch `016-item-icons` from `master` either way; if it is not there yet, note it, since
+- [X] T001 Check whether `claude/epic-zhukovsky-893610` (specs 014 and 015) is on `master`. Create the
+  worktree and branch `claude/016-item-icons` from `master` either way; if it is not there yet, note it, since
   Phase 7 waits for it (research R14)
-- [ ] T002 Add shadcn `dialog`, `sheet`, `field`, `item`, `table`, `checkbox`, `command` and `empty` to
+- [X] T002 Add shadcn `dialog`, `sheet`, `field`, `item`, `table`, `checkbox`, `command` and `empty` to
   `resources/js/components/ui/`, and `cmdk` 1.1.1 to `package.json` and `package-lock.json`. Make `cn`
   come from `@/lib/utils`, and leave existing files in `ui/` as they are (research R10)
-- [ ] T003 [P] Mark the replaced rules with one line each pointing to spec 016, keeping their IDs, in
+- [X] T003 [P] Mark the replaced rules with one line each pointing to spec 016, keeping their IDs, in
   `specs/011-owner-web-look/spec.md` (FR-016 and the phone cards of the Price list) and
   `specs/010-attendant-android-pos/spec.md` (FR-025), as listed in spec.md "Rules this feature changes"
-- [ ] T004 [P] Add `("016", "016")` to `SPECS` and owner gates `016/SC-001`, `016/SC-003` and
+- [X] T004 [P] Add `("016", "016")` to `SPECS` and owner gates `016/SC-001`, `016/SC-003` and
   `016/SC-007` (quickstart "The owner's checks") in `src/support/parity.rs`; add 016 to the per-spec
   checks and the opening comment in `tests/parity.rs`
 
