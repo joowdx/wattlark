@@ -60,21 +60,21 @@ and every other story needs one.
 
 **Purpose**: the one module that knows the format (research R1, R2, R8), and what real codes do. No tables yet.
 
-- [ ] T007 [P] Write `tests/fixtures/payment_qr.json` with made-up accounts: personal and business codes, a
+- [X] T007 [P] Write `tests/fixtures/payment_qr.json` with made-up accounts: personal and business codes, a
   hidden name, no name, no part 04, an unknown bank, a second code of one account; for each its details and
   its text with ₱1.00, ₱140.00 and ₱12,345.67; and one text for each refusal of research R2
-- [ ] T008 Failing tests in `tests/f015_payment_qr.rs` over that file: details read; amount put in; only
+- [X] T008 Failing tests in `tests/f015_payment_qr.rs` over that file: details read; amount put in; only
   fields 01, 54 and 63 differ afterwards; `f015_sc004_…` one for each refusal, in the order of research R2.
   Needs T007
-- [ ] T009 `src/support/payment_qr/fields.rs`: split and join numbered fields, compute the check digits
-- [ ] T010 `src/support/payment_qr/code.rs`: the checks of FR-009 with one refusal reason each, the details
+- [X] T009 `src/support/payment_qr/fields.rs`: split and join numbered fields, compute the check digits
+- [X] T010 `src/support/payment_qr/code.rs`: the checks of FR-009 with one refusal reason each, the details
   (`data-model.md` `payment_codes.kind`, `payment_codes.bank_id`, `payment_codes.account`,
   `payment_codes.account_name`), the end of the account, and the amount with its comparison. Needs T009
-- [ ] T011 [P] `src/support/payment_qr/banks.rs`: suggested names for known identification codes
-- [ ] T012 Failing tests, then `src/support/payment_qr/picture.rs`: PNG, JPEG and WebP; full screenshot,
+- [X] T011 [P] `src/support/payment_qr/banks.rs`: suggested names for known identification codes
+- [X] T012 Failing tests, then `src/support/payment_qr/picture.rs`: PNG, JPEG and WebP; full screenshot,
   turned, light on dark, logo in the middle; no code; two codes; `bad_picture` for another file, over 8 MB or
   40 megapixels. Pictures are drawn by the test in `tests/f015_payment_picture.rs`
-- [ ] T013 An ignored test in `tests/f015_real_codes.rs` that reads the pictures in the folder named by
+- [X] T013 An ignored test in `tests/f015_real_codes.rs` that reads the pictures in the folder named by
   `WATTLARK_REAL_CODES`, prints bank, kind and last four characters only, and writes each code with ₱1.00 as
   SVG into that folder. Needs T010 and T012
 - [ ] T014 Measure M1 and M2 with the owner's codes and three other apps; write the results without account
