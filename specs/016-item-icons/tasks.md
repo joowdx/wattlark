@@ -283,10 +283,20 @@ again.
   and compare the parity list with "Expected red" (no 016 ID may be left once US5 is done)
 - [ ] T051 [P] Walk through quickstart "By hand, on the website" at the six widths, and compare the item
   form with `mockups/icon-picker/` side by side
-- [ ] T052 Review the whole diff against `.specify/memory/constitution.md` VII: no rule in React, no
+- [X] T052 Review the whole diff against `.specify/memory/constitution.md` VII: no rule in React, no
   unused part, no file over its limit; correct what is found
 - [ ] T053 Ask the owner for SC-001, SC-003 and SC-007 (quickstart "The owner's checks") and record the
   answers in `specs/016-item-icons/quickstart.md`
+
+**Where it stands (2026-12-24)**: phases 1 to 6 are built, and every website and server check in
+quickstart.md passes but the two in "Expected red", which now list only AS5-1 to AS5-4 of 016. Open:
+
+- Until 015 is on `master`: the tick box in `HeldRecordCard.tsx` (T035), the Counter's tiles in
+  `ItemCards.tsx` (T041), the payment methods' forms (T044) and US5 (T045-T049). T050 and T052 run again
+  after them.
+- T051: step 8, on a real phone, is not done. The other steps are covered by the browser tests, and the
+  pages and the item form were looked at at the six widths.
+- T053: the owner's.
 
 ## Dependencies
 

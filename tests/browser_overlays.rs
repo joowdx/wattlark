@@ -17,7 +17,7 @@ const FOCUS: &str = "document.activeElement";
 /// The owner on a shop's Price list of 30 items, in a window of this size.
 struct Page {
     chrome: Chrome,
-    _server: Server,
+    server: Server,
     tab: Tab,
     items: Vec<CatalogueItem>,
     path: String,
@@ -35,7 +35,7 @@ async fn open_price_list(app: &Application, name: &str, size: (i64, i64)) -> Opt
     tab.sign_in(&path).await;
     Some(Page {
         chrome,
-        _server: server,
+        server,
         tab,
         items,
         path,
@@ -305,6 +305,33 @@ async fn f016_us1_save_pressed_twice_sends_once_and_nothing_closes_it(app: Appli
     tab.enter().await;
     tab.form_closed().await;
     assert_eq!(scalar(ITEMS).await, 32);
+    page.chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f016_us1_a_form_that_does_not_arrive_keeps_what_was_typed(app: Application) {
+    let Some(mut page) = open_price_list(&app, "f016_us1_unreached", DESKTOP).await else {
+        return;
+    };
+    let add = page.add();
+    page.tab.open_form(&add, "Add item").await;
+    page.tab.fill("#item-price", "60").await;
+    page.tab.fill("#item-name", "Folding").await;
+    page.server.cut();
+    page.tab.click(&button(OVERLAY, "Add the item")).await;
+    let told = format!(
+        "{}.textContent.includes('Not saved. The server could not be reached.')",
+        q(OVERLAY)
+    );
+    page.tab.must(told, "it does not say so").await;
+    assert_eq!(page.value("#item-name").await, "Folding");
+    assert_eq!(page.value("#item-price").await, "60");
+    assert_eq!(scalar(ITEMS).await, 30);
+
+    page.server.resume().await;
+    page.tab.click(&button(OVERLAY, "Add the item")).await;
+    page.tab.form_closed().await;
+    assert_eq!(scalar(ITEMS).await, 31);
     page.chrome.close().await;
 }
 
