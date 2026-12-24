@@ -13,8 +13,10 @@ import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.records.NotSaved
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,6 +54,9 @@ data class EnrolState(
 class EnrolViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(EnrolState())
     val state: StateFlow<EnrolState> = _state.asStateFlow()
+
+    val stillKept: StateFlow<Int> =
+        container.stillKept.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private var lastScan: String? = null
     private var typedServer: ServerAddress? = null

@@ -29,8 +29,9 @@ class ShopDb(
     context: Context,
     name: String = "shop.db",
     private val cipher: TokenCipher = KeystoreTokenCipher,
+    upgrades: List<(SQLiteDatabase) -> Unit> = UPGRADES,
 ) : RecordStore, AutoCloseable {
-    private val helper = Helper(context, name)
+    private val helper = Helper(context, name, upgrades)
     private val lock = Mutex()
     private var opened = false
     private val kept = MutableStateFlow<List<KeptRecord>>(emptyList())
@@ -225,8 +226,8 @@ class ShopDb(
         null
     }
 
-    private class Helper(context: Context, name: String) :
-        SQLiteOpenHelper(context.applicationContext, name, null, 1, KeepDamaged) {
+    private class Helper(context: Context, name: String, private val upgrades: List<(SQLiteDatabase) -> Unit>) :
+        SQLiteOpenHelper(context.applicationContext, name, null, 1 + upgrades.size, KeepDamaged) {
 
         override fun onConfigure(db: SQLiteDatabase) {
             db.disableWriteAheadLogging()
@@ -234,9 +235,14 @@ class ShopDb(
             db.setForeignKeyConstraintsEnabled(true)
         }
 
-        override fun onCreate(db: SQLiteDatabase) = SCHEMA.forEach(db::execSQL)
+        override fun onCreate(db: SQLiteDatabase) {
+            SCHEMA.forEach(db::execSQL)
+            upgrades.forEach { it(db) }
+        }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        /** In one transaction: an update that stops half way leaves the file as it was. */
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
+            upgrades.subList(oldVersion - 1, newVersion - 1).forEach { it(db) }
     }
 
     /** Android's own handler deletes a damaged file, and with it sales that nobody else has. */
@@ -251,6 +257,13 @@ class ShopDb(
     private companion object {
         const val THIS_RECORD = "enrolment_id = CAST(? AS INTEGER) AND seq = CAST(? AS INTEGER) AND record_key = ?"
 
+        /**
+         * The steps from version 1 of the file on, one for each later version. The file may hold records
+         * that nobody else has: a step changes tables in place, and never drops or empties one.
+         */
+        val UPGRADES = emptyList<(SQLiteDatabase) -> Unit>()
+
+        /** Version 1. Never changed again: a change is a step in [UPGRADES]. */
         val SCHEMA = listOf(
             """CREATE TABLE enrolments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

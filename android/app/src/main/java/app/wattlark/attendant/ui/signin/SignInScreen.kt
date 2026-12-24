@@ -31,6 +31,7 @@ import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.StillKeptText
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
@@ -43,13 +44,14 @@ import app.wattlark.attendant.ui.theme.AppColors
 fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val phone by viewModel.phone.collectAsStateWithLifecycle()
+    val stillKept by viewModel.stillKept.collectAsStateWithLifecycle()
     WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
-        Form(state, phone, reason, viewModel)
+        Form(state, phone, reason, stillKept, viewModel)
     }
 }
 
 @Composable
-private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, viewModel: SignInViewModel) {
+private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, stillKept: Int, viewModel: SignInViewModel) {
     Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Collage()
         Column(
@@ -69,6 +71,7 @@ private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, 
                 )
             }
             reasonText(reason)?.let { NoticeText(it) }
+            if (stillKept > 0) StillKeptText(stillKept)
             Fields(state, viewModel)
             state.problem?.let { ProblemText(problemText(it), spoken = it !is SignInProblem.Wait || it.left == it.of) }
             WideButton(

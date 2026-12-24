@@ -51,8 +51,10 @@ private fun AppContainer.waitingToSend() =
 @Composable
 fun WaitingSheet(container: AppContainer, onDismiss: () -> Unit) {
     val waiting by remember(container) { container.waitingToSend() }.collectAsStateWithLifecycle(null)
+    // Read here: a sheet that is still opening can miss a change that only its content reads, and stay empty.
+    val now = waiting
     AppSheet(onDismiss) {
-        val shown = waiting ?: return@AppSheet
+        val shown = now ?: return@AppSheet
         val byItself = stringResource(R.string.waiting_by_itself)
         val since = shown.since?.let { stringResource(R.string.waiting_since, timeText(it, shown)) }
         SheetHead(stringResource(R.string.waiting_title), listOfNotNull(since, byItself).joinToString(" "))

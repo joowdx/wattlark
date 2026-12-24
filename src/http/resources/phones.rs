@@ -1,7 +1,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::Phone;
+use crate::models::{MissingRecords, Phone};
 
 #[derive(Debug, Serialize)]
 pub struct PhoneRow {
@@ -11,10 +11,11 @@ pub struct PhoneRow {
     pub last_seen_ms: Option<i64>,
     pub app_version: Option<i64>,
     pub revoked_ms: Option<i64>,
+    pub missing: Vec<MissingRecords>,
 }
 
-impl From<Phone> for PhoneRow {
-    fn from(phone: Phone) -> Self {
+impl PhoneRow {
+    pub fn new(phone: Phone, missing: Vec<MissingRecords>) -> Self {
         Self {
             id: phone.id,
             name: phone.name,
@@ -22,6 +23,7 @@ impl From<Phone> for PhoneRow {
             last_seen_ms: phone.last_seen_ms,
             app_version: phone.app_version,
             revoked_ms: phone.revoked_ms,
+            missing,
         }
     }
 }

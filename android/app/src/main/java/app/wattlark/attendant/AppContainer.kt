@@ -20,6 +20,7 @@ import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.lock.OfflineSignIn
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.Recorded
@@ -70,7 +71,10 @@ class AppContainer(
     val session = SessionHolder(scope)
     val clock = MadeClock(records, tablet, scope)
     val cache = ShopCache(records, clock)
-    val contact = ServerContact(scope, records.records.map { it.size }, tablet::elapsedMs, ::makeContact)
+    val contact = ServerContact(scope, records.records.map(::waitingHere), tablet::elapsedMs, ::makeContact)
+
+    /** Every record that is still on this tablet, those of earlier enrolments too. */
+    val stillKept: Flow<Int> = records.records.map { it.size }.distinctUntilChanged()
 
     val figures = ShownFigures(cache, records, clock)
 
@@ -186,9 +190,15 @@ class AppContainer(
         sender.sendWaiting()
     }
 
+    /** Without those of an earlier enrolment: its server may be gone for good. */
+    private suspend fun waitingHere(all: List<KeptRecord>): Int {
+        val current = records.enrolments().lastOrNull()?.id
+        return all.count { it.enrolmentId == current }
+    }
+
     /** Not a use of the app by the attendant, so it neither ends the session nor blocks a screen. */
     private suspend fun makeContact(onScreen: Boolean = true): ApiResult<Standing> {
-        val waiting = records.records.first().size
+        val waiting = waitingHere(records.records.first())
         val token = deviceStore.deviceToken().orEmpty()
         val api = enrolledApi()
         return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = session.active?.signInId)) }

@@ -1,6 +1,9 @@
 //! Every record a tablet sent after waiting on it (spec 013, research R4): stored, or held for the
 //! owner. Never changed or deleted, so nothing that arrived can be lost.
 
+use std::collections::HashMap;
+
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -71,6 +74,57 @@ pub struct PhoneRecord {
     pub user: BelongsTo<Option<User>>,
     #[belongs_to]
     pub sign_in: BelongsTo<Option<PhoneSignIn>>,
+}
+
+/// Numbers of a tablet in a row that never arrived, with when the records around them were made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct MissingRecords {
+    pub first: i64,
+    pub last: i64,
+    /// None when they come before the first one that arrived.
+    pub after_ms: Option<i64>,
+    pub before_ms: i64,
+}
+
+#[derive(db::FromRow)]
+struct Gap {
+    phone_id: Uuid,
+    before_seq: i64,
+    after_ms: Option<i64>,
+    seq: i64,
+    made_ms: i64,
+}
+
+impl PhoneRecord {
+    /// Every gap in the numbers of each tablet of `shop`. Worked out when read, so one that is
+    /// filled later is gone by itself.
+    pub async fn missing(shop: Uuid) -> laravel::Result<HashMap<Uuid, Vec<MissingRecords>>> {
+        let gaps = db::query!(
+            "SELECT phone_id, before_seq, after_ms, seq, made_ms FROM (
+                 SELECT phone_id, seq, made_ms,
+                        lag(seq, 1, 0) OVER numbered AS before_seq,
+                        lag(made_ms) OVER numbered AS after_ms
+                 FROM phone_records WHERE shop_id = {shop}
+                 WINDOW numbered AS (PARTITION BY phone_id ORDER BY seq)
+             ) AS neighbours
+             WHERE seq > before_seq + 1 ORDER BY phone_id, seq"
+        )
+        .select_as::<Gap>()
+        .await?;
+        let mut missing: HashMap<Uuid, Vec<MissingRecords>> = HashMap::new();
+        for gap in gaps {
+            missing
+                .entry(gap.phone_id)
+                .or_default()
+                .push(MissingRecords {
+                    first: gap.before_seq + 1,
+                    last: gap.seq - 1,
+                    after_ms: gap.after_ms,
+                    before_ms: gap.made_ms,
+                });
+        }
+        Ok(missing)
+    }
 }
 
 #[factory(PhoneRecord)]

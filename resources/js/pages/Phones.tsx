@@ -10,7 +10,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { phoneEnrolments, phones as routes } from '@/lib/routes';
-import type { EnrolmentShown, Flash, PhoneRow, SharedProps } from '@/types';
+import type {
+    EnrolmentShown,
+    Flash,
+    MissingRecords,
+    PhoneRow,
+    SharedProps,
+} from '@/types';
 
 /** Groups of four, as the app shows them, so the two screens are easy to compare. */
 export function fingerprintGroups(fingerprint: string): string {
@@ -208,6 +214,9 @@ function PhoneItem({ phone }: { phone: PhoneRow }) {
                         </>
                     )}
                 </div>
+                {phone.missing.map((gap) => (
+                    <MissingLine key={gap.first} gap={gap} tz={tz} />
+                ))}
             </div>
             {phone.revoked_ms === null && (
                 <ConfirmButton
@@ -223,5 +232,30 @@ function PhoneItem({ phone }: { phone: PhoneRow }) {
                 </ConfirmButton>
             )}
         </li>
+    );
+}
+
+/** Records that a phone made and that never arrived (013 AS5-6); gone when they still arrive. */
+function MissingLine({ gap, tz }: { gap: MissingRecords; tz: string }) {
+    const [nowMs] = useState(() => Date.now());
+    const time = (ms: number) => (
+        <ShopTime
+            ms={ms}
+            tz={tz}
+            seconds={false}
+            showZone={false}
+            nowMs={nowMs}
+        />
+    );
+
+    return (
+        <p className="text-sm text-destructive-foreground">
+            {gap.first === gap.last
+                ? `Record ${gap.first} is missing, made `
+                : `Records ${gap.first} to ${gap.last} are missing, made `}
+            {gap.after_ms !== null && <>between {time(gap.after_ms)} and </>}
+            {gap.after_ms === null && 'before '}
+            {time(gap.before_ms)}.
+        </p>
     );
 }

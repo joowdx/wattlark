@@ -70,7 +70,7 @@ class OfflineSaleTest : ScreenTest() {
         see(hasText("Prices from", substring = true))
     }
 
-    private companion object {
+    companion object {
         const val EMPTY_SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[]}"""
     }
 }

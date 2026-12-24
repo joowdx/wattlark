@@ -326,21 +326,21 @@ with their real times.
 
 ### Tests for User Story 5
 
-- [ ] T062 [P] [US5] Failing device tests in `$DEVICE/KeptRecordsTest.kt`: `f013_as5_1_…` and `f013_sc007_…`
+- [x] T062 [P] [US5] Failing device tests in `$DEVICE/KeptRecordsTest.kt`: `f013_as5_1_…` and `f013_sc007_…`
   (the process killed between saving and the answer, the database opened again, a newer version of it
   opened), and `f013_as5_2_…` (no screen has an action on a waiting record)
-- [ ] T063 [P] [US5] Failing test `f013_as5_3_…` in `$UNIT/device/EnrolmentTest.kt`: records survive sign-out,
+- [x] T063 [P] [US5] Failing test `f013_as5_3_…` in `$UNIT/device/EnrolmentTest.kt`: records survive sign-out,
   a revoke and a new enrolment, and go out with their old token
-- [ ] T064 [P] [US5] Failing tests in `tests/f013_missing.rs`: `f013_as5_6_…`; a missing number that
+- [x] T064 [P] [US5] Failing tests in `tests/f013_missing.rs`: `f013_as5_6_…`; a missing number that
   arrives later is no longer reported; a freed and reused number is not reported
 
 ### Implementation for User Story 5
 
-- [ ] T065 [US5] Keep old enrolments until they are empty: `$APP/device/DeviceStore.kt`,
+- [x] T065 [US5] Keep old enrolments until they are empty: `$APP/device/DeviceStore.kt`,
   `$APP/AppContainer.kt` and `$APP/records/Sender.kt`; the line "3 records are still kept" in
   `$APP/ui/signin/SignInScreen.kt` and `$APP/ui/enrol/EnrolScreen.kt`
-- [ ] T066 [US5] Upgrade steps that never clear `shop.db`, in `$APP/records/ShopDb.kt`
-- [ ] T067 [US5] Missing numbers (data-model.md "Worked out when read") in `src/models/phone_record.rs`,
+- [x] T066 [US5] Upgrade steps that never clear `shop.db`, in `$APP/records/ShopDb.kt`
+- [x] T067 [US5] Missing numbers (data-model.md "Worked out when read") in `src/models/phone_record.rs`,
   given to the devices page in `src/http/handlers/phones.rs` and `src/http/resources/phones.rs`, and shown
   in `resources/js/pages/Phones.tsx`
 

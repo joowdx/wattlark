@@ -114,6 +114,15 @@ export type PhoneRow = {
     last_seen_ms: number | null;
     app_version: number | null;
     revoked_ms: number | null;
+    missing: MissingRecords[];
+};
+
+/** Numbers of a phone in a row that never arrived; `after_ms` is null before the first that did. */
+export type MissingRecords = {
+    first: number;
+    last: number;
+    after_ms: number | null;
+    before_ms: number;
 };
 
 export type CatalogueItem = {

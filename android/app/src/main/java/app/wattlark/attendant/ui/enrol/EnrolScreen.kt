@@ -42,6 +42,7 @@ import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.Panel
 import app.wattlark.attendant.ui.components.ProblemText
+import app.wattlark.attendant.ui.components.StillKeptText
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.throttledText
 import app.wattlark.attendant.ui.theme.HeaderColors
@@ -50,6 +51,7 @@ import app.wattlark.attendant.ui.theme.HeaderColors
 @Composable
 fun EnrolScreen(viewModel: EnrolViewModel, reason: ErrorCode?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val stillKept by viewModel.stillKept.collectAsStateWithLifecycle()
     FormScreen(HeaderColors.Neutral) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
@@ -58,6 +60,7 @@ fun EnrolScreen(viewModel: EnrolViewModel, reason: ErrorCode?) {
                 modifier = Modifier.semantics { heading() },
             )
             reasonText(reason)?.let { Panel { NoticeText(it) } }
+            if (stillKept > 0) Panel { StillKeptText(stillKept) }
             when (state.mode) {
                 EnrolMode.Scan -> ScanStep(state, viewModel)
                 EnrolMode.Type -> TypeStep(state, viewModel)

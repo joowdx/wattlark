@@ -234,6 +234,10 @@
         <item quantity="other">Update the app to send · %d waiting</item>
     </plurals>
     <string name="bar_open">See what is waiting</string>
+    <plurals name="still_kept">
+        <item quantity="one">%d record is still kept and will be sent.</item>
+        <item quantity="other">%d records are still kept and will be sent.</item>
+    </plurals>
     <string name="waiting_title">Waiting to send</string>
     <string name="waiting_since">Offline since %1$s.</string>
     <string name="waiting_by_itself">Everything is sent by itself.</string>

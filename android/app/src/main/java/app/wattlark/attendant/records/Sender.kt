@@ -47,8 +47,14 @@ class Sender(
     /** Tries once, and goes on while the server takes records; true when none waits any more. */
     suspend fun sendWaiting(): Boolean = turn.withLock {
         // The server of an old enrolment may be gone for good; that must not stop the others.
-        store.enrolments().map { sendAllOf(it) }.all { it }
+        val enrolments = store.enrolments()
+        enrolments.map { enrolment ->
+            sendAllOf(enrolment).also { empty -> if (empty && enrolment != enrolments.last()) enrolment.leaves() }
+        }.all { it }
     }
+
+    /** An old enrolment is kept only for its records. */
+    private suspend fun TabletEnrolment.leaves() = saved { store.forget(this) }
 
     private suspend fun sendAllOf(enrolment: TabletEnrolment): Boolean {
         while (true) {
@@ -73,8 +79,11 @@ class Sender(
         } > 0
     }
 
-    private suspend fun KeptRecord.leaves(): Boolean = try {
-        store.sent(this)
+    private suspend fun KeptRecord.leaves() = saved { store.sent(this) }
+
+    /** False when the tablet is too full even for this; it is tried again with the next sending. */
+    private suspend fun saved(write: suspend () -> Unit): Boolean = try {
+        write()
         true
     } catch (_: NotSaved) {
         false

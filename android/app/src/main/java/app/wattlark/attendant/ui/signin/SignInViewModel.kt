@@ -54,6 +54,9 @@ class SignInViewModel(private val container: AppContainer) : ViewModel() {
     val phone: StateFlow<EnrolledPhone?> =
         container.deviceStore.phone.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val stillKept: StateFlow<Int> =
+        container.stillKept.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     private var countdown: Job? = null
 
     fun usernameChanged(text: String) = changed { it.copy(username = text, problem = null) }

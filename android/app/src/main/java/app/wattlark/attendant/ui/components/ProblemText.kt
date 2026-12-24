@@ -34,6 +34,10 @@ fun NoticeText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Signing out or enrolling again never costs a record (013 US5). */
+@Composable
+fun StillKeptText(count: Int) = NoticeText(pluralStringResource(R.plurals.still_kept, count, count))
+
 /** The tablet's own wait after too many wrong passwords. */
 @Composable
 fun waitText(seconds: Long): String = pluralStringResource(R.plurals.problem_wait, seconds.toInt(), seconds)

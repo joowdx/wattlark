@@ -5,18 +5,22 @@ use laravel::prelude::*;
 
 use crate::actions::phones;
 use crate::http::resources::PhoneRow;
-use crate::models::{Phone, Shop, User};
+use crate::models::{Phone, PhoneRecord, Shop, User};
 use crate::support::now_ms;
 use crate::support::tls_front::{Identity, identity_dir};
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
+    let mut missing = PhoneRecord::missing(shop.id).await?;
     let phones: Vec<PhoneRow> = Phone::query()
         .filter(Phone::shop_id.eq(shop.id))
         .order_by(Phone::enrolled_ms)
         .get()
         .await?
         .into_iter()
-        .map(PhoneRow::from)
+        .map(|phone| {
+            let missing = missing.remove(&phone.id).unwrap_or_default();
+            PhoneRow::new(phone, missing)
+        })
         .collect();
     let fingerprint = fingerprint()?;
     Ok(inertia::render("Phones", props! { phones, fingerprint }))

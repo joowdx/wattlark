@@ -29,6 +29,7 @@ import app.wattlark.attendant.ui.enrol.EnrolProblem
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.signin.SignInProblem
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,9 +39,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import org.junit.After
@@ -198,6 +201,55 @@ class EnrolmentTest {
     }
 
     @Test
+    fun f013_as5_3_records_outlive_sign_out_a_revoke_and_a_new_enrolment() = runTest(timeout = 20.seconds) {
+        enrolled()
+        container.session.start("session-token", ANA, "sign-in-1", idleLimitMs = 900_000)
+        waits("a1")
+        val sent = CopyOnWriteArrayList<Pair<String?, List<String>>>()
+        answering { request ->
+            if (request.url.encodedPath.endsWith("/records")) {
+                sent += request.headers[AttendantApi.PHONE_HEADER] to request.keys()
+                apiResponse(200, storedAll(request))
+            } else {
+                apiResponse(401, error("revoked"))
+            }
+        }
+        container.signOut()
+        assertEquals(1, container.records.records.first().size)
+
+        container.session.start("session-token", ANA, "sign-in-1", idleLimitMs = 900_000)
+        container.call { me() }
+        assertEquals(Screen.Enrol(ErrorCode.Revoked), container.screen.first())
+        assertEquals(1, container.records.records.first().size)
+
+        container.enrol(address, Enrolment("p2", "new-token", "Counter 1", Ref("s1", "Main St")))
+        waits("a2")
+        container.sendInBackground()
+
+        assertEquals(0, container.records.records.first().size)
+        assertEquals(listOf("phone-token" to listOf("a1"), "new-token" to listOf("a2")), sent.toList())
+        assertEquals("the old one is empty", listOf("new-token"), container.records.enrolments().map { it.token })
+    }
+
+    @Test
+    fun f013_as5_3_what_an_earlier_server_does_not_take_does_not_keep_the_bar_up() = runTest(timeout = 20.seconds) {
+        enrolled()
+        waits("a1")
+        container.enrol(address, Enrolment("p2", "new-token", "Counter 1", Ref("s1", "Main St")))
+        answering { if (it.headers[AttendantApi.PHONE_HEADER] == "phone-token") apiResponse(503, "{}") else apiResponse(200, storedAll(it)) }
+
+        val contact = launch { container.keepContact() }
+        val asked = withContext(Dispatchers.IO) { generateSequence { server.takeRequest() }.first { it.url.encodedPath.endsWith("/contact") } }
+        assertEquals("only its own records", 0, asked.json()["waiting"]!!.jsonPrimitive.int)
+        withContext(Dispatchers.IO) { Thread.sleep(300) }
+
+        assertEquals(ServerState.Here, container.contact.state.value)
+        assertEquals("still kept", 1, container.records.records.first().size)
+        assertEquals(listOf("phone-token", "new-token"), container.records.enrolments().map { it.token })
+        contact.cancel()
+    }
+
+    @Test
     fun f013_a_full_tablet_is_not_enrolled() = runTest(timeout = 20.seconds) {
         disk.full = true
         server.enqueue(apiResponse(201, ENROLMENT))
@@ -251,6 +303,28 @@ class EnrolmentTest {
     private suspend fun enrolled() {
         container.enrol(address, Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")))
         assertEquals(Screen.SignIn(reason = null), container.screen.first())
+    }
+
+    private suspend fun waits(key: String) = container.records.add(container.records.enrolments().last(), newRecord(key), RecordState.Waiting)
+
+    /** Contact is always answered; [records] answers what is sent. */
+    private fun answering(records: (RecordedRequest) -> MockResponse) {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = if (request.url.encodedPath.endsWith("/contact")) {
+                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+            } else {
+                records(request)
+            }
+        }
+    }
+
+    private fun RecordedRequest.sent() = json()["records"]!!.jsonArray.map { it.jsonObject }
+
+    private fun RecordedRequest.keys() = sent().map { it["key"]!!.jsonPrimitive.content }
+
+    private fun storedAll(request: RecordedRequest): String {
+        val results = request.sent().map { """{"seq":${it["seq"]},"key":${it["key"]},"result":"held","body":{}}""" }
+        return """{"results":$results,"through":${request.sent().last()["seq"]}}"""
     }
 
     private fun signIn() = SignInViewModel(container).apply {

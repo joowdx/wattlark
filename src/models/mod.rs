@@ -44,7 +44,9 @@ pub use phone::{
     ENROLMENT_CODE_MS, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone, PhoneFactory,
     PhonePolicy, token_hash,
 };
-pub use phone_record::{HeldReason, PhoneRecord, PhoneRecordFactory, RecordKind, RecordOutcome};
+pub use phone_record::{
+    HeldReason, MissingRecords, PhoneRecord, PhoneRecordFactory, RecordKind, RecordOutcome,
+};
 pub use phone_session::{EndReason, PhoneSession, PhoneSessionFactory};
 pub use phone_sign_in::{PhoneSignIn, PhoneSignInFactory, SignInEnd};
 pub use phone_stretch::{PhoneStretch, PhoneStretchFactory};
