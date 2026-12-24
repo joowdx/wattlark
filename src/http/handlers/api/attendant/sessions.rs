@@ -1,5 +1,6 @@
 use laravel::http::{NoContent, StatusCode};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::validation::ValidRequest;
 use serde::Serialize;
 
@@ -15,6 +16,8 @@ struct SignedIn {
     session_token: String,
     user: Named,
     idle_limit_ms: i64,
+    sign_in_id: Option<Uuid>,
+    sign_in_key: String,
 }
 
 pub async fn store(input: ValidRequest<StoreSession>) -> laravel::Result<Response> {
@@ -32,6 +35,8 @@ pub async fn store(input: ValidRequest<StoreSession>) -> laravel::Result<Respons
         session_token: signed.token,
         user: Named::from(&signed.user),
         idle_limit_ms: IDLE_LIMIT_MS,
+        sign_in_id: signed.session.sign_in_id,
+        sign_in_key: signed.sign_in_key,
     };
     Ok((StatusCode::CREATED, Json(body)).into_response())
 }

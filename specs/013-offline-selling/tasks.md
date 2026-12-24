@@ -120,11 +120,11 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   the 010 AS1-9 and AS8-10 tests in `tests/f010_skeleton.rs`, `tests/f010_app_sessions.rs`,
   `tests/f010_machine_states.rs` and `tests/f003_lanes.rs` to the new rule under their names. The app's own
   idle sign-out stays until T089
-- [ ] T014 Failing tests in `tests/f013_sign_ins.rs` with shared helpers in `tests/f013_common/mod.rs`:
+- [X] T014 Failing tests in `tests/f013_sign_ins.rs` with shared helpers in `tests/f013_common/mod.rs`:
   a password sign-in returns `sign_in_id` and `sign_in_key`, renews the earlier one, and ends another
   attendant's session on the tablet as `replaced` with their shift left open; a reset, a disable and a
   revoke end the sign-in with their time
-- [ ] T015 Implement T014 in `src/actions/{phone_sessions,attendants,phones}.rs` and
+- [X] T015 Implement T014 in `src/actions/{phone_sessions,attendants,phones}.rs` and
   `src/http/handlers/api/attendant/sessions.rs` (data-model.md `phone_sessions.sign_in_id`)
 - [ ] T016 Failing tests in `tests/f013_records.rs` for contracts/device-records.md `POST /records`: each
   kind attended gives the 010 body or the 010 refusal and a refusal stores nothing; each kind waiting is

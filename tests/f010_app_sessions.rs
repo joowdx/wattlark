@@ -139,8 +139,6 @@ async fn f010_as1_9_a_session_idle_for_fifteen_minutes_stays_open(app: Applicati
 async fn f010_disabling_or_a_new_password_ends_app_sessions(app: Application) {
     let kit = kit().await;
     let ana = sign_in(&app, "ana").await;
-    let ben = sign_in(&app, "ben").await;
-
     app.patch(format!("/users/{}", kit.pos.ana.id))
         .acting_as(&kit.pos.owner)
         .form([("enabled", "0")])
@@ -148,6 +146,7 @@ async fn f010_disabling_or_a_new_password_ends_app_sessions(app: Application) {
         .assert_redirect();
     ended_with(&app, &ana, "disabled").await;
 
+    let ben = sign_in(&app, "ben").await;
     app.put(format!("/users/{}/password", kit.pos.ben.id))
         .acting_as(&kit.pos.owner)
         .form([

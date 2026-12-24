@@ -4,17 +4,20 @@
 
 use std::net::IpAddr;
 
+use laravel::db;
 use laravel::hash::{self, Password};
 use laravel::model::create;
 use laravel::rate_limit::{self, Limit};
 
 use super::Refusal;
-use crate::models::{EndReason, Phone, PhoneSession, User, token_hash};
+use crate::models::{EndReason, Phone, PhoneSession, PhoneSignIn, SignInEnd, User, token_hash};
 
 pub struct SignedIn {
     pub session: PhoneSession,
     pub token: String,
     pub user: User,
+    /// Opens a session again without the password; the tablet keeps it sealed (013 research R6).
+    pub sign_in_key: String,
 }
 
 pub async fn sign_in(
@@ -54,20 +57,35 @@ pub async fn sign_in(
             "this account works in another shop",
         ));
     }
-    let token = laravel::str::random(48);
-    let session = create!(PhoneSession {
-        shop_id: phone.shop_id,
-        phone_id: phone.id,
-        user_id: user.id,
-        token_hash: token_hash(&token),
-        started_ms: now_ms,
-        last_active_ms: now_ms,
+    let (token, sign_in_key) = (laravel::str::random(48), laravel::str::random(48));
+    let session = db::transaction(async |_| {
+        PhoneSession::end_on_phone(phone.id, EndReason::Replaced, now_ms).await?;
+        PhoneSignIn::end_on(phone.id, user.id, SignInEnd::Renewed, now_ms).await?;
+        let sign_in = create!(PhoneSignIn {
+            shop_id: phone.shop_id,
+            phone_id: phone.id,
+            user_id: user.id,
+            key_hash: token_hash(&sign_in_key),
+            from_ms: now_ms,
+        })
+        .await?;
+        create!(PhoneSession {
+            shop_id: phone.shop_id,
+            phone_id: phone.id,
+            user_id: user.id,
+            sign_in_id: Some(sign_in.id),
+            token_hash: token_hash(&token),
+            started_ms: now_ms,
+            last_active_ms: now_ms,
+        })
+        .await
     })
     .await?;
     Ok(SignedIn {
         session,
         token,
         user,
+        sign_in_key,
     })
 }
 

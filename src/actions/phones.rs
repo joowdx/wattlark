@@ -1,4 +1,5 @@
-//! Revoking a shop phone (010 AS7-5): its token stops working and every session on it ends.
+//! Revoking a shop phone (010 AS7-5): its token stops working, and every session and
+//! sign-in on it ends.
 
 use laravel::db;
 use laravel::model::update;
@@ -7,6 +8,7 @@ use serde_json::json;
 
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, EndReason, NewAuditEntry, Phone, PhoneSession,
+    PhoneSignIn, SignInEnd,
 };
 
 pub async fn revoke(actor: Uuid, phone: &Phone, now_ms: i64) -> laravel::Result<()> {
@@ -20,6 +22,7 @@ pub async fn revoke(actor: Uuid, phone: &Phone, now_ms: i64) -> laravel::Result<
         })
         .await?;
         PhoneSession::end_on_phone(phone.id, EndReason::Revoked, now_ms).await?;
+        PhoneSignIn::end_on_phone(phone.id, SignInEnd::Revoked, now_ms).await?;
         AuditEntry::append(NewAuditEntry {
             actor: Some(actor),
             shop: Some(phone.shop_id),

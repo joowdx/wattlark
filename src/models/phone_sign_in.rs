@@ -1,6 +1,7 @@
 //! An attendant's proven password on one tablet (spec 013, research R5): every record the tablet
 //! sends names one. The key it opens a session with is stored only as SHA-256 hex.
 
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -16,6 +17,17 @@ pub enum SignInEnd {
     PasswordReset,
     Disabled,
     Revoked,
+}
+
+impl SignInEnd {
+    fn code(self) -> &'static str {
+        match self {
+            Self::Renewed => "renewed",
+            Self::PasswordReset => "password_reset",
+            Self::Disabled => "disabled",
+            Self::Revoked => "revoked",
+        }
+    }
 }
 
 /// One live row per tablet and attendant. Ends once, never reopens.
@@ -37,6 +49,49 @@ pub struct PhoneSignIn {
     pub phone: BelongsTo<Phone>,
     #[belongs_to]
     pub user: BelongsTo<User>,
+}
+
+impl PhoneSignIn {
+    /// Ends the live sign-in of `user` on `phone`, if there is one.
+    pub async fn end_on(
+        phone: Uuid,
+        user: Uuid,
+        reason: SignInEnd,
+        now_ms: i64,
+    ) -> laravel::Result<()> {
+        let reason = reason.code();
+        db::query!(
+            "UPDATE phone_sign_ins SET ended_ms = {now_ms}, end_reason = {reason}
+             WHERE phone_id = {phone} AND user_id = {user} AND ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+
+    /// Ends every live sign-in of `user`, on any phone.
+    pub async fn end_for_user(user: Uuid, reason: SignInEnd, now_ms: i64) -> laravel::Result<()> {
+        let reason = reason.code();
+        db::query!(
+            "UPDATE phone_sign_ins SET ended_ms = {now_ms}, end_reason = {reason}
+             WHERE user_id = {user} AND ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+
+    /// Ends every live sign-in on `phone`.
+    pub async fn end_on_phone(phone: Uuid, reason: SignInEnd, now_ms: i64) -> laravel::Result<()> {
+        let reason = reason.code();
+        db::query!(
+            "UPDATE phone_sign_ins SET ended_ms = {now_ms}, end_reason = {reason}
+             WHERE phone_id = {phone} AND ended_ms IS NULL"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
 }
 
 #[factory(PhoneSignIn)]
