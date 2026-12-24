@@ -578,9 +578,9 @@ to 20 work on the check server and the emulator.
   `specs/010-attendant-android-pos/contracts/app-ui.md` up to date, with a line to 015 at each change
 - [X] T133 A review of phases 13 and 14 by a fresh reader against constitution II and VII and against
   `specs/015-payment-methods/contracts/`; fix what is right
-- [ ] T102 Run every automated check in `specs/015-payment-methods/quickstart.md` and fix what fails; of 015 only
+- [X] T102 Run every automated check in `specs/015-payment-methods/quickstart.md` and fix what fails; of 015 only
   AS8-11 may be missing in the parity check until T098
-- [ ] T134 After the merge into `master`: tell the session that builds 014 to add `later_payments` to
+- [X] T134 After the merge into `master`: tell the session that builds 014 to add `later_payments` to
   `src/services/method_use.rs`, to give its payments the new mark, and to take app version 5 in
   `specs/014-laundry-queue/tasks.md`
 - [ ] T135 With the owner's yes, best together with 014: let the tablet send what waits, back up `data/`, rebuild the
