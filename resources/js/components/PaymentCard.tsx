@@ -29,7 +29,8 @@ export default function PaymentCard({
             aria-label={`Pay with ${method.name}`}
             className="flex max-w-sm flex-col gap-3"
         >
-            <div className="flex flex-col items-center gap-1 rounded-xl bg-white p-4 text-center text-neutral-900">
+            {/* The code has a white edge of its own, so only the text keeps away from the card's edge. */}
+            <div className="flex flex-col items-center gap-1 rounded-xl bg-white py-4 text-center text-neutral-900 [&>p]:px-4">
                 <p className="text-sm">{shop.name}</p>
                 <p className="text-lg font-semibold">{method.name}</p>
                 {code && (

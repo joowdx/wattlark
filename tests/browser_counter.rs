@@ -183,16 +183,25 @@ async fn f015_sc006_the_code_is_there_in_under_a_second(app: Application) {
     let bpi = add_code(&app, &p, "BPI", &example(BPI).content).await;
     answer(&app, &p, &bpi, true).await;
     let server = serve(&app).await;
-    let tab = chrome.tab(&server, PHONE).await;
-    sign_in_at_the_counter(&tab, &p).await;
-
     let form = "form[aria-label=\"New sale\"]";
-    tab.click(&button(form, "BPI")).await;
     let shown = "(e => e !== null && e.complete && e.naturalWidth > 0
         && e.getBoundingClientRect().width >= 280)(document.querySelector('form img'))";
-    let took = tab.wait_for(shown, Duration::from_secs(5)).await;
-    let took = took.expect("no code of at least 280 px");
-    assert!(took < Duration::from_secs(1), "the code took {took:?}");
+    let chosen = async |size: (i64, i64)| {
+        let tab = chrome.tab(&server, size).await;
+        sign_in_at_the_counter(&tab, &p).await;
+        tab.click(&first_item()).await;
+        tab.click(&button(form, "BPI")).await;
+        let took = tab.wait_for(shown, Duration::from_secs(5)).await;
+        let took = took.unwrap_or_else(|| panic!("no code of at least 280 px at {size:?}"));
+        assert!(
+            took < Duration::from_secs(1),
+            "the code took {took:?} at {size:?}"
+        );
+        tab
+    };
+    // Beside the items the sale's column is at its narrowest.
+    chosen((900, 800)).await;
+    let tab = chosen(PHONE).await;
     let counter = p.counter();
     tab.fits(&counter, PHONE.0).await;
     tab.axe_clean(&counter, &axe).await;

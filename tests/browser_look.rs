@@ -21,6 +21,7 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
         _ if ends("/void-requests") || ends("/held-records") => ("Sales", "#6B4A08"),
         _ if ends("/item-sales") => ("Sales", "#7A1B4C"),
         _ if path.contains("/stock") => ("Sales", "#0D5A4D"),
+        _ if ends("/sales") => ("Sales", "#4B2A86"),
         _ if ends("/counter") => ("Sales", "#27479C"),
         _ if ends("/status") => ("Status", "#27479C"),
         _ if ends("/readings") => ("Washer", "#0B2C70"),
