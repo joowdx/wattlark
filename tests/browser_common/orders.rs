@@ -1,8 +1,8 @@
 //! Orders of the queue, for the pages that show one.
 
 use app::models::{
-    CatalogueItem, ItemKind, LineSpec, Machine, Order, OrderName, Phone, QueueStep, Sale, Shop,
-    User,
+    CatalogueItem, ItemKind, LineSpec, Machine, Order, OrderName, Payment, Phone, QueueStep, Sale,
+    Shop, User,
 };
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -17,7 +17,7 @@ use queue::{Step, order_of};
 const MIN: i64 = 60_000;
 
 /// An order of `shop` released today before it was ready, with a step of every outcome, from a
-/// tablet and from the web. Another one is still in `machine`.
+/// tablet and from the web. Another one is still in `machine`, and neither is paid.
 pub async fn an_order_with_steps(shop: Uuid, machine: Uuid) -> Uuid {
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
     let machine = Machine::find(machine).await.unwrap().expect("the machine");
@@ -67,7 +67,7 @@ pub async fn an_order_with_steps(shop: Uuid, machine: Uuid) -> Uuid {
     order.id
 }
 
-/// A sale of one wash, with its order.
+/// A sale of one wash to be paid later, with its order.
 async fn sold(shop: &Shop, by: &User, ts_ms: i64) -> (Sale, Order) {
     let wash = CatalogueItem::factory()
         .recycle(shop)
@@ -86,7 +86,7 @@ async fn sold(shop: &Shop, by: &User, ts_ms: i64) -> (Sale, Order) {
         .recycle(shop)
         .recycle(by)
         .no_shift()
-        .state(move |sale, _| sale.ts_ms(ts_ms).arrived_ms(ts_ms))
+        .state(move |sale, _| sale.payment(Payment::Later).ts_ms(ts_ms).arrived_ms(ts_ms))
         .lines(vec![line])
         .create()
         .await

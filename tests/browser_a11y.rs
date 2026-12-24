@@ -260,6 +260,9 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
     let gone = f.sell(1, 1, Some("Mrs. Reyes")).await;
     f.marked(&gone, &[because(step("released"), "Taken home wet")])
         .await;
+    let owed = f.sell_later(None, 0, 1).await;
+    let not_dried = because(on("not_done", dry(1)), "Taken home wet");
+    f.marked(&owed, &[not_dried, step("packed")]).await;
     let queue = f.p.path("/queue");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
@@ -304,6 +307,16 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
         clean("a released order").await;
         tab.click(&button(sheet, "Not released")).await;
         clean("why an order is not released").await;
+        for (choice, what) in [
+            ("Take payment", "how an order is paid"),
+            ("Release without payment", "why an order leaves unpaid"),
+        ] {
+            tab.open(&queue).await;
+            tab.open_form(&row(owed.number), &format!("Order {}", owed.number))
+                .await;
+            tab.click(&button(sheet, choice)).await;
+            clean(what).await;
+        }
     }
     assert_eq!(tab.csp_violations(), Vec::<String>::new());
     chrome.close().await;

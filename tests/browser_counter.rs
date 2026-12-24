@@ -212,6 +212,62 @@ async fn f014_as1_2_the_number_for_the_bag_comes_up_after_the_sale(app: Applicat
     chrome.close().await;
 }
 
+/// 014 AS8-1 and AS8-5: a wash sold to be paid later is in the queue as not paid; when it is ready
+/// the money is taken first, and the clothes are given in the same save.
+#[laravel::test(app = browser_common::create)]
+async fn f014_as8_5_sold_to_be_paid_later_then_paid_and_released(app: Application) {
+    let Some(chrome) = chrome("f014_as8_5_sold_to_be_paid_later_then_paid_and_released").await
+    else {
+        return;
+    };
+    let p = pos().await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_at_the_counter(&tab, &p).await;
+    let sheet = "[role=dialog]";
+    let shows = async |text: &str| {
+        let shown = format!("document.querySelector('{sheet}')?.textContent.includes('{text}')");
+        tab.must(&shown, &format!("{text} is not shown")).await;
+    };
+
+    tab.click(&first_item()).await;
+    tab.click(&button("[aria-label=Payment]", "Pay later"))
+        .await;
+    tab.click(&button("form[aria-label=\"New sale\"]", "Record, not paid"))
+        .await;
+    shows("Not paid ₱60.00").await;
+    assert_eq!(tab.foreign_loads().await, json!([]), "left the shop LAN");
+
+    tab.open(&p.path("/queue")).await;
+    let in_stage = async |stage: &str| {
+        let row = "document.querySelector('[data-order=\"1\"]')?.textContent";
+        tab.must(format!("{row}.includes('{stage}')"), "not there yet")
+            .await;
+        tab.open_form(&q("[data-order=\"1\"]"), "Order 1").await;
+    };
+    in_stage("to wash").await;
+    tab.click(&button(sheet, "Put in a washer")).await;
+    tab.click(&q(&format!("{sheet} [data-machine=\"Washer 1\"]")))
+        .await;
+    in_stage("washing").await;
+    tab.click(&button(sheet, "Packed")).await;
+    in_stage("ready").await;
+    tab.click(&button(sheet, "Take payment")).await;
+    tab.click(&button(sheet, "Take ₱60.00 and release")).await;
+
+    let given = "SELECT count(*) FROM queue_entries WHERE step = 'released' AND reason IS NULL";
+    assert_eq!(eventually(given, 1).await, 1);
+    let paid = "SELECT sum(amount_minor) FROM later_payments";
+    assert_eq!(eventually(paid, 6_000).await, 6_000);
+    tab.open(&p.path("/unpaid-orders")).await;
+    tab.must(
+        "document.body.textContent.includes('Every order is paid.')",
+        "the order is still owed",
+    )
+    .await;
+    chrome.close().await;
+}
+
 /// AS2-9 and research R9: the code with the total in it is there in under a second, at least 280 px
 /// wide on a phone, and the sale names the method and the number typed.
 #[laravel::test(app = browser_common::create)]

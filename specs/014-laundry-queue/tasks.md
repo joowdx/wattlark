@@ -307,7 +307,7 @@ expects the cash; the first shows the sale as not paid when it closed.
   `resources/js/components/SaleForm.tsx`, both lists in `resources/js/pages/Shifts/` with
   `src/http/resources/shifts.rs`, payment undos in `resources/js/pages/VoidRequests.tsx`, and `Not paid yet` in
   `resources/js/pages/ItemSales.tsx`. Needs T057 and T063
-- [ ] T065 [US8] Sell as Pay later, take the money and release in `tests/browser_counter.rs`; `Queue/Unpaid` in
+- [X] T065 [US8] Sell as Pay later, take the money and release in `tests/browser_counter.rs`; `Queue/Unpaid` in
   `tests/browser_a11y.rs` and `tests/browser_layout.rs`
 
 **Checkpoint**: the independent test passes; every total agrees with `money_taken`.
