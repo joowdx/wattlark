@@ -3,13 +3,18 @@
 
 pub mod attendants;
 pub mod catalogue;
+pub mod contacts;
 pub mod days;
+pub mod held_records;
 pub mod machine_plugs;
+pub mod phones;
 pub mod plugs;
 pub mod reconciliations;
+pub mod records;
 pub mod sales;
 pub mod sessions;
 pub mod setup;
 pub mod shifts;
 pub mod shops;
+pub mod stock_entries;
 pub mod voids;

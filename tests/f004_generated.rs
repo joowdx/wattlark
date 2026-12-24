@@ -124,7 +124,7 @@ fn generate(seed: u64, gaps: usize) -> Shop {
             let ts = rng.random_range(s.opened_ms / MIN..end / MIN) * MIN;
             lines.push(LineIn {
                 sale_id: uuid7(),
-                shift_id: s.id,
+                shift_id: Some(s.id),
                 machine_id: one(rng, &machines).id,
                 quantity: rng.random_range(1..=3),
                 ts_ms: ts,
@@ -234,7 +234,7 @@ fn naive(shop: &Shop, chosen: &[&ShiftIn], m: &MachineIn) -> Naive {
     for l in i
         .lines
         .iter()
-        .filter(|l| l.machine_id == m.id && ours(l.shift_id))
+        .filter(|l| l.machine_id == m.id && l.shift_id.is_some_and(ours))
     {
         if l.state == SaleState::Voided {
             voided += l.quantity;

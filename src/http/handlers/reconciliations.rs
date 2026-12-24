@@ -8,7 +8,9 @@ use crate::actions::reconciliations::{Reconciliation, reconcile};
 use crate::config::Wattlark;
 use crate::http::requests::days::Refused;
 use crate::http::requests::reconciliations::ReconciliationFilter;
-use crate::http::resources::{AttendantOption, PeriodResource, ReconciliationPage};
+use crate::http::resources::{
+    AttendantOption, PeriodResource, ReconciliationPage, TogetherResource,
+};
 use crate::models::{ReconciliationInputs, Shop, User};
 use crate::services::Clock;
 
@@ -30,12 +32,14 @@ pub async fn index(
         .into_iter()
         .filter(|u| u.is_owner() || u.shop_id == Some(shop.id))
         .collect();
-    let (reconciliation, fields) = match filters.period(&shop, &people).await? {
+    let (reconciliation, together, fields) = match filters.period(&shop, &people).await? {
         Ok(period) => {
             let inputs = ReconciliationInputs::load(shop.id, &period, grace, now).await?;
-            (reconcile(&inputs, &period, grace, now), Refused::new())
+            let found = reconcile(&inputs, &period, grace, now);
+            let together = TogetherResource::many(&found, &inputs).await?;
+            (found, together, Refused::new())
         }
-        Err(refused) => (Reconciliation::default(), refused),
+        Err(refused) => (Reconciliation::default(), Vec::new(), refused),
     };
     let attendants = people
         .iter()
@@ -64,6 +68,7 @@ pub async fn index(
             no_shift => page.no_shift,
             totals => page.totals,
             open => page.open,
+            together,
             shop_id => shop.id,
             grace_minutes => grace / 60_000,
             filters,

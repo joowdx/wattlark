@@ -1,6 +1,6 @@
 //! Login, shared by the API and the login page: at most 5 failures per address per minute,
 //! counted before the password is checked (compat.md §5). A disabled attendant fails like a wrong
-//! password (003 research R11).
+//! password (003 research R11); an enabled one is sent to the app instead (010 FR-023).
 
 use std::net::IpAddr;
 
@@ -22,6 +22,10 @@ pub async fn attempt(
     let limit = Limit::per_minute(5);
     rate_limit::check(&key, limit).await??;
     match auth.validate(username, password).await? {
+        Some(user) if user.enabled && user.is_attendant() => Err(Refusal::forbidden(
+            "use_the_app",
+            "Use the Wattlark app on the shop's phone.",
+        )),
         Some(user) if user.enabled => {
             auth.login(&user).await?;
             rate_limit::clear(&key).await?;

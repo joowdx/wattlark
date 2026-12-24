@@ -1,17 +1,13 @@
-//! The System page's storage card and change-history rows (005 US5), in the owner's words.
+//! The System page's storage card and the result of the change-history check (005 US5).
 
 use laravel::str::Uuid;
-use std::collections::HashMap;
-
 use serde::Serialize;
-use serde_json::Value;
 
-use super::labels;
-use crate::models::{AuditEntry, ChainStatus, Shop, User};
+use crate::models::ChainStatus;
 use crate::services::storage::Storage;
 
-/// Keys of a history entry never shown, whatever an entry holds.
-const HIDDEN: [&str; 4] = ["password", "ciphertext", "nonce", "password_hash"];
+/// Past this the estimate says nothing useful in days.
+const TEN_YEARS: f64 = 3650.0;
 
 #[derive(Debug, Serialize)]
 pub struct StorageSummary {
@@ -29,9 +25,11 @@ impl From<Storage> for StorageSummary {
                 0 => "Not measured yet".into(),
                 n => format!("{} a day", bytes(n)),
             },
-            days_left: s.days_left.map_or("Not known yet".into(), |d| {
-                format!("About {} days", d.floor().max(0.0) as i64)
-            }),
+            days_left: match s.days_left {
+                None => "Not known yet".into(),
+                Some(d) if d > TEN_YEARS => "More than 10 years".into(),
+                Some(d) => format!("About {} days", d.floor().max(0.0) as i64),
+            },
             low: s.low,
         }
     }
@@ -86,82 +84,6 @@ impl From<ChainStatus> for VerifyResult {
                 }),
             },
         }
-    }
-}
-
-/// "Machine #3f9a0c1e added — kind: washer, name: Washer 60", in its shop's time zone.
-#[derive(Debug, Serialize)]
-pub struct HistoryRow {
-    pub id: Uuid,
-    pub ts_ms: i64,
-    pub time_zone: String,
-    pub who: String,
-    pub what: String,
-}
-
-impl HistoryRow {
-    /// `shops` gives each entry its zone; an entry of no shop takes the first shop's, else UTC.
-    pub fn list(entries: Vec<AuditEntry>, shops: &[Shop], me: &User) -> Vec<Self> {
-        let zones: HashMap<Uuid, &str> =
-            shops.iter().map(|s| (s.id, s.time_zone.as_str())).collect();
-        let fallback = shops.first().map_or("UTC", |s| s.time_zone.as_str());
-        entries
-            .into_iter()
-            .map(|e| Self {
-                id: e.id,
-                ts_ms: e.ts_ms,
-                time_zone: e
-                    .shop_id
-                    .and_then(|id| zones.get(&id).copied())
-                    .unwrap_or(fallback)
-                    .to_owned(),
-                who: match e.actor_user_id {
-                    None => "Server".to_owned(),
-                    Some(id) if id == me.id => me.username.clone(),
-                    Some(id) => format!("User #{}", short(id)),
-                },
-                what: what(&e),
-            })
-            .collect()
-    }
-}
-
-fn what(e: &AuditEntry) -> String {
-    let mut s = format!(
-        "{} #{} {}",
-        labels::audit_entity(&e.entity),
-        short(e.entity_id),
-        labels::audit_action(&e.action)
-    );
-    if let Value::Object(data) = e.data_json() {
-        let mut shown: Vec<_> = data
-            .iter()
-            .filter(|(k, _)| !HIDDEN.iter().any(|h| k.contains(h)))
-            .collect();
-        shown.sort_by_key(|(k, _)| *k);
-        let fields: Vec<_> = shown
-            .into_iter()
-            .map(|(k, v)| format!("{}: {}", k.replace('_', " "), value_text(v)))
-            .collect();
-        if !fields.is_empty() {
-            s.push_str(" — ");
-            s.push_str(&fields.join(", "));
-        }
-    }
-    s
-}
-
-/// The random tail of a UUIDv7; its head is a timestamp shared by records made together.
-fn short(id: Uuid) -> String {
-    let s = id.to_string();
-    s[s.len() - 8..].to_owned()
-}
-
-fn value_text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "none".into(),
-        other => other.to_string(),
     }
 }
 

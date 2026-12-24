@@ -4,13 +4,64 @@
 
 @source '../views';
 
-/* Dark follows the system setting: no in-app switch, so no inline script (CSP). */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* The screens are dark only (011 FR-001): `app.html` carries the class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The three widths of the frame (011 contracts/web-ui.md). */
+@custom-variant phone (@media (max-width: 820px));
+@custom-variant tablet (@media (min-width: 821px) and (max-width: 1180px));
+@custom-variant wide (@media (min-width: 1181px));
+
+/*
+ * Inter, served by the shop's own server (no request leaves it). The latin file has no peso
+ * sign, so one glyph per weight comes from the same fonts the attendant app ships
+ * (resources/fonts, OFL beside them).
+ */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+        format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/inter-peso-regular.ttf') format('truetype');
+    unicode-range: U+20B1;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/inter-peso-semibold.ttf') format('truetype');
+    unicode-range: U+20B1;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/inter-peso-bold.ttf') format('truetype');
+    unicode-range: U+20B1;
+}
 
 @theme {
     --font-sans:
-        ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Nothing on a screen is smaller than 14px. */
+    --text-xs: 0.875rem;
+    --text-xs--line-height: calc(1.25 / 0.875);
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -39,9 +90,14 @@
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive-ink: var(--destructive-ink);
+
+    --color-good: var(--good);
+    --color-warning: var(--warning);
 
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-field-border: var(--field-border);
     --color-ring: var(--ring);
 
     --color-chart-1: var(--chart-1);
@@ -61,106 +117,148 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    /* Darker than the kit's 0.577 so error text on white passes 4.5:1 (T093). */
-    --destructive: oklch(0.53 0.22 27.325);
-    --destructive-foreground: oklch(0.53 0.22 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
+    --background: #000;
+    --foreground: #fff;
+    --card: #121212;
+    --card-foreground: #fff;
+    --popover: #282828;
+    --popover-foreground: #fff;
+    --primary: #4ade80;
+    --primary-foreground: #04210f;
+    --secondary: #2f2f2f;
+    --secondary-foreground: #fff;
+    --muted: #1f1f1f;
+    --muted-foreground: #b3b3b3;
+    --accent: #242424;
+    --accent-foreground: #fff;
+    --good: #4ade80;
+    --warning: #ffc247;
+    /* Words and thin lines; a filled button writes on it in `ink`. */
+    --destructive: #ff8080;
+    --destructive-foreground: #ff8080;
+    --destructive-ink: #2b0505;
+    --border: #2e2e2e;
+    --input: #2f2f2f;
+    --field-border: #7c7c7c;
+    --ring: var(--primary);
+    --chart-1: #3b8bff;
+    --chart-2: #22c9a2;
+    --chart-3: #ff7b42;
+    --chart-4: #b45cff;
+    --chart-5: #ffc247;
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
-    color-scheme: light dark;
+    --sidebar: #121212;
+    --sidebar-foreground: #fff;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: #242424;
+    --sidebar-accent-foreground: #fff;
+    --sidebar-border: #2e2e2e;
+    --sidebar-ring: var(--primary);
+    color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: oklch(0.145 0 0);
-        --foreground: oklch(0.985 0 0);
-        --card: oklch(0.145 0 0);
-        --card-foreground: oklch(0.985 0 0);
-        --popover: oklch(0.145 0 0);
-        --popover-foreground: oklch(0.985 0 0);
-        --primary: oklch(0.985 0 0);
-        --primary-foreground: oklch(0.205 0 0);
-        --secondary: oklch(0.269 0 0);
-        --secondary-foreground: oklch(0.985 0 0);
-        --muted: oklch(0.269 0 0);
-        --muted-foreground: oklch(0.708 0 0);
-        --accent: oklch(0.269 0 0);
-        --accent-foreground: oklch(0.985 0 0);
-        --destructive: oklch(0.396 0.141 25.723);
-        --destructive-foreground: oklch(0.637 0.237 25.331);
-        --border: oklch(0.269 0 0);
-        --input: oklch(0.269 0 0);
-        --ring: oklch(0.439 0 0);
-        --chart-1: oklch(0.488 0.243 264.376);
-        --chart-2: oklch(0.696 0.17 162.48);
-        --chart-3: oklch(0.769 0.188 70.08);
-        --chart-4: oklch(0.627 0.265 303.9);
-        --chart-5: oklch(0.645 0.246 16.439);
-        --sidebar: oklch(0.205 0 0);
-        --sidebar-foreground: oklch(0.985 0 0);
-        --sidebar-primary: oklch(0.985 0 0);
-        --sidebar-primary-foreground: oklch(0.985 0 0);
-        --sidebar-accent: oklch(0.269 0 0);
-        --sidebar-accent-foreground: oklch(0.985 0 0);
-        --sidebar-border: oklch(0.269 0 0);
-        --sidebar-ring: oklch(0.439 0 0);
-    }
+/*
+ * The owner's other highlight (011 FR-020). Only what is highlighted changes: good, warning and
+ * problem keep their own colours above.
+ */
+:root[data-accent='amber'] {
+    --primary: #ffc247;
+    --primary-foreground: #1a1200;
 }
 
 @layer base {
     * {
         @apply border-border;
+        scrollbar-color: #444 transparent;
+        scrollbar-width: thin;
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background text-foreground tabular-nums;
+    }
+
+    /* One focus ring everywhere, in the highlight colour. */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    main:focus-visible {
+        outline: none;
+    }
+}
+
+/* Touch targets: every control is at least 44px tall, at every width (011 FR-017). */
+@layer components {
+    [data-slot='button'],
+    [data-slot='input'],
+    button[data-slot$='-trigger'],
+    select,
+    [data-slot='select-item'] {
+        min-height: 2.75rem;
     }
 }
 
 /*
- * Touch targets: on a phone every control is at least 44px tall (research R23, T093); a
- * desktop keeps the starter kit's sizes.
+ * The moving pictures (011 R9). Every layer moves by `transform` alone, so the browser can
+ * draw it without laying the page out again; `Picture.tsx` clips them to the machine's window.
  */
-@layer components {
-    @media (max-width: 767px) {
-        [data-slot='button'],
-        [data-slot='input'],
-        button[data-slot$='-trigger'],
-        select,
-        [data-slot='select-item'] {
-            min-height: 2.75rem;
-        }
+@keyframes rock {
+    from {
+        transform: rotate(-13deg);
+    }
 
-        [data-slot='sidebar-trigger'] {
-            min-width: 2.75rem;
-        }
+    to {
+        transform: rotate(13deg);
+    }
+}
+
+/* One of the drawing's four waves: it repeats without a seam. */
+@keyframes flow {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-25%);
+    }
+}
+
+/* One turn of the heat's curve, 28 of the drawing's 130 units. */
+@keyframes rise {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-21.5385%);
+    }
+}
+
+@keyframes beat {
+    from {
+        transform: scaleY(0.25);
+    }
+
+    to {
+        transform: scaleY(1);
+    }
+}
+
+@theme inline {
+    --animate-rock: rock 2.6s ease-in-out infinite alternate;
+    --animate-flow: flow 2.2s linear infinite;
+    --animate-rise: rise 1.7s linear infinite;
+    --animate-beat: beat 1s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
     }
 }

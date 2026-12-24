@@ -1,13 +1,20 @@
-import { Link, usePage } from '@inertiajs/react';
-import { useMemo } from 'react';
-import ConnectionBanner from '@/components/ConnectionBanner';
-import Heading from '@/components/Heading';
-import MachineCard from '@/components/MachineCard';
+import { usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
+import type { ReactElement } from 'react';
+import Empty from '@/components/Empty';
+import MachineCard, { needsLook } from '@/components/MachineCard';
+import PageHeader from '@/components/PageHeader';
+import SectionHeading from '@/components/SectionHeading';
 import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive, LiveReading, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
-import AppLayout from '@/layouts/AppLayout';
-import { machineReadings, plugs } from '@/lib/routes';
+import { statusText, useLabels } from '@/lib/labels';
+import {
+    machineReadings,
+    machines as machineRoutes,
+    plugs,
+} from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type { Cycle, MachineStatus, SharedProps } from '@/types';
 
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
@@ -51,6 +58,7 @@ export default function Status({
     threshold_ms: number;
 }) {
     const { currentShop } = usePage<SharedProps>().props;
+    const labels = useLabels();
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
 
@@ -130,122 +138,191 @@ export default function Status({
         (id) => devices.find((d) => d.id === id)?.strip ?? [],
     );
 
-    const codes = machines.map(
-        (m) => (m.device && view(m.device).status?.code) || m.status.code,
-    );
-    const running = codes.filter((c) => c === 'running').length;
-    const offline = codes.filter((c) => c === 'offline').length;
+    const now = machines.map((m) => ({
+        ...m,
+        status: (m.device && view(m.device).status) || m.status,
+    }));
+    const groups = {
+        running: now.filter((m) => m.status.code === 'running'),
+        ready: now.filter(
+            (m) => m.status.code !== 'running' && !needsLook(m.status),
+        ),
+        look: now.filter((m) => needsLook(m.status)),
+    };
+    const moved = useMoved(groups);
 
-    const card = (
-        d: StatusDevice,
-        name: string,
-        key: string,
-        href?: string,
-        machineId?: string,
-    ) => {
-        const v = view(d);
-        const m = machineId ? live.machine(machineId) : null;
+    const card = (m: (typeof now)[number]) => {
+        const v = m.device ? view(m.device) : null;
 
         return (
             <MachineCard
-                key={key}
-                id={`device-${d.id}`}
-                name={name}
-                href={href}
-                status={machineId ? v.status : null}
-                state={v.state}
-                watts={v.reading?.power_w ?? null}
-                volts={v.reading?.voltage_v}
-                amps={v.reading?.current_a}
-                ageMs={v.ageMs}
+                key={m.id}
+                id={m.device ? `device-${m.device.id}` : `machine-${m.id}`}
+                name={m.name}
+                kind={m.kind}
+                href={machineReadings.index.url(shopId, m.id)}
+                status={
+                    m.status.code === 'no_plug'
+                        ? {
+                              ...m.status,
+                              next: m.status.next ?? {
+                                  text: 'Fit a plug',
+                                  href: machineRoutes.index.url(shopId),
+                              },
+                          }
+                        : m.status
+                }
+                state={v?.state ?? 'unassigned'}
+                watts={v?.reading?.power_w ?? null}
+                volts={v?.reading?.voltage_v}
+                amps={v?.reading?.current_a}
+                ageMs={v?.ageMs}
                 nowMs={live.now}
                 tz={tz}
-                strip={strip(d.id)}
-                cyclesToday={m?.cycles_today}
+                strip={m.device ? strip(m.device.id) : []}
+                cyclesToday={live.machine(m.id).cycles_today}
             />
         );
     };
+    const count = groups.running.length;
 
     return (
-        <AppLayout title="Status" section="status">
-            <div className="space-y-3">
-                <Heading
-                    title="Status"
-                    description={
-                        <>
-                            <strong className="font-medium text-foreground">
-                                {running} running
-                            </strong>
-                            {offline > 0 && `, ${offline} offline`}
-                        </>
-                    }
-                />
-                <ConnectionBanner connected={live.connected} />
-            </div>
+        <>
+            <PageHeader
+                label="Status"
+                title={count === 0 ? 'Nothing is running' : `${count} running`}
+            >
+                {[
+                    groups.ready.length > 0 && `${groups.ready.length} ready`,
+                    groups.look.length > 0 &&
+                        `${groups.look.length} ${groups.look.length === 1 ? 'needs' : 'need'} a look`,
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
+            </PageHeader>
+            <p data-moved aria-live="polite" className="sr-only">
+                {moved
+                    .map((m) => `${m.name}: ${statusText(labels, m.code)}`)
+                    .join('. ')}
+            </p>
 
-            {machines.length === 0 && unassigned.length === 0 ? (
-                <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-                    No machines yet.{' '}
-                    <Link
-                        href={plugs.index.url(shopId)}
-                        className="font-medium text-foreground underline underline-offset-4"
-                    >
-                        Add the shop&rsquo;s plugs
-                    </Link>{' '}
-                    to start recording.
-                </p>
-            ) : (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {machines.map((m) =>
-                        m.device ? (
-                            card(
-                                m.device,
-                                m.name,
-                                `m${m.id}`,
-                                machineReadings.index.url(shopId, m.id),
-                                m.id,
-                            )
-                        ) : (
-                            <MachineCard
-                                key={`m${m.id}`}
-                                id={`machine-${m.id}`}
-                                name={m.name}
-                                href={machineReadings.index.url(shopId, m.id)}
-                                status={m.status}
-                                state="unassigned"
-                                watts={null}
-                                cyclesToday={live.machine(m.id).cycles_today}
-                                nowMs={live.now}
-                                tz={tz}
-                                strip={[]}
-                            />
-                        ),
-                    )}
-                </div>
-            )}
-
-            {unassigned.length > 0 && (
-                <section
-                    aria-labelledby="unassigned-heading"
-                    className="mt-4 space-y-4"
+            {machines.length === 0 && unassigned.length === 0 && (
+                <Empty
+                    action={{
+                        href: plugs.index.url(shopId),
+                        label: 'Add plugs',
+                    }}
                 >
-                    <Heading
-                        variant="small"
-                        id="unassigned-heading"
-                        title="Unassigned plugs"
-                        description="Plugs on no machine."
-                    />
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {unassigned.map((d) =>
-                            card(
-                                d,
-                                [d.mac, d.ip].filter(Boolean).join(' · '),
-                                `d${d.id}`,
-                            ),
-                        )}
-                    </div>
-                </section>
+                    No machines yet. Add the shop&rsquo;s plugs to start
+                    recording.
+                </Empty>
             )}
-        </AppLayout>
+
+            <Group id="running" title="Running" className={LARGE}>
+                {groups.running.map(card)}
+            </Group>
+            <Group id="ready" title="Ready" className={SMALL}>
+                {groups.ready.map(card)}
+            </Group>
+            <Group id="look" title="Needs a look" className={LARGE}>
+                {groups.look.map(card)}
+            </Group>
+            <Group
+                id="unassigned"
+                title="Unassigned plugs"
+                note="Plugs on no machine."
+                className={SMALL}
+            >
+                {unassigned.map((d) => {
+                    const v = view(d);
+
+                    return (
+                        <MachineCard
+                            key={d.id}
+                            id={`device-${d.id}`}
+                            name={[d.mac, d.ip].filter(Boolean).join(' · ')}
+                            status={null}
+                            state={v.state}
+                            watts={v.reading?.power_w ?? null}
+                            volts={v.reading?.voltage_v}
+                            amps={v.reading?.current_a}
+                            ageMs={v.ageMs}
+                            nowMs={live.now}
+                            tz={tz}
+                            strip={strip(d.id)}
+                        />
+                    );
+                })}
+            </Group>
+        </>
     );
+}
+
+Status.layout = { title: 'Status', section: 'status', tint: '#27479C' };
+
+const LARGE =
+    'grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4 phone:gap-2.5';
+const SMALL =
+    'grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-2 -mx-3 phone:-mx-2.5 phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]';
+
+/** Machines in the same way of being; nothing at all when there are none. */
+function Group({
+    id,
+    title,
+    note,
+    className,
+    children,
+}: {
+    id: string;
+    title: string;
+    note?: string;
+    className: string;
+    children: ReactElement[];
+}) {
+    if (children.length === 0) {
+        return null;
+    }
+
+    return (
+        <section
+            aria-labelledby={`${id}-heading`}
+            className="mt-2 flex flex-col gap-3"
+        >
+            <SectionHeading id={`${id}-heading`} note={note}>
+                {title}
+            </SectionHeading>
+            <div className={cn('grid', className)}>{children}</div>
+        </section>
+    );
+}
+
+/**
+ * The machines that last went from one group to another. Such a card is a new element, so the
+ * live region inside it says nothing; this gives the page what to say instead (009 FR-011).
+ */
+function useMoved(groups: Record<string, StatusMachine[]>) {
+    const place = Object.fromEntries(
+        Object.entries(groups).flatMap(([group, machines]) =>
+            machines.map((m) => [m.id, group]),
+        ),
+    );
+    const key = JSON.stringify(place);
+    const [last, setLast] = useState<{
+        key: string;
+        moved: { name: string; code: string }[];
+    }>({ key, moved: [] });
+
+    if (key !== last.key) {
+        const before = JSON.parse(last.key) as Record<string, string>;
+
+        setLast({
+            key,
+            moved: Object.values(groups)
+                .flat()
+                .filter((m) => before[m.id] && before[m.id] !== place[m.id])
+                .map((m) => ({ name: m.name, code: m.status.code })),
+        });
+    }
+
+    return last.moved;
 }

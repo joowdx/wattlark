@@ -62,7 +62,12 @@ const money = (minor: number) => ({ minor, text: `₱${minor / 100}.00` });
 const sale: Sale = {
     id: 'sale-1',
     ts_ms: 1_765_000_000_000,
+    arrived_ms: 1_765_000_000_000,
+    time_certain: true,
     recorded_by: 'ana',
+    by_owner: false,
+    place: { shift_id: 'shift-1', attendant: 'ana' },
+    device: null,
     payment: 'cash',
     gcash_ref: null,
     total: money(6_000),
@@ -70,6 +75,7 @@ const sale: Sale = {
         {
             item_name: 'Wash',
             item_kind: 'washer',
+            colour: null,
             machine: null,
             quantity: 1,
             unit_price: money(6_000),
@@ -85,7 +91,10 @@ const request = (decided: boolean): VoidRequestRow => ({
     id: decided ? 'req-2' : 'req-1',
     reason: 'wrong item',
     requested_by: 'ana',
+    device: null,
     requested_ms: sale.ts_ms,
+    arrived_ms: sale.ts_ms,
+    time_certain: true,
     decision: decided
         ? { outcome: 'reject', note: 'It was a wash.', by: 'owner', ts_ms: 1 }
         : null,

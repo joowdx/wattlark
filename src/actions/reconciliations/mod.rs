@@ -31,7 +31,9 @@ pub struct ShiftIn {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LineIn {
     pub sale_id: Uuid,
-    pub shift_id: Uuid,
+    /// None for a sale made with no shift open, or after its shift closed; it goes by its time
+    /// (011 R5, 013 research R13).
+    pub shift_id: Option<Uuid>,
     pub machine_id: Uuid,
     pub quantity: i64,
     pub ts_ms: i64,
@@ -204,14 +206,6 @@ pub struct MachineRow {
     pub by: Option<i64>,
 }
 
-/// Cycles counted while no shift was open and outside every grace window (AS3-3).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NoShift {
-    pub machine_id: Uuid,
-    pub name: String,
-    pub times_ms: Vec<i64>,
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Totals {
     pub sold: i64,
@@ -224,8 +218,11 @@ pub struct Totals {
 pub struct Reconciliation {
     pub rows: Vec<MachineRow>,
     pub shop_stretches: Vec<Stretch>,
-    pub no_shift: Vec<NoShift>,
+    /// What no shift owns, decided on its own (011 R5): only the machines with something in it.
+    pub no_shift: Vec<MachineRow>,
     pub totals: Totals,
     /// A chosen shift is still open, so the numbers will change.
     pub open: bool,
+    /// Shifts the period did not choose, counted with it because they were open at the same time.
+    pub together: Vec<Uuid>,
 }

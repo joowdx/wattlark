@@ -4,8 +4,8 @@ Meters laundromat washers and dryers through smart plugs on the shop LAN, keeps 
 record of readings and gaps, and serves the owner's screens. No internet and no cloud service.
 
 One Rust application on Laravel for Rust (crate `laravel-rust`), with Inertia + React screens.
-Specs live in `specs/` (001 metering core, 005 owner screens, 007 this stack). The Python in
-`labs/` is bench tooling only and never runs in a shop.
+Specs live in `specs/` (001 metering core, 007 this stack, 010 the attendant app, 011 the owner's
+screens, 013 selling offline). The Python in `labs/` is bench tooling only and never runs in a shop.
 
 ## Running
 
@@ -20,7 +20,8 @@ cargo run -- serve
 The server listens on `SERVER_HOST:SERVER_PORT` (`0.0.0.0:8720` in `.env.example`). The database
 is `DATABASE_URL` (`data/wattlark.db`); the master key that seals plug passwords is created at
 `WATTLARK_KEY` (`data/master.key`, mode 0600) on first start. Only one server may run per data
-directory (`WATTLARK_LOCK`). A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
+directory (`WATTLARK_LOCK`). The attendant app talks to the TLS front on `WATTLARK_TLS_PORT`
+(`8721`); its self-signed certificate is made on first start and pinned by each enrolled phone. A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
 
 ## Docker
 
@@ -54,13 +55,24 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
    machine, kind, cause and date.
 6. System shows the storage days left, checks the change history for tampering and lists who
    changed what.
+7. Under Setup → Attendants, add each attendant's login. Under Setup → Phones, enrol a phone and scan the
+   QR code (or type the code) in the Wattlark app on the shop's phone within 10 minutes; the
+   attendants then sign in on that phone. Attendants cannot use the web screens.
+8. Under Setup → Price list, add services and products; a product gets an opening stock count. Sales,
+   approved voids, deliveries, write-offs and counts move stock; Sales → Stock shows what is on
+   hand and what went missing over a range.
+9. Sales → Counter records a sale you make yourself. You need no shift: while an attendant's shift is
+   open the sale and its cash join that shift, otherwise Shifts and Machines show it under "No shift".
+   Only you can void it.
+10. The round button at the top right signs you out and sets the highlight, green or amber. Each
+    browser keeps its own choice.
 
 From other devices on the LAN (a phone at the shop works), open `http://<server-ip>:8720/` after
 setup.
 
 ## Commands
 
-- `wattlark:parity` lists every acceptance ID of specs 001, 005 and 007 with its tests.
+- `wattlark:parity` lists every acceptance ID of the specs with its tests.
 
 See `specs/007-laravel-rust/contracts/cli.md`.
 
@@ -74,3 +86,13 @@ npm run types && npm run lint && npm run format:check && npm test
 
 The browser tests (`tests/browser_*.rs`) need Google Chrome and the built assets; without Chrome
 they skip.
+
+## Android
+
+The attendant app lives in `android/`. Open that folder in Android Studio, or build from the
+command line (needs JDK 17+ and the Android SDK with platform 37):
+
+```bash
+cd android && ./gradlew assembleDebug
+cd android && ./gradlew lint testDebugUnitTest
+```

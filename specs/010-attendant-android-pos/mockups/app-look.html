@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-accent="green">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendant app: new look</title>
+<style>
+@font-face{font-family:AppInter;font-weight:400;src:url(../../../android/app/src/main/res/font/inter_regular.ttf)}
+@font-face{font-family:AppInter;font-weight:600;src:url(../../../android/app/src/main/res/font/inter_semibold.ttf)}
+@font-face{font-family:AppInter;font-weight:700;src:url(../../../android/app/src/main/res/font/inter_bold.ttf)}
+:root{--accent:#FFC247;--on-accent:#1A1200}
+:root[data-accent=green]{--accent:#4ADE80;--on-accent:#04210F}
+*{box-sizing:border-box;margin:0}
+body{background:#2b2b2e;color:#fff;font:400 16px/1.4 AppInter,Inter,system-ui,sans-serif;padding:24px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:24px}
+.top h1{font-size:20px;letter-spacing:-.02em}
+.sw{display:flex;gap:8px;align-items:center}
+.sw button{padding:8px 14px;border-radius:99px;background:#444448;font-weight:600;font-size:14px}
+.sw button[aria-pressed=true]{background:#fff;color:#111}
+.wall{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start}
+figure{width:376px}figure.tab{width:816px;max-width:100%}
+figcaption{font-weight:600;font-size:14px;color:#d0d0d4;margin:0 0 8px 8px}
+.dev{height:776px;border:8px solid #000;border-radius:36px;overflow:hidden;position:relative;background:#121212;container-type:inline-size}
+.tab .dev{height:1100px;border-radius:28px}
+/* app */
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:auto;scrollbar-width:none;padding-bottom:16px}
+.scroll::-webkit-scrollbar{display:none}
+.wash{position:absolute;inset:0 0 auto;height:300px;background:linear-gradient(var(--tint),#121212);opacity:.75;transition:background .25s}
+.scroll>:not(.wash){position:relative}
+.pad{padding:0 16px}
+.hd{display:flex;align-items:center;gap:12px;padding:28px 16px 12px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;flex:none}
+.hd h2,.h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.035em}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 16px 8px}
+.chip{min-height:36px;padding:0 10.5px;border-radius:99px;background:rgba(255,255,255,.14);font-weight:600;font-size:14px;letter-spacing:-.01em}
+.chip.on{background:var(--accent);color:var(--on-accent)}
+.sec{font-size:22px;font-weight:700;letter-spacing:-.03em;padding:18px 16px 10px}
+.mut{color:#b8b8b8;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.mach{height:116px;border-radius:10px;position:relative;overflow:hidden;padding:12px;display:flex;flex-direction:column}
+.mach b{font-size:22px;letter-spacing:-.03em;line-height:1.15}
+.mach span{font-weight:600;font-size:14px}
+.mach svg{position:absolute;width:116px;right:-22px;bottom:-26px;transform:rotate(16deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 12px;padding:0 16px}
+.card{align-self:start}
+.card b{display:block;font-size:15px;letter-spacing:-.015em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mut{display:block;line-height:1.35}
+.cov{border-radius:6px;display:block;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.45);aspect-ratio:1;overflow:hidden;flex:none}
+.cov svg{width:100%;height:100%;display:block}
+.press{transition:transform .12s}.press:active{transform:scale(.96)}
+.n{position:absolute;right:8px;top:8px;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:15px;z-index:1;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.flag{color:#FFC247;font-weight:600;font-size:14px}
+.bar{margin:0 8px 6px;border-radius:10px;display:flex;align-items:center;gap:10px;padding:8px;transition:background .25s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.bar .open{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.bar .cov{width:44px}
+.bar .t{min-width:0}.bar .t *{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t b{font-size:15px}.bar .t span{font-size:14px;color:rgba(255,255,255,.82)}
+.pill{min-height:48px;border-radius:99px;padding:0 24px;font-weight:700;background:var(--accent);color:var(--on-accent);text-align:center}
+.pill.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1px #7c7c7c}
+.pill.w{width:100%;min-height:54px;font-size:17px;letter-spacing:-.01em}
+.nav{display:flex;background:linear-gradient(rgba(18,18,18,.6),#0a0a0a);padding:6px 0 12px}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#b3b3b3;font-size:14px;padding:4px;min-height:48px}
+.nav .on{color:#fff;font-weight:600}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.on .ic{fill:currentColor}.on .ic .hand{stroke:#121212}
+.row{display:flex;align-items:center;gap:12px;padding:8px 16px;width:100%;min-height:64px}
+.row .cov{width:52px;box-shadow:none}
+.row .t{flex:1;min-width:0}
+.row b{display:block;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .amt{font-weight:600;white-space:nowrap}
+.row .big{font-size:24px;font-weight:700;letter-spacing:-.03em}
+.row.wrap b{white-space:normal;line-height:1.3}
+.dots{width:40px;height:48px;display:grid;place-items:center;color:#b8b8b8}
+.st{display:flex;align-items:center;gap:4px}
+.rb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:22px;font-weight:600;line-height:1}
+.st i{font-style:normal;font-weight:700;min-width:26px;text-align:center;font-size:18px}
+.hero{display:flex;flex-direction:column;align-items:center;padding:32px 16px 16px}
+.mos{width:184px;display:grid;grid-template-columns:1fr 1fr;border-radius:8px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.mos .cov{border-radius:0;box-shadow:none}
+.acts{display:flex;gap:10px;padding:14px 16px 10px;align-items:center}
+.full{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:linear-gradient(var(--tint),#161616 58%)}
+.fh{display:flex;align-items:center;padding:24px 8px 0}
+.fh b{flex:1;text-align:center;font-size:15px;padding-right:48px}
+.x{width:48px;height:48px;display:grid;place-items:center}
+.tot{padding:12px 20px 18px}
+.tot strong{display:block;font-size:52px;line-height:1.05;letter-spacing:-.05em}
+.pays{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px}
+.pay{min-height:56px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700;padding:0 16px}
+.pay.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.ft{padding:4px 16px 20px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:2;width:100%}
+.sheet{position:absolute;inset:auto 0 0;z-index:3;background:#242424;border-radius:18px 18px 0 0;padding:10px 0 20px;max-height:86%;overflow:auto}
+.grab{width:36px;height:4px;border-radius:9px;background:#6a6a6a;margin:0 auto 10px}
+.sheet .line{height:1px;background:#3a3a3a;margin:8px 0}
+.act{display:flex;gap:16px;align-items:center;padding:0 20px;min-height:56px;width:100%;font-weight:600}
+.act .ic{color:#b8b8b8}
+.fld{display:block;padding:6px 16px 10px;font-weight:600;font-size:14px}
+.fld input{display:block;width:100%;margin-top:6px;min-height:54px;border-radius:8px;border:0;background:#333;color:#fff;font:400 17px AppInter,Inter,sans-serif;padding:0 14px}
+.amount{font-size:56px!important;font-weight:700!important;letter-spacing:-.05em;background:none!important;height:84px;padding:0!important}
+.collage{position:relative;height:330px;overflow:hidden;flex:none}
+.collage>div{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;transform:rotate(-14deg) scale(1.3);transform-origin:50% 40%}
+.collage:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(18,18,18,.05),#121212 94%)}
+.fig{display:flex;justify-content:space-between;padding:14px 16px;font-size:17px}
+.fig b{letter-spacing:-.02em}
+.toast{position:absolute;left:8px;right:8px;bottom:84px;background:#fff;color:#121212;border-radius:8px;padding:14px 16px;font-weight:600;z-index:4}
+@container (min-width:600px){
+ .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 20px}
+ .mach{height:170px;padding:18px}.mach b{font-size:32px}.mach svg{width:190px;right:-26px;bottom:-46px}.mach span{font-size:17px}
+ .hd h2{font-size:36px}.chip{min-height:44px;padding:0 20px;font-size:16px}
+ .card b{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Attendant app: new look</h1>
+<div class="sw"><span class="mut">Accent</span><button data-accent="green" aria-pressed="true">Green</button><button data-accent="amber" aria-pressed="false">Amber</button></div>
+<span class="mut">Every screen is clickable. Sample data.</span></div>
+<div class="wall" id="wall"></div>
+<script>
+const P={washer:['#3B8BFF','#0B2C70'],dryer:['#FF7B42','#7D2013'],service:['#22C9A2','#07514A'],
+ p0:['#B45CFF','#3E1478'],p1:['#FF5C93','#701240'],p2:['#7577FF','#23207A']};
+const I=[{id:'wash',k:'washer',c:'washer',n:'Wash',p:70},{id:'dry',k:'dryer',c:'dryer',n:'Dry',p:70},
+ {id:'ariel',k:'product',c:'p0',n:'Ariel',p:15,q:50,u:'sachet'},{id:'det',k:'product',c:'p1',n:'Detergent',p:12.5,q:4,u:'sachet',low:1},
+ {id:'downy',k:'product',c:'p2',n:'Downy',p:6,q:50,u:'sachet'},{id:'shoe',k:'service',c:'service',n:'Shoe cleaning',p:250}];
+const by=id=>I.find(i=>i.id===id), peso=n=>'₱ '+n.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const star=(x,y,r,o)=>`<path opacity="${o}" fill="#fff" d="M${x} ${y-r}Q${x+r*.14} ${y-r*.14} ${x+r} ${y}Q${x+r*.14} ${y+r*.14} ${x} ${y+r}Q${x-r*.14} ${y+r*.14} ${x-r} ${y}Q${x-r*.14} ${y-r*.14} ${x} ${y-r}"/>`;
+function obj(i){const [a,b]=P[i.c];
+ if(i.k==='service')return star(45,55,34,.96)+star(78,24,14,.8)+star(80,76,9,.6);
+ if(i.k==='product'){const z=(y,s)=>Array.from({length:9},(_,j)=>`L${28+j*5.5} ${y+(j%2?s:0)}`).join('');
+  return `<g transform="rotate(-10 50 50)"><path fill="#fff" opacity=".95" d="M28 16${z(16,-4)}L72 84${Array.from({length:9},(_,j)=>`L${72-j*5.5} ${84+(j%2?4:0)}`).join('')}Z"/><path fill="${a}" d="M28 30H72V70H28Z"/><circle cx="50" cy="50" r="13" fill="#fff"/><path fill="${b}" d="M50 40c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14Z"/><path d="M28 23H72M28 77H72" stroke="${a}" stroke-width="1.5" opacity=".6"/><path fill="#fff" opacity=".22" d="M60 16h7v68h-7z"/></g>`}
+ const inn=i.k==='washer'?`<path fill="${a}" d="M23 52q9-8 18 0t18 0 18 0A27 27 0 0 1 23 52Z"/><path fill="#fff" opacity=".35" d="M25 60q9-7 18 0t18 0 13 0A27 27 0 0 1 25 60Z"/><circle cx="42" cy="38" r="4" fill="#fff" opacity=".8"/><circle cx="57" cy="34" r="2.6" fill="#fff" opacity=".7"/><circle cx="60" cy="43" r="3" fill="#fff" opacity=".5"/>`
+ :[38,50,62].map((x,j)=>`<path d="M${x} 66c-8-8 7-13 0-${j==1?'34':'28'}" fill="none" stroke="${j==1?'#FFE0A3':a}" stroke-width="5.5" stroke-linecap="round"/>`).join('');
+ return `<circle cx="50" cy="50" r="42" fill="#fff" opacity=".25"/><circle cx="50" cy="50" r="36" fill="#fff"/><circle cx="50" cy="50" r="28" fill="${b}"/>${inn}<path d="M29 42a23 23 0 0 1 12-13" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`}
+const bg=i=>`background:radial-gradient(circle at 25% 15%,${P[i.c][0]},${P[i.c][1]})`;
+const cov=(i,x='')=>`<span class="cov" style="${bg(i)}"><svg viewBox="0 0 100 100" aria-hidden="true">${obj(i)}</svg>${x}</span>`;
+const ic={sell:'<path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8Z"/>',shift:'<circle cx="12" cy="12" r="9"/><path class="hand" fill="none" d="M12 7v5l3.5 2"/>',stock:'<path d="M12 3 21 7.5v9L12 21l-9-4.5v-9Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',in:'<path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/>',out:'<path d="M5 7h14l-1 14H6ZM9 7V4h6v3"/>',count:'<path d="m4 7 2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7"/>',back:'<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'};
+const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
+const SALES=[{t:'2:41 AM',pay:'GCash',s:'Recorded',l:['dry','downy'],x:'Dry · Dryer 2, Downy',a:76},{t:'2:23 AM',pay:'Cash',s:'Void requested',l:['shoe'],x:'Shoe cleaning',a:250},{t:'2:06 AM',pay:'Cash',s:'Recorded',l:['wash'],x:'Wash · Washer 2, Dry · Dryer 1, Detergent ×2',a:165}];
+const L=(id,q,m)=>({id,q,m});
+function App(el,s){s={tab:'sell',f:'All',lines:[],pay:'Cash',...s};
+ const total=()=>s.lines.reduce((t,l)=>t+by(l.id).p*l.q,0),cnt=()=>s.lines.reduce((t,l)=>t+l.q,0),last=()=>by(s.lines.at(-1).id);
+ const inSale=i=>{const n=s.lines.filter(l=>l.id===i.id).reduce((t,l)=>t+l.q,0);return n?`<span class="n">${n}</span>`:''};
+ const nav=()=>`<nav class="nav">${['sell','shift','stock'].map(t=>`<button class="${s.tab===t?'on':''}" data-a="tab:${t}">${icon(t)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</nav>`;
+ const wash=c=>`<div class="wash" style="--tint:${c}"></div>`;
+ const V={
+ sell(){const show=k=>s.f==='All'||s.f===k,tint={All:'#27479c',Wash:P.washer[1],Dry:P.dryer[1],Products:P.p0[1],Services:P.service[1]}[s.f];
+  const m=I.filter(i=>(i.k==='washer'&&show('Wash'))||(i.k==='dryer'&&show('Dry'))),pr=I.filter(i=>i.k==='product'&&show('Products')),sv=I.filter(i=>i.k==='service'&&show('Services'));
+  const card=i=>`<button class="card press" data-a="tap:${i.id}">${cov(i,inSale(i))}<b>${i.n}</b><span class="mut">${peso(i.p)}</span>${i.u?i.low?`<span class="flag">Low · ${i.q} left</span>`:`<span class="mut">${i.q} on hand</span>`:''}</button>`;
+  return `<div class="scroll">${wash(tint)}<div class="hd"><span class="av">A</span><h2>Sell</h2></div>
+  <div class="chips">${['All','Wash','Dry','Products','Services'].map(c=>`<button class="chip ${s.f===c?'on':''}" data-a="f:${c}">${c}</button>`).join('')}</div>
+  ${m.length?`<div class="two" style="padding-top:10px">${m.map(i=>`<button class="mach press" style="background:linear-gradient(135deg,${i.k==='washer'?'#1F66D6,#0B2C70':'#C23F17,#6E1B10'})" data-a="tap:${i.id}"><b>${i.n}</b><span>${peso(i.p)}</span><svg viewBox="0 0 100 100" aria-hidden="true">${obj(i)}</svg>${inSale(i)}</button>`).join('')}</div>`:''}
+  ${pr.length?`<h3 class="sec">Products</h3><div class="cards">${pr.map(card).join('')}</div>`:''}
+  ${sv.length?`<h3 class="sec">Services</h3><div class="cards">${sv.map(card).join('')}</div>`:''}</div>
+  ${s.lines.length?`<div class="bar" style="background:${P[last().c][1]}"><button class="open" data-a="sale">${cov(last())}<span class="t"><b>${cnt()} item${cnt()>1?'s':''} · ${peso(total())}</b><span>${s.lines.map(l=>by(l.id).n).join(', ')}</span></span></button><button class="pill" data-a="sale">Pay</button></div>`:''}${nav()}`},
+ shift:()=>`<div class="scroll">${wash('#4b2a86')}<div class="hero"><div class="mos">${['wash','dry','det','shoe'].map(x=>cov(by(x))).join('')}</div></div>
+  <div class="pad"><h2 class="h1">Your shift</h2><p class="mut" style="margin-top:6px">attendant1 · opened 2:04 AM</p><p class="mut">Float ₱ 500.00 · 3 sales</p></div>
+  <div class="acts"><button class="pill" data-a="tab:closed">Close shift</button><button class="pill ghost" data-a="tab:signin">Sign out</button></div>
+  ${SALES.map((x,j)=>`<div class="row wrap">${cov(by(x.l[0]))}<span class="t"><b>${x.x}</b><span class="mut">${x.t} · ${x.pay}</span>${x.s==='Recorded'?'':`<span class="flag" style="display:block">${x.s}</span>`}</span><span class="amt">${peso(x.a)}</span>${x.s==='Recorded'?`<button class="dots" aria-label="More" data-a="void:${j}">${icon('dots')}</button>`:'<span class="dots"></span>'}</div>`).join('')}</div>${nav()}`,
+ stock:()=>`<div class="scroll">${wash('#0d5a4d')}<div class="hd"><span class="av">A</span><h2>Stock</h2></div><div class="acts" style="padding-top:0"><button class="pill">Count the shelf</button></div>
+  ${I.filter(i=>i.u).map(i=>`<button class="row" data-a="item:${i.id}">${cov(i)}<span class="t"><b>${i.n}</b><span class="mut">${i.low?'<span class="flag">Low</span> · ':''}Not counted yet</span></span><span style="text-align:right"><span class="big">${i.q}</span><span class="mut" style="display:block;line-height:1">${i.u}</span></span><span class="dots">${icon('dots')}</span></button>`).join('')}</div>${nav()}`,
+ signin:()=>`<div class="scroll"><div class="collage"><div>${[0,1,2,3,4,5,2,0,5,3,1,4,0,2,4,1].map(n=>cov(I[n])).join('')}</div></div>
+  <div class="pad" style="margin-top:-56px;padding-bottom:14px"><h2 class="h1" style="font-size:34px">Sign in to<br>start selling.</h2><p class="mut" style="margin-top:8px">Counter phone</p></div>
+  <label class="fld">Username<input value="attendant1"></label><label class="fld">Password<input type="password" value="sample"></label><div class="ft" style="padding-top:10px"><button class="pill w" data-a="tab:open">Sign in</button></div></div>`,
+ open:()=>`<div class="scroll">${wash('#27479c')}<div class="pad" style="padding-top:72px"><h2 class="h1" style="font-size:34px">Open your shift</h2><p class="mut" style="margin-top:8px;font-size:16px">Count the cash in the drawer first.</p></div>
+  <label class="fld" style="padding-top:40px">Cash in the drawer (₱)<input class="amount" value="500.00" inputmode="decimal"></label></div><div class="ft"><button class="pill w" data-a="tab:sell">Open shift</button></div>`,
+ closed:()=>`<div class="scroll">${wash('#7a1e2c')}<div class="tot" style="padding-top:72px"><h2 class="h1">Shift closed</h2><p class="mut" style="margin:28px 0 4px">Difference</p><strong>−₱ 10.00</strong></div>
+  ${[['Expected cash','₱ 665.00'],['Counted cash','₱ 655.00'],['GCash','₱ 76.00'],['Voids waiting','1']].map(f=>`<div class="fig"><span class="mut" style="font-size:16px">${f[0]}</span><b>${f[1]}</b></div>`).join('')}</div><div class="ft"><button class="pill w" data-a="tab:signin">Done</button></div>`};
+ const O={
+ sale(){if(!s.lines.length){s.over=null;return''}return `<div class="full" style="--tint:${P[last().c][1]}"><div class="fh"><button class="x" aria-label="Back to items" data-a="close">${icon('down')}</button><b>Sale</b></div>
+  <div class="tot"><span class="mut" style="color:#ddd">Total</span><strong>${peso(total())}</strong></div>
+  <div class="scroll">${s.lines.map((l,j)=>{const i=by(l.id);return `<div class="row">${cov(i)}<span class="t"><b>${i.n}</b><span class="mut" style="color:#d2d2d2">${l.m?l.m+' · ':''}${peso(i.p*l.q)}</span></span><span class="st"><button class="rb" aria-label="Less" data-a="q:${j}:-1">−</button><i>${l.q}</i><button class="rb" aria-label="More" data-a="q:${j}:1">+</button></span></div>`}).join('')}</div>
+  <div class="pays">${['Cash','GCash'].map(p=>`<button class="pay ${s.pay===p?'on':''}" data-a="pay:${p}">${p}</button>`).join('')}</div>${s.pay==='GCash'?'<label class="fld">GCash reference<input></label>':''}
+  <div class="ft"><button class="pill w" data-a="confirm">Confirm ${peso(total())}</button></div></div>`},
+ mach(){const i=by(s.item);return sheet(i,`Choose a ${i.k}`,[1,2,3].map(n=>`<button class="act" data-a="add:${i.k==='washer'?'Washer':'Dryer'} ${n}"><span style="width:44px">${cov(i)}</span>${i.k==='washer'?'Washer':'Dryer'} ${n}</button>`).join(''))},
+ item(){const i=by(s.item);return sheet(i,`${i.q} on hand · ${i.u}`,[['in','Stock in','stockin'],['out','Write off',''],['count','Count','']].map(a=>`<button class="act" data-a="${a[2]}">${icon(a[0])}${a[1]}</button>`).join(''))},
+ stockin(){const i=by(s.item);return sheet(i,`${i.q} on hand · ${i.u}`,`<div style="display:flex;justify-content:center;align-items:center;gap:28px;padding:14px"><span class="rb" style="width:56px;height:56px">−</span><strong style="font-size:56px;letter-spacing:-.05em;line-height:1">48</strong><span class="rb" style="width:56px;height:56px">+</span></div><label class="fld">Note<input value="DR 1234"></label><div class="ft"><button class="pill w" data-a="saved">Stock in 48</button></div>`)},
+ void(){const x=SALES[s.item];return sheet(by(x.l[0]),`${x.t} · ${x.pay} · ${peso(x.a)}`,`<button class="act" data-a="close">${icon('back')}Request void</button>`,x.x)}};
+ const sheet=(i,sub,body,t)=>`<button class="scrim" aria-label="Close" data-a="close"></button><div class="sheet"><div class="grab"></div><div class="row">${cov(i)}<span class="t"><b style="font-size:18px">${t||i.n}</b><span class="mut">${sub}</span></span></div><div class="line"></div>${body}</div>`;
+ const draw=()=>{const y=el.querySelector('.scroll')?.scrollTop||0;el.innerHTML=`<div class="app">${V[s.tab]()}${s.over?O[s.over]():''}${s.toast?`<div class="toast" role="status">${s.toast}</div>`:''}</div>`;const n=el.querySelector('.scroll');if(n&&!s.top)n.scrollTop=y;s.top=0};
+ const add=(id,m)=>{const l=s.lines.find(l=>l.id===id&&l.m===m);l?l.q++:s.lines.push(L(id,1,m))};
+ const toast=t=>{s.toast=t;setTimeout(()=>{s.toast=null;draw()},2200)};
+ el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,x,y]=b.dataset.a.split(':');
+  if(a==='tab'){s.tab=x;s.over=null;s.top=1}else if(a==='f'){s.f=x;s.top=1}else if(a==='tap'){const i=by(x);if(i.k==='washer'||i.k==='dryer'){s.item=x;s.over='mach'}else add(x)}
+  else if(a==='add'){add(s.item,x);s.over=null}else if(a==='sale')s.over='sale';else if(a==='q'){const l=s.lines[x];l.q+=+y;if(!l.q)s.lines.splice(x,1)}
+  else if(a==='pay')s.pay=x;else if(a==='confirm'){toast('Sale recorded · '+peso(total()));s.lines=[];s.over=null}else if(a==='item'||a==='void'){s.item=x;s.over=a}
+  else if(a==='stockin')s.over='stockin';else if(a==='saved'){s.over=null;toast('Stock in recorded')}else if(a==='close')s.over=null;draw()};
+ draw()}
+const cart=()=>[L('wash',1,'Washer 2'),L('dry',1,'Dryer 1'),L('shoe',1),L('det',2)];
+[['Sell',{}],['Sell, with a sale started',{lines:cart()}],['Sale and payment',{lines:cart(),over:'sale'}],['Choosing a machine',{item:'wash',over:'mach'}],
+ ['Shift',{tab:'shift'}],['Stock',{tab:'stock'}],['Stock actions',{tab:'stock',item:'det',over:'item'}],['Stock in',{tab:'stock',item:'det',over:'stockin'}],
+ ['Sign in',{tab:'signin'}],['Open shift',{tab:'open'}],['Shift closed',{tab:'closed'}],['Sell on the tablet',{lines:cart()},'tab']].forEach(([t,s,c])=>{
+ const f=document.createElement('figure');f.className=c||'';f.innerHTML=`<figcaption>${t}</figcaption><div class="dev"></div>`;wall.append(f);App(f.lastChild,s)});
+document.querySelector('.sw').onclick=e=>{const a=e.target.dataset.accent;if(!a)return;document.documentElement.dataset.accent=a;document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accent===a))};
+</script>
+</body>
+</html>

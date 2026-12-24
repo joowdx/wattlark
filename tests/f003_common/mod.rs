@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 pub mod ledger;
+pub mod phone;
 pub mod shifts;
 pub mod voids;
 
@@ -73,7 +74,7 @@ pub async fn pos() -> Pos {
         stranger: attendant("cora", &other_shop).await.unwrap(),
         wash: item("Wash", ItemKind::Washer, 6_000).await.unwrap(),
         dry: item("Dry", ItemKind::Dryer, 5_000).await.unwrap(),
-        detergent: item("Detergent", ItemKind::Other, 1_500).await.unwrap(),
+        detergent: item("Detergent", ItemKind::Service, 1_500).await.unwrap(),
         washer,
         dryer,
         shop,
@@ -115,7 +116,7 @@ pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> 
         machine_id: match item.kind {
             ItemKind::Washer => Some(p.washer.id),
             ItemKind::Dryer => Some(p.dryer.id),
-            ItemKind::Other => None,
+            ItemKind::Product | ItemKind::Service => None,
         },
         quantity: 1,
         unit_price_minor,
@@ -152,7 +153,7 @@ impl Pos {
             machine: match item.kind {
                 ItemKind::Washer => Some(self.washer.id),
                 ItemKind::Dryer => Some(self.dryer.id),
-                ItemKind::Other => None,
+                ItemKind::Product | ItemKind::Service => None,
             },
             quantity,
             shown_minor: price.price_minor,
@@ -186,18 +187,14 @@ pub fn sale_form(key: &str, gcash_ref: Option<&str>, lines: &[Line]) -> Vec<(Str
     form
 }
 
-/// `user` opens the shop's shift with a float of 500.00.
-pub async fn open_shift(app: &Application, user: &User, p: &Pos) -> Shift {
-    app.post(p.path("/shifts"))
-        .acting_as(user)
-        .from(&p.counter())
-        .form([("float", "500.00")])
-        .await
-        .assert_redirect_to(p.counter());
-    Shift::open_in(p.shop.id).await.unwrap().unwrap()
+/// The attendant opens the shop's shift from its phone with a float of 500.00 (010 FR-023). The
+/// owner has no shift (011 AS1-8).
+pub async fn open_shift(_app: &Application, user: &User, p: &Pos) -> Shift {
+    assert!(user.is_attendant(), "only attendants open shifts");
+    phone::open(user, p, 50_000).await.unwrap()
 }
 
-/// The `submit_key` the counter gives `user` now.
+/// The `submit_key` the browser counter gives `user` (the owner) now.
 pub async fn submit_key(app: &Application, user: &User, p: &Pos) -> String {
     let page = app.get(p.counter()).acting_as(user).await.assert_inertia();
     page.prop("submit_key")
@@ -206,21 +203,24 @@ pub async fn submit_key(app: &Application, user: &User, p: &Pos) -> String {
         .to_owned()
 }
 
+/// Posts `form` as a Counter that showed `shift` open.
 pub async fn record(
     app: &Application,
     user: &User,
     p: &Pos,
     shift: &Shift,
-    form: Vec<(String, String)>,
+    mut form: Vec<(String, String)>,
 ) -> TestResponse {
-    app.post(format!("/shifts/{}/sales", shift.id))
+    form.push(("shift_id".to_owned(), shift.id.to_string()));
+    app.post(p.path("/sales"))
         .acting_as(user)
         .from(&p.counter())
         .form(form)
         .await
 }
 
-/// Records a sale with a fresh key and returns it.
+/// Records a sale with a fresh key and returns it: the owner at the browser counter, an attendant
+/// from the shop's phone.
 pub async fn sell(
     app: &Application,
     user: &User,
@@ -229,6 +229,12 @@ pub async fn sell(
     gcash_ref: Option<&str>,
     lines: &[Line],
 ) -> Sale {
+    if user.is_attendant() {
+        let key = laravel::str::random(32);
+        return phone::sell(user, shift, &key, gcash_ref, lines)
+            .await
+            .unwrap();
+    }
     let key = submit_key(app, user, p).await;
     record(app, user, p, shift, sale_form(&key, gcash_ref, lines))
         .await
@@ -247,9 +253,10 @@ pub async fn record_page(
     user: &User,
     p: &Pos,
     shift: &Shift,
-    form: Vec<(String, String)>,
+    mut form: Vec<(String, String)>,
 ) -> laravel::inertia::AssertablePage {
-    app.post(format!("/shifts/{}/sales", shift.id))
+    form.push(("shift_id".to_owned(), shift.id.to_string()));
+    app.post(p.path("/sales"))
         .acting_as(user)
         .from(&p.counter())
         .form(form)
@@ -268,12 +275,15 @@ pub fn line_error(page: &laravel::inertia::AssertablePage, key: &str) -> Option<
 
 /// A void request on `sale` by ana, decided by the owner when `outcome` is given.
 pub async fn void(p: &Pos, sale: &Sale, outcome: Option<Outcome>) {
+    let now = app::support::now_ms();
     let request = create!(VoidRequest {
         shop_id: p.shop.id,
         sale_id: sale.id,
         reason: "wrong item".to_owned(),
         requested_by: p.ana.id,
-        ts_ms: app::support::now_ms(),
+        ts_ms: now,
+        arrived_ms: now,
+        time_certain: true,
     })
     .await
     .unwrap();

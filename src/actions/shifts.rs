@@ -1,33 +1,48 @@
 //! Opening a shift (003 AS1-1, AS1-7). One shift per shop is open at a time; the refusal names
-//! who has it (research R5), and the unique index makes the race safe.
+//! who has it (research R5), and the unique index makes the race safe. One that a tablet opened
+//! without the server has happened: it is stored beside the open one (013 research R13).
 
 use laravel::model::create;
 use laravel::str::Uuid;
 
-use super::Refusal;
+use super::{Made, Refusal};
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Shift, User};
 use crate::services::sales_ledger;
 use crate::support::{Money, transaction};
 
-pub async fn open(actor: &User, shop: Uuid, float: Money, now_ms: i64) -> laravel::Result<Shift> {
+pub async fn open(
+    actor: &User,
+    shop: Uuid,
+    float: Money,
+    phone: Option<Uuid>,
+    made: &Made,
+) -> laravel::Result<Shift> {
     transaction::write(async || {
-        if let Some(open) = Shift::open_in(shop).await? {
-            return Err(refuse_open(&open).await);
+        let open = Shift::open_in(shop).await?;
+        if let Some(open) = open.as_ref().filter(|_| !made.waited()) {
+            return Err(refuse_open(open).await);
         }
         let shift = create!(Shift {
             shop_id: shop,
             opened_by: actor.id,
-            opened_ms: now_ms,
+            opened_ms: made.ms,
+            opened_arrived_ms: made.arrived_ms,
+            opened_certain: made.certain,
+            opened_key: made.key(),
+            overlaps_id: open.map(|s| s.id),
             float_minor: float.0,
+            opened_phone_id: phone,
         })
         .await?;
+        let mut data = sales_ledger::shift_open_data(&shift);
+        made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
-            actor: Some(actor.id),
+            actor: Some(made.actor(actor.id)),
             shop: Some(shop),
             entity: AuditEntity::Shift,
             entity_id: shift.id,
             action: AuditAction::Open,
-            data: sales_ledger::shift_open_data(&shift),
+            data,
         })
         .await?;
         Ok(shift)

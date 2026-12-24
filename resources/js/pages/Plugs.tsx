@@ -1,19 +1,29 @@
 import { Form, router, usePage } from '@inertiajs/react';
+import { Plug } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import GapBadge from '@/components/GapBadge';
-import Heading from '@/components/Heading';
 import Choice from '@/components/Choice';
+import Empty from '@/components/Empty';
+import PageHeader from '@/components/PageHeader';
+import Picture from '@/components/Picture';
+import Row from '@/components/Row';
 import ScanForm from '@/components/ScanForm';
-import SetupNav from '@/components/SetupNav';
+import SectionHeading from '@/components/SectionHeading';
+import SetupTabs from '@/components/SetupTabs';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import AppLayout from '@/layouts/AppLayout';
+import { PANEL } from '@/lib/look';
 import { accountPasswords, plugEnablements, plugs } from '@/lib/routes';
-import type { Account, FormErrors, Machine, SharedProps } from '@/types';
+import { cn } from '@/lib/utils';
+import type {
+    Account,
+    FormErrors,
+    ItemKind,
+    Machine,
+    SharedProps,
+} from '@/types';
 
 export type PlugRow = {
     id: string;
@@ -61,67 +71,51 @@ export default function Plugs({
     const byId = new Map(machines.map((m) => [m.id, m]));
 
     return (
-        <AppLayout title="Plugs" section="setup">
-            <SetupNav shopId={shopId} current="plugs" />
-
-            <div className="max-w-2xl space-y-6">
-                <Heading
-                    title="Plugs"
-                    description={
-                        <>
-                            Signs in with the shop&rsquo;s TP-Link account.
-                            Scanning reads the shop network only.
-                        </>
-                    }
-                />
-                <FormError errors={errors} />
-                {refused && <Reenter shopId={shopId} account={refused} />}
-                <ScanForm
-                    shopId={shopId}
-                    accounts={accounts}
-                    errors={old.mac === undefined ? errors : {}}
-                    old={old}
-                />
-            </div>
-
-            <Separator className="max-w-2xl" />
-
+        <>
+            <PageHeader label="Setup" title="Plugs">
+                Signs in with the shop&rsquo;s TP-Link account. Scanning reads
+                the shop network only.
+            </PageHeader>
+            <SetupTabs shopId={shopId} current="plugs" />
+            <FormError errors={errors} />
+            {refused && <Reenter shopId={shopId} account={refused} />}
+            <ScanForm
+                shopId={shopId}
+                accounts={accounts}
+                errors={old.mac === undefined ? errors : {}}
+                old={old}
+            />
             <section
                 aria-labelledby="plugs-heading"
-                className="max-w-2xl space-y-4"
+                className="flex flex-col gap-4"
             >
-                <h2 id="plugs-heading" className="text-base font-medium">
+                <SectionHeading id="plugs-heading">
                     Registered{' '}
-                    <span className="font-normal text-muted-foreground">
+                    <span className="text-muted-foreground">
                         {devices.length}
                     </span>
-                </h2>
+                </SectionHeading>
                 {devices.length === 0 ? (
-                    <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+                    <Empty>
                         No plugs yet. Scan the network to find them, or add one
                         by its MAC address below.
-                    </p>
+                    </Empty>
                 ) : (
-                    <Card className="py-0">
-                        <CardContent className="px-0">
-                            <ul className="divide-y">
-                                {devices.map((d) => (
-                                    <PlugItem
-                                        key={d.id}
-                                        plug={d}
-                                        machine={
-                                            d.machine_id === null
-                                                ? undefined
-                                                : byId.get(d.machine_id)
-                                        }
-                                    />
-                                ))}
-                            </ul>
-                        </CardContent>
-                    </Card>
+                    <ul className="flex flex-col gap-3">
+                        {devices.map((d) => (
+                            <PlugItem
+                                key={d.id}
+                                plug={d}
+                                machine={
+                                    d.machine_id === null
+                                        ? undefined
+                                        : byId.get(d.machine_id)
+                                }
+                            />
+                        ))}
+                    </ul>
                 )}
             </section>
-
             {accounts.length > 0 && (
                 <RegisterByHand
                     shopId={shopId}
@@ -132,7 +126,23 @@ export default function Plugs({
                     errors={old.mac !== undefined ? errors : {}}
                 />
             )}
-        </AppLayout>
+        </>
+    );
+}
+
+Plugs.layout = { title: 'Plugs', section: 'setup', tint: '#333333' };
+
+/** The machine a plug is on, or a plug when it is on none. */
+export function PlugPicture({ machine }: { machine?: Machine }) {
+    return machine ? (
+        <Picture kind={machine.kind as ItemKind} size={64} />
+    ) : (
+        <span
+            aria-hidden="true"
+            className="grid size-16 shrink-0 place-items-center rounded-md bg-accent"
+        >
+            <Plug className="size-7" />
+        </span>
     );
 }
 
@@ -142,65 +152,65 @@ function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {
     const off = !plug.enabled;
 
     return (
-        <li
+        <Row
             id={`plug-${plug.id}`}
             data-device={plug.id}
-            className="flex items-center justify-between gap-3 px-4 py-3"
-        >
-            <div className="min-w-0 space-y-1">
-                <div className="text-sm font-medium">
+            picture={<PlugPicture machine={machine} />}
+            title={
+                <span className="flex flex-wrap items-center gap-2">
                     {machine ? machine.name : 'Not assigned'}
-                </div>
-                <div className="text-sm break-all text-muted-foreground tabular-nums">
-                    {[plug.model, plug.ip, plug.mac]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </div>
-                <GapBadge state={plug.state} word={plug.word} />
-            </div>
-            {off ? (
-                <Button
-                    variant="outline"
-                    disabled={busy}
-                    aria-busy={busy || undefined}
-                    onClick={() =>
-                        router.post(
-                            plugEnablements.store.url(plug.id),
-                            {},
-                            {
-                                preserveScroll: true,
-                                onStart: () => setBusy(true),
-                                onFinish: () => setBusy(false),
-                            },
-                        )
-                    }
-                >
-                    {busy ? 'Enabling…' : 'Enable'}
-                </Button>
-            ) : (
-                <ConfirmButton
-                    title="Disable this plug?"
-                    description="It stops being recorded until you enable it again. Readings already kept stay."
-                    confirmLabel="Disable plug"
-                    busyLabel="Disabling…"
-                    processing={busy}
-                    onConfirm={() =>
-                        router.post(
-                            plugEnablements.destroy.url(plug.id),
-                            {},
-                            {
-                                preserveScroll: true,
-                                onStart: () => setBusy(true),
-                                onFinish: () => setBusy(false),
-                            },
-                        )
-                    }
-                    variant="outline"
-                >
-                    Disable
-                </ConfirmButton>
-            )}
-        </li>
+                    <GapBadge state={plug.state} word={plug.word} />
+                </span>
+            }
+            actions={
+                off ? (
+                    <Button
+                        variant="outline"
+                        disabled={busy}
+                        aria-busy={busy || undefined}
+                        onClick={() =>
+                            router.post(
+                                plugEnablements.store.url(plug.id),
+                                {},
+                                {
+                                    preserveScroll: true,
+                                    onStart: () => setBusy(true),
+                                    onFinish: () => setBusy(false),
+                                },
+                            )
+                        }
+                    >
+                        {busy ? 'Enabling…' : 'Enable'}
+                    </Button>
+                ) : (
+                    <ConfirmButton
+                        title="Disable this plug?"
+                        description="It stops being recorded until you enable it again. Readings already kept stay."
+                        confirmLabel="Disable plug"
+                        busyLabel="Disabling…"
+                        processing={busy}
+                        onConfirm={() =>
+                            router.post(
+                                plugEnablements.destroy.url(plug.id),
+                                {},
+                                {
+                                    preserveScroll: true,
+                                    onStart: () => setBusy(true),
+                                    onFinish: () => setBusy(false),
+                                },
+                            )
+                        }
+                        variant="outline"
+                    >
+                        Disable
+                    </ConfirmButton>
+                )
+            }
+        >
+            <p className="wrap-anywhere tabular-nums">
+                {[plug.model, plug.ip, plug.mac].filter(Boolean).join(' · ')}
+            </p>
+        </Row>
     );
 }
 
@@ -211,11 +221,11 @@ function Reenter({ shopId, account }: { shopId: string; account: Account }) {
             {...accountPasswords.update.form(account.id)}
             resetOnError={['password']}
             disableWhileProcessing
-            className="flex flex-col gap-4 rounded-xl border p-4"
+            className={cn(PANEL, 'flex flex-col gap-5')}
         >
             {({ errors, processing }) => (
                 <>
-                    <p className="text-sm font-medium">
+                    <p className="font-semibold">
                         The plugs refused this account&rsquo;s password.
                     </p>
                     <input
@@ -231,6 +241,7 @@ function Reenter({ shopId, account }: { shopId: string; account: Account }) {
                         label={`Password for ${account.username}`}
                         hint="The one set in the Tapo app for this account."
                         error={errors.password}
+                        className="max-w-md"
                     />
                     <Button
                         type="submit"
@@ -294,20 +305,22 @@ function RegisterByHand({
     return (
         <section
             aria-labelledby="register-heading"
-            className="max-w-2xl space-y-6"
+            className="flex flex-col gap-4"
         >
-            <Separator />
-            <Heading
-                variant="small"
+            <SectionHeading
                 id="register-heading"
-                title="Add a plug by hand"
-                description="The MAC address is printed on the plug and shown in the Tapo app."
-            />
+                note="The MAC address is printed on the plug and shown in the Tapo app."
+            >
+                Add a plug by hand
+            </SectionHeading>
             <Form
                 {...plugs.store.form(shopId)}
                 id="register"
                 disableWhileProcessing
-                className="flex max-w-md flex-col gap-6"
+                className={cn(
+                    PANEL,
+                    'grid grid-cols-1 gap-5 min-[821px]:grid-cols-2',
+                )}
             >
                 {({ processing }) => (
                     <>
@@ -367,7 +380,7 @@ function RegisterByHand({
                         />
                         <Button
                             type="submit"
-                            className="self-start"
+                            className="col-span-full justify-self-start"
                             disabled={processing}
                             aria-busy={processing || undefined}
                         >

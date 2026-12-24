@@ -1,22 +1,20 @@
-//! 003 AS5-2 to AS5-5: an attendant works in their own shop's open shift only, is signed out by
-//! the close or after 15 idle minutes, and may use two devices on the same shift.
+//! 003 AS5-2 to AS5-5: an attendant works in their own shop's open shift only, from the shop's
+//! phone since 010 FR-023; no attendant session is left on a shared browser, an idle one stays
+//! open (013), and the owner may use two browsers on the same shift.
 
-mod f003_common;
+mod f010_common;
 
 use app::models::Shift;
-use f003_common::voids::*;
-use f003_common::*;
+use f010_common::f003::*;
+use f010_common::{api_get, kit, sign_in};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
-async fn sign_in(app: &Application, username: &str) -> TestResponse {
-    let r = app
-        .post("/login")
+async fn web_sign_in(app: &Application, username: &str) -> TestResponse {
+    app.post("/login")
         .from("/login")
         .form([("username", username), ("password", "password")])
-        .await;
-    r.assert_authenticated();
-    r
+        .await
 }
 
 async fn still_open(shift: &Shift) -> bool {
@@ -30,72 +28,50 @@ async fn f003_as5_2_another_attendants_shift_or_sale_is_not_found(app: Applicati
     let lines = [p.line(&p.wash, 1).await];
     let sale = sell(&app, &p.ben, &p, &bens, None, &lines).await;
 
-    record(&app, &p.ana, &p, &bens, sale_form("k1", None, &lines))
-        .await
-        .assert_status(404);
-    app.post(format!("/shifts/{}/closing", bens.id))
-        .acting_as(&p.ana)
-        .form([("counted", "0")])
-        .await
-        .assert_status(404);
-    request_void(&app, &p.ana, &p, &sale, "wrong item")
-        .await
-        .assert_status(404);
+    let refused = phone::sell(&p.ana, &bens, "k1", None, &lines).await;
+    assert_eq!(phone::status(refused), 404);
+    assert_eq!(phone::status(phone::close(&p.ana, &bens, 0).await), 404);
+    let refused = phone::request_void(&p.ana, &sale, "wrong item").await;
+    assert_eq!(phone::status(refused), 404);
     assert!(still_open(&bens).await);
     assert_eq!((count("sales").await, count("void_requests").await), (1, 0));
 }
 
 #[laravel::test]
-async fn f003_as5_3_closing_signs_the_attendant_out(app: Application) {
+async fn f003_as5_3_the_next_person_signs_in_with_their_own_login(app: Application) {
     let p = pos().await;
-    let login = sign_in(&app, "ana").await;
-    app.post(p.path("/shifts"))
-        .with_cookies_from(&login)
-        .from(&p.counter())
-        .form([("float", "500.00")])
+    // The shared browser never holds an attendant's session (010 FR-023).
+    app.post("/login")
+        .from("/login")
+        .form([("username", "ana"), ("password", "password")])
+        .follow_redirects()
         .await
-        .assert_redirect_to(p.counter());
-    let shift = Shift::query().first().await.unwrap().unwrap();
+        .assert_guest()
+        .assert_inertia()
+        .equals("errors._code", "use_the_app");
+    let anas = open_shift(&app, &p.ana, &p).await;
+    phone::close(&p.ana, &anas, 50_000).await.unwrap();
+    assert!(!still_open(&anas).await);
 
-    let closed = app
-        .post(format!("/shifts/{}/closing", shift.id))
-        .with_cookies_from(&login)
-        .from(&p.counter())
-        .form([("counted", "500.00")])
-        .await;
-    closed.assert_redirect_to("/login").assert_guest();
-    app.get(p.counter())
-        .with_cookies_from(&closed)
-        .await
-        .assert_redirect_to("/login");
-    assert!(!still_open(&shift).await);
+    let bens = open_shift(&app, &p.ben, &p).await;
+    assert_eq!(bens.opened_by, p.ben.id);
+    assert_ne!(bens.id, anas.id);
 }
 
 #[laravel::test]
-async fn f003_as5_4_an_idle_attendant_signs_in_again(app: Application) {
-    let p = pos().await;
-    let shift = open_shift(&app, &p.ana, &p).await;
+async fn f003_as5_4_an_idle_attendant_stays_signed_in(app: Application) {
+    let k = kit().await;
+    let p = &k.pos;
+    let shift = open_shift(&app, &p.ana, p).await;
     let ana = sign_in(&app, "ana").await;
-    let owner = sign_in(&app, "owner").await;
-    let ana = app.get(p.counter()).with_cookies_from(&ana).await;
-    ana.assert_ok();
+    let owner = web_sign_in(&app, "owner").await;
+    api_get(&app, "/me", &ana).await.assert_ok();
 
-    // Fourteen quiet minutes are fine; fifteen sign her out, and the shift waits for her.
-    app.travel(14.minutes());
-    let ana = app.get(p.counter()).with_cookies_from(&ana).await;
-    ana.assert_ok();
-    app.travel(15.minutes());
-    app.get(p.counter())
-        .with_cookies_from(&ana)
-        .await
-        .assert_redirect_to("/login");
+    // Changed by 013: the app asks for her PIN after fifteen quiet minutes; the server keeps
+    // both the session and the shift.
+    app.travel(30.minutes());
+    api_get(&app, "/me", &ana).await.assert_ok();
     assert!(still_open(&shift).await);
-    let back = sign_in(&app, "ana").await;
-    app.get(p.counter())
-        .with_cookies_from(&back)
-        .await
-        .assert_inertia()
-        .equals("state", "own_open");
 
     // The owner idle for as long stays signed in.
     app.get(p.path("/status"))
@@ -111,26 +87,13 @@ async fn f003_as5_5_another_shop_is_not_found(app: Application) {
     let lines = [p.line(&p.wash, 1).await];
     let sale = sell(&app, &p.ana, &p, &shift, None, &lines).await;
 
-    app.get(p.counter())
-        .acting_as(&p.stranger)
-        .await
-        .assert_status(404);
-    app.post(p.path("/shifts"))
-        .acting_as(&p.stranger)
-        .form([("float", "0")])
-        .await
-        .assert_status(404);
-    record(&app, &p.stranger, &p, &shift, sale_form("k1", None, &lines))
-        .await
-        .assert_status(404);
-    app.post(format!("/shifts/{}/closing", shift.id))
-        .acting_as(&p.stranger)
-        .form([("counted", "0")])
-        .await
-        .assert_status(404);
-    request_void(&app, &p.stranger, &p, &sale, "wrong item")
-        .await
-        .assert_status(404);
+    assert_eq!(phone::status(phone::open(&p.stranger, &p, 0).await), 404);
+    let refused = phone::sell(&p.stranger, &shift, "k1", None, &lines).await;
+    assert_eq!(phone::status(refused), 404);
+    let refused = phone::close(&p.stranger, &shift, 0).await;
+    assert_eq!(phone::status(refused), 404);
+    let refused = phone::request_void(&p.stranger, &sale, "wrong item").await;
+    assert_eq!(phone::status(refused), 404);
     assert!(still_open(&shift).await);
     assert_eq!(count("sales").await, 1);
 }
@@ -138,35 +101,31 @@ async fn f003_as5_5_another_shop_is_not_found(app: Application) {
 #[laravel::test]
 async fn f003_as5_2_two_devices_share_the_open_shift(app: Application) {
     let p = pos().await;
-    let phone = sign_in(&app, "ana").await;
-    let till = sign_in(&app, "ana").await;
-    app.post(p.path("/shifts"))
-        .with_cookies_from(&phone)
-        .from(&p.counter())
-        .form([("float", "500.00")])
-        .await
-        .assert_redirect_to(p.counter());
-    let shift = Shift::query().first().await.unwrap().unwrap();
-
-    let page = app.get(p.counter()).with_cookies_from(&till).await;
-    let page = page.assert_inertia();
-    page.equals("state", "own_open")
-        .equals("open_shift.id", serde_json::json!(shift.id));
-    let key = page
-        .prop("submit_key")
-        .unwrap()
-        .as_str()
-        .unwrap()
-        .to_owned();
-    app.post(format!("/shifts/{}/sales", shift.id))
-        .with_cookies_from(&till)
-        .from(&p.counter())
-        .form(sale_form(&key, None, &[p.line(&p.wash, 1).await]))
-        .await
-        .assert_redirect_to(p.counter());
-    app.get(p.counter())
-        .with_cookies_from(&phone)
-        .await
-        .assert_inertia()
-        .has_count("sales", 1);
+    let shift = open_shift(&app, &p.ana, &p).await;
+    let laptop = web_sign_in(&app, "owner").await;
+    let till = web_sign_in(&app, "owner").await;
+    for (device, cookies) in [&laptop, &till].into_iter().enumerate() {
+        let page = app.get(p.counter()).with_cookies_from(cookies).await;
+        let page = page.assert_inertia();
+        page.equals("open_shift.id", serde_json::json!(shift.id));
+        let key = page
+            .prop("submit_key")
+            .and_then(|key| key.as_str())
+            .unwrap()
+            .to_owned();
+        let mut form = sale_form(&key, None, &[p.line(&p.wash, 1).await]);
+        form.push(("shift_id".to_owned(), shift.id.to_string()));
+        app.post(p.path("/sales"))
+            .with_cookies_from(cookies)
+            .from(&p.counter())
+            .form(form)
+            .await
+            .assert_redirect_to(p.counter());
+        app.get(p.counter())
+            .with_cookies_from(&laptop)
+            .await
+            .assert_inertia()
+            .has_count("sales", device + 1)
+            .equals("sales.0.place.attendant", "ana");
+    }
 }

@@ -29,7 +29,7 @@ fn secured_nonce(r: &TestResponse) -> String {
     assert!(nonce.len() >= 16, "{csp}");
     assert_eq!(csp, CSP.replace("{}", &nonce));
     assert_eq!(r.header("cache-control"), Some("no-store"));
-    assert_eq!(r.header("referrer-policy"), Some("no-referrer"));
+    assert_eq!(r.header("referrer-policy"), Some("same-origin"));
     assert_eq!(r.header("x-content-type-options"), Some("nosniff"));
     nonce
 }

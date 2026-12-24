@@ -1,0 +1,118 @@
+package app.wattlark.attendant.api
+
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.Path
+import java.util.concurrent.TimeUnit
+
+/** `/api/attendant/v1` (contracts/attendant-api.md). Wrap each call in [apiCall]. */
+interface AttendantApi {
+
+    @POST("enrolments")
+    suspend fun enrol(@Body body: EnrolmentRequest): Response<Enrolment>
+
+    @POST("sessions")
+    suspend fun signIn(@Header(PHONE_HEADER) phoneToken: String, @Body body: SignInRequest): Response<SignIn>
+
+    @POST("sessions/resumed")
+    suspend fun resumeSession(@Header(PHONE_HEADER) phoneToken: String, @Body body: ResumeRequest): Response<SignIn>
+
+    @DELETE("sessions/current")
+    suspend fun signOut(): Response<Unit>
+
+    @GET("me")
+    suspend fun me(): Response<Me>
+
+    @GET("catalogue")
+    suspend fun catalogue(): Response<Catalogue>
+
+    @GET("machine-states")
+    suspend fun machineStates(): Response<MachineStatesAnswer>
+
+    @POST("shifts")
+    suspend fun openShift(@Body body: OpenShiftRequest): Response<Shift>
+
+    @GET("shifts/current")
+    suspend fun currentShift(): Response<Shift>
+
+    @POST("shifts/current/closing")
+    suspend fun closeShift(@Body body: CloseShiftRequest): Response<ShiftClosing>
+
+    @POST("sales")
+    suspend fun recordSale(@Body body: SaleRequest): Response<Sale>
+
+    @POST("sales/{sale}/void-requests")
+    suspend fun requestVoid(@Path("sale") saleId: String, @Body body: VoidRequestBody): Response<VoidRequest>
+
+    @POST("stock-entries")
+    suspend fun recordStock(@Body body: StockEntriesRequest): Response<StockEntries>
+
+    @GET("stock")
+    suspend fun stock(): Response<Stock>
+
+    /** Works with nobody signed in, as [contact] does. */
+    @POST("records")
+    suspend fun sendRecords(@Header(PHONE_HEADER) phoneToken: String, @Body body: RecordsRequest): Response<RecordsAnswer>
+
+    @POST("contact")
+    suspend fun contact(@Header(PHONE_HEADER) phoneToken: String, @Body body: ContactRequest): Response<Standing>
+
+    companion object {
+        const val APP_HEADER = "X-Wattlark-App"
+        const val PHONE_HEADER = "X-Wattlark-Phone"
+
+        /** The API root on the enrolled server, always over TLS. */
+        fun baseUrl(host: String, port: Int): HttpUrl =
+            HttpUrl.Builder().scheme("https").host(host).port(port).addPathSegments("api/attendant/v1/").build()
+
+        /**
+         * A client for the enrolled server: pinned TLS, the app version on every request, the
+         * session bearer when there is one, and no automatic retry (submits reuse their key). Each answer's
+         * time goes to [serverTime].
+         */
+        fun create(
+            host: String,
+            port: Int,
+            pin: String,
+            appVersion: Int,
+            sessionToken: () -> String?,
+            serverTime: (Long) -> Unit = {},
+            client: OkHttpClient.Builder = OkHttpClient.Builder(),
+        ): AttendantApi {
+            val baseUrl = baseUrl(host, port)
+            val http = PinnedTls.pin(client, baseUrl.host, pin)
+                .connectTimeout(5, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(false)
+                .addInterceptor { chain ->
+                    val request = chain.request().newBuilder().header(APP_HEADER, appVersion.toString())
+                    sessionToken()?.let { request.header("Authorization", "Bearer $it") }
+                    chain.proceed(request.build())
+                }
+                .addInterceptor(ServerTime(serverTime))
+                .addInterceptor(ApiVersionCheck())
+                .build()
+            return Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .client(http)
+                .addConverterFactory(ApiJson.asConverterFactory("application/json".toMediaType()))
+                .build()
+                .create(AttendantApi::class.java)
+        }
+    }
+}
+
+val ApiJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+}

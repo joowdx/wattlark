@@ -1,0 +1,97 @@
+package app.wattlark.attendant
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Enrolment
+import app.wattlark.attendant.api.HOST
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.api.httpsServer
+import app.wattlark.attendant.api.pin
+import app.wattlark.attendant.api.selfSigned
+import app.wattlark.attendant.device.DeviceStore
+import app.wattlark.attendant.device.DisplayStore
+import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.FakeTablet
+import app.wattlark.attendant.records.MemoryRecordStore
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.QueueDispatcher
+import mockwebserver3.RecordedRequest
+
+/** An enrolled phone with a signed-in attendant, talking to a pinned HTTPS MockWebServer. */
+class TestShop(private val folder: File) : AutoCloseable {
+    private val certificate = selfSigned()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val server: MockWebServer = httpsServer(certificate)
+    val records = MemoryRecordStore()
+    val tablet = FakeTablet()
+    val container: AppContainer
+
+    init {
+        val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
+        val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, tablet, appVersion = 3, scope = scope)
+        runBlocking {
+            container.enrol(
+                ServerAddress(HOST, server.port, certificate.pin()),
+                Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")),
+            )
+        }
+        server.dispatcher = ByTurn()
+        container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
+    }
+
+    /** Every record after this gets [outcome] with [body]; other calls take the queued answers in turn. */
+    fun answerRecords(body: String, outcome: String = "stored") {
+        recordAnswer = { key, seq -> apiResponse(200, """{"results":[{"seq":$seq,"key":"$key","result":"$outcome","body":$body}],"through":$seq}""") }
+    }
+
+    /** The shift that Ana has open, as the server last told the tablet. */
+    fun hasOpenShift() = runBlocking {
+        container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000), through = 0))
+    }
+
+    /** No room for the settings: DataStore writes a second file first, whose place a folder takes. */
+    fun fillSettings() = check(File(folder, "device.preferences_pb.tmp").mkdirs())
+
+    @Volatile private var recordAnswer: ((String, String) -> MockResponse)? = null
+
+    private inner class ByTurn : QueueDispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+            val answer = recordAnswer?.takeIf { request.url.encodedPath.endsWith("/records") } ?: return super.dispatch(request)
+            val record = request.record()
+            return answer(record["key"]!!.jsonPrimitive.content, record["seq"]!!.jsonPrimitive.content)
+        }
+    }
+
+    override fun close() {
+        server.close()
+        scope.cancel()
+    }
+
+    private object PlainCipher : TokenCipher {
+        override fun seal(plain: String) = plain
+
+        override fun open(sealed: String) = sealed
+    }
+}
+
+/** The one record of an attended request. */
+fun RecordedRequest.record(): JsonObject = json()["records"]!!.jsonArray.single().jsonObject
+
+fun RecordedRequest.json(): JsonObject = ApiJson.parseToJsonElement(body!!.utf8()).jsonObject

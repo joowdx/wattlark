@@ -1,14 +1,18 @@
 //! A sale from the counter (003 US1): its lines, the payment, a GCash reference of 6–32 letters
-//! and digits when paid by GCash (research R10), and the page's `submit_key` (research R6).
+//! and digits when paid by GCash (research R10), the page's `submit_key` (research R6), and where
+//! the page said the sale would go.
 
 use laravel::str::Uuid;
 
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::{Payment, ShiftPolicy};
+use crate::models::Payment;
 
 #[laravel::input]
-#[validate(authorize(ShiftPolicy::record_sale, route("shift")))]
+#[validate(authenticated)]
 pub struct StoreSale {
+    /// The open shift the Counter showed, or null when it showed none (011 AS1-5).
+    #[validate(present)]
+    pub shift_id: Option<Uuid>,
     #[validate(required, max_length(64))]
     pub submit_key: String,
     #[validate(required)]
@@ -34,22 +38,24 @@ pub struct SaleLineInput {
     pub shown_minor: i64,
 }
 
+impl From<SaleLineInput> for NewLine {
+    fn from(line: SaleLineInput) -> Self {
+        Self {
+            item_id: line.item_id,
+            machine_id: line.machine_id,
+            quantity: line.quantity,
+            shown_minor: line.shown_minor,
+        }
+    }
+}
+
 impl From<StoreSale> for NewSale {
     fn from(input: StoreSale) -> Self {
         Self {
             submit_key: input.submit_key,
             payment: input.payment,
             gcash_ref: input.gcash_ref,
-            lines: input
-                .lines
-                .into_iter()
-                .map(|l| NewLine {
-                    item_id: l.item_id,
-                    machine_id: l.machine_id,
-                    quantity: l.quantity,
-                    shown_minor: l.shown_minor,
-                })
-                .collect(),
+            lines: input.lines.into_iter().map(Into::into).collect(),
         }
     }
 }

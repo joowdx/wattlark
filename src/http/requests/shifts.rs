@@ -1,22 +1,9 @@
-//! A shift's cash (003 US1): the float when it opens and the counted drawer when it closes, typed
-//! like `500.00`; zero is allowed for both (research R3).
+//! A shift's counted drawer when it closes (003 US1), typed like `500.00`; zero is allowed (research
+//! R3).
 
 use crate::models::ShiftPolicy;
 use crate::rules::Amount;
 use crate::support::Money;
-
-#[laravel::input]
-#[validate(authenticated)]
-pub struct OpenShift {
-    #[validate(required.message("Type the cash in the drawer, like 500.00."), Amount::any())]
-    pub float: String,
-}
-
-impl OpenShift {
-    pub fn float(&self) -> Money {
-        Money::parse(&self.float).expect("checked by the amount rule")
-    }
-}
 
 #[laravel::input]
 #[validate(authorize(ShiftPolicy::close, route("shift")))]
@@ -53,4 +40,20 @@ impl ShiftFilter {
 pub struct ItemSalesFilter {
     pub from: Option<String>,
     pub to: Option<String>,
+}
+
+/// Whose sales a no-shift day shows; everyone's when not given.
+#[laravel::query]
+pub struct NoShiftFilter {
+    pub owner: Option<String>,
+}
+
+impl NoShiftFilter {
+    /// `Some(None)` when not given, `None` when it is no id.
+    pub fn owner(&self) -> Option<Option<laravel::str::Uuid>> {
+        match &self.owner {
+            Some(id) => id.trim().parse().ok().map(Some),
+            None => Some(None),
+        }
+    }
 }

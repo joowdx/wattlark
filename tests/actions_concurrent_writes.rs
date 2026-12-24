@@ -5,8 +5,8 @@ mod f003_common;
 
 use std::time::Duration;
 
-use app::actions::sales::{self, NewLine, NewSale};
-use app::actions::{catalogue_items, shift_closings, shifts};
+use app::actions::sales::{self, NewLine, NewSale, Place};
+use app::actions::{Made, catalogue_items, shift_closings, shifts};
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, ChainStatus, Payment, Plug, Reading, Sale, Shift,
 };
@@ -76,19 +76,19 @@ async fn sell_detergent(p: &Pos, shift: &Shift, key: String) -> laravel::Result<
         gcash_ref: None,
         lines: vec![line],
     };
-    sales::record(&p.ana, shift, sale, now_ms()).await
+    sales::record(&p.ana, Place::Shift(shift), sale, None, &Made::now()).await
 }
 
 /// Opens a shift, sells once and closes it, `ROUNDS` times.
 async fn work_shifts(p: &Pos) {
     for round in 0..ROUNDS {
-        let shift = shifts::open(&p.ana, p.shop.id, Money(0), now_ms())
+        let shift = shifts::open(&p.ana, p.shop.id, Money(0), None, &Made::now())
             .await
             .unwrap_or_else(|e| panic!("round {round}, open: {e:?}"));
         sell_detergent(p, &shift, format!("submit-key-{round:06}"))
             .await
             .unwrap_or_else(|e| panic!("round {round}, sale: {e:?}"));
-        shift_closings::close(&p.ana, &shift, Money(1_500), now_ms())
+        shift_closings::close(&p.ana, &shift, Money(1_500), None, &Made::now())
             .await
             .unwrap_or_else(|e| panic!("round {round}, close: {e:?}"));
     }
@@ -169,7 +169,7 @@ async fn the_audit_check_raises_no_alarm_while_sales_are_saved(app: Application)
 async fn a_save_waits_for_a_long_write_to_end(app: Application) {
     let p = migrated_pos(&app).await;
     let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
-    let shift = shifts::open(&p.ana, p.shop.id, Money(0), now_ms())
+    let shift = shifts::open(&p.ana, p.shop.id, Money(0), None, &Made::now())
         .await
         .unwrap();
     let (locked, lock_held) = tokio::sync::oneshot::channel();
@@ -181,7 +181,7 @@ async fn a_save_waits_for_a_long_write_to_end(app: Application) {
     });
     let close = async {
         lock_held.await.unwrap();
-        shift_closings::close(&p.ana, &shift, Money(0), now_ms()).await
+        shift_closings::close(&p.ana, &shift, Money(0), None, &Made::now()).await
     };
     let (written, closed) = tokio::join!(long_write, close);
     written.unwrap();

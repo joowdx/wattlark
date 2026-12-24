@@ -1,10 +1,12 @@
 //! Closing a shift with the counted cash (003 AS1-5). The expected cash and the GCash total are
-//! fixed at the close; a void approved later shows as an adjustment, never a change (AS3-7).
+//! fixed at the close; what changes them later shows as an adjustment, never a change (AS3-7).
 
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::json;
 
+use super::Made;
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleState, Shift, User, VoidHistory,
 };
@@ -15,23 +17,30 @@ pub async fn close(
     actor: &User,
     shift: &Shift,
     counted: Money,
-    now_ms: i64,
+    phone: Option<Uuid>,
+    made: &Made,
 ) -> laravel::Result<Shift> {
     transaction::write(async || {
-        let shift = Shift::find(shift.id)
+        let mut shift = Shift::find(shift.id)
             .await?
             .filter(Shift::is_open)
             .or_abort(404)?;
+        // Only what was made up to the closing is in its figures (013 research R12).
+        shift.closed_ms = Some(made.ms);
         let totals = Shift::totals(std::slice::from_ref(&shift))
             .await?
             .remove(&shift.id)
             .unwrap_or_default();
         update!(Shift::query().filter(Shift::id.eq(shift.id)) {
             closed_by: Some(actor.id),
-            closed_ms: Some(now_ms),
+            closed_ms: Some(made.ms),
+            closed_arrived_ms: Some(made.arrived_ms),
+            closed_certain: Some(made.certain),
+            closed_key: made.key(),
             counted_minor: Some(counted.0),
             expected_minor: Some(totals.expected_minor),
             gcash_minor: Some(totals.gcash_minor),
+            closed_phone_id: phone,
         })
         .await?;
         let closed = Shift::find(shift.id)
@@ -39,8 +48,9 @@ pub async fn close(
             .expect("the shift was just closed");
         let mut data = sales_ledger::shift_close_data(&closed);
         data["pending"] = json!(pending_requests(&closed).await?);
+        made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
-            actor: Some(actor.id),
+            actor: Some(made.actor(actor.id)),
             shop: Some(closed.shop_id),
             entity: AuditEntity::Shift,
             entity_id: closed.id,
@@ -54,7 +64,7 @@ pub async fn close(
 }
 
 /// The void requests still waiting for the owner when the shift closes.
-async fn pending_requests(shift: &Shift) -> laravel::Result<Vec<laravel::str::Uuid>> {
+async fn pending_requests(shift: &Shift) -> laravel::Result<Vec<Uuid>> {
     let sales: Vec<_> = Sale::query()
         .filter(Sale::shift_id.eq(shift.id))
         .get()

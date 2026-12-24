@@ -6,7 +6,9 @@ pub mod mac;
 pub mod money;
 pub mod os_net_diag;
 pub mod parity;
+pub mod qr;
 pub mod shop_time;
+pub mod tls_front;
 pub mod tplink;
 pub mod transaction;
 

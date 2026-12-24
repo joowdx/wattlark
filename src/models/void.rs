@@ -24,6 +24,11 @@ pub struct VoidRequest {
     pub reason: String,
     pub requested_by: Uuid,
     pub ts_ms: i64,
+    pub arrived_ms: i64,
+    pub time_certain: bool,
+    /// The key of the tablet's record it came in.
+    pub submit_key: Option<String>,
+    pub phone_id: Option<Uuid>,
 }
 
 /// The owner's answer to one void request.

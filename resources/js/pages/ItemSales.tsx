@@ -1,20 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import DateField from '@/components/DateField';
-import Heading from '@/components/Heading';
-import SalesNav from '@/components/SalesNav';
-import { Badge } from '@/components/ui/badge';
+import DataTable from '@/components/DataTable';
+import Empty from '@/components/Empty';
+import Filters from '@/components/Filters';
+import Mosaic from '@/components/Mosaic';
+import Named from '@/components/Named';
+import OfflineNotice from '@/components/OfflineNotice';
+import PageHeader from '@/components/PageHeader';
+import Picture from '@/components/Picture';
+import SalesTabs from '@/components/SalesTabs';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableFooter,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import AppLayout from '@/layouts/AppLayout';
 import { ITEM_KINDS } from '@/lib/labels';
 import { itemSales } from '@/lib/routes';
 import type { ItemKind, Money, SharedProps } from '@/types';
@@ -23,6 +19,7 @@ type Row = {
     item_id: string;
     name: string;
     kind: ItemKind;
+    colour: number | null;
     quantity: number;
     amount: Money;
 };
@@ -48,13 +45,18 @@ export default function ItemSales({
     const [processing, setProcessing] = useState(false);
 
     return (
-        <AppLayout title="Item totals" section="sales">
-            <SalesNav current="items" />
-            <Heading
+        <>
+            <PageHeader
+                label="Sales"
                 title="Item totals"
-                description="How many of each item sold and for how much, by the shop's calendar days. Voided sales are left out."
-            />
-            <form
+                picture={rows.length > 0 && <Mosaic of={rows} />}
+            >
+                How many of each item sold and for how much, by the shop's
+                calendar days. Voided sales are left out.
+            </PageHeader>
+            <SalesTabs current="items" />
+            <OfflineNotice lastDay={filters.to} />
+            <Filters
                 action={action}
                 method="get"
                 onSubmit={(e) => {
@@ -70,7 +72,6 @@ export default function ItemSales({
                         },
                     );
                 }}
-                className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
             >
                 <DateField
                     id="items-from"
@@ -99,65 +100,61 @@ export default function ItemSales({
                     </Button>
                     <Link
                         href={action}
-                        className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
+                        className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
                     >
                         Clear
                     </Link>
                 </div>
-            </form>
+            </Filters>
             {rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    Nothing sold on these days.
-                </p>
+                <Empty>Nothing sold on these days.</Empty>
             ) : (
-                <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Item</TableHead>
-                                <TableHead className="text-right">
-                                    Sold
-                                </TableHead>
-                                <TableHead className="text-right">
-                                    Amount
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rows.map((r) => (
-                                <TableRow key={r.item_id}>
-                                    <TableCell>
-                                        <span className="flex items-center gap-2">
-                                            <span className="font-medium">
-                                                {r.name}
-                                            </span>
-                                            <Badge variant="outline">
-                                                {ITEM_KINDS[r.kind]}
-                                            </Badge>
-                                        </span>
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {r.quantity}
-                                    </TableCell>
-                                    <TableCell className="text-right tabular-nums">
-                                        {r.amount.text}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                        <TableFooter>
-                            <TableRow>
-                                <TableCell className="font-medium" colSpan={2}>
-                                    Total
-                                </TableCell>
-                                <TableCell className="text-right tabular-nums">
-                                    {total.text}
-                                </TableCell>
-                            </TableRow>
-                        </TableFooter>
-                    </Table>
-                </div>
+                <DataTable
+                    label="Item totals"
+                    rows={rows}
+                    rowKey={(r) => r.item_id}
+                    columns={[
+                        {
+                            key: 'item',
+                            label: 'Item',
+                            cell: (r) => (
+                                <Named
+                                    picture={
+                                        <Picture
+                                            kind={r.kind}
+                                            colour={r.colour}
+                                            size={42}
+                                        />
+                                    }
+                                    notes={ITEM_KINDS[r.kind]}
+                                >
+                                    {r.name}
+                                </Named>
+                            ),
+                            foot: 'Total',
+                        },
+                        {
+                            key: 'sold',
+                            label: 'Sold',
+                            align: 'end',
+                            cell: (r) => r.quantity,
+                        },
+                        {
+                            key: 'amount',
+                            label: 'Amount',
+                            align: 'end',
+                            cell: (r) => r.amount.text,
+                            foot: total.text,
+                        },
+                    ]}
+                />
             )}
-        </AppLayout>
+        </>
     );
 }
+
+ItemSales.layout = {
+    title: 'Item totals',
+    section: 'sales',
+    tint: '#7A1B4C',
+};

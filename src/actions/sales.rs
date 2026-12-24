@@ -1,21 +1,23 @@
 //! Recording a sale (003 AS1-2 to AS1-4, AS1-8). A sale is stored once per `submit_key` (research
 //! R6), at the price the counter showed (R7), each machine service on one active machine of its
-//! kind, and a GCash reference on one live sale only (R10).
+//! kind, and a GCash reference on one live sale only (R10). An attendant sells into their open
+//! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::validation::InvalidInput;
 
-use super::Refusal;
+use super::sale_pricing::price_lines;
+use super::{Made, Refusal};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine, MachineKind, NewAuditEntry,
-    Payment, Sale, SaleLine, SaleState, Shift, Shop, User, VoidHistory,
+    AuditAction, AuditEntity, AuditEntry, HeldReason, NewAuditEntry, Payment, Sale, SaleLine,
+    SaleState, Shift, Shop, StockEntry, StockType, User, VoidHistory,
 };
-use crate::services::sales_ledger;
+use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, shop_time, transaction};
 
+#[derive(Clone)]
 pub struct NewSale {
     pub submit_key: String,
     pub payment: Payment,
@@ -23,6 +25,7 @@ pub struct NewSale {
     pub lines: Vec<NewLine>,
 }
 
+#[derive(Clone)]
 pub struct NewLine {
     pub item_id: Uuid,
     pub machine_id: Option<Uuid>,
@@ -30,29 +33,88 @@ pub struct NewLine {
     pub shown_minor: i64,
 }
 
-/// A line that passed every check, ready to store.
-struct Priced {
-    item: CatalogueItem,
-    machine_id: Option<Uuid>,
-    quantity: i64,
-    unit: Money,
-    total: Money,
+/// Where a sale goes.
+#[derive(Clone, Copy)]
+pub enum Place<'a> {
+    /// The attendant's own shift, open unless the sale was made without the server.
+    Shift(&'a Shift),
+    /// The owner's Counter: the open shift the page showed, or none. The sale is refused when that
+    /// is no longer so, so it never lands where the owner was not told.
+    Shown { shop: Uuid, shift: Option<Uuid> },
 }
 
+impl Place<'_> {
+    fn shop(&self) -> Uuid {
+        match self {
+            Self::Shift(shift) => shift.shop_id,
+            Self::Shown { shop, .. } => *shop,
+        }
+    }
+
+    /// The shift the sale is stored in; None stores it with no shift.
+    async fn shift_for(&self, made: &Made) -> laravel::Result<Option<Shift>> {
+        match *self {
+            Self::Shift(shift) => {
+                let shift = Shift::find(shift.id).await?;
+                let shift = shift.filter(|s| s.is_open() || made.waited());
+                Ok(Some(shift.or_abort(404)?))
+            }
+            Self::Shown { shop, shift: shown } => {
+                let open = Shift::open_in(shop).await?;
+                if open.as_ref().map(|s| s.id) == shown {
+                    Ok(open)
+                } else {
+                    Err(place_changed(shop, shown, open).await?)
+                }
+            }
+        }
+    }
+}
+
+/// `409 sale_place_changed`, saying where the sale would go now.
+async fn place_changed(
+    shop: Uuid,
+    shown: Option<Uuid>,
+    open: Option<Shift>,
+) -> laravel::Result<laravel::Error> {
+    let message = if let Some(shift) = open {
+        format!(
+            "{} has opened a shift. This sale will go into it. Record it again to confirm.",
+            shift.attendant().await?
+        )
+    } else {
+        let closed = match shown {
+            Some(id) => Shift::find(id).await?.filter(|s| s.shop_id == shop),
+            None => None,
+        };
+        let whose = match closed {
+            Some(shift) => format!("{}'s", shift.attendant().await?),
+            None => "That".to_owned(),
+        };
+        format!(
+            "{whose} shift has closed. This sale will go under your name with no shift. \
+             Record it again to confirm."
+        )
+    };
+    Ok(Refusal::conflict("sale_place_changed", "_form", message))
+}
+
+/// `phone` is the shop phone the sale came from; None at the browser counter.
 pub async fn record(
     actor: &User,
-    shift: &Shift,
+    place: Place<'_>,
     new: NewSale,
-    now_ms: i64,
+    phone: Option<Uuid>,
+    made: &Made,
 ) -> laravel::Result<Sale> {
-    if let Some(sale) = known(shift.shop_id, &new.submit_key).await? {
+    if let Some(sale) = known(place.shop(), &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = transaction::write(async || store(actor, shift, &new, now_ms).await).await;
+    let stored = transaction::write(async || store(actor, place, &new, phone, made).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {
-            known(shift.shop_id, &new.submit_key).await?.ok_or(error)
+            known(place.shop(), &new.submit_key).await?.ok_or(error)
         }
         other => other,
     }
@@ -66,19 +128,24 @@ async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Sale>> {
         .await
 }
 
-async fn store(actor: &User, shift: &Shift, new: &NewSale, now_ms: i64) -> laravel::Result<Sale> {
-    let shift = Shift::find(shift.id)
-        .await?
-        .filter(Shift::is_open)
-        .or_abort(404)?;
-    let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
-    let priced = price_lines(&shop, &new.lines).await?;
+async fn store(
+    actor: &User,
+    place: Place<'_>,
+    new: &NewSale,
+    phone: Option<Uuid>,
+    made: &Made,
+) -> laravel::Result<Sale> {
+    let shift = place.shift_for(made).await?;
+    let shop = Shop::find(place.shop()).await?.or_abort(404)?;
+    let priced = price_lines(&shop, &new.lines, made).await?;
     let gcash_ref = match new.payment {
         Payment::Cash => None,
         Payment::Gcash => new.gcash_ref.as_deref().map(str::trim).map(str::to_owned),
     };
-    if let Some(reference) = &gcash_ref {
-        refuse_used_reference(&shop, reference, now_ms).await?;
+    if let Some(reference) = &gcash_ref
+        && !made.accepted_despite(HeldReason::GcashRefUsed)
+    {
+        refuse_used_reference(&shop, reference, made.arrived_ms).await?;
     }
     let total = priced
         .iter()
@@ -86,13 +153,16 @@ async fn store(actor: &User, shift: &Shift, new: &NewSale, now_ms: i64) -> larav
         .ok_or_else(|| Refusal::invalid("lines", "This sale is too large to record."))?;
     let sale = create!(Sale {
         shop_id: shop.id,
-        shift_id: shift.id,
+        shift_id: shift.map(|s| s.id),
         recorded_by: actor.id,
-        ts_ms: now_ms,
+        ts_ms: made.ms,
+        arrived_ms: made.arrived_ms,
+        time_certain: made.certain,
         payment: new.payment,
         gcash_ref: gcash_ref.clone(),
         total_minor: total.0,
         submit_key: new.submit_key.clone(),
+        phone_id: phone,
     })
     .await?;
     let mut lines = Vec::with_capacity(priced.len());
@@ -113,116 +183,48 @@ async fn store(actor: &User, shift: &Shift, new: &NewSale, now_ms: i64) -> larav
             .await?,
         );
     }
+    let stock = sold(&sale, &lines).await?;
+    let mut data = sales_ledger::sale_data(&sale, &lines);
+    data["stock"] = stock_ledger::many(&stock);
+    made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
-        actor: Some(actor.id),
+        actor: Some(made.actor(actor.id)),
         shop: Some(shop.id),
         entity: AuditEntity::Sale,
         entity_id: sale.id,
         action: AuditAction::Record,
-        data: sales_ledger::sale_data(&sale, &lines),
+        data,
     })
     .await?;
     Ok(sale)
 }
 
-/// Checks every line against the price list and the machines, collecting one error per line.
-async fn price_lines(shop: &Shop, lines: &[NewLine]) -> laravel::Result<Vec<Priced>> {
-    let mut errors = InvalidInput::new();
-    let mut price_changed = false;
-    let mut priced = Vec::with_capacity(lines.len());
-    for (i, line) in lines.iter().enumerate() {
-        let item_field = format!("lines.{i}.item_id");
-        let item = CatalogueItem::find(line.item_id)
-            .await?
-            .filter(|item| item.shop_id == shop.id);
-        let Some(item) = item else {
-            errors.add(item_field, "Pick an item from the price list.");
-            continue;
-        };
-        if !item.active {
-            errors.add(item_field, format!("{} is no longer sold.", item.name));
-            continue;
-        }
-        let Some(price) = item.current_price().await? else {
-            errors.add(item_field, format!("{} has no price.", item.name));
-            continue;
-        };
-        let unit = Money(price.price_minor);
-        if unit.0 != line.shown_minor {
-            let shown = Money(line.shown_minor).format(&shop.currency);
-            let now = unit.format(&shop.currency);
-            errors.add(item_field, format!("Price changed from {shown} to {now}."));
-            price_changed = true;
-        }
-        if let Err(message) = check_machine(shop, &item, line.machine_id).await? {
-            errors.add(format!("lines.{i}.machine_id"), message);
-        }
-        let Some(total) = unit.checked_mul(line.quantity) else {
-            errors.add(format!("lines.{i}.quantity"), "This quantity is too large.");
-            continue;
-        };
-        priced.push(Priced {
-            machine_id: line.machine_id,
-            quantity: line.quantity,
-            unit,
-            total,
-            item,
-        });
+/// One `sold` entry per product line (010 AS3-1); stock may go below zero (AS3-3).
+async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry>> {
+    let mut entries = Vec::new();
+    for line in lines.iter().filter(|l| l.item_kind.stocked()) {
+        entries.push(
+            create!(StockEntry {
+                shop_id: sale.shop_id,
+                item_id: line.item_id,
+                r#type: StockType::Sold,
+                delta: -line.quantity,
+                sale_id: Some(sale.id),
+                recorded_by: sale.recorded_by,
+                phone_id: sale.phone_id,
+                ts_ms: sale.ts_ms,
+                arrived_ms: sale.arrived_ms,
+                time_certain: sale.time_certain,
+            })
+            .await?,
+        );
     }
-    if errors.is_empty() {
-        return Ok(priced);
-    }
-    if price_changed {
-        errors.add("_code", "price_changed");
-    }
-    Err(errors.into())
-}
-
-/// `Ok(Err(message))` when the line's machine does not fit its item.
-async fn check_machine(
-    shop: &Shop,
-    item: &CatalogueItem,
-    machine: Option<Uuid>,
-) -> laravel::Result<Result<(), String>> {
-    let Some(kind) = item.kind.machine() else {
-        return Ok(match machine {
-            None => Ok(()),
-            Some(_) => Err(format!("{} is not a machine service.", item.name)),
-        });
-    };
-    let name = match kind {
-        MachineKind::Washer => "washer",
-        MachineKind::Dryer => "dryer",
-    };
-    let Some(id) = machine else {
-        return Ok(Err(format!("Pick the {name} for {}.", item.name)));
-    };
-    let fits = Machine::find(id)
-        .await?
-        .is_some_and(|m| m.shop_id == shop.id && m.active && m.kind == kind);
-    Ok(if fits {
-        Ok(())
-    } else {
-        Err(format!("Pick an active {name} of this shop."))
-    })
+    Ok(entries)
 }
 
 /// A reference may be on one live sale of the shop: one with no pending or approved void.
 async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> laravel::Result<()> {
-    let sales = Sale::query()
-        .filter(Sale::shop_id.eq(shop.id))
-        .filter(Sale::gcash_ref.eq(Some(reference.to_owned())))
-        .get()
-        .await?;
-    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
-    let voids = VoidHistory::of(&ids).await?;
-    let live = sales.iter().find(|sale| {
-        let state = voids
-            .get(&sale.id)
-            .map_or(SaleState::Recorded, VoidHistory::state);
-        matches!(state, SaleState::Recorded | SaleState::VoidRejected)
-    });
-    let Some(sale) = live else {
+    let Some(sale) = live_with_reference(shop.id, reference).await? else {
         return Ok(());
     };
     let when = shop_time::clock_text(sale.ts_ms, now_ms, &shop.time_zone)?;
@@ -234,4 +236,21 @@ async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> lar
             Money(sale.total_minor).format(&shop.currency)
         ),
     ))
+}
+
+/// The live sale of `shop` with this GCash reference.
+pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
+    let sales = Sale::query()
+        .filter(Sale::shop_id.eq(shop))
+        .filter(Sale::gcash_ref.eq(Some(reference.to_owned())))
+        .get()
+        .await?;
+    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+    let voids = VoidHistory::of(&ids).await?;
+    Ok(sales.into_iter().find(|sale| {
+        let state = voids
+            .get(&sale.id)
+            .map_or(SaleState::Recorded, VoidHistory::state);
+        matches!(state, SaleState::Recorded | SaleState::VoidRejected)
+    }))
 }

@@ -181,7 +181,9 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
                 }
             }
             if fate != Fate::Kept {
-                request_void(&app, user, &p, &sale, "wrong item").await;
+                phone::request_void(user, &sale, "wrong item")
+                    .await
+                    .unwrap();
             }
             sales.push((sale, fate));
             minute();
@@ -196,12 +198,7 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
         }
         minute();
         hand.counted = hand.expected + dice.roll(1_001) as i64 - 500;
-        app.post(format!("/shifts/{}/closing", shift.id))
-            .acting_as(user)
-            .from(&p.counter())
-            .form([("counted", Money(hand.counted).to_string())])
-            .await
-            .assert_redirect_to("/login");
+        phone::close(user, &shift, hand.counted).await.unwrap();
         minute();
         for (sale, fate) in &sales {
             let outcome = match fate {
@@ -234,7 +231,7 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
             .equals(&at("difference.minor"), minor(hand.counted - hand.expected));
         match hand.adjustment {
             0 => list.equals(&at("adjustment"), json!(null)),
-            cash => list.equals(&at("adjustment.minor"), cash),
+            cash => list.equals(&at("adjustment.voided.minor"), cash),
         };
     }
     let sum = |f: fn(&Hand) -> i64| minor(hands.iter().map(f).sum());

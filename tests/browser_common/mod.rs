@@ -19,7 +19,7 @@ use app::support::fake::ManualClock;
 use chromiumoxide::browser::{Browser, BrowserConfig};
 use futures::StreamExt;
 use laravel::Application;
-use serde_json::json;
+use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Mutex, MutexGuard};
 use tokio::task::{JoinHandle, JoinSet};
@@ -34,6 +34,7 @@ pub const WAIT: Duration = Duration::from_secs(5);
 /// The test shop's gap threshold: the smallest allowed, to keep the tests short.
 pub const THRESHOLD_S: u64 = 5;
 pub const PHONE: (i64, i64) = (360, 800);
+pub const TABLET: (i64, i64) = (768, 1024);
 pub const DESKTOP: (i64, i64) = (1280, 800);
 
 /// The test app outside debug mode, where the security headers send the CSP these tests check.
@@ -148,10 +149,13 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Every signed-in page of the web routes, `{shop}`, `{machine}` and `{shift}` filled in, so a new
-/// page cannot skip the checks. The live stream is not a page.
+/// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`
+/// and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let shift = a_closed_shift(f.shop).await;
+    let product = a_product(f.shop).await;
+    let date = a_no_shift_day(f.shop).await;
+    a_tablet_that_is_away(f.shop).await;
     let mut pages: Vec<String> = app
         .routes()
         .iter()
@@ -163,6 +167,8 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
                 .replace("{shop}", &f.shop.to_string())
                 .replace("{machine}", &f.machine.to_string())
                 .replace("{shift}", &shift.to_string())
+                .replace("{catalogue_item}", &product.to_string())
+                .replace("{date}", &date)
         })
         .collect();
     for p in &pages {
@@ -181,6 +187,95 @@ async fn a_closed_shift(shop: Uuid) -> Uuid {
         .recycle(&shop)
         .recycle(&attendant)
         .closed(attendant.id)
+        .create()
+        .await
+        .unwrap()
+        .id
+}
+
+/// Today in `shop`, with an owner's sale made while no shift was open.
+async fn a_no_shift_day(shop: Uuid) -> String {
+    use app::models::{Sale, Shop, User};
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let owner = User::factory().create().await.unwrap();
+    let sale = Sale::factory()
+        .recycle(&shop)
+        .recycle(&owner)
+        .no_shift()
+        .create()
+        .await
+        .unwrap();
+    app::support::shop_time::local_text(sale.ts_ms, &shop.time_zone).unwrap()[..10].to_owned()
+}
+
+/// A tablet of `shop` that is offline, with one record for the owner to decide and one decided, for
+/// the held records and for the line about sales that may be missing.
+async fn a_tablet_that_is_away(shop: Uuid) {
+    use app::models::{
+        HeldDecision, HeldReason, Phone, PhoneRecord, PhoneSignIn, RecordKind, Shop, User,
+    };
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let attendant = User::factory().attendant(shop.id).create().await.unwrap();
+    let hour_ago = app::support::now_ms() - 3_600_000;
+    let phone = Phone::factory()
+        .recycle(&shop)
+        .state(move |phone, _| {
+            phone
+                .name("Counter tablet".to_owned())
+                .last_seen_ms(Some(hour_ago))
+                .contact_due_ms(Some(hour_ago + 120_000))
+        })
+        .create()
+        .await
+        .unwrap();
+    let sign_in = PhoneSignIn::factory()
+        .recycle(&shop)
+        .recycle(&phone)
+        .recycle(&attendant)
+        .create()
+        .await
+        .unwrap();
+    let held = |seq: i64, kind: RecordKind, data: Value| {
+        let sent = json!({
+            "key": format!("{seq:016}"), "seq": seq,
+            "kind": kind, "made_ms": hour_ago, "time_certain": false, "data": data,
+        });
+        PhoneRecord::factory()
+            .recycle(&shop)
+            .recycle(&phone)
+            .recycle(&attendant)
+            .recycle(&sign_in)
+            .held(HeldReason::MadeAfterDisable)
+            .state(move |record, _| {
+                record
+                    .seq(seq)
+                    .kind(Some(kind))
+                    .made_ms(hour_ago)
+                    .time_certain(false)
+                    .payload(sent.to_string())
+            })
+            .create()
+    };
+    let opening = json!({ "opening_float_minor": 50_000 });
+    held(1, RecordKind::ShiftOpen, opening).await.unwrap();
+    let closing = json!({ "shift": { "key": "0".repeat(16) }, "counted_minor": 50_000 });
+    let closed = held(2, RecordKind::ShiftClose, closing).await.unwrap();
+    HeldDecision::factory()
+        .recycle(&shop)
+        .recycle(&closed)
+        .create()
+        .await
+        .unwrap();
+}
+
+async fn a_product(shop: Uuid) -> Uuid {
+    use app::models::{CatalogueItem, Shop, User};
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let by = User::factory().attendant(shop.id).create().await.unwrap();
+    CatalogueItem::factory()
+        .recycle(&shop)
+        .product("sachet")
+        .priced(1_500, by.id)
         .create()
         .await
         .unwrap()

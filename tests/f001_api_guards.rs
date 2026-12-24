@@ -93,11 +93,11 @@ async fn a_sixth_wrong_password_within_a_minute_is_throttled(app: Application) {
 }
 
 #[laravel::test]
-async fn responses_are_not_cached_and_send_no_referrer(app: Application) {
+async fn responses_are_not_cached_and_send_no_referrer_to_others(app: Application) {
     let r = app.get("/api/health").await;
     r.assert_ok();
     assert_eq!(r.header("cache-control"), Some("no-store"));
-    assert_eq!(r.header("referrer-policy"), Some("no-referrer"));
+    assert_eq!(r.header("referrer-policy"), Some("same-origin"));
 }
 
 #[laravel::test]

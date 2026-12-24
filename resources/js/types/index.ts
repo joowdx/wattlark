@@ -35,10 +35,16 @@ export type Flash = {
     success?: string;
     error?: string;
     verify?: VerifyResult;
-    /** The shift an attendant just closed, shown on the sign-in page (003 AS1-5). */
-    closing?: ShiftSummary;
-    /** The shop's time zone, for `closing`'s times. */
-    closing_zone?: string;
+    /** A one-time phone enrolment code, shown once (010 AS7-1). */
+    enrolment?: EnrolmentShown;
+};
+
+export type EnrolmentShown = {
+    phone_name: string;
+    code: string;
+    expires_ms: number;
+    link: string;
+    qr_svg: string;
 };
 
 /** The result of re-walking the change history (`POST /system/verify`). */
@@ -64,15 +70,52 @@ export type Labels = {
 };
 
 export type SharedProps = {
-    /** The signed-in user's role; an attendant reaches only the counter (spec 003). */
+    /** The signed-in user's role; attendants have no web pages (010 FR-023). */
     role: Role | null;
     owner: Owner | null;
     shops: ShopSummary[];
     currentShop: CurrentShop | null;
     banners: Banner[];
     labels: Labels;
-    /** The owner's count of void requests waiting in this shop; null for an attendant. */
+    /** The owner's count of void requests waiting in this shop; null without one. */
     pendingVoids: number | null;
+    /** The owner's count of active products low or below zero in this shop; null without one. */
+    stockAlerts: number | null;
+    /** What tablets sent that waits for the owner's word, and whether any ever did; null without a shop. */
+    heldRecords: { waiting: number; ever: boolean } | null;
+    /** Tablets that are offline and may still bring records (013 AS6-1). */
+    offlineDevices: OfflineDevice[];
+    /** What the frame around every page shows of the shop (011 US3); null without one. */
+    frame?: Frame | null;
+};
+
+export type Frame = {
+    server_now_ms: number;
+    /** The shop's active machines, by name. */
+    machines: FrameMachine[];
+    open_shift: FrameShift | null;
+};
+
+export type FrameMachine = {
+    id: string;
+    name: string;
+    kind: 'washer' | 'dryer';
+    device_id: string | null;
+    /** `null` without a plug. */
+    status: MachineStatus | null;
+};
+
+export type FrameShift = {
+    id: string;
+    attendant: string;
+    opened_ms: number;
+    expected: Money;
+};
+
+export type OfflineDevice = {
+    name: string;
+    last_seen_ms: number | null;
+    waiting: number;
 };
 
 // Records as the owner screens get them (src/http/resources).
@@ -86,10 +129,10 @@ export type Account = {
     password_set_ms: number | null;
 };
 
-/** An amount and its words in the shop's currency (spec 003); React never adds amounts. */
+/** An amount and its words in the shop's currency (spec 003). React adds amounts only for the counter's running total. */
 export type Money = { minor: number; text: string };
 
-export type ItemKind = 'washer' | 'dryer' | 'other';
+export type ItemKind = 'washer' | 'dryer' | 'product' | 'service';
 
 export type Attendant = {
     id: string;
@@ -99,13 +142,45 @@ export type Attendant = {
     created_ms: number;
 };
 
+export type PhoneRow = {
+    id: string;
+    name: string;
+    enrolled_ms: number;
+    last_seen_ms: number | null;
+    app_version: number | null;
+    revoked_ms: number | null;
+    missing: MissingRecords[];
+    online: boolean;
+    /** Records waiting on it at its last contact. */
+    waiting: number;
+    /** The last times it was away, newest first. */
+    offline: { from_ms: number; to_ms: number }[];
+    /** Its records whose time is not certain. */
+    uncertain: number;
+};
+
+/** Numbers of a phone in a row that never arrived; `after_ms` is null before the first that did. */
+export type MissingRecords = {
+    first: number;
+    last: number;
+    after_ms: number | null;
+    before_ms: number;
+};
+
 export type CatalogueItem = {
     id: string;
     name: string;
     kind: ItemKind;
+    /** Products only: the number of its picture's colours. */
+    colour: number | null;
     active: boolean;
     price: Money;
     price_from_ms: number;
+    /** Products only (010 US2). */
+    unit: string | null;
+    on_hand: number | null;
+    low_stock: number | null;
+    low: boolean;
 };
 
 export type Machine = {
@@ -218,6 +293,7 @@ export type SaleState =
 export type SaleLine = {
     item_name: string;
     item_kind: ItemKind;
+    colour: number | null;
     machine: { id: string; name: string } | null;
     quantity: number;
     unit_price: Money;
@@ -228,7 +304,11 @@ export type VoidInfo = {
     id: string;
     reason: string;
     requested_by: string;
+    /** The phone it came from; null when made on the web. */
+    device: string | null;
     requested_ms: number;
+    arrived_ms: number;
+    time_certain: boolean;
     decision: {
         outcome: 'approve' | 'reject';
         note: string | null;
@@ -241,7 +321,14 @@ export type VoidInfo = {
 export type Sale = {
     id: string;
     ts_ms: number;
+    arrived_ms: number;
+    time_certain: boolean;
     recorded_by: string;
+    by_owner: boolean;
+    /** The shift it is in; null for an owner's sale with no shift. */
+    place: { shift_id: string; attendant: string } | null;
+    /** The phone it came from; null when made on the web. */
+    device: string | null;
     payment: Payment;
     gcash_ref: string | null;
     total: Money;
@@ -252,35 +339,103 @@ export type Sale = {
 };
 
 /** A void request on the owner's list, with its sale. */
-export type VoidRequestRow = VoidInfo & { sale: Sale; shift_id: string };
+export type VoidRequestRow = VoidInfo & { sale: Sale; shift_id: string | null };
+
+export type ShiftAdjustment = {
+    late_count: number;
+    late: Money;
+    voided_count: number;
+    voided: Money;
+    /** The owner's sales that turned out to belong to this shift, or below zero to another. */
+    moved: Money | null;
+    expected_now: Money;
+    difference_now: Money | null;
+};
+
+export type ShiftOffline = {
+    device: string;
+    from_ms: number;
+    to_ms: number;
+    /** The shift's sales made in that time, which arrived after it. */
+    late_sales: number;
+};
 
 export type ShiftSummary = {
     id: string;
     attendant: string;
     opened_ms: number;
+    opened_arrived_ms: number;
+    opened_certain: boolean;
     closed_ms: number | null;
+    closed_arrived_ms: number | null;
+    closed_certain: boolean | null;
     closed_by: string | null;
+    /** The phones that opened and closed it; null when done on the web. */
+    opened_device: string | null;
+    closed_device: string | null;
     age_ms: number | null;
     float: Money;
     cash: Money;
+    /** As stored when it was closed: with the float this gives `expected`; null while it is open. */
+    cash_at_closing: Money | null;
+    /** The part of `cash` the owner recorded; null when there is none. */
+    owner_cash: Money | null;
     gcash: Money;
+    gcash_at_closing: Money | null;
     voided: Money;
     pending_count: number;
     expected: Money;
     counted: Money | null;
     difference: Money | null;
-    adjustment: Money | null;
+    /** What changed the expected cash since the closing; null when nothing did. */
+    adjustment: ShiftAdjustment | null;
+    /** Sales made after it closed; in none of its other figures. */
+    after_closing: { count: number; cash: Money; gcash: Money };
+    /** The shifts open at the same time; `to_ms` is null while both are open. */
+    overlaps: {
+        id: string;
+        attendant: string;
+        from_ms: number;
+        to_ms: number | null;
+    }[];
+    /** When its tablets were away from the server, in time order. */
+    offline: ShiftOffline[];
     clock_flag: boolean;
 };
 
-/** Another attendant's open shift: who and since when only. */
-export type OtherShift = { id: string; attendant: string; opened_ms: number };
+/** One owner's sales of one of the shop's days with no shift open; no drawer, so nothing expected. */
+export type NoShiftRow = {
+    /** `YYYY-MM-DD` in the shop's zone. */
+    date: string;
+    owner_id: string;
+    owner: string;
+    /** Voided ones too; `cash` and `gcash` leave them out. */
+    sales: number;
+    cash: Money;
+    gcash: Money;
+    voided: Money;
+    last_ms: number;
+};
+
+/** The attendant's open shift on the owner's counter: who and since when only. */
+export type OpenShift = {
+    id: string;
+    attendant: string;
+    opened_ms: number;
+    /** Who else has a shift open; the sale does not go there (013 AS6-3). */
+    others: string[];
+};
 
 export type CounterItem = {
     id: string;
     name: string;
     kind: ItemKind;
     price: Money;
+    /** These four are set for products only. */
+    colour: number | null;
+    unit: string | null;
+    on_hand: number | null;
+    low: boolean | null;
 };
 export type CounterMachine = {
     id: string;
@@ -289,3 +444,71 @@ export type CounterMachine = {
 };
 
 export type * from './reconciliation';
+export type * from './held';
+
+export type StockEntryType =
+    | 'opening'
+    | 'stock_in'
+    | 'sold'
+    | 'voided_back'
+    | 'write_off'
+    | 'count'
+    | 'reversal';
+export type WriteOffReason = 'damaged' | 'expired' | 'shop_use' | 'other';
+export type StockRangeFilters = { from: string | null; to: string | null };
+export type StockRangeFields = Partial<Record<'from' | 'to', string>>;
+
+/** One product's stock line on the stock list (010 US3). */
+export type StockRow = {
+    item: {
+        id: string;
+        name: string;
+        unit: string | null;
+        colour: number | null;
+        low_stock: number | null;
+        on_hand: number;
+        low: boolean;
+        below_zero: boolean;
+        last_count_ms: number | null;
+    };
+    missing: number;
+    missing_value: Money;
+    surplus: number;
+    surplus_value: Money;
+};
+
+export type StockReport = {
+    opening: number;
+    closing: number;
+    by_type: Partial<Record<StockEntryType, number>>;
+    missing: number;
+    missing_value: Money;
+    surplus: number;
+    surplus_value: Money;
+};
+
+export type StockEntryRow = {
+    entry: {
+        id: string;
+        item_id: string;
+        type: StockEntryType;
+        delta: number;
+        counted: number | null;
+        expected: number | null;
+        reason: WriteOffReason | null;
+        note: string | null;
+        reverses_id: string | null;
+        sale_id: string | null;
+        void_decision_id: string | null;
+        ts_ms: number;
+    };
+    arrived_ms: number;
+    time_certain: boolean;
+    /** A count's difference as worked out now; `entry.delta` is the one when counted. */
+    variance: number | null;
+    recorded_by: string | null;
+    /** The phone it came from; null when made on the web. */
+    device: string | null;
+    reversed: boolean;
+    reversible: boolean;
+};

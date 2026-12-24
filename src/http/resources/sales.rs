@@ -4,8 +4,10 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
+use crate::actions::is_late;
 use crate::models::{
-    ItemKind, Machine, Outcome, Payment, Sale, SaleLine, SaleState, Shift, User, VoidHistory,
+    CatalogueItem, ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift,
+    ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -17,8 +19,11 @@ pub struct MachineRef {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleLineResource {
+    pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
+    /// The colour of a product's picture.
+    pub colour: Option<i64>,
     pub machine: Option<MachineRef>,
     pub quantity: i64,
     pub unit_price: MoneyResource,
@@ -38,17 +43,39 @@ pub struct VoidInfo {
     pub id: Uuid,
     pub reason: String,
     pub requested_by: String,
+    /// The phone it came from; none when made on the web.
+    pub device: Option<String>,
     pub requested_ms: i64,
+    pub arrived_ms: i64,
+    pub time_certain: bool,
     pub decision: Option<DecisionInfo>,
     pub after_close: bool,
+}
+
+/// The shift a sale is in, and whose it is.
+#[derive(Clone, Debug, Serialize)]
+pub struct PlaceInfo {
+    pub shift_id: Uuid,
+    pub attendant: String,
 }
 
 /// A sale as the counter and the owner's screens show it (003 contracts/ui-props.md `Sale`).
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
+    #[serde(skip)]
+    pub key: String,
     pub ts_ms: i64,
+    pub arrived_ms: i64,
+    /// It reached the server more than a minute after it was made (013 research R11).
+    pub late: bool,
+    pub time_certain: bool,
     pub recorded_by: String,
+    pub by_owner: bool,
+    /// None for an owner's sale with no shift.
+    pub place: Option<PlaceInfo>,
+    /// The phone it came from; none when made on the web.
+    pub device: Option<String>,
     pub payment: Payment,
     pub gcash_ref: Option<String>,
     pub total: MoneyResource,
@@ -59,8 +86,9 @@ pub struct SaleResource {
 }
 
 impl SaleResource {
-    /// `sales` with their lines, machines, voids and names. `viewer` decides `can_request_void`:
-    /// a sale with no pending or approved void, within the viewer's reach (research R12).
+    /// `sales`, whose shifts are among `shifts`, with their lines, machines, voids and names.
+    /// `viewer` decides `can_request_void`: a sale with no pending or approved void, within the
+    /// viewer's reach (003 research R12) and, for an attendant, their own (011 AS1-7).
     pub async fn many(
         sales: Vec<Sale>,
         shifts: &[Shift],
@@ -84,17 +112,27 @@ impl SaleResource {
             .into_iter()
             .map(|m| (m.id, m.name))
             .collect();
+        let colours = CatalogueItem::colours(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
             .map(|s| s.recorded_by)
+            .chain(shifts.iter().map(|s| s.opened_by))
             .chain(voids.values().flat_map(|h| {
                 h.0.iter()
                     .flat_map(|(r, d)| [Some(r.requested_by), d.as_ref().map(|d| d.decided_by)])
                     .flatten()
             }));
         let names = User::names(people.collect::<Vec<_>>()).await?;
+        let owners = User::owner_ids().await?;
         let name = |id: &Uuid| names.get(id).cloned().unwrap_or_default();
+        let phones = sales.iter().filter_map(|s| s.phone_id).chain(
+            voids
+                .values()
+                .flat_map(|h| h.0.iter().filter_map(|(r, _)| r.phone_id)),
+        );
+        let devices = Phone::names(phones.collect::<Vec<_>>()).await?;
+        let device = |id: Option<Uuid>| id.and_then(|id| devices.get(&id).cloned());
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
 
         Ok(sales
@@ -102,15 +140,25 @@ impl SaleResource {
             .map(|sale| {
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
-                let shift = shifts.iter().find(|s| s.id == sale.shift_id);
-                let closed_ms = shift.and_then(|s| s.closed_ms);
+                let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
+                let closed_ms = shift.and_then(|s| s.closed_arrived_ms);
                 let reachable = viewer.is_owner()
-                    || shift
-                        .is_some_and(|s| crate::models::ShiftPolicy::reach(viewer, s).allowed());
+                    || (sale.recorded_by == viewer.id
+                        && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
                 Self {
                     id: sale.id,
+                    key: sale.submit_key,
                     ts_ms: sale.ts_ms,
+                    arrived_ms: sale.arrived_ms,
+                    late: is_late(sale.ts_ms, sale.arrived_ms),
+                    time_certain: sale.time_certain,
                     recorded_by: name(&sale.recorded_by),
+                    by_owner: owners.contains(&sale.recorded_by),
+                    place: shift.map(|s| PlaceInfo {
+                        shift_id: s.id,
+                        attendant: name(&s.opened_by),
+                    }),
+                    device: device(sale.phone_id),
                     payment: sale.payment,
                     gcash_ref: sale.gcash_ref,
                     total: money(sale.total_minor),
@@ -119,6 +167,8 @@ impl SaleResource {
                         .unwrap_or_default()
                         .into_iter()
                         .map(|l| SaleLineResource {
+                            item_id: l.item_id,
+                            colour: colours.get(&l.item_id).copied(),
                             machine: l.machine_id.map(|id| MachineRef {
                                 id,
                                 name: machines.get(&id).cloned().unwrap_or_default(),
@@ -140,7 +190,10 @@ impl SaleResource {
                             id: r.id,
                             reason: r.reason,
                             requested_by: name(&r.requested_by),
+                            device: device(r.phone_id),
                             requested_ms: r.ts_ms,
+                            arrived_ms: r.arrived_ms,
+                            time_certain: r.time_certain,
                             after_close: d
                                 .as_ref()
                                 .zip(closed_ms)

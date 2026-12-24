@@ -4,8 +4,8 @@ use laravel::console::{Console, command};
 
 use crate::support::parity::{Coverage, read};
 
-/// List every acceptance ID of specs 001, 002, 003, 005, 007, 008 and 009 with the tests named
-/// after it, and fail on any that has none.
+/// List every acceptance ID of specs 001 to 013 with the tests named after it, and fail on any
+/// that has none.
 #[command("wattlark:parity")]
 pub async fn parity(
     /// Folder holding the spec folders.
@@ -17,9 +17,12 @@ pub async fn parity(
     /// Folder holding the vitest tests.
     #[arg(long, default_value = "resources/js/__tests__")]
     js_tests: PathBuf,
+    /// Folder holding the Android app's sources and tests.
+    #[arg(long, default_value = "android/app/src")]
+    app_tests: PathBuf,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let report = match read(&specs, &tests, &js_tests) {
+    let report = match read(&specs, &tests, &js_tests, &app_tests) {
         Ok(report) => report,
         Err(e) => {
             console.error(e.to_string());

@@ -1,0 +1,87 @@
+//! What a record does: the same action the web and the app have always used, at the time it was made.
+
+use super::{Reference, Work, references};
+use crate::actions::sales::Place;
+use crate::actions::{Made, Refusal, sales, shift_closings, shifts, stock, void_requests};
+use crate::models::{EndReason, Phone, PhoneSession, SalePolicy, Shop, User};
+
+pub(super) async fn apply(
+    phone: &Phone,
+    user: &User,
+    work: Work,
+    made: &Made,
+    session: Option<&PhoneSession>,
+) -> laravel::Result<()> {
+    let from = Some(phone.id);
+    match work {
+        Work::ShiftOpen { float } => {
+            shifts::open(user, phone.shop_id, float, from, made).await?;
+        }
+        Work::ShiftClose { shift, counted } => {
+            if made.waited() {
+                refuse_second_closing(phone, user, &shift).await?;
+            }
+            let shift = references::own_open_shift(phone, user, &shift).await?;
+            shift_closings::close(user, &shift, counted, from, made).await?;
+            end_sessions(phone, user, made, session).await?;
+        }
+        Work::Sale { shift, sale } => {
+            references::unused_key(phone, &sale.submit_key).await?;
+            let shift = references::shift_to_sell_in(phone, user, &shift, made).await?;
+            sales::record(user, Place::Shift(&shift), sale, from, made).await?;
+        }
+        Work::VoidRequest { sale, reason } => {
+            let sale = references::sale(phone, &sale).await?;
+            if session.is_some() && !SalePolicy::request_void(user, &sale).await?.allowed() {
+                return Err(laravel::abort(404));
+            }
+            void_requests::request(user, &sale, &reason, from, made).await?;
+        }
+        Work::Stock(new) => {
+            references::unused_key(phone, &new.submit_key).await?;
+            let shop = Shop::find_or_fail(phone.shop_id).await?;
+            stock::record(user, &shop, new, from, made).await?;
+        }
+    }
+    Ok(())
+}
+
+/// An attendant who waits is told there is no open shift; the owner is told what happened to it.
+async fn refuse_second_closing(
+    phone: &Phone,
+    user: &User,
+    shift: &Reference,
+) -> laravel::Result<()> {
+    match references::own_shift(phone, user, shift).await? {
+        Some(shift) if !shift.is_open() => Err(Refusal::conflict(
+            "shift_already_closed",
+            "_form",
+            "This shift was already closed.",
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Closing the shift is the attendant's last act on the tablet (010 AS1-7), also when it was closed
+/// offline: a session from before the closing ends.
+async fn end_sessions(
+    phone: &Phone,
+    user: &User,
+    made: &Made,
+    session: Option<&PhoneSession>,
+) -> laravel::Result<()> {
+    if let Some(session) = session {
+        return PhoneSession::end(session.id, EndReason::ShiftClosed, made.arrived_ms).await;
+    }
+    let before = PhoneSession::query()
+        .filter(PhoneSession::phone_id.eq(phone.id))
+        .filter(PhoneSession::user_id.eq(user.id))
+        .filter(PhoneSession::ended_ms.is_null())
+        .filter(PhoneSession::started_ms.le(made.ms))
+        .get()
+        .await?;
+    for session in before {
+        PhoneSession::end(session.id, EndReason::ShiftClosed, made.arrived_ms).await?;
+    }
+    Ok(())
+}

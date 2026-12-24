@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+web (owner) and Android (attendants, `android/`)
 
 ## Users
 
@@ -15,15 +15,19 @@ The owner uses the screens on a phone at the counter and on a desktop in the bac
 shop's LAN. They are comfortable with technical detail: IP addresses, MACs, watts, volts, amps
 and plug errors may be shown plainly, with a plain-word cause on top.
 
-Spec 003 will add attendants (counter staff who ring up sales during a shift) as a second role
-on the same UI foundation. Today the owner is the only role.
+Attendants (counter staff) work only in the Wattlark Android app on the shop's enrolled phone
+(spec 010): they open and close shifts, ring up sales, ask for voids, and record deliveries,
+write-offs and shelf counts. They cannot use the web screens; the owner approves voids, reverses
+stock mistakes and reviews everything in the browser, with the device named on each record.
 
 ## Product Purpose
 
 Wattlark is the main server of a laundry-shop point of sale. Smart plugs meter every washer and
 dryer independently of the attendant; the server keeps an append-only, hash-chained record of
 readings and gaps, and (with 003/004) reconciles machine cycles against recorded sales so
-unrecorded sales become visible to the owner.
+unrecorded sales become visible to the owner. Products for sale carry stock: every sale, void,
+delivery, write-off and count is an append-only stock entry, so units that went missing with no
+sale and no write-off show up by product and week.
 
 The owner screens (spec 005, redesigned in 006) let the owner set up shops, machines, TP-Link
 accounts and plugs; watch each machine's live power and recording state; read every gap and
@@ -42,7 +46,8 @@ It runs entirely on the shop LAN with no internet and no cloud account.
 ## Operating Context
 
 - One server machine per shop (macOS or Linux), shipped as a single binary; no internet.
-- Owner on a phone at the counter or a desktop in the back; other devices on the LAN.
+- Owner on a phone or a desktop in the back; attendants on the shop's enrolled Android phone,
+  which reaches the server over the LAN through a pinned TLS front.
 - One owner, several shops possible, at most 20 machines per shop.
 - First run: setup only from the server machine, once. Then shop, machines, TP-Link account,
   plug scan and assignment.
@@ -52,7 +57,11 @@ It runs entirely on the shop LAN with no internet and no cloud account.
 
 - Screens: setup, sign-in, shops (create, settings), status (live), machines, accounts, plugs
   and scan, events (filtered, paged), system (storage, change-history check, who changed what),
-  error pages. Every 005 capability and rule holds (specs/005-owner-admin-ui/spec.md).
+  error pages, phones, sales, voids, shifts, item totals and stock. Every 005 capability and
+  rule holds (specs/005-owner-admin-ui/spec.md).
+- The Android app holds no business rule of its own; the server checks every record and decides.
+  While the server cannot be reached the app may keep records and send them later (constitution
+  4.0.0; planned in specs/013-offline-selling, not built yet).
 - Live values at most 2 s old; status for 20 machines usable in under 2 s on a phone.
 - All times shown in the shop's time zone, labelled with it.
 - English only for now; text kept in one place for later translation.

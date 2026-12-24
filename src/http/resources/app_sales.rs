@@ -1,0 +1,230 @@
+//! The attendant API's catalogue, sale and closing shapes (010 attendant-api.md "Shapes").
+
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+use serde::Serialize;
+
+use super::{AppShift, MachineRef, SaleResource, ShiftSummary};
+use crate::actions::machine_statuses::{StatusCode, StoredCycles};
+use crate::actions::plug_states::{self, PlugState};
+use crate::models::{
+    CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, SaleState, Shop, StockEntry,
+};
+use crate::services::PlugLive;
+
+/// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
+#[derive(Debug, Serialize)]
+pub struct AppCatalogue {
+    pub items: Vec<AppItem>,
+    pub machines: Vec<AppMachine>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppItem {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: ItemKind,
+    pub price_minor: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub on_hand: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub low: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub below_zero: Option<bool>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppMachine {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: MachineKind,
+}
+
+impl AppCatalogue {
+    pub async fn load(shop: &Shop) -> laravel::Result<Self> {
+        let on_hand = StockEntry::on_hand_all(shop.id).await?;
+        let items = CatalogueItem::on_sale(shop.id)
+            .await?
+            .into_iter()
+            .map(|(item, price)| {
+                let units = item
+                    .kind
+                    .stocked()
+                    .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
+                AppItem::new(item, &price, units)
+            })
+            .collect();
+        let machines = Machine::query()
+            .filter(Machine::shop_id.eq(shop.id))
+            .filter(Machine::active.eq(true))
+            .order_by(Machine::name)
+            .get()
+            .await?
+            .into_iter()
+            .map(|m| AppMachine {
+                id: m.id,
+                name: m.name,
+                kind: m.kind,
+            })
+            .collect();
+        Ok(Self { items, machines })
+    }
+}
+
+impl AppItem {
+    fn new(item: CatalogueItem, price: &ItemPrice, on_hand: Option<i64>) -> Self {
+        Self {
+            low: on_hand.map(|units| item.is_low(units)),
+            below_zero: on_hand.map(|units| units < 0),
+            id: item.id,
+            kind: item.kind,
+            price_minor: price.price_minor,
+            unit: item.unit,
+            name: item.name,
+            on_hand,
+        }
+    }
+}
+
+/// `GET /machine-states`: whether each active machine counts as running. The plugs check the
+/// attendants' own sales, so no other status and no cause is sent (AS8-11).
+#[derive(Debug, Serialize)]
+pub struct AppMachineStates {
+    pub machines: Vec<AppMachineState>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppMachineState {
+    pub id: Uuid,
+    pub running: bool,
+}
+
+impl AppMachineStates {
+    pub async fn load(
+        shop: &Shop,
+        live: &HashMap<Uuid, PlugLive>,
+        now_ms: i64,
+    ) -> laravel::Result<Self> {
+        let cycles = StoredCycles::of(shop.id).await?;
+        let (fitted, _) = plug_states::fitted(shop, live, now_ms).await?;
+        let running = |machine: &Machine, plug: &PlugState| {
+            cycles.status(machine, None, plug, now_ms).code == StatusCode::Running
+        };
+        let machines = fitted
+            .into_iter()
+            .map(|(machine, plug)| AppMachineState {
+                id: machine.id,
+                running: plug.is_some_and(|(_, state)| running(&machine, &state)),
+            })
+            .collect();
+        Ok(Self { machines })
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppSale {
+    pub id: Uuid,
+    /// The app's own key for it.
+    pub key: String,
+    pub ts_ms: i64,
+    pub arrived_ms: i64,
+    pub late: bool,
+    pub time_certain: bool,
+    pub recorded_by: String,
+    pub by_owner: bool,
+    pub payment: Payment,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gcash_ref: Option<String>,
+    pub total_minor: i64,
+    pub state: SaleState,
+    pub lines: Vec<AppSaleLine>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppSaleLine {
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub machine: Option<MachineRef>,
+    pub quantity: i64,
+    pub unit_price_minor: i64,
+    pub line_total_minor: i64,
+}
+
+impl From<SaleResource> for AppSale {
+    fn from(sale: SaleResource) -> Self {
+        Self {
+            id: sale.id,
+            key: sale.key,
+            ts_ms: sale.ts_ms,
+            arrived_ms: sale.arrived_ms,
+            late: sale.late,
+            time_certain: sale.time_certain,
+            recorded_by: sale.recorded_by,
+            by_owner: sale.by_owner,
+            payment: sale.payment,
+            gcash_ref: sale.gcash_ref,
+            total_minor: sale.total.minor,
+            state: sale.state,
+            lines: sale
+                .lines
+                .into_iter()
+                .map(|l| AppSaleLine {
+                    item_id: l.item_id,
+                    item_name: l.item_name,
+                    item_kind: l.item_kind,
+                    machine: l.machine,
+                    quantity: l.quantity,
+                    unit_price_minor: l.unit_price.minor,
+                    line_total_minor: l.line_total.minor,
+                })
+                .collect(),
+        }
+    }
+}
+
+/// `GET /shifts/current`: the attendant's open shift with its sales, newest first.
+#[derive(Debug, Serialize)]
+pub struct AppShiftSales {
+    #[serde(flatten)]
+    pub shift: AppShift,
+    pub sales: Vec<AppSale>,
+}
+
+/// A `shift_close` record: the closed shift and what the drawer should hold (AS1-7).
+#[derive(Debug, Serialize)]
+pub struct AppClosing {
+    pub shift: AppShift,
+    pub summary: AppClosingSummary,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppClosingSummary {
+    pub expected_minor: i64,
+    pub difference_minor: i64,
+    pub gcash_minor: i64,
+    pub pending_voids: Vec<Uuid>,
+}
+
+impl AppClosing {
+    pub fn new(shift: AppShift, summary: &ShiftSummary, sales: &[AppSale]) -> Self {
+        let pending_voids = sales
+            .iter()
+            .filter(|s| s.state == SaleState::VoidPending)
+            .map(|s| s.id)
+            .collect();
+        Self {
+            shift,
+            summary: AppClosingSummary {
+                expected_minor: summary.expected.minor,
+                difference_minor: summary.difference.as_ref().map_or(0, |d| d.minor),
+                gcash_minor: summary.gcash.minor,
+                pending_voids,
+            },
+        }
+    }
+}

@@ -8,12 +8,31 @@ use serde::Serialize;
 
 use super::{StretchResource, labels};
 use crate::actions::reconciliations::CycleIn;
-use crate::actions::reconciliations::timeline::Entry;
+use crate::actions::reconciliations::timeline::{Entry, Listed};
 use crate::models::{CycleStatus, IncompleteReason, SaleState};
 
 #[derive(Clone, Debug, Serialize)]
+pub struct TimelineEntryResource {
+    #[serde(flatten)]
+    entry: EntryResource,
+    /// Sent only when no shift owns the entry (011 R5).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    no_shift: bool,
+}
+
+impl TimelineEntryResource {
+    /// `names` maps whoever recorded a sale to their username.
+    pub fn new(listed: &Listed, names: &HashMap<Uuid, String>) -> Self {
+        Self {
+            entry: EntryResource::new(&listed.entry, names),
+            no_shift: listed.no_shift,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum TimelineEntryResource {
+pub enum EntryResource {
     Stretch {
         stretch: StretchResource,
     },
@@ -39,9 +58,8 @@ pub enum TimelineEntryResource {
     },
 }
 
-impl TimelineEntryResource {
-    /// `names` maps whoever recorded a sale to their username.
-    pub fn new(entry: &Entry, names: &HashMap<Uuid, String>) -> Self {
+impl EntryResource {
+    fn new(entry: &Entry, names: &HashMap<Uuid, String>) -> Self {
         match entry {
             Entry::Stretch(s) => Self::Stretch {
                 stretch: StretchResource::from(s),

@@ -37,12 +37,14 @@ async fn f003_as3_9_a_shift_can_only_be_closed(_app: Application) {
     .await;
     refused(&format!("DELETE FROM shifts WHERE id = '{id}'")).await;
     let close = format!(
-        "UPDATE shifts SET closed_by = '{owner}', closed_ms = opened_ms + 1, counted_minor = 3000,
+        "UPDATE shifts SET closed_by = '{owner}', closed_ms = opened_ms + 1,
+         closed_arrived_ms = opened_ms + 1, closed_certain = 1, counted_minor = 3000,
          expected_minor = 3000, gcash_minor = 0 WHERE id = '{id}'"
     );
     assert_eq!(run(&close).await, Ok(1));
     refused(&format!(
-        "UPDATE shifts SET closed_by = NULL, closed_ms = NULL, counted_minor = NULL,
+        "UPDATE shifts SET closed_by = NULL, closed_ms = NULL, closed_arrived_ms = NULL,
+         closed_certain = NULL, counted_minor = NULL,
          expected_minor = NULL, gcash_minor = NULL WHERE id = '{id}'"
     ))
     .await;
@@ -51,8 +53,9 @@ async fn f003_as3_9_a_shift_can_only_be_closed(_app: Application) {
     ))
     .await;
     refused(&format!(
-        "INSERT INTO sales (id, shop_id, shift_id, recorded_by, ts_ms, payment, total_minor, submit_key)
-         VALUES ('{}', '{}', '{id}', '{owner}', 1, 'cash', 100, 'abcdefghijklmnopqrstuvwxyz')",
+        "INSERT INTO sales (id, shop_id, shift_id, recorded_by, ts_ms, arrived_ms, payment,
+                            total_minor, submit_key)
+         VALUES ('{}', '{}', '{id}', '{owner}', 1, 1, 'cash', 100, 'abcdefghijklmnopqrstuvwxyz')",
         laravel::str::uuid7(),
         k.shift.shop_id
     ))
@@ -64,8 +67,9 @@ async fn f003_as3_9_a_sale_has_one_live_void(_app: Application) {
     let k = kit().await;
     let new_request = || {
         format!(
-            "INSERT INTO void_requests (id, shop_id, sale_id, reason, requested_by, ts_ms)
-             VALUES ('{}', '{}', '{}', 'Wrong item', '{}', 1)",
+            "INSERT INTO void_requests (id, shop_id, sale_id, reason, requested_by, ts_ms,
+                                        arrived_ms)
+             VALUES ('{}', '{}', '{}', 'Wrong item', '{}', 1, 1)",
             laravel::str::uuid7(),
             k.sale.shop_id,
             k.sale.id,

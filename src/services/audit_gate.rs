@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::models::{AuditEntry, ChainStatus};
-use crate::services::sales_ledger;
+use crate::services::{phone_ledger, sales_ledger, stock_ledger};
 use crate::support::transaction;
 
 #[derive(Clone)]
@@ -26,15 +26,21 @@ impl AuditGate {
         self.0.load(Ordering::SeqCst)
     }
 
-    /// Walks the whole chain, then checks the POS rows against it, and remembers the result. Both
-    /// read one snapshot: a sale saved in between would look unrecorded.
+    /// Walks the whole chain, then checks the POS, stock and phone rows against it, and remembers
+    /// the result. All of it reads one snapshot: a sale saved in between would look unrecorded.
     pub async fn verify(&self) -> laravel::Result<ChainStatus> {
         let status = transaction::read(async || {
             let chain = AuditEntry::verify_chain().await?;
             if !matches!(chain, ChainStatus::Intact { .. }) {
                 return Ok(chain);
             }
-            Ok(sales_ledger::check().await?.unwrap_or(chain))
+            if let Some(mismatch) = sales_ledger::check().await? {
+                return Ok(mismatch);
+            }
+            if let Some(mismatch) = stock_ledger::check().await? {
+                return Ok(mismatch);
+            }
+            Ok(phone_ledger::check().await?.unwrap_or(chain))
         })
         .await?;
         let intact = matches!(status, ChainStatus::Intact { .. });

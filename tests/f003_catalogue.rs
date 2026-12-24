@@ -59,10 +59,10 @@ async fn f003_as2_5_a_price_change_applies_to_new_sales_only(app: Application) {
         .await
         .assert_inertia()
         .component("Catalogue")
-        .equals("kinds", ["washer", "dryer", "other"])
+        .equals("kinds", ["washer", "dryer", "product", "service"])
         .first("items", |i| {
             i.equals("name", "Detergent")
-                .equals("kind", "other")
+                .equals("kind", "service")
                 .equals("active", true)
                 .equals("price", json!({ "minor": 1_500, "text": "₱15.00" }))
                 .etc()
@@ -111,7 +111,7 @@ async fn f003_as2_7_bad_prices_are_refused(app: Application) {
     for bad in ["-5", "0", "0.00", "1,000", "1.234", "abc", ""] {
         let form = [
             ("name", "Fabric softener"),
-            ("kind", "other"),
+            ("kind", "service"),
             ("price", bad),
         ];
         app.post(&list)
@@ -137,7 +137,7 @@ async fn f003_as2_7_bad_prices_are_refused(app: Application) {
     // A good one is added; its name is then taken.
     let form = [
         ("name", "Fabric softener"),
-        ("kind", "other"),
+        ("kind", "service"),
         ("price", "12.5"),
     ];
     app.post(&list)

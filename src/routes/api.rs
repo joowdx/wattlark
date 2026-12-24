@@ -1,7 +1,12 @@
+use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
+use crate::http::guards::{AttendantTokens, WatchingTokens};
+use crate::http::handlers::api::attendant;
 use crate::http::handlers::shop_live_feeds;
-use crate::http::middleware::{audit_ok, loopback_only, owner_only};
+use crate::http::middleware::{
+    audit_ok, last_record, loopback_only, owner_only, server_time, supported_app,
+};
 
 use crate::http::handlers::api::{
     account_passwords, accounts, audit_entries, audit_verifications, events, health, machine_plugs,
@@ -9,7 +14,37 @@ use crate::http::handlers::api::{
 };
 
 pub fn routes(route: &mut Router) {
-    // The API is the owner's (003 research R12).
+    // The attendant app, by device and session tokens (010 research R1, R8).
+    route
+        .prefix("/attendant/v1")
+        .middleware((server_time, supported_app))
+        .group(|route| {
+            route.post("/enrolments", attendant::enrolments::store);
+            route.post("/sessions", attendant::sessions::store);
+            route.post("/sessions/resumed", attendant::resumed_sessions::store);
+            route.post("/contact", attendant::contacts::store);
+            route.middleware(audit_ok).group(|route| {
+                route.post("/records", attendant::records::store);
+            });
+            route
+                .middleware(Authenticate::via::<WatchingTokens>())
+                .group(|route| {
+                    route.get("/machine-states", attendant::machine_states::index);
+                });
+            route
+                .middleware(Authenticate::via::<AttendantTokens>())
+                .group(|route| {
+                    route.delete("/sessions/current", attendant::sessions::destroy);
+                    route.middleware(last_record).group(|route| {
+                        route.get("/me", attendant::me::show);
+                        route.get("/catalogue", attendant::catalogue::index);
+                        route.get("/shifts/current", attendant::shifts::show);
+                        route.get("/stock", attendant::stock::index);
+                    });
+                });
+        });
+
+    // The rest of the API is the owner's (003 research R12).
     route.middleware(owner_only).group(|route| {
         route.middleware((loopback_only, audit_ok)).group(|route| {
             route.post("/setup", setup::store);

@@ -207,24 +207,24 @@ impl Event {
         .await
     }
 
-    pub async fn open_gap_for_plug(plug: Uuid) -> laravel::Result<Option<Self>> {
+    /// The shop's open gaps, one a plug at most.
+    pub async fn open_gaps_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
         Self::query()
-            .filter(Self::device_id.eq(plug))
+            .filter(Self::shop_id.eq(shop))
             .filter(Self::kind.eq(EventKind::Gap))
             .filter(Self::ended_ms.is_null())
-            .first()
+            .get()
             .await
     }
 
-    /// When the owner last disabled the plug.
-    pub async fn last_disabled_ms(plug: Uuid) -> laravel::Result<Option<i64>> {
-        Ok(Self::query()
-            .filter(Self::device_id.eq(plug))
+    /// Each time a plug of the shop was disabled, oldest first.
+    pub async fn disabled_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
             .filter(Self::kind.eq(EventKind::DeviceDisabled))
-            .order_by(Self::started_ms.desc())
-            .first()
-            .await?
-            .map(|e| e.started_ms))
+            .order_by(Self::started_ms)
+            .get()
+            .await
     }
 }
 

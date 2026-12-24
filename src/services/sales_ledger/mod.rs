@@ -1,0 +1,14 @@
+//! Rows ⇄ audit entries for the POS tables (003 research R4a). Triggers stop edits through the
+//! app; this catches an edit made by someone who dropped a trigger: every stored row must equal
+//! the audit entry written with it, and every POS entry must still have its row.
+//!
+//! The `*_data` builders are the single source of an entry's `data`: actions write them, the check
+//! compares them. An entry may carry extra keys (`previous_minor`, `pending`); only these count.
+
+mod check;
+mod data;
+
+pub use check::check;
+pub use data::{
+    price_data, sale_data, shift_close_data, shift_open_data, void_decision_data, void_request_data,
+};

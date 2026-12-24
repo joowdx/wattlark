@@ -1,19 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import DataTable from '@/components/DataTable';
+import Named from '@/components/Named';
+import Picture from '@/components/Picture';
 import StretchList from '@/components/StretchList';
 import VerdictBadge from '@/components/VerdictBadge';
 import type { MachineRow } from '@/types';
 
 /** What else a row should say: voids left out or pending, the grace window, unrecognised use. */
-export function rowNotes(row: MachineRow): string[] {
+function rowNotes(row: MachineRow): string[] {
     return [
         row.voided > 0 &&
             `${row.voided} voided, left out${row.voided_after_close ? ' (voided after the close)' : ''}`,
@@ -27,14 +21,15 @@ export function rowNotes(row: MachineRow): string[] {
     ].filter((n): n is string => Boolean(n));
 }
 
-function Notes({ row, tz }: { row: MachineRow; tz: string }) {
+/** A row's blind stretches and notes; null when it has neither, so a phone leaves the cell out. */
+export function notesOf(row: MachineRow, tz: string) {
     const notes = rowNotes(row);
 
-    return (
-        <div className="flex flex-col gap-1">
+    return row.stretches.length + notes.length === 0 ? null : (
+        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
             <StretchList stretches={row.stretches} tz={tz} />
             {notes.length > 0 && (
-                <ul className="flex flex-col gap-0.5 text-sm text-muted-foreground">
+                <ul className="flex flex-col gap-0.5">
                     {notes.map((n) => (
                         <li key={n}>{n}</li>
                     ))}
@@ -44,83 +39,61 @@ function Notes({ row, tz }: { row: MachineRow; tz: string }) {
     );
 }
 
-function MachineLink({ row }: { row: MachineRow }) {
-    return (
-        <Link
-            href={row.href}
-            className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
-        >
-            {row.machine.name}
-        </Link>
-    );
-}
-
-/**
- * One row per machine, sold against counted (004 US1): a table on wide screens, cards on a phone or tablet.
- */
+/** One row per machine, sold against counted (004 US1). */
 export default function ReconciliationRows({
+    label,
     rows,
     tz,
 }: {
+    label: string;
     rows: MachineRow[];
     tz: string;
 }) {
     return (
-        <>
-            <div className="hidden rounded-xl border bg-card lg:block">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Machine</TableHead>
-                            <TableHead className="text-right">Sold</TableHead>
-                            <TableHead>Counted</TableHead>
-                            <TableHead>Verdict</TableHead>
-                            <TableHead>Notes</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.map((row) => (
-                            <TableRow key={row.machine.id}>
-                                <TableCell>
-                                    <MachineLink row={row} />
-                                </TableCell>
-                                <TableCell className="text-right tabular-nums">
-                                    {row.sold}
-                                </TableCell>
-                                <TableCell className="tabular-nums">
-                                    {row.counted_label}
-                                </TableCell>
-                                <TableCell className="max-w-64 whitespace-normal">
-                                    <VerdictBadge row={row} />
-                                </TableCell>
-                                <TableCell className="min-w-56 whitespace-normal">
-                                    <Notes row={row} tz={tz} />
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
-            <ul className="flex flex-col gap-3 lg:hidden">
-                {rows.map((row) => (
-                    <li key={row.machine.id}>
-                        <Card className="gap-3 py-4">
-                            <CardHeader className="px-4">
-                                <CardTitle>
-                                    <MachineLink row={row} />
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex flex-col gap-2 px-4">
-                                <p className="tabular-nums">
-                                    {row.sold} sold, {row.counted_label}
-                                </p>
-                                <VerdictBadge row={row} />
-                                <Notes row={row} tz={tz} />
-                            </CardContent>
-                        </Card>
-                    </li>
-                ))}
-            </ul>
-        </>
+        <DataTable
+            label={label}
+            rows={rows}
+            rowKey={(row) => row.machine.id}
+            columns={[
+                {
+                    key: 'machine',
+                    label: 'Machine',
+                    cell: ({ machine, href }) => (
+                        <Named
+                            picture={<Picture kind={machine.kind} size={42} />}
+                        >
+                            <Link
+                                href={href}
+                                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+                            >
+                                {machine.name}
+                            </Link>
+                        </Named>
+                    ),
+                },
+                {
+                    key: 'sold',
+                    label: 'Sold',
+                    align: 'end',
+                    cell: (row) => row.sold,
+                },
+                {
+                    key: 'counted',
+                    label: 'Counted',
+                    align: 'end',
+                    cell: (row) => row.counted_label,
+                },
+                {
+                    key: 'verdict',
+                    label: 'Verdict',
+                    cell: (row) => <VerdictBadge row={row} />,
+                },
+                {
+                    key: 'notes',
+                    label: 'Notes',
+                    cell: (row) => notesOf(row, tz),
+                },
+            ]}
+        />
     );
 }

@@ -4,7 +4,10 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ItemKind, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory};
+use crate::models::{
+    CatalogueItem, ItemKind, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory,
+};
+use crate::support::shop_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -18,18 +21,25 @@ pub enum Payment {
 pub struct Sale {
     pub id: Uuid,
     pub shop_id: Uuid,
-    pub shift_id: Uuid,
+    /// The shop's open shift when it was recorded; None for an owner's sale with none open.
+    pub shift_id: Option<Uuid>,
     pub recorded_by: Uuid,
+    /// When it was made.
     pub ts_ms: i64,
+    /// When the server got it; later than `ts_ms` for a sale made offline (013).
+    pub arrived_ms: i64,
+    pub time_certain: bool,
     pub payment: Payment,
     pub gcash_ref: Option<String>,
     pub total_minor: i64,
     pub submit_key: String,
+    /// The phone the sale was recorded on; None at the browser counter.
+    pub phone_id: Option<Uuid>,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
     #[belongs_to]
-    pub shift: BelongsTo<Shift>,
+    pub shift: BelongsTo<Option<Shift>>,
     #[belongs_to(foreign_key = "recorded_by")]
     pub recorder: BelongsTo<User>,
 }
@@ -60,6 +70,60 @@ impl Sale {
     }
 }
 
+/// One owner's sales of one of the shop's days made with no shift open (011 data-model.md).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoShiftDay {
+    /// `YYYY-MM-DD` in the shop's zone.
+    pub date: String,
+    pub owner: Uuid,
+    /// How many were recorded, voided ones too.
+    pub sales: i64,
+    /// Cash and GCash leave voided sales out.
+    pub cash_minor: i64,
+    pub gcash_minor: i64,
+    pub voided_minor: i64,
+    pub last_ms: i64,
+}
+
+impl NoShiftDay {
+    /// `sales` by day and owner, the newest sale's group first.
+    pub async fn of(sales: &[Sale], zone: &str) -> laravel::Result<Vec<Self>> {
+        let voids = VoidHistory::of(&sales.iter().map(|s| s.id).collect::<Vec<_>>()).await?;
+        let mut days: Vec<Self> = Vec::new();
+        for sale in sales {
+            let date = shop_time::local_text(sale.ts_ms, zone)?[..10].to_owned();
+            let found = days
+                .iter()
+                .position(|d| d.owner == sale.recorded_by && d.date == date);
+            let at = found.unwrap_or_else(|| {
+                days.push(Self {
+                    date,
+                    owner: sale.recorded_by,
+                    sales: 0,
+                    cash_minor: 0,
+                    gcash_minor: 0,
+                    voided_minor: 0,
+                    last_ms: sale.ts_ms,
+                });
+                days.len() - 1
+            });
+            let day = &mut days[at];
+            day.sales += 1;
+            day.last_ms = day.last_ms.max(sale.ts_ms);
+            let voided = voids
+                .get(&sale.id)
+                .is_some_and(|h| h.state() == SaleState::Voided);
+            *match (voided, sale.payment) {
+                (true, _) => &mut day.voided_minor,
+                (false, Payment::Cash) => &mut day.cash_minor,
+                (false, Payment::Gcash) => &mut day.gcash_minor,
+            } += sale.total_minor;
+        }
+        days.sort_by_key(|d| std::cmp::Reverse(d.last_ms));
+        Ok(days)
+    }
+}
+
 /// What one item sold over a range (003 data-model.md "Item totals").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ItemTotal {
@@ -67,6 +131,8 @@ pub struct ItemTotal {
     /// The name on the item's newest line in the range.
     pub name: String,
     pub kind: ItemKind,
+    /// The colour of a product's picture.
+    pub colour: Option<i64>,
     pub quantity: i64,
     pub amount_minor: i64,
 }
@@ -114,10 +180,15 @@ impl Sale {
                     item_id: line.item_id,
                     name: line.item_name,
                     kind: line.item_kind,
+                    colour: None,
                     quantity: line.quantity,
                     amount_minor: line.line_total_minor,
                 }),
             }
+        }
+        let colours = CatalogueItem::colours(totals.iter().map(|t| t.item_id)).await?;
+        for t in &mut totals {
+            t.colour = colours.get(&t.item_id).copied();
         }
         totals.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(totals)
@@ -140,11 +211,14 @@ pub struct SaleFactory;
 
 impl SaleFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<Sale> {
+        let now = crate::support::now_ms();
         create!(Sale {
             shop: Shop::factory(),
             shift: Shift::factory(),
             recorder: User::factory(),
-            ts_ms: crate::support::now_ms(),
+            ts_ms: now,
+            arrived_ms: now,
+            time_certain: true,
             payment: Payment::Cash,
             total_minor: 100,
             submit_key: laravel::str::random(32),
@@ -154,6 +228,11 @@ impl SaleFactory {
     pub fn gcash(self, reference: impl Into<String>) -> Self {
         let reference = reference.into();
         self.state(move |sale, _| sale.payment(Payment::Gcash).gcash_ref(Some(&reference)))
+    }
+
+    /// An owner's sale recorded while no shift was open.
+    pub fn no_shift(self) -> Self {
+        self.state(|sale, _| sale.shift_id(None::<Uuid>))
     }
 
     /// Sets the total to the lines' sum and writes the lines after the sale.
@@ -193,7 +272,11 @@ impl SalePolicy {
         if user.is_owner() {
             return Ok(Access::allow());
         }
-        Ok(match Shift::find(sale.shift_id).await? {
+        let shift = match sale.shift_id {
+            Some(id) => Shift::find(id).await?,
+            None => None,
+        };
+        Ok(match shift {
             Some(shift) => ShiftPolicy::reach(user, &shift),
             None => Access::deny_as_not_found(),
         })

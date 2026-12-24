@@ -250,3 +250,26 @@ async fn f005_as3_2_move_plug_through_the_confirm_in_the_browser(app: Applicatio
     .await;
     chrome.close().await;
 }
+
+/// The page is opened by its tab, not by its address: the server then knows it only from the form.
+#[laravel::test(app = browser_common::create)]
+async fn f013_as6_4_a_refused_answer_stays_on_the_held_records(app: Application) {
+    let Some(chrome) = chrome("f013_as6_4_a_refused_answer_stays_on_the_held_records").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    owner_pages(&app, &f).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in(&format!("/shops/{}/shifts", f.shop)).await;
+
+    tab.click(&q("nav a[href$='/held-records']")).await;
+    let accept = button("main", "Accept");
+    tab.must(format!("{accept} != null"), "no held record")
+        .await;
+    tab.click(&accept).await;
+    let told = "location.pathname.endsWith('/held-records') && document.querySelector('main').textContent.includes('Say why.')";
+    tab.must(told, "the error is not shown on the page").await;
+    chrome.close().await;
+}

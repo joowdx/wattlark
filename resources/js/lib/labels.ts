@@ -1,5 +1,11 @@
 import { usePage } from '@inertiajs/react';
-import type { ItemKind, Labels, Payment, SaleState } from '@/types';
+import type {
+    ItemKind,
+    Labels,
+    Payment,
+    SaleState,
+    WriteOffReason,
+} from '@/types';
 
 // Plain words for the codes the screens show (005 FR-011). The texts live in
 // src/http/resources/labels.rs and arrive once as the `labels` shared prop.
@@ -47,9 +53,10 @@ export function cycleFlags(cycle: {
 
 /** What a price-list item is sold for (spec 003). */
 export const ITEM_KINDS: Record<ItemKind, string> = {
-    washer: 'Wash',
-    dryer: 'Dry',
-    other: 'Other (soap, softener, bags)',
+    washer: 'Washer service',
+    dryer: 'Dryer service',
+    product: 'Product',
+    service: 'Service',
 };
 
 export const PAYMENTS: Record<Payment, string> = {
@@ -64,8 +71,20 @@ export const SALE_STATES: Record<SaleState, string> = {
     void_rejected: 'Void rejected',
 };
 
+export const WRITE_OFF_REASONS: Record<WriteOffReason, string> = {
+    damaged: 'Damaged',
+    expired: 'Expired',
+    shop_use: 'Shop use',
+    other: 'Other',
+};
+
 /** The owner's answer to a void request. */
 export const VOID_OUTCOMES: Record<'approve' | 'reject', string> = {
     approve: 'Approved',
     reject: 'Rejected',
 };
+
+/** Who did it, and on which shop phone when it came from the app (010 AS7-7). */
+export function withDevice(name: string, device?: string | null): string {
+    return device ? `${name} · ${device}` : name;
+}

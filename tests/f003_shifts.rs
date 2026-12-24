@@ -48,7 +48,7 @@ async fn f003_as4_1_shifts_are_listed_newest_first_with_totals(app: Application)
         .equals("totals.expected.minor", 118_000)
         .equals("totals.counted.minor", 62_000)
         .equals("totals.difference.minor", 0)
-        .has_count("attendants", 3)
+        .has_count("attendants", 2)
         .equals(
             "filters",
             json!({ "attendant": null, "from": null, "to": null }),

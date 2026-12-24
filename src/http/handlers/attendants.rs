@@ -11,7 +11,7 @@ use crate::models::{Role, Shift, Shop, User};
 use crate::services::{Clock, Secret};
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
-    let opener = Shift::open_in(shop.id).await?.map(|s| s.opened_by);
+    let open = Shift::all_open(shop.id).await?;
     let attendants: Vec<AttendantRow> = User::query()
         .filter(User::shop_id.eq(shop.id))
         .filter(User::role.eq(Role::Attendant))
@@ -20,7 +20,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .await?
         .into_iter()
         .map(|u| {
-            let open = opener == Some(u.id);
+            let open = open.iter().any(|s| s.opened_by == u.id);
             AttendantRow::new(u, open)
         })
         .collect();

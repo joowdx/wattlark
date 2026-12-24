@@ -1,13 +1,14 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Field from '@/components/Field';
+import LateTimes from '@/components/LateTimes';
 import { Button } from '@/components/ui/button';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { VOID_OUTCOMES } from '@/lib/labels';
+import { VOID_OUTCOMES, withDevice } from '@/lib/labels';
 import { voidRequests } from '@/lib/routes';
 import type { Sale, VoidInfo } from '@/types';
 
@@ -18,8 +19,15 @@ export function VoidNote({ info }: { info: VoidInfo }) {
     return (
         <div className="text-sm text-muted-foreground">
             <p>
-                {info.requested_by} asked to void it: “{info.reason}”
+                {withDevice(info.requested_by, info.device)} asked to void it: “
+                {info.reason}”
             </p>
+            <LateTimes
+                verb="Asked"
+                ms={info.requested_ms}
+                arrivedMs={info.arrived_ms}
+                certain={info.time_certain}
+            />
             {decision && (
                 <p>
                     {VOID_OUTCOMES[decision.outcome]} by {decision.by}
@@ -50,7 +58,7 @@ export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
     return (
         <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="self-start">
+                <Button variant="outline" size="sm" className="self-start">
                     {owner ? 'Void sale' : 'Request void'}
                 </Button>
             </CollapsibleTrigger>
@@ -70,7 +78,6 @@ export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
                 />
                 <Button
                     type="button"
-                    variant="outline"
                     size="sm"
                     className="self-start"
                     disabled={form.processing}

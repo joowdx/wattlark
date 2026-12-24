@@ -1,15 +1,14 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import Empty from '@/components/Empty';
 import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
+import PageHeader from '@/components/PageHeader';
+import Row from '@/components/Row';
 import ScanForm from '@/components/ScanForm';
-import SetupNav from '@/components/SetupNav';
+import SetupTabs from '@/components/SetupTabs';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import AppLayout from '@/layouts/AppLayout';
-import { MachineSelect } from '@/pages/Plugs';
+import { MachineSelect, PlugPicture } from '@/pages/Plugs';
 import { plugs } from '@/lib/routes';
 import type { Account, FormErrors, Machine, SharedProps } from '@/types';
 
@@ -18,7 +17,7 @@ type Found = {
     ip: string;
     model: string;
     driver: string | null;
-    registered_device_id: number | null;
+    registered_device_id: string | null;
     machine_name: string | null;
 };
 
@@ -46,79 +45,67 @@ export default function Scan({
     const fresh = result.found.filter((f) => f.registered_device_id === null);
 
     return (
-        <AppLayout title="Scan results" section="setup">
-            <SetupNav shopId={shop.id} current="plugs" />
-
-            <div className="max-w-2xl space-y-6">
-                <Heading
-                    title="Scan results"
-                    description={
-                        <span role="status">
-                            {result.target ?? 'Whole network'} at{' '}
-                            <ShopTime ms={result.at_ms} tz={shop.time_zone} />:{' '}
-                            {result.found.length === 1
-                                ? '1 plug found'
-                                : `${result.found.length} plugs found`}
-                            .
+        <>
+            <PageHeader label="Setup" title="Scan results">
+                <span role="status">
+                    {result.target ?? 'Whole network'} at{' '}
+                    <ShopTime ms={result.at_ms} tz={shop.time_zone} />:{' '}
+                    {result.found.length === 1
+                        ? '1 plug found'
+                        : `${result.found.length} plugs found`}
+                    .
+                </span>
+            </PageHeader>
+            <SetupTabs shopId={shop.id} current="plugs" />
+            <FormError errors={errors} />
+            {result.found.length === 0 ? (
+                <>
+                    <Empty>
+                        <span className="block font-semibold text-foreground">
+                            No plugs found.
                         </span>
-                    }
-                />
-                <FormError errors={errors} />
-
-                {result.found.length === 0 ? (
-                    <div className="space-y-6">
-                        <div className="rounded-xl border border-dashed p-6">
-                            <p className="text-sm font-medium">
-                                No plugs found.
-                            </p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                A plug on another subnet does not hear a
-                                whole-network scan. Scan it by its IP address,
-                                shown in the router or the Tapo app.
-                            </p>
-                        </div>
+                        A plug on another subnet does not hear a whole-network
+                        scan. Scan it by its IP address, shown in the router or
+                        the Tapo app.
+                    </Empty>
+                    <ScanForm shopId={shop.id} accounts={accounts} />
+                </>
+            ) : (
+                <>
+                    <ul className="flex flex-col gap-3">
+                        {result.found.map((f) => (
+                            <FoundItem
+                                key={f.mac}
+                                found={f}
+                                shopId={shop.id}
+                                accountId={result.account_id}
+                                machines={machines}
+                                errors={errors}
+                            />
+                        ))}
+                    </ul>
+                    <div className="flex flex-col gap-4">
+                        <p className="text-muted-foreground">
+                            {fresh.length === 0
+                                ? 'Every plug found is registered. '
+                                : ''}
+                            Missing a plug? Scan it by its IP address.
+                        </p>
                         <ScanForm shopId={shop.id} accounts={accounts} />
+                        <Link
+                            href={plugs.index.url(shop.id)}
+                            className="inline-flex min-h-11 items-center self-start underline underline-offset-4"
+                        >
+                            Back to plugs
+                        </Link>
                     </div>
-                ) : (
-                    <>
-                        <Card className="py-0">
-                            <CardContent className="px-0">
-                                <ul className="divide-y">
-                                    {result.found.map((f) => (
-                                        <FoundItem
-                                            key={f.mac}
-                                            found={f}
-                                            shopId={shop.id}
-                                            accountId={result.account_id}
-                                            machines={machines}
-                                            errors={errors}
-                                        />
-                                    ))}
-                                </ul>
-                            </CardContent>
-                        </Card>
-                        <Separator />
-                        <div className="space-y-4">
-                            <p className="text-sm text-muted-foreground">
-                                {fresh.length === 0
-                                    ? 'Every plug found is registered. '
-                                    : ''}
-                                Missing a plug? Scan it by its IP address.
-                            </p>
-                            <ScanForm shopId={shop.id} accounts={accounts} />
-                            <Link
-                                href={plugs.index.url(shop.id)}
-                                className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-                            >
-                                Back to plugs
-                            </Link>
-                        </div>
-                    </>
-                )}
-            </div>
-        </AppLayout>
+                </>
+            )}
+        </>
     );
 }
+
+Scan.layout = { title: 'Scan results', section: 'setup', tint: '#333333' };
 
 function FoundItem({
     found,
@@ -133,75 +120,96 @@ function FoundItem({
     machines: Machine[];
     errors: FormErrors;
 }) {
-    const meta = [found.model, found.ip, found.mac].join(' · ');
+    const meta = (
+        <p className="wrap-anywhere tabular-nums">
+            {[found.model, found.ip, found.mac].join(' · ')}
+        </p>
+    );
 
     if (found.registered_device_id !== null) {
         return (
-            <li
+            <Row
                 data-mac={found.mac}
-                className="flex items-center justify-between gap-3 px-4 py-3"
+                picture={
+                    <PlugPicture
+                        machine={machines.find(
+                            (m) => m.device_id === found.registered_device_id,
+                        )}
+                    />
+                }
+                title={found.machine_name ?? 'Not assigned'}
+                actions={<Badge variant="secondary">Registered</Badge>}
             >
-                <div className="min-w-0 space-y-1">
-                    <div className="text-sm font-medium">
-                        {found.machine_name ?? 'Not assigned'}
-                    </div>
-                    <div className="text-sm break-all text-muted-foreground tabular-nums">
-                        {meta}
-                    </div>
-                </div>
-                <Badge variant="secondary">Registered</Badge>
-            </li>
+                {meta}
+            </Row>
         );
     }
 
     return (
-        <li data-mac={found.mac} className="space-y-1 px-4 py-3">
-            <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Not registered</span>
-                <Badge variant="outline">New</Badge>
-            </div>
-            <div className="text-sm break-all text-muted-foreground tabular-nums">
-                {meta}
-            </div>
-            {found.driver === null ? (
-                <p className="mt-2 text-sm">That plug type is not supported.</p>
-            ) : (
-                <Form
-                    {...plugs.store.form(shopId)}
-                    disableWhileProcessing
-                    className="mt-3 flex max-w-md flex-col gap-3"
-                >
-                    {({ processing }) => (
-                        <>
-                            <input type="hidden" name="mac" value={found.mac} />
-                            <input type="hidden" name="ip" value={found.ip} />
-                            <input
-                                type="hidden"
-                                name="driver"
-                                value={found.driver ?? ''}
-                            />
-                            <input
-                                type="hidden"
-                                name="account_id"
-                                value={accountId}
-                            />
-                            <MachineSelect
-                                id={`found-${found.mac.replaceAll(':', '')}-machine`}
-                                machines={machines}
-                                error={errors.machine_id}
-                            />
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Adding…' : 'Add this plug'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
+        <Row
+            data-mac={found.mac}
+            picture={<PlugPicture />}
+            title={
+                <span className="flex flex-wrap items-center gap-2">
+                    Not registered
+                    <Badge variant="outline">New</Badge>
+                </span>
+            }
+            below={
+                found.driver !== null && (
+                    <Form
+                        {...plugs.store.form(shopId)}
+                        disableWhileProcessing
+                        className="flex flex-wrap items-end gap-3"
+                    >
+                        {({ processing }) => (
+                            <>
+                                <input
+                                    type="hidden"
+                                    name="mac"
+                                    value={found.mac}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="ip"
+                                    value={found.ip}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="driver"
+                                    value={found.driver ?? ''}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="account_id"
+                                    value={accountId}
+                                />
+                                <div className="max-w-md min-w-0 flex-[1_1_16rem]">
+                                    <MachineSelect
+                                        id={`found-${found.mac.replaceAll(':', '')}-machine`}
+                                        machines={machines}
+                                        error={errors.machine_id}
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    disabled={processing}
+                                    aria-busy={processing || undefined}
+                                >
+                                    {processing ? 'Adding…' : 'Add this plug'}
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                )
+            }
+        >
+            {meta}
+            {found.driver === null && (
+                <p className="text-foreground">
+                    That plug type is not supported.
+                </p>
             )}
-        </li>
+        </Row>
     );
 }

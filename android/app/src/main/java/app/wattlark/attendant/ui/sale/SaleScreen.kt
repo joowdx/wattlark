@@ -1,0 +1,193 @@
+package app.wattlark.attendant.ui.sale
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.wattlark.attendant.R
+import app.wattlark.attendant.api.CatalogueItem
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.ui.components.Account
+import app.wattlark.attendant.ui.components.ItemCard
+import app.wattlark.attendant.ui.components.KindChips
+import app.wattlark.attendant.ui.components.MachineServiceCard
+import app.wattlark.attendant.ui.components.MachineSheet
+import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.SaleBar
+import app.wattlark.attendant.ui.components.ScreenHeader
+import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.Skeleton
+import app.wattlark.attendant.ui.components.StatusBanner
+import app.wattlark.attendant.ui.components.formatShopTimeSince
+import app.wattlark.attendant.ui.components.headerFade
+import app.wattlark.attendant.ui.components.largeFont
+import app.wattlark.attendant.ui.components.topInset
+import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.HeaderColors
+import app.wattlark.attendant.ui.theme.LocalMotionAllowed
+import app.wattlark.attendant.ui.theme.LocalTablet
+import app.wattlark.attendant.ui.theme.MOTION_MS
+import app.wattlark.attendant.ui.theme.PictureColors
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
+
+/** The Sell tab: chips, the washer and dryer cards, products and services, and the sale bar. */
+@Composable
+fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val states by viewModel.machineStates.collectAsStateWithLifecycle(MachineStates.NotKnown)
+    val motion = LocalMotionAllowed.current
+    val currency = shop.currency
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
+            LazyVerticalGrid(
+                columns = columns(),
+                state = grid,
+                contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, bottom = ScreenMargin),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                wide("head") { Head(state, states, viewModel, shop, account) }
+                section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
+                section(R.string.kind_services, ItemKind.Service, state, viewModel, currency)
+            }
+            SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+        AnimatedVisibility(
+            visible = state.lines.isNotEmpty(),
+            enter = if (motion) fadeIn(tween(MOTION_MS)) else EnterTransition.None,
+            exit = if (motion) fadeOut(tween(MOTION_MS)) else ExitTransition.None,
+        ) {
+            SaleBar(state.lines, state.count, state.totalMinor, currency, viewModel::openSheet, Modifier.padding(8.dp))
+        }
+    }
+
+    state.choosingMachineFor?.let { item ->
+        MachineSheet(item, state.machinesFor(item), states, viewModel::chooseMachine, viewModel::dismissMachines)
+    }
+}
+
+/** Three cards in a row on a phone, two from 150 % font size, more on a tablet. */
+@Composable
+private fun columns(): GridCells = when {
+    LocalTablet.current -> GridCells.Adaptive(if (largeFont()) 220.dp else 150.dp)
+    largeFont() -> GridCells.Fixed(2)
+    else -> GridCells.Adaptive(98.dp)
+}
+
+private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+
+private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
+    val items = state.items.filter { it.kind == kind }
+    if (items.isEmpty()) return
+    wide(kind.name) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+    }
+    items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), state.unitsAreOwn, onClick = { viewModel.tap(item) }) }
+}
+
+@Composable
+private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, shop: Shop, account: Account) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(state.filter.headerColor, bleed = ScreenMargin).topInset()) {
+        Column {
+            ScreenHeader(stringResource(R.string.sale_title), account = account)
+            KindChips(state.filter, viewModel::filter)
+        }
+        state.pricesFromMs?.let { PricesFrom(it, viewModel, shop.timeZone) }
+        state.banner?.let { StatusBanner(it) }
+        when {
+            state.loading -> {
+                Skeleton(116, columns = 2)
+                Skeleton(150, 150, columns = 3)
+            }
+            state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), viewModel::loadCatalogue)
+            state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
+            else -> ServiceCards(state, states, viewModel, shop.currency)
+        }
+    }
+}
+
+/** How old the prices are while the server is away. */
+@Composable
+private fun PricesFrom(receivedMs: Long, viewModel: SaleViewModel, timeZone: String) {
+    val nowMs by produceState(receivedMs, receivedMs) {
+        while (true) {
+            value = viewModel.nowMs()
+            delay(1.minutes)
+        }
+    }
+    Text(
+        stringResource(R.string.prices_from, formatShopTimeSince(receivedMs, nowMs, timeZone)),
+        style = MaterialTheme.typography.bodySmall,
+        color = AppColors.SecondaryOnColor,
+    )
+}
+
+/** Two side by side, or one under the other from 150 % font size. */
+@Composable
+private fun ServiceCards(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, currency: String) {
+    val cards = state.items.filter { it.kind == ItemKind.Washer || it.kind == ItemKind.Dryer }
+    cards.chunked(if (largeFont()) 1 else 2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Max)) {
+            row.forEach { item ->
+                MachineServiceCard(
+                    item,
+                    currency,
+                    state.inSale(item),
+                    state.machinesFor(item),
+                    states,
+                    onClick = { viewModel.tap(item) },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+private fun SaleScreenState.inSale(item: CatalogueItem): Long = lines.filter { it.item.id == item.id }.sumOf { it.quantity }
+
+private val KindFilter.headerColor: Color
+    get() = when (this) {
+        KindFilter.All -> HeaderColors.Sell
+        KindFilter.Wash -> PictureColors.Washer.dark
+        KindFilter.Dry -> PictureColors.Dryer.dark
+        KindFilter.Products -> PictureColors.Product0.dark
+        KindFilter.Services -> PictureColors.Service.dark
+    }

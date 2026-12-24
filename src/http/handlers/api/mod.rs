@@ -2,6 +2,7 @@
 
 pub mod account_passwords;
 pub mod accounts;
+pub mod attendant;
 pub mod audit_entries;
 pub mod audit_verifications;
 pub mod events;

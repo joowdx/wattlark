@@ -1,0 +1,126 @@
+package app.wattlark.attendant.ui.shift
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.wattlark.attendant.R
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.Sale
+import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.records.ShownShift
+import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.Picture
+import app.wattlark.attendant.ui.components.PillButton
+import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.formatMoney
+import app.wattlark.attendant.ui.components.formatShopTime
+import app.wattlark.attendant.ui.components.headerFade
+import app.wattlark.attendant.ui.components.pictureColors
+import app.wattlark.attendant.ui.components.topInset
+import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.HeaderColors
+
+/** The Shift tab: the shift's facts, Close shift and Sign out, then own sales with their state. */
+@Composable
+fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftViewModel) {
+    val shop = state.shop ?: return
+    val shift = shown.shift
+    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item { ShiftHead(shown, shop, viewModel) }
+        if (shift.sales.isEmpty()) {
+            item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
+        }
+        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, onMenu = { menuFor = sale.id }) }
+    }
+    shift.sales.find { it.id == menuFor }?.let { sale ->
+        SaleActions(
+            sale,
+            shop,
+            onVoid = {
+                menuFor = null
+                viewModel.show(ShiftSheet.Void(sale))
+            },
+            onDismiss = { menuFor = null },
+        )
+    }
+}
+
+@Composable
+private fun ShiftHead(shown: ShownShift, shop: Shop, viewModel: ShiftViewModel) {
+    val shift = shown.shift
+    val waiting = shown.waiting.size
+    val sales = shift.sales.size
+    Column(modifier = Modifier.headerFade(HeaderColors.Shift).topInset().padding(horizontal = ScreenMargin).padding(top = 32.dp)) {
+        Mosaic(shift.sales, Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            stringResource(R.string.shift_title),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(top = 16.dp, bottom = 6.dp).semantics { heading() },
+        )
+        Fact(stringResource(R.string.shift_opened, shift.openedBy.name, formatShopTime(shift.openedMs, shop.timeZone)))
+        Fact(pluralStringResource(R.plurals.shift_float_and_sales, sales, formatMoney(shift.floatMinor, shop.currency), sales))
+        Fact(
+            stringResource(
+                R.string.shift_totals,
+                formatMoney(shown.expectedMinor, shop.currency),
+                formatMoney(shown.gcashMinor, shop.currency),
+            ),
+        )
+        if (waiting > 0) Fact(pluralStringResource(R.plurals.shift_includes_waiting, waiting, waiting))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
+        ) {
+            PillButton(stringResource(R.string.shift_close), { viewModel.show(ShiftSheet.Close) })
+            OutlinedPill(stringResource(R.string.sign_out), { viewModel.show(ShiftSheet.SignOut) })
+        }
+    }
+}
+
+@Composable
+private fun Fact(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
+
+/** Decoration: the last four different items sold; other kinds fill the gaps. */
+@Composable
+private fun Mosaic(sales: List<Sale>, modifier: Modifier = Modifier) {
+    val tiles = mosaicTiles(sales)
+    Column(modifier = modifier.width(184.dp).clip(MaterialTheme.shapes.small)) {
+        tiles.chunked(2).forEach { row ->
+            Row {
+                row.forEach { (kind, id) -> Picture(kind, pictureColors(kind, id), Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+internal fun mosaicTiles(sales: List<Sale>): List<Pair<ItemKind, String>> {
+    val sold = sales.sortedByDescending { it.tsMs }.flatMap { it.lines }.distinctBy { it.itemId }.take(4).map { it.itemKind to it.itemId }
+    val order = listOf(ItemKind.Washer, ItemKind.Dryer, ItemKind.Product, ItemKind.Service)
+    val (present, missing) = order.partition { kind -> sold.any { it.first == kind } }
+    return (sold + (missing + present).map { it to "" }).take(4)
+}

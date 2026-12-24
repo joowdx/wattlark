@@ -2,6 +2,7 @@ import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { ChoiceOption } from '@/components/Choice';
+import { fieldClass } from '@/components/ui/input';
 import {
     Popover,
     PopoverContent,
@@ -111,7 +112,8 @@ export default function SearchList({
                 aria-describedby={describedBy}
                 disabled={disabled}
                 className={cn(
-                    'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
+                    fieldClass,
+                    'flex items-center justify-between gap-2 py-2 whitespace-nowrap',
                     className,
                 )}
             >
@@ -139,7 +141,7 @@ export default function SearchList({
                             setActive(0);
                         }}
                         onKeyDown={onKeyDown}
-                        className="h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+                        className="h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
                     />
                 </div>
                 {shown.length ? (

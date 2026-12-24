@@ -1,16 +1,24 @@
 //! Models shaped for the 001 JSON API and the Inertia pages.
 
 mod accounts;
+mod app_sales;
+mod app_shapes;
 mod audit_entries;
 mod banners;
 mod catalogue;
+mod counters;
 mod cycles;
 mod event_rows;
+mod frame;
+mod held_contents;
+mod held_records;
+mod history;
 pub mod labels;
 mod live_events;
 mod machine_readings;
 mod machines;
 mod money;
+mod phones;
 mod plug_pages;
 mod plugs;
 mod readings;
@@ -21,22 +29,30 @@ mod shifts;
 mod shop_statuses;
 mod shops;
 mod status_pages;
+mod stock;
 mod system;
 mod timeline_entries;
 mod users;
 mod void_requests;
 
 pub use accounts::AccountResource;
+pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShiftSales};
+pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
 pub use catalogue::CatalogueRow;
+pub use counters::CounterItem;
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
 pub use event_rows::EventRow;
+pub use frame::Frame;
+pub use held_records::HeldRecordRow;
+pub use history::HistoryRow;
 pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
 pub use money::MoneyResource;
+pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
 pub use readings::{ReadingMinuteResource, ReadingResource};
@@ -45,13 +61,15 @@ pub use readings_window::{
 };
 pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
+    TogetherResource,
 };
-pub use sales::{SaleResource, VoidInfo};
-pub use shifts::ShiftSummary;
+pub use sales::{MachineRef, SaleResource, VoidInfo};
+pub use shifts::{NoShiftRow, ShiftSummary};
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};
-pub use system::{HistoryRow, StorageSummary, VerifyResult};
+pub use stock::{StockEntryResource, StockRow, StockSubmission};
+pub use system::{StorageSummary, VerifyResult};
 pub use timeline_entries::TimelineEntryResource;
 pub use users::{AttendantRow, SessionResource, UserResource};
 pub use void_requests::VoidRequestRow;

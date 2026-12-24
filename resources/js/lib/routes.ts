@@ -99,6 +99,28 @@ export const attendantPasswords = {
     update: route('put', '/users/{user}/password'),
 };
 
+export const phones = {
+    index: route('get', '/shops/{shop}/phones'),
+    destroy: route('delete', '/phones/{phone}'),
+};
+
+export const phoneEnrolments = {
+    store: route('post', '/shops/{shop}/phones/enrolments'),
+};
+
+export const stock = {
+    index: route('get', '/shops/{shop}/stock'),
+    show: route('get', '/items/{catalogue_item}/stock'),
+};
+
+export const stockEntries = {
+    store: route('post', '/shops/{shop}/stock-entries'),
+};
+
+export const stockEntryReversals = {
+    store: route('post', '/stock-entries/{stock_entry}/reversal'),
+};
+
 export const catalogueItems = {
     index: route('get', '/shops/{shop}/items'),
     store: route('post', '/shops/{shop}/items'),
@@ -111,8 +133,11 @@ export const counters = {
 
 export const shifts = {
     index: route('get', '/shops/{shop}/shifts'),
-    store: route('post', '/shops/{shop}/shifts'),
     show: route('get', '/shifts/{shift}'),
+};
+
+export const noShiftSales = {
+    show: route('get', '/shops/{shop}/no-shift-sales/{date}'),
 };
 
 export const itemSales = {
@@ -120,7 +145,7 @@ export const itemSales = {
 };
 
 export const sales = {
-    store: route('post', '/shifts/{shift}/sales'),
+    store: route('post', '/shops/{shop}/sales'),
 };
 
 export const reconciliations = {
@@ -146,6 +171,14 @@ export const voidRequests = {
 
 export const voidDecisions = {
     store: route('post', '/void-requests/{void_request}/decision'),
+};
+
+export const heldRecords = {
+    index: route('get', '/shops/{shop}/held-records'),
+};
+
+export const heldDecisions = {
+    store: route('post', '/held-records/{phone_record}/decision'),
 };
 
 export const plugs = {

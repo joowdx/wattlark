@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark" data-accent="{{ accent | default('green') }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="color-scheme" content="light dark">
+        <meta name="color-scheme" content="dark">
         <meta name="csp-nonce" content="{{ csp_nonce() }}">
+        <meta name="theme-color" content="#000000">
         <link rel="icon" href="/favicon.ico" sizes="any">
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
     </head>
-    <body class="font-sans antialiased">
+    <body class="bg-background font-sans antialiased">
         {{ inertia }}
     </body>
 </html>

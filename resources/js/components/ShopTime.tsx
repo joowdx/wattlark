@@ -1,7 +1,9 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useNow } from '@/hooks/useNow';
 import { dayText, localDate, timeOfDay, zone } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import type { SharedProps } from '@/types';
 
 /**
  * A time in the shop's zone, named by the zone (005 FR-010): `2:07:32 PM Asia/Manila`.
@@ -38,6 +40,30 @@ export function ShopTime({
             {timeOfDay(ms, z, seconds)}
             {showZone ? ` ${z}` : ''}
         </time>
+    );
+}
+
+/** A time in a list, to the minute and without its zone; it carries its day when that is not today. */
+export function DayTime({
+    ms,
+    tz,
+    className,
+}: {
+    ms: number;
+    tz: string;
+    className?: string;
+}) {
+    const { frame } = usePage<SharedProps>().props;
+
+    return (
+        <ShopTime
+            ms={ms}
+            tz={tz}
+            seconds={false}
+            showZone={false}
+            nowMs={frame?.server_now_ms}
+            className={className}
+        />
     );
 }
 

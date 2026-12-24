@@ -1,0 +1,253 @@
+<resources>
+    <string name="app_name">Wattlark Attendant</string>
+    <string name="sheet_close">Close this sheet</string>
+    <string name="confirm_sheet_cancel">Cancel</string>
+    <string name="confirm_sheet_reason_required">A reason is required</string>
+    <string name="status_unreachable">Can\'t reach the shop server — nothing was recorded</string>
+    <string name="status_prices_changed">Prices changed — check the sale</string>
+    <string name="saved_on_tablet">Saved on this tablet</string>
+    <string name="problem_tablet_full">Not saved. This tablet is full.</string>
+    <string name="time_about">about %1$s</string>
+    <string name="problem_unreachable">Can\'t reach the shop server. Check the Wi-Fi and the address, then try again.</string>
+    <string name="problem_outdated">This app is too old for the shop server. Update the app.</string>
+    <string name="problem_refused">The shop server refused. Try again.</string>
+    <plurals name="problem_wait">
+        <item quantity="one">Too many tries. Try again in %d second.</item>
+        <item quantity="other">Too many tries. Try again in %d seconds.</item>
+    </plurals>
+    <string name="problem_throttled_unknown">Too many tries. Wait a minute and try again.</string>
+    <plurals name="problem_throttled">
+        <item quantity="one">Too many tries. Wait %d second and try again.</item>
+        <item quantity="other">Too many tries. Wait %d seconds and try again.</item>
+    </plurals>
+
+    <string name="enrol_title">Enrol this phone</string>
+    <string name="enrol_reason_revoked">The owner removed this phone. Enrol it again with a new code.</string>
+    <string name="enrol_reason_not_enrolled">This phone is not enrolled any more. Ask the owner for a new code.</string>
+    <string name="enrol_scan_hint">Scan the code on the owner\'s Phones screen.</string>
+    <string name="enrol_scan_again">Scan again</string>
+    <string name="enrol_type_instead">Type the address instead</string>
+    <string name="enrol_scan_instead">Scan the code instead</string>
+    <string name="enrol_address_label">Server address</string>
+    <string name="enrol_address_hint" translatable="false">192.168.1.10:8721</string>
+    <string name="enrol_code_label">Enrolment code</string>
+    <string name="enrol_code_hint" translatable="false">ABCD-EFGH</string>
+    <string name="enrol_next">Next</string>
+    <string name="enrol_confirm_title">Check the fingerprint</string>
+    <string name="enrol_confirm_hint">Compare it group by group with the fingerprint on the owner\'s screen. Enrol only if every group matches.</string>
+    <string name="enrol_confirm_matches">It matches — enrol</string>
+    <string name="enrol_confirm_differs">It doesn\'t match</string>
+    <string name="enrol_fingerprint_description">Server fingerprint: %1$s</string>
+    <string name="enrol_problem_not_an_enrol_code">That isn\'t a Wattlark enrolment code. Scan the code on the owner\'s Phones screen.</string>
+    <string name="enrol_problem_no_camera">The camera isn\'t available. Type the server address and code instead.</string>
+    <string name="enrol_problem_bad_address">Type the server address as the owner\'s screen shows it, for example 192.168.1.10:8721.</string>
+    <string name="enrol_problem_missing_code">Type the enrolment code.</string>
+    <string name="enrol_problem_fingerprint_differs">Not enrolled. The fingerprint must match exactly. Tell the owner, and don\'t enrol on this network.</string>
+    <string name="enrol_problem_code_used">That code was already used. Ask the owner for a new one.</string>
+    <string name="enrol_problem_code_not_valid">That code is wrong or has expired. Ask the owner for a new one.</string>
+    <string name="enrol_problem_tablet_full">Not saved. This tablet is full. Make room, then ask the owner for a new code.</string>
+    <string name="enrol_problem_untrusted">The server\'s key doesn\'t match the code. Scan the code on the owner\'s screen again.</string>
+
+    <string name="signin_title">Sign in to start selling.</string>
+    <string name="signin_phone">%1$s · %2$s</string>
+    <string name="signin_username">Username</string>
+    <string name="signin_password">Password</string>
+    <string name="signin_submit">Sign in</string>
+    <string name="signin_reason_idle">You were signed out after a while without use.</string>
+    <string name="signin_reason_signed_out">You signed out.</string>
+    <string name="signin_reason_shift_closed">The shift is closed. Sign in to start the next one.</string>
+    <string name="signin_reason_disabled">The owner turned off this account.</string>
+    <string name="signin_reason_password_reset">The owner reset this password. Sign in with the new one.</string>
+    <string name="signin_reason_ended">Your session ended. Sign in again.</string>
+    <string name="signin_problem_owner_account">Owner accounts can\'t sign in on the app. Use the browser.</string>
+    <string name="signin_problem_wrong_shop">This account belongs to another shop. Use that shop\'s phone.</string>
+    <string name="signin_problem_refused">Check the username and password.</string>
+    <string name="signin_problem_wrong_password">Wrong username or password.</string>
+    <string name="signin_problem_first_needs_server">The first sign-in on this tablet needs the server.</string>
+    <string name="signin_problem_tablet_full">This tablet is full. Make room, then sign in again.</string>
+    <string name="signin_problem_untrusted">This isn\'t the shop server this phone was enrolled with. Don\'t sign in. Tell the owner.</string>
+
+    <string name="loading">Loading</string>
+    <string name="busy">Please wait</string>
+    <string name="try_again">Try again</string>
+    <string name="tab_sell">Sell</string>
+    <string name="tab_shift">Shift</string>
+    <string name="tab_stock">Stock</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_message">The shift stays open. Anyone signing in next needs their own password.</string>
+    <string name="sign_out_message_no_shift">Anyone signing in next needs their own password.</string>
+    <string name="account_open">Account, %1$s</string>
+    <string name="account_highlight">Highlight</string>
+    <string name="highlight_green">Green</string>
+    <string name="highlight_amber">Amber</string>
+
+
+    <string name="kind_all">All</string>
+    <string name="kind_wash">Wash</string>
+    <string name="kind_dry">Dry</string>
+    <string name="kind_products">Products</string>
+    <string name="kind_services">Services</string>
+    <string name="kind_washer">washer service</string>
+    <string name="kind_dryer">dryer service</string>
+    <string name="kind_product">product</string>
+    <string name="kind_service">service</string>
+    <string name="item_on_hand">%1$d on hand · %2$s</string>
+    <string name="item_on_hand_spoken">%1$d on hand, %2$s</string>
+    <string name="units_this_tablet">%1$s · this tablet</string>
+    <string name="units_this_tablet_spoken">this tablet</string>
+    <string name="prices_from">Prices from %1$s</string>
+    <string name="item_low">Low</string>
+    <string name="item_below_zero">Below zero</string>
+    <string name="item_low_spoken">low stock</string>
+    <string name="item_below_zero_spoken">below zero</string>
+    <string name="item_low_left">Low · %1$d left</string>
+    <string name="item_below_zero_by">Below zero · %1$s</string>
+    <string name="item_in_sale">%1$d in the sale</string>
+    <string name="machine_sheet_empty">No machines of this kind yet — the owner adds them in the browser.</string>
+    <string name="machine_choose_washer">Choose a washer</string>
+    <string name="machine_choose_dryer">Choose a dryer</string>
+    <string name="machine_running">Running</string>
+    <string name="machine_no_cycle">No cycle seen</string>
+    <string name="machine_state_unknown">State not known</string>
+    <string name="machine_states_offline">Machine states are not known while offline.</string>
+    <plurals name="machines_running">
+        <item quantity="one">%d running</item>
+        <item quantity="other">%d running</item>
+    </plurals>
+
+    <string name="sale_title">Sell</string>
+    <string name="sale_empty">No items yet — the owner adds them in the browser.</string>
+    <plurals name="sale_bar_summary">
+        <item quantity="one">%1$d item · %2$s</item>
+        <item quantity="other">%1$d items · %2$s</item>
+    </plurals>
+    <string name="sale_pay">Pay</string>
+    <string name="sale_sheet_title">Sale</string>
+    <string name="sale_back">Back to items</string>
+    <string name="sale_total">Total</string>
+    <string name="sale_cash">Cash</string>
+    <string name="sale_gcash">GCash</string>
+    <string name="sale_gcash_ref">GCash reference</string>
+    <string name="sale_confirm">Confirm %1$s</string>
+    <string name="sale_remove">Remove</string>
+    <string name="sale_quantity_less">One less %1$s</string>
+    <string name="sale_quantity_more">One more %1$s</string>
+    <string name="sale_removed">%1$s removed</string>
+    <string name="sale_undo">Undo</string>
+    <string name="sale_recorded">Sale recorded · %1$s</string>
+    <string name="sale_problem_no_open_shift">There is no open shift. Open one on the Shift tab.</string>
+    <string name="sale_state_recorded">Recorded</string>
+    <string name="sale_state_waiting">Waiting to send</string>
+    <string name="sale_state_void_pending">Void requested</string>
+    <string name="sale_state_voided">Voided</string>
+    <string name="sale_state_void_rejected">Void rejected</string>
+    <string name="sale_by_owner">%1$s · Owner</string>
+    <string name="sale_more">More for the sale at %1$s</string>
+
+    <string name="void_request">Request void</string>
+    <string name="void_title">Request a void</string>
+    <string name="void_message">Sale of %1$s. The owner decides in the browser.</string>
+    <string name="void_reason">Reason</string>
+    <string name="void_confirm">Send request</string>
+
+    <string name="shift_open_title">Open your shift</string>
+    <string name="shift_open_hint">Count the cash in the drawer first.</string>
+    <string name="shift_float">Cash in the drawer (%1$s)</string>
+    <string name="shift_open_button">Open shift</string>
+    <string name="shift_title">Your shift</string>
+    <string name="shift_opened">%1$s · opened %2$s</string>
+    <plurals name="shift_float_and_sales">
+        <item quantity="one">Float %1$s · %2$d sale</item>
+        <item quantity="other">Float %1$s · %2$d sales</item>
+    </plurals>
+    <string name="shift_no_sales">No sales in this shift yet.</string>
+    <string name="shift_totals">Expected cash %1$s · GCash %2$s</string>
+    <plurals name="shift_includes_waiting">
+        <item quantity="one">Includes %d not sent yet</item>
+        <item quantity="other">Includes %d not sent yet</item>
+    </plurals>
+    <string name="shift_close">Close shift</string>
+    <string name="shift_close_message">Count the cash in the drawer. Closing signs you out.</string>
+    <string name="shift_close_confirm">Close shift</string>
+    <string name="shift_counted">Counted cash</string>
+    <string name="shift_problem_amount">Type an amount, for example 1500 or 1500.50.</string>
+    <!-- The server's words for the same refusal. -->
+    <string name="shift_problem_others">%1$s has the open shift. It must be closed before another one opens.</string>
+    <string name="shift_closed_title">Shift closed</string>
+    <string name="shift_expected">Expected cash</string>
+    <string name="shift_difference">Difference</string>
+    <string name="shift_gcash">GCash</string>
+    <string name="shift_pending_voids">Voids waiting</string>
+    <plurals name="shift_pending_voids_count">
+        <item quantity="one">%d sale</item>
+        <item quantity="other">%d sales</item>
+    </plurals>
+    <string name="shift_closed_done">Done</string>
+    <string name="shift_can_still_change">These can still change when everything is sent.</string>
+
+    <string name="stock_title">Stock</string>
+    <string name="stock_empty">No products yet — the owner adds them in the browser.</string>
+    <string name="stock_on_hand">%1$s on hand · %2$s</string>
+    <string name="stock_last_count">Last counted %1$s</string>
+    <string name="stock_never_counted">Not counted yet</string>
+    <string name="stock_quantity">Units (%1$s)</string>
+    <string name="stock_note_optional">Note (optional)</string>
+    <string name="stock_problem_whole">Type a whole number, for example 12.</string>
+    <string name="stock_in">Stock in</string>
+    <string name="stock_in_submit">Stock in %1$s</string>
+    <string name="stock_in_saved">Stock in recorded</string>
+    <string name="write_off">Write off</string>
+    <string name="write_off_damaged">Damaged</string>
+    <string name="write_off_expired">Expired</string>
+    <string name="write_off_used_in_shop">Used in shop</string>
+    <string name="write_off_other">Other</string>
+    <string name="write_off_note">What happened</string>
+    <string name="write_off_submit">Write off %1$s</string>
+    <string name="write_off_saved">Write-off recorded</string>
+    <string name="count">Count</string>
+    <string name="count_shelf">Count the shelf</string>
+    <string name="count_title">Count</string>
+    <string name="count_hint">Type the units you counted. Leave a product blank to skip it.</string>
+    <string name="count_counted">Counted %1$s (%2$s)</string>
+    <string name="count_back">Back to stock</string>
+    <string name="count_submit">Record count</string>
+    <string name="count_saved">Count recorded</string>
+
+    <string name="bar_offline">Offline</string>
+    <plurals name="bar_offline_waiting">
+        <item quantity="one">Offline · %d waiting to send</item>
+        <item quantity="other">Offline · %d waiting to send</item>
+    </plurals>
+    <string name="bar_back">Back online</string>
+    <plurals name="bar_sending">
+        <item quantity="one">Back online · sending %d</item>
+        <item quantity="other">Back online · sending %d</item>
+    </plurals>
+    <string name="bar_not_recording">The server is not recording</string>
+    <plurals name="bar_not_recording_waiting">
+        <item quantity="one">The server is not recording · %d waiting</item>
+        <item quantity="other">The server is not recording · %d waiting</item>
+    </plurals>
+    <string name="bar_too_old">Update the app to send</string>
+    <plurals name="bar_too_old_waiting">
+        <item quantity="one">Update the app to send · %d waiting</item>
+        <item quantity="other">Update the app to send · %d waiting</item>
+    </plurals>
+    <string name="bar_open">See what is waiting</string>
+    <plurals name="still_kept">
+        <item quantity="one">%d record is still kept and will be sent.</item>
+        <item quantity="other">%d records are still kept and will be sent.</item>
+    </plurals>
+    <string name="waiting_title">Waiting to send</string>
+    <string name="waiting_since">Offline since %1$s.</string>
+    <string name="waiting_by_itself">Everything is sent by itself.</string>
+    <string name="waiting_nothing">Nothing is waiting.</string>
+    <string name="waiting_sale">Sale</string>
+    <string name="waiting_void_request">Void request</string>
+    <string name="waiting_shift_opened">Shift opened</string>
+    <string name="waiting_shift_closed">Shift closed</string>
+    <string name="waiting_stock_in">Stock in</string>
+    <string name="waiting_write_off">Write-off</string>
+    <string name="waiting_count">Count</string>
+    <string name="waiting_stock">Stock</string>
+</resources>

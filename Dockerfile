@@ -73,11 +73,12 @@ ENV WATTLARK_VERSION=${WATTLARK_VERSION} \
     WATTLARK_DATA=data \
     WATTLARK_KEY=data/master.key \
     WATTLARK_LOCK=data/wattlark.lock \
-    WATTLARK_TRANSPORTS=tpap,klap
+    WATTLARK_TRANSPORTS=tpap,klap \
+    WATTLARK_TLS_PORT=8721
 
 USER wattlark
 VOLUME ["/app/data"]
-EXPOSE 8720
+EXPOSE 8720 8721
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD wget -q -O /dev/null "http://127.0.0.1:${SERVER_PORT}/up" || exit 1

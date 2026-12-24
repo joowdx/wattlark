@@ -8,8 +8,9 @@ use serde::Serialize;
 
 use super::labels;
 use crate::actions::reconciliations::{
-    Cause, MachineIn, MachineRow, NoShift, Reconciliation, Stretch, Verdict,
+    Cause, Inputs, MachineIn, MachineRow, Reconciliation, ShiftIn, Stretch, Verdict,
 };
+use crate::models::User;
 
 /// The period a page is about, with the words for "the time the plug could not see".
 #[derive(Clone, Debug, Serialize)]
@@ -104,6 +105,15 @@ pub struct RowResource {
 
 impl RowResource {
     pub fn new(row: &MachineRow, period: &PeriodResource) -> Self {
+        Self::over(row, period, period.scope())
+    }
+
+    /// What no shift owns in the period (011 R5).
+    pub fn no_shift(row: &MachineRow, period: &PeriodResource) -> Self {
+        Self::over(row, period, "the time with no shift open")
+    }
+
+    fn over(row: &MachineRow, period: &PeriodResource, time: &str) -> Self {
         let no_plug = row.stretches.iter().any(|s| s.cause == Cause::NoPlug);
         Self {
             machine: row.machine.clone(),
@@ -121,7 +131,7 @@ impl RowResource {
             unrecognised_ms: row.unrecognised_ms.clone(),
             verdict: row.verdict,
             by: row.by,
-            verdict_label: labels::verdict(row.verdict, row.by, row.unknown_ms, period.scope()),
+            verdict_label: labels::verdict(row.verdict, row.by, row.unknown_ms, time),
             causes_label: labels::verdict_causes(row.verdict, no_plug),
             stretches: row.stretches.iter().map(StretchResource::from).collect(),
             href: format!(
@@ -133,22 +143,33 @@ impl RowResource {
     }
 }
 
+/// A shift counted together with the page's own (013 research R13).
 #[derive(Clone, Debug, Serialize)]
-pub struct NoShiftResource {
-    pub machine_id: Uuid,
-    pub name: String,
-    pub count: usize,
-    pub times_ms: Vec<i64>,
+pub struct TogetherResource {
+    pub id: Uuid,
+    pub attendant: String,
+    pub opened_ms: i64,
+    pub closed_ms: Option<i64>,
 }
 
-impl From<&NoShift> for NoShiftResource {
-    fn from(n: &NoShift) -> Self {
-        Self {
-            machine_id: n.machine_id,
-            name: n.name.clone(),
-            count: n.times_ms.len(),
-            times_ms: n.times_ms.clone(),
-        }
+impl TogetherResource {
+    pub async fn many(r: &Reconciliation, inputs: &Inputs) -> laravel::Result<Vec<Self>> {
+        let shifts: Vec<&ShiftIn> = inputs
+            .shifts
+            .iter()
+            .filter(|s| r.together.contains(&s.id))
+            .collect();
+        let openers: Vec<Uuid> = shifts.iter().map(|s| s.opened_by).collect();
+        let names = User::names(openers).await?;
+        Ok(shifts
+            .into_iter()
+            .map(|s| Self {
+                id: s.id,
+                attendant: names.get(&s.opened_by).cloned().unwrap_or_default(),
+                opened_ms: s.opened_ms,
+                closed_ms: s.closed_ms,
+            })
+            .collect())
     }
 }
 
@@ -173,7 +194,7 @@ pub struct ReconciliationPage {
     pub attendants: Vec<AttendantOption>,
     pub rows: Vec<RowResource>,
     pub shop_stretches: Vec<StretchResource>,
-    pub no_shift: Vec<NoShiftResource>,
+    pub no_shift: Vec<RowResource>,
     pub totals: TotalsResource,
     pub open: bool,
 }
@@ -191,7 +212,11 @@ impl ReconciliationPage {
                 .map(|row| RowResource::new(row, &period))
                 .collect(),
             shop_stretches: r.shop_stretches.iter().map(StretchResource::from).collect(),
-            no_shift: r.no_shift.iter().map(NoShiftResource::from).collect(),
+            no_shift: r
+                .no_shift
+                .iter()
+                .map(|row| RowResource::no_shift(row, &period))
+                .collect(),
             totals: TotalsResource {
                 sold: r.totals.sold,
                 counted: r.totals.counted,

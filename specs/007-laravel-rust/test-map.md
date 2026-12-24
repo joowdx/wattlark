@@ -379,7 +379,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | every_response_gets_a_fresh_nonce | ported | f005_web_rules.rs::f005_every_response_gets_a_fresh_nonce |
 | inertia_visits_carry_the_same_headers | ported | f005_web_rules.rs::f005_inertia_visits_carry_the_same_headers |
 | redirects_and_error_pages_carry_them_too | ported | f005_web_rules.rs::f005_redirects_and_error_pages_carry_them_too |
-| the_json_api_keeps_its_headers | difference | R6: the API takes the same security headers (T026); see f001_api_guards.rs::responses_are_not_cached_and_send_no_referrer |
+| the_json_api_keeps_its_headers | difference | R6: the API takes the same security headers (T026); see f001_api_guards.rs::responses_are_not_cached_and_send_no_referrer_to_others |
 
 ## Ui/SecurityTest.php
 

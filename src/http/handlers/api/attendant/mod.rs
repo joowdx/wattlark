@@ -1,0 +1,22 @@
+//! The attendant app's API (`specs/010-attendant-android-pos/contracts/attendant-api.md`).
+
+pub mod catalogue;
+pub mod contacts;
+pub mod enrolments;
+pub mod machine_states;
+pub mod me;
+pub mod records;
+pub mod resumed_sessions;
+pub mod sessions;
+pub mod shifts;
+pub mod stock;
+
+use crate::http::resources::{AppSale, SaleResource};
+use crate::models::{Sale, Shift, Shop, User};
+
+async fn app_sales(sales: Vec<Sale>, shift: &Shift, user: &User) -> laravel::Result<Vec<AppSale>> {
+    let shop = Shop::find_or_fail(shift.shop_id).await?;
+    let sales =
+        SaleResource::many(sales, std::slice::from_ref(shift), user, &shop.currency).await?;
+    Ok(sales.into_iter().map(AppSale::from).collect())
+}

@@ -13,6 +13,10 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+mod canonical;
+
+pub use canonical::canonical_json;
+
 pub const GENESIS: [u8; 32] = [0; 32];
 
 #[model(table = "audit_log")]
@@ -46,6 +50,11 @@ pub enum AuditEntity {
     Shift,
     Sale,
     Void,
+    /// A shop's Android phone (spec 010); `Device` is a metering plug.
+    Phone,
+    Stock,
+    /// What a phone sent after waiting (spec 013); only a held one has entries of its own.
+    PhoneRecord,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -67,6 +76,16 @@ pub enum AuditAction {
     Request,
     Approve,
     Reject,
+    Enrol,
+    Revoke,
+    StockIn,
+    WriteOff,
+    Count,
+    Reverse,
+    Opening,
+    Hold,
+    Accept,
+    Refuse,
 }
 
 /// One change to record. `actor` is None for changes the server makes itself.
@@ -191,6 +210,25 @@ impl AuditEntry {
             .map(|e| e.ts_ms))
     }
 
+    /// The last of `actions` that was done to the entity before `ms`.
+    pub async fn last_before(
+        entity: AuditEntity,
+        id: Uuid,
+        actions: &[AuditAction],
+        ms: i64,
+    ) -> laravel::Result<Option<AuditAction>> {
+        let entry = Self::query()
+            .filter(Self::entity.eq(name(entity)))
+            .filter(Self::entity_id.eq(id))
+            .filter(Self::action.is_in(actions.iter().map(|a| name(*a))))
+            .filter(Self::ts_ms.lt(ms))
+            .order_by(Self::ts_ms.desc())
+            .order_by(Self::id.desc())
+            .first()
+            .await?;
+        Ok(entry.and_then(|e| actions.iter().copied().find(|a| name(*a) == e.action)))
+    }
+
     /// The stored data as JSON. Unparseable text stays a string, so it cannot hash to the stored
     /// value and verification fails on it.
     pub fn data_json(&self) -> Value {
@@ -246,43 +284,6 @@ pub fn hash(
     h.update(prev_hash);
     h.update(canonical_json(&body).as_bytes());
     h.finalize().into()
-}
-
-/// JSON with object keys sorted and no whitespace, independent of serde_json's map ordering.
-pub fn canonical_json(v: &Value) -> String {
-    let mut out = String::new();
-    write_canonical(v, &mut out);
-    out
-}
-
-fn write_canonical(v: &Value, out: &mut String) {
-    match v {
-        Value::Object(map) => {
-            let mut keys: Vec<&String> = map.keys().collect();
-            keys.sort();
-            out.push('{');
-            for (i, k) in keys.into_iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                out.push_str(&Value::String(k.clone()).to_string());
-                out.push(':');
-                write_canonical(&map[k], out);
-            }
-            out.push('}');
-        }
-        Value::Array(items) => {
-            out.push('[');
-            for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                write_canonical(item, out);
-            }
-            out.push(']');
-        }
-        other => out.push_str(&other.to_string()),
-    }
 }
 
 fn name(v: impl Serialize) -> String {

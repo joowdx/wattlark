@@ -1,0 +1,163 @@
+package app.wattlark.attendant.records
+
+import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.CatalogueItem
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Sale
+import app.wattlark.attendant.api.SaleState
+import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.api.Stock
+import app.wattlark.attendant.api.StockEntryLine
+import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.device.ServerAddress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ShownFiguresTest {
+    private val store = MemoryRecordStore()
+    private val tablet = FakeTablet()
+    private val clock = MadeClock(store, tablet, CoroutineScope(UnconfinedTestDispatcher()))
+    private val cache = ShopCache(store, clock)
+    private val figures = ShownFigures(cache, store, clock)
+    private val ana = Ref("u1", "Ana")
+    private lateinit var enrolment: TabletEnrolment
+
+    private val sent = Sale("sale1", 1_000_000, Payment.Cash, totalMinor = 10_000, state = SaleState.Recorded, lines = emptyList())
+    private val shift = Shift("shift1", openedMs = 900_000, openedBy = ana, floatMinor = 50_000, sales = listOf(sent))
+
+    @Before
+    fun setUp() = runTest {
+        enrolment = store.enrol("p1", "phone-token", Ref("s1", "Main St"), ServerAddress("192.168.1.20", 8731, "pin"))
+        clock.heard(1_100_000)
+    }
+
+    @Test
+    fun f013_as1_4_waiting_sales_are_in_the_shift_in_order_with_the_totals() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
+        val cash = made(sale(6_000))
+        tablet.elapsed += 60_000
+        val gcash = made(sale(4_000, Payment.Gcash))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals("newest first, as the server lists them", listOf(gcash, cash, "sale1"), shown.shift.sales.map { it.id })
+        assertEquals(setOf(cash, gcash), shown.waiting)
+        assertEquals(1_160_000, shown.shift.sales.first().tsMs)
+        assertEquals(16_000L to 4_000L, shown.cashMinor to shown.gcashMinor)
+        assertEquals(66_000, shown.expectedMinor)
+    }
+
+    @Test
+    fun f013_a_sale_the_server_already_has_is_not_counted_twice() = runTest {
+        val first = made(sale(6_000))
+        val second = made(sale(4_000))
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift.copy(sales = listOf(sent.copy(id = "sale2", key = first), sent)), through = 1))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(listOf(second, "sale2", "sale1"), shown.shift.sales.map { it.id })
+        assertEquals(setOf(second), shown.waiting)
+    }
+
+    @Test
+    fun f013_a_shift_can_open_and_close_on_the_tablet_alone() = runTest {
+        assertNull(figures.openShift("u1").first())
+
+        val opening = made(Entry.ShiftOpened(floatMinor = 20_000))
+        made(sale(6_000, shift = Which(key = opening)))
+
+        val shown = figures.openShift("u1").first()!!
+        assertEquals(Which(key = opening), shown.which)
+        assertEquals(26_000, shown.expectedMinor)
+        assertNull("another attendant has none", figures.openShift("u2").first())
+
+        made(Entry.ShiftClosed(shown.which, countedMinor = 26_000))
+        assertNull(figures.openShift("u1").first())
+    }
+
+    @Test
+    fun f013_a_void_request_shows_at_once() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
+        val waiting = made(sale(6_000))
+        made(Entry.VoidAsked(Which(id = "sale1"), "Wrong item"))
+        made(Entry.VoidAsked(Which(key = waiting), "Wrong item"))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertTrue(shown.shift.sales.all { it.state == SaleState.VoidPending })
+        assertEquals(setOf(waiting), shown.waiting)
+        assertEquals("the owner has not decided", 66_000, shown.expectedMinor)
+        assertEquals(2, shown.pendingVoids.size)
+    }
+
+    @Test
+    fun f013_as1_6_two_of_ten_sold_offline_leave_eight_by_the_tablets_own_count() = runTest {
+        cache.keep(Answer.Prices, ApiResult.Ok(prices(onHand = 10), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
+        assertFalse(figures.units.first()!!.own)
+
+        made(sale(4_000, quantity = 2))
+
+        assertEquals(8L, figures.prices.first()!!.value.items.single().onHand)
+        assertEquals(8L, figures.units.first()!!.value.items.single().onHand)
+        assertTrue(figures.prices.first()!!.own && figures.units.first()!!.own)
+    }
+
+    @Test
+    fun f013_stock_entries_change_the_units_in_the_order_made() = runTest {
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
+        made(Entry.StockMoved(StockEntryType.StockIn, listOf(StockEntryLine("soap", quantity = 5))))
+        made(Entry.StockMoved(StockEntryType.Count, listOf(StockEntryLine("soap", counted = 1))))
+        made(Entry.StockMoved(StockEntryType.WriteOff, listOf(StockEntryLine("soap", quantity = 3, reason = "damaged"))))
+
+        val soap = figures.units.first()!!.value.items.single()
+
+        assertEquals(-2L to true, soap.onHand to soap.belowZero)
+    }
+
+    @Test
+    fun f013_a_count_made_here_is_the_last_count_at_once() = runTest {
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
+        made(Entry.StockMoved(StockEntryType.StockIn, listOf(StockEntryLine("soap", quantity = 5))))
+        assertNull(figures.units.first()!!.value.items.single().lastCountMs)
+
+        made(Entry.StockMoved(StockEntryType.Count, listOf(StockEntryLine("soap", counted = 1))))
+
+        assertEquals(clock.now().ms, figures.units.first()!!.value.items.single().lastCountMs)
+    }
+
+    @Test
+    fun f013_a_time_after_a_restart_is_not_certain_until_the_server_is_met() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
+        tablet.restart()
+        made(sale(6_000))
+
+        assertFalse(figures.openShift("u1").first()!!.shift.sales.first().timeCertain)
+        clock.heard(1_500_000)
+        assertTrue(figures.openShift("u1").first()!!.shift.sales.first().timeCertain)
+    }
+
+    private fun sale(minor: Long, payment: Payment = Payment.Cash, quantity: Long = 1, shift: Which = Which(id = "shift1")) =
+        Entry.SaleMade(shift, payment, null, listOf(Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, quantity, minor / quantity)))
+
+    private suspend fun made(entry: Entry): String =
+        store.add(enrolment, entry.madeBy(Seller("sign-in-1", ana), tablet), RecordState.Waiting).made.key
+
+    private fun prices(onHand: Long) = Catalogue(listOf(CatalogueItem("soap", "Detergent", ItemKind.Product, 2_000, "sachet", onHand)), emptyList())
+
+    private fun units(onHand: Long) = Stock(listOf(StockItem("soap", "Detergent", "sachet", onHand, low = false, belowZero = false)))
+}

@@ -1,35 +1,21 @@
-import { Form, usePage } from '@inertiajs/react';
-import CloseShift from '@/components/CloseShift';
-import Field from '@/components/Field';
-import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
+import { usePage } from '@inertiajs/react';
+import { AlertCircle } from 'lucide-react';
+import PageHeader from '@/components/PageHeader';
 import SaleForm from '@/components/SaleForm';
 import SaleList from '@/components/SaleList';
-import ShiftSummary from '@/components/ShiftSummary';
-import { ShopTime } from '@/components/ShopTime';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import CounterLayout from '@/layouts/CounterLayout';
-import { shifts } from '@/lib/routes';
+import SalesTabs from '@/components/SalesTabs';
+import SectionHeading from '@/components/SectionHeading';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type {
     CounterItem,
     CounterMachine,
-    OtherShift,
+    OpenShift,
     Sale,
     SharedProps,
-    ShiftSummary as Summary,
 } from '@/types';
 
 type Props = {
-    state: 'closed' | 'other_open' | 'own_open';
-    open_shift: Summary | OtherShift | null;
+    open_shift: OpenShift | null;
     items: CounterItem[];
     machines: CounterMachine[];
     sales: Sale[];
@@ -37,114 +23,72 @@ type Props = {
     recording_stopped: boolean;
 };
 
-/** The counter (003 US1): open a shift, ring up sales, count the drawer and close. */
-export default function Counter(props: Props) {
-    const shop = usePage<SharedProps>().props.currentShop!;
+/** Which shift a sale goes into, and with two open that it is the first one (013 AS6-3). */
+function intoShift({ attendant, others }: OpenShift): string {
+    if (others.length === 0) {
+        return `Goes into ${attendant}'s open shift.`;
+    }
 
-    return (
-        <CounterLayout recordingStopped={props.recording_stopped}>
-            {props.state === 'closed' && <OpenShift shopId={shop.id} />}
-            {props.state === 'other_open' && props.open_shift && (
-                <Alert>
-                    <AlertDescription>
-                        <span>
-                            {props.open_shift.attendant} has the open shift
-                            since{' '}
-                            <ShopTime
-                                ms={props.open_shift.opened_ms}
-                                tz={shop.time_zone}
-                                seconds={false}
-                            />
-                            . It must be closed before another one opens.
-                        </span>
-                    </AlertDescription>
-                </Alert>
-            )}
-            {props.state === 'own_open' && props.open_shift && (
-                <OwnShift
-                    {...props}
-                    shift={props.open_shift as Summary}
-                    tz={shop.time_zone}
-                />
-            )}
-        </CounterLayout>
-    );
+    const also = others.map((o) => `${o}'s`).join(', ');
+
+    return `Goes into ${attendant}'s open shift, the first opened. Also open: ${also}.`;
 }
 
-function OpenShift({ shopId }: { shopId: string }) {
-    return (
-        <Card className="max-w-md">
-            <CardHeader>
-                <CardTitle>Open the shift</CardTitle>
-                <CardDescription>
-                    Count the cash in the drawer before the first sale.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Form
-                    {...shifts.store.form(shopId)}
-                    disableWhileProcessing
-                    className="flex flex-col gap-6"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <FormError errors={errors} />
-                            <Field
-                                id="shift-float"
-                                name="float"
-                                label="Cash in the drawer"
-                                hint="Like 500 or 500.00."
-                                inputMode="decimal"
-                                autoComplete="off"
-                                error={errors.float}
-                            />
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Opening…' : 'Open shift'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-            </CardContent>
-        </Card>
-    );
-}
-
-function OwnShift({
-    shift,
-    tz,
+/**
+ * The owner's counter (011 US1): ring up a sale, told first whether it goes into an attendant's
+ * open shift, and see today's own sales.
+ */
+export default function Counter({
+    open_shift,
     items,
     machines,
     sales,
     submit_key,
-}: Props & { shift: Summary; tz: string }) {
+    recording_stopped,
+}: Props) {
+    const shop = usePage<SharedProps>().props.currentShop!;
+
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="flex min-w-0 flex-col gap-6">
-                <Heading
-                    title="New sale"
-                    description="Prices come from the price list."
+        <>
+            <PageHeader label="Sales" title="New sale">
+                {open_shift
+                    ? intoShift(open_shift)
+                    : 'No shift open. It goes under your name.'}
+            </PageHeader>
+            <SalesTabs current="counter" />
+            {recording_stopped && (
+                <Alert variant="destructive">
+                    <AlertCircle />
+                    <AlertTitle>Sales cannot be recorded right now</AlertTitle>
+                    <AlertDescription>
+                        The change history failed its check. Write sales down on
+                        paper until it is fixed.
+                    </AlertDescription>
+                </Alert>
+            )}
+            <SaleForm
+                shopId={shop.id}
+                shiftId={open_shift?.id ?? null}
+                currency={shop.currency}
+                items={items}
+                machines={machines}
+                submitKey={submit_key}
+                stopped={recording_stopped}
+            />
+            <section
+                aria-labelledby="own-sales"
+                className="mt-4 flex min-w-0 flex-col gap-4"
+            >
+                <SectionHeading id="own-sales">Your sales today</SectionHeading>
+                <SaleList
+                    sales={sales}
+                    tz={shop.time_zone}
+                    empty="No sales yet today."
+                    showPlace
                 />
-                <SaleForm
-                    shiftId={shift.id}
-                    items={items}
-                    machines={machines}
-                    submitKey={submit_key}
-                />
-                <Heading title="Sales" />
-                <SaleList sales={sales} tz={tz} />
-            </div>
-            <div className="flex flex-col gap-6">
-                <ShiftSummary shift={shift} tz={tz} />
-                <CloseShift
-                    shiftId={shift.id}
-                    description="Count the cash in the drawer, then close. You are signed out after."
-                />
-            </div>
-        </div>
+            </section>
+        </>
     );
 }
+
+Counter.layout = { title: 'Counter', section: 'sales', tint: '#27479C' };

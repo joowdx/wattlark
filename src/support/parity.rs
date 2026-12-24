@@ -1,5 +1,6 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 005, 007, 008 and 009 against the test functions named after it.
+//! 003, 004, 005, 007, 008, 009, 010, 011 and 013 against the test functions named after it, in Rust,
+//! vitest and the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
@@ -8,12 +9,16 @@
 //!   us1_as2_…  001/US1-AS2     f005_as1_3_…  005/AS1-3     f006_us4_as1_…  006/US4-AS1
 //!   sc002_…    001/SC-002      f005_sc002_…  005/SC-002    f006_sc001a_…   006/SC-001a
 
+mod test_names;
+
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+pub use test_names::{js_test_names, kotlin_test_names, test_names};
+
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 8] = [
+pub const SPECS: [(&str, &str); 11] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -22,11 +27,14 @@ pub const SPECS: [(&str, &str); 8] = [
     ("007", "006"),
     ("008", "008"),
     ("009", "009"),
+    ("010", "010"),
+    ("011", "011"),
+    ("013", "013"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 14] = [
+pub const OWNER_GATES: [(&str, &str); 22] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -41,6 +49,14 @@ pub const OWNER_GATES: [(&str, &str); 14] = [
     ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
     ("004/SC-003", "walk-through: the owner timed finding an unpaid run on a phone (quickstart)"),
     ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
+    ("010/SC-011", "walk-through: scrolling with ten machines running (quickstart step 15)"),
+    ("010/SC-012", "walk-through: the owner compares every screen with the mock-up (quickstart step 15)"),
+    ("011/SC-001", "walk-through: the owner timed selling a wash and a product (quickstart step 1)"),
+    ("011/SC-004", "walk-through: the owner reads machine states at arm's length (quickstart step 6)"),
+    ("011/SC-009", "walk-through: the owner compares the pages with the mock-up (quickstart step 11)"),
+    ("013/SC-004", "measured on the shop's tablet: 100 waiting records sent, app open and closed (quickstart M1)"),
+    ("013/SC-008", "walk-through: an attendant says what the offline app means (quickstart step 14)"),
+    ("013/SC-009", "walk-through: an attendant timed unlocking with a PIN (quickstart step 7)"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -152,57 +168,6 @@ fn number(s: &str) -> Option<(&str, &str)> {
     (end > 0).then(|| s.split_at(end))
 }
 
-/// The names of the test functions in a Rust source, leaving out `#[ignore]`d ones.
-pub fn test_names(source: &str) -> Vec<String> {
-    let (mut test, mut ignored, mut names) = (false, false, Vec::new());
-    for line in source.lines().map(str::trim_start) {
-        if ["#[test]", "#[tokio::test", "#[laravel::test"]
-            .iter()
-            .any(|a| line.starts_with(a))
-        {
-            test = true;
-        } else if line.starts_with("#[ignore") {
-            ignored = true;
-        } else if let Some(name) = fn_name(line) {
-            if test && !ignored {
-                names.push(name.to_owned());
-            }
-            (test, ignored) = (false, false);
-        }
-    }
-    names
-}
-
-/// The vitest tests in a source whose titles start `fNNN <ID> `, named as a Rust test carrying
-/// that ID would be (`it('f008 AS3-1 zooms')` gives `f008_as3_1_zooms`).
-pub fn js_test_names(source: &str) -> Vec<String> {
-    source
-        .lines()
-        .filter_map(|line| {
-            let line = line.trim_start();
-            let rest = line.strip_prefix("it(").or(line.strip_prefix("test("))?;
-            let quote = rest.chars().next().filter(|q| "'\"`".contains(*q))?;
-            let title = rest[1..].split(quote).next()?;
-            let (spec, title) = title.strip_prefix('f')?.split_once(' ')?;
-            let (id, rest) = title.split_once(' ')?;
-            let digits = spec.len() == 3 && spec.bytes().all(|b| b.is_ascii_digit());
-            let id = match id.strip_prefix("SC-") {
-                Some(n) => format!("sc{n}"),
-                None => id.to_ascii_lowercase().replace('-', "_"),
-            };
-            (digits && is_id(&title[..title.find(' ')?])).then(|| format!("f{spec}_{id}_{rest}"))
-        })
-        .collect()
-}
-
-fn fn_name(line: &str) -> Option<&str> {
-    let line = line.strip_prefix("pub ").unwrap_or(line);
-    let line = line.strip_prefix("async ").unwrap_or(line);
-    let rest = line.strip_prefix("fn ")?;
-    let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '_'))?;
-    Some(&rest[..end])
-}
-
 /// Every ID against the tests that carry it, an owner gate before any test.
 pub fn check(ids: &[String], tests: &[String], gates: &[(&str, &str)]) -> Report {
     let mut report = Report::default();
@@ -237,9 +202,10 @@ pub fn check(ids: &[String], tests: &[String], gates: &[(&str, &str)]) -> Report
     report
 }
 
-/// The check over the spec folders under `specs`, every `.rs` file under `tests` and every
-/// `.test.ts(x)` file under `js_tests`, which may be absent.
-pub fn read(specs: &Path, tests: &Path, js_tests: &Path) -> io::Result<Report> {
+/// The check over the spec folders under `specs`, every `.rs` file under `tests`, every
+/// `.test.ts(x)` file under `js_tests` and every `.kt` file under `app_tests`; the last two may be
+/// absent.
+pub fn read(specs: &Path, tests: &Path, js_tests: &Path, app_tests: &Path) -> io::Result<Report> {
     let mut ids = Vec::new();
     for (folder, name) in SPECS {
         let spec = spec_file(specs, folder)?.ok_or_else(|| {
@@ -262,6 +228,11 @@ pub fn read(specs: &Path, tests: &Path, js_tests: &Path) -> io::Result<Report> {
     if js_tests.is_dir() {
         for file in files(js_tests, &[".test.ts", ".test.tsx"])? {
             names.extend(js_test_names(&fs::read_to_string(file)?));
+        }
+    }
+    if app_tests.is_dir() {
+        for file in files(app_tests, &[".kt"])? {
+            names.extend(kotlin_test_names(&fs::read_to_string(file)?));
         }
     }
     Ok(check(&ids, &names, &OWNER_GATES))

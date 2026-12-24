@@ -1,4 +1,5 @@
-//! Two days of shifts on a manual clock, for the owner's shift and item screens (003 US4).
+//! Two days of attendants' shifts on a manual clock, worked from the shop's phone, for the owner's
+//! shift and item screens (003 US4).
 
 use std::sync::Arc;
 
@@ -9,8 +10,8 @@ use app::support::shop_time;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use super::voids::{decide, latest_request, request_void};
-use super::{Pos, open_shift, pos, sell};
+use super::voids::{decide, latest_request};
+use super::{Pos, open_shift, phone, pos, sell};
 
 pub struct Days {
     pub p: Pos,
@@ -40,23 +41,23 @@ pub async fn two_days(app: &Application) -> Days {
     let anas = open_shift(app, &p.ana, &p).await;
     let washes = [p.line(&p.wash, 2).await];
     sell(app, &p.ana, &p, &anas, None, &washes).await;
+    // A minute apart, so the sales keep their order.
+    set(&p, &clock, "2026-12-01T09:01");
     let detergent = [p.line(&p.detergent, 1).await];
     sell(app, &p.ana, &p, &anas, Some("GC20261201"), &detergent).await;
     set(&p, &clock, "2026-12-01T17:00");
-    app.post(format!("/shifts/{}/closing", anas.id))
-        .acting_as(&p.ana)
-        .from(&p.counter())
-        .form([("counted", "620.00")])
-        .await
-        .assert_redirect_to("/login");
+    phone::close(&p.ana, &anas, 62_000).await.unwrap();
 
     set(&p, &clock, "2026-12-02T09:00");
     let bens = open_shift(app, &p.ben, &p).await;
     let wash = [p.line(&p.wash, 1).await];
     sell(app, &p.ben, &p, &bens, None, &wash).await;
+    set(&p, &clock, "2026-12-02T09:01");
     let dry = [p.line(&p.dry, 1).await];
     let voided = sell(app, &p.ben, &p, &bens, None, &dry).await;
-    request_void(app, &p.ben, &p, &voided, "rang up twice").await;
+    phone::request_void(&p.ben, &voided, "rang up twice")
+        .await
+        .unwrap();
     decide(app, &p, &latest_request(&voided).await, "approve", "").await;
     let jumped = at(&p, "2026-12-02T10:00");
     create!(Event {

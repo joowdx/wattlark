@@ -16,6 +16,8 @@ import {
     vi,
 } from 'vitest';
 import SaleForm from '@/components/SaleForm';
+import Counter from '@/pages/Counter';
+import type { OpenShift, Sale } from '@/types';
 
 // The sale form (003 T053): the machine select follows the item's kind, a server error shows on
 // its line, and the button cannot be pressed twice while a sale is on its way.
@@ -24,13 +26,26 @@ const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
     processing: false,
     posted: [] as { url: string; body: Record<string, unknown> }[],
+    succeed: null as ((page: unknown) => void) | null,
 }));
+
+vi.mock('@/components/SalesTabs', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
 
     return {
-        usePage: () => ({ props: {}, flash: {} }),
+        usePage: () => ({
+            props: {
+                role: 'owner',
+                currentShop: {
+                    id: 'shop-1',
+                    time_zone: 'Asia/Manila',
+                    currency: 'PHP',
+                },
+            },
+            flash: {},
+        }),
         useForm: <T extends Record<string, unknown>>(initial: T) => {
             const [data, setAll] = React.useState(initial);
             const transform = React.useRef(
@@ -46,8 +61,13 @@ vi.mock('@inertiajs/react', async () => {
                 transform: (fn: (d: T) => Record<string, unknown>) => {
                     transform.current = fn;
                 },
-                post: (url: string) =>
-                    state.posted.push({ url, body: transform.current(data) }),
+                post: (
+                    url: string,
+                    options: { onSuccess?: (page: unknown) => void },
+                ) => {
+                    state.posted.push({ url, body: transform.current(data) });
+                    state.succeed = options.onSuccess ?? null;
+                },
                 reset: () => setAll(initial),
             };
         },
@@ -72,14 +92,28 @@ const money = (minor: number) => ({
     minor,
     text: `₱${(minor / 100).toFixed(2)}`,
 });
+const unstocked = { colour: null, unit: null, on_hand: null, low: null };
 const items = [
-    { id: 'wash', name: 'Wash', kind: 'washer' as const, price: money(6000) },
-    { id: 'dry', name: 'Dry', kind: 'dryer' as const, price: money(5000) },
+    {
+        id: 'wash',
+        name: 'Wash',
+        kind: 'washer' as const,
+        price: money(6000),
+        ...unstocked,
+    },
+    {
+        id: 'dry',
+        name: 'Dry',
+        kind: 'dryer' as const,
+        price: money(5000),
+        ...unstocked,
+    },
     {
         id: 'soap',
         name: 'Detergent',
-        kind: 'other' as const,
+        kind: 'service' as const,
         price: money(1500),
+        ...unstocked,
     },
 ];
 const machines = [
@@ -91,13 +125,25 @@ const machines = [
 function sale() {
     return render(
         <SaleForm
+            shopId="shop-1"
             shiftId="s1"
             items={items}
             machines={machines}
+            currency="PHP"
             submitKey="k1"
         />,
     );
 }
+
+const card = (name: string) =>
+    within(screen.getByRole('region', { name: 'Items' })).getByRole('button', {
+        name: new RegExp(`^${name}`),
+    });
+const add = (name: string) => fireEvent.click(card(name));
+const lines = () =>
+    within(screen.getByRole('list', { name: 'This sale' })).getAllByRole(
+        'listitem',
+    );
 
 function pick(label: string | RegExp, option: string) {
     fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' });
@@ -115,40 +161,38 @@ function optionsOf(label: string | RegExp): string[] {
 describe('SaleForm', () => {
     it('offers only the machines of the item’s kind, and none for goods', () => {
         sale();
+        add('Wash');
         expect(optionsOf(/which washer/i)).toEqual([
             'Pick the washer',
             'Washer 1',
             'Washer 2',
         ]);
 
-        pick('Item', 'Dry (₱50.00)');
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Wash' }));
+        add('Dry');
         expect(screen.queryByLabelText(/which washer/i)).toBeNull();
         // The only dryer is picked for the attendant.
         expect(screen.getByLabelText(/which dryer/i).textContent).toContain(
             'Dryer 1',
         );
 
-        pick('Item', 'Detergent (₱15.00)');
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Dry' }));
+        add('Detergent');
         expect(screen.queryByLabelText(/which/i)).toBeNull();
     });
 
     it('sends the shown price and the machine, and no machine for goods', () => {
         sale();
+        add('Wash');
         pick(/which washer/i, 'Washer 2');
-        fireEvent.click(
-            screen.getByRole('button', { name: /add another item/i }),
-        );
-        const second = screen.getAllByLabelText('Item')[1];
-        fireEvent.keyDown(second, { key: 'Enter' });
-        fireEvent.click(
-            screen.getByRole('option', { name: 'Detergent (₱15.00)' }),
-        );
+        add('Detergent');
         fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
 
         expect(state.posted).toEqual([
             {
-                url: '/shifts/s1/sales',
+                url: '/shops/shop-1/sales',
                 body: {
+                    shift_id: 's1',
                     submit_key: 'k1',
                     payment: 'cash',
                     gcash_ref: null,
@@ -177,7 +221,8 @@ describe('SaleForm', () => {
             _code: 'price_changed',
         };
         sale();
-        const line = screen.getAllByRole('listitem')[0];
+        add('Wash');
+        const [line] = lines();
         expect(
             within(line).getByText('Price changed from ₱60.00 to ₱70.00.'),
         ).toBeTruthy();
@@ -192,11 +237,206 @@ describe('SaleForm', () => {
         expect(screen.getByLabelText(/gcash reference/i)).toBeTruthy();
     });
 
+    it('f011 AS4-1 adds an item with a tap, one more of goods, another line for another machine', () => {
+        sale();
+        expect(screen.getByText('Pick an item to start.')).toBeTruthy();
+        add('Detergent');
+        add('Detergent');
+        expect(lines()).toHaveLength(1);
+        expect(card('Detergent').textContent).toContain('2');
+        expect(
+            (screen.getByLabelText('Quantity') as HTMLInputElement).value,
+        ).toBe('2');
+
+        add('Wash');
+        add('Wash');
+        expect(lines()).toHaveLength(3);
+        // The one dryer can only be used again.
+        add('Dry');
+        add('Dry');
+        expect(lines()).toHaveLength(4);
+    });
+
+    it('f011 AS4-1 shows the total of what is in the sale', () => {
+        sale();
+        const total = () => screen.getByRole('status').textContent;
+        expect(total()).toContain('₱0.00');
+        add('Wash');
+        add('Detergent');
+        fireEvent.change(screen.getAllByLabelText('Quantity')[1], {
+            target: { value: '80' },
+        });
+        expect(total()).toContain('₱1,260.00');
+    });
+
+    it('f011 AS4-1 says how many of a product are left, and when that is low', () => {
+        const product = { ...items[2], kind: 'product' as const, colour: 0 };
+        render(
+            <SaleForm
+                shopId="shop-1"
+                shiftId={null}
+                items={[
+                    {
+                        ...product,
+                        id: 'a',
+                        name: 'Soap',
+                        on_hand: 40,
+                        low: false,
+                    },
+                    {
+                        ...product,
+                        id: 'b',
+                        name: 'Bleach',
+                        on_hand: 2,
+                        low: true,
+                    },
+                ]}
+                machines={machines}
+                currency="PHP"
+                submitKey="k1"
+            />,
+        );
+        expect(card('Soap').textContent).toContain('40 on hand');
+        expect(card('Bleach').textContent).toContain('Low · 2 left');
+    });
+
     it('disables the button while the sale is on its way', () => {
         state.processing = true;
         sale();
         const button = screen.getByRole('button', {
             name: 'Recording…',
+        }) as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+    });
+});
+
+const juns: OpenShift = {
+    id: 'shift-9',
+    attendant: 'jun',
+    opened_ms: Date.UTC(2026, 11, 24, 1),
+    others: [],
+};
+
+function counter(
+    open_shift: OpenShift | null,
+    submit_key = 'k1',
+    more: { sales?: Sale[]; recording_stopped?: boolean } = {},
+) {
+    return (
+        <Counter
+            open_shift={open_shift}
+            items={items}
+            machines={machines}
+            sales={more.sales ?? []}
+            submit_key={submit_key}
+            recording_stopped={more.recording_stopped ?? false}
+        />
+    );
+}
+
+const record = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
+
+const owners: Sale = {
+    id: 'sale-1',
+    ts_ms: Date.UTC(2026, 11, 24, 2),
+    arrived_ms: Date.UTC(2026, 11, 24, 2),
+    time_certain: true,
+    recorded_by: 'jude',
+    by_owner: true,
+    place: { shift_id: 'shift-9', attendant: 'jun' },
+    device: null,
+    payment: 'cash',
+    gcash_ref: null,
+    total: money(9500),
+    lines: [],
+    state: 'recorded',
+    voids: [],
+    can_request_void: false,
+};
+
+describe('Counter', () => {
+    it('f011 AS1-4 says where the sale goes, and has no shift to open or close', () => {
+        const { rerender } = render(counter(juns));
+        expect(screen.getByText("Goes into jun's open shift.")).toBeTruthy();
+
+        rerender(counter(null));
+        expect(
+            screen.getByText('No shift open. It goes under your name.'),
+        ).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /shift/i })).toBeNull();
+    });
+
+    it('f013 AS6-3 names the shift it uses when two are open', () => {
+        render(counter({ ...juns, others: ['ana'] }));
+        expect(
+            screen.getByText(
+                "Goes into jun's open shift, the first opened. Also open: ana's.",
+            ),
+        ).toBeTruthy();
+    });
+
+    it('f011 AS1-4 lists today’s sales with the shift each is in', () => {
+        const alone = { ...owners, id: 'sale-2', place: null };
+        render(counter(juns, 'k1', { sales: [owners, alone] }));
+        expect(screen.getByText("In jun's shift")).toBeTruthy();
+        expect(screen.getByText('No shift')).toBeTruthy();
+    });
+
+    it('f011 AS1-5 keeps the sale and its key when the shift changed, and sends it to the new place', () => {
+        const { rerender } = render(counter(juns, 'k1'));
+        add('Detergent');
+        fireEvent.click(screen.getByRole('button', { name: 'One more' }));
+        fireEvent.click(screen.getByRole('radio', { name: 'GCash' }));
+        fireEvent.change(screen.getByLabelText(/gcash reference/i), {
+            target: { value: 'GC20261224' },
+        });
+        record();
+
+        const refusal =
+            "jun's shift has closed. This sale will go under your name with no shift. Record it again to confirm.";
+        state.errors = { _code: 'sale_place_changed', _form: refusal };
+        rerender(counter(null, 'k2'));
+        expect(screen.getByRole('alert').textContent).toContain(refusal);
+        expect(
+            screen.getByText('No shift open. It goes under your name.'),
+        ).toBeTruthy();
+        record();
+
+        const [first, second] = state.posted.map((p) => p.body);
+        expect(first).toMatchObject({
+            shift_id: 'shift-9',
+            submit_key: 'k1',
+            payment: 'gcash',
+            gcash_ref: 'GC20261224',
+            lines: [{ item_id: 'soap', quantity: 2 }],
+        });
+        expect(second).toEqual({ ...first, shift_id: null });
+    });
+
+    it('f011 AS1-5 takes a new key only after a sale is stored', () => {
+        const { rerender } = render(counter(null, 'k1'));
+        add('Detergent');
+        record();
+        act(() => state.succeed?.({ props: { submit_key: 'k2' } }));
+        rerender(counter(null, 'k2'));
+        expect(screen.getByText('Pick an item to start.')).toBeTruthy();
+        add('Detergent');
+        record();
+        expect(state.posted.map((p) => p.body.submit_key)).toEqual([
+            'k1',
+            'k2',
+        ]);
+    });
+
+    it('f011 AS1-1 cannot record while history failed its check', () => {
+        render(counter(null, 'k1', { recording_stopped: true }));
+        expect(
+            screen.getByText('Sales cannot be recorded right now'),
+        ).toBeTruthy();
+        add('Detergent');
+        const button = screen.getByRole('button', {
+            name: 'Record sale',
         }) as HTMLButtonElement;
         expect(button.disabled).toBe(true);
     });

@@ -1,16 +1,28 @@
 import { Form, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
-import Heading from '@/components/Heading';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
-import SetupNav from '@/components/SetupNav';
+import Mosaic from '@/components/Mosaic';
+import PageHeader from '@/components/PageHeader';
+import Picture from '@/components/Picture';
+import Row from '@/components/Row';
+import SetupTabs from '@/components/SetupTabs';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
+import { PANEL } from '@/lib/look';
 import { cn } from '@/lib/utils';
 import { machinePlugs, machines as machineRoutes } from '@/lib/routes';
-import type { FormErrors, Machine, ProfileOption, SharedProps } from '@/types';
+import type {
+    FormErrors,
+    ItemKind,
+    Machine,
+    ProfileOption,
+    SharedProps,
+} from '@/types';
+
+/** A form's fields, two in a line where there is room. */
+const FIELDS = 'grid grid-cols-1 gap-5 min-[821px]:grid-cols-2';
 
 type MachinePlug = {
     id: string;
@@ -39,32 +51,39 @@ export default function Machines({
     const noPlug = inUse.filter((m) => m.device_id === null).length;
 
     return (
-        <AppLayout title="Machines" section="setup">
-            <SetupNav shopId={shopId} current="machines" />
-
-            <div className="max-w-2xl space-y-4">
-                <Heading
-                    title="Machines"
-                    description={
-                        machines.length === 0
-                            ? 'No machines yet. Add each washer and dryer, then put its plug on it.'
-                            : `${inUse.length} in use${noPlug > 0 ? `, ${noPlug} without a plug` : ''}.`
-                    }
+        <>
+            <PageHeader
+                label="Setup"
+                title="Machines"
+                picture={
+                    machines.length > 0 && (
+                        <Mosaic
+                            of={machines.map((m) => ({
+                                kind: m.kind as ItemKind,
+                            }))}
+                        />
+                    )
+                }
+            >
+                {machines.length === 0
+                    ? 'No machines yet. Add each washer and dryer, then put its plug on it.'
+                    : `${inUse.length} in use${noPlug > 0 ? `, ${noPlug} without a plug` : ''}.`}
+            </PageHeader>
+            <SetupTabs shopId={shopId} current="machines" />
+            {adding ? (
+                <AddMachine
+                    shopId={shopId}
+                    kinds={kinds}
+                    profiles={profiles}
+                    onDone={() => setAdding(false)}
                 />
-                {adding ? (
-                    <AddMachine
-                        shopId={shopId}
-                        kinds={kinds}
-                        profiles={profiles}
-                        onDone={() => setAdding(false)}
-                    />
-                ) : (
-                    <Button onClick={() => setAdding(true)}>Add machine</Button>
-                )}
-            </div>
-
+            ) : (
+                <Button className="self-start" onClick={() => setAdding(true)}>
+                    Add machine
+                </Button>
+            )}
             {machines.length > 0 && (
-                <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+                <ul className="flex flex-col gap-3">
                     {machines.map((m) => (
                         <MachineItem
                             key={m.id}
@@ -83,9 +102,11 @@ export default function Machines({
                     events.
                 </p>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+Machines.layout = { title: 'Machines', section: 'setup', tint: '#333333' };
 
 function AddMachine({
     shopId,
@@ -106,11 +127,11 @@ function AddMachine({
             {...machineRoutes.store.form(shopId)}
             onSuccess={onDone}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
+            className={cn(PANEL, FIELDS)}
         >
             {({ processing, errors }) => (
                 <>
-                    <FormError errors={errors} />
+                    <FormError errors={errors} className="col-span-full" />
                     <Field
                         id="machine-name"
                         name="name"
@@ -138,7 +159,7 @@ function AddMachine({
                         profiles={profiles}
                         error={errors.profile_id}
                     />
-                    <div className="flex gap-3">
+                    <div className="col-span-full flex flex-wrap gap-3">
                         <Button
                             type="submit"
                             disabled={processing}
@@ -188,47 +209,20 @@ function MachineItem({
             : 'Plug assigned';
 
     return (
-        <li
+        <Row
             id={`machine-${machine.id}`}
             data-machine={machine.id}
-            className={cn('px-4 py-3', !machine.active && 'bg-muted/50')}
-        >
-            <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                    <h2 className="text-sm font-medium">
-                        {machine.name}{' '}
-                        <span className="font-normal text-muted-foreground">
-                            {labels.machine_kinds[machine.kind] ?? machine.kind}
-                        </span>
-                    </h2>
-                    <div className="truncate text-sm text-muted-foreground tabular-nums">
-                        {plug
-                            ? [plug.model, plug.mac].filter(Boolean).join(' · ')
-                            : 'No plug'}
-                    </div>
-                    <div
-                        className={cn(
-                            'text-sm',
-                            !machine.active
-                                ? 'font-medium'
-                                : !plug && 'font-medium text-destructive',
-                        )}
-                    >
-                        {state}
-                    </div>
-                    {profile && (
-                        <div
-                            data-profile
-                            className="text-sm text-muted-foreground"
-                        >
-                            Detected by {profileLabel(profile, profiles)}
-                        </div>
-                    )}
-                </div>
+            picture={
+                <Picture
+                    kind={machine.kind as ItemKind}
+                    dimmed={!machine.active}
+                    size={64}
+                />
+            }
+            title={machine.name}
+            actions={
                 <Button
                     variant="outline"
-                    size="sm"
-                    className="min-w-16 flex-none"
                     aria-expanded={open}
                     aria-controls={editor}
                     aria-label={`${open ? 'Close' : 'Edit'} ${machine.name}`}
@@ -236,25 +230,49 @@ function MachineItem({
                 >
                     {open ? 'Close' : 'Edit'}
                 </Button>
-            </div>
-            {open && (
-                <div
-                    id={editor}
-                    className="mt-4 flex max-w-md flex-col gap-6 pb-2"
-                >
-                    <EditMachine
-                        machine={machine}
-                        kinds={kinds}
-                        profiles={profiles}
-                    />
-                    <AssignPlug
-                        machine={machine}
-                        machines={machines}
-                        devices={devices}
-                    />
-                </div>
+            }
+            below={
+                open && (
+                    <div id={editor} className="flex flex-col gap-5">
+                        <EditMachine
+                            machine={machine}
+                            kinds={kinds}
+                            profiles={profiles}
+                        />
+                        <AssignPlug
+                            machine={machine}
+                            machines={machines}
+                            devices={devices}
+                        />
+                    </div>
+                )
+            }
+        >
+            <p className="wrap-anywhere tabular-nums">
+                {[
+                    labels.machine_kinds[machine.kind] ?? machine.kind,
+                    plug?.model,
+                    plug?.mac,
+                    !plug && !machine.active && 'No plug',
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
+            </p>
+            <p
+                className={cn(
+                    !machine.active
+                        ? 'font-semibold text-foreground'
+                        : !plug && 'font-semibold text-destructive',
+                )}
+            >
+                {state}
+            </p>
+            {profile && (
+                <p data-profile>
+                    Detected by {profileLabel(profile, profiles)}
+                </p>
             )}
-        </li>
+        </Row>
     );
 }
 
@@ -276,11 +294,11 @@ function EditMachine({
             {...machineRoutes.update.form(machine.id)}
             options={{ preserveScroll: true }}
             disableWhileProcessing
-            className="flex flex-col gap-6"
+            className={cn(FIELDS, 'border-t pt-5')}
         >
             {({ processing, errors }) => (
                 <>
-                    <FormError errors={errors} />
+                    <FormError errors={errors} className="col-span-full" />
                     <Field
                         id={`${id}-name`}
                         name="name"
@@ -344,6 +362,7 @@ function EditMachine({
                     <Button
                         type="submit"
                         variant="outline"
+                        className="col-span-full justify-self-start"
                         disabled={processing}
                         aria-busy={processing || undefined}
                     >
@@ -453,10 +472,17 @@ function AssignPlug({
                 e.preventDefault();
                 send(false);
             }}
-            className="flex flex-col gap-6"
+            className="flex flex-wrap items-end gap-3 border-t pt-5"
         >
-            {error === undefined && <FormError errors={errors} />}
-            <Field id={id} label="Plug" error={error}>
+            {error === undefined && (
+                <FormError errors={errors} className="basis-full" />
+            )}
+            <Field
+                id={id}
+                label="Plug"
+                error={error}
+                className="max-w-md min-w-0 flex-[1_1_16rem]"
+            >
                 <Choice
                     id={id}
                     name="device_id"
