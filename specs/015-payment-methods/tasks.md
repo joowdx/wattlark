@@ -452,7 +452,7 @@ emulator with a made-up receipt.
 - [ ] T102 Run every automated check in `specs/015-payment-methods/quickstart.md` and fix what fails
 - [X] T103 A review of the whole change by a fresh reader against constitution VII and the security points of
   `specs/015-payment-methods/plan.md`; fix what is right
-- [ ] T104 With the owner's yes: let the tablet send what waits, back up `data/`, rebuild the database,
+- [X] T104 With the owner's yes: let the tablet send what waits, back up `data/`, rebuild the database,
   install the app and enrol the tablet (`specs/015-payment-methods/quickstart.md` "Prepare")
 - [ ] T105 Do quickstart steps 1 to 15 with the owner, M3's seconds on the tablet included, and write the
   results into `specs/015-payment-methods/quickstart.md`
