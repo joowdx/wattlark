@@ -1,12 +1,11 @@
-import { Form, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { SmartphoneIcon } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
-import Field from '@/components/Field';
-import FormError from '@/components/FormError';
+import Empty from '@/components/Empty';
+import EnrolPhone from '@/components/EnrolPhone';
 import PageHeader from '@/components/PageHeader';
 import Row from '@/components/Row';
-import SectionHeading from '@/components/SectionHeading';
 import SetupTabs from '@/components/SetupTabs';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -16,21 +15,11 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { PANEL } from '@/lib/look';
-import { phoneEnrolments, phones as routes } from '@/lib/routes';
-import { cn } from '@/lib/utils';
-import type {
-    EnrolmentShown,
-    Flash,
-    MissingRecords,
-    PhoneRow,
-    SharedProps,
-} from '@/types';
+import { fingerprintGroups } from '@/lib/fingerprint';
+import { phones as routes } from '@/lib/routes';
+import type { MissingRecords, PhoneRow, SharedProps } from '@/types';
 
-/** Groups of four, as the app shows them, so the two screens are easy to compare. */
-export function fingerprintGroups(fingerprint: string): string {
-    return fingerprint.match(/.{1,4}/g)?.join(' ') ?? '';
-}
+const ADD = 'Enrol a phone';
 
 /** The shop's phones running the attendant app: enrol one with a code, revoke one (010 US7). */
 export default function Phones({
@@ -40,10 +29,9 @@ export default function Phones({
     phones: PhoneRow[];
     fingerprint: string;
 }) {
-    const page = usePage<SharedProps>();
-    const shopId = page.props.currentShop!.id;
-    const enrolment = (page.flash as Flash).enrolment;
-    const [adding, setAdding] = useState(false);
+    const shopId = usePage<SharedProps>().props.currentShop!.id;
+    const [enrolling, setEnrolling] = useState(false);
+    const enrol = () => setEnrolling(true);
     const online = phones.filter((p) => p.online).length;
     const revoked = phones.filter((p) => p.revoked_ms !== null).length;
 
@@ -68,29 +56,23 @@ export default function Phones({
             </PageHeader>
             <SetupTabs shopId={shopId} current="phones" />
 
-            {enrolment && (
-                <EnrolmentCode
-                    enrolment={enrolment}
-                    fingerprint={fingerprint}
-                />
-            )}
-            {adding ? (
-                <EnrolPhone
-                    shopId={shopId}
-                    onDone={() => setAdding(false)}
-                    onCancel={() => setAdding(false)}
-                />
+            {phones.length === 0 ? (
+                <Empty action={{ label: ADD, onClick: enrol }}>
+                    There are no phones yet. Enrol each phone that sells with
+                    the Wattlark app.
+                </Empty>
             ) : (
-                <Button className="self-start" onClick={() => setAdding(true)}>
-                    Enrol a phone
-                </Button>
+                <>
+                    <Button data-add className="self-start" onClick={enrol}>
+                        {ADD}
+                    </Button>
+                    <ul className="flex flex-col gap-3">
+                        {phones.map((p) => (
+                            <PhoneItem key={p.id} phone={p} />
+                        ))}
+                    </ul>
+                </>
             )}
-
-            <ul className="flex flex-col gap-3 empty:hidden">
-                {phones.map((p) => (
-                    <PhoneItem key={p.id} phone={p} />
-                ))}
-            </ul>
 
             <p className="text-sm text-muted-foreground">
                 {'Secure link fingerprint: '}
@@ -98,108 +80,18 @@ export default function Phones({
                     {fingerprintGroups(fingerprint)}
                 </span>
             </p>
+            {enrolling && (
+                <EnrolPhone
+                    shopId={shopId}
+                    fingerprint={fingerprint}
+                    onClose={() => setEnrolling(false)}
+                />
+            )}
         </>
     );
 }
 
 Phones.layout = { title: 'Phones', section: 'setup', tint: '#333333' };
-
-function EnrolPhone({
-    shopId,
-    onDone,
-    onCancel,
-}: {
-    shopId: string;
-    onDone: () => void;
-    onCancel: () => void;
-}) {
-    return (
-        <Form
-            {...phoneEnrolments.store.form(shopId)}
-            onSuccess={onDone}
-            disableWhileProcessing
-            className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
-        >
-            {({ processing, errors }) => (
-                <>
-                    <SectionHeading>New phone</SectionHeading>
-                    <FormError errors={errors} />
-                    <Field
-                        id="phone-name"
-                        name="phone_name"
-                        label="Phone name"
-                        hint="Shown on every sale made from it, like “Counter phone”."
-                        autoComplete="off"
-                        error={errors.phone_name}
-                    />
-                    <div className="flex gap-3">
-                        <Button
-                            type="submit"
-                            disabled={processing}
-                            aria-busy={processing || undefined}
-                        >
-                            {processing ? 'Making a code…' : 'Show a code'}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onCancel}
-                        >
-                            Cancel
-                        </Button>
-                    </div>
-                </>
-            )}
-        </Form>
-    );
-}
-
-function EnrolmentCode({
-    enrolment,
-    fingerprint,
-}: {
-    enrolment: EnrolmentShown;
-    fingerprint: string;
-}) {
-    const tz = usePage<SharedProps>().props.currentShop!.time_zone;
-
-    return (
-        <section
-            aria-labelledby="enrolment-title"
-            className={cn(PANEL, 'flex flex-wrap gap-6')}
-        >
-            <div
-                className="size-60 flex-none rounded-lg bg-white p-2 [&>svg]:size-full"
-                role="img"
-                aria-label={`QR code to enrol ${enrolment.phone_name}`}
-                dangerouslySetInnerHTML={{ __html: enrolment.qr_svg }}
-            />
-            <div className="min-w-60 flex-1 space-y-3">
-                <SectionHeading
-                    id="enrolment-title"
-                    note="In the Wattlark app, scan this code. Without a camera, type the code and check the fingerprint matches."
-                >
-                    Enrol {enrolment.phone_name}
-                </SectionHeading>
-                <p className="font-mono text-3xl font-bold tracking-widest wrap-anywhere">
-                    {enrolment.code}
-                </p>
-                <p className="font-mono text-sm">
-                    {fingerprintGroups(fingerprint)}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                    {'Works once, until '}
-                    <ShopTime
-                        ms={enrolment.expires_ms}
-                        tz={tz}
-                        seconds={false}
-                    />
-                    . It is not shown again.
-                </p>
-            </div>
-        </section>
-    );
-}
 
 function PhoneItem({ phone }: { phone: PhoneRow }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
