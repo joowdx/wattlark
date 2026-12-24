@@ -160,8 +160,9 @@ shows each stage and machine without a reload.
   the same `submit_key` twice; nothing written while the history check fails; no sale, payment, shift or stock row
   changed (FR-019)
 - [ ] T026 [P] [US2] Failing tests in `tests/f014_queue.rs`: AS2-1, AS2-2, AS2-8, AS2-12 (also `still_in`, and R5's
-  limit); a machine without a plug and one retired with an order in it; a void requested, and an approved void at
-  each stage (research R15); 100 orders with a fixed number of queries
+  limit); a machine without a plug and one retired with an order in it; a void requested, and an approved void
+  (research R15): before anything was put in, in each stage after it, also between two machines, with a put-in
+  that arrives later, and with its only put-in undone; 100 orders with a fixed number of queries
 - [ ] T027 [P] [US2] Failing tests in `tests/f014_news.rs`: a step, a sale, a payment, a name, a void decision, a
   cycle's start and its end each raise the shop's counter once after the save; a failed save does not; another
   shop's counter stays; the web's live feed sends `queue`

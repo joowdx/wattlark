@@ -104,6 +104,7 @@ order and for a `queue` record with `named`. The server takes it off before keep
 | `after` is not the last entry | `409 order_changed`, with `order` | does not apply |
 | the machine holds another order, no `others` | `409 machine_taken`, with `number`, `name` | stored |
 | the step does not fit the order's state | `422 step_not_possible`, with `order` | stored, without effect |
+| the order left the queue by a void | `422 step_not_possible`, with `order` | stored; a `put_in` brings it back |
 | a run was sold but never marked, and `packed` comes without it | `422 runs_open`, with the runs | stored, without effect |
 | `released` before Ready without a reason | `422 reason_needed`, with what is open | stored; the reason is `Released while offline` |
 | `released`, not paid | `409 not_paid`, with `owed_minor` | held, `not_paid` |

@@ -239,9 +239,16 @@ release.
 
 ## R15. Voided orders
 
-**Decision**: As the spec says: at the approval, the order leaves the queue unless a run is in a machine or it is
-packed. Judged by the replay up to the time of the approval, so it does not flip afterwards. An order that stays
-is marked `Voided` until it is released, and needs no payment.
+**Decision**: An order with an approved void is in the queue only while a `put_in` or `packed` stands in its
+replay, and until it is released. It is marked `Voided`, keeps its stage, and needs no payment. One that was never
+put in leaves at the approval. A `put_in` that arrives later from an offline tablet brings it back, whether it was
+made before or after the approval.
+
+**Rationale**: Decided by the user on 2026-12-24. Clothes that were in a machine are in the shop until someone hands
+them over, also when they wait between two machines.
+
+**Alternatives considered**: Keeping it only while a run is in a machine or packed: wet clothes that wait for a dryer
+would drop off the list.
 
 FR-037 widens who may ask: an attendant with an open shift, for any unpaid order, and for one whose money is in
 that shift.

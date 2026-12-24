@@ -127,8 +127,8 @@ Every other payment without an approved undo is a double: counted nowhere, liste
 
 ### In the queue
 
-An order is in the queue until it is released. With an approved void it is in the queue only when, at the time of
-the approval, a run was in a machine or it was packed, and until it is released.
+An order is in the queue until it is released. With an approved void it is in the queue only while a `put_in` or
+`packed` stands, taken out or not, and until it is released (research R15).
 
 ### Money taken (`services/money_taken.rs`)
 

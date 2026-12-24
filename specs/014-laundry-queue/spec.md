@@ -75,6 +75,8 @@ paired with a particular cycle, modes are never classified, and how long a cycle
 ### Session 2026-12-24
 
 - Q: Do some customers pay only when they pick up their clothes? → A: Yes, some pay later.
+- Q: A sale is voided while the clothes wait between two machines. Does its order leave the queue? → A: No. Once
+  clothes were put in a machine, the order stays, marked as voided, until it is released.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -354,7 +356,7 @@ closed.
   (011).
 - No shift is open: attendants can move orders but not take a payment.
 - A void is requested: the order stays in the queue marked "void requested". When it is approved, the
-  order leaves the queue unless its clothes are in a machine or packed; then it stays, marked as voided,
+  order leaves the queue unless its clothes were put in a machine or packed; then it stays, marked as voided,
   until it is released.
 - The shift closes with orders unreleased: closing is not blocked. The next attendant sees them all.
 - The customer wants one more dry: that is a new sale and a new order. The names of the shop's
