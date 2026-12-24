@@ -19,6 +19,7 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.sessionOf
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import app.wattlark.attendant.ui.shift.ShiftProblem
 import app.wattlark.attendant.ui.shift.ShiftSheet
@@ -156,7 +157,7 @@ class OfflineShiftTest {
 
     /** As after a sign-in that the tablet checked by itself. */
     private fun signedIn(user: Ref): ShiftViewModel {
-        container.session.startOffline(user, "offline-${user.id}", "key-${user.id}")
+        container.session.start(sessionOf(user, token = null, "offline-${user.id}", "key-${user.id}"))
         return ShiftViewModel(container)
     }
 

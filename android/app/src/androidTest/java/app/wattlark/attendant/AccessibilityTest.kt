@@ -12,9 +12,14 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.ui.enrol.EnrolScreen
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.home.HomeScreen
+import app.wattlark.attendant.ui.lock.ChoosePinScreen
+import app.wattlark.attendant.ui.lock.ChoosePinViewModel
+import app.wattlark.attendant.ui.lock.LockScreen
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import app.wattlark.attendant.ui.theme.Highlight
@@ -150,6 +155,32 @@ class AccessibilityTest : ScreenTest() {
         val signIn = SignInViewModel(shop.container)
         large { SignInScreen(signIn, reason = null) }
         check()
+    }
+
+    @Test
+    fun f013_the_lock_screen_and_both_ways_past_the_pin() {
+        runBlocking { shop.container.pins.choose("u1", "4826") }
+        shop.container.lock.now()
+        large { LockScreen(shop.container, Ref("u1", "Ana")) }
+        see("Type your PIN")
+        check()
+        tap(button("Use password"))
+        see(field("Password"))
+        check()
+        tap(spoken("Back to the PIN"))
+        tap(button("Someone else"))
+        see(field("Username"))
+        check()
+    }
+
+    @Test
+    fun f013_choosing_a_pin() {
+        shop.container.session.move(to = Gate.ChangingPin)
+        val choosing = ChoosePinViewModel(shop.container)
+        large { ChoosePinScreen(choosing) }
+        see("Type your current PIN")
+        check()
+        see(hasContentDescription("0 of 4 typed"))
     }
 
     @Test

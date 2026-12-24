@@ -11,6 +11,7 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.lock.KeystorePinKey
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
@@ -75,6 +76,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             records,
             PhotoFiles(File(context.cacheDir, "photos-${UUID.randomUUID()}"), PlainCipher),
             SystemTabletClock(context),
+            KeystorePinKey,
             appVersion = 1,
             scope = scope,
         )
@@ -88,7 +90,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
                 Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")),
             )
         }
-        container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
+        container.session.start(sessionOf(Ref("u1", "Ana"), "session-token", "sign-in-1"))
     }
 
     /** The answer to every [call], such as "GET catalogue", until it is set again. */

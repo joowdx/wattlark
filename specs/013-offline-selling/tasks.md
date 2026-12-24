@@ -417,12 +417,12 @@ it was. Repeat with no connection.
 
 ### Tests for User Story 7
 
-- [ ] T085 [P] [US7] Failing tests in `$UNIT/lock/PinTest.kt`: `f013_as7_4_…` (5 wrong, counted across
+- [X] T085 [P] [US7] Failing tests in `$UNIT/lock/PinTest.kt`: `f013_as7_4_…` (5 wrong, counted across
   restarts), `f013_as7_5_…`, `f013_as7_10_…`, `f013_sc010_…`, and that no PIN is readable in what is
   stored or sent
-- [ ] T086 [P] [US7] Failing tests in `$UNIT/lock/AppLockTest.kt`: `f013_as7_2_…`, `f013_as4_7_…` (offline),
+- [X] T086 [P] [US7] Failing tests in `$UNIT/lock/AppLockTest.kt`: `f013_as7_2_…`, `f013_as4_7_…` (offline),
   `f013_as7_7_…`, `f013_as7_8_…` and `f013_as7_9_…`; background reads and sending are not use
-- [ ] T087 [P] [US7] Failing device tests in `$DEVICE/LockTest.kt`: `f013_as7_1_…`, `f013_as7_3_…` (screen
+- [X] T087 [P] [US7] Failing device tests in `$DEVICE/LockTest.kt`: `f013_as7_1_…`, `f013_as7_3_…` (screen
   and typed data back), `f013_as7_6_…` (with and without an unfinished sale); nothing of the shop on the
   lock screen for a screen reader; unlocking in half a second
 

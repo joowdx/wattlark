@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.PlainCipher
+import app.wattlark.attendant.PlainPinKey
 import app.wattlark.attendant.Screen
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
@@ -25,6 +26,7 @@ import app.wattlark.attendant.records.MadeTime
 import app.wattlark.attendant.records.MemoryRecordStore
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.sessionOf
 import app.wattlark.attendant.ui.enrol.EnrolLink
 import app.wattlark.attendant.ui.enrol.EnrolMode
 import app.wattlark.attendant.ui.enrol.EnrolProblem
@@ -82,7 +84,7 @@ class EnrolmentTest {
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
         val records = MemoryRecordStore(disk)
         val photoFiles = PhotoFiles(File(folder.root, "photos"), PlainCipher)
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, records, photoFiles, tablet, appVersion = 3, scope = scope)
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, records, photoFiles, tablet, PlainPinKey(), appVersion = 3, scope = scope)
     }
 
     @After
@@ -91,15 +93,17 @@ class EnrolmentTest {
         scope.cancel()
     }
 
+    private suspend fun shown() = container.screen.first { it != Screen.Loading }
+
     @Test
     fun as7_2_unenrolled_app_shows_enrolment() = runTest(timeout = 20.seconds) {
-        assertEquals(Screen.Enrol(reason = null), container.screen.first())
+        assertEquals(Screen.Enrol(reason = null), shown())
 
         enrolled()
         server.enqueue(apiResponse(401, error("not_enrolled")))
         signIn().state.first { !it.busy }
 
-        assertEquals(Screen.Enrol(ErrorCode.NotEnrolled), container.screen.first())
+        assertEquals(Screen.Enrol(ErrorCode.NotEnrolled), shown())
         assertEquals("phone-token", server.takeRequest().headers[AttendantApi.PHONE_HEADER])
         assertNull(container.deviceStore.server.first())
         assertNull(container.deviceStore.deviceToken())
@@ -108,14 +112,14 @@ class EnrolmentTest {
     @Test
     fun revoked_phone_returns_to_enrolment() = runTest(timeout = 20.seconds) {
         enrolled()
-        container.session.start("session-token", ANA, "sign-in-1", idleLimitMs = 900_000)
-        assertEquals(Screen.Home(ANA), container.screen.first())
+        container.session.start(sessionOf(ANA, "session-token", "sign-in-1"))
+        assertEquals(Screen.Home(ANA), shown())
         server.enqueue(apiResponse(401, error("revoked")))
 
         val result = container.call { me() }
 
         assertEquals(ErrorCode.Revoked, (result as ApiResult.Refused).code)
-        assertEquals(Screen.Enrol(ErrorCode.Revoked), container.screen.first())
+        assertEquals(Screen.Enrol(ErrorCode.Revoked), shown())
         assertEquals(SessionState.Ended(ErrorCode.Revoked), container.session.state.value)
         assertNull(container.deviceStore.server.first())
     }
@@ -164,7 +168,7 @@ class EnrolmentTest {
         enrol.scanned("wattlark://enrol?h=$HOST:${server.port}&c=ABCD-EFGH&p=${certificate.pin()}")
 
         assertEquals(EnrolProblem.CodeUsed, enrol.state.first { it.problem != null }.problem)
-        assertEquals(Screen.Enrol(reason = null), container.screen.first())
+        assertEquals(Screen.Enrol(reason = null), shown())
     }
 
     @Test
@@ -175,7 +179,7 @@ class EnrolmentTest {
         val signIn = signIn()
 
         assertEquals(SignInProblem.OwnerAccount, signIn.state.first { it.problem != null }.problem)
-        assertEquals(Screen.SignIn(reason = null), container.screen.first())
+        assertEquals(Screen.SignIn(reason = null), shown())
     }
 
     @Test
@@ -186,7 +190,7 @@ class EnrolmentTest {
         val signIn = signIn()
 
         assertTrue(signIn.state.first { it.problem != null }.problem is SignInProblem.Refused)
-        assertEquals(Screen.SignIn(reason = null), container.screen.first())
+        assertEquals(Screen.SignIn(reason = null), shown())
     }
 
     @Test
@@ -219,7 +223,7 @@ class EnrolmentTest {
     @Test
     fun f013_as5_3_records_outlive_sign_out_a_revoke_and_a_new_enrolment() = runTest(timeout = 20.seconds) {
         enrolled()
-        container.session.start("session-token", ANA, "sign-in-1", idleLimitMs = 900_000)
+        container.session.start(sessionOf(ANA, "session-token", "sign-in-1"))
         waits("a1")
         val sent = CopyOnWriteArrayList<Pair<String?, List<String>>>()
         answering { request ->
@@ -233,9 +237,9 @@ class EnrolmentTest {
         container.signOut()
         assertEquals(1, container.records.records.first().size)
 
-        container.session.start("session-token", ANA, "sign-in-1", idleLimitMs = 900_000)
+        container.session.start(sessionOf(ANA, "session-token", "sign-in-1"))
         container.call { me() }
-        assertEquals(Screen.Enrol(ErrorCode.Revoked), container.screen.first())
+        assertEquals(Screen.Enrol(ErrorCode.Revoked), shown())
         assertEquals(1, container.records.records.first().size)
 
         container.enrol(address, Enrolment("p2", "new-token", "Counter 1", Ref("s1", "Main St")))
@@ -274,7 +278,7 @@ class EnrolmentTest {
         enrol.scanned("wattlark://enrol?h=$HOST:${server.port}&c=ABCD-EFGH&p=${certificate.pin()}")
 
         assertEquals(EnrolProblem.TabletFull, enrol.state.first { it.problem != null }.problem)
-        assertEquals(Screen.Enrol(reason = null), container.screen.first())
+        assertEquals(Screen.Enrol(reason = null), shown())
     }
 
     @Test
@@ -318,7 +322,7 @@ class EnrolmentTest {
 
     private suspend fun enrolled() {
         container.enrol(address, Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")))
-        assertEquals(Screen.SignIn(reason = null), container.screen.first())
+        assertEquals(Screen.SignIn(reason = null), shown())
     }
 
     private suspend fun waits(key: String) = container.records.add(container.records.enrolments().last(), newRecord(key), RecordState.Waiting)

@@ -52,7 +52,7 @@ class TestShop(private val folder: File) : AutoCloseable {
             )
         }
         server.dispatcher = ByTurn()
-        container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
+        container.session.start(sessionOf(Ref("u1", "Ana"), "session-token", "sign-in-1"))
     }
 
     /** The app opened again: only what is stored on the tablet is there. */
@@ -63,6 +63,7 @@ class TestShop(private val folder: File) : AutoCloseable {
         records,
         PhotoFiles(File(folder, "photos"), PlainCipher),
         tablet,
+        PlainPinKey(),
         appVersion = 3,
         scope = scope,
     )
