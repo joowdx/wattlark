@@ -36,9 +36,9 @@ impl Rows {
     async fn sale(&self, shift: Option<Uuid>, phone: Option<Uuid>) -> Result<u64, String> {
         let text = |id: Option<Uuid>| id.map_or("NULL".to_owned(), |id| format!("'{id}'"));
         run(&format!(
-            "INSERT INTO sales (id, shop_id, shift_id, recorded_by, ts_ms, payment, total_minor,
-                                submit_key, phone_id)
-             VALUES ('{}', '{}', {}, '{}', 1, 'cash', 100, '{}', {})",
+            "INSERT INTO sales (id, shop_id, shift_id, recorded_by, ts_ms, arrived_ms, payment,
+                                total_minor, submit_key, phone_id)
+             VALUES ('{}', '{}', {}, '{}', 1, 1, 'cash', 100, '{}', {})",
             laravel::str::uuid7(),
             self.shop.id,
             text(shift),

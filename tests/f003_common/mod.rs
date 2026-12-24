@@ -275,12 +275,15 @@ pub fn line_error(page: &laravel::inertia::AssertablePage, key: &str) -> Option<
 
 /// A void request on `sale` by ana, decided by the owner when `outcome` is given.
 pub async fn void(p: &Pos, sale: &Sale, outcome: Option<Outcome>) {
+    let now = app::support::now_ms();
     let request = create!(VoidRequest {
         shop_id: p.shop.id,
         sale_id: sale.id,
         reason: "wrong item".to_owned(),
         requested_by: p.ana.id,
-        ts_ms: app::support::now_ms(),
+        ts_ms: now,
+        arrived_ms: now,
+        time_certain: true,
     })
     .await
     .unwrap();

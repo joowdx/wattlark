@@ -5,7 +5,7 @@ use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 
-use super::Refusal;
+use super::{Made, Refusal};
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Shift, User};
 use crate::services::sales_ledger;
 use crate::support::Money;
@@ -15,7 +15,7 @@ pub async fn open(
     shop: Uuid,
     float: Money,
     phone: Option<Uuid>,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<Shift> {
     db::transaction(async |_| {
         if let Some(open) = Shift::open_in(shop).await? {
@@ -24,18 +24,23 @@ pub async fn open(
         let shift = create!(Shift {
             shop_id: shop,
             opened_by: actor.id,
-            opened_ms: now_ms,
+            opened_ms: made.ms,
+            opened_arrived_ms: made.arrived_ms,
+            opened_certain: made.certain,
+            opened_key: made.key(),
             float_minor: float.0,
             opened_phone_id: phone,
         })
         .await?;
+        let mut data = sales_ledger::shift_open_data(&shift);
+        made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
             actor: Some(actor.id),
             shop: Some(shop),
             entity: AuditEntity::Shift,
             entity_id: shift.id,
             action: AuditAction::Open,
-            data: sales_ledger::shift_open_data(&shift),
+            data,
         })
         .await?;
         Ok(shift)

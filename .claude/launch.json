@@ -29,6 +29,7 @@
         "WATTLARK_KEY=data/check/master.key",
         "WATTLARK_LOCK=data/check/wattlark.lock",
         "SERVER_PORT=8730",
+        "WATTLARK_TLS_PORT=8731",
         "cargo",
         "run",
         "--",

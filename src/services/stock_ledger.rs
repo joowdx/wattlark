@@ -26,6 +26,8 @@ pub fn stock_data(entry: &StockEntry) -> Value {
         "recorded_by": entry.recorded_by,
         "phone_id": entry.phone_id,
         "ts_ms": entry.ts_ms,
+        "arrived_ms": entry.arrived_ms,
+        "time_certain": entry.time_certain,
     })
 }
 

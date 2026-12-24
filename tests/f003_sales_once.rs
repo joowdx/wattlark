@@ -96,10 +96,13 @@ async fn f003_sc006_every_machine_line_names_one_machine(app: Application) {
 #[laravel::test]
 async fn f003_as1_1_sales_stop_while_history_is_broken(app: Application) {
     let p = pos().await;
+    let now = app::support::now_ms();
     let shift = create!(Shift {
         shop_id: p.shop.id,
         opened_by: p.ana.id,
-        opened_ms: app::support::now_ms(),
+        opened_ms: now,
+        opened_arrived_ms: now,
+        opened_certain: true,
         float_minor: 0,
     })
     .await

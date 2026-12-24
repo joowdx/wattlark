@@ -3,7 +3,7 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
-use app::models::{EndReason, IDLE_LIMIT_MS, PhoneSession};
+use app::models::{IDLE_LIMIT_MS, PhoneSession};
 use common::{APP, api_get, kit};
 use laravel::db;
 use laravel::testing::prelude::*;
@@ -33,7 +33,7 @@ async fn a_request_without_a_session_is_refused_in_the_attendant_shape(app: Appl
 }
 
 #[laravel::test]
-async fn an_idle_session_ends_with_its_reason(app: Application) {
+async fn an_idle_session_stays_open(app: Application) {
     let kit = kit().await;
     let token = kit.session(&kit.pos.ana).await;
     let stale = app::support::now_ms() - IDLE_LIMIT_MS - 1;
@@ -42,15 +42,10 @@ async fn an_idle_session_ends_with_its_reason(app: Application) {
         .await
         .unwrap();
 
-    let response = api_get(&app, "/me", &token).await;
-    response.assert_status(401);
-    response.assert_json_path("code", json!("idle"));
+    // The app asks for the PIN instead (013 US5).
+    api_get(&app, "/me", &token).await.assert_status(200);
     let session = PhoneSession::by_token(&token).await.unwrap().unwrap();
-    assert_eq!(session.end_reason, Some(EndReason::Idle));
-
-    api_get(&app, "/me", &token)
-        .await
-        .assert_json_path("code", json!("idle"));
+    assert_eq!(session.end_reason, None);
 }
 
 #[laravel::test]

@@ -22,7 +22,11 @@ pub struct Sale {
     /// The shop's open shift when it was recorded; None for an owner's sale with none open.
     pub shift_id: Option<Uuid>,
     pub recorded_by: Uuid,
+    /// When it was made.
     pub ts_ms: i64,
+    /// When the server got it; later than `ts_ms` for a sale made offline (013).
+    pub arrived_ms: i64,
+    pub time_certain: bool,
     pub payment: Payment,
     pub gcash_ref: Option<String>,
     pub total_minor: i64,
@@ -216,11 +220,14 @@ pub struct SaleFactory;
 
 impl SaleFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<Sale> {
+        let now = crate::support::now_ms();
         create!(Sale {
             shop: Shop::factory(),
             shift: Shift::factory(),
             recorder: User::factory(),
-            ts_ms: crate::support::now_ms(),
+            ts_ms: now,
+            arrived_ms: now,
+            time_certain: true,
             payment: Payment::Cash,
             total_minor: 100,
             submit_key: laravel::str::random(32),

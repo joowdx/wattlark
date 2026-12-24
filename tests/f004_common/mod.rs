@@ -149,6 +149,8 @@ impl Kit {
             reason: "wrong item".to_owned(),
             requested_by: sale.recorded_by,
             ts_ms: self.at(at),
+            arrived_ms: self.at(at),
+            time_certain: true,
         })
         .await
         .unwrap();
@@ -180,6 +182,8 @@ pub async fn open_shift(shop: Uuid, user: &User, opened_ms: i64) -> Shift {
         shop_id: shop,
         opened_by: user.id,
         opened_ms,
+        opened_arrived_ms: opened_ms,
+        opened_certain: true,
         float_minor: 0,
     })
     .await
@@ -189,7 +193,8 @@ pub async fn open_shift(shop: Uuid, user: &User, opened_ms: i64) -> Shift {
 pub async fn close_shift(shift: &Shift, closed_ms: i64) -> Shift {
     let (id, by) = (shift.id, shift.opened_by);
     db::query!(
-        "UPDATE shifts SET closed_ms = {closed_ms}, closed_by = {by}, counted_minor = 0,
+        "UPDATE shifts SET closed_ms = {closed_ms}, closed_arrived_ms = {closed_ms},
+                closed_certain = 1, closed_by = {by}, counted_minor = 0,
                 expected_minor = 0, gcash_minor = 0 WHERE id = {id}"
     )
     .update()
@@ -220,6 +225,7 @@ pub async fn sale(
                 .shift_id(shift_id)
                 .recorded_by(by)
                 .ts_ms(ts_ms)
+                .arrived_ms(ts_ms)
         })
         .lines(vec![line])
         .create()

@@ -129,6 +129,8 @@ async fn open_stock(
         delta: units,
         recorded_by: actor,
         ts_ms: now_ms,
+        arrived_ms: now_ms,
+        time_certain: true,
     })
     .await?;
     AuditEntry::append(NewAuditEntry {

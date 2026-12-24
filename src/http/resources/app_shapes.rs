@@ -3,7 +3,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{Phone, Shift, Shop, User};
+use crate::models::{IDLE_LIMIT_MS, Phone, Shift, Shop, User};
 
 #[derive(Debug, Serialize)]
 pub struct Named {
@@ -87,6 +87,7 @@ pub struct AppMe {
     pub phone: Named,
     pub shop: AppShop,
     pub open_shift: Option<AppShift>,
+    pub idle_limit_ms: i64,
 }
 
 impl AppMe {
@@ -101,6 +102,7 @@ impl AppMe {
             phone: phone.into(),
             shop: shop.into(),
             open_shift,
+            idle_limit_ms: IDLE_LIMIT_MS,
         })
     }
 }

@@ -2,7 +2,7 @@
 //! then the action the browser counter runs too. A refusal comes back as its error.
 
 use app::actions::sales::{NewLine, NewSale, Place};
-use app::actions::{sales, shift_closings, shifts, void_requests};
+use app::actions::{Made, sales, shift_closings, shifts, void_requests};
 use app::models::{Payment, Sale, SalePolicy, Shift, ShiftPolicy, User, VoidRequest};
 use app::services::Clock;
 use app::support::Money;
@@ -25,7 +25,14 @@ pub async fn open(user: &User, p: &Pos, float_minor: i64) -> laravel::Result<Shi
     if user.shop_id != Some(p.shop.id) {
         return Err(laravel::abort(404));
     }
-    shifts::open(user, p.shop.id, Money(float_minor), None, wall_ms().await).await
+    shifts::open(
+        user,
+        p.shop.id,
+        Money(float_minor),
+        None,
+        &Made::at(wall_ms().await),
+    )
+    .await
 }
 
 pub async fn sell(
@@ -54,15 +61,29 @@ pub async fn sell(
             })
             .collect(),
     };
-    sales::record(user, Place::Shift(shift), new, None, wall_ms().await).await
+    sales::record(
+        user,
+        Place::Shift(shift),
+        new,
+        None,
+        &Made::at(wall_ms().await),
+    )
+    .await
 }
 
 pub async fn close(user: &User, shift: &Shift, counted_minor: i64) -> laravel::Result<Shift> {
     user.authorize(ShiftPolicy::close, shift).await?;
-    shift_closings::close(user, shift, Money(counted_minor), None, wall_ms().await).await
+    shift_closings::close(
+        user,
+        shift,
+        Money(counted_minor),
+        None,
+        &Made::at(wall_ms().await),
+    )
+    .await
 }
 
 pub async fn request_void(user: &User, sale: &Sale, reason: &str) -> laravel::Result<VoidRequest> {
     user.authorize(SalePolicy::request_void, sale).await?;
-    void_requests::request(user, sale, reason, None, wall_ms().await).await
+    void_requests::request(user, sale, reason, None, &Made::at(wall_ms().await)).await
 }

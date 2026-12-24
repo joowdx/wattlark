@@ -14,6 +14,10 @@ pub fn shift_open_data(shift: &Shift) -> Value {
     json!({
         "opened_by": shift.opened_by,
         "opened_ms": shift.opened_ms,
+        "opened_arrived_ms": shift.opened_arrived_ms,
+        "opened_certain": shift.opened_certain,
+        "opened_key": shift.opened_key,
+        "overlaps_id": shift.overlaps_id,
         "float_minor": shift.float_minor,
         "opened_phone_id": shift.opened_phone_id,
     })
@@ -23,6 +27,9 @@ pub fn shift_close_data(shift: &Shift) -> Value {
     json!({
         "closed_by": shift.closed_by,
         "closed_ms": shift.closed_ms,
+        "closed_arrived_ms": shift.closed_arrived_ms,
+        "closed_certain": shift.closed_certain,
+        "closed_key": shift.closed_key,
         "counted_minor": shift.counted_minor,
         "expected_minor": shift.expected_minor,
         "gcash_minor": shift.gcash_minor,
@@ -45,6 +52,9 @@ pub fn void_request_data(request: &VoidRequest) -> Value {
         "reason": request.reason,
         "requested_by": request.requested_by,
         "ts_ms": request.ts_ms,
+        "arrived_ms": request.arrived_ms,
+        "time_certain": request.time_certain,
+        "submit_key": request.submit_key,
         "phone_id": request.phone_id,
     })
 }
@@ -64,6 +74,8 @@ pub(super) fn sale_columns(sale: &Sale) -> Value {
         "shift_id": sale.shift_id,
         "recorded_by": sale.recorded_by,
         "ts_ms": sale.ts_ms,
+        "arrived_ms": sale.arrived_ms,
+        "time_certain": sale.time_certain,
         "payment": sale.payment,
         "gcash_ref": sale.gcash_ref,
         "total_minor": sale.total_minor,

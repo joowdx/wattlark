@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
 use super::{app_sales, own_shift_or_refuse};
-use crate::actions::shift_closings;
+use crate::actions::{Made, shift_closings};
 use crate::http::guards::current_session;
 use crate::http::requests::app_shifts::CloseAppShift;
 use crate::http::resources::{AppClosing, AppShift, ShiftSummary};
@@ -18,7 +18,14 @@ pub async fn store(
     let shift = own_shift_or_refuse(&user).await?;
     let now = now_ms();
     let counted = Money(input.counted_minor);
-    let closed = shift_closings::close(&user, &shift, counted, Some(session.phone_id), now).await?;
+    let closed = shift_closings::close(
+        &user,
+        &shift,
+        counted,
+        Some(session.phone_id),
+        &Made::at(now),
+    )
+    .await?;
     let shop = Shop::find_or_fail(closed.shop_id).await?;
     let summary = ShiftSummary::many(std::slice::from_ref(&closed), &shop.currency, now).await?;
     let sales = Sale::query()

@@ -69,29 +69,29 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
 
 ### Server: times and tables
 
-- [ ] T006 Write failing schema tests in `tests/f013_schema.rs`: arrival before the time made is refused
+- [X] T006 Write failing schema tests in `tests/f013_schema.rs`: arrival before the time made is refused
   on every table that has both; one open shift per shop, and a second only with `overlaps_id`; a sale into
   a closed shift only with a matching `phone_records` row; the new tables refuse updates and deletes; a
   sign-in ends once; a decision only for a held record, and only one
-- [ ] T007 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs`: the times as in
+- [X] T007 Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs`: the times as in
   data-model.md `sales.ts_ms`, `sales.arrived_ms`, `sales.time_certain`, `void_requests.ts_ms`,
   `void_requests.arrived_ms`, `void_requests.time_certain`; the key as in `void_requests.submit_key`; and
   shifts as in `shifts.opened_ms`, `shifts.closed_ms`, `shifts.opened_arrived_ms`,
   `shifts.opened_certain`, `shifts.closed_arrived_ms`, `shifts.closed_certain`, `shifts.opened_key`,
   `shifts.closed_key`, `shifts.overlaps_id`, with `shifts_one_open` and `shifts_close_only`
-- [ ] T008 Edit `database/migrations/2026_12_15_000010_create_stock_and_phone_tables.rs`: data-model.md
+- [X] T008 Edit `database/migrations/2026_12_15_000010_create_stock_and_phone_tables.rs`: data-model.md
   `stock_entries.ts_ms`, `stock_entries.arrived_ms`, `stock_entries.time_certain`,
   `phones.last_seen_ms`, `phones.contact_due_ms`, `phones.waiting` and `phone_sessions.end_reason`
-- [ ] T009 Create `database/migrations/2026_12_24_000011_create_phone_record_tables.rs` and register it in
+- [X] T009 Create `database/migrations/2026_12_24_000011_create_phone_record_tables.rs` and register it in
   `src/app.rs`: data-model.md tables `phone_sign_ins`, `phone_records`, `held_decisions` and
   `phone_stretches` with every rule stated there, the column `phone_sessions.sign_in_id`, and the
   trigger `sales_open_shift` in its new form. SQL stays portable to PostgreSQL. Give `wattlark-check` in
   `.claude/launch.json` its own `WATTLARK_TLS_PORT=8731` and rebuild `data/check` with the new tables
-- [ ] T010 Add `src/actions/made.rs`: a value with the time made, arrival, certainty and record key, and
+- [X] T010 Add `src/actions/made.rs`: a value with the time made, arrival, certainty and record key, and
   `Made::now()` for anything recorded online or on the web. Use it in place of `now_ms` in
   `src/actions/{sales,shifts,shift_closings,void_requests,stock}.rs`, and add the columns of T007 and T008
   to `src/models/{sale,void,shift,stock_entry,phone}.rs` with their factories. No change in behaviour
-- [ ] T011 [P] Add the models with factories: `src/models/phone_sign_in.rs` (data-model.md
+- [X] T011 [P] Add the models with factories: `src/models/phone_sign_in.rs` (data-model.md
   `phone_sign_ins.id`, `phone_sign_ins.shop_id`, `phone_sign_ins.phone_id`, `phone_sign_ins.user_id`,
   `phone_sign_ins.key_hash`, `phone_sign_ins.from_ms`, `phone_sign_ins.ended_ms`,
   `phone_sign_ins.end_reason`), `src/models/phone_record.rs` (data-model.md
@@ -104,7 +104,7 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
   `held_decisions.outcome`, `held_decisions.reason`, `held_decisions.decided_by`,
   `held_decisions.ts_ms`) and `src/models/phone_stretch.rs` (data-model.md `phone_stretches.from_ms`,
   `phone_stretches.to_ms`)
-- [ ] T012 Put the new columns into the change history, with failing tests first in
+- [X] T012 Put the new columns into the change history, with failing tests first in
   `tests/f013_history.rs` (both times, the tablet and the attendant named; an edited or deleted
   `phone_records` row, stored or held, and an edited arrival time are found; data-model.md "Change
   history"): entity `phone_record` with its actions in `src/models/audit_entry.rs`, the
@@ -113,7 +113,7 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
 
 ### Server: sign-ins, records and contact
 
-- [ ] T013 Stop ending idle sessions in `src/http/guards.rs` and `src/models/phone_session.rs`
+- [X] T013 Stop ending idle sessions in `src/http/guards.rs` and `src/models/phone_session.rs`
   (data-model.md `phone_sessions.end_reason`, `phone_sessions.last_active_ms`); keep `idle_limit_ms` in the
   sign-in answer and add it to `POST /enrolments` and `GET /me`, in
   `src/http/handlers/api/attendant/{enrolments,me}.rs`, with a test in `tests/f010_app_sessions.rs`. Change

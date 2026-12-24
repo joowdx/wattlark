@@ -7,12 +7,12 @@ use laravel::validation::ValidRequest;
 use serde::Serialize;
 
 use super::{app_sales, own_shift_or_refuse};
+use crate::actions::Made;
 use crate::actions::sales::{self, Place};
 use crate::http::guards::current_session;
 use crate::http::requests::app_shifts::StoreAppSale;
 use crate::http::resources::AppSale;
 use crate::models::{Sale, StockEntry, User};
-use crate::support::now_ms;
 
 /// The sale and the units now on hand of each product it sold (010 AS3-1).
 #[derive(Serialize)]
@@ -40,7 +40,7 @@ pub async fn store(
         Place::Shift(&shift),
         input.into_parts().0.into(),
         Some(session.phone_id),
-        now_ms(),
+        &Made::now(),
     )
     .await?;
     let sale = app_sales(vec![sale], &shift, &user).await?.remove(0);

@@ -13,6 +13,8 @@ CREATE TABLE phones (
     revoked_by   TEXT    REFERENCES users (id),
     revoked_ms   INTEGER CHECK (revoked_ms >= enrolled_ms),
     last_seen_ms INTEGER,
+    contact_due_ms INTEGER,
+    waiting      INTEGER NOT NULL DEFAULT 0 CHECK (waiting >= 0),
     app_version  INTEGER,
     CHECK ((revoked_by IS NULL) = (revoked_ms IS NULL)),
     UNIQUE (id, shop_id)
@@ -43,8 +45,8 @@ CREATE TABLE phone_sessions (
     started_ms     INTEGER NOT NULL,
     last_active_ms INTEGER NOT NULL,
     ended_ms       INTEGER,
-    end_reason     TEXT    CHECK (end_reason IN ('signed_out', 'idle', 'shift_closed',
-                       'disabled', 'password_reset', 'revoked')),
+    end_reason     TEXT    CHECK (end_reason IN ('signed_out', 'replaced',
+                       'shift_closed', 'disabled', 'password_reset', 'revoked')),
     CHECK ((ended_ms IS NULL) = (end_reason IS NULL)),
     FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id)
 );
@@ -70,6 +72,8 @@ CREATE TABLE stock_entries (
     recorded_by      TEXT    NOT NULL REFERENCES users (id),
     phone_id         TEXT,
     ts_ms            INTEGER NOT NULL,
+    arrived_ms       INTEGER NOT NULL CHECK (arrived_ms >= ts_ms),
+    time_certain     INTEGER NOT NULL DEFAULT 1 CHECK (time_certain IN (0, 1)),
     CHECK ((type = 'count') = (counted IS NOT NULL AND expected IS NOT NULL)),
     CHECK (type <> 'count' OR delta = counted - expected),
     CHECK ((type = 'write_off') = (reason IS NOT NULL)),
@@ -111,13 +115,7 @@ WHEN OLD.used_ms IS NOT NULL
   OR NEW.created_ms IS NOT OLD.created_ms OR NEW.expires_ms IS NOT OLD.expires_ms
 BEGIN SELECT RAISE(ABORT, 'an enrolment code is used once'); END;
 
-CREATE TRIGGER phone_sessions_end_once BEFORE UPDATE ON phone_sessions
-WHEN OLD.ended_ms IS NOT NULL
-  OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id OR NEW.phone_id IS NOT OLD.phone_id
-  OR NEW.user_id IS NOT OLD.user_id OR NEW.token_hash IS NOT OLD.token_hash
-  OR NEW.started_ms IS NOT OLD.started_ms
-BEGIN SELECT RAISE(ABORT, 'an ended phone session never reopens'); END;
-
+-- `phone_sessions_end_once` is in 000011, with the `sign_in_id` it protects.
 CREATE TRIGGER stock_entries_no_update BEFORE UPDATE ON stock_entries
 BEGIN SELECT RAISE(ABORT, 'stock entries are append-only; reverse them'); END;
 

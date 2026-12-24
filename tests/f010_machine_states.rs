@@ -183,7 +183,7 @@ async fn f010_as8_6_a_machine_not_read_since_the_server_started_is_not_running(a
 }
 
 #[laravel::test]
-async fn f010_as8_10_watching_the_machines_does_not_keep_a_session_alive(app: Application) {
+async fn f010_as8_10_watching_the_machines_does_not_count_as_use(app: Application) {
     let f = floor(&app).await;
     let nearly = now_ms() - IDLE_LIMIT_MS + 5 * MIN;
     last_active(nearly).await;
@@ -196,10 +196,11 @@ async fn f010_as8_10_watching_the_machines_does_not_keep_a_session_alive(app: Ap
     let phone = Phone::find_or_fail(f.kit.phone.id).await.unwrap();
     assert_eq!(phone.last_seen_ms, f.kit.phone.last_seen_ms);
 
+    // Changed by 013: the session itself no longer ends by time.
     last_active(now_ms() - IDLE_LIMIT_MS - 1).await;
-    let response = api_get(&app, "/machine-states", &f.token).await;
-    response.assert_status(401);
-    response.assert_json_path("code", json!("idle"));
+    api_get(&app, "/machine-states", &f.token)
+        .await
+        .assert_status(200);
 }
 
 #[laravel::test]

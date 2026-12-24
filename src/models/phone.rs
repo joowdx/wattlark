@@ -12,7 +12,7 @@ use crate::models::{Shop, User};
 /// How long an enrolment code can be redeemed (research R4).
 pub const ENROLMENT_CODE_MS: i64 = 600_000;
 
-/// A session untouched this long ends as `idle` (FR-004).
+/// A tablet untouched this long asks for the attendant's PIN (013 US5). Nothing ends on the server.
 pub const IDLE_LIMIT_MS: i64 = 900_000;
 
 /// The SHA-256 hex a token or code is stored as.
@@ -35,6 +35,10 @@ pub struct Phone {
     pub revoked_by: Option<Uuid>,
     pub revoked_ms: Option<i64>,
     pub last_seen_ms: Option<i64>,
+    /// When the next contact is expected (013 research R15); past it the phone is offline.
+    pub contact_due_ms: Option<i64>,
+    /// Records waiting on the phone at its last contact.
+    pub waiting: i64,
     /// The last `X-Wattlark-App` version the phone sent.
     pub app_version: Option<i64>,
 
@@ -103,6 +107,7 @@ impl PhoneFactory {
             token_hash: token_hash(&laravel::str::random(40)),
             enroller: User::factory(),
             enrolled_ms: crate::support::now_ms(),
+            waiting: 0,
         })
     }
 

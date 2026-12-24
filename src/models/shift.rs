@@ -14,9 +14,18 @@ pub struct Shift {
     pub shop_id: Uuid,
     pub opened_by: Uuid,
     pub opened_ms: i64,
+    pub opened_arrived_ms: i64,
+    pub opened_certain: bool,
+    /// The key of the tablet's record that opened it.
+    pub opened_key: Option<String>,
+    /// The shift that was open when this one, opened offline, arrived.
+    pub overlaps_id: Option<Uuid>,
     pub float_minor: i64,
     pub closed_by: Option<Uuid>,
     pub closed_ms: Option<i64>,
+    pub closed_arrived_ms: Option<i64>,
+    pub closed_certain: Option<bool>,
+    pub closed_key: Option<String>,
     pub counted_minor: Option<i64>,
     pub expected_minor: Option<i64>,
     pub gcash_minor: Option<i64>,
@@ -34,13 +43,17 @@ impl Shift {
         self.closed_ms.is_none()
     }
 
-    /// The shop's open shift, if any.
+    /// The shop's open shift, if any: the one that overlapped no other when it arrived, else the
+    /// one opened first.
     pub async fn open_in(shop: Uuid) -> laravel::Result<Option<Self>> {
-        Self::query()
+        let open = Self::query()
             .filter(Self::shop_id.eq(shop))
             .filter(Self::closed_ms.is_null())
-            .first()
-            .await
+            .get()
+            .await?;
+        Ok(open
+            .into_iter()
+            .min_by_key(|s| (s.overlaps_id.is_some(), s.opened_ms, s.id)))
     }
 
     /// The username of who opened it.
@@ -126,20 +139,26 @@ pub struct ShiftFactory;
 
 impl ShiftFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<Shift> {
+        let now = crate::support::now_ms();
         create!(Shift {
             shop: Shop::factory(),
             opener: User::factory(),
-            opened_ms: crate::support::now_ms(),
+            opened_ms: now,
+            opened_arrived_ms: now,
+            opened_certain: true,
             float_minor: 0,
         })
     }
 
     /// A shift `by` closed now with nothing taken and nothing counted.
     pub fn closed(self, by: Uuid) -> Self {
+        let now = crate::support::now_ms();
         self.state(move |shift, _| {
             shift
                 .closed_by(Some(by))
-                .closed_ms(Some(crate::support::now_ms()))
+                .closed_ms(Some(now))
+                .closed_arrived_ms(Some(now))
+                .closed_certain(Some(true))
                 .counted_minor(Some(0))
                 .expected_minor(Some(0))
                 .gcash_minor(Some(0))

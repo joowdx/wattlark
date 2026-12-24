@@ -84,6 +84,7 @@ async fn f010_as7_1_a_code_is_redeemed_once_for_a_device_token(app: Application)
     let body = enrol(&app, &shown.to_lowercase().replace('-', " ")).await;
     let token = body["phone_token"].as_str().unwrap();
     assert_eq!(body["phone_name"], "Till 2");
+    assert_eq!(body["idle_limit_ms"], 900_000);
     assert_eq!(body["shop"]["name"], json!(kit.pos.shop.name));
     let phone = Phone::by_token(token).await.unwrap().unwrap();
     assert_eq!(phone.token_hash, token_hash(token));

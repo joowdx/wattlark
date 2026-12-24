@@ -3,11 +3,10 @@ use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 use serde::Serialize;
 
-use crate::actions::void_requests;
+use crate::actions::{Made, void_requests};
 use crate::http::guards::current_session;
 use crate::http::requests::voids::StoreVoidRequest;
 use crate::models::{Sale, User};
-use crate::support::now_ms;
 
 #[derive(Serialize)]
 struct AppVoidRequest {
@@ -28,7 +27,7 @@ pub async fn store(
         &sale,
         &input.reason,
         Some(session.phone_id),
-        now_ms(),
+        &Made::now(),
     )
     .await?;
     let body = AppVoidRequest {

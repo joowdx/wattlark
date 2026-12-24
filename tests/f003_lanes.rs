@@ -1,6 +1,6 @@
 //! 003 AS5-2 to AS5-5: an attendant works in their own shop's open shift only, from the shop's
-//! phone since 010 FR-023; no attendant session is left on a shared browser, an idle one ends,
-//! and the owner may use two browsers on the same shift.
+//! phone since 010 FR-023; no attendant session is left on a shared browser, an idle one stays
+//! open (013), and the owner may use two browsers on the same shift.
 
 mod f010_common;
 
@@ -59,7 +59,7 @@ async fn f003_as5_3_the_next_person_signs_in_with_their_own_login(app: Applicati
 }
 
 #[laravel::test]
-async fn f003_as5_4_an_idle_attendant_signs_in_again(app: Application) {
+async fn f003_as5_4_an_idle_attendant_stays_signed_in(app: Application) {
     let k = kit().await;
     let p = &k.pos;
     let shift = open_shift(&app, &p.ana, p).await;
@@ -67,14 +67,11 @@ async fn f003_as5_4_an_idle_attendant_signs_in_again(app: Application) {
     let owner = web_sign_in(&app, "owner").await;
     api_get(&app, "/me", &ana).await.assert_ok();
 
-    // Fourteen quiet minutes are fine; fifteen sign her out, and the shift waits for her.
-    app.travel(14.minutes());
+    // Changed by 013: the app asks for her PIN after fifteen quiet minutes; the server keeps
+    // both the session and the shift.
+    app.travel(30.minutes());
     api_get(&app, "/me", &ana).await.assert_ok();
-    app.travel(15.minutes());
-    api_get(&app, "/me", &ana).await.assert_status(401);
     assert!(still_open(&shift).await);
-    let back = sign_in(&app, "ana").await;
-    api_get(&app, "/me", &back).await.assert_ok();
 
     // The owner idle for as long stays signed in.
     app.get(p.path("/status"))

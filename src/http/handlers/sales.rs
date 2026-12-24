@@ -4,6 +4,7 @@
 use laravel::inertia;
 use laravel::prelude::*;
 
+use crate::actions::Made;
 use crate::actions::sales::{self, Place};
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
@@ -21,7 +22,7 @@ pub async fn store(
         shop: shop.id,
         shift: input.shift_id,
     };
-    let sale = sales::record(&user, place, input.into(), None, clock.wall_ms()).await?;
+    let sale = sales::record(&user, place, input.into(), None, &Made::at(clock.wall_ms())).await?;
     let total = Money(sale.total_minor).format(&shop.currency);
     let message = match sale.shift_id {
         Some(id) => {

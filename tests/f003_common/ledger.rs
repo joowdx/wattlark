@@ -111,6 +111,8 @@ pub async fn kit() -> Kit {
         reason: "Rang it twice",
         requested_by: owner.id,
         ts_ms: now,
+        arrived_ms: now,
+        time_certain: true,
     })
     .await
     .unwrap();

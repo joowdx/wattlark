@@ -93,6 +93,8 @@ async fn voided_back(
                 void_decision_id: Some(decision.id),
                 recorded_by: actor.id,
                 ts_ms: decision.ts_ms,
+                arrived_ms: decision.ts_ms,
+                time_certain: true,
             })
             .await?,
         );

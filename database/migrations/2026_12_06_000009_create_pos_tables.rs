@@ -3,7 +3,8 @@ use laravel::db::AnyTransaction;
 // Spec 003: attendants, the price list, shifts, sales and voids. Composite foreign keys keep each
 // row in its shop; amounts are whole centavos. Spec 010 adds products, services and the phone
 // each sale, void request and shift came from (`phones` is created in 000010). Spec 011 lets the
-// owner sell with no shift and gives each product a colour.
+// owner sell with no shift and gives each product a colour. Spec 013 keeps two times for what a
+// tablet may send later: when it was made (`ts_ms`, `opened_ms`, `closed_ms`) and when it arrived.
 const SQL: &str = r#"
 ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
 
@@ -39,9 +40,17 @@ CREATE TABLE shifts (
     shop_id        TEXT    NOT NULL REFERENCES shops (id),
     opened_by      TEXT    NOT NULL REFERENCES users (id),
     opened_ms      INTEGER NOT NULL,
+    opened_arrived_ms INTEGER NOT NULL CHECK (opened_arrived_ms >= opened_ms),
+    opened_certain INTEGER NOT NULL DEFAULT 1 CHECK (opened_certain IN (0, 1)),
+    opened_key     TEXT    CHECK (length(opened_key) BETWEEN 16 AND 64),
+    overlaps_id    TEXT    CHECK (overlaps_id IS NULL OR opened_key IS NOT NULL),
     float_minor    INTEGER NOT NULL CHECK (float_minor >= 0),
     closed_by      TEXT    REFERENCES users (id),
     closed_ms      INTEGER CHECK (closed_ms >= opened_ms),
+    closed_arrived_ms INTEGER CHECK (closed_arrived_ms >= closed_ms),
+    closed_certain INTEGER CHECK (closed_certain IN (0, 1)),
+    closed_key     TEXT    CHECK (closed_key IS NULL
+                       OR (closed_ms IS NOT NULL AND length(closed_key) BETWEEN 16 AND 64)),
     counted_minor  INTEGER CHECK (counted_minor >= 0),
     expected_minor INTEGER,
     gcash_minor    INTEGER,
@@ -49,13 +58,20 @@ CREATE TABLE shifts (
     closed_phone_id TEXT CHECK (closed_phone_id IS NULL OR closed_ms IS NOT NULL),
     FOREIGN KEY (opened_phone_id, shop_id) REFERENCES phones (id, shop_id),
     FOREIGN KEY (closed_phone_id, shop_id) REFERENCES phones (id, shop_id),
-    CHECK ((closed_by IS NULL AND closed_ms IS NULL AND counted_minor IS NULL
+    FOREIGN KEY (overlaps_id, shop_id) REFERENCES shifts (id, shop_id),
+    CHECK ((closed_by IS NULL AND closed_ms IS NULL AND closed_arrived_ms IS NULL
+            AND closed_certain IS NULL AND counted_minor IS NULL
             AND expected_minor IS NULL AND gcash_minor IS NULL)
-        OR (closed_by IS NOT NULL AND closed_ms IS NOT NULL AND counted_minor IS NOT NULL
+        OR (closed_by IS NOT NULL AND closed_ms IS NOT NULL AND closed_arrived_ms IS NOT NULL
+            AND closed_certain IS NOT NULL AND counted_minor IS NOT NULL
             AND expected_minor IS NOT NULL AND gcash_minor IS NOT NULL)),
-    UNIQUE (id, shop_id)
+    UNIQUE (id, shop_id),
+    UNIQUE (shop_id, opened_key),
+    UNIQUE (shop_id, closed_key)
 );
-CREATE UNIQUE INDEX shifts_one_open ON shifts (shop_id) WHERE closed_ms IS NULL;
+-- A shift opened offline while another was open names that one in `overlaps_id` (013 research R13).
+CREATE UNIQUE INDEX shifts_one_open ON shifts (shop_id)
+    WHERE closed_ms IS NULL AND overlaps_id IS NULL;
 CREATE INDEX shifts_shop_opened ON shifts (shop_id, opened_ms);
 
 CREATE TABLE sales (
@@ -64,6 +80,8 @@ CREATE TABLE sales (
     shift_id    TEXT,
     recorded_by TEXT    NOT NULL REFERENCES users (id),
     ts_ms       INTEGER NOT NULL,
+    arrived_ms  INTEGER NOT NULL CHECK (arrived_ms >= ts_ms),
+    time_certain INTEGER NOT NULL DEFAULT 1 CHECK (time_certain IN (0, 1)),
     payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'gcash')),
     gcash_ref   TEXT    CHECK ((payment = 'gcash') = (gcash_ref IS NOT NULL)),
     total_minor INTEGER NOT NULL CHECK (total_minor > 0),
@@ -105,9 +123,13 @@ CREATE TABLE void_requests (
     reason       TEXT    NOT NULL CHECK (length(trim(reason)) BETWEEN 1 AND 200),
     requested_by TEXT    NOT NULL REFERENCES users (id),
     ts_ms        INTEGER NOT NULL,
+    arrived_ms   INTEGER NOT NULL CHECK (arrived_ms >= ts_ms),
+    time_certain INTEGER NOT NULL DEFAULT 1 CHECK (time_certain IN (0, 1)),
+    submit_key   TEXT    CHECK (submit_key IS NULL OR length(submit_key) BETWEEN 16 AND 64),
     phone_id     TEXT,
     FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
     FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id),
+    UNIQUE (shop_id, submit_key),
     UNIQUE (id, shop_id)
 );
 CREATE INDEX void_requests_sale ON void_requests (sale_id);
@@ -146,6 +168,9 @@ WHEN OLD.closed_ms IS NOT NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
   OR NEW.opened_by IS NOT OLD.opened_by OR NEW.opened_ms IS NOT OLD.opened_ms
   OR NEW.float_minor IS NOT OLD.float_minor OR NEW.opened_phone_id IS NOT OLD.opened_phone_id
+  OR NEW.opened_arrived_ms IS NOT OLD.opened_arrived_ms
+  OR NEW.opened_certain IS NOT OLD.opened_certain
+  OR NEW.opened_key IS NOT OLD.opened_key OR NEW.overlaps_id IS NOT OLD.overlaps_id
 BEGIN SELECT RAISE(ABORT, 'a shift can only be closed'); END;
 
 CREATE TRIGGER sales_no_update BEFORE UPDATE ON sales
@@ -154,11 +179,7 @@ BEGIN SELECT RAISE(ABORT, 'sales are append-only; void them'); END;
 CREATE TRIGGER sales_no_delete BEFORE DELETE ON sales
 BEGIN SELECT RAISE(ABORT, 'sales are append-only; void them'); END;
 
-CREATE TRIGGER sales_open_shift BEFORE INSERT ON sales
-WHEN NEW.shift_id IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM shifts s WHERE s.id = NEW.shift_id AND s.closed_ms IS NULL)
-BEGIN SELECT RAISE(ABORT, 'a sale needs an open shift'); END;
-
+-- `sales_open_shift` is in 000011, with the `phone_records` it reads.
 CREATE TRIGGER sales_no_shift BEFORE INSERT ON sales
 WHEN NEW.shift_id IS NULL
   AND (NEW.phone_id IS NOT NULL

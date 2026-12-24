@@ -8,8 +8,8 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use super::Refusal;
 use super::sale_pricing::price_lines;
+use super::{Made, Refusal};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, SaleState, Shift,
     Shop, StockEntry, StockType, User, VoidHistory,
@@ -102,12 +102,12 @@ pub async fn record(
     place: Place<'_>,
     new: NewSale,
     phone: Option<Uuid>,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<Sale> {
     if let Some(sale) = known(place.shop(), &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = db::transaction(async |_| store(actor, place, &new, phone, now_ms).await).await;
+    let stored = db::transaction(async |_| store(actor, place, &new, phone, made).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {
@@ -130,7 +130,7 @@ async fn store(
     place: Place<'_>,
     new: &NewSale,
     phone: Option<Uuid>,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<Sale> {
     let shift = place.open_shift().await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
@@ -140,7 +140,7 @@ async fn store(
         Payment::Gcash => new.gcash_ref.as_deref().map(str::trim).map(str::to_owned),
     };
     if let Some(reference) = &gcash_ref {
-        refuse_used_reference(&shop, reference, now_ms).await?;
+        refuse_used_reference(&shop, reference, made.arrived_ms).await?;
     }
     let total = priced
         .iter()
@@ -150,7 +150,9 @@ async fn store(
         shop_id: shop.id,
         shift_id: shift.map(|s| s.id),
         recorded_by: actor.id,
-        ts_ms: now_ms,
+        ts_ms: made.ms,
+        arrived_ms: made.arrived_ms,
+        time_certain: made.certain,
         payment: new.payment,
         gcash_ref: gcash_ref.clone(),
         total_minor: total.0,
@@ -179,6 +181,7 @@ async fn store(
     let stock = sold(&sale, &lines).await?;
     let mut data = sales_ledger::sale_data(&sale, &lines);
     data["stock"] = stock_ledger::many(&stock);
+    made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(actor.id),
         shop: Some(shop.id),
@@ -205,6 +208,8 @@ async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry
                 recorded_by: sale.recorded_by,
                 phone_id: sale.phone_id,
                 ts_ms: sale.ts_ms,
+                arrived_ms: sale.arrived_ms,
+                time_certain: sale.time_certain,
             })
             .await?,
         );

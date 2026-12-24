@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::actions::enrolments;
 use crate::http::requests::phones::StoreEnrolment;
 use crate::http::resources::Named;
-use crate::models::Shop;
+use crate::models::{IDLE_LIMIT_MS, Shop};
 use crate::support::now_ms;
 
 #[derive(Serialize)]
@@ -16,6 +16,7 @@ struct Enrolled {
     phone_token: String,
     phone_name: String,
     shop: Named,
+    idle_limit_ms: i64,
 }
 
 pub async fn store(input: ValidRequest<StoreEnrolment>) -> laravel::Result<Response> {
@@ -30,6 +31,7 @@ pub async fn store(input: ValidRequest<StoreEnrolment>) -> laravel::Result<Respo
             id: shop.id,
             name: shop.name,
         },
+        idle_limit_ms: IDLE_LIMIT_MS,
     };
     Ok((StatusCode::CREATED, Json(body)).into_response())
 }

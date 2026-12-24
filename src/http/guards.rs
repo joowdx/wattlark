@@ -6,14 +6,14 @@ use laravel::container::singleton;
 use laravel::prelude::*;
 
 use crate::actions::Refusal;
-use crate::models::{EndReason, IDLE_LIMIT_MS, Phone, PhoneSession, User};
+use crate::models::{EndReason, Phone, PhoneSession, User};
 use crate::support::now_ms;
 
 pub const APP_HEADER: &str = "x-wattlark-app";
 pub const PHONE_HEADER: &str = "x-wattlark-phone";
 
 /// The attendant signed in on the phone. A session that has ended answers with its reason, so
-/// the app can say why; one past the idle limit ends here as `idle`.
+/// the app can say why. Nothing ends a session by time (013 US5).
 #[singleton]
 pub struct AttendantTokens;
 
@@ -29,7 +29,7 @@ impl RequestGuard for AttendantTokens {
 }
 
 /// The same attendant for reads the app repeats by itself: checked alike, but not stamped as in
-/// use, so a phone left on the Sell screen still reaches the idle limit (010 research R18).
+/// use, so `last_active_ms` tells when the attendant last did something (010 research R18).
 #[singleton]
 pub struct WatchingTokens;
 
@@ -70,8 +70,6 @@ async fn checked_session(request: &Request, now: i64) -> laravel::Result<Option<
         Some(EndReason::Revoked)
     } else if !user.enabled || !user.is_attendant() || user.shop_id != Some(phone.shop_id) {
         Some(EndReason::Disabled)
-    } else if now - session.last_active_ms >= IDLE_LIMIT_MS {
-        Some(EndReason::Idle)
     } else {
         None
     };
@@ -113,7 +111,7 @@ pub fn app_version(request: &Request) -> Option<i64> {
 fn ended(reason: EndReason) -> laravel::Error {
     let message = match reason {
         EndReason::SignedOut => "signed out",
-        EndReason::Idle => "signed out after 15 minutes without use",
+        EndReason::Replaced => "someone else signed in on this phone",
         EndReason::ShiftClosed => "the shift was closed",
         EndReason::Disabled => "this account can no longer sign in here",
         EndReason::PasswordReset => "the password was reset",

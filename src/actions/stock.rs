@@ -6,7 +6,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use super::Refusal;
+use super::{Made, Refusal};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, NewAuditEntry, Shop, StockEntry,
     StockType, User, WriteOffReason,
@@ -45,12 +45,12 @@ pub async fn record(
     shop: &Shop,
     new: NewStock,
     phone: Option<Uuid>,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<Recorded> {
     if let Some(recorded) = known(shop.id, &new.submit_key).await? {
         return Ok(recorded);
     }
-    let stored = db::transaction(async |_| store(actor, shop, &new, phone, now_ms).await).await;
+    let stored = db::transaction(async |_| store(actor, shop, &new, phone, made).await).await;
     match stored {
         Ok(entries) => Ok(Recorded {
             entries,
@@ -82,7 +82,7 @@ async fn store(
     shop: &Shop,
     new: &NewStock,
     phone: Option<Uuid>,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<Vec<StockEntry>> {
     let mut entries = Vec::with_capacity(new.lines.len());
     for (no, line) in (0..).zip(&new.lines) {
@@ -126,10 +126,12 @@ async fn store(
             line_no: Some(no + 1),
             recorded_by: actor.id,
             phone_id: phone,
-            ts_ms: now_ms,
+            ts_ms: made.ms,
+            arrived_ms: made.arrived_ms,
+            time_certain: made.certain,
         })
         .await?;
-        audit(actor, &entry, action).await?;
+        audit(actor, &entry, action, made).await?;
         entries.push(entry);
     }
     Ok(entries)
@@ -140,7 +142,7 @@ pub async fn reverse(
     actor: &User,
     entry: &StockEntry,
     note_text: &str,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<StockEntry> {
     let Some(note) = note(&Some(note_text.to_owned())) else {
         return Err(Refusal::invalid("note", "Say why this entry is wrong."));
@@ -154,10 +156,12 @@ pub async fn reverse(
             note: Some(note.clone()),
             reverses_id: Some(entry.id),
             recorded_by: actor.id,
-            ts_ms: now_ms,
+            ts_ms: made.ms,
+            arrived_ms: made.arrived_ms,
+            time_certain: made.certain,
         })
         .await?;
-        audit(actor, &reversal, AuditAction::Reverse).await?;
+        audit(actor, &reversal, AuditAction::Reverse, made).await?;
         Ok(reversal)
     })
     .await;
@@ -171,14 +175,21 @@ pub async fn reverse(
     }
 }
 
-async fn audit(actor: &User, entry: &StockEntry, action: AuditAction) -> laravel::Result<()> {
+async fn audit(
+    actor: &User,
+    entry: &StockEntry,
+    action: AuditAction,
+    made: &Made,
+) -> laravel::Result<()> {
+    let mut data = stock_ledger::stock_data(entry);
+    made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(actor.id),
         shop: Some(entry.shop_id),
         entity: AuditEntity::Stock,
         entity_id: entry.id,
         action,
-        data: stock_ledger::stock_data(entry),
+        data,
     })
     .await?;
     Ok(())

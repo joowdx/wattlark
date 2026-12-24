@@ -49,6 +49,10 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
         json!({
             "opened_by": p.ana.id,
             "opened_ms": shift.opened_ms,
+            "opened_arrived_ms": shift.opened_ms,
+            "opened_certain": true,
+            "opened_key": null,
+            "overlaps_id": null,
             "float_minor": 50_000,
             "opened_phone_id": null,
         })

@@ -53,8 +53,8 @@ async fn accepted(sql: &str) {
 /// An insert into stock_entries of `item` with the given extra columns and values.
 fn entry(fx: &Fx, item: Uuid, columns: &str, values: &str) -> String {
     format!(
-        "INSERT INTO stock_entries (id, shop_id, item_id, recorded_by, ts_ms, {columns})
-         VALUES ('{}', '{}', '{item}', '{}', 1, {values})",
+        "INSERT INTO stock_entries (id, shop_id, item_id, recorded_by, ts_ms, arrived_ms, {columns})
+         VALUES ('{}', '{}', '{item}', '{}', 1, 1, {values})",
         uuid7(),
         fx.shop.id,
         fx.owner.id
@@ -139,8 +139,8 @@ async fn a_reversal_undoes_one_allowed_entry_exactly_once(_app: Application) {
     let p = fx.product.id;
     let delivery = uuid7();
     accepted(&format!(
-        "INSERT INTO stock_entries (id, shop_id, item_id, recorded_by, ts_ms, type, delta)
-         VALUES ('{delivery}', '{}', '{p}', '{}', 1, 'stock_in', 4)",
+        "INSERT INTO stock_entries (id, shop_id, item_id, recorded_by, ts_ms, arrived_ms, type, delta)
+         VALUES ('{delivery}', '{}', '{p}', '{}', 1, 1, 'stock_in', 4)",
         fx.shop.id, fx.owner.id
     ))
     .await;
@@ -270,7 +270,7 @@ async fn an_ended_phone_session_never_reopens(_app: Application) {
     ))
     .await;
     accepted(&format!(
-        "UPDATE phone_sessions SET ended_ms = 10, end_reason = 'idle' WHERE id = '{id}'"
+        "UPDATE phone_sessions SET ended_ms = 10, end_reason = 'signed_out' WHERE id = '{id}'"
     ))
     .await;
     refused(&format!(

@@ -10,6 +10,7 @@ pub mod machine_plugs;
 pub mod machine_profiles;
 pub mod machine_statuses;
 pub mod machines;
+mod made;
 pub mod phone_sessions;
 pub mod phones;
 pub mod plug_enablements;
@@ -34,4 +35,5 @@ pub mod storage_warnings;
 pub mod void_decisions;
 pub mod void_requests;
 
+pub use made::{Made, RecordId};
 pub use refusal::Refusal;

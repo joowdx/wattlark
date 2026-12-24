@@ -125,13 +125,14 @@ async fn f010_as7_5_revoking_a_phone_ends_its_session_at_once(app: Application) 
 }
 
 #[laravel::test]
-async fn f010_as1_9_a_session_idle_for_fifteen_minutes_ends(app: Application) {
+async fn f010_as1_9_a_session_idle_for_fifteen_minutes_stays_open(app: Application) {
     kit().await;
     let token = sign_in(&app, "ana").await;
-    app.travel(14.minutes());
-    api_get(&app, "/me", &token).await.assert_status(200);
-    app.travel(15.minutes());
-    ended_with(&app, &token, "idle").await;
+    app.travel(8.hours());
+    // Changed by 013: the app locks with a PIN after the limit the server names.
+    let me = api_get(&app, "/me", &token).await;
+    me.assert_status(200);
+    me.assert_json_path("idle_limit_ms", json!(900_000));
 }
 
 #[laravel::test]

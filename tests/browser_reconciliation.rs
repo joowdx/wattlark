@@ -39,6 +39,8 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
         shop_id: shop.id,
         opened_by: attendant.id,
         opened_ms: opened,
+        opened_arrived_ms: opened,
+        opened_certain: true,
         float_minor: 0,
     })
     .await
@@ -58,6 +60,7 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
                 .shift_id(shift_id)
                 .recorded_by(by)
                 .ts_ms(opened + 10 * MINUTE)
+                .arrived_ms(opened + 10 * MINUTE)
         })
         .lines(vec![line])
         .create()
@@ -83,7 +86,8 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
     .unwrap();
     let closed = now_ms - 60 * MINUTE;
     db::query!(
-        "UPDATE shifts SET closed_ms = {closed}, closed_by = {by}, counted_minor = 0,
+        "UPDATE shifts SET closed_ms = {closed}, closed_arrived_ms = {closed},
+                closed_certain = 1, closed_by = {by}, counted_minor = 0,
                 expected_minor = 0, gcash_minor = 0 WHERE id = {shift_id}"
     )
     .update()

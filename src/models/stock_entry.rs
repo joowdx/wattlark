@@ -64,6 +64,8 @@ pub struct StockEntry {
     pub recorded_by: Uuid,
     pub phone_id: Option<Uuid>,
     pub ts_ms: i64,
+    pub arrived_ms: i64,
+    pub time_certain: bool,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
@@ -106,13 +108,16 @@ pub struct StockEntryFactory;
 
 impl StockEntryFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<StockEntry> {
+        let now = crate::support::now_ms();
         create!(StockEntry {
             shop: Shop::factory(),
             item: CatalogueItem::factory().product("sachet"),
             r#type: StockType::StockIn,
             delta: 10,
             recorder: User::factory(),
-            ts_ms: crate::support::now_ms(),
+            ts_ms: now,
+            arrived_ms: now,
+            time_certain: true,
         })
     }
 

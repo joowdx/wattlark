@@ -53,6 +53,8 @@ pub enum AuditEntity {
     /// A shop's Android phone (spec 010); `Device` is a metering plug.
     Phone,
     Stock,
+    /// What a phone sent after waiting (spec 013); only a held one has entries of its own.
+    PhoneRecord,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -81,6 +83,9 @@ pub enum AuditAction {
     Count,
     Reverse,
     Opening,
+    Hold,
+    Accept,
+    Refuse,
 }
 
 /// One change to record. `actor` is None for changes the server makes itself.

@@ -7,6 +7,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::json;
 
+use super::Made;
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleState, Shift, User, VoidHistory,
 };
@@ -18,7 +19,7 @@ pub async fn close(
     shift: &Shift,
     counted: Money,
     phone: Option<Uuid>,
-    now_ms: i64,
+    made: &Made,
 ) -> laravel::Result<Shift> {
     db::transaction(async |_| {
         let shift = Shift::find(shift.id)
@@ -31,7 +32,10 @@ pub async fn close(
             .unwrap_or_default();
         update!(Shift::query().filter(Shift::id.eq(shift.id)) {
             closed_by: Some(actor.id),
-            closed_ms: Some(now_ms),
+            closed_ms: Some(made.ms),
+            closed_arrived_ms: Some(made.arrived_ms),
+            closed_certain: Some(made.certain),
+            closed_key: made.key(),
             counted_minor: Some(counted.0),
             expected_minor: Some(totals.expected_minor),
             gcash_minor: Some(totals.gcash_minor),
@@ -43,6 +47,7 @@ pub async fn close(
             .expect("the shift was just closed");
         let mut data = sales_ledger::shift_close_data(&closed);
         data["pending"] = json!(pending_requests(&closed).await?);
+        made.stamp(&mut data);
         AuditEntry::append(NewAuditEntry {
             actor: Some(actor.id),
             shop: Some(closed.shop_id),

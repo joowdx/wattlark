@@ -13,7 +13,8 @@ use crate::models::{Phone, Shop, User, token_hash};
 #[serde(rename_all = "snake_case")]
 pub enum EndReason {
     SignedOut,
-    Idle,
+    /// Someone else signed in on the same phone (013 research R6).
+    Replaced,
     ShiftClosed,
     Disabled,
     PasswordReset,
@@ -24,7 +25,7 @@ impl EndReason {
     pub fn code(self) -> &'static str {
         match self {
             Self::SignedOut => "signed_out",
-            Self::Idle => "idle",
+            Self::Replaced => "replaced",
             Self::ShiftClosed => "shift_closed",
             Self::Disabled => "disabled",
             Self::PasswordReset => "password_reset",
@@ -41,6 +42,8 @@ pub struct PhoneSession {
     pub shop_id: Uuid,
     pub phone_id: Uuid,
     pub user_id: Uuid,
+    /// The password sign-in this session came from.
+    pub sign_in_id: Option<Uuid>,
     #[serde(skip)]
     pub token_hash: String,
     pub started_ms: i64,
