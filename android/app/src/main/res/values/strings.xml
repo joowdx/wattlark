@@ -170,6 +170,8 @@
     <string name="shift_close_confirm">Close shift</string>
     <string name="shift_counted">Counted cash</string>
     <string name="shift_problem_amount">Type an amount, for example 1500 or 1500.50.</string>
+    <!-- The server's words for the same refusal. -->
+    <string name="shift_problem_others">%1$s has the open shift. It must be closed before another one opens.</string>
     <string name="shift_closed_title">Shift closed</string>
     <string name="shift_expected">Expected cash</string>
     <string name="shift_difference">Difference</string>

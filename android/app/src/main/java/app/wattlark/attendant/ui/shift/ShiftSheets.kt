@@ -47,5 +47,6 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
 fun shiftProblemText(problem: ShiftProblem): String = when (problem) {
     ShiftProblem.BadAmount -> stringResource(R.string.shift_problem_amount)
     ShiftProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
+    is ShiftProblem.OthersShift -> stringResource(R.string.shift_problem_others, problem.name)
     is ShiftProblem.Refused -> problem.message ?: stringResource(R.string.problem_refused)
 }

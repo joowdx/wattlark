@@ -6,14 +6,13 @@ import app.wattlark.attendant.R
 import app.wattlark.attendant.api.StockItem
 import app.wattlark.attendant.ui.components.ActionSheet
 import app.wattlark.attendant.ui.components.SheetAction
-import app.wattlark.attendant.ui.components.formatUnits
 
 /** What a stock row opens: the three things an attendant can record for one product. */
 @Composable
-fun StockItemSheet(item: StockItem, onAction: (StockSheet) -> Unit, onDismiss: () -> Unit) {
+fun StockItemSheet(item: StockItem, ownUnits: Boolean, onAction: (StockSheet) -> Unit, onDismiss: () -> Unit) {
     ActionSheet(
         title = item.name,
-        facts = stringResource(R.string.stock_on_hand, formatUnits(item.onHand), item.unit),
+        facts = onHandText(item, ownUnits),
         actions = listOf(
             SheetAction(R.drawable.ic_stock_in, stringResource(R.string.stock_in)) { onAction(StockSheet.StockIn(item)) },
             SheetAction(R.drawable.ic_write_off, stringResource(R.string.write_off)) { onAction(StockSheet.WriteOff(item)) },

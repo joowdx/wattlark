@@ -12,15 +12,15 @@ import app.wattlark.attendant.ui.components.ChoiceChip
 
 /** Units that left the shelf without a sale, with the reason (AS5-1); "Other" needs a note. */
 @Composable
-fun WriteOffSheet(sheet: StockSheet.WriteOff, draft: StockDraft, busy: Boolean, problem: StockProblem?, viewModel: StockViewModel) {
-    StockSheetFrame(sheet.item, R.string.write_off_submit, draft, busy, problem, viewModel) {
+fun WriteOffSheet(sheet: StockSheet.WriteOff, draft: StockDraft, state: StockScreenState, viewModel: StockViewModel) {
+    StockSheetFrame(sheet.item, R.string.write_off_submit, draft, state, viewModel) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
             WriteOffReason.entries.forEach { reason ->
-                ChoiceChip(stringResource(reason.label), draft.reason == reason, onSelect = { if (!busy) viewModel.reasonChosen(reason) })
+                ChoiceChip(stringResource(reason.label), draft.reason == reason, onSelect = { if (!state.busy) viewModel.reasonChosen(reason) })
             }
         }
         if (draft.reason == WriteOffReason.Other) {
-            NoteField(draft.note, viewModel::noteChanged, stringResource(R.string.write_off_note), enabled = !busy)
+            NoteField(draft.note, viewModel::noteChanged, stringResource(R.string.write_off_note), enabled = !state.busy)
         }
     }
 }

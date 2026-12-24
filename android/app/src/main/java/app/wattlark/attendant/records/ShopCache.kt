@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.RecordKind
+import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -35,7 +37,14 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
 
     /** The open shift of one attendant, with its sales. */
     data class OpenShift(val userId: String) : Answer<Shift>("open_shift:$userId", Shift.serializer())
+
+    /** Whose shift is open in the shop; only one can be. */
+    data object ShiftInShop : Answer<Holder>("shift_in_shop", Holder.serializer())
 }
+
+/** Null when no shift is open. */
+@Serializable
+data class Holder(val attendant: Ref?)
 
 /** [through] is the last record of this tablet that [value] includes; [receivedMs] is the server's time. */
 data class LastAnswer<T>(val value: T, val through: Long, val receivedMs: Long)
@@ -72,8 +81,14 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
     suspend fun include(record: KeptRecord, body: JsonObject) = turn.withLock {
         val ownShift = Answer.OpenShift(record.made.attendant.id)
         when (record.made.kind) {
-            RecordKind.ShiftOpen -> body.read<Shift>()?.let { put(ownShift, LastAnswer(it, record.seq, clock.now().ms)) }
-            RecordKind.ShiftClose -> remove(ownShift)
+            RecordKind.ShiftOpen -> body.read<Shift>()?.let {
+                put(ownShift, LastAnswer(it, record.seq, clock.now().ms))
+                hold(record.made.attendant, record.seq)
+            }
+            RecordKind.ShiftClose -> {
+                remove(ownShift)
+                hold(null, record.seq)
+            }
             RecordKind.Sale -> body.read<Sale>()?.let { sale ->
                 change(ownShift, record.seq) { shift -> shift.copy(sales = listOf(sale) + shift.sales.filterNot { it.id == sale.id }) }
                 changeUnits(sale.onHand, record.seq)
@@ -84,6 +99,10 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
             RecordKind.Stock -> body.read<StockEntries>()?.let { changeUnits(it.onHand, record.seq) }
         }
         Unit
+    }
+
+    private suspend fun hold(shift: Ref?, seq: Long) {
+        if ((find(Answer.ShiftInShop)?.through ?: 0) < seq) put(Answer.ShiftInShop, LastAnswer(Holder(shift), seq, clock.now().ms))
     }
 
     private suspend fun changeUnits(onHand: Map<String, Long>, seq: Long) {

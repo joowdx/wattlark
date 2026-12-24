@@ -6,12 +6,14 @@ import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.ShiftClosing
 import app.wattlark.attendant.api.ShiftSummary
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Holder
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.ui.components.parseMoney
@@ -43,6 +45,9 @@ sealed interface ShiftProblem {
 
     /** Nothing was kept; what was typed stays. */
     data object TabletFull : ShiftProblem
+
+    /** Known to be open in the shop, by [name]. */
+    data class OthersShift(val name: String) : ShiftProblem
 
     /** `shift_open` (it names the attendant), `void_live`, ...: the server's own words. */
     data class Refused(val message: String?) : ShiftProblem
@@ -105,15 +110,15 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
 
     /** False when nothing more can be asked now. */
     private suspend fun askShop(): Boolean {
-        if (knowsShop) return true
-        when (val me = container.call { me() }) {
-            is ApiResult.Ok -> container.cache.keep(Answer.ThisShop, ApiResult.Ok(me.value.shop, me.through))
-            else -> {
-                showLast()
-                return false
-            }
-        }
-        knowsShop = true
+        if (!knowsShop) knowsShop = askMe()
+        if (!knowsShop) showLast()
+        return knowsShop
+    }
+
+    private suspend fun askMe(): Boolean {
+        val me = container.call { me() } as? ApiResult.Ok ?: return false
+        container.cache.keep(Answer.ThisShop, ApiResult.Ok(me.value.shop, me.through))
+        container.cache.keep(Answer.ShiftInShop, ApiResult.Ok(Holder(me.value.openShift?.openedBy), me.through))
         return true
     }
 
@@ -141,7 +146,22 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         val currency = now.shop?.currency ?: return
         if (now.busy) return
         val float = parseMoney(now.floatText, currency) ?: return _state.update { it.copy(problem = ShiftProblem.BadAmount) }
-        record(Entry.ShiftOpened(float)) { copy(floatText = "") }
+        _state.update { it.copy(busy = true, problem = null) }
+        viewModelScope.launch {
+            when (val other = otherHolder()) {
+                null -> record(Entry.ShiftOpened(float)) { copy(floatText = "") }
+                else -> _state.update { it.copy(busy = false, problem = ShiftProblem.OthersShift(other.name)) }
+            }
+        }
+    }
+
+    /** Another attendant whose shift is open; the server is asked first whether it still is. */
+    private suspend fun otherHolder(): Ref? {
+        suspend fun known() = container.figures.shiftHolder()?.takeIf { it.id != attendantId }
+        return known()?.let {
+            askMe()
+            known()
+        }
     }
 
     fun show(sheet: ShiftSheet) = _state.update { it.copy(sheet = sheet, problem = null) }

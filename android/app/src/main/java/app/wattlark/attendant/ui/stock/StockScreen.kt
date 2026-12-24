@@ -81,6 +81,7 @@ fun StockScreen(viewModel: StockViewModel, timeZone: String, account: Account, l
     state.items?.find { it.id == menuFor }?.let { item ->
         StockItemSheet(
             item,
+            state.unitsAreOwn,
             onAction = {
                 menuFor = null
                 viewModel.open(it)
@@ -90,8 +91,8 @@ fun StockScreen(viewModel: StockViewModel, timeZone: String, account: Account, l
     }
     val draft = state.draft?.takeIf { state.open } ?: return
     when (val sheet = draft.sheet) {
-        is StockSheet.StockIn -> StockInSheet(sheet, draft, state.busy, state.problem, viewModel)
-        is StockSheet.WriteOff -> WriteOffSheet(sheet, draft, state.busy, state.problem, viewModel)
+        is StockSheet.StockIn -> StockInSheet(sheet, draft, state, viewModel)
+        is StockSheet.WriteOff -> WriteOffSheet(sheet, draft, state, viewModel)
         is StockSheet.Count -> Unit
     }
 }

@@ -1,6 +1,8 @@
 package app.wattlark.attendant
 
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -82,6 +84,26 @@ class StockActionsTest : ScreenTest() {
         tap(button("Record count"))
         see("Count recorded")
         assertEquals(listOf("20", "3"), entries().map { it["counted"]!!.jsonPrimitive.content })
+    }
+
+    @Test
+    fun f013_as4_5_a_delivery_is_kept_without_the_server() {
+        showHome()
+        openTab("Stock")
+        see(spoken("Detergent"))
+        shop.cutOff()
+        see("this tablet")
+
+        tap(spoken("Detergent"))
+        see(hasText("22 on hand · sachet · this tablet") and hasAnyAncestor(isDialog()))
+        tap(sheetButton("Stock in"))
+        see(field(UNITS))
+        see(hasText("22 on hand · sachet · this tablet") and hasAnyAncestor(isDialog()))
+        retype(UNITS, "48")
+        tap(button("Stock in 48"))
+
+        see("Saved on this tablet")
+        see(spoken("Detergent, 70 on hand, sachet"))
     }
 
     private fun openRow(action: String, shown: Boolean = false) {

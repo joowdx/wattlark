@@ -297,9 +297,9 @@ with everything in it.
   row of its table, and no new `phone_sign_ins` row
 - [x] T054 [P] [US4] Failing tests in `$UNIT/lock/OfflineSignInTest.kt`: `f013_as4_1_…`, `f013_as4_2_…`, the
   growing wait after 5 wrong passwords, and that neither the password nor a hash of it is stored
-- [ ] T055 [P] [US4] Failing tests in `$UNIT/shift/OfflineShiftTest.kt`: `f013_as4_3_…`, `f013_as4_4_…`,
+- [x] T055 [P] [US4] Failing tests in `$UNIT/shift/OfflineShiftTest.kt`: `f013_as4_3_…`, `f013_as4_4_…`,
   `f013_as4_6_…` (a sent and a waiting sale) and `f013_as4_8_…`
-- [ ] T056 [P] [US4] Failing test `f013_as4_5_…` in `$UNIT/stock/StockViewModelTest.kt`
+- [x] T056 [P] [US4] Failing test `f013_as4_5_…` in `$UNIT/stock/StockViewModelTest.kt`
 
 ### Implementation for User Story 4
 
@@ -309,10 +309,10 @@ with everything in it.
   background thread
 - [x] T059 [US4] `$APP/lock/OfflineSignIn.kt` and `$APP/ui/signin/SignInViewModel.kt`: sign in offline,
   resume at the next contact, texts of contracts/app-ui.md "Signing in offline"
-- [ ] T060 [US4] Open and close a shift offline in `$APP/ui/shift/ShiftViewModel.kt`,
+- [x] T060 [US4] Open and close a shift offline in `$APP/ui/shift/ShiftViewModel.kt`,
   `$APP/ui/shift/OpenShiftScreen.kt`, `$APP/ui/shift/ShiftSheets.kt` and
   `$APP/ui/shift/ShiftClosedScreen.kt`
-- [ ] T061 [US4] Void requests and stock offline in `$APP/ui/shift/VoidRequestSheet.kt`,
+- [x] T061 [US4] Void requests and stock offline in `$APP/ui/shift/VoidRequestSheet.kt`,
   `$APP/ui/stock/StockViewModel.kt` and `$APP/ui/stock/StockScreen.kt`
 
 **Checkpoint**: quickstart step 5 works. AS4-7 is proven in US7, with the lock.

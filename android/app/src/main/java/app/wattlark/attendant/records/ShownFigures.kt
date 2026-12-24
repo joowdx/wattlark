@@ -3,6 +3,8 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleLine
 import app.wattlark.attendant.api.SaleState
@@ -11,6 +13,7 @@ import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntryType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 
 /** [own] when this tablet changed the server's figures by what it has not sent. */
 data class Shown<T>(val value: T, val receivedMs: Long, val own: Boolean)
@@ -47,6 +50,18 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
         val times = clock.timesOf(missing)
         missing.zip(times).filter { (record, _) -> record.made.attendant.id == userId }
             .fold(last?.let { ShownShift(it.value) }) { shift, (record, time) -> shift.after(record, time) }
+    }
+
+    /** Whose shift is open as far as this tablet knows, null when none. */
+    suspend fun shiftHolder(): Ref? {
+        val last = cache.last(Answer.ShiftInShop)
+        return missing(store.records.first(), last?.through ?: 0).fold(last?.value?.attendant) { holder, record ->
+            when (record.made.kind) {
+                RecordKind.ShiftOpen -> record.made.attendant
+                RecordKind.ShiftClose -> null
+                else -> holder
+            }
+        }
     }
 
     private fun <T : Any> shown(answer: Answer<T>, change: (T, List<Entry>) -> T): Flow<Shown<T>?> =

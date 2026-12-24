@@ -155,7 +155,7 @@ Order made is `(ts_ms, arrived_ms, id)`; for records of one tablet, `seq` decide
 | `enrolments` | id, phone id, sealed token, shop, server address and pin, next number | an old enrolment stays until its records are sent (AS5-3) |
 | `records` | enrolment id, number, key, state (`asking`, `waiting`), kind, sign-in id, attendant, boot, elapsed, sealed content | unique (enrolment, number); no screen changes or deletes one |
 | `boots` | boot count, server time, elapsed | the last pair for each start of the tablet |
-| `cache` | name, sealed JSON, received server time, the last record it includes | price list, machines, on hand, open shift, its sales |
+| `cache` | name, sealed JSON, received server time, the last record it includes | price list, machines, on hand, open shift, its sales, whose shift is open in the shop |
 
 Writing a record and raising the next number is one transaction. A number is freed only when an
 attended record is refused, which can only be the highest one.

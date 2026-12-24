@@ -16,6 +16,7 @@ import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.stock.WriteOffReason
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -25,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -92,6 +94,32 @@ class StockViewModelTest {
     }
 
     @Test
+    fun f013_as4_5_every_stock_entry_without_the_server_is_kept_in_the_order_made() = runTest(timeout = 20.seconds) {
+        val stock = loaded()
+        val (soap, soft) = stock.state.value.items!!
+        server.close()
+
+        stock.open(StockSheet.StockIn(soap))
+        stock.quantityChanged("48")
+        stock.noteChanged("DR 1234")
+        assertEquals(SavedStock(StockEntryType.StockIn, kept = true), stock.saved())
+        stock.open(StockSheet.WriteOff(soft))
+        stock.quantityChanged("1")
+        stock.reasonChosen(WriteOffReason.Expired)
+        assertEquals(SavedStock(StockEntryType.WriteOff, kept = true), stock.saved())
+        stock.open(StockSheet.Count(focus = null))
+        stock.countChanged("soap", "69")
+        assertEquals(SavedStock(StockEntryType.Count, kept = true), stock.saved())
+
+        val kept = shop.records.records.first()
+        assertEquals(listOf(1L, 2L, 3L), kept.map { it.seq })
+        assertEquals(listOf("stock_in", "write_off", "count"), kept.map { it.entry()!!.data()["type"]!!.jsonPrimitive.content })
+        assertEquals("DR 1234", kept.first().entry()!!.data()["lines"]!!.jsonArray.single().jsonObject["note"]!!.jsonPrimitive.content)
+        val shown = stock.state.first { state -> state.items!!.map { it.onHand } == listOf(69L, 2L) }
+        assertTrue(shown.unitsAreOwn)
+    }
+
+    @Test
     fun f013_a_full_tablet_keeps_the_stock_draft_and_says_so() = runTest(timeout = 20.seconds) {
         val stock = loaded()
         val item = stock.state.value.items!!.first()
@@ -123,6 +151,12 @@ class StockViewModelTest {
         assertEquals(StockProblem.Refused("Each quantity is a whole number from 1 to 100000."), state.problem)
         assertEquals("0", state.draft!!.quantity)
         assertEquals("stock_in", server.takeRequest().record()["data"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+    }
+
+    private suspend fun StockViewModel.saved(): SavedStock {
+        dismissSaved()
+        submit()
+        return state.mapNotNull { it.saved }.first()
     }
 
     private suspend fun loaded(): StockViewModel {

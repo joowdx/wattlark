@@ -39,6 +39,7 @@ import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.fitting
 import app.wattlark.attendant.ui.components.formatUnits
 import app.wattlark.attendant.ui.components.pictureColors
+import app.wattlark.attendant.ui.components.unitsOf
 
 /** The shared shape of Stock in and Write off: the product, a stepper, [fields], the problem, one button. */
 @Composable
@@ -46,14 +47,13 @@ internal fun StockSheetFrame(
     item: StockItem,
     submitLabel: Int,
     draft: StockDraft,
-    busy: Boolean,
-    problem: StockProblem?,
+    state: StockScreenState,
     viewModel: StockViewModel,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     AppSheet(viewModel::close) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            StockHead(item)
+            StockHead(item, state.unitsAreOwn)
             Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = ScreenMargin)) {
                 QuantityStepper(
                     name = item.name,
@@ -62,18 +62,18 @@ internal fun StockSheetFrame(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
                     drawn = 56.dp,
                     gap = 28.dp,
-                    enabled = !busy,
+                    enabled = !state.busy,
                     canLessen = (draft.units ?: 0) > 1,
                 ) {
-                    UnitsField(draft.quantity, viewModel::quantityChanged, stringResource(R.string.stock_quantity, item.unit), enabled = !busy)
+                    UnitsField(draft.quantity, viewModel::quantityChanged, stringResource(R.string.stock_quantity, item.unit), enabled = !state.busy)
                 }
                 fields()
-                problem?.let { ProblemText(stockProblemText(it)) }
+                state.problem?.let { ProblemText(stockProblemText(it)) }
                 WideButton(
                     stringResource(submitLabel, draft.units?.toString().orEmpty()).trim(),
                     viewModel::submit,
                     enabled = draft.ready,
-                    busy = busy,
+                    busy = state.busy,
                 )
             }
         }
@@ -81,7 +81,12 @@ internal fun StockSheetFrame(
 }
 
 @Composable
-internal fun StockHead(item: StockItem) = SheetHead(item.name, stringResource(R.string.stock_on_hand, formatUnits(item.onHand), item.unit)) { StockPicture(item, it) }
+private fun StockHead(item: StockItem, ownUnits: Boolean) = SheetHead(item.name, onHandText(item, ownUnits)) { StockPicture(item, it) }
+
+/** "22 on hand · sachet", and whose count it is while the server is away. */
+@Composable
+internal fun onHandText(item: StockItem, ownUnits: Boolean) =
+    unitsOf(stringResource(R.string.stock_on_hand, formatUnits(item.onHand), item.unit), ownUnits)
 
 @Composable
 internal fun StockPicture(item: StockItem, modifier: Modifier) = Picture(ItemKind.Product, pictureColors(ItemKind.Product, item.id), modifier)
