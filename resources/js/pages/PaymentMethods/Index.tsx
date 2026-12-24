@@ -1,24 +1,30 @@
-import { Form, router, usePage } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import Choice from '@/components/Choice';
-import ConfirmButton from '@/components/ConfirmButton';
-import Field from '@/components/Field';
+import CodeReader from '@/components/CodeReader';
+import CodeTrial from '@/components/CodeTrial';
 import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
+import MethodChanges from '@/components/MethodChanges';
+import MethodFields from '@/components/MethodFields';
 import SetupNav from '@/components/SetupNav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { accountText } from '@/lib/labels';
 import { paymentMethods as routes } from '@/lib/routes';
-import type { PaymentMethodRow, SharedProps } from '@/types';
+import { dayText, zone } from '@/lib/time';
+import type { MethodCode, PaymentMethodRow, SharedProps } from '@/types';
 
-/** How customers can pay (015 US6). A change applies to new sales only. */
+/** How customers can pay (015 US1, US3, US5, US6). A change applies to new sales only. */
 export default function PaymentMethods({
     methods,
 }: {
     methods: PaymentMethodRow[];
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useState<'code' | 'name' | null>(null);
+    const [trying, setTrying] = useState<string | null>(null);
+    const tried = methods.find((m) => m.id === trying);
+    const close = () => setAdding(null);
 
     return (
         <>
@@ -29,15 +35,33 @@ export default function PaymentMethods({
                     title="Payment methods"
                     description="How customers can pay. A change applies to sales from then on; past sales keep what they were made with."
                 />
-                {adding ? (
-                    <AddMethod
-                        shopId={shop.id}
-                        onClose={() => setAdding(false)}
-                    />
-                ) : (
-                    <Button onClick={() => setAdding(true)}>
-                        Without a code
-                    </Button>
+                {adding === null && (
+                    <div className="flex flex-wrap gap-3">
+                        <Button onClick={() => setAdding('code')}>
+                            From a QR code
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={() => setAdding('name')}
+                        >
+                            Without a code
+                        </Button>
+                    </div>
+                )}
+                {adding === 'code' && (
+                    <div className="max-w-md rounded-xl border p-4">
+                        <CodeReader
+                            shopId={shop.id}
+                            onClose={close}
+                            onSaved={(id) => {
+                                close();
+                                setTrying(id ?? null);
+                            }}
+                        />
+                    </div>
+                )}
+                {adding === 'name' && (
+                    <AddMethod shopId={shop.id} onClose={close} />
                 )}
             </div>
 
@@ -49,9 +73,29 @@ export default function PaymentMethods({
                     </p>
                 </li>
                 {methods.map((method) => (
-                    <MethodRow key={method.id} method={method} />
+                    <li
+                        key={method.id}
+                        id={`method-${method.id}`}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    >
+                        <MethodDetails method={method} tz={shop.time_zone} />
+                        <MethodChanges
+                            shopId={shop.id}
+                            method={method}
+                            onTry={() => setTrying(method.id)}
+                        />
+                    </li>
                 ))}
             </ul>
+
+            {tried?.code && (
+                <CodeTrial
+                    methodId={tried.id}
+                    name={tried.name}
+                    codeId={tried.code.id}
+                    onClose={() => setTrying(null)}
+                />
+            )}
         </>
     );
 }
@@ -98,144 +142,39 @@ function AddMethod({
     );
 }
 
-/** What a method is called and whether its sales need a reference number. */
-function MethodFields({
-    id,
+function MethodDetails({
     method,
-    errors,
+    tz,
 }: {
-    id: string;
-    method?: PaymentMethodRow;
-    errors: Record<string, string>;
+    method: PaymentMethodRow;
+    tz: string;
 }) {
     return (
-        <>
-            <Field
-                id={`${id}-name`}
-                name="name"
-                label="Name"
-                hint="As the counter shows it, like Card or BPI."
-                defaultValue={method?.name}
-                autoComplete="off"
-                error={errors.name}
-            />
-            <Field
-                id={`${id}-reference`}
-                label="Reference number"
-                error={errors.asks_reference}
-            >
-                <Choice
-                    id={`${id}-reference`}
-                    name="asks_reference"
-                    defaultValue={method?.asks_reference === false ? '0' : '1'}
-                    aria-invalid={errors.asks_reference ? true : undefined}
-                    options={[
-                        { value: '1', label: 'Needed for each sale' },
-                        { value: '0', label: 'Not needed' },
-                    ]}
-                />
-            </Field>
-        </>
+        <div className="min-w-0 space-y-1 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-foreground">
+                <h2 className="truncate font-medium">{method.name}</h2>
+                {!method.active && <Badge variant="secondary">Off</Badge>}
+            </div>
+            <p>{method.code ? accountText(method.code) : 'No code'}</p>
+            {method.code && <p>{amountText(method.code, tz)}</p>}
+            <p>
+                {method.asks_reference
+                    ? 'Reference number needed'
+                    : 'No reference number'}
+            </p>
+        </div>
     );
 }
 
-function MethodRow({ method }: { method: PaymentMethodRow }) {
-    const [open, setOpen] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const id = `method-${method.id}`;
-    const setActive = (active: boolean) =>
-        router.patch(
-            routes.update.url(method.id),
-            { active: active ? '1' : '0' },
-            {
-                preserveScroll: true,
-                onStart: () => setBusy(true),
-                onFinish: () => setBusy(false),
-            },
-        );
+/** Who puts the amount in, by the owner's last answer. */
+function amountText(code: MethodCode, tz: string): string {
+    if (code.takes_amount === null || code.tried_ms === null) {
+        return 'Not tried yet';
+    }
 
-    return (
-        <li id={id} className="px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
-                        <h2 className="truncate text-sm font-medium">
-                            {method.name}
-                        </h2>
-                        {!method.active && (
-                            <Badge variant="secondary">Off</Badge>
-                        )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        No code ·{' '}
-                        {method.asks_reference
-                            ? 'Reference number needed'
-                            : 'No reference number'}
-                    </p>
-                </div>
-                <div className="flex flex-none gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        aria-expanded={open}
-                        aria-controls={`${id}-form`}
-                        onClick={() => setOpen(!open)}
-                    >
-                        {open ? 'Close' : 'Edit'}
-                    </Button>
-                    {method.active ? (
-                        <ConfirmButton
-                            title={`Turn off ${method.name}?`}
-                            description="The counter and the tablets stop offering it. Past sales keep it, and you can turn it on again."
-                            confirmLabel="Turn off"
-                            busyLabel="Turning off…"
-                            processing={busy}
-                            variant="outline"
-                            onConfirm={() => setActive(false)}
-                        >
-                            Turn off
-                        </ConfirmButton>
-                    ) : (
-                        <Button
-                            size="sm"
-                            disabled={busy}
-                            aria-busy={busy || undefined}
-                            onClick={() => setActive(true)}
-                        >
-                            {busy ? 'Turning on…' : 'Turn on'}
-                        </Button>
-                    )}
-                </div>
-            </div>
-            {open && (
-                <Form
-                    id={`${id}-form`}
-                    {...routes.update.form(method.id)}
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => setOpen(false)}
-                    disableWhileProcessing
-                    className="mt-4 flex max-w-md flex-col gap-6 pb-2"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <FormError errors={errors} />
-                            <MethodFields
-                                id={id}
-                                method={method}
-                                errors={errors}
-                            />
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Saving…' : 'Save'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-            )}
-        </li>
-    );
+    const who = code.takes_amount
+        ? 'Amount is in the code'
+        : 'Amount is typed by the customer';
+
+    return `${who} · Tried ${dayText(code.tried_ms, zone(tz))}`;
 }

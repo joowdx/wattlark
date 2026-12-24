@@ -54,6 +54,7 @@ const method = (
     name,
     active: true,
     asks_reference: true,
+    code: null,
     ...more,
 });
 

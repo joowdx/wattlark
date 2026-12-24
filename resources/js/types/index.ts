@@ -37,6 +37,10 @@ export type Flash = {
     verify?: VerifyResult;
     /** A one-time phone enrolment code, shown once (010 AS7-1). */
     enrolment?: EnrolmentShown;
+    /** What the picture of a payment code says (015 US1). */
+    reading?: CodeReading;
+    /** The method that just got a code, to be tried next (015 US3). */
+    try_code?: string;
 };
 
 export type EnrolmentShown = {
@@ -286,12 +290,35 @@ export type CycleHistory = {
 
 export type Payment = 'cash' | 'method';
 
+/** The account that a payment code names (015). */
+export type CodeAccount = {
+    kind: 'personal' | 'business';
+    /** Its name is null for a bank the server does not know. */
+    bank: { id: string; name: string | null };
+    account_name: string | null;
+    account_end: string;
+};
+
+export type CodeReading = CodeAccount & {
+    content: string;
+    other_account: boolean;
+};
+
+export type MethodCode = CodeAccount & {
+    id: string;
+    full_name: string | null;
+    /** Null until the owner tried it. */
+    takes_amount: boolean | null;
+    tried_ms: number | null;
+};
+
 /** A payment method in the owner's list (015 US6). */
 export type PaymentMethodRow = {
     id: string;
     name: string;
     active: boolean;
     asks_reference: boolean;
+    code: MethodCode | null;
 };
 
 /** A payment method of the shop, as the Counter offers it (015). */

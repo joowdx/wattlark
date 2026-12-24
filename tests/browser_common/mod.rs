@@ -148,6 +148,9 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
+/// Routes that give a picture, not a page.
+const PICTURES: [&str; 3] = ["/receipt-photo", "/code", "/code-trial"];
+
 /// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`,
 /// `{payment_method}` and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
@@ -162,8 +165,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
         .filter(|r| r.methods.iter().any(|m| m == "GET"))
         .filter(|r| r.middleware.iter().any(|m| m.ends_with("Authenticate")))
         .filter(|r| !r.uri.starts_with("/api") && r.uri != "/" && !r.uri.ends_with("/live"))
-        // A picture, not a page.
-        .filter(|r| !r.uri.ends_with("/receipt-photo"))
+        .filter(|r| !PICTURES.iter().any(|picture| r.uri.ends_with(picture)))
         .map(|r| {
             r.uri
                 .replace("{shop}", &f.shop.to_string())

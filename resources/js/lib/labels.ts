@@ -1,5 +1,12 @@
 import { usePage } from '@inertiajs/react';
-import type { ItemKind, Labels, SaleState, WriteOffReason } from '@/types';
+import type {
+    CodeAccount,
+    ItemKind,
+    Labels,
+    MethodCode,
+    SaleState,
+    WriteOffReason,
+} from '@/types';
 
 // Plain words for the codes the screens show (005 FR-011). The texts live in
 // src/http/resources/labels.rs and arrive once as the `labels` shared prop.
@@ -55,6 +62,25 @@ export const ITEM_KINDS: Record<ItemKind, string> = {
 
 /** How a sale was paid: the name of its method, or cash. */
 export const paidBy = (method: string | null | undefined) => method ?? 'Cash';
+
+/** What a payment code is marked as (015 FR-038). */
+export const CODE_KINDS: Record<CodeAccount['kind'], string> = {
+    personal: 'Personal',
+    business: 'Business',
+};
+
+/** A bank's name, or the code it goes by when the server has no name for it. */
+export const bankText = (bank: CodeAccount['bank']) =>
+    bank.name ?? `Bank code ${bank.id}`;
+
+/** The account a method pays into, on one line. */
+export const accountText = (code: MethodCode) =>
+    [
+        CODE_KINDS[code.kind],
+        bankText(code.bank),
+        code.account_name ?? code.full_name,
+        `ends in ${code.account_end}`,
+    ].join(' · ');
 
 export const SALE_STATES: Record<SaleState, string> = {
     recorded: 'Recorded',
