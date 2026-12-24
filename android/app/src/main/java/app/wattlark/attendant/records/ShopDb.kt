@@ -151,8 +151,8 @@ class ShopDb(
     }
 
     override suspend fun cached(name: String) = read { db ->
-        db.rows("SELECT json, through, received_ms FROM cache WHERE name = ?", name) {
-            unsealed(it.getString(0))?.let { json -> Cached(json, it.getLong(1), it.getLong(2)) }
+        db.rows("SELECT length(json), through, received_ms FROM cache WHERE name = ?", name) {
+            unsealed(db.answer(name, it.getInt(0)))?.let { json -> Cached(json, it.getLong(1), it.getLong(2)) }
         }.singleOrNull()
     }
 
@@ -357,6 +357,13 @@ private fun KeptRecord.id() = arrayOf(enrolmentId.toString(), seq.toString(), ma
 
 private fun SQLiteDatabase.nextSeq(enrolmentId: Long): Long =
     rows("SELECT next_seq FROM enrolments WHERE id = CAST(? AS INTEGER)", enrolmentId.toString()) { it.getLong(0) }.single()
+
+/** A month of released orders is more than the 2 MB that Android reads of a row at once. */
+private fun SQLiteDatabase.answer(name: String, length: Int): String = (1..length step PIECE).joinToString("") { from ->
+    rows("SELECT substr(json, $from, $PIECE) FROM cache WHERE name = ?", name) { it.getString(0) }.single()
+}
+
+private const val PIECE = 500_000
 
 private fun <T> SQLiteDatabase.rows(sql: String, vararg args: String, read: (Cursor) -> T): List<T> =
     rawQuery(sql, args).use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor)) } }

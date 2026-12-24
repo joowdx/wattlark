@@ -94,6 +94,16 @@ class ShopDbTest : RecordStoreRules() {
     }
 
     @Test
+    fun f014_the_released_orders_of_a_busy_month_are_read_back() = runTest {
+        // Android reads no row over 2 MB at once.
+        val month = Cached((1..400_000).joinToString(","), through = 7, receivedMs = 9)
+        open().keep(Answer.Released.name, month)
+
+        assertEquals(month, open().cached(Answer.Released.name))
+        assertEquals(null, open().cached(Answer.InQueue.name))
+    }
+
+    @Test
     fun f013_store_is_on_the_disk_before_it_says_saved() = runTest {
         val store = open()
         store.enrolled("p1")
