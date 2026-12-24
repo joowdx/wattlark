@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Draft, not built. To be replaced by [014](../014-laundry-queue/spec.md) once that is approved.
 
 **Input**: User description: "i'm not sure if this one be included in this slice. if not then for
 next. so when we wash, we need to know whose clothes are in drier. at least we can label it in the
