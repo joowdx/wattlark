@@ -158,3 +158,27 @@ async fn f010_as7_1_redeeming_is_throttled(app: Application) {
     response.assert_json_path("code", json!("throttled"));
     assert!(response.header("retry-after").is_some());
 }
+
+#[laravel::test]
+async fn f010_as7_1_no_code_is_made_for_a_name_in_use(app: Application) {
+    let kit = kit().await;
+    let page = format!("/shops/{}/phones", kit.pos.shop.id);
+    enrol(&app, &code(&kit, "Till 2").await).await;
+    app.post(format!("{page}/enrolments"))
+        .acting_as(&kit.pos.owner)
+        .from(&page)
+        .form([("phone_name", " Till 2 ")])
+        .await
+        .assert_redirect_back_with_errors(&["phone_name", "_code"]);
+    assert_eq!(EnrolmentCode::query().count().await.unwrap(), 1);
+}
+
+#[laravel::test]
+async fn f010_as7_1_the_second_of_two_codes_for_one_name_is_refused(app: Application) {
+    let kit = kit().await;
+    let (first, second) = (code(&kit, "Till 2").await, code(&kit, "Till 2").await);
+    assert_eq!(enrol(&app, &first).await["phone_name"], "Till 2");
+    let refused = enrol(&app, &second).await;
+    assert_eq!(refused["code"], "name_taken");
+    assert!(refused["message"].as_str().unwrap().contains("Till 2"));
+}

@@ -161,6 +161,19 @@ class ActionsTest : ScreenTest() {
     }
 
     @Test
+    fun f013_as4_8_whoever_may_not_open_a_shift_can_sign_out() {
+        shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
+        shop.answer("DELETE sessions/current", "", 204)
+        showHome()
+        see("Open your shift")
+        tap(button("Sign out"))
+        see("needs their own password")
+        gone(hasText("The shift stays open", substring = true))
+        tap(sheetButton("Sign out"))
+        compose.waitUntil(WAIT_MS) { shop.container.session.token == null }
+    }
+
+    @Test
     fun as8_12_sign_out_from_the_shift_and_from_the_account_sheet() {
         shop.answer("DELETE sessions/current", "", 204)
         showHome()

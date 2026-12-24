@@ -26,7 +26,7 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
         )
         ShiftSheet.SignOut -> ConfirmSheet(
             title = stringResource(R.string.sign_out),
-            message = stringResource(R.string.sign_out_message),
+            message = stringResource(if (state.view is ShiftView.Open) R.string.sign_out_message else R.string.sign_out_message_no_shift),
             confirmLabel = stringResource(R.string.sign_out),
             busy = state.busy,
             onConfirm = { viewModel.signOut() },

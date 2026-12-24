@@ -35,14 +35,20 @@ data class ShownShift(val shift: Shift, val waiting: Set<String> = emptySet(), v
  * include yet, so nothing counts twice while records are being sent (data-model.md "Shown units and cash").
  */
 class ShownFigures(private val cache: ShopCache, private val store: RecordStore, private val clock: MadeClock) {
-    val prices: Flow<Shown<Catalogue>?> = shown(Answer.Prices) { catalogue, entries ->
+    val prices: Flow<Shown<Catalogue>?> = shown(Answer.Prices) { catalogue, entries, _ ->
         catalogue.copy(
             items = catalogue.items.map { item -> item.onHand?.after(item.id, entries)?.let { item.copy(onHand = it, belowZero = it < 0) } ?: item },
         )
     }
 
-    val units: Flow<Shown<Stock>?> = shown(Answer.Units) { stock, entries ->
-        Stock(stock.items.map { item -> item.onHand.after(item.id, entries).let { item.copy(onHand = it, belowZero = it < 0) } })
+    val units: Flow<Shown<Stock>?> = shown(Answer.Units) { stock, entries, times ->
+        Stock(
+            stock.items.map { item ->
+                val left = item.onHand.after(item.id, entries)
+                val counted = entries.zip(times).lastOrNull { (entry, _) -> entry.counts(item.id) }?.second?.ms
+                item.copy(onHand = left, belowZero = left < 0, lastCountMs = counted ?: item.lastCountMs)
+            },
+        )
     }
 
     fun openShift(userId: String): Flow<ShownShift?> = combine(cache.watch(Answer.OpenShift(userId)), store.records) { last, records ->
@@ -64,12 +70,13 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
         }
     }
 
-    private fun <T : Any> shown(answer: Answer<T>, change: (T, List<Entry>) -> T): Flow<Shown<T>?> =
+    private fun <T : Any> shown(answer: Answer<T>, change: (T, List<Entry>, List<MadeTime>) -> T): Flow<Shown<T>?> =
         combine(cache.watch(answer), store.records) { last, records ->
             last ?: return@combine null
-            val entries = missing(records, last.through).mapNotNull { it.entry() }
+            val missing = missing(records, last.through)
+            val (entries, times) = missing.zip(clock.timesOf(missing)).mapNotNull { (record, time) -> record.entry()?.let { it to time } }.unzip()
             Shown(
-                change(last.value, entries),
+                change(last.value, entries, times),
                 last.receivedMs,
                 own = entries.any { it is Entry.StockMoved || it is Entry.SaleMade && it.lines.any { line -> line.kind == ItemKind.Product } },
             )
@@ -82,6 +89,8 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
         return records.filter { it.enrolmentId == enrolment && it.seq > through }
     }
 }
+
+private fun Entry.counts(itemId: String) = this is Entry.StockMoved && move == StockEntryType.Count && lines.any { it.itemId == itemId }
 
 private fun Long.after(itemId: String, entries: List<Entry>): Long = entries.fold(this) { units, entry ->
     when (entry) {

@@ -146,7 +146,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
   start selling.", shop · phone name, reason notice, Username, Password, Sign in. The collage scrolls
   away when the keyboard opens.
 - **Open shift**: "Open your shift", "Count the cash in the drawer first.", the amount in large
-  figures with a line under it, Open shift at the bottom.
+  figures with a line under it, Open shift at the bottom, and Sign out under it (the way out while
+  another attendant's shift is open).
 - **Sell**: header with avatar, chips, banner if any, the two service cards, then "Products" and
   "Services". Item cards are at least 98 dp wide, about three in a row on a phone (150 dp on a tablet).
 - **Sale**: full screen, fading from the last line's dark colour to `#161616`. Down-arrow "Back to

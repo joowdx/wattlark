@@ -75,6 +75,7 @@
     <string name="tab_stock">Stock</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_message">The shift stays open. Anyone signing in next needs their own password.</string>
+    <string name="sign_out_message_no_shift">Anyone signing in next needs their own password.</string>
     <string name="account_open">Account, %1$s</string>
     <string name="account_highlight">Highlight</string>
     <string name="highlight_green">Green</string>

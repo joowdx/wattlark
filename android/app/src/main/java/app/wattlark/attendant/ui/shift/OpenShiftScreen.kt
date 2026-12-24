@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.components.FormScreen
+import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.currencySymbol
@@ -48,6 +49,13 @@ fun OpenShiftScreen(state: ShiftScreenState, viewModel: ShiftViewModel) {
                 viewModel::openShift,
                 enabled = state.floatText.isNotBlank(),
                 busy = state.busy,
+            )
+            // The way out while another attendant's shift is open.
+            OutlinedPill(
+                stringResource(R.string.sign_out),
+                { viewModel.show(ShiftSheet.SignOut) },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                enabled = !state.busy,
             )
         },
     ) {
@@ -69,6 +77,7 @@ fun OpenShiftScreen(state: ShiftScreenState, viewModel: ShiftViewModel) {
             enabled = !state.busy,
         )
     }
+    state.shop?.let { ShiftSheets(state, it, viewModel) }
 }
 
 /** Large figures over a line, shrinking to 28 sp before they would scroll out of sight. */

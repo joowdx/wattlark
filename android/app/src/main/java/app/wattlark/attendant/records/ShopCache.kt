@@ -96,7 +96,9 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
             RecordKind.VoidRequest -> (record.entry() as? Entry.VoidAsked)?.let { asked ->
                 change(ownShift, record.seq) { it.withVoidAsked(asked.sale) }
             }
-            RecordKind.Stock -> body.read<StockEntries>()?.let { changeUnits(it.onHand, record.seq) }
+            RecordKind.Stock -> body.read<StockEntries>()?.let { stored ->
+                changeUnits(stored.onHand, record.seq, counted = stored.entries.filter { it.counted != null }.associate { it.itemId to it.tsMs })
+            }
         }
         Unit
     }
@@ -105,12 +107,16 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
         if ((find(Answer.ShiftInShop)?.through ?: 0) < seq) put(Answer.ShiftInShop, LastAnswer(Holder(shift), seq, clock.now().ms))
     }
 
-    private suspend fun changeUnits(onHand: Map<String, Long>, seq: Long) {
+    private suspend fun changeUnits(onHand: Map<String, Long>, seq: Long, counted: Map<String, Long> = emptyMap()) {
         change(Answer.Prices, seq) { all ->
             all.copy(items = all.items.map { item -> onHand[item.id]?.let { item.copy(onHand = it, belowZero = it < 0) } ?: item })
         }
         change(Answer.Units, seq) { all ->
-            Stock(all.items.map { item -> onHand[item.id]?.let { item.copy(onHand = it, belowZero = it < 0) } ?: item })
+            Stock(
+                all.items.map { item ->
+                    onHand[item.id]?.let { item.copy(onHand = it, belowZero = it < 0, lastCountMs = counted[item.id] ?: item.lastCountMs) } ?: item
+                },
+            )
         }
     }
 

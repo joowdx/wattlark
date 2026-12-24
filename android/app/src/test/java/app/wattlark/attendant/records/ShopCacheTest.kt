@@ -1,5 +1,6 @@
 package app.wattlark.attendant.records
 
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
@@ -9,10 +10,18 @@ import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Stock
+import app.wattlark.attendant.api.StockEntries
+import app.wattlark.attendant.api.StockEntry
+import app.wattlark.attendant.api.StockEntryLine
+import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.device.ServerAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -75,6 +84,22 @@ class ShopCacheTest {
         cache.keep(Answer.Prices, ApiResult.Ok(prices.copy(items = emptyList()), through = 3))
 
         assertEquals(prices, cache.last(Answer.Prices)?.value)
+    }
+
+    @Test
+    fun f013_cache_has_the_last_count_of_an_entry_that_was_sent() = runTest {
+        val store = MemoryRecordStore(disk)
+        val enrolment = store.enrol("p1", "phone-token", Ref("s1", "Main St"), ServerAddress("192.168.1.20", 8731, "pin"))
+        val counted = Entry.StockMoved(StockEntryType.Count, listOf(StockEntryLine("soap", counted = 1)))
+        val record = store.add(enrolment, counted.madeBy(Seller("sign-in-1", Ref("u1", "Ana")), tablet), RecordState.Waiting)
+        val cache = cache()
+        cache.keep(Answer.Units, ApiResult.Ok(Stock(listOf(StockItem("soap", "Detergent", "sachet", 10, low = false, belowZero = false))), through = 0))
+
+        val stored = StockEntries(listOf(StockEntry("e1", "soap", "count", delta = -9, counted = 1, expected = 10, tsMs = 1_234)), mapOf("soap" to 1))
+        cache.include(record, ApiJson.encodeToJsonElement(stored).jsonObject)
+
+        val soap = cache.last(Answer.Units)!!.value.items.single()
+        assertEquals(1L to 1_234L, soap.onHand to soap.lastCountMs)
     }
 
     private fun cache(): ShopCache {

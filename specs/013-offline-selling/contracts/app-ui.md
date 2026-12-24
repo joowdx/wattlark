@@ -47,7 +47,7 @@ enrolled tablet; enrolment still uses the first.
 | Open shift | Works. When another attendant's shift is known to be open: 010's text naming them |
 | Close shift | Shows expected cash and difference, then `These can still change when everything is sent.` with one button `Sign out` |
 | Void | `Void requested` at once; for a waiting sale, `Waiting to send · Void requested` |
-| Stock | Saves with `Saved on this tablet`; units end in `· this tablet` |
+| Stock | Saves with `Saved on this tablet`; units end in `· this tablet`, and a count made here is the last count at once |
 | Storage full | Problem banner `Not saved. This tablet is full.` What was typed stays on the screen. The same for a sale, a shift, a void and stock |
 
 An uncertain time is written `about 14:20`.

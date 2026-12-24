@@ -29,6 +29,7 @@ carries `X-Wattlark-Api: 1`.
 
 Body `{ "code": "ABCD-EFGH", "app_version": 1 }` → `201 { "phone_id", "phone_token", "phone_name",
 "shop": { "id", "name" } }`. `phone_token` is returned only here. Throttled 10/min per IP.
+`409 name_taken` when a phone in use in the shop has the code's name.
 Refusals: 409 `code_used` / `code_expired`, 422 unknown code (same message as expired, no oracle).
 
 ### `POST /sessions` — attendant sign-in (AS1-1, AS7-2..4)

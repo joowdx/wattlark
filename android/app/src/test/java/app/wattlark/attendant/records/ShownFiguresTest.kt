@@ -130,6 +130,17 @@ class ShownFiguresTest {
     }
 
     @Test
+    fun f013_a_count_made_here_is_the_last_count_at_once() = runTest {
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
+        made(Entry.StockMoved(StockEntryType.StockIn, listOf(StockEntryLine("soap", quantity = 5))))
+        assertNull(figures.units.first()!!.value.items.single().lastCountMs)
+
+        made(Entry.StockMoved(StockEntryType.Count, listOf(StockEntryLine("soap", counted = 1))))
+
+        assertEquals(clock.now().ms, figures.units.first()!!.value.items.single().lastCountMs)
+    }
+
+    @Test
     fun f013_a_time_after_a_restart_is_not_certain_until_the_server_is_met() = runTest {
         cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
         tablet.restart()
