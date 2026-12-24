@@ -191,7 +191,7 @@ async fn f014_fr031_the_page_of_an_order_says_paid_or_not(app: Application) {
         .equals("sale.payments.0.ts_ms", t.payment.ts_ms)
         .equals("sale.payments.0.state", "counts")
         .equals("sale.payments.0.payment", "cash")
-        .equals("sale.payments.0.place.attendant", "ana");
+        .equals("sale.payments.0.by", "ana");
 }
 
 #[laravel::test]
