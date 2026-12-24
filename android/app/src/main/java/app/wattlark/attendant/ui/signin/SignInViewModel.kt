@@ -57,7 +57,7 @@ class SignInViewModel(private val container: AppContainer) : ViewModel() {
             val result = container.call { signIn(phoneToken, SignInRequest(now.username.trim(), now.password)) }
             if (result is ApiResult.Ok) {
                 _state.update { SignInState(username = it.username) }
-                container.session.start(result.value.sessionToken, result.value.user, result.value.idleLimitMs)
+                container.session.start(result.value.sessionToken, result.value.user, result.value.signInId, result.value.idleLimitMs)
             } else {
                 _state.update { it.copy(busy = false, problem = problemOf(result)) }
             }

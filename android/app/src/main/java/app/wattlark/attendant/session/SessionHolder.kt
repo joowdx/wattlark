@@ -3,6 +3,10 @@ package app.wattlark.attendant.session
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Ref
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -10,13 +14,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.TimeSource
 
 sealed interface SessionState {
-    data class Active(val token: String, val user: Ref) : SessionState
+    /** [signInId] is the sign-in under which the tablet keeps this attendant's records. */
+    data class Active(val token: String, val user: Ref, val signInId: String) : SessionState
 
     /** No session; [reason] is why the last one ended (null before the first sign-in). */
     data class Ended(val reason: ErrorCode?) : SessionState
@@ -33,17 +34,19 @@ class SessionHolder(
     private val _state = MutableStateFlow<SessionState>(SessionState.Ended(reason = null))
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
-    val token: String? get() = (_state.value as? SessionState.Active)?.token
+    val active: SessionState.Active? get() = _state.value as? SessionState.Active
+
+    val token: String? get() = active?.token
 
     @Volatile private var lastTouch = timeSource.markNow()
     private var idleLimit: Duration = DEFAULT_IDLE_LIMIT
     private var idleWatch: Job? = null
 
     @Synchronized
-    fun start(token: String, user: Ref, idleLimitMs: Long) {
+    fun start(token: String, user: Ref, signInId: String, idleLimitMs: Long) {
         idleLimit = idleLimitMs.takeIf { it > 0 }?.milliseconds ?: DEFAULT_IDLE_LIMIT
         lastTouch = timeSource.markNow()
-        _state.value = SessionState.Active(token, user)
+        _state.value = SessionState.Active(token, user, signInId)
         idleWatch?.cancel()
         idleWatch = scope.launch {
             while (true) {

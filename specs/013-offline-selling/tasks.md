@@ -184,34 +184,34 @@ GCash; all are listed as waiting and are in the totals.
 
 ### Tests for User Story 1
 
-- [ ] T027 [P] [US1] Failing tests in `$UNIT/records/RecorderTest.kt`: `f013_as1_1_…` (kept, next sale can
+- [X] T027 [P] [US1] Failing tests in `$UNIT/records/RecorderTest.kt`: `f013_as1_1_…` (kept, next sale can
   start), `f013_as1_3_…` (3 seconds, nothing typed again), `f013_sc002_…` (at once when known to be
   offline); a clear refusal gives the record back; a server error does not; a full disk says not saved
-- [ ] T028 [P] [US1] Failing tests in `$UNIT/records/ShownFiguresTest.kt`: `f013_as1_4_…` (order, mark,
+- [X] T028 [P] [US1] Failing tests in `$UNIT/records/ShownFiguresTest.kt`: `f013_as1_4_…` (order, mark,
   totals, expected cash) and `f013_as1_6_…` (8 left, the tablet's own figure), nothing counted twice
   while sending, and an uncertain time written `about 14:20`
-- [ ] T029 [P] [US1] Failing tests `f013_as1_2_…` in `$UNIT/sale/SaleViewModelTest.kt` and `f013_as1_5_…` in
+- [X] T029 [P] [US1] Failing tests `f013_as1_2_…` in `$UNIT/sale/SaleViewModelTest.kt` and `f013_as1_5_…` in
   `$UNIT/sale/MachineStatesTest.kt`
-- [ ] T030 [US1] Failing device test in `$DEVICE/OfflineSaleTest.kt`: the independent test above on the
+- [X] T030 [US1] Failing device test in `$DEVICE/OfflineSaleTest.kt`: the independent test above on the
   real screens, with the texts of contracts/app-ui.md
 
 ### Implementation for User Story 1
 
-- [ ] T031 [US1] `$APP/records/Recorder.kt`: write first, send attended, wait 3 seconds, then waiting
+- [X] T031 [US1] `$APP/records/Recorder.kt`: write first, send attended, wait 3 seconds, then waiting
   (research R1)
-- [ ] T032 [US1] `$APP/records/ShownFigures.kt`: units, sales and totals from the cache plus the records
+- [X] T032 [US1] `$APP/records/ShownFigures.kt`: units, sales and totals from the cache plus the records
   above `X-Wattlark-Through`
-- [ ] T033 [US1] Record sales through T031 in `$APP/ui/sale/SaleViewModel.kt`; the messages and "Prices from"
+- [X] T033 [US1] Record sales through T031 in `$APP/ui/sale/SaleViewModel.kt`; the messages and "Prices from"
   in `$APP/ui/sale/SaleScreen.kt` and `$APP/ui/components/SaleSheet.kt`; "Not saved. This tablet is
   full."
-- [ ] T034 [US1] Unknown states while offline, every machine still offered, in
+- [X] T034 [US1] Unknown states while offline, every machine still offered, in
   `$APP/ui/sale/MachineStates.kt` and `$APP/ui/components/MachineSheet.kt`
-- [ ] T035 [US1] Waiting sales, their mark, an uncertain time as `about 14:20` and the totals in
+- [X] T035 [US1] Waiting sales, their mark, an uncertain time as `about 14:20` and the totals in
   `$APP/ui/shift/ShiftViewModel.kt`, `$APP/ui/shift/ShiftScreen.kt` and `$APP/ui/shift/SaleRow.kt`
-- [ ] T036 [US1] Send shift opening and closing, void requests and stock through T031, online behaviour as
+- [X] T036 [US1] Send shift opening and closing, void requests and stock through T031, online behaviour as
   in 010 and "Not saved. This tablet is full." for each of them, in `$APP/ui/shift/ShiftViewModel.kt` and
   `$APP/ui/stock/StockViewModel.kt`
-- [ ] T037 [US1] Stop blocking a signed-in attendant when the server is away, in `$APP/Screen.kt`,
+- [X] T037 [US1] Stop blocking a signed-in attendant when the server is away, in `$APP/Screen.kt`,
   `$APP/AppContainer.kt` and `$APP/ui/home/HomeScreen.kt`; change the 010 AS1-6 tests to the new rule
   under their names
 - [ ] T038 [US1] Remove 010's five write addresses from `src/routes/api.rs` with their handlers in

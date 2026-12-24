@@ -29,7 +29,9 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
         val result = snackbar.showSnackbar(removedText, actionLabel = undo, duration = SnackbarDuration.Short)
         if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved()
     }
-    val recordedText = state.recorded?.let { stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency)) }
+    val recordedText = state.recorded?.let {
+        if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
+    }
     LaunchedEffect(state.recorded) {
         recordedText ?: return@LaunchedEffect
         snackbar.showSnackbar(recordedText, duration = SnackbarDuration.Short)
@@ -49,6 +51,7 @@ private fun SaleScreenState.sheetModel(currency: String) = SaleSheetModel(
     problem = problem?.let {
         when (it) {
             SaleProblem.NoOpenShift -> stringResource(R.string.sale_problem_no_open_shift)
+            SaleProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
             is SaleProblem.Refused -> it.message ?: stringResource(R.string.problem_refused)
         }
     } ?: banner?.let {

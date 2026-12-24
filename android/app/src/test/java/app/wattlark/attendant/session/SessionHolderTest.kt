@@ -23,7 +23,7 @@ class SessionHolderTest {
     @Test
     fun as1_9_idle_returns_to_sign_in() = runTest {
         val session = SessionHolder(backgroundScope, testScheduler.timeSource)
-        session.start("token", ana, idleLimitMs = 15.minutes.inWholeMilliseconds)
+        session.start("token", ana, "sign-in-1", idleLimitMs = 15.minutes.inWholeMilliseconds)
 
         advanceTimeBy(10.minutes)
         session.touch()

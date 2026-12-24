@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.ItemCard
 import app.wattlark.attendant.ui.components.KindChips
@@ -50,21 +52,26 @@ import app.wattlark.attendant.ui.components.ScreenHeader
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.Skeleton
 import app.wattlark.attendant.ui.components.StatusBanner
+import app.wattlark.attendant.ui.components.formatShopTimeSince
 import app.wattlark.attendant.ui.components.headerFade
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.topInset
+import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
 import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.MOTION_MS
 import app.wattlark.attendant.ui.theme.PictureColors
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
 
 /** The Sell tab: chips, the washer and dryer cards, products and services, and the sale bar. */
 @Composable
-fun SaleScreen(viewModel: SaleViewModel, currency: String, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
+fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val states by viewModel.machineStates.collectAsStateWithLifecycle(MachineStates.NotKnown)
     val motion = LocalMotionAllowed.current
+    val currency = shop.currency
 
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
@@ -76,7 +83,7 @@ fun SaleScreen(viewModel: SaleViewModel, currency: String, account: Account, gri
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                wide("head") { Head(state, states, viewModel, currency, account) }
+                wide("head") { Head(state, states, viewModel, shop, account) }
                 section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
                 section(R.string.kind_services, ItemKind.Service, state, viewModel, currency)
             }
@@ -113,16 +120,17 @@ private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenS
     wide(kind.name) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
     }
-    items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), onClick = { viewModel.tap(item) }) }
+    items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), state.unitsAreOwn, onClick = { viewModel.tap(item) }) }
 }
 
 @Composable
-private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, currency: String, account: Account) {
+private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, shop: Shop, account: Account) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(state.filter.headerColor, bleed = ScreenMargin).topInset()) {
         Column {
             ScreenHeader(stringResource(R.string.sale_title), account = account)
             KindChips(state.filter, viewModel::filter)
         }
+        state.pricesFromMs?.let { PricesFrom(it, viewModel, shop.timeZone) }
         state.banner?.let { StatusBanner(it) }
         when {
             state.loading -> {
@@ -131,9 +139,25 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
             }
             state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), viewModel::loadCatalogue)
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
-            else -> ServiceCards(state, states, viewModel, currency)
+            else -> ServiceCards(state, states, viewModel, shop.currency)
         }
     }
+}
+
+/** How old the prices are while the server is away. */
+@Composable
+private fun PricesFrom(receivedMs: Long, viewModel: SaleViewModel, timeZone: String) {
+    val nowMs by produceState(receivedMs, receivedMs) {
+        while (true) {
+            value = viewModel.nowMs()
+            delay(1.minutes)
+        }
+    }
+    Text(
+        stringResource(R.string.prices_from, formatShopTimeSince(receivedMs, nowMs, timeZone)),
+        style = MaterialTheme.typography.bodySmall,
+        color = AppColors.SecondaryOnColor,
+    )
 }
 
 /** Two side by side, or one under the other from 150 % font size. */

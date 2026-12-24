@@ -10,22 +10,25 @@ import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.ui.sale.MachineState
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.sale.machineStates
+import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.IOException
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MachineStatesTest {
@@ -67,6 +70,28 @@ class MachineStatesTest {
     }
 
     @Test
+    fun f013_as1_5_without_the_server_no_machine_runs_and_the_reason_is_known() = runTest {
+        running = true
+        var last = MachineStates.NotKnown
+        val away = MutableStateFlow(false)
+        val watching = launch { machineStates(away, ::read).collect { last = it } }
+        advanceTimeBy(1_000)
+        assertEquals(MachineState.Running to false, last.of("w1") to last.offline)
+
+        away.value = true
+        runCurrent()
+        assertEquals(MachineState.NotKnown to true, last.of("w1") to last.offline)
+        val before = reads
+        advanceTimeBy(60_000)
+        assertEquals("nobody is asked", before, reads)
+
+        away.value = false
+        advanceTimeBy(1_000)
+        assertEquals(MachineState.Running to false, last.of("w1") to last.offline)
+        watching.cancel()
+    }
+
+    @Test
     fun as8_8_a_machine_the_answer_leaves_out_is_not_known() {
         val states = MachineStates(mapOf("w1" to true))
         assertEquals(MachineState.Running, states.of("w1"))
@@ -75,7 +100,7 @@ class MachineStatesTest {
 
     @Test
     fun as8_10_nothing_is_read_while_nobody_collects() = runTest {
-        val states = machineStates(::read)
+        val states = machineStates(flowOf(false), ::read)
         advanceTimeBy(60_000)
         assertEquals(0, reads)
 
@@ -102,7 +127,7 @@ class MachineStatesTest {
         }
     }
 
-    private fun TestScope.watch() = launch { machineStates(::read).collect { seen += currentTime to it.of("w1") } }
+    private fun TestScope.watch() = launch { machineStates(flowOf(false), ::read).collect { seen += currentTime to it.of("w1") } }
 
     /** The shop's Wi-Fi answers in half a second. */
     private suspend fun read(): ApiResult<MachineStatesAnswer> {

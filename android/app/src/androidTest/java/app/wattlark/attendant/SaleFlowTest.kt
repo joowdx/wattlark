@@ -15,7 +15,7 @@ class SaleFlowTest : ScreenTest() {
 
     @Test
     fun sc001_sale_in_at_most_8_taps() {
-        shop.answer("POST sales", TestShop.SALE, 201)
+        shop.answer("POST records/sale", TestShop.SALE)
         showHome()
 
         count(spoken("Regular wash"))
@@ -27,8 +27,8 @@ class SaleFlowTest : ScreenTest() {
         count(button("Pay"))
         count(button("Confirm ₱ 147.00"))
 
-        sent("POST sales")
-        assertEquals(4, shop.sent("POST sales")["lines"]!!.jsonArray.size)
+        sent("POST records/sale")
+        assertEquals(4, shop.sent("POST records/sale")["lines"]!!.jsonArray.size)
         assertTrue("took $taps taps", taps <= 8)
     }
 

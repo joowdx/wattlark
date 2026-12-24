@@ -5,6 +5,9 @@
     <string name="confirm_sheet_reason_required">A reason is required</string>
     <string name="status_unreachable">Can\'t reach the shop server — nothing was recorded</string>
     <string name="status_prices_changed">Prices changed — check the sale</string>
+    <string name="saved_on_tablet">Saved on this tablet</string>
+    <string name="problem_tablet_full">Not saved. This tablet is full.</string>
+    <string name="time_about">about %1$s</string>
     <string name="problem_unreachable">Can\'t reach the shop server. Check the Wi-Fi and the address, then try again.</string>
     <string name="problem_outdated">This app is too old for the shop server. Update the app.</string>
     <string name="problem_refused">The shop server refused. Try again.</string>
@@ -86,6 +89,9 @@
     <string name="kind_service">service</string>
     <string name="item_on_hand">%1$d on hand · %2$s</string>
     <string name="item_on_hand_spoken">%1$d on hand, %2$s</string>
+    <string name="units_this_tablet">%1$s · this tablet</string>
+    <string name="units_this_tablet_spoken">this tablet</string>
+    <string name="prices_from">Prices from %1$s</string>
     <string name="item_low">Low</string>
     <string name="item_below_zero">Below zero</string>
     <string name="item_low_spoken">low stock</string>
@@ -99,6 +105,7 @@
     <string name="machine_running">Running</string>
     <string name="machine_no_cycle">No cycle seen</string>
     <string name="machine_state_unknown">State not known</string>
+    <string name="machine_states_offline">Machine states are not known while offline.</string>
     <plurals name="machines_running">
         <item quantity="one">%d running</item>
         <item quantity="other">%d running</item>
@@ -126,6 +133,7 @@
     <string name="sale_recorded">Sale recorded · %1$s</string>
     <string name="sale_problem_no_open_shift">There is no open shift. Open one on the Shift tab.</string>
     <string name="sale_state_recorded">Recorded</string>
+    <string name="sale_state_waiting">Waiting to send</string>
     <string name="sale_state_void_pending">Void requested</string>
     <string name="sale_state_voided">Voided</string>
     <string name="sale_state_void_rejected">Void rejected</string>
@@ -149,6 +157,11 @@
         <item quantity="other">Float %1$s · %2$d sales</item>
     </plurals>
     <string name="shift_no_sales">No sales in this shift yet.</string>
+    <string name="shift_totals">Expected cash %1$s · GCash %2$s</string>
+    <plurals name="shift_includes_waiting">
+        <item quantity="one">Includes %d not sent yet</item>
+        <item quantity="other">Includes %d not sent yet</item>
+    </plurals>
     <string name="shift_close">Close shift</string>
     <string name="shift_close_message">Count the cash in the drawer. Closing signs you out.</string>
     <string name="shift_close_confirm">Close shift</string>
@@ -164,6 +177,7 @@
         <item quantity="other">%d sales</item>
     </plurals>
     <string name="shift_closed_done">Done</string>
+    <string name="shift_can_still_change">These can still change when everything is sent.</string>
 
     <string name="stock_title">Stock</string>
     <string name="stock_empty">No products yet — the owner adds them in the browser.</string>

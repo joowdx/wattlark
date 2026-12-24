@@ -256,7 +256,7 @@ next call refused.
   bottom tabs Sell and Shift (Stock tab added by T065); 401 → sign-in with reason; 426 → blocking
   Update needed screen; `audit_broken` → blocking "Recording has stopped. Call the owner." in
   `AttendantApp.kt`
-- [X] T054 [P] [US1] App tests: `as1_5_retry_reuses_submit_key` and `as1_6_unreachable_keeps_draft`
+- [X] T054 [P] [US1] App tests: `as1_5_a_sale_without_an_answer_is_kept_once_with_the_key_that_was_sent` and `as1_6_without_the_server_the_sale_is_kept_and_the_next_one_can_start` (renamed by 013)
   in `android/app/src/test/java/app/wattlark/attendant/sale/SaleViewModelTest.kt`;
   `as1_9_idle_returns_to_sign_in` in
   `android/app/src/test/java/app/wattlark/attendant/session/SessionHolderTest.kt`

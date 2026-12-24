@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 class StockActionsTest : ScreenTest() {
     @Before
     fun openStock() {
-        shop.answer("POST stock-entries", TestShop.STOCKED, 201)
+        shop.answer("POST records/stock", TestShop.STOCKED)
     }
 
     @Test
@@ -93,7 +93,7 @@ class StockActionsTest : ScreenTest() {
         tap(sheetButton(action))
     }
 
-    private fun entries(): List<JsonObject> = shop.sent("POST stock-entries")["entries"]!!.jsonArray.map { it.jsonObject }
+    private fun entries(): List<JsonObject> = shop.sent("POST records/stock")["lines"]!!.jsonArray.map { it.jsonObject }
 
     private fun entry() = entries().single()
 

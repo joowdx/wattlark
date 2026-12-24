@@ -37,14 +37,17 @@ import app.wattlark.attendant.ui.theme.AppColors
 
 /**
  * One sale: what was sold, when and how it was paid, the owner's name when they sold it (011 AS1-6),
- * and its state when it is not simply recorded.
+ * and its state when it is not simply recorded; [waiting] while the tablet still has to send it.
  */
 @Composable
-fun SaleRow(sale: Sale, shop: Shop, onMenu: () -> Unit) {
-    val time = formatShopTime(sale.tsMs, shop.timeZone)
+fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
+    val time = saleTime(sale, shop)
     val payment = stringResource(if (sale.payment == Payment.Cash) R.string.sale_cash else R.string.sale_gcash)
     val amount = formatMoney(sale.totalMinor, shop.currency)
-    val state = stringResource(sale.state.label)
+    val state = listOfNotNull(
+        R.string.sale_state_waiting.takeIf { waiting },
+        sale.state.label.takeIf { !waiting || sale.state != SaleState.Recorded },
+    ).map { stringResource(it) }.joinToString(" · ")
     val owner = sale.ownerName?.let { stringResource(R.string.sale_by_owner, it) }
     val spoken = listOfNotNull(sale.words, "$time, $payment", owner, amount, state).joinToString(", ")
     Row(
@@ -64,7 +67,7 @@ fun SaleRow(sale: Sale, shop: Shop, onMenu: () -> Unit) {
                 }
                 Text("$time · $payment", style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
                 owner?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryText) }
-                if (sale.state != SaleState.Recorded) {
+                if (waiting || sale.state != SaleState.Recorded) {
                     Text(state, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning)
                 }
             }
@@ -82,10 +85,17 @@ fun SaleRow(sale: Sale, shop: Shop, onMenu: () -> Unit) {
 fun SaleActions(sale: Sale, shop: Shop, onVoid: () -> Unit, onDismiss: () -> Unit) {
     ActionSheet(
         title = sale.words,
-        facts = "${formatShopTime(sale.tsMs, shop.timeZone)} · ${formatMoney(sale.totalMinor, shop.currency)}",
+        facts = "${saleTime(sale, shop)} · ${formatMoney(sale.totalMinor, shop.currency)}",
         actions = listOf(SheetAction(R.drawable.ic_void, stringResource(R.string.void_request), onVoid)),
         onDismiss = onDismiss,
     ) { SalePicture(sale, it) }
+}
+
+/** "about 14:20" when the tablet could not be sure of the time. */
+@Composable
+private fun saleTime(sale: Sale, shop: Shop): String {
+    val time = formatShopTime(sale.tsMs, shop.timeZone)
+    return if (sale.timeCertain) time else stringResource(R.string.time_about, time)
 }
 
 @Composable

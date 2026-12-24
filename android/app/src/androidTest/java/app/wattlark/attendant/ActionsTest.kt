@@ -29,10 +29,10 @@ import org.junit.runner.RunWith
 class ActionsTest : ScreenTest() {
     @Test
     fun as8_12_home_actions() {
-        shop.drop("GET shifts/current")
+        shop.drop("GET me")
         showHome()
         see("Can't reach the shop server")
-        shop.answer("GET shifts/current", TestShop.SHIFT)
+        shop.answer("GET me", TestShop.ME)
         tap(button("Try again"))
 
         listOf("Sell" to "GET catalogue", "Shift" to "GET shifts/current", "Stock" to "GET stock").forEach { (tab, read) ->
@@ -48,12 +48,12 @@ class ActionsTest : ScreenTest() {
     @Test
     fun as8_12_open_shift_actions() {
         shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
-        shop.answer("POST shifts", TestShop.SHIFT, 201)
+        shop.answer("POST records/shift_open", TestShop.SHIFT)
         showHome()
         type("Cash in the drawer (₱)", "500")
         tap(button("Open shift"))
         see(tab("Sell"))
-        assertEquals("50000", shop.sent("POST shifts")["float_minor"]!!.jsonPrimitive.content)
+        assertEquals("50000", shop.sent("POST records/shift_open")["opening_float_minor"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -87,7 +87,7 @@ class ActionsTest : ScreenTest() {
 
     @Test
     fun as8_12_sale_actions() {
-        shop.answer("POST sales", TestShop.SALE, 201)
+        shop.answer("POST records/sale", TestShop.SALE)
         showHome()
         tap(spoken("Detergent"))
         tap(spoken("Softener"))
@@ -111,7 +111,7 @@ class ActionsTest : ScreenTest() {
         tap(button("Confirm"))
         see("Sale recorded")
 
-        val sale = shop.sent("POST sales")
+        val sale = shop.sent("POST records/sale")
         assertEquals("G-77", sale["gcash_ref"]!!.jsonPrimitive.content)
         assertEquals(listOf("2", "1"), sale["lines"]!!.jsonArray.map { it.jsonObject["quantity"]!!.jsonPrimitive.content })
         tap(spoken("Detergent"))
@@ -121,7 +121,7 @@ class ActionsTest : ScreenTest() {
 
     @Test
     fun as8_12_shift_actions() {
-        shop.answer("POST sales/sale3/void-requests", TestShop.VOID, 201)
+        shop.answer("POST records/void_request", TestShop.VOID)
         showHome()
         openTab("Shift")
         see("Void requested")
@@ -132,7 +132,7 @@ class ActionsTest : ScreenTest() {
         tap(button("Request void"))
         type("Reason", "Wrong item")
         tap(button("Send request"))
-        sent("POST sales/sale3/void-requests")
+        sent("POST records/void_request")
         gone(button("Send request"))
 
         tap(button("Sign out"))
@@ -140,12 +140,12 @@ class ActionsTest : ScreenTest() {
         tap(button("Cancel"))
         gone(hasText("The shift stays open", substring = true))
 
-        shop.answer("POST shifts/current/closing", TestShop.CLOSING)
+        shop.answer("POST records/shift_close", TestShop.CLOSING)
         tap(button("Close shift"))
         type("Counted cash", "655")
         tap(sheetButton("Close shift"))
         see("Shift closed")
-        assertEquals("65500", shop.sent("POST shifts/current/closing")["counted_minor"]!!.jsonPrimitive.content)
+        assertEquals("65500", shop.sent("POST records/shift_close")["counted_minor"]!!.jsonPrimitive.content)
         listOf("Difference", "Expected cash", "Counted cash", "GCash", "Voids waiting").forEach { see(it) }
         tap(button("Done"))
         compose.waitUntil(WAIT_MS) { shop.container.session.token == null }

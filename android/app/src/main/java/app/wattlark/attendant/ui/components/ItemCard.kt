@@ -35,9 +35,9 @@ import app.wattlark.attendant.ui.theme.PillShape
 import app.wattlark.attendant.ui.theme.pressEffect
 import java.util.Locale
 
-/** A product or service: picture, name, price, the units on hand as stored, and how many are in the sale. */
+/** A product or service: picture, name, price, the units on hand as stored, and how many are in the sale. [ownUnits] when only this tablet counted them. */
 @Composable
-fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactions = remember { MutableInteractionSource() }
     val price = formatMoney(item.priceMinor, currency)
     // Reads as one item, e.g. "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock".
@@ -45,7 +45,7 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, onClick: () ->
         item.name,
         stringResource(item.kind.spokenName),
         price,
-        item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero) },
+        item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero, ownUnits) },
         spokenInSale(inSale),
     ).joinToString(", ")
     Column(
@@ -66,13 +66,13 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, onClick: () ->
         Column(modifier = Modifier.padding(top = 8.dp).clearAndSetSemantics {}) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
             Text(price, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
-            item.onHand?.let { StockLine(it, item) }
+            item.onHand?.let { StockLine(it, item, ownUnits) }
         }
     }
 }
 
 @Composable
-private fun StockLine(onHand: Long, item: CatalogueItem) {
+private fun StockLine(onHand: Long, item: CatalogueItem, ownUnits: Boolean) {
     val flag = stockFlag(item.low, item.belowZero)
     val text = when (flag) {
         null -> stringResource(R.string.item_on_hand, onHand, item.unit.orEmpty())
@@ -80,7 +80,7 @@ private fun StockLine(onHand: Long, item: CatalogueItem) {
         StockFlag.BelowZero -> stringResource(R.string.item_below_zero_by, formatUnits(onHand))
     }
     Text(
-        text,
+        unitsOf(text, ownUnits),
         style = MaterialTheme.typography.bodySmall,
         fontWeight = if (flag == null) FontWeight.Normal else FontWeight.SemiBold,
         color = flag?.color ?: AppColors.SecondaryText,
@@ -115,11 +115,16 @@ fun stockFlag(low: Boolean?, belowZero: Boolean?): StockFlag? = when {
     else -> null
 }
 
-/** "22 on hand, sachet, low stock". */
+/** "22 on hand · sachet · this tablet" when the other tablets' and the owner's changes may be missing. */
 @Composable
-fun spokenStock(onHand: Long, unit: String, low: Boolean?, belowZero: Boolean?): String = listOfNotNull(
+fun unitsOf(text: String, ownUnits: Boolean): String = if (ownUnits) stringResource(R.string.units_this_tablet, text) else text
+
+/** "22 on hand, sachet, low stock, this tablet". */
+@Composable
+fun spokenStock(onHand: Long, unit: String, low: Boolean?, belowZero: Boolean?, ownUnits: Boolean): String = listOfNotNull(
     stringResource(R.string.item_on_hand_spoken, onHand, unit),
     stockFlag(low, belowZero)?.let { stringResource(it.spoken) },
+    stringResource(R.string.units_this_tablet_spoken).takeIf { ownUnits },
 ).joinToString(", ")
 
 @Composable

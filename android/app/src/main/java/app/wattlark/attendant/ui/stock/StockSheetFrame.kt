@@ -122,7 +122,7 @@ internal fun NoteField(value: String, onChange: (String) -> Unit, label: String,
 @Composable
 internal fun stockProblemText(problem: StockProblem): String = when (problem) {
     StockProblem.NotWhole -> stringResource(R.string.stock_problem_whole)
-    StockProblem.Unreachable -> stringResource(R.string.status_unreachable)
+    StockProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
     is StockProblem.Refused -> problem.message ?: stringResource(R.string.problem_refused)
 }
 

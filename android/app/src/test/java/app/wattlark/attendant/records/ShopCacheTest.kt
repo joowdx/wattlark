@@ -45,7 +45,7 @@ class ShopCacheTest {
 
         assertEquals(shift, cache.last(Answer.OpenShift("u1"))?.value)
         assertNull(cache.last(Answer.OpenShift("u2")))
-        cache.drop(Answer.OpenShift("u1"))
+        cache.drop(Answer.OpenShift("u1"), seen = cache.last(Answer.OpenShift("u1")))
         assertNull(cache.last(Answer.OpenShift("u1")))
     }
 
@@ -63,7 +63,18 @@ class ShopCacheTest {
 
         cache.keep(Answer.Units, ApiResult.Ok(Stock(emptyList()), through = 0))
 
-        assertNull(cache.last(Answer.Units))
+        assertEquals(Stock(emptyList()), cache.last(Answer.Units)?.value)
+        assertNull(cache().last(Answer.Units))
+    }
+
+    @Test
+    fun f013_cache_keeps_the_newer_of_two_answers_that_crossed() = runTest {
+        val cache = cache()
+        cache.keep(Answer.Prices, ApiResult.Ok(prices, through = 4))
+
+        cache.keep(Answer.Prices, ApiResult.Ok(prices.copy(items = emptyList()), through = 3))
+
+        assertEquals(prices, cache.last(Answer.Prices)?.value)
     }
 
     private fun cache(): ShopCache {

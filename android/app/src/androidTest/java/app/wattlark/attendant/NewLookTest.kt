@@ -94,7 +94,7 @@ class NewLookTest : ScreenTest() {
 
     @Test
     fun as8_8_unread_states_are_not_known_and_the_machine_can_still_be_chosen() {
-        shop.drop("GET machine-states")
+        shop.answer("GET machine-states", "{}", 500)
         showHome()
         see(spoken("Regular wash, washer service, ₱ 60.00, State not known"))
         sent("GET machine-states")
@@ -107,14 +107,14 @@ class NewLookTest : ScreenTest() {
 
     @Test
     fun as8_9_a_running_machine_is_added_like_any_other() {
-        shop.answer("POST sales", TestShop.SALE, 201)
+        shop.answer("POST records/sale", TestShop.SALE)
         openWashers()
         tap(spoken("Washer 2, Running"))
         tap(button("Pay"))
         see(spoken("Regular wash, Washer 2"))
         tap(button("Confirm"))
-        sent("POST sales")
-        assertEquals("w2", shop.sent("POST sales")["lines"]!!.jsonArray.single().jsonObject["machine_id"]!!.jsonPrimitive.content)
+        sent("POST records/sale")
+        assertEquals("w2", shop.sent("POST records/sale")["lines"]!!.jsonArray.single().jsonObject["machine_id"]!!.jsonPrimitive.content)
     }
 
     private fun openWashers() {

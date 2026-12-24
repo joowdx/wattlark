@@ -59,7 +59,7 @@ fun MachineServiceCard(
     val price = formatMoney(item.priceMinor, currency)
     val running = machines.count { states.of(it.id) == MachineState.Running }
     val state = when {
-        machines.isEmpty() -> null
+        machines.isEmpty() || states.offline -> null
         running > 0 -> pluralStringResource(R.plurals.machines_running, running, running)
         machines.any { states.of(it.id) == MachineState.NotKnown } -> stringResource(R.string.machine_state_unknown)
         else -> stringResource(R.string.machine_no_cycle)

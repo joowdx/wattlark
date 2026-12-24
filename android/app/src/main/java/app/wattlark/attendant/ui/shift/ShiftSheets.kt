@@ -46,6 +46,6 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
 @Composable
 fun shiftProblemText(problem: ShiftProblem): String = when (problem) {
     ShiftProblem.BadAmount -> stringResource(R.string.shift_problem_amount)
-    ShiftProblem.Unreachable -> stringResource(R.string.problem_unreachable)
+    ShiftProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
     is ShiftProblem.Refused -> problem.message ?: stringResource(R.string.problem_refused)
 }

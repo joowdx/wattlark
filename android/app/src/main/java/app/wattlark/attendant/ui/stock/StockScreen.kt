@@ -59,6 +59,7 @@ import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.spokenStock
 import app.wattlark.attendant.ui.components.stockFlag
 import app.wattlark.attendant.ui.components.topInset
+import app.wattlark.attendant.ui.components.unitsOf
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 
@@ -73,7 +74,7 @@ fun StockScreen(viewModel: StockViewModel, timeZone: String, account: Account, l
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = ScreenMargin), modifier = Modifier.fillMaxSize()) {
             item { Head(state, viewModel, account) }
-            items(state.items.orEmpty(), key = { it.id }) { item -> StockRow(item, timeZone, onOpen = { menuFor = item.id }) }
+            items(state.items.orEmpty(), key = { it.id }) { item -> StockRow(item, state.unitsAreOwn, timeZone, onOpen = { menuFor = item.id }) }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -117,10 +118,10 @@ private fun Head(state: StockScreenState, viewModel: StockViewModel, account: Ac
 
 /** One control: picture, name, the flag and the last count, and the units on hand as stored. */
 @Composable
-private fun StockRow(item: StockItem, timeZone: String, onOpen: () -> Unit) {
+private fun StockRow(item: StockItem, ownUnits: Boolean, timeZone: String, onOpen: () -> Unit) {
     val counted = item.lastCountMs?.let { stringResource(R.string.stock_last_count, formatShopTime(it, timeZone, withDate = true)) }
         ?: stringResource(R.string.stock_never_counted)
-    val spoken = listOf(item.name, spokenStock(item.onHand, item.unit, item.low, item.belowZero), counted).joinToString(", ")
+    val spoken = listOf(item.name, spokenStock(item.onHand, item.unit, item.low, item.belowZero, ownUnits), counted).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -138,7 +139,7 @@ private fun StockRow(item: StockItem, timeZone: String, onOpen: () -> Unit) {
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.clearAndSetSemantics {}) {
             Text(formatUnits(item.onHand), style = MaterialTheme.typography.headlineSmall)
-            Text(item.unit, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
+            Text(unitsOf(item.unit, ownUnits), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
         }
         Icon(painterResource(R.drawable.ic_dots), contentDescription = null, tint = AppColors.SecondaryText)
     }
@@ -155,10 +156,11 @@ private fun facts(item: StockItem, counted: String) = buildAnnotatedString {
 }
 
 @Composable
-private fun SavedSnackbar(saved: StockEntryType?, snackbar: SnackbarHostState, onShown: () -> Unit) {
+private fun SavedSnackbar(saved: SavedStock?, snackbar: SnackbarHostState, onShown: () -> Unit) {
     val text = saved?.let {
         stringResource(
-            when (it) {
+            when (it.type.takeUnless { _ -> it.kept }) {
+                null -> R.string.saved_on_tablet
                 StockEntryType.StockIn -> R.string.stock_in_saved
                 StockEntryType.WriteOff -> R.string.write_off_saved
                 StockEntryType.Count -> R.string.count_saved

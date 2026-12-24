@@ -23,12 +23,12 @@ import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 
-/** The server's closing figures (AS1-7); Done returns to sign-in. */
+/** The closing figures (AS1-7), the server's or while they are [kept] the tablet's own; the button returns to sign-in. */
 @Composable
-fun ShiftClosedScreen(closing: ShiftClosing, shop: Shop, onDone: () -> Unit) {
+fun ShiftClosedScreen(closing: ShiftClosing, kept: Boolean, shop: Shop, onDone: () -> Unit) {
     val summary = closing.summary
     val voids = summary.pendingVoids.size
-    FormScreen(HeaderColors.Closed, foot = { WideButton(stringResource(R.string.shift_closed_done), onDone) }) {
+    FormScreen(HeaderColors.Closed, foot = { WideButton(stringResource(if (kept) R.string.sign_out else R.string.shift_closed_done), onDone) }) {
         Text(
             stringResource(R.string.shift_closed_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -45,6 +45,14 @@ fun ShiftClosedScreen(closing: ShiftClosing, shop: Shop, onDone: () -> Unit) {
         closing.shift.countedMinor?.let { Figure(R.string.shift_counted, formatMoney(it, shop.currency)) }
         Figure(R.string.shift_gcash, formatMoney(summary.gcashMinor, shop.currency))
         Figure(R.string.shift_pending_voids, pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
+        if (kept) {
+            Text(
+                stringResource(R.string.shift_can_still_change),
+                style = MaterialTheme.typography.bodyLarge,
+                color = AppColors.SecondaryOnColor,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
     }
 }
 

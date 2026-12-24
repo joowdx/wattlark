@@ -3,36 +3,46 @@ package app.wattlark.attendant.ui.shift
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
-import app.wattlark.attendant.api.AttendantApi
-import app.wattlark.attendant.api.CloseShiftRequest
 import app.wattlark.attendant.api.ErrorCode
-import app.wattlark.attendant.api.OpenShiftRequest
 import app.wattlark.attendant.api.Sale
-import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.ShiftClosing
+import app.wattlark.attendant.api.ShiftSummary
 import app.wattlark.attendant.api.Shop
-import app.wattlark.attendant.api.VoidRequestBody
+import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Recorded
+import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.ui.components.parseMoney
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import retrofit2.Response
+import kotlinx.serialization.json.decodeFromJsonElement
 
 /** What the counter shows after sign-in: the attendant's own shift, or the offer to open one. */
 sealed interface ShiftView {
     data object Loading : ShiftView
+
+    /** This tablet has never had an answer from the shop server. */
     data object Unreachable : ShiftView
     data object NoShift : ShiftView
-    data class Open(val shift: Shift) : ShiftView
-    data class Closed(val closing: ShiftClosing) : ShiftView
+    data class Open(val shown: ShownShift) : ShiftView
+
+    /** [kept] when the figures are the tablet's own and the closing still has to be sent. */
+    data class Closed(val closing: ShiftClosing, val kept: Boolean) : ShiftView
 }
 
 sealed interface ShiftProblem {
     data object BadAmount : ShiftProblem
-    data object Unreachable : ShiftProblem
+
+    /** Nothing was kept; what was typed stays. */
+    data object TabletFull : ShiftProblem
 
     /** `shift_open` (it names the attendant), `void_live`, ...: the server's own words. */
     data class Refused(val message: String?) : ShiftProblem
@@ -55,12 +65,25 @@ data class ShiftScreenState(
     val refreshing: Boolean = false,
 )
 
+/** The attendant's own shift from the last answers and this tablet's records, with or without the server (013 US1). */
 class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(ShiftScreenState())
     val state: StateFlow<ShiftScreenState> = _state.asStateFlow()
 
+    private val attendantId = container.session.active?.user?.id.orEmpty()
+
+    /** The server was asked, so a shift that is not here does not exist as far as the tablet can tell. */
+    private val asked = MutableStateFlow(false)
+    private var knowsShop = false
+    private var closing = false
+
     init {
+        viewModelScope.launch {
+            combine(container.cache.watch(Answer.ThisShop), container.figures.openShift(attendantId), asked, ::Triple)
+                .collect { (shop, shown, asked) -> _state.update { it.showing(shop?.value, shown, asked) } }
+        }
         load()
+        viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }
 
     fun refresh() {
@@ -73,23 +96,43 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { if (it.view == ShiftView.Unreachable) it.copy(view = ShiftView.Loading) else it }
         viewModelScope.launch {
             try {
-                if (_state.value.shop == null) {
-                    when (val me = container.call { me() }) {
-                        is ApiResult.Ok -> _state.update { it.copy(shop = me.value.shop) }
-                        is ApiResult.Unreachable -> return@launch showUnreachable()
-                        else -> return@launch
-                    }
-                }
-                when (val result = container.call { currentShift() }) {
-                    is ApiResult.Ok -> _state.update { it.copy(view = ShiftView.Open(result.value)) }
-                    is ApiResult.Refused -> if (result.status == 404) _state.update { it.copy(view = ShiftView.NoShift) }
-                    is ApiResult.Unreachable -> showUnreachable()
-                    else -> Unit
-                }
+                if (askShop() && askShift()) asked.value = true
             } finally {
                 _state.update { it.copy(refreshing = false) }
             }
         }
+    }
+
+    /** False when nothing more can be asked now. */
+    private suspend fun askShop(): Boolean {
+        if (knowsShop) return true
+        when (val me = container.call { me() }) {
+            is ApiResult.Ok -> container.cache.keep(Answer.ThisShop, ApiResult.Ok(me.value.shop, me.through))
+            is ApiResult.Unreachable -> {
+                showLast()
+                return false
+            }
+            else -> return false
+        }
+        knowsShop = true
+        return true
+    }
+
+    private suspend fun askShift(): Boolean {
+        val answer = Answer.OpenShift(attendantId)
+        val seen = container.cache.last(answer)
+        when (val result = container.call { currentShift() }) {
+            is ApiResult.Ok -> container.cache.keep(answer, result)
+            is ApiResult.Refused -> if (result.status == 404) container.cache.drop(answer, seen) else return false
+            is ApiResult.Unreachable -> showLast()
+            else -> return false
+        }
+        return true
+    }
+
+    private suspend fun showLast() {
+        asked.value = true
+        if (container.cache.last(Answer.ThisShop) == null) _state.update { it.copy(view = ShiftView.Unreachable) }
     }
 
     fun floatChanged(text: String) = _state.update { it.copy(floatText = text, problem = null) }
@@ -99,51 +142,70 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         val currency = now.shop?.currency ?: return
         if (now.busy) return
         val float = parseMoney(now.floatText, currency) ?: return _state.update { it.copy(problem = ShiftProblem.BadAmount) }
-        run({ openShift(OpenShiftRequest(float)) }) { shift -> copy(view = ShiftView.Open(shift), floatText = "") }
+        record(Entry.ShiftOpened(float)) { copy(floatText = "") }
     }
 
     fun show(sheet: ShiftSheet) = _state.update { it.copy(sheet = sheet, problem = null) }
 
     fun dismissSheet() = _state.update { if (it.busy) it else it.copy(sheet = null, problem = null) }
 
-    /** Closes the shift with the counted cash; the server ends the session (AS1-7). */
+    /** Closes the shift with the counted cash; the attendant is then signed out (AS1-7). */
     fun closeShift(countedText: String) {
-        val currency = _state.value.shop?.currency ?: return
+        val now = _state.value
+        val currency = now.shop?.currency ?: return
+        val shown = (now.view as? ShiftView.Open)?.shown ?: return
+        if (now.busy) return
         val counted = parseMoney(countedText, currency) ?: return _state.update { it.copy(problem = ShiftProblem.BadAmount) }
-        run({ closeShift(CloseShiftRequest(counted)) }) { closing -> copy(view = ShiftView.Closed(closing), sheet = null) }
+        closing = true
+        record(Entry.ShiftClosed(shown.which, counted)) { result ->
+            val answer = (result as? Recorded.Stored)?.let { ApiJson.decodeFromJsonElement<ShiftClosing>(it.body) }
+            copy(view = ShiftView.Closed(answer ?: shown.closed(counted), kept = answer == null), sheet = null)
+        }.invokeOnCompletion { closing = false }
     }
 
-    /** After the closing summary: back to sign-in, as the server already ended the session. */
+    /** After the closing summary: back to sign-in, as the closed shift ended the session. */
     fun finishClosed() = container.session.end(ErrorCode.ShiftClosed)
 
     fun requestVoid(sale: Sale, reason: String) {
-        run({ requestVoid(sale.id, VoidRequestBody(reason)) }) { copy(sheet = null) }.invokeOnCompletion { load() }
+        val now = _state.value
+        val shown = (now.view as? ShiftView.Open)?.shown ?: return
+        if (now.busy) return
+        record(Entry.VoidAsked(shown.which(sale), reason)) { copy(sheet = null) }.invokeOnCompletion { load() }
     }
 
     fun signOut() {
         _state.update { it.copy(busy = true) }
-        viewModelScope.launch {
-            container.callNoContent { signOut() }
-            container.session.end(ErrorCode.SignedOut)
-        }
+        viewModelScope.launch { container.signOut() }
     }
 
-    private fun <T : Any> run(
-        request: suspend AttendantApi.() -> Response<T>,
-        onOk: ShiftScreenState.(T) -> ShiftScreenState,
-    ) = viewModelScope.launch {
+    private fun record(entry: Entry, onDone: ShiftScreenState.(Recorded) -> ShiftScreenState) = viewModelScope.launch {
         _state.update { it.copy(busy = true, problem = null) }
-        val result = container.call(request)
+        val result = container.record(entry)
         _state.update { state ->
             val done = state.copy(busy = false)
             when (result) {
-                is ApiResult.Ok -> done.onOk(result.value)
-                is ApiResult.Unreachable -> done.copy(problem = ShiftProblem.Unreachable)
-                is ApiResult.Refused -> done.copy(problem = ShiftProblem.Refused(result.errors.values.flatten().firstOrNull() ?: result.message))
-                else -> done.copy(problem = ShiftProblem.Refused(null))
+                is Recorded.Stored, Recorded.Kept -> done.onDone(result)
+                Recorded.Full -> done.copy(problem = ShiftProblem.TabletFull)
+                is Recorded.Refused -> done.copy(
+                    problem = ShiftProblem.Refused(result.why.errors.values.flatten().firstOrNull() ?: result.why.message),
+                )
             }
         }
     }
 
-    private fun showUnreachable() = _state.update { it.copy(view = ShiftView.Unreachable) }
+    /** While a closing is under way, and after it, the shift that is no longer there does not change the screen. */
+    private fun ShiftScreenState.showing(shop: Shop?, shown: ShownShift?, asked: Boolean): ShiftScreenState = copy(
+        shop = shop ?: this.shop,
+        view = when {
+            shop == null || closing || view is ShiftView.Closed -> view
+            shown != null -> ShiftView.Open(shown)
+            asked -> ShiftView.NoShift
+            else -> view
+        },
+    )
+
+    private fun ShownShift.closed(countedMinor: Long) = ShiftClosing(
+        shift.copy(countedMinor = countedMinor, expectedMinor = expectedMinor, gcashMinor = gcashMinor),
+        ShiftSummary(expectedMinor, countedMinor - expectedMinor, gcashMinor, pendingVoids),
+    )
 }

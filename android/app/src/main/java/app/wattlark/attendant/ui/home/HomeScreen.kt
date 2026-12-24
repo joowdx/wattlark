@@ -40,7 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.ScreenMargin
@@ -78,8 +78,8 @@ fun HomeScreen(container: AppContainer) {
             ShiftView.Loading -> Skeleton(48, 116, 72, 72, modifier = Modifier.topInset().padding(ScreenMargin))
             ShiftView.Unreachable -> Unreachable(onRetry = shiftViewModel::load)
             ShiftView.NoShift -> OpenShiftScreen(state, shiftViewModel)
-            is ShiftView.Closed -> ShiftClosedScreen(view.closing, checkNotNull(state.shop), onDone = shiftViewModel::finishClosed)
-            is ShiftView.Open -> OpenShiftHome(container, view.shift, state, shiftViewModel)
+            is ShiftView.Closed -> ShiftClosedScreen(view.closing, view.kept, checkNotNull(state.shop), onDone = shiftViewModel::finishClosed)
+            is ShiftView.Open -> OpenShiftHome(container, view.shown, state, shiftViewModel)
         }
     }
 }
@@ -89,7 +89,7 @@ private enum class Over { Sale, Count }
 
 /** The tabs, or the sale or a count over all of them; nothing behind an open one reads or moves. */
 @Composable
-private fun OpenShiftHome(container: AppContainer, shift: Shift, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
+private fun OpenShiftHome(container: AppContainer, shown: ShownShift, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
     val shop = state.shop ?: return
     val saleViewModel = viewModel { SaleViewModel(container) }
     val sale by saleViewModel.state.collectAsStateWithLifecycle()
@@ -122,10 +122,10 @@ private fun OpenShiftHome(container: AppContainer, shift: Shift, state: ShiftScr
             Over.Sale -> SaleOverScreen(sale, saleViewModel, shop.currency, snackbar)
             Over.Count -> CountScreen(stock, stockViewModel)
             null -> Tabs(tab, onTab = { tab = it }, state, shiftViewModel, saleViewModel, stockViewModel) {
-                val account = Account(shift.openedBy.name) { accountOpen = true }
+                val account = Account(shown.shift.openedBy.name) { accountOpen = true }
                 when (tab) {
-                    Tab.Sell -> SaleScreen(saleViewModel, shop.currency, account, grid, snackbar)
-                    Tab.Shift -> ShiftScreen(shift, state, shiftViewModel)
+                    Tab.Sell -> SaleScreen(saleViewModel, shop, account, grid, snackbar)
+                    Tab.Shift -> ShiftScreen(shown, state, shiftViewModel)
                     Tab.Stock -> StockScreen(stockViewModel, shop.timeZone, account, products)
                 }
             }

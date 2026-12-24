@@ -14,13 +14,21 @@ import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.device.TokenCipher
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
+import java.io.File
+import java.net.InetAddress
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -29,20 +37,19 @@ import mockwebserver3.SocketEffect
 import okhttp3.Protocol
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
-import java.io.File
-import java.net.InetAddress
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
+import okio.Buffer
 
 /**
  * A phone, [enrolled] with a signed-in attendant unless told otherwise, talking to a pinned HTTPS
- * MockWebServer on the device. It answers by path, so a repeated read takes no other call's answer.
+ * MockWebServer on the device. It answers by path, so a repeated read takes no other call's answer. A
+ * tablet record is a call by its kind, such as "POST records/sale": its body is the record's data and
+ * its answer the record's own.
  */
 class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     private val certificate = HeldCertificate.Builder().commonName("wattlark shop").ecdsa256().build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val answers = ConcurrentHashMap<String, MockResponse>()
+    @Volatile private var cutOff = false
     private val requests = CopyOnWriteArrayList<Pair<String, String>>()
     private val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
     val server = MockWebServer()
@@ -58,6 +65,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answer("GET machine-states", MACHINE_STATES)
         answer("GET shifts/current", SHIFT)
         answer("GET stock", STOCK)
+        answer("POST contact", """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true}""")
         server.start(InetAddress.getByName(HOST), 0)
         container = AppContainer(
             DeviceStore(preferences(context, "device"), PlainCipher),
@@ -77,22 +85,30 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
                 Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")),
             )
         }
-        container.session.start("session-token", Ref("u1", "Ana"), idleLimitMs = 900_000)
+        container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
     }
 
     /** The answer to every [call], such as "GET catalogue", until it is set again. */
     fun answer(call: String, body: String, code: Int = 200) {
-        answers[call] = MockResponse.Builder()
-            .code(code)
-            .addHeader(API_VERSION_HEADER, "1")
-            .addHeader("Content-Type", "application/json")
-            .body(body)
-            .build()
+        answers[call] = json(body, code)
     }
+
+    private fun json(body: String, code: Int = 200) = MockResponse.Builder()
+        .code(code)
+        .addHeader(API_VERSION_HEADER, "1")
+        .addHeader("Content-Type", "application/json")
+        .body(body)
+        .build()
 
     /** Cuts [call] off without an answer, as when the Wi-Fi is gone. */
     fun drop(call: String) {
-        answers[call] = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
+        answers[call] = GONE
+    }
+
+    /** The server is gone, for the app's own question too. */
+    fun cutOff() {
+        cutOff = true
+        scope.launch { container.keepContact() }
     }
 
     fun count(call: String) = requests.count { it.first == call }
@@ -107,9 +123,20 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     private inner class ByPath : Dispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
             val call = "${request.method} ${request.url.encodedPath.substringAfter("/v1/")}"
-            requests += call to request.body?.utf8().orEmpty()
+            val body = request.body?.utf8().orEmpty()
+            if (cutOff) return GONE
+            if (call == "POST records") return record(ApiJson.parseToJsonElement(body).jsonObject["records"]!!.jsonArray.single().jsonObject)
+            requests += call to body
             return answers[call] ?: MockResponse.Builder().code(500).addHeader(API_VERSION_HEADER, "1").body("{}").build()
         }
+    }
+
+    private fun record(record: JsonObject): MockResponse {
+        val (seq, key, kind) = listOf("seq", "key", "kind").map { record[it]!!.jsonPrimitive.content }
+        val call = "POST records/$kind"
+        requests += call to record["data"].toString()
+        val body = checkNotNull(answers[call]) { "No answer for $call" }.body!!.let { Buffer().also(it::writeTo).readUtf8() }
+        return json("""{"results":[{"seq":$seq,"key":"$key","result":"stored","body":$body}],"through":$seq}""")
     }
 
     private fun preferences(context: Context, name: String) = PreferenceDataStoreFactory.create(scope = scope) {
@@ -128,6 +155,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     }
 
     companion object {
+        private val GONE = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
         const val HOST = "127.0.0.1"
         const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},
             "shop":{"id":"s1","name":"Main St","currency":"PHP","time_zone":"Asia/Manila"}}"""

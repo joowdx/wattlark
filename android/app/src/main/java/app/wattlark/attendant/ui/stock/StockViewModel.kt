@@ -4,17 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
-import app.wattlark.attendant.api.StockEntriesRequest
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.ui.components.Status
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /** The server's write-off reasons; `other` needs a note. */
 enum class WriteOffReason(val wire: String) { Damaged("damaged"), Expired("expired"), UsedInShop("used_in_shop"), Other("other") }
@@ -56,12 +60,20 @@ data class StockDraft(
 
 sealed interface StockProblem {
     data object NotWhole : StockProblem
-    data object Unreachable : StockProblem
+
+    /** Nothing was kept; what was typed stays. */
+    data object TabletFull : StockProblem
+
     data class Refused(val message: String?) : StockProblem
 }
 
+/** [kept] when it is on the tablet and still has to be sent. */
+data class SavedStock(val type: StockEntryType, val kept: Boolean)
+
 data class StockScreenState(
     val items: List<StockItem>? = null,
+    /** The units on hand are this tablet's, not the shop's. */
+    val unitsAreOwn: Boolean = false,
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val banner: Status? = null,
@@ -69,7 +81,7 @@ data class StockScreenState(
     val open: Boolean = false,
     val busy: Boolean = false,
     val problem: StockProblem? = null,
-    val saved: StockEntryType? = null,
+    val saved: SavedStock? = null,
 ) {
     /** The count is a screen of its own, over the tabs. */
     val counting: Boolean get() = open && draft?.sheet is StockSheet.Count
@@ -79,12 +91,15 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(StockScreenState())
     val state: StateFlow<StockScreenState> = _state.asStateFlow()
 
-    /** One key per draft, renewed only after the server has stored it (like a sale's). */
-    var submitKey: String = newKey()
-        private set
-
     init {
+        viewModelScope.launch {
+            combine(container.figures.units, container.serverIsAway, ::Pair).collect { (units, away) ->
+                units ?: return@collect
+                _state.update { it.copy(items = units.value.items, unitsAreOwn = away || units.own, loading = false, banner = null) }
+            }
+        }
         load()
+        viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }
 
     fun refresh() {
@@ -97,8 +112,11 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             try {
                 when (val result = container.call { stock() }) {
-                    is ApiResult.Ok -> _state.update { it.copy(items = result.value.items, loading = false, banner = null) }
-                    is ApiResult.Unreachable -> _state.update { it.copy(loading = false, banner = Status.Unreachable) }
+                    is ApiResult.Ok -> container.cache.keep(Answer.Units, result)
+                    is ApiResult.Unreachable -> {
+                        val hasUnits = container.cache.last(Answer.Units) != null
+                        _state.update { if (hasUnits) it else it.copy(loading = false, banner = Status.Unreachable) }
+                    }
                     is ApiResult.Refused -> _state.update { it.copy(loading = false, problem = StockProblem.Refused(result.message)) }
                     else -> _state.update { it.copy(loading = false) }
                 }
@@ -108,10 +126,9 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Reopening the same sheet brings back what was typed and keeps its key. */
+    /** Reopening the same sheet brings back what was typed. */
     fun open(sheet: StockSheet) {
         val kept = _state.value.draft?.takeIf { it.sheet.type == sheet.type && it.sheet.target == sheet.target }
-        if (kept == null) submitKey = newKey()
         _state.update { it.copy(draft = kept ?: StockDraft(sheet, quantity = if (sheet is StockSheet.Count) "" else "1"), open = true, problem = null, saved = null) }
     }
 
@@ -135,33 +152,23 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
         val draft = state.draft ?: return
         if (state.busy || !draft.ready) return
         val entries = draft.entries() ?: return _state.update { it.copy(problem = StockProblem.NotWhole) }
-        val request = StockEntriesRequest(submitKey, draft.sheet.type, entries)
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            val result = container.call { recordStock(request) }
-            _state.update { it.copy(busy = false) }
-            when (result) {
-                is ApiResult.Ok -> {
-                    submitKey = newKey()
-                    _state.update { s ->
-                        s.copy(
-                            draft = null,
-                            open = false,
-                            banner = null,
-                            saved = draft.sheet.type,
-                            items = s.items?.map { item -> result.value.onHand[item.id]?.let { item.copy(onHand = it) } ?: item },
-                        )
-                    }
+            when (val result = container.record(Entry.StockMoved(draft.sheet.type, entries))) {
+                is Recorded.Stored -> {
+                    _state.update { it.after(SavedStock(draft.sheet.type, kept = false)) }
                     load()
                 }
-                is ApiResult.Unreachable -> _state.update { it.copy(banner = Status.Unreachable, problem = StockProblem.Unreachable) }
-                is ApiResult.Refused -> _state.update {
-                    it.copy(problem = StockProblem.Refused(result.errors.values.flatten().firstOrNull() ?: result.message))
-                }
-                else -> _state.update { it.copy(problem = StockProblem.Refused(null)) }
+                Recorded.Kept -> _state.update { it.after(SavedStock(draft.sheet.type, kept = true)) }
+                Recorded.Full -> problem(StockProblem.TabletFull)
+                is Recorded.Refused -> problem(StockProblem.Refused(result.why.errors.values.flatten().firstOrNull() ?: result.why.message))
             }
         }
     }
+
+    private fun problem(problem: StockProblem) = _state.update { it.copy(busy = false, problem = problem) }
+
+    private fun StockScreenState.after(saved: SavedStock) = copy(draft = null, open = false, busy = false, saved = saved)
 
     private fun StockDraft.entries(): List<StockEntryLine>? = when (sheet) {
         is StockSheet.StockIn -> units?.let { listOf(StockEntryLine(sheet.item.id, quantity = it, note = note.trim().ifBlank { null })) }
@@ -178,8 +185,6 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun whole(text: String): Long? = text.trim().toLongOrNull()
-
-    private fun newKey() = UUID.randomUUID().toString()
 
     private val StockSheet.target: String?
         get() = when (this) {

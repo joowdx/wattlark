@@ -11,17 +11,22 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Payment
-import app.wattlark.attendant.api.Sale
-import app.wattlark.attendant.api.SaleLineRequest
-import app.wattlark.attendant.api.SaleRequest
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Recorded
+import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.ui.components.Status
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /** The kind chips: All · Wash · Dry · Products · Services. */
 enum class KindFilter(val kind: ItemKind?) {
@@ -41,12 +46,23 @@ data class DraftLine(val item: CatalogueItem, val machine: Machine?, val quantit
 sealed interface SaleProblem {
     data object NoOpenShift : SaleProblem
 
+    /** Nothing was kept; the sale stays on screen. */
+    data object TabletFull : SaleProblem
+
     /** Any other refusal (`invalid`, `gcash_ref_used`, ...): the server's own words. */
     data class Refused(val message: String?) : SaleProblem
 }
 
+/** [kept] when the sale is on the tablet and still has to be sent. */
+data class RecordedSale(val totalMinor: Long, val kept: Boolean)
+
 data class SaleScreenState(
     val catalogue: Catalogue? = null,
+    /** Without the server: when the prices on screen were received. */
+    val pricesFromMs: Long? = null,
+    val offline: Boolean = false,
+    /** The units on hand are this tablet's, not the shop's. */
+    val unitsAreOwn: Boolean = false,
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val filter: KindFilter = KindFilter.All,
@@ -60,7 +76,7 @@ data class SaleScreenState(
     val banner: Status? = null,
     val problem: SaleProblem? = null,
     val removed: DraftLine? = null,
-    val recorded: Sale? = null,
+    val recorded: RecordedSale? = null,
 ) {
     val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
     val count: Long get() = lines.sumOf { it.quantity }
@@ -77,10 +93,7 @@ data class SaleScreenState(
     }
 }
 
-/**
- * The sale being built. It keeps one `submit_key` per draft until the server confirms the sale,
- * so a retry after a dropped connection never records it twice (AS1-5).
- */
+/** The sale being built, from the last prices the tablet has, with or without the server (013 US1). */
 class SaleViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(SaleScreenState())
     val state: StateFlow<SaleScreenState> = _state.asStateFlow()
@@ -88,13 +101,20 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     /** Read only while Sell shows it (research R18). */
     val machineStates: Flow<MachineStates> = container.machineStates()
 
-    /** The draft's idempotency key; a new one only after the server has recorded the sale. */
-    var submitKey: String = newKey()
-        private set
+    private val pricesAreOld = MutableStateFlow(false)
 
     init {
+        viewModelScope.launch {
+            combine(container.figures.prices, container.serverIsAway, pricesAreOld) { prices, away, old ->
+                { state: SaleScreenState -> state.showing(prices, away, old) }
+            }.collect { _state.update(it) }
+        }
         loadCatalogue()
+        viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { loadCatalogue() } }
     }
+
+    /** The server's time as the tablet reckons it. */
+    suspend fun nowMs(): Long = container.clock.now().ms
 
     fun refresh() {
         _state.update { it.copy(refreshing = true) }
@@ -106,15 +126,15 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             try {
                 when (val result = container.call { catalogue() }) {
-                    is ApiResult.Ok -> _state.update { state ->
-                        state.copy(
-                            catalogue = result.value,
-                            loading = false,
-                            banner = state.banner.takeIf { it == Status.PricesChanged },
-                            lines = state.lines.repriced(result.value),
-                        )
+                    is ApiResult.Ok -> {
+                        container.cache.keep(Answer.Prices, result)
+                        pricesAreOld.value = false
                     }
-                    is ApiResult.Unreachable -> _state.update { it.copy(loading = false, banner = Status.Unreachable) }
+                    is ApiResult.Unreachable -> {
+                        pricesAreOld.value = true
+                        val hasPrices = container.cache.last(Answer.Prices) != null
+                        _state.update { if (hasPrices) it else it.copy(loading = false, banner = Status.Unreachable) }
+                    }
                     else -> _state.update { it.copy(loading = false) }
                 }
             } finally {
@@ -174,33 +194,46 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         val draft = _state.value
         if (!draft.canConfirm) return
         _state.update { it.copy(busy = true, problem = null, banner = null) }
-        val request = SaleRequest(
-            submitKey = submitKey,
-            payment = draft.payment,
-            gcashRef = draft.gcashRef.trim().takeIf { draft.payment == Payment.Gcash },
-            lines = draft.lines.map { SaleLineRequest(it.item.id, it.quantity, it.machine?.id, it.item.priceMinor) },
-        )
         viewModelScope.launch {
-            val result = container.call { recordSale(request) }
-            if (result is ApiResult.Ok) {
-                submitKey = newKey()
-                _state.update { it.recorded(result.value) }
-                return@launch
-            }
-            _state.update { it.copy(busy = false) }
-            when {
-                result is ApiResult.Unreachable -> _state.update { it.copy(banner = Status.Unreachable) }
-                result is ApiResult.Refused && result.code == ErrorCode.PriceChanged -> {
-                    _state.update { it.copy(banner = Status.PricesChanged) }
-                    loadCatalogue()
+            when (val result = draft.record()) {
+                null -> problem(SaleProblem.NoOpenShift)
+                is Recorded.Stored -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = false)) }
+                Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true)) }
+                Recorded.Full -> problem(SaleProblem.TabletFull)
+                is Recorded.Refused -> when (result.why.code) {
+                    ErrorCode.PriceChanged -> {
+                        _state.update { it.copy(busy = false, banner = Status.PricesChanged) }
+                        loadCatalogue()
+                    }
+                    ErrorCode.NoOpenShift -> problem(SaleProblem.NoOpenShift)
+                    else -> problem(SaleProblem.Refused(result.why.errors.values.flatten().firstOrNull() ?: result.why.message))
                 }
-                result is ApiResult.Refused && result.code == ErrorCode.NoOpenShift ->
-                    _state.update { it.copy(problem = SaleProblem.NoOpenShift) }
-                result is ApiResult.Refused ->
-                    _state.update { it.copy(problem = SaleProblem.Refused(result.errors.values.flatten().firstOrNull() ?: result.message)) }
-                else -> _state.update { it.copy(problem = SaleProblem.Refused(null)) }
             }
         }
+    }
+
+    private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
+
+    /** Null without an open shift to sell in. */
+    private suspend fun SaleScreenState.record(): Recorded? {
+        val attendant = container.session.active?.user ?: return null
+        val shift = container.figures.openShift(attendant.id).first() ?: return null
+        return container.record(
+            Entry.SaleMade(
+                shift = shift.which,
+                payment = payment,
+                gcashRef = gcashRef.trim().takeIf { payment == Payment.Gcash },
+                lines = lines.map { line ->
+                    Entry.SaleMade.Line(
+                        item = Ref(line.item.id, line.item.name),
+                        kind = line.item.kind,
+                        machine = line.machine?.let { Ref(it.id, it.name) },
+                        quantity = line.quantity,
+                        priceMinor = line.item.priceMinor,
+                    )
+                },
+            ),
+        )
     }
 
     private fun add(item: CatalogueItem, machine: Machine?) = _state.update { state ->
@@ -214,7 +247,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         state.copy(lines = lines, removed = null, recorded = null)
     }
 
-    private fun SaleScreenState.recorded(sale: Sale) = copy(
+    private fun SaleScreenState.after(sale: RecordedSale) = copy(
         lines = emptyList(),
         payment = Payment.Cash,
         gcashRef = "",
@@ -223,14 +256,24 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         banner = null,
         removed = null,
         recorded = sale,
-        catalogue = catalogue?.copy(items = catalogue.items.map { item -> sale.onHand[item.id]?.let { item.copy(onHand = it) } ?: item }),
     )
+
+    private fun SaleScreenState.showing(prices: Shown<Catalogue>?, away: Boolean, old: Boolean): SaleScreenState {
+        prices ?: return copy(offline = away)
+        return copy(
+            catalogue = prices.value,
+            loading = false,
+            pricesFromMs = prices.receivedMs.takeIf { away || old },
+            offline = away,
+            unitsAreOwn = away || prices.own,
+            banner = banner.takeIf { it == Status.PricesChanged },
+            lines = lines.repriced(prices.value),
+        )
+    }
 
     /** After `price_changed` the draft keeps its lines at the prices the server now has. */
     private fun List<DraftLine>.repriced(catalogue: Catalogue): List<DraftLine> {
         val current = catalogue.items.associateBy { it.id }
         return map { line -> current[line.item.id]?.let { line.copy(item = it) } ?: line }
     }
-
-    private fun newKey() = UUID.randomUUID().toString()
 }

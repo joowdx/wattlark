@@ -102,7 +102,7 @@ class EnrolmentTest {
     @Test
     fun revoked_phone_returns_to_enrolment() = runTest(timeout = 20.seconds) {
         enrolled()
-        container.session.start("session-token", ANA, idleLimitMs = 900_000)
+        container.session.start("session-token", ANA, "sign-in-1", idleLimitMs = 900_000)
         assertEquals(Screen.Home(ANA), container.screen.first())
         server.enqueue(apiResponse(401, error("revoked")))
 

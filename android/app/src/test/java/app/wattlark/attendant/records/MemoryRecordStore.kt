@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** [RecordStore] for unit tests; open another one on the same [Disk] to stop and start the app. */
-class MemoryRecordStore(private val disk: Disk = Disk()) : RecordStore {
+class MemoryRecordStore(val disk: Disk = Disk()) : RecordStore {
     class Disk {
         var full = false
         var clockWrites = 0

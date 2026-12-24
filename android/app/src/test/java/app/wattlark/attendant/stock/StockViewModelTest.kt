@@ -1,14 +1,19 @@
 package app.wattlark.attendant.stock
 
 import app.wattlark.attendant.TestShop
-import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.json
+import app.wattlark.attendant.record
+import app.wattlark.attendant.records.data
+import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.components.Status
+import app.wattlark.attendant.ui.stock.SavedStock
 import app.wattlark.attendant.ui.stock.StockProblem
 import app.wattlark.attendant.ui.stock.StockSheet
 import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.stock.WriteOffReason
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -28,7 +33,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StockViewModelTest {
@@ -56,45 +60,55 @@ class StockViewModelTest {
         stock.open(StockSheet.Count(focus = "soap"))
         stock.countChanged("soap", "19")
         stock.countChanged("soft", " ")
-        server.enqueue(apiResponse(201, """{"entries":[],"on_hand":{"soap":19}}"""))
+        shop.answerRecords("""{"entries":[],"on_hand":{"soap":19}}""")
         server.enqueue(apiResponse(200, STOCK))
 
         stock.submit()
         val state = stock.state.first { it.saved != null }
 
-        val body = server.takeRequest().json()
+        val body = server.takeRequest().record()["data"]!!.jsonObject
         assertEquals("count", body["type"]!!.jsonPrimitive.content)
-        val entries = body["entries"]!!.jsonArray
+        val entries = body["lines"]!!.jsonArray
         assertEquals(1, entries.size)
         assertEquals("soap", entries[0].jsonObject["item_id"]!!.jsonPrimitive.content)
         assertEquals(19, entries[0].jsonObject["counted"]!!.jsonPrimitive.long)
-        assertEquals(StockEntryType.Count, state.saved)
+        assertEquals(SavedStock(StockEntryType.Count, kept = false), state.saved)
         assertFalse(state.open)
         assertNull(state.draft)
     }
 
     @Test
-    fun unreachable_write_off_keeps_draft_and_submit_key() = runTest(timeout = 20.seconds) {
+    fun f013_a_write_off_without_the_server_is_kept_and_leaves_the_shelf() = runTest(timeout = 20.seconds) {
         val stock = loaded()
-        val item = stock.state.value.items!!.first()
-        stock.open(StockSheet.WriteOff(item))
+        stock.open(StockSheet.WriteOff(stock.state.value.items!!.first()))
         stock.quantityChanged("2")
         stock.reasonChosen(WriteOffReason.Other)
         stock.noteChanged("Spilled")
-        val key = stock.submitKey
         server.close()
 
         stock.submit()
-        val state = stock.state.first { !it.busy && it.problem != null }
+        val state = stock.state.first { it.saved != null && it.unitsAreOwn }
 
-        assertEquals(StockProblem.Unreachable, state.problem)
-        assertEquals(Status.Unreachable, state.banner)
-        assertEquals("2", state.draft!!.quantity)
-        assertEquals("Spilled", state.draft!!.note)
+        assertEquals(SavedStock(StockEntryType.WriteOff, kept = true), state.saved)
+        assertNull(state.draft)
+        assertEquals(20L, state.items!!.first().onHand)
+        assertEquals("write_off", shop.records.records.first().single().entry()!!.data()["type"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun f013_a_full_tablet_keeps_the_stock_draft_and_says_so() = runTest(timeout = 20.seconds) {
+        val stock = loaded()
+        val item = stock.state.value.items!!.first()
+        stock.open(StockSheet.StockIn(item))
+        stock.quantityChanged("48")
+        shop.records.disk.full = true
+
+        stock.submit()
+        assertEquals(StockProblem.TabletFull, stock.state.first { it.problem != null }.problem)
+
         stock.close()
-        stock.open(StockSheet.WriteOff(item))
-        assertEquals(key, stock.submitKey)
-        assertEquals("Spilled", stock.state.value.draft!!.note)
+        stock.open(StockSheet.StockIn(item))
+        assertEquals("48", stock.state.value.draft!!.quantity)
     }
 
     @Test
@@ -102,8 +116,9 @@ class StockViewModelTest {
         val stock = loaded()
         stock.open(StockSheet.StockIn(stock.state.value.items!!.first()))
         stock.quantityChanged("0")
-        server.enqueue(
-            apiResponse(422, """{"message":"Check the entries.","code":"invalid","errors":{"entries":["Each quantity is a whole number from 1 to 100000."]}}"""),
+        shop.answerRecords(
+            """{"message":"Check the entries.","code":"invalid","errors":{"entries":["Each quantity is a whole number from 1 to 100000."]}}""",
+            outcome = "refused",
         )
 
         stock.submit()
@@ -111,7 +126,7 @@ class StockViewModelTest {
 
         assertEquals(StockProblem.Refused("Each quantity is a whole number from 1 to 100000."), state.problem)
         assertEquals("0", state.draft!!.quantity)
-        assertEquals("stock_in", server.takeRequest().json()["type"]!!.jsonPrimitive.content)
+        assertEquals("stock_in", server.takeRequest().record()["data"]!!.jsonObject["type"]!!.jsonPrimitive.content)
     }
 
     private suspend fun loaded(): StockViewModel {

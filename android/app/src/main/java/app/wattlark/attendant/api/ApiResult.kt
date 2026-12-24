@@ -134,15 +134,13 @@ private fun refusal(response: Response<*>): ApiResult<Nothing> {
     if (response.code() == 426) return ApiResult.AppOutdated
     val body = response.errorBody()?.use { it.string() }
         ?.let { runCatching { ApiJson.parseToJsonElement(it).jsonObject }.getOrNull() }
+    return refusalOf(response.code(), body).copy(retryAfterSeconds = response.headers()["Retry-After"]?.trim()?.toLongOrNull())
+}
+
+/** A refusal from the contract's error [body], also when it is one result among others. */
+fun refusalOf(status: Int, body: JsonObject?): ApiResult.Refused {
     val error = body?.let { runCatching { ApiJson.decodeFromJsonElement<ErrorBody>(it) }.getOrNull() }
-    return ApiResult.Refused(
-        status = response.code(),
-        code = ErrorCode.of(error?.code),
-        message = error?.message,
-        errors = error?.errors.orEmpty(),
-        retryAfterSeconds = response.headers()["Retry-After"]?.trim()?.toLongOrNull(),
-        body = body,
-    )
+    return ApiResult.Refused(status, ErrorCode.of(error?.code), error?.message, error?.errors.orEmpty(), body = body)
 }
 
 /** A pin or host mismatch, also when OkHttp went on to try another address and kept it suppressed. */

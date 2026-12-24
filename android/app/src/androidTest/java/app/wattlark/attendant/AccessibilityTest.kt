@@ -104,9 +104,9 @@ class AccessibilityTest : ScreenTest() {
         see("Open your shift")
         check()
 
-        shop.answer("POST shifts", TestShop.SHIFT, 201)
+        shop.answer("POST records/shift_open", TestShop.SHIFT)
         shop.answer("GET shifts/current", TestShop.SHIFT)
-        shop.answer("POST shifts/current/closing", TestShop.CLOSING)
+        shop.answer("POST records/shift_close", TestShop.CLOSING)
         type("Cash in the drawer (₱)", "12345.50")
         tap(button("Open shift"))
         openTab("Shift")

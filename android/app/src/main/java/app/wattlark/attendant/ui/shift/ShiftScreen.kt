@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Sale
-import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.PillButton
@@ -45,15 +45,16 @@ import app.wattlark.attendant.ui.theme.HeaderColors
 
 /** The Shift tab: the shift's facts, Close shift and Sign out, then own sales with their state. */
 @Composable
-fun ShiftScreen(shift: Shift, state: ShiftScreenState, viewModel: ShiftViewModel) {
+fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftViewModel) {
     val shop = state.shop ?: return
+    val shift = shown.shift
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { ShiftHead(shift, shop, viewModel) }
+        item { ShiftHead(shown, shop, viewModel) }
         if (shift.sales.isEmpty()) {
             item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
         }
-        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, shop, onMenu = { menuFor = sale.id }) }
+        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, onMenu = { menuFor = sale.id }) }
     }
     shift.sales.find { it.id == menuFor }?.let { sale ->
         SaleActions(
@@ -69,7 +70,9 @@ fun ShiftScreen(shift: Shift, state: ShiftScreenState, viewModel: ShiftViewModel
 }
 
 @Composable
-private fun ShiftHead(shift: Shift, shop: Shop, viewModel: ShiftViewModel) {
+private fun ShiftHead(shown: ShownShift, shop: Shop, viewModel: ShiftViewModel) {
+    val shift = shown.shift
+    val waiting = shown.waiting.size
     val sales = shift.sales.size
     Column(modifier = Modifier.headerFade(HeaderColors.Shift).topInset().padding(horizontal = ScreenMargin).padding(top = 32.dp)) {
         Mosaic(shift.sales, Modifier.align(Alignment.CenterHorizontally))
@@ -80,6 +83,14 @@ private fun ShiftHead(shift: Shift, shop: Shop, viewModel: ShiftViewModel) {
         )
         Fact(stringResource(R.string.shift_opened, shift.openedBy.name, formatShopTime(shift.openedMs, shop.timeZone)))
         Fact(pluralStringResource(R.plurals.shift_float_and_sales, sales, formatMoney(shift.floatMinor, shop.currency), sales))
+        Fact(
+            stringResource(
+                R.string.shift_totals,
+                formatMoney(shown.expectedMinor, shop.currency),
+                formatMoney(shown.gcashMinor, shop.currency),
+            ),
+        )
+        if (waiting > 0) Fact(pluralStringResource(R.plurals.shift_includes_waiting, waiting, waiting))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
