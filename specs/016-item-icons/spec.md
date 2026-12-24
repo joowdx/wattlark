@@ -258,7 +258,9 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 
 - **FR-005**: The owner MUST be able to choose one icon and one colour when adding a service or product,
   and to change either when editing it, retired or not.
-- **FR-006**: The form MUST show the picture as it will be saved, updated with each choice.
+- **FR-006**: The form MUST show the picture as it will be saved, updated with each choice. It stands
+  beside Name and Price and is as tall as the two together, from the top of the Name label to the bottom
+  of the Price box, on a computer and on a phone.
 - **FR-007**: A new item MUST start with a choice already made, so choosing is never required: the plain
   picture of its kind, with teal for a service, and for a product the one of today's 12 product colours
   that the shop's products use least.
