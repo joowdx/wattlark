@@ -35,14 +35,15 @@ The drawings and the way to choose them are in the mock-ups:
 - [`mockups/icons.svg`](mockups/icons.svg): the 24 new icons, large and at price-list size. The product
   colours on it are examples.
 - [`mockups/icon-picker.html`](mockups/icon-picker.html): the Price list with the form open over it, to
-  click through. In a narrow window the form is the sheet. It leaves out the stock a new product starts
-  with and the hints under the fields; the real form keeps them.
+  click through. In a narrow window the form is the sheet. It is made from the site's own controls
+  (FR-030), so its list, choices and buttons are the ones the real form will have. Nothing in it is saved.
 
 Out of scope: uploading pictures; the owner drawing or adding icons; any colour outside the set;
 choosing a picture for washers and dryers; pictures that move for services and products; suggesting an
 icon from the item's name; choosing icons in the attendant app; forms that are always on their page (the
 Counter, Record stock, Close the shift, Add a plug by hand, the scan, the password asked again on Plugs,
-the answer to a held record, shop settings, sign-in and first setup); the attendant app's own screens.
+the answer to a held record, shop settings, sign-in and first setup), except that their controls follow
+FR-030; the attendant app's own screens.
 
 ### Rules this feature changes
 
@@ -64,6 +65,8 @@ the answer to a held record, shop settings, sign-in and first setup); the attend
 - Q: What is that choice called on the page? → A: "Color". "Tint" was the first word used, but it is
   not a word an owner would look for.
 - Q: How do forms open? → A: Over the page, as a pop-up or a sheet, never by pushing the page down.
+- Q: Which controls do the forms use? → A: The site's own set for everything: lists, dates, choices,
+  searchable lists, tick boxes. The arrow on the first mock-up's list was the browser's and looked broken.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -190,6 +193,9 @@ behind never moves, and the form does all it did before.
    it says what will happen and asks for the reason, and its button does it with no second question.
 6. **AS4-6** **Given** an account whose password was refused, **When** the owner opens Accounts, **Then**
    its row says so and offers New password, and no form opens by itself.
+7. **AS4-7** **Given** the owner answers a held record that has others waiting on it, or picks the time
+   zone in shop settings, **When** they use the tick box or search the list, **Then** it looks and works
+   like the other controls of the site, by keyboard and touch, and gives the same result as today.
 
 ---
 
@@ -300,6 +306,14 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - **FR-027**: Every field, message and action these forms have today MUST remain, except the second
   question that AS4-5 removes.
 
+**Controls**
+
+- **FR-030**: Every control on the owner's pages (a field, list to choose from, searchable list, date,
+  tick box, choice between a few, button, table, pop-up, sheet or question) MUST come from the site's one
+  set of controls. None MUST be drawn by the browser or made for one page alone. This changes the tick
+  box on a held record, the searchable list of time zones, the tables, and the tiles on the Counter; they
+  MUST keep what they do today.
+
 **Records**
 
 - **FR-014**: Changing an icon or colour MUST NOT change any recorded sale, price, stock entry, shift or
@@ -345,6 +359,7 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - **SC-008**: In 100% of test cases, for every form in FR-020, nothing on the page behind changes place
   when the form opens, and the page is at the same scroll position after it closes.
 - **SC-009**: Everything the owner could do with these forms before can still be done, in no more steps.
+- **SC-010**: A check of every owner page finds no control outside the site's one set.
 
 ## Assumptions
 

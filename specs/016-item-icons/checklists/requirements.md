@@ -34,3 +34,4 @@
 - Numbered 016 because 014 and 015 are taken on the branch `claude/epic-zhukovsky-893610`.
 - Checked again after forms over the page were added (US1, US4); the stories were renumbered.
 - US5 depends on the attendant app work on that branch being finished.
+- Checked again after one set of controls was added (FR-030, AS4-7, SC-010).
