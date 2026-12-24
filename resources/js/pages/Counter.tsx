@@ -6,36 +6,17 @@ import SaleList from '@/components/SaleList';
 import SalesTabs from '@/components/SalesTabs';
 import SectionHeading from '@/components/SectionHeading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import type {
-    CounterItem,
-    CounterMethod,
-    OpenShift,
-    Sale,
-    SharedProps,
-} from '@/types';
+import { intoShift } from '@/lib/till';
+import type { CounterItem, Sale, SharedProps, Till } from '@/types';
 
-type Props = {
-    open_shift: OpenShift | null;
+type Props = Till & {
     items: CounterItem[];
-    /** The shop's methods that are on; cash is always offered. */
-    methods: CounterMethod[];
     sales: Sale[];
     /** The customers' names of the orders in the queue. */
     order_names: string[];
     submit_key: string;
     recording_stopped: boolean;
 };
-
-/** Which shift a sale goes into, and with two open that it is the first one (013 AS6-3). */
-function intoShift({ attendant, others }: OpenShift): string {
-    if (others.length === 0) {
-        return `Goes into ${attendant}'s open shift.`;
-    }
-
-    const also = others.map((o) => `${o}'s`).join(', ');
-
-    return `Goes into ${attendant}'s open shift, the first opened. Also open: ${also}.`;
-}
 
 /**
  * The owner's counter (011 US1): ring up a sale, told first whether it goes into an attendant's
@@ -55,9 +36,7 @@ export default function Counter({
     return (
         <>
             <PageHeader label="Sales" title="New sale">
-                {open_shift
-                    ? intoShift(open_shift)
-                    : 'No shift open. It goes under your name.'}
+                {intoShift(open_shift)}
             </PageHeader>
             <SalesTabs current="counter" />
             {recording_stopped && (

@@ -1,5 +1,6 @@
 import { queues } from '@/lib/routes';
 import { statusText } from '@/lib/labels';
+import { spokenMoney } from '@/lib/money';
 import {
     dayText,
     localDate,
@@ -225,6 +226,7 @@ export function spokenOrder(order: OrderRow, lines: Said[]): string {
         order.name,
         !order.released && stageText(order.stage).toLowerCase(),
         ...lines.map((line) => line.spoken),
+        order.owed && `not paid ${spokenMoney(order.owed)}`,
         order.void && VOID_TEXT[order.void].toLowerCase(),
     ]
         .filter(Boolean)

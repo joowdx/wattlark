@@ -71,6 +71,7 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
         run('dryer'),
     ],
     void: null,
+    owed: null,
     released: null,
     ...more,
 });
@@ -98,6 +99,8 @@ const sale = {
     state: 'recorded',
     voids: [],
     can_request_void: false,
+    owed: false,
+    payments: [],
     photo: 'none',
 } as unknown as Sale;
 
@@ -124,6 +127,7 @@ const open = (steps: OrderStep[], more: Partial<OrderRow> = {}) =>
             order={order(more)}
             sale={sale}
             steps={steps}
+            till={{ open_shift: null, methods: [] }}
             shop_id="s1"
             time_zone="Asia/Manila"
             server_now_ms={NOW}

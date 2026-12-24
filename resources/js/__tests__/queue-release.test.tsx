@@ -72,6 +72,7 @@ const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
     undoes_next: 'e9',
     runs: [run('washer', 1, 'out'), run('dryer', 1, 'waiting')],
     void: null,
+    owed: null,
     released: null,
     ...more,
 });
@@ -89,7 +90,13 @@ const released = (number: number, more: Partial<OrderRow> = {}) =>
     });
 
 const queue = (orders: OrderRow[], back?: OrderRow[]) => (
-    <Queue orders={orders} released={back} machines={[]} server_now_ms={NOW} />
+    <Queue
+        orders={orders}
+        released={back}
+        machines={[]}
+        till={{ open_shift: null, methods: [] }}
+        server_now_ms={NOW}
+    />
 );
 const row = (number: number) =>
     document.querySelector<HTMLElement>(`[data-order="${number}"]`)!;

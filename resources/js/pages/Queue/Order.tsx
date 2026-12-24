@@ -2,20 +2,21 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import FormOverlay from '@/components/FormOverlay';
 import NameForm from '@/components/NameForm';
-import { VoidBadge } from '@/components/OrderRow';
+import { OwedBadge, VoidBadge } from '@/components/OrderRow';
 import OrderSteps from '@/components/OrderSteps';
 import PageHeader from '@/components/PageHeader';
 import QueueTabs from '@/components/QueueTabs';
 import SaleList from '@/components/SaleList';
 import SectionHeading from '@/components/SectionHeading';
 import StageSign from '@/components/StageSign';
+import { TakePaymentButton } from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { PANEL } from '@/lib/look';
 import { orderInQueue, stageText } from '@/lib/queue';
 import { noShiftSales, shifts } from '@/lib/routes';
 import { localDate, timeOfDay } from '@/lib/time';
-import type { OrderRow, OrderStep, RunRow, Sale } from '@/types';
+import type { OrderRow, OrderStep, RunRow, Sale, Till } from '@/types';
 
 const LINK =
     'inline-flex min-h-11 items-center font-semibold underline underline-offset-4';
@@ -25,6 +26,7 @@ export default function OrderPage({
     order,
     sale,
     steps,
+    till,
     shop_id,
     time_zone: tz,
 }: {
@@ -32,12 +34,13 @@ export default function OrderPage({
     sale: Sale;
     /** The oldest first. */
     steps: OrderStep[];
+    till: Till;
     shop_id: string;
     time_zone: string;
     server_now_ms: number;
 }) {
     const [naming, setNaming] = useState(false);
-    useQueueNews(['order', 'sale', 'steps']);
+    useQueueNews(['order', 'sale', 'steps', 'till', 'unpaidOrders']);
 
     return (
         <div className="flex flex-col gap-7">
@@ -58,6 +61,7 @@ export default function OrderPage({
                 <p className="mt-2 flex flex-wrap items-center gap-2">
                     <StageSign stage={order.stage} />
                     {stageText(order.stage)}
+                    {order.owed && <OwedBadge owed={order.owed} />}
                     {order.void && <VoidBadge state={order.void} />}
                 </p>
             </PageHeader>
@@ -90,6 +94,11 @@ export default function OrderPage({
                     allVoids
                     showPlace
                 />
+                {order.owed && (
+                    <div>
+                        <TakePaymentButton order={order} till={till} />
+                    </div>
+                )}
                 <SalePlace sale={sale} shopId={shop_id} tz={tz} />
             </section>
             <section className="flex flex-col gap-3">

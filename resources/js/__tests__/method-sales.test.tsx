@@ -50,6 +50,9 @@ const sale: MethodSale = {
     state: 'recorded',
     voids: [],
     can_request_void: true,
+    owed: false,
+    payments: [],
+    taken: null,
     account: { bank: 'BPI', end: '4821' },
 };
 
@@ -104,7 +107,7 @@ describe('PaymentMethods/Sales', () => {
         expect(head).toEqual([
             'Time',
             'Reference',
-            'Sold by',
+            'Taken by',
             'Account',
             'Amount',
         ]);

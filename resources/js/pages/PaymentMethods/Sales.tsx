@@ -10,6 +10,7 @@ import SalesTabs from '@/components/SalesTabs';
 import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
 import { withDevice } from '@/lib/labels';
+import { paymentPhotos } from '@/lib/routes';
 import type {
     MethodSale,
     MethodSalesFilters,
@@ -103,27 +104,40 @@ function SalesTable({
         {
             key: 'time',
             label: 'Time',
-            cell: (sale) => <SoldAt sale={sale} tz={tz} />,
+            cell: (sale) => <TakenAt sale={sale} tz={tz} />,
         },
         {
             key: 'reference',
             label: 'Reference',
             cell: (sale) => (
                 <span className="flex flex-wrap items-center gap-2">
-                    {sale.reference}
-                    <SaleMarks brief sale={sale} id={sale.id} />
+                    {(sale.taken ?? sale).reference}
+                    {sale.taken ? (
+                        <SaleMarks
+                            brief
+                            sale={sale.taken}
+                            id={sale.taken.id}
+                            photos={paymentPhotos}
+                        />
+                    ) : (
+                        <SaleMarks brief sale={sale} id={sale.id} />
+                    )}
                 </span>
             ),
         },
         {
             key: 'sold-by',
-            label: 'Sold by',
-            cell: (sale) => (
-                <span className="flex flex-wrap items-center gap-2">
-                    {withDevice(sale.recorded_by, sale.device)}
-                    {sale.by_owner && <OwnerMark />}
-                </span>
-            ),
+            label: 'Taken by',
+            cell: (sale) => {
+                const { device, by_owner } = sale.taken ?? sale;
+
+                return (
+                    <span className="flex flex-wrap items-center gap-2">
+                        {withDevice(sale.taken?.by ?? sale.recorded_by, device)}
+                        {by_owner && <OwnerMark />}
+                    </span>
+                );
+            },
         },
         {
             key: 'account',
@@ -159,15 +173,23 @@ function SalesTable({
     );
 }
 
-function SoldAt({ sale, tz }: { sale: MethodSale; tz: string }) {
+/** When the money was taken. */
+function TakenAt({ sale, tz }: { sale: MethodSale; tz: string }) {
+    const { ts_ms, arrived_ms, time_certain } = sale.taken ?? sale;
+
     return (
         <>
-            <DayTime ms={sale.ts_ms} tz={tz} />
+            <DayTime ms={ts_ms} tz={tz} />
             <LateTimes
-                ms={sale.ts_ms}
-                arrivedMs={sale.arrived_ms}
-                certain={sale.time_certain}
+                ms={ts_ms}
+                arrivedMs={arrived_ms}
+                certain={time_certain}
             />
+            {sale.taken && sale.order && (
+                <span className="block text-sm text-muted-foreground">
+                    Order {sale.order.number}, paid later
+                </span>
+            )}
         </>
     );
 }

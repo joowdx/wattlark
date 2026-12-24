@@ -4,9 +4,16 @@ import { MethodFigure } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
 import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
+import { EarlierOrders } from '@/components/ShiftOrders';
 import SalesTabs from '@/components/SalesTabs';
 import StatTile from '@/components/StatTile';
-import type { MethodTotal, Money, Sale, SharedProps } from '@/types';
+import type {
+    EarlierPayment,
+    MethodTotal,
+    Money,
+    Sale,
+    SharedProps,
+} from '@/types';
 
 /**
  * The owner's sales of one of the shop's days made with no shift open (011 AS2-6), in the order rung
@@ -17,6 +24,7 @@ export default function NoShiftSales({
     owner_id,
     sold_by,
     sales,
+    earlier,
     cash,
     methods,
     voided,
@@ -27,6 +35,8 @@ export default function NoShiftSales({
     /** Not `owner`: that is the shared prop of who is signed in. */
     sold_by: string;
     sales: Sale[];
+    /** Paid on this day for orders sold in a shift or on another day. */
+    earlier: EarlierPayment[];
     cash: Money;
     methods: MethodTotal[];
     voided: Money;
@@ -61,6 +71,7 @@ export default function NoShiftSales({
                 allVoids
                 empty="No sales without a shift on this day."
             />
+            <EarlierOrders payments={earlier} tz={tz} />
         </>
     );
 }

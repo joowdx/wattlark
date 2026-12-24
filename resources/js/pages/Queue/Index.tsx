@@ -13,12 +13,13 @@ import { isFound } from '@/lib/queue';
 import { refresh } from '@/lib/refresh';
 import type { Flash, QueuePage, SharedProps } from '@/types';
 
-const SHOWN = ['orders', 'machines', 'server_now_ms'];
+const SHOWN = ['orders', 'machines', 'till', 'server_now_ms', 'unpaidOrders'];
 
 /** The shop's orders by stage, their steps, and the search (014 US2, US3). */
 export default function Queue({
     orders,
     machines,
+    till,
     server_now_ms,
     released,
 }: QueuePage) {
@@ -82,6 +83,7 @@ export default function Queue({
                     order={order}
                     orders={orders}
                     machines={machines}
+                    till={till}
                     now={now}
                     tz={tz}
                     onClose={() => setOpen(null)}

@@ -451,6 +451,8 @@ const closed: ShiftSummary = {
         late: peso(81_000),
         voided_count: 1,
         voided: peso(9_000),
+        undone_count: 0,
+        undone: peso(0),
         moved: null,
         expected_now: peso(192_000),
         difference_now: peso(-2_000),
@@ -498,6 +500,8 @@ const sale: Sale = {
     state: 'recorded',
     voids: [],
     can_request_void: false,
+    owed: false,
+    payments: [],
 };
 
 describe('a shift', () => {
@@ -579,6 +583,8 @@ describe('a shift', () => {
                 shift={closed}
                 sales={[]}
                 after_closing={[sale]}
+                not_paid={[]}
+                earlier={[]}
                 pending_at_close={[]}
                 can_close={false}
             />,

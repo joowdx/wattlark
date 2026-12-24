@@ -31,6 +31,7 @@ export default function LoadSteps({
     tz,
     onPacked,
     onRelease,
+    onPay,
     ...does
 }: Does & {
     order: Order;
@@ -38,8 +39,10 @@ export default function LoadSteps({
     now: number;
     tz: string;
     onPacked: () => void;
-    /** Asks why, for an order that is not ready. */
+    /** Asks why, for an order that is not ready or not paid. */
     onRelease: () => void;
+    /** Takes what is owed, and releases it in one go. */
+    onPay: (release: boolean) => void;
 }) {
     const { disabled, onStep } = does;
     const lines = statusLines(order, machines, useLabels(), now, tz);
@@ -73,7 +76,12 @@ export default function LoadSteps({
                     />
                 ))}
             {done && packed}
-            {order.stage === 'ready' && (
+            {order.stage === 'ready' && order.owed && (
+                <Button disabled={disabled} onClick={() => onPay(true)}>
+                    Take payment
+                </Button>
+            )}
+            {order.stage === 'ready' && !order.owed && (
                 <Button
                     disabled={disabled}
                     onClick={() => onStep({ step: 'released' })}
@@ -102,6 +110,15 @@ export default function LoadSteps({
                 ))}
             <div className="flex flex-wrap gap-2">
                 {!done && packed}
+                {order.stage !== 'ready' && order.owed && (
+                    <Button
+                        variant="outline"
+                        disabled={disabled}
+                        onClick={() => onPay(false)}
+                    >
+                        Take payment
+                    </Button>
+                )}
                 {order.undoes_next && (
                     <Button
                         variant="outline"
@@ -116,13 +133,15 @@ export default function LoadSteps({
                         Undo last step
                     </Button>
                 )}
-                {order.stage !== 'ready' && (
+                {(order.stage !== 'ready' || order.owed) && (
                     <Button
                         variant="outline"
                         disabled={disabled}
                         onClick={onRelease}
                     >
-                        Release now
+                        {order.stage === 'ready'
+                            ? 'Release without payment'
+                            : 'Release now'}
                     </Button>
                 )}
             </div>

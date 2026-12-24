@@ -5,6 +5,7 @@ import { paidBy } from '@/lib/labels';
 import type { CounterMethod } from '@/types';
 
 export const CASH = 'cash';
+export const LATER = 'later';
 
 /**
  * How a sale is paid (015 AS2-9): cash or one of the shop's methods, with what the customer needs
@@ -12,6 +13,7 @@ export const CASH = 'cash';
  */
 export default function PaymentChoice({
     methods,
+    later = false,
     payBy,
     onPayBy,
     reference,
@@ -20,7 +22,9 @@ export default function PaymentChoice({
     errors,
 }: {
     methods: CounterMethod[];
-    /** `cash` or the id of a method. */
+    /** Whether it may be left for later (014 US8). */
+    later?: boolean;
+    /** `cash`, `later` or the id of a method. */
     payBy: string;
     onPayBy: (payBy: string) => void;
     reference: string;
@@ -32,7 +36,7 @@ export default function PaymentChoice({
 
     return (
         <>
-            {(methods.length > 0 || payBy !== CASH) && (
+            {(methods.length > 0 || later || payBy !== CASH) && (
                 <ToggleGroup
                     type="single"
                     aria-label="Payment"
@@ -41,7 +45,11 @@ export default function PaymentChoice({
                     onValueChange={(v) => v && onPayBy(v)}
                     className="mt-1 grid w-full grid-cols-2 gap-2"
                 >
-                    {[{ id: CASH, name: paidBy(null) }, ...methods].map((p) => (
+                    {[
+                        { id: CASH, name: paidBy(null) },
+                        ...methods,
+                        ...(later ? [{ id: LATER, name: 'Pay later' }] : []),
+                    ].map((p) => (
                         <ToggleGroupItem
                             key={p.id}
                             value={p.id}

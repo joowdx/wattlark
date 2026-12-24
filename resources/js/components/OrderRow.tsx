@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
 import { spokenOrder, statusLines, VOID_TEXT } from '@/lib/queue';
 import { cn } from '@/lib/utils';
-import type { OrderRow as Order, QueueMachine } from '@/types';
+import type { Money, OrderRow as Order, QueueMachine } from '@/types';
 
 /** An order in the queue; pressing it opens its sheet. A screen reader gets one sentence. */
 export default function OrderRow({
@@ -47,10 +47,19 @@ export default function OrderRow({
                             {shown}
                         </span>
                     ))}
+                    {order.owed && <OwedBadge owed={order.owed} />}
                     {order.void && <VoidBadge state={order.void} />}
                 </span>
             </span>
         </Button>
+    );
+}
+
+export function OwedBadge({ owed }: { owed: Money }) {
+    return (
+        <Badge variant="outline" className="text-warning">
+            Not paid {owed.text}
+        </Badge>
     );
 }
 

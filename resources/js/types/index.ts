@@ -99,6 +99,8 @@ export type SharedProps = {
     labels: Labels;
     /** The owner's count of void requests waiting in this shop; null without one. */
     pendingVoids: number | null;
+    /** The orders nobody paid yet (014 AS8-9). */
+    unpaidOrders: number | null;
     /** The owner's count of active products low or below zero in this shop; null without one. */
     stockAlerts: number | null;
     /** What tablets sent that waits for the owner's word, and whether any ever did; null without a shop. */
@@ -313,7 +315,8 @@ export type PictureChoices = {
     colours: { colour: number; name: string }[];
 };
 
-export type Payment = 'cash' | 'method';
+/** `later` is for a sale that nobody paid when it was made (014 US8). */
+export type Payment = 'cash' | 'method' | 'later';
 
 /** The account that a payment code names (015). */
 export type CodeAccount = {
@@ -442,21 +445,63 @@ export type Sale = SalePayment & {
     state: SaleState;
     voids: VoidInfo[];
     can_request_void: boolean;
+    /** Nobody paid it yet (014 US8). */
+    owed: boolean;
+    /** Of a sale to be paid later, the first made first. */
+    payments: PaymentInfo[];
+};
+
+/** A payment of a sale that was to be paid later (014 US8). */
+export type PaymentInfo = SalePayment & {
+    id: string;
+    ts_ms: number;
+    arrived_ms: number;
+    late: boolean;
+    time_certain: boolean;
+    by: string;
+    by_owner: boolean;
+    device: string | null;
+    /** The shift that took it; null when the owner took it with no shift open. */
+    place: { shift_id: string; attendant: string } | null;
+    amount: Money;
+    /** `double`: another one was made first, so it pays nothing. */
+    state: 'counts' | 'double' | 'undone';
+    /** The requests to take it back, the newest first. */
+    undos: VoidInfo[];
+    can_undo: boolean;
+};
+
+/** Money taken for an order that was sold in another shift, or on another day without one. */
+export type EarlierPayment = {
+    order: OrderRef;
+    name: string | null;
+    sold_ms: number;
+    payment: PaymentInfo;
 };
 
 /** A sale in the list behind a method's total, with the account its customer was shown. */
 export type MethodSale = Sale & {
     account: { bank: string; end: string } | null;
+    /** The payment that took the money, when it was paid later. */
+    taken: PaymentInfo | null;
 };
 
 /** A void request on the owner's list, with its sale. */
-export type VoidRequestRow = VoidInfo & { sale: Sale; shift_id: string | null };
+export type VoidRequestRow = VoidInfo & {
+    sale: Sale;
+    /** The payment to undo; null when the sale itself is to be voided. */
+    payment: PaymentInfo | null;
+    shift_id: string | null;
+};
 
 export type ShiftAdjustment = {
     late_count: number;
     late: Money;
     voided_count: number;
     voided: Money;
+    /** Payments of orders that were undone since. */
+    undone_count: number;
+    undone: Money;
     /** The owner's sales that turned out to belong to this shift, or below zero to another. */
     moved: Money | null;
     expected_now: Money;
@@ -537,6 +582,9 @@ export type OpenShift = {
     /** Who else has a shift open; the sale does not go there (013 AS6-3). */
     others: string[];
 };
+
+/** Where the money that the owner takes goes, and what it can be paid with. */
+export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
 export type CounterItem = {
     id: string;

@@ -65,7 +65,7 @@ export default function Released({
             key: 'note',
             label: 'Note',
             long: true,
-            cell: ({ released }) => released?.early && earlyText(released),
+            cell: noteText,
         },
     ];
 
@@ -96,8 +96,15 @@ export default function Released({
 
 Released.layout = { title: 'Released', section: 'queue', tint: '#3d2f7a' };
 
-const earlyText = ({ reason }: NonNullable<OrderRow['released']>) =>
-    reason ? `Released early: ${reason}` : 'Released early';
+/** Why it went before it was ready or without payment, and what is still owed. */
+function noteText({ released, owed }: OrderRow): string {
+    const early = released?.early && 'Released early';
+    const why = released?.reason;
+    const how = early || (why && 'Released without payment');
+    const note = why ? `${how}: ${why}.` : early && `${early}.`;
+
+    return [note, owed && `Not paid ${owed.text}.`].filter(Boolean).join(' ');
+}
 
 function FilterForm({
     shopId,

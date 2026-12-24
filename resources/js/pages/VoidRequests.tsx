@@ -7,7 +7,8 @@ import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
 import PageHeader from '@/components/PageHeader';
 import Row from '@/components/Row';
-import { SalePicture } from '@/components/SaleList';
+import { PaymentLine } from '@/components/LaterPayments';
+import { payText, SalePicture } from '@/components/SaleList';
 import SalesTabs from '@/components/SalesTabs';
 import { VoidNote } from '@/components/SaleVoid';
 import SaleMarks from '@/components/SaleMarks';
@@ -15,11 +16,30 @@ import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { paidBy, withDevice } from '@/lib/labels';
-import { voidDecisions } from '@/lib/routes';
-import type { Sale, SharedProps, VoidRequestRow } from '@/types';
+import { withDevice } from '@/lib/labels';
+import { paymentUndoDecisions, voidDecisions } from '@/lib/routes';
+import type { SharedProps, VoidRequestRow } from '@/types';
 
-/** The owner's void requests (003 AS3-2, AS3-3, AS3-8): the waiting ones to answer, then the answered ones. */
+/** What a request asks for, in its own words: a sale voided, or a payment undone (014 AS8-11). */
+const words = ({ payment }: VoidRequestRow) =>
+    payment
+        ? {
+              asked: 'asked to undo the payment',
+              approve: 'Undo payment',
+              approved: 'Payment undone',
+              decision: paymentUndoDecisions,
+          }
+        : {
+              asked: 'asked to void it',
+              approve: 'Approve void',
+              approved: 'Voided',
+              decision: voidDecisions,
+          };
+
+/**
+ * The owner's void requests (003 AS3-2, AS3-3, AS3-8): the waiting ones to answer, then the answered
+ * ones. Payments to undo are among them.
+ */
 export default function VoidRequests({
     requests,
 }: {
@@ -41,7 +61,7 @@ export default function VoidRequests({
             >
                 <SectionHeading
                     id="voids-pending"
-                    note="An approved void takes the sale out of its shift's totals. A rejected one keeps it."
+                    note="An approved void takes the sale out of its shift's totals, and an undone payment leaves its order not paid. A rejected one changes nothing."
                 >
                     Waiting for you
                 </SectionHeading>
@@ -65,11 +85,11 @@ export default function VoidRequests({
                         {decided.map((r) => (
                             <SaleRow
                                 key={r.id}
-                                sale={r.sale}
+                                request={r}
                                 tz={tz}
                                 actions={<Outcome request={r} />}
                             >
-                                <VoidNote info={r} />
+                                <VoidNote info={r} asked={words(r).asked} />
                             </SaleRow>
                         ))}
                     </ul>
@@ -81,15 +101,15 @@ export default function VoidRequests({
 
 VoidRequests.layout = { title: 'Voids', section: 'sales', tint: '#6B4A08' };
 
-/** The sale a request is about: what was sold and for how much, when, how paid and by whom. */
+/** The sale a request is about: what was sold and for how much, when, how paid and by whom; then the payment. */
 function SaleRow({
-    sale,
+    request: { sale, payment },
     tz,
     actions,
     below,
     children,
 }: {
-    sale: Sale;
+    request: VoidRequestRow;
     tz: string;
     actions?: ReactNode;
     below?: ReactNode;
@@ -104,13 +124,18 @@ function SaleRow({
     return (
         <Row
             picture={<SalePicture lines={sale.lines} />}
-            title={`${sold} · ${sale.total.text}`}
+            title={[
+                sale.order && `Order ${sale.order.number}`,
+                sold,
+                sale.total.text,
+            ]
+                .filter(Boolean)
+                .join(' · ')}
             actions={actions}
             below={below}
         >
             <p>
-                Sold <DayTime ms={sale.ts_ms} tz={tz} /> ·{' '}
-                {paidBy(sale.method?.name)} · by{' '}
+                Sold <DayTime ms={sale.ts_ms} tz={tz} /> · {payText(sale)} · by{' '}
                 {withDevice(sale.recorded_by, sale.device)}
                 {sale.by_owner && (
                     <>
@@ -125,20 +150,21 @@ function SaleRow({
                 certain={sale.time_certain}
             />
             <SaleMarks brief sale={sale} id={sale.id} />
+            {payment && <PaymentLine payment={payment} tz={tz} />}
             {children}
         </Row>
     );
 }
 
 function Outcome({ request }: { request: VoidRequestRow }) {
-    const voided = request.decision?.outcome === 'approve';
+    const approved = request.decision?.outcome === 'approve';
 
     return (
         <>
-            <Badge variant={voided ? 'destructive' : 'secondary'}>
-                {voided ? 'Voided' : 'Rejected'}
+            <Badge variant={approved ? 'destructive' : 'secondary'}>
+                {approved ? words(request).approved : 'Rejected'}
             </Badge>
-            {voided && request.after_close && (
+            {approved && request.after_close && (
                 <Badge variant="outline">Adjustment after close</Badge>
             )}
         </>
@@ -156,16 +182,17 @@ function PendingRequest({
         outcome: 'approve',
         note: '',
     });
+    const { asked, approve, decision } = words(request);
     const answer = (outcome: 'approve' | 'reject') => {
         form.transform((data) => ({ ...data, outcome }));
-        form.post(voidDecisions.store.url(request.id), {
+        form.post(decision.store.url(request.id), {
             preserveScroll: true,
         });
     };
 
     return (
         <SaleRow
-            sale={request.sale}
+            request={request}
             tz={tz}
             below={
                 <>
@@ -189,7 +216,7 @@ function PendingRequest({
                                 disabled={form.processing}
                                 onClick={() => answer('approve')}
                             >
-                                Approve void
+                                {approve}
                             </Button>
                             <Button
                                 type="button"
@@ -206,8 +233,7 @@ function PendingRequest({
         >
             <p className="mt-1 text-base text-foreground">“{request.reason}”</p>
             <p>
-                {withDevice(request.requested_by, request.device)} asked to void
-                it
+                {withDevice(request.requested_by, request.device)} {asked}
             </p>
             <LateTimes
                 verb="Asked"

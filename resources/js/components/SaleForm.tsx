@@ -5,7 +5,7 @@ import FormError from '@/components/FormError';
 import ItemCards from '@/components/ItemCards';
 import NameField from '@/components/NameField';
 import NewOrder from '@/components/NewOrder';
-import PaymentChoice, { CASH } from '@/components/PaymentChoice';
+import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import Picture from '@/components/Picture';
 import { QuantityField } from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
@@ -52,10 +52,10 @@ export default function SaleForm({
 }) {
     const [key, setKey] = useState(submitKey);
     const [next, setNext] = useState(0);
-    const [made, setMade] = useState<OrderMade>();
+    const [made, setMade] = useState<OrderMade & { owed: string | null }>();
     const total = useRef<HTMLParagraphElement>(null);
     const form = useForm({
-        // `cash` or the id of a method, so that a method keeps its place when it is changed.
+        // `cash`, `later` or the id of a method, so that a method keeps its place when it is changed.
         pay_by: CASH,
         reference: '',
         name: '',
@@ -63,8 +63,6 @@ export default function SaleForm({
     });
     const { data, processing } = form;
     const errors: Partial<Record<string, string>> = form.errors;
-    const cash = data.pay_by === CASH;
-    const method = methods.find((m) => m.id === data.pay_by);
     const byId = new Map(items.map((item) => [item.id, item]));
     const lineError = (i: number, field: string) =>
         errors[`lines.${i}.${field}`];
@@ -76,6 +74,9 @@ export default function SaleForm({
     const laundry = data.lines.some((l) =>
         ['washer', 'dryer'].includes(byId.get(l.item_id)?.kind ?? ''),
     );
+    // Without an order there is nothing to find the money by later (014 AS8-2).
+    const payBy = data.pay_by === LATER && !laundry ? CASH : data.pay_by;
+    const method = methods.find((m) => m.id === payBy);
     const price = (l: Draft) => byId.get(l.item_id)?.price.minor ?? 0;
     // As shown; the server adds it up again from its own prices.
     const totalMinor = data.lines.reduce(
@@ -115,7 +116,7 @@ export default function SaleForm({
     form.transform((d) => ({
         shift_id: shiftId,
         submit_key: key,
-        payment: method ? 'method' : CASH,
+        payment: method ? 'method' : payBy,
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
         name: (laundry && d.name.trim()) || null,
@@ -135,7 +136,10 @@ export default function SaleForm({
                 form.reset();
                 // The button is off now, so the keyboard goes on from here once the order is closed.
                 total.current?.focus();
-                setMade((page.flash as Flash).order);
+                const { order } = page.flash as Flash;
+                const owed =
+                    payBy === LATER ? moneyText(totalMinor, currency) : null;
+                setMade(order && { ...order, owed });
             },
         });
     };
@@ -209,7 +213,8 @@ export default function SaleForm({
                         )}
                         <PaymentChoice
                             methods={methods}
-                            payBy={data.pay_by}
+                            later={laundry}
+                            payBy={payBy}
                             onPayBy={(v) => form.setData('pay_by', v)}
                             reference={data.reference}
                             onReference={(v) => form.setData('reference', v)}
@@ -239,11 +244,11 @@ export default function SaleForm({
                                 processing ||
                                 stopped ||
                                 data.lines.length === 0 ||
-                                !(cash || method)
+                                !(method || payBy === CASH || payBy === LATER)
                             }
                             aria-busy={processing || undefined}
                         >
-                            {processing ? 'Recording…' : 'Record sale'}
+                            {processing ? 'Recording…' : recordText(payBy)}
                         </Button>
                     </div>
                 </div>
@@ -252,12 +257,16 @@ export default function SaleForm({
                 <NewOrder
                     shopId={shopId}
                     order={made}
+                    owed={made.owed}
                     onClose={() => setMade(undefined)}
                 />
             )}
         </>
     );
 }
+
+const recordText = (payBy: string) =>
+    payBy === LATER ? 'Record, not paid' : 'Record sale';
 
 function SaleLine({
     line,

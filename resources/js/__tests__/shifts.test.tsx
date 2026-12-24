@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import SaleList from '@/components/SaleList';
 import ShiftSummaryCard from '@/components/ShiftSummary';
 import ItemSales from '@/pages/ItemSales';
+import { EarlierOrders, NotPaidOrders } from '@/components/ShiftOrders';
 import NoShiftSales from '@/pages/Shifts/NoShift';
 import ShiftsIndex from '@/pages/Shifts/Index';
 import type {
+    EarlierPayment,
     MethodTotal,
     Money,
     NoShiftRow,
@@ -343,6 +345,7 @@ describe('Shifts/NoShift', () => {
                 owner_id="u-jude"
                 sold_by="jude"
                 sales={[]}
+                earlier={[]}
                 cash={peso(9_500)}
                 methods={[gcash(2_000)]}
                 voided={peso(4_000)}
@@ -376,9 +379,11 @@ describe('ItemSales', () => {
                         colour: null,
                         quantity: 3,
                         amount: peso(18_000),
+                        unpaid: peso(0),
                     },
                 ]}
                 total={peso(18_000)}
+                unpaid={peso(0)}
             />,
         );
 
@@ -386,6 +391,102 @@ describe('ItemSales', () => {
         expect(screen.getByText('Washer service')).toBeTruthy();
         expect(screen.getByText('3')).toBeTruthy();
         expect(screen.getAllByText('₱180.00')).toHaveLength(2);
+    });
+});
+
+describe('Orders paid later', () => {
+    it('f014 FR-034 shows how much of an item is not paid yet, only when some is', () => {
+        const row = (unpaid: number) => ({
+            item_id: 'i-wash',
+            name: 'Wash',
+            kind: 'washer' as const,
+            icon: null,
+            colour: null,
+            quantity: 3,
+            amount: peso(18_000),
+            unpaid: peso(unpaid),
+        });
+        const show = (unpaid: number) =>
+            render(
+                <ItemSales
+                    filters={{ from: '2026-12-01', to: '2026-12-02' }}
+                    fields={{}}
+                    rows={[row(unpaid)]}
+                    total={peso(18_000)}
+                    unpaid={peso(unpaid)}
+                />,
+            );
+        show(6_000);
+        expect(
+            screen.getByRole('columnheader', { name: 'Not paid yet' }),
+        ).toBeTruthy();
+        expect(screen.getAllByText('₱60.00')).toHaveLength(2);
+        cleanup();
+
+        show(0);
+        expect(screen.queryByText('Not paid yet')).toBeNull();
+    });
+
+    it('f014 AS8-7 a shift lists what was not paid when it closed, and what it took for earlier orders', () => {
+        const sold = {
+            id: 's1',
+            order: { id: 'o27', number: 27 },
+            ts_ms: open.opened_ms,
+            total: peso(14_000),
+        } as Sale;
+        const paid = {
+            order: { id: 'o12', number: 12 },
+            name: 'Ana',
+            sold_ms: open.opened_ms - 86_400_000,
+            payment: {
+                id: 'p1',
+                ts_ms: open.opened_ms,
+                by: 'ben',
+                device: null,
+                amount: peso(9_000),
+                method: { id: 'm-gcash', name: 'GCash' },
+                reference: '1234567890123',
+                photo: 'none',
+            },
+        } as unknown as EarlierPayment;
+        render(
+            <>
+                <NotPaidOrders
+                    title="Not paid when it closed"
+                    sales={[sold]}
+                    tz="Asia/Manila"
+                />
+                <EarlierOrders payments={[paid]} tz="Asia/Manila" />
+            </>,
+        );
+
+        const list = (name: string) => screen.getByRole('table', { name });
+        const unpaid = list('Not paid when it closed');
+        expect(unpaid.textContent).toContain('₱140.00');
+        expect(unpaid.querySelector('a')?.getAttribute('href')).toBe(
+            '/orders/o27',
+        );
+        const earlier = list('Paid for earlier orders');
+        expect(earlier.textContent).toContain('ben');
+        expect(earlier.textContent).toContain('GCash, 1234567890123');
+        expect(earlier.textContent).toContain('₱90.00');
+        expect(earlier.querySelector('a')?.getAttribute('href')).toBe(
+            '/orders/o12',
+        );
+    });
+
+    it('shows neither list when there is nothing on it', () => {
+        const { container } = render(
+            <>
+                <NotPaidOrders
+                    title="Not paid yet"
+                    sales={[]}
+                    tz="Asia/Manila"
+                />
+                <EarlierOrders payments={[]} tz="Asia/Manila" />
+            </>,
+        );
+        expect(container.textContent).toBe('');
     });
 });
 
@@ -414,6 +515,8 @@ describe('A shift with owner sales', () => {
             state: 'recorded',
             voids: [],
             can_request_void: false,
+            owed: false,
+            payments: [],
         });
         render(
             <>

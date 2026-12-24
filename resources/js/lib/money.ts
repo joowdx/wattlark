@@ -1,3 +1,5 @@
+import type { Money } from '@/types';
+
 const SYMBOLS: Record<string, string> = { PHP: '₱', USD: '$', EUR: '€' };
 
 /**
@@ -9,4 +11,15 @@ export function moneyText(minor: number, currency: string): string {
     const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ',');
 
     return `${minor < 0 ? '-' : ''}${SYMBOLS[currency] ?? `${currency} `}${grouped}.${cents}`;
+}
+
+/** `140 pesos` for a screen reader; another currency as it is written. */
+export function spokenMoney({ minor, text }: Money): string {
+    if (!text.startsWith(SYMBOLS.PHP)) {
+        return text;
+    }
+
+    const amount = text.slice(1).replace(/\.00$/, '');
+
+    return `${amount} ${minor === 100 ? 'peso' : 'pesos'}`;
 }

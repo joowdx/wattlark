@@ -1,5 +1,6 @@
 import ReceiptPhoto from '@/components/ReceiptPhoto';
 import { Badge } from '@/components/ui/badge';
+import { receiptPhotos } from '@/lib/routes';
 import type { SalePayment } from '@/types';
 
 /**
@@ -10,11 +11,14 @@ export default function SaleMarks({
     sale,
     id,
     brief = false,
+    photos = receiptPhotos,
 }: {
     sale: SalePayment;
-    /** The stored sale; null while it is held. */
+    /** The stored sale or payment; null while it is held. */
     id: string | null;
     brief?: boolean;
+    /** Where the photo of it is. */
+    photos?: Pick<typeof receiptPhotos, 'show'>;
 }) {
     const marks = [
         sale.ref_source === 'typed' && 'Typed',
@@ -37,7 +41,12 @@ export default function SaleMarks({
                     {mark}
                 </Badge>
             ))}
-            {photo && <ReceiptPhoto state={sale.photo} saleId={id} />}
+            {photo && (
+                <ReceiptPhoto
+                    state={sale.photo}
+                    src={id && photos.show.url(id)}
+                />
+            )}
         </div>
     );
 }

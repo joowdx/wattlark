@@ -9,10 +9,13 @@ import type { OrderMade } from '@/types';
 export default function NewOrder({
     shopId,
     order,
+    owed,
     onClose,
 }: {
     shopId: string;
     order: OrderMade;
+    /** How much, when it is to be paid later. */
+    owed: string | null;
     onClose: () => void;
 }) {
     return (
@@ -25,6 +28,11 @@ export default function NewOrder({
                     {order.name && (
                         <p className="text-2xl font-bold wrap-anywhere">
                             {order.name}
+                        </p>
+                    )}
+                    {owed && (
+                        <p className="text-lg font-semibold text-warning">
+                            Not paid {owed}
                         </p>
                     )}
                     <p className="text-muted-foreground">

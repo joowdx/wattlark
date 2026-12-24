@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import VoidRequests from '@/pages/VoidRequests';
-import type { Sale, VoidRequestRow } from '@/types';
+import type { PaymentInfo, Sale, VoidRequestRow } from '@/types';
 
 // Voids (003 T065): the sale shows who asked and the answer, a request carries its reason, and the
 // owner's two answers post the outcome.
@@ -112,6 +112,8 @@ const sale: Sale = {
     state: 'void_pending',
     voids: [],
     can_request_void: true,
+    owed: false,
+    payments: [],
 };
 
 const request = (decided: boolean): VoidRequestRow => ({
@@ -126,6 +128,7 @@ const request = (decided: boolean): VoidRequestRow => ({
         ? { outcome: 'reject', note: 'It was a wash.', by: 'owner', ts_ms: 1 }
         : null,
     after_close: false,
+    payment: null,
     sale,
     shift_id: 'shift-1',
 });
@@ -170,6 +173,41 @@ describe('voids', () => {
             {
                 url: '/void-requests/req-1/decision',
                 body: { outcome: 'approve', note: 'ok' },
+            },
+        ]);
+    });
+
+    it('f014 AS8-11 shows a payment to undo beside the voids, with its own answers', () => {
+        const payment: PaymentInfo = {
+            ...sale,
+            id: 'pay-1',
+            late: false,
+            by: 'ben',
+            amount: money(6_000),
+            state: 'counts',
+            undos: [],
+            can_undo: false,
+        };
+        const undo = (decided: boolean): VoidRequestRow => ({
+            ...request(decided),
+            reason: 'wrong order',
+            payment,
+            sale: { ...sale, payment: 'later', order: { id: 'o', number: 27 } },
+        });
+        render(<VoidRequests requests={[undo(false), undo(true)]} />);
+
+        const [waiting, answered] = screen.getAllByRole('listitem');
+        expect(waiting.textContent).toContain('Order 27 · Wash');
+        expect(waiting.textContent).toMatch(/Paid ₱60\.00, Cash, .*ben/);
+        expect(waiting.textContent).toContain('ana asked to undo the payment');
+        expect(answered.textContent).toContain(
+            'ana asked to undo the payment: “wrong order”',
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Undo payment' }));
+        expect(state.posted).toEqual([
+            {
+                url: '/payment-undo-requests/req-1/decision',
+                body: { outcome: 'approve', note: '' },
             },
         ]);
     });

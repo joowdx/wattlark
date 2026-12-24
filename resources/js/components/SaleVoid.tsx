@@ -10,13 +10,19 @@ import { voidRequests } from '@/lib/routes';
 import type { Sale, VoidInfo } from '@/types';
 
 /** Who asked for the sale's latest void and why, and the owner's answer (003 AS3-1 to AS3-3). */
-export function VoidNote({ info }: { info: VoidInfo }) {
+export function VoidNote({
+    info,
+    asked = 'asked to void it',
+}: {
+    info: VoidInfo;
+    asked?: string;
+}) {
     const decision = info.decision;
 
     return (
         <div className="text-sm text-muted-foreground">
             <p>
-                {withDevice(info.requested_by, info.device)} asked to void it: “
+                {withDevice(info.requested_by, info.device)} {asked}: “
                 {info.reason}”
             </p>
             <LateTimes

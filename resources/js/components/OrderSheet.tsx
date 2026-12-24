@@ -9,19 +9,20 @@ import MachinePicker from '@/components/MachinePicker';
 import NameForm from '@/components/NameForm';
 import NotReached from '@/components/NotReached';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
-import { VoidBadge } from '@/components/OrderRow';
+import { OwedBadge, VoidBadge } from '@/components/OrderRow';
 import PackedQuestions from '@/components/PackedQuestions';
 import ReasonForm from '@/components/ReasonForm';
 import ReleasedOrder from '@/components/ReleasedOrder';
 import ReleaseForm from '@/components/ReleaseForm';
 import SheetView from '@/components/SheetView';
 import StageSign from '@/components/StageSign';
+import TakePayment from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
 import { runOf, stageText, unmarkedRuns } from '@/lib/queue';
 import { orders as orderPages } from '@/lib/routes';
-import type { OrderRow as Order, QueueMachine, StepSent } from '@/types';
+import type { OrderRow as Order, QueueMachine, StepSent, Till } from '@/types';
 
 type Queue = {
     orders: Order[];
@@ -30,14 +31,18 @@ type Queue = {
     tz: string;
 };
 
-type View = Asked | { ask: 'packed' | 'release' | 'name' } | null;
+type View =
+    | Asked
+    | { ask: 'packed' | 'release' | 'name' }
+    | { ask: 'pay'; release: boolean }
+    | null;
 
 /** An order of the queue, over the page: where it is, its next step, and what else can be done. */
 export default function OrderSheet({
     order,
     onClose,
     ...queue
-}: Queue & { order: Order; onClose: () => void }) {
+}: Queue & { order: Order; till: Till; onClose: () => void }) {
     return (
         <FormOverlay title={`Order ${order.number}`} onClose={onClose}>
             <Steps order={order} {...queue} />
@@ -45,7 +50,11 @@ export default function OrderSheet({
     );
 }
 
-function Steps({ order, ...queue }: Queue & { order: Order }) {
+function Steps({
+    order,
+    till,
+    ...queue
+}: Queue & { order: Order; till: Till }) {
     const { close, setBusy } = useOverlay();
     const [view, setView] = useState<View>(null);
     const { mark, errors, unreached, sending } = useMarkStep(order.id, {
@@ -60,6 +69,10 @@ function Steps({ order, ...queue }: Queue & { order: Order }) {
 
     if (view?.ask === 'name') {
         return <NameForm order={order} known={queue.orders} />;
+    }
+
+    if (view?.ask === 'pay') {
+        return <TakePayment order={order} till={till} release={view.release} />;
     }
 
     return (
@@ -83,6 +96,9 @@ function Steps({ order, ...queue }: Queue & { order: Order }) {
                                 error={reasonError(errors)}
                                 disabled={sending}
                                 onStep={send}
+                                onPay={() =>
+                                    setView({ ask: 'pay', release: false })
+                                }
                             />
                         )}
                     </>
@@ -102,6 +118,7 @@ function Steps({ order, ...queue }: Queue & { order: Order }) {
                                 : send({ step: 'packed' })
                         }
                         onRelease={() => setView({ ask: 'release' })}
+                        onPay={(release) => setView({ ask: 'pay', release })}
                     />
                 )}
                 {view?.ask === 'machine' && (
@@ -203,6 +220,7 @@ function Heading({
                     <StageSign stage={order.stage} />
                     {stageText(order.stage)}
                 </p>
+                {order.owed && <OwedBadge owed={order.owed} />}
                 {order.void && <VoidBadge state={order.void} />}
                 <Link
                     href={orderPages.show.url(order.id)}

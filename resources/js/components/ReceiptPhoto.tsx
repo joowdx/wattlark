@@ -7,7 +7,6 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
-import { receiptPhotos } from '@/lib/routes';
 import type { PhotoState } from '@/types';
 
 /** Why there is no photo to open, for a sale that was recorded with one. */
@@ -20,12 +19,13 @@ const ABSENT: Partial<Record<PhotoState, string>> = {
 /** The photo of a sale's receipt, opened over the page, or why it cannot be (015 AS8-8). */
 export default function ReceiptPhoto({
     state,
-    saleId,
+    src,
 }: {
     state: PhotoState;
-    saleId: string | null;
+    /** Where it is; null while its sale is held. */
+    src: string | null;
 }) {
-    if (state !== 'here' || !saleId) {
+    if (state !== 'here' || !src) {
         return (
             <span className="text-xs text-muted-foreground">
                 {ABSENT[state]}
@@ -44,11 +44,11 @@ export default function ReceiptPhoto({
                 <SheetHeader>
                     <SheetTitle>Receipt</SheetTitle>
                     <SheetDescription>
-                        The photo taken when the sale was recorded.
+                        The photo taken when it was paid.
                     </SheetDescription>
                 </SheetHeader>
                 <img
-                    src={receiptPhotos.show.url(saleId)}
+                    src={src}
                     alt="The customer's receipt"
                     className="w-full px-4 pb-4"
                 />

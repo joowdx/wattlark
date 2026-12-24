@@ -103,6 +103,7 @@ const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
     undoes_next: null,
     runs: [run('washer', 1), run('dryer', 1)],
     void: null,
+    owed: null,
     released: null,
     ...more,
 });
@@ -127,7 +128,14 @@ const MACHINES = [
 ];
 
 const show = (orders: OrderRow[], machines = MACHINES) =>
-    render(<Queue orders={orders} machines={machines} server_now_ms={NOW} />);
+    render(
+        <Queue
+            orders={orders}
+            machines={machines}
+            till={{ open_shift: null, methods: [] }}
+            server_now_ms={NOW}
+        />,
+    );
 const row = (number: number) =>
     document.querySelector<HTMLElement>(`[data-order="${number}"]`)!;
 const sheet = () => screen.getByRole('dialog');
@@ -472,6 +480,7 @@ describe('an order in the queue', () => {
             <Queue
                 orders={[changed]}
                 machines={MACHINES}
+                till={{ open_shift: null, methods: [] }}
                 server_now_ms={NOW}
             />,
         );
@@ -548,6 +557,7 @@ describe('a new order', () => {
             <NewOrder
                 shopId="s1"
                 order={{ id: 'o27', number: 27, name: null }}
+                owed={null}
                 onClose={() => {}}
             />,
         );

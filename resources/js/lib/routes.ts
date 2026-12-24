@@ -67,6 +67,25 @@ export const releasedOrders = {
     index: route('get', '/shops/{shop}/released-orders'),
 };
 
+export const unpaidOrders = {
+    index: route('get', '/shops/{shop}/unpaid-orders'),
+};
+
+export const laterPayments = {
+    store: route('post', '/orders/{order}/payments'),
+};
+
+export const paymentUndoRequests = {
+    store: route('post', '/payments/{later_payment}/undo'),
+};
+
+export const paymentUndoDecisions = {
+    store: route(
+        'post',
+        '/payment-undo-requests/{payment_undo_request}/decision',
+    ),
+};
+
 export const orderSteps = {
     store: route('post', '/orders/{order}/steps'),
 };
@@ -77,6 +96,10 @@ export const orderNames = {
 
 export const receiptPhotos = {
     show: route('get', '/sales/{sale}/receipt-photo'),
+};
+
+export const paymentPhotos = {
+    show: route('get', '/payments/{later_payment}/receipt-photo'),
 };
 
 export const home = {

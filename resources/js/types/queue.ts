@@ -1,4 +1,4 @@
-import type { MachineStatus } from './index';
+import type { MachineStatus, Money, Till } from './index';
 
 // The queue page's props (014 contracts/owner-web.md), as src/http/resources/orders.rs sends them.
 
@@ -40,6 +40,8 @@ export type OrderRow = {
     undoes_next: string | null;
     runs: RunRow[];
     void: 'requested' | 'voided' | null;
+    /** What is still to be paid; null when nothing is. */
+    owed: Money | null;
     released: {
         ms: number;
         by: string;
@@ -47,7 +49,7 @@ export type OrderRow = {
         device: string | null;
         /** It was not ready yet. */
         early: boolean;
-        /** Why it was released before it was ready. */
+        /** Why it was released before it was ready, or without payment. */
         reason: string | null;
     } | null;
 };
@@ -65,9 +67,13 @@ export type QueuePage = {
     orders: OrderRow[];
     machines: QueueMachine[];
     server_now_ms: number;
+    till: Till;
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
 };
+
+/** An order on the list of those not paid. */
+export type UnpaidRow = OrderRow & { sold_by: string };
 
 /** Why a marked step changed nothing. */
 export type NoEffect =

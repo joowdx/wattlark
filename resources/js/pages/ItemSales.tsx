@@ -23,6 +23,8 @@ type Row = {
     colour: number | null;
     quantity: number;
     amount: Money;
+    /** How much of it nobody paid yet (014 FR-034). */
+    unpaid: Money;
 };
 
 /** What each item sold over the shop's days, voided sales left out (003 AS4-5). */
@@ -31,11 +33,13 @@ export default function ItemSales({
     fields,
     rows,
     total,
+    unpaid,
 }: {
     filters: { from: string | null; to: string | null };
     fields: Partial<Record<'from' | 'to', string>>;
     rows: Row[];
     total: Money;
+    unpaid: Money;
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
     const action = itemSales.index.url(shop.id);
@@ -148,6 +152,17 @@ export default function ItemSales({
                             cell: (r) => r.amount.text,
                             foot: total.text,
                         },
+                        ...(unpaid.minor > 0
+                            ? [
+                                  {
+                                      key: 'unpaid',
+                                      label: 'Not paid yet',
+                                      align: 'end' as const,
+                                      cell: (r: Row) => r.unpaid.text,
+                                      foot: unpaid.text,
+                                  },
+                              ]
+                            : []),
                     ]}
                 />
             )}

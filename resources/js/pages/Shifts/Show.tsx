@@ -7,6 +7,7 @@ import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
 import SalesTabs from '@/components/SalesTabs';
 import SectionHeading from '@/components/SectionHeading';
+import { EarlierOrders, NotPaidOrders } from '@/components/ShiftOrders';
 import ShiftNotes from '@/components/ShiftNotes';
 import ShiftSummary from '@/components/ShiftSummary';
 import { VoidNote } from '@/components/SaleVoid';
@@ -17,6 +18,7 @@ import { withDevice } from '@/lib/labels';
 import { shiftReconciliations } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type {
+    EarlierPayment,
     Sale,
     SharedProps,
     ShiftSummary as Summary,
@@ -32,12 +34,17 @@ export default function ShiftShow({
     shift,
     sales,
     after_closing,
+    not_paid,
+    earlier,
     pending_at_close,
     can_close,
 }: {
     shift: Summary;
     sales: Sale[];
     after_closing: Sale[];
+    /** Its orders nobody had paid when it closed, or while it is open, not yet. */
+    not_paid: Sale[];
+    earlier: EarlierPayment[];
     pending_at_close: VoidInfo[];
     can_close: boolean;
 }) {
@@ -86,6 +93,14 @@ export default function ShiftShow({
                         <SectionHeading id="shift-sales">Sales</SectionHeading>
                         <SaleList sales={sales} tz={tz} allVoids />
                     </section>
+                    <NotPaidOrders
+                        title={
+                            open ? 'Not paid yet' : 'Not paid when it closed'
+                        }
+                        sales={not_paid}
+                        tz={tz}
+                    />
+                    <EarlierOrders payments={earlier} tz={tz} />
                     {after_closing.length > 0 && (
                         <section
                             aria-labelledby="shift-after"

@@ -14,6 +14,7 @@ export default function ReleasedOrder({
     error,
     disabled,
     onStep,
+    onPay,
 }: {
     order: Order;
     released: NonNullable<Order['released']>;
@@ -22,6 +23,7 @@ export default function ReleasedOrder({
     error?: string;
     disabled: boolean;
     onStep: (step: StepSent) => void;
+    onPay: () => void;
 }) {
     const [asking, setAsking] = useState(false);
     const notDone = order.runs.filter((r) => r.state === 'not_done');
@@ -37,6 +39,11 @@ export default function ReleasedOrder({
                 {released.reason && <p>Reason: {released.reason}</p>}
                 {notDone.length > 0 && <p>Not done: {soldText(notDone)}.</p>}
             </div>
+            {order.owed && !asking && (
+                <Button disabled={disabled} onClick={onPay}>
+                    Take payment
+                </Button>
+            )}
             {undoes && !asking && (
                 <Button
                     variant="outline"

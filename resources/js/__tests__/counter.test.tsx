@@ -461,6 +461,8 @@ const owners: Sale = {
     state: 'recorded',
     voids: [],
     can_request_void: false,
+    owed: false,
+    payments: [],
 };
 
 describe('Counter', () => {

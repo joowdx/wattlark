@@ -32,6 +32,13 @@ export default function ShiftAdjustment({ shift }: { shift: ShiftSummary }) {
         ]);
     }
 
+    if (a.undone_count > 0) {
+        lines.push([
+            `${a.undone_count === 1 ? '1 payment' : `${a.undone_count} payments`} undone after closing`,
+            change(a.undone, true),
+        ]);
+    }
+
     if (a.moved) {
         const out = a.moved.minor < 0;
         lines.push([

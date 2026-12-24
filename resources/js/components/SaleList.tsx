@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import Empty from '@/components/Empty';
+import LaterPayments from '@/components/LaterPayments';
 import LateTimes from '@/components/LateTimes';
 import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
@@ -11,6 +12,7 @@ import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
 import { orders } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type { Sale, SharedProps, SaleLine } from '@/types';
 
 /**
@@ -56,8 +58,11 @@ export default function SaleList({
                                     </Badge>
                                 </Link>
                             )}
-                            <Badge variant="outline">
-                                {paidBy(sale.method?.name)}
+                            <Badge
+                                variant="outline"
+                                className={cn(sale.owed && 'text-warning')}
+                            >
+                                {payText(sale)}
                             </Badge>
                             {sale.state !== 'recorded' && (
                                 <Badge
@@ -114,6 +119,7 @@ export default function SaleList({
                     )}
                     {sale.reference && <p>Reference {sale.reference}</p>}
                     <SaleMarks sale={sale} id={sale.id} />
+                    <LaterPayments payments={sale.payments} tz={tz} />
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
                         (v) => (
                             <VoidNote key={v.id} info={v} />
@@ -123,6 +129,19 @@ export default function SaleList({
             ))}
         </ul>
     );
+}
+
+/** How it was paid; the payments of a sale paid later have their own lines. */
+export function payText({ payment, owed, method, state }: Sale): string {
+    if (payment !== 'later') {
+        return paidBy(method?.name);
+    }
+
+    if (owed) {
+        return 'Not paid';
+    }
+
+    return state === 'voided' ? 'Pay later' : 'Paid later';
 }
 
 /** What was sold: one item's picture, or several as one. */
