@@ -56,12 +56,23 @@ function describe(period: ReconciliationPeriod): string {
         : `${period.from ?? 'the start'} to ${period.to ?? 'today'}`;
 }
 
-function Row({ row, tz }: { row: MachineRow; tz: string }) {
+function Row({
+    row,
+    tz,
+    label,
+}: {
+    row: MachineRow;
+    tz: string;
+    label?: string;
+}) {
     const notes = rowNotes(row);
 
     return (
         <Card>
             <CardHeader>
+                {label && (
+                    <p className="text-sm text-muted-foreground">{label}</p>
+                )}
                 <CardTitle>
                     {row.sold} sold, {row.counted_label}
                 </CardTitle>
@@ -205,6 +216,11 @@ function Entries({ entries, tz }: { entries: TimelineEntry[]; tz: string }) {
                                         {kinds[e.kind]}
                                     </Badge>
                                     <What entry={e} tz={tz} />
+                                    {e.no_shift && (
+                                        <Badge variant="outline">
+                                            No shift
+                                        </Badge>
+                                    )}
                                 </div>
                             </li>
                         ))}
@@ -223,6 +239,7 @@ export default function ReconciliationMachine({
     period,
     machine,
     row,
+    no_shift,
     shop_stretches,
     entries,
     open,
@@ -232,6 +249,7 @@ export default function ReconciliationMachine({
     period: ReconciliationPeriod;
     machine: MachineRow['machine'];
     row: MachineRow | null;
+    no_shift: MachineRow | null;
     shop_stretches: Stretch[];
     entries: TimelineEntry[];
     open: boolean;
@@ -276,6 +294,9 @@ export default function ReconciliationMachine({
                 </Alert>
             )}
             {row && <Row row={row} tz={tz} />}
+            {no_shift && (
+                <Row row={no_shift} tz={tz} label="With no shift open" />
+            )}
             {shop_stretches.length > 0 && (
                 <Alert>
                     <AlertTitle>No plug could be read for a while</AlertTitle>

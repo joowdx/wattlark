@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import SaleList from '@/components/SaleList';
 import ShiftSummaryCard from '@/components/ShiftSummary';
 import ItemSales from '@/pages/ItemSales';
+import NoShiftSales from '@/pages/Shifts/NoShift';
 import ShiftsIndex from '@/pages/Shifts/Index';
-import type { Money, Sale, ShiftSummary } from '@/types';
+import type { Money, NoShiftRow, Sale, ShiftSummary } from '@/types';
 
 // The owner's shift list and item totals (003 T079): the totals row, the open shift's flags, and
 // filters that go into the address with the empty ones left out.
@@ -19,7 +20,9 @@ vi.mock('@/layouts/AppLayout', () => ({
 }));
 
 vi.mock('@inertiajs/react', () => ({
-    Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
     useForm: () => ({}),
     router: {
         get: (url: string, data: Record<string, string>) =>
@@ -73,6 +76,7 @@ describe('Shifts/Index', () => {
                 fields={{}}
                 attendants={[{ id: 'u-ben', username: 'ben' }]}
                 shifts={[open]}
+                no_shift={[]}
                 totals={{
                     float: peso(50_000),
                     cash: peso(6_000),
@@ -91,6 +95,66 @@ describe('Shifts/Index', () => {
         expect(screen.getAllByText('₱560.00')).toHaveLength(2);
     });
 
+    it('f011 AS2-6 puts the owner’s no-shift sales among the shifts, by their last sale', () => {
+        const noShift = (date: string, last_ms: number): NoShiftRow => ({
+            date,
+            owner_id: 'u-jude',
+            owner: 'jude',
+            sales: 3,
+            cash: peso(9_500),
+            gcash: peso(2_000),
+            voided: peso(4_000),
+            last_ms,
+        });
+        render(
+            <ShiftsIndex
+                filters={{ attendant: null, from: null, to: null }}
+                fields={{}}
+                attendants={[]}
+                shifts={[open]}
+                no_shift={[
+                    noShift('2026-12-03', open.opened_ms + 86_400_000),
+                    noShift('2026-12-01', open.opened_ms - 86_400_000),
+                ]}
+                totals={{
+                    float: peso(50_000),
+                    cash: peso(25_000),
+                    gcash: peso(4_000),
+                    voided: peso(13_000),
+                    expected: peso(56_000),
+                    counted: null,
+                    difference: null,
+                }}
+            />,
+        );
+
+        const rows = screen.getAllByRole('row').slice(1);
+        expect(
+            rows.map((r) => r.querySelector('a')?.getAttribute('href')),
+        ).toEqual([
+            '/shops/shop-1/no-shift-sales/2026-12-03?owner=u-jude',
+            '/shifts/shift-2',
+            '/shops/shop-1/no-shift-sales/2026-12-01?owner=u-jude',
+            undefined,
+        ]);
+        const cells = [...rows[0].querySelectorAll('td')].map(
+            (c) => c.textContent,
+        );
+        expect(cells[0]).toContain('No shift');
+        expect(cells[0]).toContain('3 sales');
+        expect(cells.slice(1)).toEqual([
+            '₱95.00',
+            '₱20.00',
+            '₱40.00',
+            '—',
+            '—',
+            '—',
+        ]);
+        expect(rows[3].textContent).toContain(
+            'Total of 1 shift and sales with no shift',
+        );
+    });
+
     it('sends the set filters only and shows a refused date beside its field', () => {
         render(
             <ShiftsIndex
@@ -104,6 +168,7 @@ describe('Shifts/Index', () => {
                 }}
                 attendants={[]}
                 shifts={[]}
+                no_shift={[]}
                 totals={{
                     float: peso(0),
                     cash: peso(0),
@@ -128,6 +193,29 @@ describe('Shifts/Index', () => {
                 data: { from: '2026-12-02', to: '2026-12-01' },
             },
         ]);
+    });
+});
+
+describe('Shifts/NoShift', () => {
+    it('f011 AS2-6 shows the day’s sales and what they took', () => {
+        render(
+            <NoShiftSales
+                date="2026-12-03"
+                sold_by="jude"
+                sales={[]}
+                cash={peso(9_500)}
+                gcash={peso(2_000)}
+                voided={peso(4_000)}
+            />,
+        );
+
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+            'Sales with no shift',
+        );
+        expect(screen.getByText(/2026-12-03, sold by jude/)).toBeTruthy();
+        expect(screen.getByText('₱95.00')).toBeTruthy();
+        expect(screen.getByText('₱20.00')).toBeTruthy();
+        expect(screen.getByText('₱40.00')).toBeTruthy();
     });
 });
 

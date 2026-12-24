@@ -44,7 +44,7 @@ pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
 pub use reconciliation::ReconciliationInputs;
-pub use sale::{ItemTotal, LineSpec, Payment, Sale, SaleFactory, SaleLine, SalePolicy};
+pub use sale::{ItemTotal, LineSpec, NoShiftDay, Payment, Sale, SaleFactory, SaleLine, SalePolicy};
 pub use server_run::ServerRun;
 pub use shift::{Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shop::{Shop, ShopFactory};

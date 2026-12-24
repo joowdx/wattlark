@@ -41,3 +41,19 @@ pub struct ItemSalesFilter {
     pub from: Option<String>,
     pub to: Option<String>,
 }
+
+/// Whose sales a no-shift day shows; everyone's when not given.
+#[laravel::query]
+pub struct NoShiftFilter {
+    pub owner: Option<String>,
+}
+
+impl NoShiftFilter {
+    /// `Some(None)` when not given, `None` when it is no id.
+    pub fn owner(&self) -> Option<Option<laravel::str::Uuid>> {
+        match &self.owner {
+            Some(id) => id.trim().parse().ok().map(Some),
+            None => Some(None),
+        }
+    }
+}

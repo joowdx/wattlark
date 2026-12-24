@@ -136,6 +136,10 @@ export const shifts = {
     show: route('get', '/shifts/{shift}'),
 };
 
+export const noShiftSales = {
+    show: route('get', '/shops/{shop}/no-shift-sales/{date}'),
+};
+
 export const itemSales = {
     index: route('get', '/shops/{shop}/item-sales'),
 };

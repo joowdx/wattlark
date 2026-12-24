@@ -56,7 +56,7 @@ pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
 };
 pub use sales::{MachineRef, SaleResource, VoidInfo};
-pub use shifts::ShiftSummary;
+pub use shifts::{NoShiftRow, ShiftSummary};
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};

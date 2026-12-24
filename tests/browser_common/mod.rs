@@ -148,11 +148,12 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}` and `{catalogue_item}`
-/// filled in, so a new page cannot skip the checks. The live stream is not a page.
+/// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`
+/// and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let shift = a_closed_shift(f.shop).await;
     let product = a_product(f.shop).await;
+    let date = a_no_shift_day(f.shop).await;
     let mut pages: Vec<String> = app
         .routes()
         .iter()
@@ -165,6 +166,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
                 .replace("{machine}", &f.machine.to_string())
                 .replace("{shift}", &shift.to_string())
                 .replace("{catalogue_item}", &product.to_string())
+                .replace("{date}", &date)
         })
         .collect();
     for p in &pages {
@@ -187,6 +189,21 @@ async fn a_closed_shift(shop: Uuid) -> Uuid {
         .await
         .unwrap()
         .id
+}
+
+/// Today in `shop`, with an owner's sale made while no shift was open.
+async fn a_no_shift_day(shop: Uuid) -> String {
+    use app::models::{Sale, Shop, User};
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let owner = User::factory().create().await.unwrap();
+    let sale = Sale::factory()
+        .recycle(&shop)
+        .recycle(&owner)
+        .no_shift()
+        .create()
+        .await
+        .unwrap();
+    app::support::shop_time::local_text(sale.ts_ms, &shop.time_zone).unwrap()[..10].to_owned()
 }
 
 async fn a_product(shop: Uuid) -> Uuid {

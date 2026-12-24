@@ -12,8 +12,8 @@ pub struct ReconciliationInputs;
 
 impl ReconciliationInputs {
     /// The rows of `shop` for `period`: its shifts with the ones just before and after, their
-    /// machine sale lines, and what the plugs witnessed from the first opening to the last
-    /// close plus `grace_ms` (or `now_ms` while open).
+    /// machine sale lines and those sold with no shift in the same time, and what the plugs
+    /// witnessed from the first opening to the last close plus `grace_ms` (or to now while open).
     pub async fn load(
         shop: Uuid,
         period: &Period,
@@ -21,20 +21,22 @@ impl ReconciliationInputs {
         now_ms: i64,
     ) -> laravel::Result<Inputs> {
         let chosen = chosen(shop, period).await?;
+        // Every end is left out of what is read, so "to now" ends just after it.
+        let after_now = now_ms + 1;
         let ends = chosen
             .iter()
-            .map(|s| s.closed_ms.map_or(now_ms, |c| c + grace_ms));
-        // Days read every cycle of the days, for the ones counted with no shift open (R4).
+            .map(|s| s.closed_ms.map_or(after_now, |c| c + grace_ms + 1));
+        // Days read every sale and cycle of the days, for the ones no shift owns (011 R5).
         let (start, end_ms) = match *period {
             Period::Shift(_) => (
                 chosen.first().map(|s| s.opened_ms),
-                ends.max().unwrap_or(now_ms),
+                ends.max().unwrap_or(after_now),
             ),
             Period::Days { from_ms, to_ms, .. } => (
                 Some(from_ms.unwrap_or(0)),
-                ends.chain([to_ms.unwrap_or(now_ms)])
+                ends.chain([to_ms.unwrap_or(after_now)])
                     .max()
-                    .unwrap_or(now_ms),
+                    .unwrap_or(after_now),
             ),
         };
         let start_ms = start.unwrap_or(0);
@@ -56,7 +58,7 @@ impl ReconciliationInputs {
         };
         let sale_shifts: Vec<Uuid> = shifts.iter().filter(in_period).map(|s| s.id).collect();
         Ok(Inputs {
-            lines: activity::lines(&sale_shifts).await?,
+            lines: activity::lines(shop, &sale_shifts, start_ms, end_ms).await?,
             cycles: activity::cycles(shop, start_ms, end_ms).await?,
             unrecognised: activity::unrecognised(shop, start_ms, end_ms).await?,
             events: events(shop, start_ms, end_ms).await?,

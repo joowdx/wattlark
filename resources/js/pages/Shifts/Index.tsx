@@ -19,8 +19,8 @@ import {
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout';
 import { durationText } from '@/lib/time';
-import { shifts as shiftRoutes } from '@/lib/routes';
-import type { Money, SharedProps, ShiftSummary } from '@/types';
+import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
+import type { Money, NoShiftRow, SharedProps, ShiftSummary } from '@/types';
 
 type Filters = {
     attendant: string | null;
@@ -33,6 +33,17 @@ type Totals = Record<
 > &
     Record<'counted' | 'difference', Money | null>;
 
+/** Shifts by when they opened and no-shift sales by the last of them, newest first. */
+type Line =
+    { at: number; shift: ShiftSummary } | { at: number; noShift: NoShiftRow };
+
+function lines(shifts: ShiftSummary[], noShift: NoShiftRow[]): Line[] {
+    return [
+        ...shifts.map((s) => ({ at: s.opened_ms, shift: s })),
+        ...noShift.map((n) => ({ at: n.last_ms, noShift: n })),
+    ].sort((a, b) => b.at - a.at);
+}
+
 /** The filters that are set, for the address. */
 function query(f: Record<string, string>): Record<string, string> {
     return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ''));
@@ -40,19 +51,21 @@ function query(f: Record<string, string>): Record<string, string> {
 
 /**
  * The shop's shifts, newest first, with what each took and the sum of the listed ones (003 AS4-1,
- * AS4-2). The filters live in the address, so a filtered list can be bookmarked.
+ * AS4-2), and the owner's sales of each day made with no shift open (011 AS2-6). The filters live in the address, so a filtered list can be bookmarked.
  */
 export default function ShiftsIndex({
     filters,
     fields,
     attendants,
     shifts,
+    no_shift,
     totals,
 }: {
     filters: Filters;
     fields: Partial<Record<'from' | 'to', string>>;
     attendants: { id: string; username: string }[];
     shifts: ShiftSummary[];
+    no_shift: NoShiftRow[];
     totals: Totals;
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
@@ -71,13 +84,15 @@ export default function ShiftsIndex({
                 fields={fields}
                 attendants={attendants}
             />
-            {shifts.length === 0 ? (
+            {shifts.length + no_shift.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     No shifts match these filters.
                 </p>
             ) : (
                 <ShiftTable
                     shifts={shifts}
+                    noShift={no_shift}
+                    shopId={shop.id}
                     totals={totals}
                     tz={shop.time_zone}
                 />
@@ -177,10 +192,14 @@ function FilterForm({
 
 function ShiftTable({
     shifts,
+    noShift,
+    shopId,
     totals,
     tz,
 }: {
     shifts: ShiftSummary[];
+    noShift: NoShiftRow[];
+    shopId: string;
     totals: Totals;
     tz: string;
 }) {
@@ -207,59 +226,17 @@ function ShiftTable({
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {shifts.map((s) => (
-                        <TableRow key={s.id}>
-                            <TableCell>
-                                <div className="flex flex-col gap-1">
-                                    <Link
-                                        href={shiftRoutes.show.url(s.id)}
-                                        className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4"
-                                    >
-                                        {s.attendant},{' '}
-                                        <ShopTime
-                                            ms={s.opened_ms}
-                                            tz={tz}
-                                            seconds={false}
-                                            showZone={false}
-                                        />
-                                    </Link>
-                                    <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                                        {s.closed_ms === null ? (
-                                            <Badge variant="secondary">
-                                                Open{' '}
-                                                {durationText(s.age_ms ?? 0)}
-                                            </Badge>
-                                        ) : (
-                                            <>
-                                                Closed by {s.closed_by},{' '}
-                                                <ShopTime
-                                                    ms={s.closed_ms}
-                                                    tz={tz}
-                                                    seconds={false}
-                                                    showZone={false}
-                                                />
-                                            </>
-                                        )}
-                                        {s.clock_flag && (
-                                            <Badge variant="outline">
-                                                Clock changed during shift
-                                            </Badge>
-                                        )}
-                                    </span>
-                                </div>
-                            </TableCell>
-                            <Amounts
-                                row={[
-                                    s.cash,
-                                    s.gcash,
-                                    s.voided,
-                                    s.expected,
-                                    s.counted,
-                                    s.difference,
-                                ]}
+                    {lines(shifts, noShift).map((l) =>
+                        'shift' in l ? (
+                            <ShiftLine key={l.shift.id} s={l.shift} tz={tz} />
+                        ) : (
+                            <NoShiftLine
+                                key={`${l.noShift.date} ${l.noShift.owner_id}`}
+                                n={l.noShift}
+                                shopId={shopId}
                             />
-                        </TableRow>
-                    ))}
+                        ),
+                    )}
                 </TableBody>
                 <TableFooter>
                     <TableRow>
@@ -268,6 +245,7 @@ function ShiftTable({
                             {shifts.length === 1
                                 ? '1 shift'
                                 : `${shifts.length} shifts`}
+                            {noShift.length > 0 && ' and sales with no shift'}
                         </TableCell>
                         <Amounts
                             row={[
@@ -283,6 +261,84 @@ function ShiftTable({
                 </TableFooter>
             </Table>
         </div>
+    );
+}
+
+function ShiftLine({ s, tz }: { s: ShiftSummary; tz: string }) {
+    return (
+        <TableRow>
+            <TableCell>
+                <div className="flex flex-col gap-1">
+                    <Link
+                        href={shiftRoutes.show.url(s.id)}
+                        className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4"
+                    >
+                        {s.attendant},{' '}
+                        <ShopTime
+                            ms={s.opened_ms}
+                            tz={tz}
+                            seconds={false}
+                            showZone={false}
+                        />
+                    </Link>
+                    <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                        {s.closed_ms === null ? (
+                            <Badge variant="secondary">
+                                Open {durationText(s.age_ms ?? 0)}
+                            </Badge>
+                        ) : (
+                            <>
+                                Closed by {s.closed_by},{' '}
+                                <ShopTime
+                                    ms={s.closed_ms}
+                                    tz={tz}
+                                    seconds={false}
+                                    showZone={false}
+                                />
+                            </>
+                        )}
+                        {s.clock_flag && (
+                            <Badge variant="outline">
+                                Clock changed during shift
+                            </Badge>
+                        )}
+                    </span>
+                </div>
+            </TableCell>
+            <Amounts
+                row={[
+                    s.cash,
+                    s.gcash,
+                    s.voided,
+                    s.expected,
+                    s.counted,
+                    s.difference,
+                ]}
+            />
+        </TableRow>
+    );
+}
+
+/** No float and no count: this money was never in a drawer (011 AS2-6). */
+function NoShiftLine({ n, shopId }: { n: NoShiftRow; shopId: string }) {
+    return (
+        <TableRow>
+            <TableCell>
+                <div className="flex flex-col gap-1">
+                    <Link
+                        href={`${noShiftSales.show.url(shopId, n.date)}?owner=${n.owner_id}`}
+                        className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4"
+                    >
+                        No shift, {n.date}
+                    </Link>
+                    <span className="text-xs text-muted-foreground">
+                        {n.sales === 1 ? '1 sale' : `${n.sales} sales`} by{' '}
+                        {n.owner}
+                    </span>
+                </div>
+            </TableCell>
+            <Amounts row={[n.cash, n.gcash, n.voided, null, null, null]} />
+        </TableRow>
     );
 }
 

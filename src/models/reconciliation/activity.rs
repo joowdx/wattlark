@@ -5,11 +5,25 @@ use laravel::str::Uuid;
 use crate::actions::reconciliations::{CycleIn, LineIn, SpanIn};
 use crate::models::{Cycle, Sale, SaleLine, UnrecognisedActivity, VoidHistory};
 
-pub async fn lines(shifts: &[Uuid]) -> laravel::Result<Vec<LineIn>> {
-    let sales = Sale::query()
+/// The machine lines sold in `shifts`, and those sold with no shift from `from_ms` to `to_ms`.
+pub async fn lines(
+    shop: Uuid,
+    shifts: &[Uuid],
+    from_ms: i64,
+    to_ms: i64,
+) -> laravel::Result<Vec<LineIn>> {
+    let mut sales = Sale::query()
         .filter(Sale::shift_id.is_in(shifts.iter().copied()))
         .get()
         .await?;
+    let no_shift = Sale::query()
+        .filter(Sale::shop_id.eq(shop))
+        .filter(Sale::shift_id.is_null())
+        .filter(Sale::ts_ms.ge(from_ms))
+        .filter(Sale::ts_ms.lt(to_ms))
+        .get()
+        .await?;
+    sales.extend(no_shift);
     let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
     let voids = VoidHistory::of(&ids).await?;
     let none = VoidHistory::default();
@@ -25,7 +39,7 @@ pub async fn lines(shifts: &[Uuid]) -> laravel::Result<Vec<LineIn>> {
             let history = voids.get(&sale.id).unwrap_or(&none);
             Some(LineIn {
                 sale_id: sale.id,
-                shift_id: sale.shift_id?,
+                shift_id: sale.shift_id,
                 machine_id: l.machine_id?,
                 quantity: l.quantity,
                 ts_ms: sale.ts_ms,

@@ -1,8 +1,7 @@
 //! Putting a period's rows together: choose the shifts, attribute, count, decide, total.
 
-use super::attribution::{Attributed, attribute};
 use super::scope::Scope;
-use super::{Inputs, MachineRow, NoShift, Period, Reconciliation, Totals, Verdict};
+use super::{Inputs, MachineRow, Period, Reconciliation, Totals, Verdict};
 
 pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -> Reconciliation {
     let scope = Scope::new(inputs, period, grace_ms, now_ms);
@@ -17,53 +16,36 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
     if rows.iter().all(is_blank) {
         rows.clear();
     }
-    rows.sort_by(|a, b| {
-        (!a.verdict.is_disagreement(), &a.machine.name)
-            .cmp(&(!b.verdict.is_disagreement(), &b.machine.name))
-    });
+    sort(&mut rows);
+    let apart = Scope::no_shift(inputs, period, grace_ms, now_ms);
+    let mut no_shift: Vec<MachineRow> = apart
+        .iter()
+        .flat_map(|scope| inputs.machines.iter().map(|m| scope.row(m)))
+        .filter(seen)
+        .collect();
+    sort(&mut no_shift);
     Reconciliation {
-        totals: totals(&rows),
+        totals: totals(rows.iter().chain(&no_shift)),
+        shop_stretches: match &apart {
+            Some(apart) if !no_shift.is_empty() => scope.shop_stretches_with(apart),
+            _ => scope.shop_stretches,
+        },
         rows,
-        shop_stretches: scope.shop_stretches,
-        no_shift: no_shift(inputs, period, grace_ms),
+        no_shift,
         open,
     }
 }
 
-/// Cycles of the days that no shift owns, per machine; none once an attendant is chosen (R4).
-fn no_shift(inputs: &Inputs, period: &Period, grace_ms: i64) -> Vec<NoShift> {
-    let Period::Days {
-        from_ms,
-        to_ms,
-        attendant: None,
-    } = *period
-    else {
-        return Vec::new();
-    };
-    inputs
-        .machines
-        .iter()
-        .filter_map(|m| {
-            let mut times_ms: Vec<i64> = inputs
-                .cycles
-                .iter()
-                .filter(|c| c.machine_id == m.id)
-                .map(|c| c.started_ms)
-                .filter(|&t| from_ms.is_none_or(|f| t >= f) && to_ms.is_none_or(|e| t < e))
-                .filter(|&t| attribute(t, &inputs.shifts, grace_ms) == Attributed::NoShift)
-                .collect();
-            times_ms.sort_unstable();
-            (!times_ms.is_empty()).then(|| NoShift {
-                machine_id: m.id,
-                name: m.name.clone(),
-                times_ms,
-            })
-        })
-        .collect()
+/// Disagreements first, then by name.
+fn sort(rows: &mut [MachineRow]) {
+    rows.sort_by(|a, b| {
+        (!a.verdict.is_disagreement(), &a.machine.name)
+            .cmp(&(!b.verdict.is_disagreement(), &b.machine.name))
+    });
 }
 
 /// Something sold, voided, counted or noticed: a retired machine is listed only then.
-fn seen(row: &MachineRow) -> bool {
+pub fn seen(row: &MachineRow) -> bool {
     row.sold + row.voided + row.counted > 0 || !row.unrecognised_ms.is_empty()
 }
 
@@ -72,16 +54,16 @@ fn is_blank(row: &MachineRow) -> bool {
     !seen(row) && row.verdict == Verdict::Matches
 }
 
-fn totals(rows: &[MachineRow]) -> Totals {
-    let mut by_verdict: std::collections::BTreeMap<Verdict, i64> =
-        Verdict::ALL.iter().map(|v| (*v, 0)).collect();
+fn totals<'a>(rows: impl Iterator<Item = &'a MachineRow>) -> Totals {
+    let mut totals = Totals {
+        by_verdict: Verdict::ALL.iter().map(|v| (*v, 0)).collect(),
+        ..Totals::default()
+    };
     for row in rows {
-        *by_verdict.entry(row.verdict).or_default() += 1;
+        totals.sold += row.sold;
+        totals.counted += row.counted;
+        totals.at_least |= row.at_least;
+        *totals.by_verdict.entry(row.verdict).or_default() += 1;
     }
-    Totals {
-        sold: rows.iter().map(|r| r.sold).sum(),
-        counted: rows.iter().map(|r| r.counted).sum(),
-        at_least: rows.iter().any(|r| r.at_least),
-        by_verdict,
-    }
+    totals
 }

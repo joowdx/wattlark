@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{Event, EventKind, Shift, ShiftTotals};
+use crate::models::{Event, EventKind, NoShiftDay, Shift, ShiftTotals};
 use crate::support::Money;
 
 /// A shift and what it took (003 contracts/ui-props.md `ShiftSummary`).
@@ -98,6 +98,40 @@ impl ShiftSummary {
                     .iter()
                     .any(|e| e.shop_id == s.shop_id && (s.opened_ms..=end).contains(&e.started_ms));
                 Self::new(s, t, &names, &devices, currency, now_ms, flag)
+            })
+            .collect())
+    }
+}
+
+/// One row of Shifts for an owner's sales of a day with no shift open (011 contracts/ui-props.md).
+#[derive(Debug, Serialize)]
+pub struct NoShiftRow {
+    pub date: String,
+    pub owner_id: Uuid,
+    pub owner: String,
+    pub sales: i64,
+    pub cash: MoneyResource,
+    pub gcash: MoneyResource,
+    pub voided: MoneyResource,
+    pub last_ms: i64,
+}
+
+impl NoShiftRow {
+    pub async fn many(days: Vec<NoShiftDay>, currency: &str) -> laravel::Result<Vec<Self>> {
+        let owners: Vec<Uuid> = days.iter().map(|d| d.owner).collect();
+        let names = crate::models::User::names(owners).await?;
+        let money = |minor: i64| MoneyResource::new(Money(minor), currency);
+        Ok(days
+            .into_iter()
+            .map(|d| Self {
+                owner: names.get(&d.owner).cloned().unwrap_or_default(),
+                owner_id: d.owner,
+                date: d.date,
+                sales: d.sales,
+                cash: money(d.cash_minor),
+                gcash: money(d.gcash_minor),
+                voided: money(d.voided_minor),
+                last_ms: d.last_ms,
             })
             .collect())
     }

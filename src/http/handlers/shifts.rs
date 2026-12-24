@@ -8,8 +8,8 @@ use serde_json::json;
 
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ShiftFilter;
-use crate::http::resources::{MoneyResource, SaleResource, ShiftSummary, VoidInfo};
-use crate::models::{Sale, Shift, Shop, User};
+use crate::http::resources::{MoneyResource, NoShiftRow, SaleResource, ShiftSummary, VoidInfo};
+use crate::models::{NoShiftDay, Sale, Shift, Shop, User};
 use crate::services::Clock;
 use crate::support::{Money, shop_time};
 
@@ -21,28 +21,34 @@ pub async fn index(
     let blank = String::new();
     let from = filters.from.as_ref().unwrap_or(&blank);
     let to = filters.to.as_ref().unwrap_or(&blank);
-    let (shifts, fields) = match local_days(from, to).await? {
+    let (shifts, sales, fields) = match local_days(from, to).await? {
         Ok((from, to)) => {
             let (from_ms, to_ms) = shop_time::local_range_ms(from, to, &shop.time_zone)?;
             let shifts = listed(&shop, filters.attendant(), from_ms, to_ms).await?;
-            (shifts, Refused::new())
+            let sales = match filters.attendant() {
+                Some(_) => Vec::new(),
+                None => Sale::no_shift(shop.id, from_ms, to_ms).await?,
+            };
+            (shifts, sales, Refused::new())
         }
-        Err(refused) => (Vec::new(), refused),
+        Err(refused) => (Vec::new(), Vec::new(), refused),
     };
     let summaries = ShiftSummary::many(&shifts, &shop.currency, clock.wall_ms()).await?;
-    let totals = totals(&summaries, &shop.currency);
+    let days = NoShiftDay::of(&sales, &shop.time_zone).await?;
+    let no_shift = NoShiftRow::many(days, &shop.currency).await?;
+    let totals = totals(&summaries, &no_shift, &shop.currency);
     let attendants: Vec<_> = User::query()
         .order_by(User::username)
         .get()
         .await?
         .into_iter()
-        .filter(|u| u.is_owner() || u.shop_id == Some(shop.id))
+        .filter(|u| u.is_attendant() && u.shop_id == Some(shop.id))
         .map(|u| json!({ "id": u.id, "username": u.username }))
         .collect();
     let status = if fields.is_empty() { 200 } else { 400 };
     let page = inertia::render(
         "Shifts/Index",
-        props! { filters, fields, attendants, shifts => summaries, totals },
+        props! { filters, fields, attendants, shifts => summaries, no_shift, totals },
     );
     Ok(page.with_status(status))
 }
@@ -109,18 +115,22 @@ async fn listed(
         .await
 }
 
-/// The listed shifts added up; counted and difference only over the closed ones, null if none.
-fn totals(shifts: &[ShiftSummary], currency: &str) -> serde_json::Value {
+/// The listed shifts added up, with the money taken when none was open; counted and difference only
+/// over the closed ones, null if none.
+fn totals(shifts: &[ShiftSummary], no_shift: &[NoShiftRow], currency: &str) -> serde_json::Value {
     let money = |minor: i64| MoneyResource::new(Money(minor), currency);
     let sum = |f: fn(&ShiftSummary) -> i64| money(shifts.iter().map(f).sum());
+    let taken = |f: fn(&ShiftSummary) -> i64, g: fn(&NoShiftRow) -> i64| {
+        money(shifts.iter().map(f).chain(no_shift.iter().map(g)).sum())
+    };
     let closed = |f: fn(&ShiftSummary) -> Option<i64>| {
         shifts.iter().filter_map(f).reduce(|a, b| a + b).map(money)
     };
     json!({
         "float": sum(|s| s.float.minor),
-        "cash": sum(|s| s.cash.minor),
-        "gcash": sum(|s| s.gcash.minor),
-        "voided": sum(|s| s.voided.minor),
+        "cash": taken(|s| s.cash.minor, |n| n.cash.minor),
+        "gcash": taken(|s| s.gcash.minor, |n| n.gcash.minor),
+        "voided": taken(|s| s.voided.minor, |n| n.voided.minor),
         "expected": sum(|s| s.expected.minor),
         "counted": closed(|s| s.counted.as_ref().map(|m| m.minor)),
         "difference": closed(|s| s.difference.as_ref().map(|m| m.minor)),

@@ -5,6 +5,7 @@ use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{ItemKind, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory};
+use crate::support::shop_time;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -63,6 +64,60 @@ impl Sale {
     }
 }
 
+/// One owner's sales of one of the shop's days made with no shift open (011 data-model.md).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoShiftDay {
+    /// `YYYY-MM-DD` in the shop's zone.
+    pub date: String,
+    pub owner: Uuid,
+    /// How many were recorded, voided ones too.
+    pub sales: i64,
+    /// Cash and GCash leave voided sales out.
+    pub cash_minor: i64,
+    pub gcash_minor: i64,
+    pub voided_minor: i64,
+    pub last_ms: i64,
+}
+
+impl NoShiftDay {
+    /// `sales` by day and owner, the newest sale's group first.
+    pub async fn of(sales: &[Sale], zone: &str) -> laravel::Result<Vec<Self>> {
+        let voids = VoidHistory::of(&sales.iter().map(|s| s.id).collect::<Vec<_>>()).await?;
+        let mut days: Vec<Self> = Vec::new();
+        for sale in sales {
+            let date = shop_time::local_text(sale.ts_ms, zone)?[..10].to_owned();
+            let found = days
+                .iter()
+                .position(|d| d.owner == sale.recorded_by && d.date == date);
+            let at = found.unwrap_or_else(|| {
+                days.push(Self {
+                    date,
+                    owner: sale.recorded_by,
+                    sales: 0,
+                    cash_minor: 0,
+                    gcash_minor: 0,
+                    voided_minor: 0,
+                    last_ms: sale.ts_ms,
+                });
+                days.len() - 1
+            });
+            let day = &mut days[at];
+            day.sales += 1;
+            day.last_ms = day.last_ms.max(sale.ts_ms);
+            let voided = voids
+                .get(&sale.id)
+                .is_some_and(|h| h.state() == SaleState::Voided);
+            *match (voided, sale.payment) {
+                (true, _) => &mut day.voided_minor,
+                (false, Payment::Cash) => &mut day.cash_minor,
+                (false, Payment::Gcash) => &mut day.gcash_minor,
+            } += sale.total_minor;
+        }
+        days.sort_by_key(|d| std::cmp::Reverse(d.last_ms));
+        Ok(days)
+    }
+}
+
 /// What one item sold over a range (003 data-model.md "Item totals").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ItemTotal {
@@ -75,6 +130,24 @@ pub struct ItemTotal {
 }
 
 impl Sale {
+    /// `shop`'s sales made with no shift open from `from_ms` until `to_ms`, oldest first.
+    pub async fn no_shift(
+        shop: Uuid,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+    ) -> laravel::Result<Vec<Self>> {
+        let mut sales = Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::shift_id.is_null());
+        if let Some(from) = from_ms {
+            sales = sales.filter(Self::ts_ms.ge(from));
+        }
+        if let Some(to) = to_ms {
+            sales = sales.filter(Self::ts_ms.lt(to));
+        }
+        sales.order_by(Self::ts_ms).order_by(Self::id).get().await
+    }
+
     /// Each item's quantity and amount over `shop`'s sales from `from_ms` until `to_ms`, voided
     /// sales left out, sorted by name.
     pub async fn item_totals(

@@ -59,8 +59,8 @@ pub async fn show(
         }
     };
 
-    let (mut row, mut entries, mut shop_stretches, mut open) =
-        (None, Vec::new(), Vec::new(), false);
+    let (mut row, mut no_shift, mut entries, mut shop_stretches, mut open) =
+        (None, None, Vec::new(), Vec::new(), false);
     if let Some(period) = period {
         let inputs = ReconciliationInputs::load(shop.id, &period, grace, now).await?;
         let whole = reconcile(&inputs, &period, grace, now);
@@ -68,6 +68,9 @@ pub async fn show(
         let recorders: Vec<Uuid> = inputs.lines.iter().map(|l| l.recorded_by).collect();
         let names = User::names(recorders).await?;
         row = Some(RowResource::new(&line.row, &resource));
+        no_shift = line
+            .no_shift
+            .map(|row| RowResource::no_shift(&row, &resource));
         entries = line
             .entries
             .iter()
@@ -92,6 +95,7 @@ pub async fn show(
                 "active": machine.active,
             }),
             row,
+            no_shift,
             shop_stretches,
             entries,
             open,

@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::labels;
 use crate::actions::reconciliations::{
-    Cause, MachineIn, MachineRow, NoShift, Reconciliation, Stretch, Verdict,
+    Cause, MachineIn, MachineRow, Reconciliation, Stretch, Verdict,
 };
 
 /// The period a page is about, with the words for "the time the plug could not see".
@@ -104,6 +104,15 @@ pub struct RowResource {
 
 impl RowResource {
     pub fn new(row: &MachineRow, period: &PeriodResource) -> Self {
+        Self::over(row, period, period.scope())
+    }
+
+    /// What no shift owns in the period (011 R5).
+    pub fn no_shift(row: &MachineRow, period: &PeriodResource) -> Self {
+        Self::over(row, period, "the time with no shift open")
+    }
+
+    fn over(row: &MachineRow, period: &PeriodResource, time: &str) -> Self {
         let no_plug = row.stretches.iter().any(|s| s.cause == Cause::NoPlug);
         Self {
             machine: row.machine.clone(),
@@ -121,7 +130,7 @@ impl RowResource {
             unrecognised_ms: row.unrecognised_ms.clone(),
             verdict: row.verdict,
             by: row.by,
-            verdict_label: labels::verdict(row.verdict, row.by, row.unknown_ms, period.scope()),
+            verdict_label: labels::verdict(row.verdict, row.by, row.unknown_ms, time),
             causes_label: labels::verdict_causes(row.verdict, no_plug),
             stretches: row.stretches.iter().map(StretchResource::from).collect(),
             href: format!(
@@ -129,25 +138,6 @@ impl RowResource {
                 row.machine.id,
                 period.query()
             ),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct NoShiftResource {
-    pub machine_id: Uuid,
-    pub name: String,
-    pub count: usize,
-    pub times_ms: Vec<i64>,
-}
-
-impl From<&NoShift> for NoShiftResource {
-    fn from(n: &NoShift) -> Self {
-        Self {
-            machine_id: n.machine_id,
-            name: n.name.clone(),
-            count: n.times_ms.len(),
-            times_ms: n.times_ms.clone(),
         }
     }
 }
@@ -173,7 +163,7 @@ pub struct ReconciliationPage {
     pub attendants: Vec<AttendantOption>,
     pub rows: Vec<RowResource>,
     pub shop_stretches: Vec<StretchResource>,
-    pub no_shift: Vec<NoShiftResource>,
+    pub no_shift: Vec<RowResource>,
     pub totals: TotalsResource,
     pub open: bool,
 }
@@ -191,7 +181,11 @@ impl ReconciliationPage {
                 .map(|row| RowResource::new(row, &period))
                 .collect(),
             shop_stretches: r.shop_stretches.iter().map(StretchResource::from).collect(),
-            no_shift: r.no_shift.iter().map(NoShiftResource::from).collect(),
+            no_shift: r
+                .no_shift
+                .iter()
+                .map(|row| RowResource::no_shift(row, &period))
+                .collect(),
             totals: TotalsResource {
                 sold: r.totals.sold,
                 counted: r.totals.counted,

@@ -144,41 +144,41 @@ cycle; the day's check says 1 sold, 1 counted, Matches.
 
 ### Tests for User Story 2
 
-- [ ] T027 [P] [US2] Tests in `tests/f011_no_shift_days.rs` for AS2-1 (item totals), AS2-2 (stock down,
+- [X] T027 [P] [US2] Tests in `tests/f011_no_shift_days.rs` for AS2-1 (item totals), AS2-2 (stock down,
   back after a void) and AS2-6 (the row, its link, the page totals, none with an attendant chosen, a
   sale near midnight in the shop's zone, two owners on one day, 404 for a bad date). AS2-1 and AS2-2 may pass at once;
   break the query once to see them fail
-- [ ] T028 [P] [US2] Failing tests in `tests/f011_machine_check.rs` for AS2-3, AS2-4 and AS2-5 (cash of
+- [X] T028 [P] [US2] Failing tests in `tests/f011_machine_check.rs` for AS2-3, AS2-4 and AS2-5 (cash of
   the closed shift unchanged), for the known limit in research R5, and for a no-shift scope with no
   start date, where time before the shop's first record is not blind
-- [ ] T029 [US2] Failing generated test `f011_sc003_…` in `tests/f011_generated.rs`: every owner sale is
+- [X] T029 [US2] Failing generated test `f011_sc003_…` in `tests/f011_generated.rs`: every owner sale is
   counted once in item totals, stock and the machine check, against an independent count as in
   `tests/f004_generated.rs`
 
 ### Implementation for User Story 2
 
-- [ ] T030 [US2] Make `LineIn.shift_id` optional in `src/actions/reconciliations/mod.rs` and give a line
+- [X] T030 [US2] Make `LineIn.shift_id` optional in `src/actions/reconciliations/mod.rs` and give a line
   without one to a shift or to none with `attribute`, in
   `src/actions/reconciliations/{attribution,counts,scope}.rs`
-- [ ] T031 [US2] Build the no-shift scope, one `MachineRow` per machine with the same `verdict::decide`,
+- [X] T031 [US2] Build the no-shift scope, one `MachineRow` per machine with the same `verdict::decide`,
   in `src/actions/reconciliations/reconcile.rs`, and its windows in
   `src/actions/reconciliations/stretches.rs` (research R5)
-- [ ] T032 [US2] Load no-shift sales for the period plus the grace window in
+- [X] T032 [US2] Load no-shift sales for the period plus the grace window in
   `src/models/reconciliation/`
-- [ ] T033 [US2] Return `no_shift: Row[]` with totals in `src/http/resources/reconciliations.rs` and
+- [X] T033 [US2] Return `no_shift: Row[]` with totals in `src/http/resources/reconciliations.rs` and
   `src/http/handlers/reconciliations.rs`, and marked no-shift entries in
   `src/http/handlers/machine_reconciliations.rs` and `src/actions/reconciliations/timeline.rs`; move
   `tests/f004_days.rs` AS3-3 to the new shape
-- [ ] T034 [US2] Show those rows in `resources/js/pages/Reconciliation/Index.tsx`,
+- [X] T034 [US2] Show those rows in `resources/js/pages/Reconciliation/Index.tsx`,
   `resources/js/pages/Reconciliation/Machine.tsx` and `resources/js/components/ReconciliationRows.tsx`
-- [ ] T035 [US2] Group no-shift sales by the shop's day and owner in `src/models/sale.rs`, and add
+- [X] T035 [US2] Group no-shift sales by the shop's day and owner in `src/models/sale.rs`, and add
   `no_shift`, the totals and the attendants-only choices to `src/http/handlers/shifts.rs` and
   `src/http/resources/shifts.rs` (data-model.md "Derived")
-- [ ] T036 [US2] Add `GET /shops/{shop}/no-shift-sales/{date}`: `src/http/handlers/no_shift_sales.rs`,
+- [X] T036 [US2] Add `GET /shops/{shop}/no-shift-sales/{date}`: `src/http/handlers/no_shift_sales.rs`,
   `src/routes/web.rs`, `resources/js/lib/routes.ts` and `resources/js/pages/Shifts/NoShift.tsx`, with
   the owner's void action; fill `{date}` and a no-shift sale in `owner_pages` in
   `tests/browser_common/mod.rs`
-- [ ] T037 [US2] Merge the "No shift" rows into `resources/js/pages/Shifts/Index.tsx` by `last_ms`, with
+- [X] T037 [US2] Merge the "No shift" rows into `resources/js/pages/Shifts/Index.tsx` by `last_ms`, with
   a vitest in `resources/js/__tests__/shifts.test.tsx`
 
 **Checkpoint**: all sales rules are done on the old look; quickstart steps 1, 2, 4 and 5 can be done.

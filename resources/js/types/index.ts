@@ -307,6 +307,20 @@ export type ShiftSummary = {
     clock_flag: boolean;
 };
 
+/** One owner's sales of one of the shop's days with no shift open; no drawer, so nothing expected. */
+export type NoShiftRow = {
+    /** `YYYY-MM-DD` in the shop's zone. */
+    date: string;
+    owner_id: string;
+    owner: string;
+    /** Voided ones too; `cash` and `gcash` leave them out. */
+    sales: number;
+    cash: Money;
+    gcash: Money;
+    voided: Money;
+    last_ms: number;
+};
+
 /** The attendant's open shift on the owner's counter: who and since when only. */
 export type OpenShift = { id: string; attendant: string; opened_ms: number };
 

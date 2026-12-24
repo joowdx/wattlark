@@ -60,13 +60,6 @@ export type MachineRow = {
     href: string;
 };
 
-export type NoShiftCycles = {
-    machine_id: string;
-    name: string;
-    count: number;
-    times_ms: number[];
-};
-
 export type ReconciliationTotals = {
     sold: number;
     counted: number;
@@ -74,7 +67,8 @@ export type ReconciliationTotals = {
     by_verdict: Record<Verdict, number>;
 };
 
-export type TimelineEntry =
+/** `no_shift` is there only on what no shift owns. */
+export type TimelineEntry = { no_shift?: true } & (
     | {
           kind: 'sale';
           ts_ms: number;
@@ -94,4 +88,5 @@ export type TimelineEntry =
           in_grace: boolean;
       }
     | { kind: 'stretch'; stretch: Stretch }
-    | { kind: 'unrecognised'; started_ms: number; ended_ms: number | null };
+    | { kind: 'unrecognised'; started_ms: number; ended_ms: number | null }
+);

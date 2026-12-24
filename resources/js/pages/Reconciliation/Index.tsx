@@ -10,7 +10,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import AppLayout from '@/layouts/AppLayout';
 import type {
     MachineRow,
-    NoShiftCycles,
     ReconciliationPeriod,
     ReconciliationTotals,
     SharedProps,
@@ -53,34 +52,6 @@ function Totals({ totals }: { totals: ReconciliationTotals }) {
     );
 }
 
-/** Cycles no shift owns: listed per machine, apart from every shift's counts (004 AS3-3). */
-function NoShiftList({ list, tz }: { list: NoShiftCycles[]; tz: string }) {
-    return (
-        <section
-            aria-labelledby="no-shift"
-            className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-xs"
-        >
-            <h2 id="no-shift" className="font-medium">
-                Counted with no shift open
-            </h2>
-            <ul className="flex flex-col gap-2 text-sm">
-                {list.map((n) => (
-                    <li key={n.machine_id} data-no-shift={n.name}>
-                        <span className="font-medium">{n.name}</span>:{' '}
-                        {n.count === 1 ? '1 cycle' : `${n.count} cycles`}, from{' '}
-                        {n.times_ms.map((ms, i) => (
-                            <span key={ms}>
-                                {i > 0 && ', '}
-                                <ShopTime ms={ms} tz={tz} seconds={false} />
-                            </span>
-                        ))}
-                    </li>
-                ))}
-            </ul>
-        </section>
-    );
-}
-
 /**
  * Sales against what the plugs counted, per machine (004 US1, US3): one shift, or the shifts of
  * some days. Disagreements come first. Every verdict is worded by the server.
@@ -102,7 +73,7 @@ export default function ReconciliationIndex({
     attendants: { id: string; username: string }[];
     rows: MachineRow[];
     shop_stretches: Stretch[];
-    no_shift: NoShiftCycles[];
+    no_shift: MachineRow[];
     totals: ReconciliationTotals;
     open: boolean;
     shop_id: string;
@@ -168,17 +139,28 @@ export default function ReconciliationIndex({
                     </AlertDescription>
                 </Alert>
             )}
-            {rows.length === 0 ? (
+            {rows.length + no_shift.length === 0 ? (
                 <p className="rounded-xl border bg-card p-6 text-muted-foreground">
-                    No machine sales or cycles in a shift of this period.
+                    No machine sales or cycles in this period.
                 </p>
             ) : (
-                <>
-                    <Totals totals={totals} />
-                    <ReconciliationRows rows={rows} tz={tz} />
-                </>
+                <Totals totals={totals} />
             )}
-            {no_shift.length > 0 && <NoShiftList list={no_shift} tz={tz} />}
+            {rows.length > 0 && <ReconciliationRows rows={rows} tz={tz} />}
+            {no_shift.length > 0 && (
+                <section
+                    aria-labelledby="no-shift"
+                    className="flex flex-col gap-3"
+                >
+                    <Heading
+                        id="no-shift"
+                        variant="small"
+                        title="With no shift open"
+                        description="The owner's own sales and the machines' use outside every shift."
+                    />
+                    <ReconciliationRows rows={no_shift} tz={tz} />
+                </section>
+            )}
             <p className="text-sm text-muted-foreground">
                 A cycle that starts within {grace_minutes} minutes after a shift
                 closes counts in that shift. Counts only: no sale is matched to

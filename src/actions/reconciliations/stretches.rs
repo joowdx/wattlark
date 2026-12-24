@@ -23,6 +23,19 @@ pub fn windows<'a>(shifts: impl IntoIterator<Item = &'a ShiftIn>, now_ms: i64) -
     )
 }
 
+/// The time of `days` up to now that no shift, nor the grace window after one, covers.
+pub fn no_shift(shifts: &[ShiftIn], days: Span, grace_ms: i64, now_ms: i64) -> Vec<Span> {
+    let owned = shifts
+        .iter()
+        .map(|s| (s.opened_ms, s.closed_ms.map_or(FOREVER, |c| c + grace_ms)))
+        .collect();
+    let (from, to) = (days.0, days.1.min(now_ms));
+    if from >= to {
+        return Vec::new();
+    }
+    uncovered(&[(from, to)], &merge(owned))
+}
+
 /// `machine_id`'s own stretches: its plugs' gaps (not shop-wide ones), relay-off and disabled
 /// time, each only while that plug held the machine, and "no plug fitted" for the rest.
 pub fn machine(
@@ -161,7 +174,7 @@ fn clip(span: Span, windows: &[Span]) -> impl Iterator<Item = Span> + '_ {
     })
 }
 
-fn merge(mut spans: Vec<Span>) -> Vec<Span> {
+pub fn merge(mut spans: Vec<Span>) -> Vec<Span> {
     spans.retain(|(a, b)| a < b);
     spans.sort_unstable();
     let mut out: Vec<Span> = Vec::new();

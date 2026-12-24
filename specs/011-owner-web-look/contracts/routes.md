@@ -10,7 +10,7 @@ here are for the signed-in owner; writes are refused while history verification 
 | `POST /shops/{shop}/sales` | New. Records an owner sale. Replaces `POST /shifts/{shift}/sales` |
 | `POST /shifts/{shift}/sales` | Removed |
 | `POST /shops/{shop}/shifts` | Removed; answers 405 |
-| `GET /shops/{shop}/no-shift-sales/{date}` | New. One day's sales with no shift; `date` is `YYYY-MM-DD` in the shop's zone, else 404 |
+| `GET /shops/{shop}/no-shift-sales/{date}` | New. One day's sales with no shift; `date` is `YYYY-MM-DD` in the shop's zone, else 404. `?owner=` keeps one owner's sales |
 | `GET /shops/{shop}/shifts` | Adds the no-shift rows |
 | `GET /` | Unchanged: the last shop's Status |
 
@@ -52,11 +52,11 @@ against the server's time.
 | Page | Change |
 |------|--------|
 | `Counter` | `state` is removed. `open_shift: { id, attendant, opened_ms } \| null`. `items[]` add `colour`, and for products `on_hand`, `unit`, `low`. `sales`: the owner's own sales today, newest first, each with its place |
-| `Shifts/Index` | `no_shift: [{ date, owner, sales, cash, gcash, voided, last_ms }]`; empty when an attendant is chosen. `totals.cash`, `.gcash` and `.voided` include it. `attendants` lists attendants only |
-| `Shifts/NoShift` | New: `date`, `owner`, `sales[]`, `cash`, `gcash`, `voided` |
+| `Shifts/Index` | `no_shift: [{ date, owner_id, owner, sales, cash, gcash, voided, last_ms }]`; empty when an attendant is chosen. `totals.cash`, `.gcash` and `.voided` include it. `attendants` lists attendants only |
+| `Shifts/NoShift` | New: `date`, `sold_by` (not `owner`, which every page shares as the signed-in account), `sales[]`, `cash`, `gcash`, `voided` |
 | `Shifts/Show` | `shift.owner_cash: Money \| null` (null when there is none) |
 | `Reconciliation/Index` | `no_shift: Row[]`, the same shape as `rows`, instead of `{ count, times_ms }`; empty when one shift or attendant is chosen. `totals` include it |
-| `Reconciliation/Machine` | For days, entries with no shift are included and marked |
+| `Reconciliation/Machine` | For days, entries with no shift are included and marked `no_shift: true`, and `no_shift` is the machine's own row for them |
 | `ItemSales`, `Stock/*`, `Catalogue` | Items add `colour` |
 
 `SaleResource` adds `by_owner: bool` and `place: { shift_id, attendant } | null`.

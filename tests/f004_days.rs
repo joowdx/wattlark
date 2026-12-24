@@ -147,13 +147,15 @@ async fn f004_as3_3_cycles_with_no_shift_open_are_listed_apart(app: Application)
     let by_name = |name: &str| {
         apart
             .iter()
-            .find(|n| n["name"] == name)
+            .find(|n| n["machine"]["name"] == name)
             .cloned()
             .unwrap_or_else(|| panic!("{name} not listed"))
     };
-    assert_eq!(by_name("Washer 1")["times_ms"], json!([k.at("15:00")]));
-    assert_eq!(by_name("Washer 1")["count"], 1);
-    assert_eq!(by_name("Dryer 1")["times_ms"], json!([k.at("06:00")]));
+    for name in ["Washer 1", "Dryer 1"] {
+        let n = by_name(name);
+        assert_eq!((&n["sold"], &n["counted"]), (&json!(0), &json!(1)));
+        assert_eq!(n["verdict"], "more_counted", "{name}");
+    }
 }
 
 #[laravel::test]
