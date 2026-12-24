@@ -17,6 +17,7 @@ pub mod machine_plugs;
 pub mod machine_readings;
 pub mod machine_reconciliations;
 pub mod machines;
+pub mod method_sales;
 pub mod no_shift_sales;
 pub mod payment_methods;
 pub mod phone_enrolments;

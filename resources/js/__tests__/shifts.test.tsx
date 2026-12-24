@@ -192,7 +192,7 @@ describe('Shifts/Index', () => {
             '/shops/shop-1/no-shift-sales/2026-12-03?owner=u-jude',
             '/shifts/shift-2',
             '/shops/shop-1/no-shift-sales/2026-12-01?owner=u-jude',
-            undefined,
+            '/payment-methods/m-gcash/sales',
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
             (c) => c.textContent,
@@ -210,6 +210,44 @@ describe('Shifts/Index', () => {
         expect(rows[3].textContent).toContain(
             'Total of 1 shift and sales with no shift',
         );
+    });
+
+    it('f015 AS4-5 opens the sales behind a figure', () => {
+        const noShift: NoShiftRow = {
+            date: '2026-12-01',
+            owner_id: 'u-jude',
+            owner: 'jude',
+            sales: 1,
+            cash: peso(0),
+            methods: [gcash(1_500)],
+            voided: peso(0),
+            last_ms: open.opened_ms - 86_400_000,
+        };
+        render(
+            <ShiftsIndex
+                filters={{ attendant: null, from: '2026-12-01', to: null }}
+                fields={{}}
+                attendants={[]}
+                shifts={[{ ...open, methods: [gcash(2_000)] }]}
+                no_shift={[noShift]}
+                totals={{
+                    float: peso(50_000),
+                    cash: peso(6_000),
+                    methods: [gcash(3_500)],
+                    voided: peso(5_000),
+                    expected: peso(56_000),
+                    counted: null,
+                    difference: null,
+                }}
+            />,
+        );
+
+        const opens = (figure: string) =>
+            screen.getByRole('link', { name: figure }).getAttribute('href');
+        const sales = '/payment-methods/m-gcash/sales';
+        expect(opens('₱20.00')).toBe(`${sales}?shift=shift-2`);
+        expect(opens('₱15.00')).toBe(`${sales}?day=2026-12-01&owner=u-jude`);
+        expect(opens('₱35.00')).toBe(`${sales}?from=2026-12-01`);
     });
 
     it('f015 has one column for each method used, and a dash where a shift has none', () => {
@@ -297,6 +335,7 @@ describe('Shifts/NoShift', () => {
         render(
             <NoShiftSales
                 date="2026-12-03"
+                owner_id="u-jude"
                 sold_by="jude"
                 sales={[]}
                 cash={peso(9_500)}
@@ -310,7 +349,9 @@ describe('Shifts/NoShift', () => {
         );
         expect(screen.getByText(/2026-12-03, sold by jude/)).toBeTruthy();
         expect(screen.getByText('₱95.00')).toBeTruthy();
-        expect(screen.getByText('₱20.00')).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: '₱20.00' }).getAttribute('href'),
+        ).toBe('/payment-methods/m-gcash/sales?day=2026-12-03&owner=u-jude');
         expect(screen.getByText('₱40.00')).toBeTruthy();
     });
 });

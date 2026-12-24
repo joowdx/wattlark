@@ -13,6 +13,7 @@ import type { MethodTotal, Money, Sale, SharedProps } from '@/types';
  */
 export default function NoShiftSales({
     date,
+    owner_id,
     sold_by,
     sales,
     cash,
@@ -20,6 +21,8 @@ export default function NoShiftSales({
     voided,
 }: {
     date: string;
+    /** Whose sales; null for every owner's. */
+    owner_id: string | null;
     /** Not `owner`: that is the shared prop of who is signed in. */
     sold_by: string;
     sales: Sale[];
@@ -32,7 +35,7 @@ export default function NoShiftSales({
         ['Cash', cash.text],
         ...methods.map((m): [string, ReactNode] => [
             m.name,
-            <MethodFigure total={m} />,
+            <MethodFigure total={m} within={{ day: date, owner: owner_id }} />,
         ]),
         ['Voided', voided.text],
     ];

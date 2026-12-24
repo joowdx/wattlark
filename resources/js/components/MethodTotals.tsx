@@ -1,9 +1,22 @@
-import type { MethodTotal, Money } from '@/types';
+import { Link } from '@inertiajs/react';
+import { methodSales, withFilters } from '@/lib/routes';
+import type { MethodSalesFilters, MethodTotal, Money } from '@/types';
 
-/** What one method took, or a dash where it took nothing. */
-export function MethodFigure({ total }: { total: MethodTotal | undefined }) {
+/** What one method took, opening the sales it adds up, or a dash where it took nothing. */
+export function MethodFigure({
+    total,
+    within,
+}: {
+    total: MethodTotal | undefined;
+    within: Partial<MethodSalesFilters>;
+}) {
     return total ? (
-        total.total.text
+        <Link
+            href={withFilters(methodSales.index.url(total.id), within)}
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+            {total.total.text}
+        </Link>
     ) : (
         <span className="text-muted-foreground">—</span>
     );

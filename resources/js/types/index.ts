@@ -305,6 +305,13 @@ export type CounterMethod = {
 
 /** What one method took, under the name of its newest sale. */
 export type MethodTotal = { id: string; name: string; total: Money };
+
+/** Which of a method's sales: a shift's, a day's with no shift (an owner's), or a period's. */
+export type MethodSalesFilters = Record<
+    'shift' | 'day' | 'owner' | 'from' | 'to' | 'attendant',
+    string | null
+>;
+
 export type SaleState =
     'recorded' | 'void_pending' | 'voided' | 'void_rejected';
 
@@ -355,6 +362,11 @@ export type Sale = {
     state: SaleState;
     voids: VoidInfo[];
     can_request_void: boolean;
+};
+
+/** A sale in the list behind a method's total, with the account its customer was shown. */
+export type MethodSale = Sale & {
+    account: { bank: string; end: string } | null;
 };
 
 /** A void request on the owner's list, with its sale. */

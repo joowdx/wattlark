@@ -2,7 +2,7 @@
 
 use laravel::str::Uuid;
 
-use crate::models::PaymentMethodVersion;
+use crate::models::{PaymentMethod, PaymentMethodVersion, Sale, SaleState, VoidHistory};
 
 /// What one method took, under the name it had in the newest of the sales.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,5 +56,44 @@ impl MethodTotals {
     pub fn of(&self, method: Uuid) -> i64 {
         let total = self.0.iter().find(|t| t.method_id == method);
         total.map_or(0, |t| t.total_minor)
+    }
+}
+
+/// The sales behind one method's total, newest first.
+pub struct MethodSales {
+    /// As the total has it, or the method's name now when nothing was sold by it.
+    pub name: String,
+    pub total_minor: i64,
+    pub sales: Vec<Sale>,
+}
+
+impl MethodSales {
+    /// Those of `sales` that were paid by `method` and are not voided.
+    pub async fn of(method: &PaymentMethod, mut sales: Vec<Sale>) -> laravel::Result<Self> {
+        let versions = PaymentMethodVersion::of_sales(&sales).await?;
+        let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+        let voids = VoidHistory::of(&ids).await?;
+        let voided = |s: &Sale| {
+            let history = voids.get(&s.id);
+            history.is_some_and(|h| h.state() == SaleState::Voided)
+        };
+        let mut totals = MethodTotals::default();
+        sales.retain(|sale| match sale.version_in(&versions) {
+            Some(version) if version.method_id == method.id && !voided(sale) => {
+                totals.add(version, sale.ts_ms, sale.total_minor);
+                true
+            }
+            _ => false,
+        });
+        sales.sort_by_key(|s| std::cmp::Reverse((s.ts_ms, s.id)));
+        let name = match totals.by_name().first() {
+            Some(total) => total.name.clone(),
+            None => method.current().await?.name,
+        };
+        Ok(Self {
+            name,
+            total_minor: totals.of(method.id),
+            sales,
+        })
     }
 }

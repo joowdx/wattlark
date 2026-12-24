@@ -1,3 +1,5 @@
+use std::collections::{HashMap, HashSet};
+
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
@@ -34,6 +36,15 @@ impl PaymentCode {
             Some(id) => Self::find(id).await,
             None => Ok(None),
         }
+    }
+
+    /// The codes that `versions` show, by their ids.
+    pub async fn of_versions(
+        versions: impl IntoIterator<Item = &PaymentMethodVersion>,
+    ) -> laravel::Result<HashMap<Uuid, Self>> {
+        let ids: HashSet<Uuid> = versions.into_iter().filter_map(|v| v.code_id).collect();
+        let codes = Self::query().filter(Self::id.is_in(ids)).get().await?;
+        Ok(codes.into_iter().map(|c| (c.id, c)).collect())
     }
 }
 

@@ -32,6 +32,18 @@ function route<M extends Method>(method: M, path: string): Route<M> {
     };
 }
 
+/** `url` with the filters that are set. */
+export function withFilters(
+    url: string,
+    filters: Record<string, string | null | undefined>,
+): string {
+    const set = Object.entries(filters).filter(
+        (filter): filter is [string, string] => Boolean(filter[1]),
+    );
+
+    return set.length > 0 ? `${url}?${new URLSearchParams(set)}` : url;
+}
+
 export const setup = {
     show: route('get', '/setup'),
     store: route('post', '/setup'),
@@ -131,6 +143,10 @@ export const paymentMethods = {
     index: route('get', '/shops/{shop}/payment-methods'),
     store: route('post', '/shops/{shop}/payment-methods'),
     update: route('patch', '/payment-methods/{payment_method}'),
+};
+
+export const methodSales = {
+    index: route('get', '/payment-methods/{payment_method}/sales'),
 };
 
 export const counters = {

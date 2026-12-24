@@ -3,7 +3,6 @@
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::http::requests::days::{Refused, local_days};
@@ -13,8 +12,9 @@ use crate::http::resources::{
 };
 use crate::models::{NoShiftDay, Shift, Shop, User};
 use crate::services::method_totals::MethodTotals;
+use crate::services::sales_periods::SalesPeriod;
 use crate::services::{Clock, shift_totals};
-use crate::support::{Money, shop_time};
+use crate::support::Money;
 
 pub async fn index(
     shop: Shop,
@@ -24,20 +24,15 @@ pub async fn index(
     let blank = String::new();
     let from = filters.from.as_ref().unwrap_or(&blank);
     let to = filters.to.as_ref().unwrap_or(&blank);
-    let (shifts, sales, fields) = match local_days(from, to).await? {
-        Ok((from, to)) => {
-            let (from_ms, to_ms) = shop_time::local_range_ms(from, to, &shop.time_zone)?;
-            let shifts = listed(&shop, filters.attendant(), from_ms, to_ms).await?;
-            let sales = match filters.attendant() {
-                Some(_) => Vec::new(),
-                None => shift_totals::no_shift(shop.id, from_ms, to_ms).await?,
-            };
-            (shifts, sales, Refused::new())
+    let (period, fields) = match local_days(from, to).await? {
+        Ok(days) => {
+            let period = SalesPeriod::load(&shop, days, filters.attendant()).await?;
+            (period, Refused::new())
         }
-        Err(refused) => (Vec::new(), Vec::new(), refused),
+        Err(refused) => (SalesPeriod::default(), refused),
     };
-    let summaries = ShiftSummary::many(&shifts, &shop.currency, clock.wall_ms()).await?;
-    let days = NoShiftDay::of(&sales, &shop.time_zone).await?;
+    let summaries = ShiftSummary::many(&period.shifts, &shop.currency, clock.wall_ms()).await?;
+    let days = NoShiftDay::of(&period.no_shift, &shop.time_zone).await?;
     let no_shift = NoShiftRow::many(days, &shop.currency).await?;
     let totals = totals(&summaries, &no_shift, &shop.currency);
     let attendants: Vec<_> = User::query()
@@ -91,30 +86,6 @@ pub async fn show(
             time_zone => shop.time_zone,
         },
     ))
-}
-
-/// `shop`'s shifts newest first, by who opened them and when.
-async fn listed(
-    shop: &Shop,
-    attendant: Option<Uuid>,
-    from_ms: Option<i64>,
-    to_ms: Option<i64>,
-) -> laravel::Result<Vec<Shift>> {
-    let mut query = Shift::query().filter(Shift::shop_id.eq(shop.id));
-    if let Some(id) = attendant {
-        query = query.filter(Shift::opened_by.eq(id));
-    }
-    if let Some(from) = from_ms {
-        query = query.filter(Shift::opened_ms.ge(from));
-    }
-    if let Some(to) = to_ms {
-        query = query.filter(Shift::opened_ms.lt(to));
-    }
-    query
-        .order_by(Shift::opened_ms.desc())
-        .order_by(Shift::id.desc())
-        .get()
-        .await
 }
 
 /// The listed shifts added up, with the money taken when none was open; counted and difference only

@@ -14,7 +14,7 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
 | `PUT /payment-methods/{payment_method}/code` | `payment_method_codes::update` | `content`, `full_name?`, `other_account` (bool) |
 | `GET /payment-methods/{payment_method}/code-trial` | `code_trials::show` | SVG with ₱1.00 |
 | `POST /payment-methods/{payment_method}/code-trial` | `code_trials::store` | `code_id`, `worked` (bool) |
-| `GET /payment-methods/{payment_method}/sales` | `method_sales::index` | `shift?` or `from?`, `to?`; page `PaymentMethods/Sales` |
+| `GET /payment-methods/{payment_method}/sales` | `method_sales::index` | `shift?`, or `day?` with `owner?` (sales without a shift), or `from?`, `to?`, `attendant?`; page `PaymentMethods/Sales` |
 | `GET /sales/{sale}/receipt-photo` | `receipt_photos::show` | JPEG, `no-store` |
 
 - All writes except the reading are behind the history check. A shop, method or sale that does not exist is

@@ -24,6 +24,7 @@ import {
 import { durationText } from '@/lib/time';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
 import type {
+    MethodSalesFilters,
     MethodTotal,
     Money,
     NoShiftRow,
@@ -101,6 +102,7 @@ export default function ShiftsIndex({
                     noShift={no_shift}
                     shopId={shop.id}
                     totals={totals}
+                    filters={filters}
                     tz={shop.time_zone}
                 />
             )}
@@ -204,12 +206,14 @@ function ShiftTable({
     noShift,
     shopId,
     totals,
+    filters,
     tz,
 }: {
     shifts: ShiftSummary[];
     noShift: NoShiftRow[];
     shopId: string;
     totals: Totals;
+    filters: Filters;
     tz: string;
 }) {
     // The total has every method that any row has.
@@ -264,7 +268,11 @@ function ShiftTable({
                                 : `${shifts.length} shifts`}
                             {noShift.length > 0 && ' and sales with no shift'}
                         </TableCell>
-                        <Amounts row={totals} columns={columns} />
+                        <Amounts
+                            row={totals}
+                            columns={columns}
+                            within={filters}
+                        />
                     </TableRow>
                 </TableFooter>
             </Table>
@@ -333,7 +341,7 @@ function ShiftLine({
                     <ShiftNotes shift={s} tz={tz} className="text-xs" />
                 </div>
             </TableCell>
-            <Amounts row={s} columns={columns} />
+            <Amounts row={s} columns={columns} within={{ shift: s.id }} />
         </TableRow>
     );
 }
@@ -364,7 +372,11 @@ function NoShiftLine({
                     </span>
                 </div>
             </TableCell>
-            <Amounts row={n} columns={columns} />
+            <Amounts
+                row={n}
+                columns={columns}
+                within={{ day: n.date, owner: n.owner_id }}
+            />
         </TableRow>
     );
 }
@@ -375,14 +387,17 @@ type AmountsRow = Pick<Totals, 'cash' | 'methods' | 'voided'> &
 function Amounts({
     row,
     columns,
+    within,
 }: {
     row: AmountsRow;
     columns: MethodTotal[];
+    /** The sales that the row adds up. */
+    within: Partial<MethodSalesFilters>;
 }) {
     const cells = [
         amount(row.cash),
         ...columns.map((m) => (
-            <MethodFigure total={ofMethod(row.methods, m.id)} />
+            <MethodFigure total={ofMethod(row.methods, m.id)} within={within} />
         )),
         amount(row.voided),
         amount(row.expected),

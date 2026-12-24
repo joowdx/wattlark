@@ -5,6 +5,8 @@ import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.MethodTotal
 import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.PaymentMethod
+import app.wattlark.attendant.api.PaymentMethods
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
@@ -74,19 +76,35 @@ class ShiftViewModelTest {
     }
 
     @Test
-    fun f015_a_closing_without_the_server_has_a_total_for_each_method_used() = runTest(timeout = 20.seconds) {
-        val sold = Sale("sale1", 1_000, Payment.Method, Ref("maya", "Maya"), totalMinor = 7_500, state = SaleState.Recorded, lines = emptyList())
-        val open = Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000, sales = listOf(sold))
-        shop.container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(open, through = 0))
-        val shift = offline()
-        shift.state.first { it.view is ShiftView.Open }
+    fun f015_as4_1_a_closing_expects_only_cash_and_has_a_total_for_each_method() = runTest(timeout = 20.seconds) {
+        val maya = Ref("maya", "Maya")
+        val shift = openShiftWith(
+            sale("sale1", null, 1_500),
+            sale("sale2", maya, 7_500),
+            sale("sale3", Ref("bpi", "BPI"), 2_000),
+            sale("sale4", maya, 500),
+        )
 
         shift.show(ShiftSheet.Close)
         shift.closeShift("500")
-        val closed = shift.state.mapNotNull { it.view as? ShiftView.Closed }.first()
+        val summary = shift.state.mapNotNull { it.view as? ShiftView.Closed }.first().closing.summary
 
-        assertEquals(listOf(MethodTotal("maya", "Maya", 7_500)), closed.closing.summary.methods)
-        assertEquals("no cash came in", 0L, closed.closing.summary.differenceMinor)
+        assertEquals("the float and the cash", 51_500L to -1_500L, summary.expectedMinor to summary.differenceMinor)
+        assertEquals(listOf(MethodTotal("bpi", "BPI", 2_000), MethodTotal("maya", "Maya", 8_000)), summary.methods)
+    }
+
+    @Test
+    fun f015_as4_4_a_method_no_sale_used_is_not_listed() = runTest(timeout = 20.seconds) {
+        shop.container.cache.keep(
+            Answer.Methods,
+            ApiResult.Ok(PaymentMethods(revision = 2, methods = listOf(offered("bpi", "BPI"), offered("maya", "Maya"))), through = 0),
+        )
+        val voided = sale("sale2", Ref("bpi", "BPI"), 2_000).copy(state = SaleState.Voided)
+        val shift = openShiftWith(sale("sale1", Ref("maya", "Maya"), 7_500), voided)
+
+        val shown = shift.state.mapNotNull { it.view as? ShiftView.Open }.first().shown
+
+        assertEquals(listOf(MethodTotal("maya", "Maya", 7_500)), shown.methods)
     }
 
     @Test
@@ -157,6 +175,24 @@ class ShiftViewModelTest {
         server.close()
         return ShiftViewModel(shop.container)
     }
+
+    private suspend fun openShiftWith(vararg sales: Sale): ShiftViewModel {
+        val open = Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000, sales = sales.toList())
+        shop.container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(open, through = 0))
+        return offline().also { shift -> shift.state.first { it.view is ShiftView.Open } }
+    }
+
+    private fun sale(id: String, method: Ref?, minor: Long) = Sale(
+        id,
+        1_000,
+        if (method == null) Payment.Cash else Payment.Method,
+        method,
+        totalMinor = minor,
+        state = SaleState.Recorded,
+        lines = emptyList(),
+    )
+
+    private fun offered(id: String, name: String) = PaymentMethod(id, versionId = "$id-1", name = name, asksReference = true)
 
     private companion object {
         const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},

@@ -31,7 +31,6 @@ pub struct PaymentCode {
     kind: CodeKind,
     bank_id: String,
     account: String,
-    account_end: String,
 }
 
 impl PaymentCode {
@@ -48,7 +47,10 @@ impl PaymentCode {
         }
         let (kind, parts) = account_field(&fields)?;
         let part = |id| value(&parts, id).filter(|v| !v.is_empty());
-        let (Some(bank), Some(end)) = (part("01"), part("04").or(part("03"))) else {
+        let account = [part("03"), part("04")]
+            .map(Option::unwrap_or_default)
+            .join("/");
+        let (Some(bank), false) = (part("01"), account == "/") else {
             return Err(CodeRefusal::NoAccount);
         };
         if value(&fields, "01") != Some("11") || value(&fields, "54").is_some() {
@@ -58,15 +60,7 @@ impl PaymentCode {
             content: content.to_owned(),
             kind,
             bank_id: bank.to_owned(),
-            account: format!(
-                "{}/{}",
-                part("03").unwrap_or_default(),
-                part("04").unwrap_or_default()
-            ),
-            account_end: end
-                .chars()
-                .skip(end.chars().count().saturating_sub(4))
-                .collect(),
+            account,
             fields,
         })
     }
@@ -91,7 +85,7 @@ impl PaymentCode {
 
     /// The last characters of the account, enough for its owner to know it.
     pub fn account_end(&self) -> &str {
-        &self.account_end
+        account_end(&self.account)
     }
 
     /// The account's name as the code has it, often partly hidden by the bank.
@@ -130,6 +124,14 @@ impl PaymentCode {
         };
         fields::split(text).is_some_and(|new| rest(&new) == rest(&self.fields))
     }
+}
+
+/// The end of an account as [`PaymentCode::account`] gives it: of part 04, or of 03 without one.
+pub fn account_end(account: &str) -> &str {
+    let account = account.trim_end_matches('/');
+    let number = account.rsplit('/').next().unwrap_or(account);
+    let start = number.char_indices().nth_back(3).map_or(0, |(at, _)| at);
+    &number[start..]
 }
 
 /// The parts of the one account field of a known scheme.

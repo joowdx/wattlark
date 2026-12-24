@@ -5,11 +5,11 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
     catalogue_items, counters, held_decisions, held_records, home, item_sales, machine_plugs,
-    machine_readings, machine_reconciliations, machines, no_shift_sales, payment_methods,
-    phone_enrolments, phones, plug_enablements, plug_scans, plugs, reconciliations, sales,
-    sessions, setup, shift_closings, shift_reconciliations, shifts, shop_events, shop_live_feeds,
-    shop_statuses, shops, stock, stock_entries, stock_entry_reversals, system, void_decisions,
-    void_requests,
+    machine_readings, machine_reconciliations, machines, method_sales, no_shift_sales,
+    payment_methods, phone_enrolments, phones, plug_enablements, plug_scans, plugs,
+    reconciliations, sales, sessions, setup, shift_closings, shift_reconciliations, shifts,
+    shop_events, shop_live_feeds, shop_statuses, shops, stock, stock_entries,
+    stock_entry_reversals, system, void_decisions, void_requests,
 };
 use crate::http::middleware::{
     audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
@@ -53,6 +53,10 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/phones", phones::index);
                 route.get("/shops/{shop}/items", catalogue_items::index);
                 route.get("/shops/{shop}/payment-methods", payment_methods::index);
+                route.get(
+                    "/payment-methods/{payment_method}/sales",
+                    method_sales::index,
+                );
                 route.get("/shops/{shop}/void-requests", void_requests::index);
                 route.get("/shops/{shop}/held-records", held_records::index);
                 route.get("/shops/{shop}/shifts", shifts::index);

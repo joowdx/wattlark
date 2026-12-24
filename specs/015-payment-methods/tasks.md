@@ -199,21 +199,21 @@ suggested bank name. All suites are green except the parity check.
 **Independent test**: sales by cash and two methods, one voided, shift closed. Each total is right and the
 drawer expects only the cash.
 
-- [ ] T037 [P] [US4] Failing tests in `tests/f015_totals.rs`: AS4-1, AS4-2, AS4-3 (several shifts and sales
+- [X] T037 [P] [US4] Failing tests in `tests/f015_totals.rs`: AS4-1, AS4-2, AS4-3 (several shifts and sales
   without one), AS4-4, AS4-5 (time, amount, reference, attendant; the list adds up to the total), a renamed
   method has one total with its newest name, and sales that arrive after closing
-- [ ] T038 [P] [US4] `f015_sc007_…` in `tests/f015_generated.rs`: generated shifts with several methods,
+- [X] T038 [P] [US4] `f015_sc007_…` in `tests/f015_generated.rs`: generated shifts with several methods,
   voids, late sales and renames; cash and methods add up to all sales that are not voided
-- [ ] T039 [P] [US4] Failing tests of the figures and the list in `resources/js/__tests__/shifts.test.tsx` and
+- [X] T039 [P] [US4] Failing tests of the figures and the list in `resources/js/__tests__/shifts.test.tsx` and
   `resources/js/__tests__/method-sales.test.tsx`; of AS4-1 and AS4-4 in the app in
   `$UNIT/shift/ShiftViewModelTest.kt`
-- [ ] T040 [US4] Totals by method for a period and for days without a shift, in
+- [X] T040 [US4] Totals by method for a period and for days without a shift, in
   `src/services/method_totals.rs` and `src/http/handlers/shifts.rs`. Needs T037 and T038
-- [ ] T041 [US4] `src/http/handlers/method_sales.rs` with `MethodSalesFilter` in `src/http/requests/days.rs`,
+- [X] T041 [US4] `src/http/handlers/method_sales.rs` with `MethodSalesFilter` in `src/http/requests/payment_methods.rs`,
   its resource in `src/http/resources/sales.rs`, `src/routes/web.rs`, `resources/js/lib/routes.ts`
-- [ ] T042 [US4] `resources/js/pages/PaymentMethods/Sales.tsx`, and links from every figure of
+- [X] T042 [US4] `resources/js/pages/PaymentMethods/Sales.tsx`, and links from every figure of
   `resources/js/components/MethodTotals.tsx`; both in `tests/browser_a11y.rs`
-- [ ] T043 [US4] What T039 asks of `$APP/ui/shift/ShiftScreen.kt` and `$APP/ui/shift/ShiftClosedScreen.kt`
+- [X] T043 [US4] What T039 asks of `$APP/ui/shift/ShiftScreen.kt` and `$APP/ui/shift/ShiftClosedScreen.kt`
 
 **Checkpoint**: quickstart step 7 works.
 

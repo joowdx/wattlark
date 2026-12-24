@@ -8,7 +8,7 @@ use crate::http::requests::shifts::NoShiftFilter;
 use crate::http::resources::{MethodTotalResource, MoneyResource, NoShiftRow, SaleResource};
 use crate::models::{NoShiftDay, Shop, User};
 use crate::services::method_totals::MethodTotals;
-use crate::services::shift_totals;
+use crate::services::sales_periods;
 use crate::support::{Money, shop_time};
 
 #[derive(serde::Deserialize)]
@@ -24,9 +24,7 @@ pub async fn show(
 ) -> laravel::Result<Page> {
     let day = shop_time::date(&date).or_abort(404)?;
     let owner = filter.owner().or_abort(404)?;
-    let (from_ms, to_ms) = shop_time::local_range_ms(Some(day), Some(day), &shop.time_zone)?;
-    let mut sales = shift_totals::no_shift(shop.id, from_ms, to_ms).await?;
-    sales.retain(|s| owner.is_none_or(|id| s.recorded_by == id));
+    let sales = sales_periods::no_shift_on(&shop, day, owner).await?;
 
     let days = NoShiftDay::of(&sales, &shop.time_zone).await?;
     let rows = NoShiftRow::many(days, &shop.currency).await?;
@@ -39,6 +37,7 @@ pub async fn show(
     rows.iter().for_each(|r| methods.merge(&r.took));
     let page = props! {
         date,
+        owner_id => owner,
         sold_by => owners.join(", "),
         cash => sum(|r| r.cash.minor),
         methods => MethodTotalResource::many(&methods, &shop.currency),

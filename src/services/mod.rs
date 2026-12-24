@@ -12,6 +12,7 @@ pub mod plug_driver;
 pub mod recorder;
 pub mod retention;
 pub mod sales_ledger;
+pub mod sales_periods;
 pub mod scans;
 pub mod secret_box;
 pub mod shift_totals;

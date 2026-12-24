@@ -148,11 +148,12 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`
-/// and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
+/// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`,
+/// `{payment_method}` and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let shift = a_closed_shift(f.shop).await;
     let product = a_product(f.shop).await;
+    let method = a_method_with_a_sale(f.shop).await;
     let date = a_no_shift_day(f.shop).await;
     a_tablet_that_is_away(f.shop).await;
     let mut pages: Vec<String> = app
@@ -167,6 +168,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
                 .replace("{machine}", &f.machine.to_string())
                 .replace("{shift}", &shift.to_string())
                 .replace("{catalogue_item}", &product.to_string())
+                .replace("{payment_method}", &method.to_string())
                 .replace("{date}", &date)
         })
         .collect();
@@ -190,6 +192,29 @@ async fn a_closed_shift(shop: Uuid) -> Uuid {
         .await
         .unwrap()
         .id
+}
+
+/// A payment method of `shop` that a sale was paid by.
+async fn a_method_with_a_sale(shop: Uuid) -> Uuid {
+    use app::models::{PaymentMethodVersion, Sale, Shop, User};
+    let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let owner = User::factory().create().await.unwrap();
+    let version = PaymentMethodVersion::factory()
+        .recycle(&shop)
+        .recycle(&owner)
+        .named("BPI")
+        .create()
+        .await
+        .unwrap();
+    Sale::factory()
+        .recycle(&shop)
+        .recycle(&owner)
+        .no_shift()
+        .paid_by(&version, "BPI0001")
+        .create()
+        .await
+        .unwrap();
+    version.method_id
 }
 
 /// Today in `shop`, with an owner's sale made while no shift was open.

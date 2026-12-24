@@ -48,6 +48,7 @@ export default function ShiftSummary({
                 `${method.name} sales`,
                 <MethodFigure
                     total={ofMethod(atClosing ?? shift.methods, method.id)}
+                    within={{ shift: shift.id }}
                 />,
                 methodNote(method.id, shift.methods, atClosing),
             ],
