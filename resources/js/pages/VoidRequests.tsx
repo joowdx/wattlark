@@ -6,6 +6,7 @@ import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
 import SalesNav from '@/components/SalesNav';
 import { VoidNote } from '@/components/SaleVoid';
+import SaleMarks from '@/components/SaleMarks';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -90,6 +91,7 @@ function SaleLine({ request, tz }: { request: VoidRequestRow; tz: string }) {
                     {sale.total.text}
                 </span>
                 <Badge variant="outline">{paidBy(sale.method?.name)}</Badge>
+                <SaleMarks brief sale={sale} id={sale.id} />
                 {decision && (
                     <Badge
                         variant={

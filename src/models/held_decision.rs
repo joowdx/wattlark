@@ -32,6 +32,17 @@ pub struct HeldDecision {
     pub decider: BelongsTo<User>,
 }
 
+impl HeldDecision {
+    /// Whether the owner refused the held record.
+    pub async fn refused(record: Uuid) -> laravel::Result<bool> {
+        HeldDecision::query()
+            .filter(HeldDecision::record_id.eq(record))
+            .filter(HeldDecision::outcome.eq(HeldOutcome::Refuse))
+            .exists()
+            .await
+    }
+}
+
 #[factory(HeldDecision)]
 pub struct HeldDecisionFactory;
 

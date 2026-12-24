@@ -132,6 +132,6 @@ async fn f015_a_held_sale_names_its_method_and_number(app: Application) {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
-        .equals("open.0.content.method", "BPI")
+        .equals("open.0.content.method.name", "BPI")
         .equals("open.0.content.reference", "BPI0001");
 }

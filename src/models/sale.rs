@@ -82,6 +82,15 @@ pub struct SaleLine {
 }
 
 impl Sale {
+    /// The sale that `phone` recorded under `key`, its record's key.
+    pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
+        Sale::query()
+            .filter(Sale::phone_id.eq(phone))
+            .filter(Sale::submit_key.eq(key.to_owned()))
+            .first()
+            .await
+    }
+
     pub async fn lines(&self) -> laravel::Result<Vec<SaleLine>> {
         SaleLine::query()
             .filter(SaleLine::sale_id.eq(self.id))

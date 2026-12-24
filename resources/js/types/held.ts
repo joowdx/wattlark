@@ -1,4 +1,4 @@
-import type { Money, Payment, WriteOffReason } from '.';
+import type { Money, SalePayment, WriteOffReason } from '.';
 
 // What a tablet sent that waits for the owner (013 contracts/owner-web.md `held-records`), from
 // src/http/resources/held_records.rs.
@@ -29,12 +29,10 @@ export type SaleRef = {
 export type HeldContent =
     | { type: 'shift_open'; opening_float: Money }
     | { type: 'shift_close'; counted: Money }
-    | {
+    | (SalePayment & {
           type: 'sale';
-          payment: Payment;
-          /** The method's name then; null for cash. */
-          method: string | null;
-          reference: string | null;
+          /** The stored sale, once accepted. */
+          sale_id: string | null;
           total: Money;
           lines: {
               name: string;
@@ -42,7 +40,7 @@ export type HeldContent =
               quantity: number;
               unit_price: Money;
           }[];
-      }
+      })
     /** `sale` is null while the sale itself is held. */
     | { type: 'void_request'; reason: string; sale: SaleRef | null }
     | {

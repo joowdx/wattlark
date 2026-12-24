@@ -5,6 +5,7 @@ import type { Column } from '@/components/DataTable';
 import Heading from '@/components/Heading';
 import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
+import SaleMarks from '@/components/SaleMarks';
 import SalesNav from '@/components/SalesNav';
 import { ShopTime } from '@/components/ShopTime';
 import { withDevice } from '@/lib/labels';
@@ -106,7 +107,12 @@ function SalesTable({
         {
             key: 'reference',
             label: 'Reference',
-            cell: (sale) => sale.reference ?? '',
+            cell: (sale) => (
+                <span className="flex flex-wrap items-center gap-2">
+                    {sale.reference}
+                    <SaleMarks brief sale={sale} id={sale.id} />
+                </span>
+            ),
         },
         {
             key: 'sold-by',

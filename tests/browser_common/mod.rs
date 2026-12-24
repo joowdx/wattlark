@@ -162,6 +162,8 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
         .filter(|r| r.methods.iter().any(|m| m == "GET"))
         .filter(|r| r.middleware.iter().any(|m| m.ends_with("Authenticate")))
         .filter(|r| !r.uri.starts_with("/api") && r.uri != "/" && !r.uri.ends_with("/live"))
+        // A picture, not a page.
+        .filter(|r| !r.uri.ends_with("/receipt-photo"))
         .map(|r| {
             r.uri
                 .replace("{shop}", &f.shop.to_string())

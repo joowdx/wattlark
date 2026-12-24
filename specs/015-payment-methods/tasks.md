@@ -374,32 +374,32 @@ sees the photo with the sale.
 
 ### Server
 
-- [ ] T081 [P] [US8] Failing tests in `tests/f015_receipt_photos.rs`: every answer of `POST /receipt-photos`
+- [X] T081 [P] [US8] Failing tests in `tests/f015_receipt_photos.rs`: every answer of `POST /receipt-photos`
   in `contracts/attendant-api.md`; stored once; another tablet's sale is `sale_unknown`; works with nobody
   signed in and while the history check fails; AS8-8 (owner's sale and lists), AS8-9 (the attendant only while
   their shift is open, no other attendant), no such sale 404, `no-store`
-- [ ] T082 [P] [US8] Failing tests in `tests/f015_photo_details.rs`: AS8-4 (`corrected` with what was read),
+- [X] T082 [P] [US8] Failing tests in `tests/f015_photo_details.rs`: AS8-4 (`corrected` with what was read),
   AS8-5 (both amounts for the owner), AS8-6 (number used, also from a photo), sources and photo fields in
   wrong combinations, the hash in the history entry
-- [ ] T083 [P] [US8] Failing tests in `tests/f015_photo_retention.rs`: AS8-10 with `f015_sc009_…`: on day 91
+- [X] T083 [P] [US8] Failing tests in `tests/f015_photo_retention.rs`: AS8-10 with `f015_sc009_…`: on day 91
   file and address are gone, sale, number, hash and note stay; not served from day 90 even when the task did
   not run; a missing file does not stop the task
-- [ ] T084 [US8] `src/config/filesystems.rs` with the disk `receipts` under the data directory, in
+- [X] T084 [US8] `src/config/filesystems.rs` with the disk `receipts` under the data directory, in
   `src/config/mod.rs`; `src/models/receipt_photo.rs` with its policy
-- [ ] T085 [US8] `src/actions/receipt_photos.rs` (hash compared, row and file stored: `data-model.md`
+- [X] T085 [US8] `src/actions/receipt_photos.rs` (hash compared, row and file stored: `data-model.md`
   `receipt_photos.path`, `receipt_photos.bytes`), `src/http/requests/receipt_photos.rs`,
   `src/http/handlers/api/attendant/receipt_photos.rs` with `store` and, for AS8-9, `show`,
   `src/routes/api.rs`. Needs T081 and T084
-- [ ] T086 [US8] Checks of `data-model.md` `sales.ref_source`, `sales.ref_read`, `sales.photo_sha256` and
+- [X] T086 [US8] Checks of `data-model.md` `sales.ref_source`, `sales.ref_read`, `sales.photo_sha256` and
   `sales.amount_read_minor` in `src/http/requests/records.rs` and `src/actions/sale_payments.rs`. Needs T082
-- [ ] T087 [US8] `src/services/photo_retention.rs`, called by `retention_tick` in `src/app.rs`. Needs T083
-- [ ] T088 [US8] `src/http/handlers/receipt_photos.rs` for the owner, `src/routes/web.rs`,
+- [X] T087 [US8] `src/services/photo_retention.rs`, called by `retention_tick` in `src/app.rs`. Needs T083
+- [X] T088 [US8] `src/http/handlers/receipt_photos.rs` for the owner, `src/routes/web.rs`,
   `resources/js/lib/routes.ts`; photo state and marks in `src/http/resources/sale_payments.rs`, used by
   `src/http/resources/sales.rs`, `src/http/resources/app_sales.rs` and `src/http/resources/held_contents.rs`
 
 ### Web
 
-- [ ] T089 [US8] Failing tests in `resources/js/__tests__/sale-marks.test.tsx`, then every mark of
+- [X] T089 [US8] Failing tests in `resources/js/__tests__/sale-marks.test.tsx`, then every mark of
   `contracts/owner-web.md` "A sale" in `resources/js/components/SaleMarks.tsx`, the photo in
   `resources/js/components/ReceiptPhoto.tsx`, and both in `resources/js/components/HeldRecordCard.tsx`. Needs
   T088

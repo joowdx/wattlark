@@ -25,6 +25,7 @@ pub mod phones;
 pub mod plug_enablements;
 pub mod plug_scans;
 pub mod plugs;
+pub mod receipt_photos;
 pub mod reconciliations;
 pub mod sales;
 pub mod sessions;

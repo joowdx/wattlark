@@ -71,6 +71,10 @@ const sale: Sale = {
     payment: 'cash',
     method: null,
     reference: null,
+    ref_source: null,
+    ref_read: null,
+    photo: 'none',
+    receipt_amount: null,
     total: money(6_000),
     lines: [
         {

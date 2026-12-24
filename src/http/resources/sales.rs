@@ -3,11 +3,11 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{MethodRef, MoneyResource};
+use super::{MoneyResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    ItemKind, Machine, Outcome, Payment, PaymentCode, PaymentMethodVersion, Phone, RefSource, Sale,
-    SaleLine, SaleState, Shift, ShiftPolicy, User, VoidHistory,
+    ItemKind, Machine, Outcome, PaymentCode, PaymentMethodVersion, Phone, Sale, SaleLine,
+    SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
 use crate::support::payment_qr::{self, banks};
@@ -75,13 +75,8 @@ pub struct SaleResource {
     pub place: Option<PlaceInfo>,
     /// The phone it came from; none when made on the web.
     pub device: Option<String>,
-    pub payment: Payment,
-    /// The method as it was named when the sale was made; None for cash.
-    pub method: Option<MethodRef>,
-    pub reference: Option<String>,
-    pub ref_source: Option<RefSource>,
-    /// What the photo said, when the number was corrected.
-    pub ref_read: Option<String>,
+    #[serde(flatten)]
+    pub payment: SalePaymentResource,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
     pub state: SaleState,
@@ -116,7 +111,7 @@ impl SaleResource {
             .into_iter()
             .map(|m| (m.id, m.name))
             .collect();
-        let versions = PaymentMethodVersion::of_sales(&sales).await?;
+        let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -141,8 +136,8 @@ impl SaleResource {
 
         Ok(sales
             .into_iter()
-            .map(|sale| {
-                let method = sale.version_in(&versions).map(MethodRef::from);
+            .filter_map(|sale| {
+                let payment = payments.remove(&sale.id)?;
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
                 let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
@@ -150,7 +145,7 @@ impl SaleResource {
                 let reachable = viewer.is_owner()
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
-                Self {
+                Some(Self {
                     id: sale.id,
                     key: sale.submit_key,
                     ts_ms: sale.ts_ms,
@@ -164,11 +159,7 @@ impl SaleResource {
                         attendant: name(&s.opened_by),
                     }),
                     device: device(sale.phone_id),
-                    payment: sale.payment,
-                    method,
-                    reference: sale.payment_ref,
-                    ref_source: sale.ref_source,
-                    ref_read: sale.ref_read,
+                    payment,
                     total: money(sale.total_minor),
                     lines: lines
                         .remove(&sale.id)
@@ -213,7 +204,7 @@ impl SaleResource {
                             }),
                         })
                         .collect(),
-                }
+                })
             })
             .collect())
     }

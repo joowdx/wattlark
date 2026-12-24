@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::models::MachineKind;
+use crate::support::sha256_hex;
 
 /// The profiles compiled into the server (contracts/profile-schema.md). A shipped file never
 /// changes; a new number set is a new version file.
@@ -170,7 +171,7 @@ impl ApplianceProfile {
     pub async fn sync(files: &[&str]) -> laravel::Result<()> {
         for json in files {
             let file = ProfileFile::parse(json)?;
-            let sha = hex(&Sha256::digest(file.params_json.as_bytes()));
+            let sha = sha256_hex(file.params_json.as_bytes());
             let (key, version) = (file.key.as_str(), file.version);
             let stored: Option<String> = db::query!(
                 "SELECT params_sha256 FROM appliance_profiles
@@ -245,10 +246,6 @@ fn kind_name(kind: MachineKind) -> &'static str {
         MachineKind::Washer => "washer",
         MachineKind::Dryer => "dryer",
     }
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn bad(e: serde_json::Error) -> laravel::Error {

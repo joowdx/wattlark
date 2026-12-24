@@ -342,7 +342,24 @@ export type VoidInfo = {
     after_close: boolean;
 };
 
-export type Sale = {
+/** Where the photo of a sale's receipt is; `waiting` is still on the tablet. */
+export type PhotoState = 'none' | 'waiting' | 'here' | 'missing' | 'erased';
+
+/** How a sale was paid and what its receipt says (015), the same for a held one. */
+export type SalePayment = {
+    payment: Payment;
+    /** Under the name it had then; null for cash. */
+    method: { id: string; name: string } | null;
+    reference: string | null;
+    ref_source: 'typed' | 'read' | 'corrected' | null;
+    /** What the photo said, when the number was corrected. */
+    ref_read: string | null;
+    photo: PhotoState;
+    /** The amount read from the receipt, when it is not the sale's total. */
+    receipt_amount: Money | null;
+};
+
+export type Sale = SalePayment & {
     id: string;
     ts_ms: number;
     arrived_ms: number;
@@ -353,10 +370,6 @@ export type Sale = {
     place: { shift_id: string; attendant: string } | null;
     /** The phone it came from; null when made on the web. */
     device: string | null;
-    payment: Payment;
-    /** Under the name it had then; null for cash. */
-    method: { id: string; name: string } | null;
-    reference: string | null;
     total: Money;
     lines: SaleLine[];
     state: SaleState;

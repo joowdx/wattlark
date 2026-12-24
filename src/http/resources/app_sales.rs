@@ -9,8 +9,8 @@ use super::{AppMethodTotal, AppShift, MachineRef, MethodRef, SaleResource, Shift
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
-    CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, RefSource, SaleState, Shop,
-    StockEntry,
+    CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, PhotoState, RefSource,
+    SaleState, Shop, StockEntry,
 };
 use crate::services::PlugLive;
 
@@ -143,6 +143,7 @@ pub struct AppSale {
     pub reference: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ref_source: Option<RefSource>,
+    pub photo: PhotoState,
     pub total_minor: i64,
     pub state: SaleState,
     pub lines: Vec<AppSaleLine>,
@@ -171,10 +172,11 @@ impl From<SaleResource> for AppSale {
             time_certain: sale.time_certain,
             recorded_by: sale.recorded_by,
             by_owner: sale.by_owner,
-            payment: sale.payment,
-            method: sale.method,
-            reference: sale.reference,
-            ref_source: sale.ref_source,
+            payment: sale.payment.payment,
+            method: sale.payment.method,
+            reference: sale.payment.reference,
+            ref_source: sale.payment.ref_source,
+            photo: sale.payment.photo,
             total_minor: sale.total.minor,
             state: sale.state,
             lines: sale

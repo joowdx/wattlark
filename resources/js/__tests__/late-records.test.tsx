@@ -98,8 +98,13 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
     content: {
         type: 'sale',
         payment: 'method',
-        method: 'GCash',
+        sale_id: null,
+        method: { id: 'm-gcash', name: 'GCash' },
         reference: 'GC-1',
+        ref_source: 'typed',
+        ref_read: null,
+        photo: 'none',
+        receipt_amount: null,
         total: peso(9_000),
         lines: [
             {
@@ -466,6 +471,10 @@ const sale: Sale = {
     payment: 'cash',
     method: null,
     reference: null,
+    ref_source: null,
+    ref_read: null,
+    photo: 'none',
+    receipt_amount: null,
     total: peso(6_000),
     lines: [],
     state: 'recorded',

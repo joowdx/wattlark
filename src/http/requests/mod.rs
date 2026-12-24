@@ -10,6 +10,7 @@ pub mod machine_plugs;
 pub mod payment_methods;
 pub mod phones;
 pub mod plugs;
+pub mod receipt_photos;
 pub mod reconciliations;
 pub mod records;
 pub mod sales;

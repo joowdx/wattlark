@@ -6,17 +6,14 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
 use super::held_records::money;
+use super::{MoneyResource, SalePaymentResource};
 use crate::actions::phone_records::{Reference, Work};
-use crate::actions::sale_payments::{self, NewPayment};
+use crate::actions::sale_payments;
 use crate::actions::sales::NewSale;
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::records::read_back;
-use crate::models::{
-    CatalogueItem, HeldReason, Machine, Payment, PaymentMethodVersion, PhoneRecord, Sale, Shop,
-    WriteOffReason,
-};
+use crate::models::{CatalogueItem, HeldReason, Machine, PhoneRecord, Sale, Shop, WriteOffReason};
 use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
@@ -29,9 +26,10 @@ pub enum HeldContent {
         counted: MoneyResource,
     },
     Sale {
-        payment: Payment,
-        method: Option<String>,
-        reference: Option<String>,
+        #[serde(flatten)]
+        payment: SalePaymentResource,
+        /// The stored sale, once accepted.
+        sale_id: Option<Uuid>,
         total: MoneyResource,
         lines: Vec<HeldSaleLine>,
     },
@@ -144,16 +142,21 @@ async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel:
             }
         }
     }
-    let (payment, method, reference) = read_payment(shop, sale.payment).await?;
-    let clash = match &reference {
+    let total = sale.lines.iter().fold(0_i64, |sum, l| {
+        sum.saturating_add(l.shown_minor.saturating_mul(l.quantity))
+    });
+    let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
+    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
+    let payment = match known.into_values().next() {
+        Some(payment) => payment,
+        None => SalePaymentResource::held(shop, record, sale.payment, total).await?,
+    };
+    let clash = match &payment.reference {
         Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
             sale_payments::live_with_reference(shop.id, number.trim()).await?
         }
         _ => None,
     };
-    let total = sale.lines.iter().fold(0_i64, |sum, l| {
-        sum.saturating_add(l.shown_minor.saturating_mul(l.quantity))
-    });
     let lines = sale.lines.into_iter().map(|l| HeldSaleLine {
         name: name(&items, l.item_id),
         machine: l.machine_id.and_then(|id| machines.get(&id).cloned()),
@@ -163,31 +166,13 @@ async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel:
     Ok(Read {
         content: Some(HeldContent::Sale {
             payment,
-            method,
-            reference,
+            sale_id: stored.map(|s| s.id),
             total: money(total, shop),
             lines: lines.collect(),
         }),
         clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
         wrong_price,
     })
-}
-
-/// How it was paid, the method's name then, and the reference number.
-async fn read_payment(
-    shop: &Shop,
-    payment: NewPayment,
-) -> laravel::Result<(Payment, Option<String>, Option<String>)> {
-    let NewPayment::Method {
-        version, reference, ..
-    } = payment
-    else {
-        return Ok((Payment::Cash, None, None));
-    };
-    let version = PaymentMethodVersion::find(version).await?;
-    let version = version.filter(|v| v.shop_id == shop.id);
-    let name = version.map(|v| v.name);
-    Ok((Payment::Method, name, reference.map(|r| r.number)))
 }
 
 async fn read_stock(shop: &Shop, new: NewStock) -> laravel::Result<HeldContent> {

@@ -24,6 +24,7 @@ mod plugs;
 mod readings;
 mod readings_window;
 mod reconciliations;
+mod sale_payments;
 mod sales;
 mod shifts;
 mod shop_statuses;
@@ -65,6 +66,7 @@ pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
     TogetherResource,
 };
+pub use sale_payments::SalePaymentResource;
 pub use sales::{MachineRef, MethodSaleResource, SaleResource, VoidInfo};
 pub use shifts::{NoShiftRow, ShiftSummary};
 pub use shop_statuses::{ShopStatusResource, StatusState};

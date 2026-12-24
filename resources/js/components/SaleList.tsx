@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
+import SaleMarks from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -97,6 +98,7 @@ export default function SaleList({
                             Reference {sale.reference}
                         </p>
                     )}
+                    <SaleMarks sale={sale} id={sale.id} />
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
                         (v) => (
                             <VoidNote key={v.id} info={v} />

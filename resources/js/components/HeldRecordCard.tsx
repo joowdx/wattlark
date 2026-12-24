@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import LateTimes from '@/components/LateTimes';
+import SaleMarks from '@/components/SaleMarks';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import {
@@ -157,7 +158,7 @@ function Content({ content }: { content: HeldContent }) {
             );
         case 'sale':
             return (
-                <>
+                <div className="flex flex-col gap-2">
                     <ul>
                         {content.lines.map((l, i) => (
                             <li key={i}>
@@ -168,11 +169,12 @@ function Content({ content }: { content: HeldContent }) {
                         ))}
                     </ul>
                     <p>
-                        {paidBy(content.method)}
+                        {paidBy(content.method?.name)}
                         {content.reference &&
                             `, reference ${content.reference}`}
                     </p>
-                </>
+                    <SaleMarks sale={content} id={content.sale_id} />
+                </div>
             );
         case 'stock':
             return (

@@ -55,6 +55,10 @@ export const sessions = {
     destroy: route('post', '/logout'),
 };
 
+export const receiptPhotos = {
+    show: route('get', '/sales/{sale}/receipt-photo'),
+};
+
 export const home = {
     show: route('get', '/'),
 };

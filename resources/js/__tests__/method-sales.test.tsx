@@ -39,6 +39,10 @@ const sale: MethodSale = {
     payment: 'method',
     method: { id: 'm-bpi', name: 'BPI' },
     reference: 'BPI0001',
+    ref_source: 'typed',
+    ref_read: null,
+    photo: 'none',
+    receipt_amount: null,
     total: peso(3_000),
     lines: [],
     state: 'recorded',
@@ -70,6 +74,7 @@ const page = {
             by_owner: true,
             device: null,
             reference: null,
+            ref_source: null,
             account: null,
         },
     ],
@@ -103,7 +108,7 @@ describe('PaymentMethods/Sales', () => {
         ]);
         expect(first[0]).toContain('9:30');
         expect(first.slice(1)).toEqual([
-            'BPI0001',
+            'BPI0001Typed',
             'ana · Counter phone',
             'BPI, ends in 4821',
             '₱30.00',
