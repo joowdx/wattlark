@@ -7,6 +7,8 @@ import app.wattlark.attendant.api.AttendantApi
 import app.wattlark.attendant.api.ContactRequest
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.Queue
+import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.ResumeRequest
 import app.wattlark.attendant.api.SignIn
 import app.wattlark.attendant.api.Standing
@@ -28,7 +30,10 @@ import app.wattlark.attendant.photos.PhotoStore
 import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.photos.ReceiptRecorder
 import app.wattlark.attendant.photos.RecordedWithPhoto
+import app.wattlark.attendant.queue.OrderNumbers
+import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.FollowedAnswer
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.RecordStore
@@ -96,6 +101,13 @@ class AppContainer(
     val waitingSales = WaitingSales(records, clock)
 
     val paymentMethods = PaymentMethodList(cache) { call { paymentMethods() } }
+
+    val orderNumbers = OrderNumbers(cache, records) {
+        val token = deviceStore.deviceToken().orEmpty()
+        call { orderNumbers(token) }
+    }
+    private val queue = FollowedAnswer(cache, Answer.InQueue, Queue::revision) { call { queue() } }
+    private val releasedOrders = FollowedAnswer(cache, Answer.Released, ReleasedOrders::releasedRevision) { call { releasedOrders() } }
 
     val offlineSignIn = OfflineSignIn(deviceStore, tablet)
 
@@ -240,7 +252,11 @@ class AppContainer(
 
     private suspend fun follow(standing: Standing, api: AttendantApi, phoneToken: String) {
         resumeSession(api, phoneToken)
-        if (session.token != null) paymentMethods.follow(standing.methodsRevision)
+        if (session.token == null) return
+        paymentMethods.follow(standing.methodsRevision)
+        orderNumbers.fill()
+        queue.follow(standing.queueRevision)
+        releasedOrders.follow(standing.releasedRevision)
     }
 
     /** Exchanges the key of a sign-in without the server for a session; tried again at the next contact. */

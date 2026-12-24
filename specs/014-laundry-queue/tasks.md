@@ -355,10 +355,10 @@ money and check as the same day sent at once.
 - [X] T075 [US6] Failing tests in `$UNIT/records/ShopCacheTest.kt` and `$DEVICE/ShopDbTest.kt`, then the kept
   answers and the record kinds in `$APP/records/ShopCache.kt`, `$APP/records/Entry.kt`; the upgrades of
   `$APP/records/ShopDb.kt` need no step. Needs T074
-- [ ] T076 [US1] Failing tests in `$UNIT/queue/OrderNumbersTest.kt` (lowest first, none twice after a restart or an
+- [X] T076 [US1] Failing tests in `$UNIT/queue/OrderNumbersTest.kt` (lowest first, none twice after a restart or an
   answer that arrives late, more below 150, none left), then `$APP/queue/OrderNumbers.kt`. Needs T075
-- [ ] T077 [US6] Failing tests in `$UNIT/contact/ServerContactTest.kt`, then reading the queue and released orders
-  when their revision differs, in `$APP/contact/ServerContact.kt`. Needs T075
+- [X] T077 [US6] Failing tests in `$UNIT/queue/KeptQueueTest.kt`, then reading the queue and released orders when their
+  revision differs, in `$APP/records/FollowedAnswer.kt` and `$APP/AppContainer.kt`. Needs T075
 - [ ] T078 [US6] Failing tests in `$UNIT/queue/ShownQueueTest.kt`: kept orders with unsent steps, sales and
   payments; a step that was refused; search; offline without machine states. Then `$APP/queue/ShownQueue.kt`. Needs
   T073 and T075
