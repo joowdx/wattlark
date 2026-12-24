@@ -7,6 +7,7 @@ use super::MoneyResource;
 use crate::actions::payment_codes::Reading;
 use crate::models::{PaymentCode, PaymentMethodVersion, ShiftMethodTotal, Shop};
 use crate::services::method_totals::MethodTotals;
+use crate::services::method_use;
 use crate::support::payment_qr::{CodeKind, account_end, banks};
 use crate::support::{Money, transaction};
 
@@ -17,6 +18,10 @@ pub struct PaymentMethodRow {
     pub name: String,
     pub active: bool,
     pub asks_reference: bool,
+    /// None exactly when there is a code.
+    pub number: Option<String>,
+    /// No payment was received with it.
+    pub can_delete: bool,
     pub code: Option<MethodCode>,
 }
 
@@ -81,10 +86,13 @@ impl PaymentMethodRow {
         let versions = PaymentMethodVersion::current(shop.id).await?;
         let mut codes = PaymentCode::of_versions(&versions).await?;
         let tried = PaymentMethodVersion::tried_ms(&versions).await?;
+        let used = method_use::used(shop.id).await?;
         let rows = versions.into_iter().map(|v| Self {
             id: v.method_id,
             active: v.active,
             asks_reference: v.asks_reference,
+            number: v.number,
+            can_delete: !used.contains(&v.method_id),
             code: v
                 .code_id
                 .and_then(|id| codes.remove(&id))
@@ -181,6 +189,9 @@ pub struct AppPaymentMethod {
     pub version_id: Uuid,
     pub name: String,
     pub asks_reference: bool,
+    /// Shown exactly as sent; missing when there is a code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub number: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<AppPaymentCode>,
 }
@@ -232,6 +243,7 @@ impl AppPaymentMethod {
             version_id: version.id,
             name: version.name,
             asks_reference: version.asks_reference,
+            number: version.number,
             code: code.map(|code| AppPaymentCode {
                 content: code.content,
                 kind: code.kind,

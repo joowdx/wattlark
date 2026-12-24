@@ -96,10 +96,10 @@ class OfflineBarTest : ScreenTest() {
     fun f013_as2_4_a_tap_shows_since_when_and_what_waits() {
         showHome()
         see(spoken("Detergent"))
-        shop.container.session.start("ben-token", Ref("u2", "Ben"), "sign-in-2", idleLimitMs = 900_000)
+        shop.container.session.start(sessionOf(Ref("u2", "Ben"), "ben-token", "sign-in-2"))
         shop.cutOff()
         sell()
-        shop.container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
+        shop.container.session.start(sessionOf(Ref("u1", "Ana"), "session-token", "sign-in-1"))
         sell()
 
         tap(button("Offline · 2 waiting to send"))

@@ -279,7 +279,7 @@ class ApiResultTest {
     }
 
     @Test
-    fun f015_the_methods_are_read_with_the_code_and_the_names_on_it() = runTest {
+    fun f015_the_methods_are_read_with_the_number_or_the_code_and_the_names_on_it() = runTest {
         server.enqueue(apiResponse(200, METHODS))
 
         val result = apiCall { api.paymentMethods() } as ApiResult.Ok
@@ -289,7 +289,7 @@ class ApiResultTest {
             PaymentMethods(
                 revision = 7,
                 methods = listOf(
-                    PaymentMethod("card", "v2", "Card", asksReference = false),
+                    PaymentMethod("card", "v2", "Card", asksReference = false, number = "0917 555 0123"),
                     PaymentMethod("maya", "v3", "Maya", asksReference = true, PaymentCode("0002", CodeKind.Business, "ANA R.", "Ana Reyes", takesAmount = true)),
                 ),
             ),
@@ -384,7 +384,7 @@ class ApiResultTest {
 
     private companion object {
         const val METHODS = """{"revision":7,"methods":[
-            {"id":"card","version_id":"v2","name":"Card","asks_reference":false},
+            {"id":"card","version_id":"v2","name":"Card","asks_reference":false,"number":"0917 555 0123"},
             {"id":"maya","version_id":"v3","name":"Maya","asks_reference":true,
                 "code":{"content":"0002","kind":"business","account_name":"ANA R.","full_name":"Ana Reyes","takes_amount":true}}]}"""
         const val QUEUE = """{"revision":12,"orders":[

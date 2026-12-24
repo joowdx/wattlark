@@ -58,6 +58,8 @@ pub struct CounterMethod {
     pub version_id: Uuid,
     pub name: String,
     pub asks_reference: bool,
+    /// Shown in place of a code; None exactly when there is one.
+    pub number: Option<String>,
     pub code: Option<CounterCode>,
 }
 
@@ -80,6 +82,7 @@ impl CounterMethod {
             version_id: v.id,
             name: v.name,
             asks_reference: v.asks_reference,
+            number: v.number,
             code: v
                 .code_id
                 .and_then(|id| codes.get(&id))

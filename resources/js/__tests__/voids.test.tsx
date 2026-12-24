@@ -97,6 +97,7 @@ const sale: Sale = {
     photo: 'none',
     receipt_amount: null,
     old_details: false,
+    deleted_method: false,
     total: money(6_000),
     lines: [
         {

@@ -109,8 +109,10 @@ async fn f015_the_counter_offers_the_methods_that_are_on(app: Application) {
         .equals(
             "methods",
             json!([
-                { "id": bpi.method_id, "version_id": bpi.id, "name": "BPI", "asks_reference": true, "code": null },
-                { "id": p.gcash.method_id, "version_id": p.gcash.id, "name": "GCash", "asks_reference": true, "code": null },
+                { "id": bpi.method_id, "version_id": bpi.id, "name": "BPI", "asks_reference": true,
+                  "number": "0917 555 0123", "code": null },
+                { "id": p.gcash.method_id, "version_id": p.gcash.id, "name": "GCash", "asks_reference": true,
+                  "number": "0917 555 0123", "code": null },
             ]),
         );
 }

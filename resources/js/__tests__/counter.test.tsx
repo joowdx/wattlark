@@ -131,6 +131,7 @@ const gcash: CounterMethod = {
     version_id: 'v-gcash',
     name: 'GCash',
     asks_reference: true,
+    number: '0917 555 0123',
     code: null,
 };
 const debit: CounterMethod = {
@@ -138,6 +139,7 @@ const debit: CounterMethod = {
     version_id: 'v-card',
     name: 'Card',
     asks_reference: false,
+    number: '0917 555 0124',
     code: null,
 };
 
@@ -178,13 +180,24 @@ describe('SaleForm', () => {
             full_name: null,
             takes_amount: true,
         };
-        sale([{ ...gcash, code }]);
+        sale([{ ...gcash, number: null, code }]);
         add('Dry');
         payBy('GCash');
         const source = () => screen.getByRole('img').getAttribute('src');
         expect(source()).toContain('amount_minor=5000&');
         add('Dry');
         expect(source()).toContain('amount_minor=10000&');
+    });
+
+    it('f015 AS6-6 shows the number with the total of the sale', () => {
+        sale();
+        add('Dry');
+        payBy('GCash');
+        const card = within(
+            screen.getByRole('region', { name: 'Pay with GCash' }),
+        );
+        expect(card.getByText('0917 555 0123')).toBeTruthy();
+        expect(card.getByText('₱50.00')).toBeTruthy();
     });
 
     it('sends the shown price and quantity of each item, and no machine', () => {
@@ -456,6 +469,7 @@ const owners: Sale = {
     photo: 'none',
     receipt_amount: null,
     old_details: false,
+    deleted_method: false,
     total: money(9500),
     lines: [],
     state: 'recorded',

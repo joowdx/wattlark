@@ -5,7 +5,7 @@ specs 011 and 016). No outside technology is needed, so the findings are about o
 
 ## Findings
 
-- **US7 is built.** `b241000` lists washes, dries, products, services on Sell and on the Counter
+- **US7 is built.** `b241000` lists washes and dries first on Sell and on the Counter
   (`CatalogueItem::on_sale`), with `tests/f014_sell_order.rs`. FR-026 needs nothing more.
 - **A machine is tied to the sale in ten server files**, all through `sale_lines.machine_id`. The owner's
   check reads it in one place, `models/reconciliation/activity.rs::lines`. The rule that places a cycle in a
@@ -293,11 +293,11 @@ open a shift first.
 
 **Decision**: Server and web first, with nothing taken from 013 US7. The app's parts without screens (entries,
 kept answers, the replay) next: they touch none of the PIN lock's files. The app's screens last, after 013 US7 is
-merged. The lowest accepted app version becomes 4 with the app's own step, and the shop's server is not updated
+merged. The lowest accepted app version becomes 5 with the app's own step, and the shop's server is not updated
 between the two.
 
 **Rationale**: `Screen.kt`, `AttendantApp.kt`, `AccountSheet.kt` and `strings.xml` are the PIN lock's.
-Version 3 sells with a machine, which the new server refuses.
+Version 4 sells with a machine, which the new server refuses.
 
 ## R20. Tests
 

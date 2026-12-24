@@ -3,7 +3,7 @@
 Changes to [010's API](../../010-attendant-android-pos/contracts/attendant-api.md),
 [013's records](../../013-offline-selling/contracts/device-records.md) and
 [015's](../../015-payment-methods/contracts/attendant-api.md). Everything not named here stays. Not deployed, so
-v1 is changed in place. The app becomes version 4, and version 4 is the lowest accepted.
+v1 is changed in place. The app becomes version 5, and version 5 is the lowest accepted.
 
 ## `GET /queue` → `200`
 

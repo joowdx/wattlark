@@ -58,7 +58,7 @@ npm run types && npm run lint && npm test
 ## 3. By hand (no plug needed)
 
 1. Start the app and finish setup as the owner; add a shop with one washer and one dryer.
-2. Setup → Price list: add "Wash" (washer, 60), "Dry" (dryer, 50), "Detergent" (other, 15).
+2. Setup → Prices: add "Wash" (washer, 60), "Dry" (dryer, 50), "Detergent" (other, 15).
    Setup → Attendants: add `ana` with a password.
 3. Sign in as `ana` in a private window at 360 px wide. Expected: the counter, with no owner
    navigation. Open a shift with a float of 500.

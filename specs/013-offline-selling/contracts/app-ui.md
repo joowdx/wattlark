@@ -71,7 +71,9 @@ After a password sign-in when this attendant has none on this tablet, after "Use
 2. `Type it again`. If it differs: `The two PINs are not the same.` and back to step 1.
 
 A 3 × 4 key pad with keys of at least 64 dp, four dots, a delete key. Digits are never shown, and a
-screen reader says `1 of 4 typed`, never the digit after it is typed. It cannot be skipped.
+screen reader says `1 of 4 typed`, never the digit after it is typed. It cannot be skipped. "Change PIN"
+begins with `Type your current PIN` and has `Cancel`. `This tablet is full. Make room, then try again.`
+when it cannot be stored.
 
 ## Lock screen
 
@@ -81,6 +83,7 @@ screen reader says `1 of 4 typed`, never the digit after it is typed. It cannot 
   and `Wrong PIN. 3 tries left.`
 - After 5 wrong: the pad is gone, `Too many wrong PINs. Type your password.`
 - Right: the same screen as before, with everything typed.
+- `Use password` asks for the password only, with `Unlock` and `Back to the PIN`.
 - `Someone else` opens the sign-in screen with a way back. After the other attendant's password is
   accepted, and Jun had an unfinished sale: `Jun's sale is not recorded. Clear it?` with `Clear and sign
   in` and `Back`.

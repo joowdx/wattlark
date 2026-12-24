@@ -34,6 +34,8 @@ CREATE TABLE payment_method_versions (
     active         INTEGER NOT NULL CHECK (active IN (0, 1)),
     asks_reference INTEGER NOT NULL CHECK (asks_reference IN (0, 1)),
     code_id        TEXT,
+    -- as typed; shown in place of a code
+    number         TEXT    CHECK (number IS NULL OR length(number) BETWEEN 4 AND 60),
     full_name      TEXT    CHECK (full_name IS NULL
                                   OR (code_id IS NOT NULL AND length(full_name) BETWEEN 1 AND 60)),
     -- null: the code was not tried with an amount in it
@@ -42,6 +44,7 @@ CREATE TABLE payment_method_versions (
     from_ms        INTEGER NOT NULL,
     set_by         TEXT    NOT NULL REFERENCES users (id),
     superseded_ms  INTEGER CHECK (superseded_ms IS NULL OR superseded_ms >= from_ms),
+    CHECK ((code_id IS NULL) <> (number IS NULL)),
     FOREIGN KEY (method_id, shop_id) REFERENCES payment_methods (id, shop_id),
     FOREIGN KEY (code_id, method_id, shop_id) REFERENCES payment_codes (id, method_id, shop_id),
     UNIQUE (id, shop_id)
@@ -84,7 +87,7 @@ CREATE TRIGGER payment_methods_no_update BEFORE UPDATE ON payment_methods
 BEGIN SELECT RAISE(ABORT, 'a payment method changes by a new version'); END;
 
 CREATE TRIGGER payment_methods_no_delete BEFORE DELETE ON payment_methods
-BEGIN SELECT RAISE(ABORT, 'payment methods are never deleted; turn them off'); END;
+BEGIN SELECT RAISE(ABORT, 'deleting a payment method ends its last version'); END;
 
 CREATE TRIGGER payment_codes_no_update BEFORE UPDATE ON payment_codes
 BEGIN SELECT RAISE(ABORT, 'payment codes are append-only; add a new code'); END;
@@ -97,7 +100,8 @@ WHEN OLD.superseded_ms IS NOT NULL OR NEW.superseded_ms IS NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
   OR NEW.method_id IS NOT OLD.method_id OR NEW.name IS NOT OLD.name
   OR NEW.active IS NOT OLD.active OR NEW.asks_reference IS NOT OLD.asks_reference
-  OR NEW.code_id IS NOT OLD.code_id OR NEW.full_name IS NOT OLD.full_name
+  OR NEW.code_id IS NOT OLD.code_id OR NEW.number IS NOT OLD.number
+  OR NEW.full_name IS NOT OLD.full_name
   OR NEW.takes_amount IS NOT OLD.takes_amount OR NEW.from_ms IS NOT OLD.from_ms
   OR NEW.set_by IS NOT OLD.set_by
 BEGIN SELECT RAISE(ABORT, 'a version can only end, once'); END;

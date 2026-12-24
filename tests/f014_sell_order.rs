@@ -8,7 +8,7 @@ use laravel::testing::prelude::*;
 use serde_json::Value;
 
 #[laravel::test]
-async fn f014_as7_1_washes_come_first_then_dries_products_and_services(app: Application) {
+async fn f014_as7_1_washes_come_first_then_dries_services_and_products(app: Application) {
     let kit = kit().await;
     // Named to come before every other item, whatever its kind.
     let early = CatalogueItem::factory()
@@ -22,10 +22,10 @@ async fn f014_as7_1_washes_come_first_then_dries_products_and_services(app: Appl
     let expected = [
         &kit.pos.wash,
         &kit.pos.dry,
-        &early,
-        &kit.product,
         &kit.pos.detergent,
         &kit.service,
+        &early,
+        &kit.product,
     ]
     .map(|i| i.name.as_str());
 

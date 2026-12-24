@@ -4,6 +4,7 @@
 
 mod browser_common;
 
+use app::models::{PaymentMethodVersion, Shop};
 use browser_common::*;
 use laravel::testing::prelude::*;
 
@@ -191,6 +192,105 @@ async fn f016_fr030_the_days_of_a_filter_share_a_line_when_wide(app: Application
             )
             .await;
         assert_eq!(lines, 1, "{page}");
+    }
+    chrome.close().await;
+}
+
+/// 015 AS6-6: the longest number, with no space to break at, is whole and as large as the amount.
+#[laravel::test(app = browser_common::create)]
+async fn f015_as6_6_the_counter_shows_a_long_number_whole(app: Application) {
+    let Some(chrome) = chrome("f015_as6_6").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let (shop, owner) = (t.create_shop("Main").await, t.owner());
+    price_list(shop, owner.id, 1).await;
+    let shop = Shop::find_or_fail(shop).await.unwrap();
+    let number = "1".repeat(30);
+    let typed = number.clone();
+    PaymentMethodVersion::factory()
+        .recycle(&shop)
+        .recycle(owner)
+        .named("Maya")
+        .state(move |v, _| v.number(typed.clone()))
+        .create()
+        .await
+        .unwrap();
+    let server = serve(&app).await;
+    let page = format!("/shops/{}/counter", shop.id);
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+
+    let figure = |text: &str| {
+        format!(
+            "[...document.querySelectorAll('[aria-label=\"Pay with Maya\"] p')].find(p => p.textContent.includes('{text}'))"
+        )
+    };
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        tab.click(&q(
+            "form[aria-label=\"New sale\"] [aria-label=Items] button",
+        ))
+        .await;
+        tab.click(&button("form[aria-label=\"New sale\"]", "Maya"))
+            .await;
+        let shown = figure(&number);
+        tab.must(format!("{shown} !== undefined"), "no number to pay to")
+            .await;
+        let size = |figure: String| format!("getComputedStyle({figure}).fontSize");
+        assert_eq!(
+            tab.js(size(shown.clone())).await,
+            tab.js(size(figure("₱"))).await,
+            "at {width}"
+        );
+        let whole = format!(
+            "(p => {{ const [a, b] = [p, p.parentElement].map(e => e.getBoundingClientRect());
+                return p.scrollWidth <= p.clientWidth && a.left >= b.left && a.right <= b.right; }})({shown})"
+        );
+        assert_eq!(tab.js(whole).await, true, "cut at {width}");
+        tab.fits(&page, width).await;
+    }
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f015_as9_2_the_question_of_deleting_fits(app: Application) {
+    let Some(chrome) = chrome("f015_as9_2_layout").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let shop = Shop::find_or_fail(t.create_shop("Main").await)
+        .await
+        .unwrap();
+    let longest = "M".repeat(40);
+    PaymentMethodVersion::factory()
+        .recycle(&shop)
+        .recycle(t.owner())
+        .named(&longest)
+        .create()
+        .await
+        .unwrap();
+    let page = format!("/shops/{}/payment-methods", shop.id);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+
+    let inside = "(q => [q, ...q.querySelectorAll('*')].every(e => {
+        const r = e.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    }))(document.querySelector('[role=alertdialog]'))";
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        tab.fits(&page, width).await;
+        tab.click(&button("main", "Delete")).await;
+        tab.asks(&format!("Delete {longest}?")).await;
+        tab.still().await;
+        tab.must(inside, &format!("the question is cut off at {width}"))
+            .await;
+        assert_eq!(tab.small_targets().await, json!([]), "at {width}");
+        tab.answer("Cancel").await;
     }
     chrome.close().await;
 }

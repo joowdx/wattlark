@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::str::Uuid;
 use serde::Serialize;
 
@@ -7,21 +9,32 @@ use crate::models::{PaymentCode, PaymentMethodVersion, Shift, User};
 use crate::services::money_taken::Taken;
 use crate::support::payment_qr::{self, banks};
 
-/// The account a sale's customer was shown (015 contracts/owner-web.md "Method sales").
+/// What a sale's customer was shown to pay to (015 contracts/owner-web.md "Method sales").
 #[derive(Clone, Debug, Serialize)]
-pub struct AccountRef {
-    /// Its name, or the code of a bank we have none for.
-    pub bank: String,
-    pub end: String,
+#[serde(untagged)]
+pub enum AccountRef {
+    Code {
+        /// Its name, or the code of a bank we have none for.
+        bank: String,
+        end: String,
+    },
+    Number {
+        number: String,
+    },
 }
 
-impl From<&PaymentCode> for AccountRef {
-    fn from(code: &PaymentCode) -> Self {
+impl AccountRef {
+    fn new(version: &PaymentMethodVersion, codes: &HashMap<Uuid, PaymentCode>) -> Option<Self> {
+        let Some(code) = version.code_id else {
+            let number = version.number.clone()?;
+            return Some(Self::Number { number });
+        };
+        let code = codes.get(&code)?;
         let bank = banks::suggested_name(&code.bank_id).unwrap_or(&code.bank_id);
-        Self {
+        Some(Self::Code {
             bank: bank.to_owned(),
             end: payment_qr::account_end(&code.account).to_owned(),
-        }
+        })
     }
 }
 
@@ -32,7 +45,6 @@ pub struct MethodSaleResource {
     pub sale: SaleResource,
     /// The payment that took the money, for a sale to be paid later.
     pub taken: Option<PaymentInfo>,
-    /// None when the method had no payment code.
     pub account: Option<AccountRef>,
 }
 
@@ -48,10 +60,7 @@ impl MethodSaleResource {
         let codes = PaymentCode::of_versions(versions.values()).await?;
         let accounts: Vec<Option<AccountRef>> = taken
             .iter()
-            .map(|money| {
-                let code = versions.get(&money.version_id()?)?.code_id?;
-                codes.get(&code).map(AccountRef::from)
-            })
+            .map(|money| AccountRef::new(versions.get(&money.version_id()?)?, &codes))
             .collect();
         let paid: Vec<_> = taken.iter().map(|t| Some(t.payment.as_ref()?.id)).collect();
         let sales = taken.into_iter().map(|t| t.sale).collect();

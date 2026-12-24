@@ -70,7 +70,7 @@ under 14 sp.
 | hero | 34 / Bold | Sign in, Open shift, Enrol |
 | screen title | 28 / Bold (36 on a tablet) | Sell, Your shift, Stock, Shift closed |
 | big number | 24 / Bold | units on hand |
-| section | 22 / Bold | Products, Services, name on a large card (32 on a tablet) |
+| section | 22 / Bold | Services, Products, name on a large card (32 on a tablet) |
 | wide button | 17 / Bold | Confirm, Sign in and other full-width buttons |
 | body | 16 / Regular, names Bold | rows, fields, messages |
 | card name | 15 / Bold (17 on a tablet) | item cards, sale bar |
@@ -96,6 +96,11 @@ Any 401 ─▶ Sign in (with reason)        426 ─▶ Update needed (blocking)
 audit_broken ─▶ "Recording has stopped. Call the owner." (blocking)
 ```
 
+> **Changed by 013**: a password sign-in without a PIN on this tablet goes to **Choose a PIN** first. The
+> idle limit, `Lock` and opening the app go to the **Lock screen**, and the PIN goes back to the same screen
+> with what was typed. 426 and `audit_broken` no longer block an enrolled tablet: the bar says it and the
+> records wait ([013 contracts/app-ui.md](../../013-offline-selling/contracts/app-ui.md)).
+
 The system Back gesture closes the open sheet, the sale screen or Count, and keeps what was typed as
 today.
 
@@ -107,7 +112,8 @@ today.
 | `ScreenHeader` | Coloured fade, optional avatar, screen title. |
 | Avatar | Round, highlight colour, the attendant's first letter. On Sell and Stock. Opens `AccountSheet`. Read as "Account, *name*". |
 | `AccountSheet` | Attendant's name; phone and shop name; **Highlight** with two 56 dp rows, Green and Amber, as one radio group, each with a colour dot and a tick on the chosen one; Sign out. A choice applies at once and the sheet stays open. |
-| `KindChips` | All · Wash · Dry · Products · Services, wrapping to a second line. One selected at a time. Filters without a server call. |
+| `AccountSheet`, changed by 013 | `Lock` and `Change PIN` stand above Sign out. |
+| `KindChips` | All · Wash · Dry · Services · Products (in this order since 014), wrapping to a second line. One selected at a time. Filters without a server call. |
 | `MachineServiceCard` | Washer and dryer services, two side by side, at least 116 dp high (170 on a tablet): name, price, the picture half out of the corner, count badge, and a state line. Opens `MachineSheet`. |
 | `ItemCard` | Products and services: square picture, name on one line, price, and for a product "22 on hand · sachet" with the unit as stored. When flagged, that line is "Low · 4 left" in the warning colour or "Below zero · −2" in the problem colour. One tap adds one. |
 | Count badge | Units of that item in the sale, in the highlight colour, on the picture or card. Absent at 0. |
@@ -117,6 +123,7 @@ today.
 | `QuantityStepper` | Round − and + with the number between. |
 | `ActionSheet` | Picture, title, one line of facts, then 56 dp action rows with icons. |
 | `ConfirmSheet` | Close shift, void request and sign out. These are never one tap. |
+| Offline bar (013) | One line above the tabs or at the bottom edge, only while offline, sending or waiting. |
 | `StatusBanner` | At the top, under the header. "Can't reach the shop server — nothing was recorded" (problem colour; the draft is kept) or "Prices changed — check the sale" (warning colour). |
 | Tab bar | Icon and 14 sp label. The open tab is white with a filled icon, the others grey. |
 
@@ -153,8 +160,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
 - **Sale**: full screen, fading from the last line's dark colour to `#161616`. Down-arrow "Back to
   items", "Sale", Total, then the lines: picture, name, "Washer 2 · ₱ 70.00", stepper. A line can also
   be swiped away; either way a message offers Undo. The foot holds Cash and the shop's payment
-  methods, two in a row, the problem text, and "Confirm ₱ 247.50". A method opens its own screen with the
-  code and the reference number ([015](../../015-payment-methods/contracts/app-ui.md)).
+  methods, two in a row, the problem text, and "Confirm ₱ 247.50". A method opens its own screen with its
+  code, or its number when it has none, and the reference number ([015](../../015-payment-methods/contracts/app-ui.md)).
   The selected payment has a
   2 dp highlight edge, highlight text and is read as selected. Keeps one `submit_key` per draft.
 - **Shift**: header with a 2 × 2 mosaic of the last four different items sold (washer, dryer, product and
@@ -187,7 +194,10 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Enrol | "Type the address instead", "Scan the code instead" | Same |
 | Enrol | Type address and code, Next; "It matches — enrol", "It doesn't match" | Same |
 | Sign in | Type username and password (password manager can fill them); Sign in by button or keyboard | Same |
-| Recording has stopped | Try again | Same |
+| Recording has stopped | Try again | Gone with 013: the bar says it |
+| Choose a PIN (013) | Type 4 digits, then again; Cancel while changing it | New |
+| Lock (013) | Type the PIN; Use password; Someone else, with a question before an unfinished sale is cleared | New |
+| Account sheet (013) | Lock; Change PIN | Above Sign out |
 | Home | Try again when the server cannot be reached | Same |
 | Home | Sell, Shift and Stock tabs; pull down to refresh each | Same |
 | Open shift | Type the float; Open shift | Same |
@@ -199,7 +209,7 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Sale | One more, one less; less at 1 removes the line | Stepper |
 | Sale | Swipe a line away; Undo | Same |
 | Sale | Cash, or a payment method (015) | Foot |
-| Pay with a method (015) | Show the code; type the reference number; record; go back to the sale | Same |
+| Pay with a method (015) | Show the code or the number to pay to; type the reference number; record; go back to the sale | Same |
 | Sale | Confirm; go back and keep the draft | Foot; down-arrow or Back |
 | Shift | Request a void of a recorded sale, or of one whose void was rejected; reason; Send request | Row menu, then the same sheet |
 | Shift | Close shift with the counted cash, after a confirmation | Button at the top |
@@ -222,7 +232,8 @@ New: open the account sheet, and choose Green or Amber.
   yet. …", "No sales in this shift yet."
 - **Wording**: an attendant reads what it means for them, never where or how the owner does it.
 - **Refused**: the message for the API code, in the problem colour, next to the button that was used.
-- **Unreachable**: `StatusBanner`; what was typed stays. A failed read of the machines' states shows no
+- **Unreachable** (changed by 013): the offline bar; what is recorded is kept and sent later. Only what needs
+  the server says so, and what was typed stays. A failed read of the machines' states shows no
   banner, only "State not known".
 - **Busy**: the button shows progress and cannot be tapped twice.
 - **Done**: a message: "Sale recorded · ₱ 247.50", stock saved, or a removed line with Undo.
@@ -233,7 +244,7 @@ New: open the account sheet, and choose Green or Amber.
   card shrinks to 96 % in 120 ms. Running machines move as above.
 - With animations removed in the phone's settings, nothing moves (AS8-7).
 - Every icon-only control has a `contentDescription`. Every card and row reads as one TalkBack item, for
-  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock", "Wash, washer service, ₱ 70.00,
+  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock", "Wash, washing, ₱ 70.00,
   1 running, 2 in the sale" or "Washer 2, Running". Changes of machine state are not announced.
 - Portrait only. 360 dp width works with no sideways scroll at 200 % font size. From 150 % the two service
   cards stack, item cards are two in a row and their names may take two lines, and the sale's foot scrolls

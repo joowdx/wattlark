@@ -165,11 +165,11 @@ of their own before they grow: `phone_records/mod.rs`, `requests/records.rs`, `m
 7. **The queue for tablets** (US6 on the server): the three record kinds, reads, `To check`.
 8. **The app without screens**: replay against the same examples, entries, kept answers.
 9. **The app's screens**, only after 013 US7 (PIN lock) is merged: Sell, Queue, payment, shift, tabs without a
-   shift. The lowest accepted version becomes 4 here.
+   shift. The lowest accepted version becomes 5 here.
 10. **The whole**: measurements, steps by hand, then the owner's data and tablet once, at the end.
 
 Steps 2 to 8 need nothing from the PIN lock and touch none of its files. The shop's server is not updated between
-steps 2 and 9, because app version 3 sells with a machine. Until then the work runs on a check server with its own
+steps 2 and 9, because app version 4 sells with a machine. Until then the work runs on a check server with its own
 data.
 
 ## Requirement Coverage

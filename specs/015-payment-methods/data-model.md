@@ -10,7 +10,8 @@ by shop with composite keys, as in 013.
 
 ### payment_methods
 
-`id, shop_id, created_ms`. Never changed or deleted. Cash has no row (research R4).
+`id, shop_id, created_ms`. Never changed, never removed. Cash has no row (research R4). A method without a current
+version is deleted (research R16).
 
 ### payment_codes
 
@@ -37,15 +38,20 @@ All columns between `content` and `added_by` are read from `content` by the serv
 | `active` | 0 or 1 |
 | `asks_reference` | 0 or 1 |
 | `code_id` | a code of the same method, or null |
+| `number` | null exactly when there is a code; else as typed, trimmed: an optional `+`, then 4 to 30 digits with spaces and hyphens between them, at most 60 characters |
 | `full_name` | 1 to 60 characters or null; only with a code; required when the code has no name |
 | `takes_amount` | null: not tried; 1: worked; 0: did not. Only with a code |
-| `from_ms`, `set_by` | server clock, owner |
-| `superseded_ms` | null for the current one; set once |
+| `from_ms`, `set_by` | server clock, owner; `from_ms` is always later than that of the version before it, also when the clock was set back |
+| `superseded_ms` | null for the current one; set once, by the next version or by deleting |
 
-- Unique: current version per method; current name per shop, ignoring case, turned-off methods included.
+- Unique: current version per method; current name per shop, ignoring case, turned-off methods included. A deleted
+  method has no current version, so its name and account are free.
+- `number` is not unique.
 - A trigger allows only `superseded_ms` to be set, once. No delete.
 - Checked in the action: the name is not "Cash"; the account is on no other method's current version, on or
-  off; `full_name` when the code has none.
+  off; `full_name` when the code has none; the form of `number`. The table's CHECK holds "a code or a number" and
+  the length.
+- Checked when deleting: the method is not used (research R17).
 
 ### shift_method_totals
 
@@ -89,7 +95,7 @@ Reason `gcash_ref_used` becomes `reference_used`.
 
 ### audit_log
 
-New entity `payment_method`.
+New entity `payment_method`, and new action `delete`.
 
 ## States
 
@@ -98,6 +104,13 @@ Method's code
   none ──add──► not tried ──"Yes"──► takes the amount
                    ▲   └─────"No"───► does not ◄──► (tried again)
                    └── replaced by a new code, from any state
+
+Method
+  on ◄──► off
+  └── either, while not used ──"Delete"──► deleted (its last version ended; for good)
+
+What the customer is shown
+  number ──a code is added──► code (a code can be replaced, not taken away)
 
 Receipt photo
   on the tablet ──stored──► on the server ──90 days──► erased (row and sale stay)
@@ -109,11 +122,13 @@ Receipt photo
 | Entity, action | When | Data |
 |---|---|---|
 | `payment_method`, `create` | added | the whole version, and its code |
-| `payment_method`, `update` | renamed, on or off, reference, full name, code, try-out | the new version and its code; names what changed |
+| `payment_method`, `update` | renamed, on or off, reference, number, full name, code, try-out | the new version and its code; names what changed |
+| `payment_method`, `delete` | deleted; the actor is who did it | the whole last version with its end time, and its code |
 | `sale`, `create` | as today | the new columns, instead of `gcash_ref` |
 | `shift`, close | as today | `methods`: method, name and total of each, instead of `gcash_minor` |
 
-`sales_ledger` also checks versions, codes and `shift_method_totals` against the history. Storing and erasing a
+`sales_ledger` also checks versions, codes and `shift_method_totals` against the history, and that a method's last
+version has ended exactly when there is a `delete` entry for it. Storing and erasing a
 photo file has no entry of its own: the sale's entry holds the hash, and `receipt_photos` says when it was
 erased.
 
@@ -123,10 +138,12 @@ erased.
 |---|---|
 | End of the account | last four characters of part 04, else of part 03 |
 | Bank's name | from the table in `support/payment_qr/banks`; suggestion only |
-| Made with old details | the version current at the sale's `ts_ms` has another name, code or on/off |
+| Made with old details | the version current at the sale's `ts_ms` has another name, code, number or on/off |
+| Made with a deleted method | the sale's method has no current version; takes the place of the row above |
+| Used, so not deletable | research R17 |
 | Date of the try-out answer | `from_ms` of the first version since which code and `takes_amount` are unchanged; the same answer again adds no version |
 | Name of a method's total | that of the newest sale in it |
-| Methods revision | number of versions of the shop |
+| Methods revision | number of versions of the shop, plus the number of ended ones |
 | Photo state of a sale | none; `waiting` (hash, no row); `here`; `missing` (row, no file); `erased` (`erased_ms`, or the sale is over 90 days old) |
 | Amount differs | `amount_read_minor` is set and is not the total |
 

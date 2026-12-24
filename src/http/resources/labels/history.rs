@@ -13,9 +13,10 @@ pub fn audit_entity(e: &str) -> &'static str {
         "shift" => "Shift",
         "sale" => "Sale",
         "void" => "Void",
-        "phone" => "Phone",
+        "phone" => "Device",
         "stock" => "Stock",
-        "phone_record" => "Phone record",
+        "phone_record" => "Device record",
+        "payment_method" => "Payment method",
         "order" => "Order",
         "queue_entry" => "Order step",
         _ => "Record",
@@ -49,6 +50,7 @@ pub fn audit_action(a: &str) -> &'static str {
         "hold" => "held",
         "accept" => "accepted",
         "refuse" => "refused",
+        "delete" => "deleted",
         _ => "changed",
     }
 }

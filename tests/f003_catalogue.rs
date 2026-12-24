@@ -59,7 +59,7 @@ async fn f003_as2_5_a_price_change_applies_to_new_sales_only(app: Application) {
         .await
         .assert_inertia()
         .component("Catalogue")
-        .equals("kinds", ["washer", "dryer", "product", "service"])
+        .equals("kinds", ["washer", "dryer", "service", "product"])
         .first("items", |i| {
             i.equals("name", "Detergent")
                 .equals("kind", "service")

@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { paymentMethods } from '@/lib/routes';
 import type { PaymentMethodRow } from '@/types';
 
+type Form = 'edit' | 'code';
+
 /**
- * What the owner can change on a payment method (015 US5): its name, its code, whether it is
- * offered. A form opens over the page.
+ * What the owner can change on a payment method (015 US5): its name, its number or code,
+ * whether it is offered. One that was never used can be deleted (US9). A form opens over the page.
  */
 export default function MethodChanges({
     shopId,
@@ -22,16 +24,22 @@ export default function MethodChanges({
     method: PaymentMethodRow;
     onTry: () => void;
 }) {
-    const [open, setOpen] = useState<'edit' | 'code' | null>(null);
+    const [open, setOpen] = useState<Form | null>(null);
+    const [refusal, setRefusal] = useState<string>();
+    const clear = () => setRefusal(undefined);
+    const start = (form: Form) => {
+        clear();
+        setOpen(form);
+    };
     const close = () => setOpen(null);
 
     return (
         <>
             <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => setOpen('edit')}>
+                <Button variant="outline" onClick={() => start('edit')}>
                     Edit
                 </Button>
-                <Button variant="outline" onClick={() => setOpen('code')}>
+                <Button variant="outline" onClick={() => start('code')}>
                     {method.code ? 'New code' : 'Add a code'}
                 </Button>
                 {method.code && (
@@ -39,8 +47,16 @@ export default function MethodChanges({
                         Try the code
                     </Button>
                 )}
-                <OnOff method={method} />
+                <OnOff method={method} onSent={clear} />
+                {method.can_delete && (
+                    <DeleteMethod method={method} onRefused={setRefusal} />
+                )}
             </div>
+            {refusal && (
+                <p role="alert" className="text-sm text-destructive">
+                    {refusal}
+                </p>
+            )}
             {open === 'edit' && <EditMethod method={method} onClose={close} />}
             {open === 'code' && (
                 <CodeReader
@@ -81,6 +97,7 @@ function EditMethod({
                         <MethodFields
                             id={id}
                             name={method.name}
+                            number={method.number}
                             asksReference={method.asks_reference}
                             errors={errors}
                         />
@@ -99,9 +116,16 @@ function EditMethod({
     );
 }
 
-function OnOff({ method }: { method: PaymentMethodRow }) {
+function OnOff({
+    method,
+    onSent,
+}: {
+    method: PaymentMethodRow;
+    onSent: () => void;
+}) {
     const [busy, setBusy] = useState(false);
-    const setActive = (active: '1' | '0') =>
+    const setActive = (active: '1' | '0') => {
+        onSent();
         router.patch(
             paymentMethods.update.url(method.id),
             { active },
@@ -111,6 +135,7 @@ function OnOff({ method }: { method: PaymentMethodRow }) {
                 onFinish: () => setBusy(false),
             },
         );
+    };
 
     if (!method.active) {
         return (
@@ -135,6 +160,39 @@ function OnOff({ method }: { method: PaymentMethodRow }) {
             onConfirm={() => setActive('0')}
         >
             Turn off
+        </ConfirmButton>
+    );
+}
+
+function DeleteMethod({
+    method,
+    onRefused,
+}: {
+    method: PaymentMethodRow;
+    /** Shown by the parent: this button is gone once the method was used. */
+    onRefused: (why: string) => void;
+}) {
+    const [busy, setBusy] = useState(false);
+    const send = () =>
+        router.delete(paymentMethods.destroy.url(method.id), {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onError: (errors) =>
+                onRefused(errors.payment_method ?? errors._form),
+        });
+
+    return (
+        <ConfirmButton
+            title={`Delete ${method.name}?`}
+            description="It was never used. This cannot be undone."
+            confirmLabel="Delete"
+            busyLabel="Deleting…"
+            processing={busy}
+            variant="outline"
+            onConfirm={send}
+        >
+            Delete
         </ConfirmButton>
     );
 }

@@ -191,9 +191,10 @@ async fn f015_the_apps_methods_and_their_revision_are_of_one_moment(app: Applica
         .unwrap();
     let first = AppPaymentMethods::load(&p.shop).await.unwrap().revision;
     let rename = async {
+        // A change adds a version and ends one, and the revision counts both.
         for change in 1..=ROUNDS {
             let changes = MethodChanges {
-                name: Some((first + change).to_string()),
+                name: Some((first + 2 * change).to_string()),
                 ..Default::default()
             };
             payment_methods::update(p.owner.id, &method, changes, now_ms())

@@ -2,7 +2,7 @@
 
 No route is added, removed or renamed. Who may use each stays as it is.
 
-## Price list
+## Prices
 
 `GET /shops/{shop}/items` → page `Catalogue`
 
@@ -20,7 +20,7 @@ No route is added, removed or renamed. Who may use each stays as it is.
 | `icon` | optional string |
 | `colour` | optional whole number |
 
-Answers are as today: a redirect to the Price list with a message, or the form again with errors.
+Answers are as today: a redirect to Prices with a message, or the form again with errors.
 
 | Sent | Error on | Message |
 |---|---|---|
@@ -52,7 +52,7 @@ Same routes, fields, rules and messages as today.
 | A machine's plug | `PUT /machines/{machine}/plug` |
 | Add account, new password | accounts `store`, `PUT /accounts/{account}/password` |
 | Add attendant, new password | attendants `store`, `PUT /users/{user}/password` |
-| Enrol a phone | `POST /shops/{shop}/phones/enrolments` |
+| Enrol a device | `POST /shops/{shop}/phones/enrolments` |
 | Reverse a stock entry | `POST /stock-entries/{stock_entry}/reversal` |
 | Void a sale | `POST /sales/{sale}/void-requests` |
 

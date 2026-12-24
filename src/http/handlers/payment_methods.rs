@@ -1,4 +1,5 @@
-//! The payment methods of a shop besides cash (015 US1, US5, US6): list, add, and change one.
+//! The payment methods of a shop besides cash (015 US1, US5, US6, US9): list, add, change and
+//! delete one.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -40,5 +41,15 @@ pub async fn update(
     let saved =
         payment_methods::update(owner.id, &payment_method, changes, clock.wall_ms()).await?;
     inertia::flash("success", format!("{} saved.", saved.name))?;
+    Ok(redirect!(index, payment_method.shop_id))
+}
+
+pub async fn destroy(
+    Authenticated(owner): Authenticated<User>,
+    payment_method: PaymentMethod,
+    clock: Inject<dyn Clock>,
+) -> laravel::Result<Redirect> {
+    let deleted = payment_methods::delete(owner.id, &payment_method, clock.wall_ms()).await?;
+    inertia::flash("success", format!("{} deleted.", deleted.name))?;
     Ok(redirect!(index, payment_method.shop_id))
 }

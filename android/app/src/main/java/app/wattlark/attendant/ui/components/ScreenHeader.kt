@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -110,6 +111,13 @@ fun BackBar(title: String, spoken: String, onBack: () -> Unit) {
             modifier = Modifier.padding(horizontal = 52.dp).semantics { heading() },
         )
     }
+}
+
+/** For a screen in place of another one: Back, on the screen and of the tablet, does [onBack]. */
+@Composable
+fun WayBack(spoken: String, modifier: Modifier = Modifier, enabled: Boolean = true, onBack: () -> Unit) {
+    BackHandler { if (enabled) onBack() }
+    RoundButton(R.drawable.ic_back, spoken, onBack, modifier, enabled = enabled)
 }
 
 /** Who is signed in, and what opens their account sheet. */

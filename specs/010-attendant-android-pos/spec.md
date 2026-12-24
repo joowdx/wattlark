@@ -25,8 +25,8 @@ Every item on the price list is one of four kinds, and each kind has its own che
 
 | Kind | Examples | What checks it |
 |------|----------|----------------|
-| Washer service | Wash | Cycles counted by the washer's plug (004, unchanged) |
-| Dryer service | Dry | Cycles counted by the dryer's plug (004, unchanged) |
+| Washing | Wash | Cycles counted by the washer's plug (004, unchanged) |
+| Drying | Dry | Cycles counted by the dryer's plug (004, unchanged) |
 | Product | Soap, detergent, fabric conditioner | The stock record: what came in, what was sold or written off, what is on the shelf |
 | Service | Shoe cleaning, folding | Nothing; recorded as sold, no system check |
 
@@ -126,7 +126,7 @@ with the right grouping, and the product shows the opening units on hand.
 **Acceptance Scenarios**:
 
 1. **AS2-1** **Given** the owner's price-list screen, **When** they add an item, **Then** they
-   must choose its kind: washer service, dryer service, product or service.
+   must choose its kind: washing, drying, service or product, in that order.
 2. **AS2-2** **Given** a new product, **When** the owner saves it with a unit and 24 units on the
    shelf, **Then** the product's stock record starts with an opening entry of 24 by the owner at
    the server's time.
@@ -376,8 +376,8 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
 
 ### Functional Requirements
 
-- **FR-001**: Every price-list item MUST have one kind: washer service, dryer service, product or
-  service. The kind MUST NOT change once the item has a sale or a stock entry.
+- **FR-001**: Every price-list item MUST have one kind: washing, drying, service or
+  product. The kind MUST NOT change once the item has a sale or a stock entry.
 - **FR-002**: A product MUST have a unit name and MUST have a stock record that starts with an
   opening entry when the product is added; a product MAY have a low-stock level.
 - **FR-003**: Washer and dryer service lines MUST name a machine and be reconciled against counted

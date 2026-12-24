@@ -4,6 +4,7 @@
 mod browser_common;
 mod f014_common;
 
+use app::models::{PaymentMethodVersion, Shop};
 use app::services::DriverError;
 use app::support::fake::Behaviour;
 use browser_common::*;
@@ -183,6 +184,93 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    chrome.close().await;
+}
+
+/// 015 AS6-5: the form that adds a method by its number, with both fields refused, and the list with
+/// the longest number there is.
+#[laravel::test(app = browser_common::create)]
+async fn f015_as6_5_a_refused_number_at_three_widths(app: Application) {
+    let Some(chrome) = chrome("f015_as6_5").await else {
+        return;
+    };
+    let axe = axe_source();
+    let shop = Api::with_owner(&app).await.create_shop("Main").await;
+    let page = format!("/shops/{shop}/payment-methods");
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        let add = button("main", "Name and number");
+        tab.open_form(&add, "Add payment method").await;
+        // The browser's own check would stop the empty form before the server sees it.
+        tab.js("document.getElementById('method-name').form.noValidate = true")
+            .await;
+        tab.click(&button(OVERLAY, "Add")).await;
+        for field in ["name", "number"] {
+            let error = format!("#method-{field}-error");
+            tab.must(format!("{} !== null", q(&error)), "a field has no error")
+                .await;
+        }
+        tab.still().await;
+        tab.fits(&page, width).await;
+        tab.axe_clean(&page, &axe).await;
+        assert_eq!(tab.small_targets().await, json!([]), "at {width}");
+    }
+
+    tab.fill("#method-name", "Maya").await;
+    tab.fill("#method-number", &"1".repeat(30)).await;
+    tab.click(&button(OVERLAY, "Add")).await;
+    tab.form_closed().await;
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        tab.must(
+            format!("document.body.textContent.includes('{}')", "1".repeat(30)),
+            "the number is not in the list",
+        )
+        .await;
+        tab.fits(&page, width).await;
+        tab.axe_clean(&page, &axe).await;
+    }
+    chrome.close().await;
+}
+
+/// 015 AS9-2: the question before a method is deleted.
+#[laravel::test(app = browser_common::create)]
+async fn f015_as9_2_the_question_of_deleting_reads_well(app: Application) {
+    let Some(chrome) = chrome("f015_as9_2_a11y").await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let shop = Shop::find_or_fail(t.create_shop("Main").await)
+        .await
+        .unwrap();
+    PaymentMethodVersion::factory()
+        .recycle(&shop)
+        .recycle(t.owner())
+        .named("Card")
+        .create()
+        .await
+        .unwrap();
+    let page = format!("/shops/{}/payment-methods", shop.id);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.visit(&page).await;
+        tab.click(&button("main", "Delete")).await;
+        tab.asks("Delete Card?").await;
+        tab.still().await;
+        tab.axe_clean(&page, &axe).await;
+        tab.answer("Cancel").await;
+    }
     chrome.close().await;
 }
 

@@ -1,15 +1,18 @@
 import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import CodeKindTag from '@/components/CodeKindTag';
 import { Button } from '@/components/ui/button';
 import { moneyText } from '@/lib/money';
 import { paymentMethodCodes, withFilters } from '@/lib/routes';
 import type { CounterMethod, SharedProps } from '@/types';
 
+/** The amount, and the number that a customer types. */
+const FIGURE = 'text-3xl font-bold tabular-nums';
+
 /**
- * What a customer pays by (015 US2): the shop, the method, its code with the amount in it, and the
- * account to check. Give it the method's version as its key, so that a refused code is forgotten
- * with the method.
+ * What a customer pays by (015 US2): the shop, the method, its code with the amount in it and the
+ * account to check, or the number to type. Give it the method's version as its key, so that a
+ * refused code is forgotten with the method.
  */
 export default function PaymentCard({
     method,
@@ -49,7 +52,8 @@ export default function PaymentCard({
                         {code.full_name && <p>{code.full_name}</p>}
                     </>
                 )}
-                <p className="text-3xl font-bold tabular-nums">{amount}</p>
+                {method.number && <AccountNumber number={method.number} />}
+                <p className={FIGURE}>{amount}</p>
             </div>
             {inCode && (
                 <Button
@@ -67,6 +71,23 @@ export default function PaymentCard({
                 </p>
             )}
         </section>
+    );
+}
+
+/** Whole at any length: a new line comes after a space or hyphen, or where the line is full. */
+function AccountNumber({ number }: { number: string }) {
+    const [first, ...others] = number.split('-');
+
+    return (
+        <p className={`${FIGURE} max-w-full wrap-anywhere`}>
+            {first}
+            {others.map((digits, i) => (
+                <Fragment key={i}>
+                    -<wbr />
+                    {digits}
+                </Fragment>
+            ))}
+        </p>
     );
 }
 

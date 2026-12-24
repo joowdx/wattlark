@@ -9,8 +9,8 @@ import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.ReleasedOrders
-import app.wattlark.attendant.api.ResumeRequest
 import app.wattlark.attendant.api.SignIn
+import app.wattlark.attendant.api.SignInRequest
 import app.wattlark.attendant.api.Standing
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
@@ -21,7 +21,11 @@ import app.wattlark.attendant.contact.ServerState
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.lock.AppLock
+import app.wattlark.attendant.lock.KeystorePinKey
 import app.wattlark.attendant.lock.OfflineSignIn
+import app.wattlark.attendant.lock.PinKey
+import app.wattlark.attendant.lock.PinStore
 import app.wattlark.attendant.pay.PaymentMethodList
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.photos.PhotoList
@@ -49,6 +53,7 @@ import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
 import app.wattlark.attendant.records.WaitingSales
+import app.wattlark.attendant.session.ServerSession
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
 import java.io.IOException
@@ -68,7 +73,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Response
 
@@ -80,15 +84,17 @@ class AppContainer(
     photoList: PhotoList,
     photoFiles: PhotoFiles,
     private val tablet: TabletClock,
+    pinKey: PinKey,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     constructor(context: Context) : this(context, ShopDb(context))
 
     private constructor(context: Context, db: ShopDb) :
-        this(DeviceStore(context), DisplayStore(context), db, db, PhotoFiles(context), SystemTabletClock(context))
+        this(DeviceStore(context), DisplayStore(context), db, db, PhotoFiles(context), SystemTabletClock(context), KeystorePinKey)
 
-    val session = SessionHolder(scope)
+    val session = SessionHolder(deviceStore, scope)
+    val lock = AppLock(session, tablet, scope)
     val clock = MadeClock(records, tablet, scope)
     val cache = ShopCache(records, clock)
     val contact = ServerContact(scope, records.records.map(::waitingHere), tablet::elapsedMs, ::makeContact)
@@ -111,8 +117,13 @@ class AppContainer(
     private val keptReleased = FollowedAnswer(cache, Answer.Released, ReleasedOrders::releasedRevision) { call { releasedOrders() } }
 
     val offlineSignIn = OfflineSignIn(deviceStore, tablet)
+    val pins = PinStore(deviceStore, pinKey)
+    val serverSession = ServerSession(session, deviceStore, offlineSignIn, pins, ::forgetDevice)
 
-    /** Also until a session that began without the server has the server's token. */
+    /** Something is in the sale that is not recorded, which another attendant's sign-in would clear. */
+    val unfinishedSale = MutableStateFlow(false)
+
+    /** Also while the session has no token of the server. */
     val serverIsAway: Flow<Boolean> = combine(contact.state, session.state, ::isAway).distinctUntilChanged()
 
     val queue = ShownQueue(cache, records, clock, serverIsAway)
@@ -136,7 +147,6 @@ class AppContainer(
     val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
 
     private var connection: Pair<ServerAddress, AttendantApi>? = null
-    private val resuming = Mutex()
     private val sending = ConcurrentHashMap<ServerAddress, AttendantApi>()
 
     /** The API on [server]; also used during enrolment, before the address is stored. */
@@ -147,21 +157,36 @@ class AppContainer(
                 .also { connection = server to it }
 
     /** Without the session: what waits is sent for whoever made it, and maybe to an earlier server. */
-    private fun sendingApi(server: ServerAddress) = sending.getOrPut(server) {
-        AttendantApi.create(server.host, server.port, server.pin, appVersion, sessionToken = { null }, clock::heard)
-    }
+    private fun sendingApi(server: ServerAddress) = sending.getOrPut(server) { apiWith(server, token = null) }
+
+    private fun apiWith(server: ServerAddress, token: String?) =
+        AttendantApi.create(server.host, server.port, server.pin, appVersion, sessionToken = { token }, clock::heard)
 
     /**
-     * Calls the enrolled server. Any 401 ends the session with the server's reason; `revoked` and
-     * `not_enrolled` also forget the phone's enrolment, so the app returns to enrolment. After 426 and
-     * `audit_broken` the bar is brought up to date at once. For a session without a token the server is
-     * not reached, and nothing is asked.
+     * Calls the enrolled server for the attendant. Any 401 ends the session with the server's reason;
+     * `revoked` and `not_enrolled` also forget the phone's enrolment, so the app returns to enrolment.
+     * After 426 and `audit_broken` the bar is brought up to date at once. A session without a token, or
+     * whose token the server gave up for another sign-in here, goes on as if the server was away until
+     * the next contact brings one.
      */
     suspend fun <T : Any> call(request: suspend AttendantApi.() -> Response<T>): ApiResult<T> {
-        if (session.active.hasNoToken()) return ApiResult.Unreachable(IOException("The session has no token yet"))
-        val api = enrolledApi()
-        return apiCall { api.request() }.also { observe(it) }
+        val asked = session.active
+        if (asked.hasNoToken()) return noToken()
+        val result = ask(asked, request)
+        if (asked == null || (result as? ApiResult.Refused)?.code != ErrorCode.Replaced) return result
+        contact.tryNow()
+        return noToken()
     }
+
+    /** Whoever is signed in stays so, whatever the answer says of the one who is signing in. */
+    suspend fun signIn(phoneToken: String, request: SignInRequest): ApiResult<SignIn> = ask(asked = null) { signIn(phoneToken, request) }
+
+    private suspend fun <T : Any> ask(asked: SessionState.Active?, request: suspend AttendantApi.() -> Response<T>): ApiResult<T> {
+        val api = enrolledApi()
+        return apiCall { api.request() }.also { observe(it, asked) }
+    }
+
+    private fun noToken() = ApiResult.Unreachable(IOException("The session has no token now"))
 
     /** Keeps what the attendant needs to sign in without the server the next time. */
     fun rememberSignIn(username: String, password: String, signIn: SignIn) = scope.launch {
@@ -185,15 +210,15 @@ class AppContainer(
 
     private fun nobodySignedIn() = Recorded.Refused(refusalOf(401, body = null))
 
-    /** Tells the server when it is there; the tablet does not wait long for it. */
+    /** Tells the server at once when it is there, without a long wait for it, else at a later contact. */
     suspend fun signOut() {
-        if (!isAway()) {
-            withTimeoutOrNull(SIGN_OUT_LIMIT) {
-                val api = enrolledApi()
-                observe(apiCallNoContent { api.signOut() })
-            }
+        val ending = session.active ?: return
+        val told = if (isAway()) null else withTimeoutOrNull(SIGN_OUT_LIMIT) {
+            val api = enrolledApi()
+            apiCallNoContent { api.signOut() }.also { observe(it, ending) }
         }
-        session.end(ErrorCode.SignedOut)
+        if (told !is ApiResult.Ok) ending.token?.let { serverSession.endLater(it) }
+        session.end(ErrorCode.SignedOut, of = ending)
     }
 
     fun isAway() = isAway(contact.state.value, session.state.value)
@@ -244,47 +269,28 @@ class AppContainer(
         return all.count { it.enrolmentId == current }
     }
 
-    /** Not a use of the app by the attendant, so it neither ends the session nor blocks a screen. */
+    /** Not a use of the app by the attendant, so it does not keep the app from locking. */
     private suspend fun makeContact(onScreen: Boolean = true): ApiResult<Standing> {
         val waiting = waitingHere(records.records.first())
         val token = deviceStore.deviceToken().orEmpty()
-        val api = enrolledApi()
-        return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = session.active?.signInId)) }
-            .also { if (it is ApiResult.Ok) scope.launch { follow(it.value, api, token) } }
+        val server = enrolledServer()
+        val api = apiFor(server)
+        val asked = session.active
+        return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = asked?.signInId)) }.also {
+            if (it is ApiResult.Ok) scope.launch {
+                serverSession.follow(it.value, asked, api, token)
+                serverSession.endOld { old -> apiWith(server, old) }
+                if (session.token != null) refresh(it.value)
+            }
+        }
     }
 
-    private suspend fun follow(standing: Standing, api: AttendantApi, phoneToken: String) {
-        resumeSession(api, phoneToken)
-        if (session.token == null) return
+    /** Asks for what changed since it was kept. */
+    private suspend fun refresh(standing: Standing) {
         paymentMethods.follow(standing.methodsRevision)
         orderNumbers.fill()
         keptQueue.follow(standing.queueRevision)
         keptReleased.follow(standing.releasedRevision)
-    }
-
-    /** Exchanges the key of a sign-in without the server for a session; tried again at the next contact. */
-    private suspend fun resumeSession(api: AttendantApi, phoneToken: String) {
-        val signIn = session.active ?: return
-        val key = signIn.signInKey ?: return
-        if (!resuming.tryLock()) return
-        try {
-            val result = apiCall { api.resumeSession(phoneToken, ResumeRequest(signIn.signInId, key)) }
-            when {
-                result is ApiResult.Ok -> session.resume(signIn.signInId, result.value.sessionToken)
-                result is ApiResult.Refused && result.status == 401 && session.active?.signInId == signIn.signInId -> {
-                    forgetSignIn(signIn.signInId)
-                    observe(result)
-                }
-            }
-        } finally {
-            resuming.unlock()
-        }
-    }
-
-    private suspend fun forgetSignIn(id: String) = try {
-        offlineSignIn.forget(id)
-    } catch (_: IOException) {
-        // No room; its key opens nothing on the server anyway.
     }
 
     /** Drops the enrolment and the session; the app shows the enrolment screen with [reason]. */
@@ -294,26 +300,17 @@ class AppContainer(
         session.end(reason)
     }
 
-    private suspend fun observe(result: ApiResult<*>) {
-        when {
-            result is ApiResult.AppOutdated || result is ApiResult.Refused && result.code == ErrorCode.AuditBroken -> contact.tryNow()
-            result is ApiResult.Refused && result.status == 401 && result.code in DEVICE_ENDED -> forgetDevice(result.code)
-            else -> {
-                val signIn = session.active?.signInId
-                session.observe(result)
-                if (signIn != null && result is ApiResult.Refused && result.code in SIGN_IN_ENDED) forgetSignIn(signIn)
-            }
-        }
+    private suspend fun observe(result: ApiResult<*>, asked: SessionState.Active?) {
+        val barIsOld = result is ApiResult.AppOutdated || result is ApiResult.Refused && result.code == ErrorCode.AuditBroken
+        if (barIsOld) contact.tryNow() else serverSession.observe(result, asked)
     }
 
-    private suspend fun enrolledApi(): AttendantApi =
-        apiFor(checkNotNull(deviceStore.server.first()) { "This phone is not enrolled" })
+    private suspend fun enrolledApi(): AttendantApi = apiFor(enrolledServer())
+
+    private suspend fun enrolledServer() = checkNotNull(deviceStore.server.first()) { "This phone is not enrolled" }
 
     private companion object {
         val SIGN_OUT_LIMIT = 3.seconds
-
-        /** After these the attendant's old password opens nothing here either. */
-        val SIGN_IN_ENDED = setOf(ErrorCode.PasswordReset, ErrorCode.Disabled)
     }
 }
 

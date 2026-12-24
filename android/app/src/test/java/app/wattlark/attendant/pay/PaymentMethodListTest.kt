@@ -39,6 +39,8 @@ class PaymentMethodListTest {
 
     @Volatile private var failing = false
 
+    @Volatile private var methods = "[]"
+
     @Before
     fun open() {
         shop = TestShop(folder.newFolder())
@@ -49,7 +51,7 @@ class PaymentMethodListTest {
                     """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true,"methods_revision":$revision}""",
                 )
                 failing -> apiResponse(500)
-                else -> apiResponse(200, """{"revision":$revision,"methods":[]}""")
+                else -> apiResponse(200, """{"revision":$revision,"methods":$methods}""")
             }
         }
     }
@@ -70,6 +72,21 @@ class PaymentMethodListTest {
         onScreen.cancel()
 
         assertEquals(1, timesAsked())
+    }
+
+    @Test
+    fun f015_as9_1_a_deleted_method_leaves_the_list_at_the_next_contact() = runBlocking {
+        methods = """[{"id":"card","version_id":"v1","name":"Card","asks_reference":false}]"""
+        val onScreen = launch { shop.container.keepContact() }
+        received(1)
+        assertEquals(listOf("Card"), offered())
+
+        methods = "[]"
+        revision = 2
+        received(2)
+        onScreen.cancel()
+
+        assertEquals(emptyList<String>(), offered())
     }
 
     @Test
@@ -116,6 +133,8 @@ class PaymentMethodListTest {
 
     private suspend fun received(revision: Long): LastAnswer<*>? =
         withTimeout(10.seconds) { shop.container.cache.watch(Answer.Methods).first { it?.value?.revision == revision } }
+
+    private suspend fun offered() = shop.container.cache.last(Answer.Methods)!!.value.methods.map { it.name }
 
     /** Since it was last counted. */
     private fun timesAsked() = generateSequence { shop.server.takeRequest(0, java.util.concurrent.TimeUnit.SECONDS) }

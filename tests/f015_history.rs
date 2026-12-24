@@ -3,6 +3,7 @@
 
 mod f003_common;
 
+use app::actions::payment_methods::{self, MethodChanges};
 use app::models::{
     AuditAction, AuditEntity, ChainStatus, PaymentCode, PaymentMethod, PaymentMethodVersion, Sale,
     ShiftMethodTotal, Shop,
@@ -108,6 +109,26 @@ async fn f015_a_method_changed_past_the_app_is_found(_app: Application) {
     assert_broken(p.bpi.method_id).await;
 }
 
+/// The number is all a customer has to pay by, so this too sends money to another account.
+#[laravel::test]
+async fn f015_a_number_changed_past_the_app_is_found(_app: Application) {
+    let p = paid().await;
+    let (shop, owner) = (&p.shop, &p.kit.owner);
+    let card = method_of(shop, owner, "Card", |v| v).await;
+    let data = sales_ledger::method_data(&card, None);
+    let (entity, action) = (AuditEntity::PaymentMethod, AuditAction::Create);
+    ledger::record(owner, shop, entity, card.method_id, action, data).await;
+    assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
+
+    run("DROP TRIGGER payment_method_versions_end_only")
+        .await
+        .unwrap();
+    run("UPDATE payment_method_versions SET number = '0917 555 0124' WHERE name = 'Card'")
+        .await
+        .unwrap();
+    assert_broken(card.method_id).await;
+}
+
 /// The worst change there is: money sent to another account.
 #[laravel::test]
 async fn f015_a_code_changed_past_the_app_is_found(_app: Application) {
@@ -130,6 +151,74 @@ async fn f015_a_method_the_history_does_not_know_is_found(_app: Application) {
             id: secret.id
         }
     );
+}
+
+/// A second method, with its entry and no sale.
+async fn spare(p: &Paid) -> PaymentMethodVersion {
+    let spare = method_of(&p.shop, &p.kit.owner, "Card", |v| v).await;
+    entered(p, &spare, AuditAction::Create).await;
+    spare
+}
+
+async fn entered(p: &Paid, version: &PaymentMethodVersion, action: AuditAction) {
+    let data = sales_ledger::method_data(version, None);
+    let (owner, entity) = (&p.kit.owner, AuditEntity::PaymentMethod);
+    ledger::record(owner, &p.shop, entity, version.method_id, action, data).await;
+}
+
+#[laravel::test]
+async fn f015_a_method_deleted_in_the_app_agrees_with_the_history(_app: Application) {
+    let p = paid().await;
+    let spare = spare(&p).await;
+    let method = PaymentMethod::find_or_fail(spare.method_id).await.unwrap();
+    payment_methods::delete(p.kit.owner.id, &method, spare.from_ms)
+        .await
+        .unwrap();
+    assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
+}
+
+/// A version that began with the one before it could be taken for the older of the two, and so for the
+/// last one of a deleted method.
+#[laravel::test]
+async fn f015_a_change_after_the_clock_was_set_back_comes_after_the_old_version(_app: Application) {
+    let p = paid().await;
+    let spare = spare(&p).await;
+    let method = PaymentMethod::find_or_fail(spare.method_id).await.unwrap();
+    let renamed = MethodChanges {
+        name: Some("Debit card".to_owned()),
+        ..MethodChanges::default()
+    };
+    let changed = payment_methods::update(p.kit.owner.id, &method, renamed, spare.from_ms - 60_000)
+        .await
+        .unwrap();
+    assert!(changed.from_ms > spare.from_ms);
+    assert_eq!(method.last().await.unwrap().id, changed.id);
+    assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
+}
+
+/// Nobody can take a method out of every list without a trace.
+#[laravel::test]
+async fn f015_a_method_deleted_past_the_app_is_found(_app: Application) {
+    let p = paid().await;
+    let spare = spare(&p).await;
+    run("UPDATE payment_method_versions SET superseded_ms = from_ms WHERE name = 'Card'")
+        .await
+        .unwrap();
+    assert_eq!(
+        verdict().await,
+        ChainStatus::Unrecorded {
+            entity: "payment_method_versions",
+            id: spare.id
+        }
+    );
+}
+
+#[laravel::test]
+async fn f015_a_deletion_that_did_not_happen_is_found(_app: Application) {
+    let p = paid().await;
+    let spare = spare(&p).await;
+    entered(&p, &spare, AuditAction::Delete).await;
+    assert_broken(spare.method_id).await;
 }
 
 #[laravel::test]

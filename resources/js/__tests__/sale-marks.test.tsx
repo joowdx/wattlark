@@ -27,6 +27,7 @@ const read: SalePayment = {
     photo: 'here',
     receipt_amount: null,
     old_details: false,
+    deleted_method: false,
 };
 
 const cash: SalePayment = {
@@ -38,6 +39,7 @@ const cash: SalePayment = {
     photo: 'none',
     receipt_amount: null,
     old_details: false,
+    deleted_method: false,
 };
 
 const show = (sale: Partial<SalePayment>, brief = false) =>
@@ -76,6 +78,14 @@ describe('the marks of a sale', () => {
         (brief) => {
             show({ old_details: true }, brief);
             expect(screen.getByText('Made with old details')).toBeTruthy();
+        },
+    );
+
+    it.each([false, true])(
+        'f015 AS9-8 marks a sale made with a deleted method, brief: %s',
+        (brief) => {
+            show({ deleted_method: true }, brief);
+            expect(screen.getByText('Made with a deleted method')).toBeTruthy();
         },
     );
 

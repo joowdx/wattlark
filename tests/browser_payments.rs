@@ -1,5 +1,5 @@
 //! Payment codes in a real browser (015 US1, US3): from a picture to a method that shows its code,
-//! and the code with ₱1.00 in it that the owner tries.
+//! and the code with ₱1.00 in it that the owner tries. And a method added by mistake, deleted (US9).
 
 mod browser_common;
 mod f015_common;
@@ -10,6 +10,7 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 const CODES: &str = "SELECT count(*) FROM payment_codes";
+const CURRENT: &str = "SELECT count(*) FROM payment_method_versions WHERE superseded_ms IS NULL";
 const ANSWERS: &str = "SELECT count(*) FROM payment_method_versions WHERE takes_amount = 1";
 
 /// Gives the page's file field a picture, as the browser's own file window would.
@@ -79,5 +80,44 @@ async fn f015_us1_from_a_picture_to_a_tried_method(app: Application) {
     assert_eq!(tab.foreign_loads().await, json!([]), "left the shop LAN");
     assert_eq!(tab.failed_loads().await, json!([]), "files failed to load");
     assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f015_as9_2_an_unused_method_is_deleted_from_the_page(app: Application) {
+    let Some(chrome) = chrome("f015_as9_2_an_unused_method_is_deleted_from_the_page").await else {
+        return;
+    };
+    let shop = Api::with_owner(&app).await.create_shop("Main").await;
+    let page = format!("/shops/{shop}/payment-methods");
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in(&page).await;
+    tab.open_form(&button("main", "Name and number"), "Add payment method")
+        .await;
+    tab.fill("#method-name", "Gcahs").await;
+    tab.fill("#method-number", "0917 555 0123").await;
+    tab.click(&button(OVERLAY, "Add")).await;
+    tab.form_closed().await;
+
+    tab.click(&button("main", "Delete")).await;
+    tab.asks("Delete Gcahs?").await;
+    tab.answer("Cancel").await;
+    assert_eq!(eventually(CURRENT, 0).await, 1, "deleted after Cancel");
+
+    tab.click(&button("main", "Delete")).await;
+    tab.asks("Delete Gcahs?").await;
+    tab.answer("Delete").await;
+    tab.must(
+        "document.body.textContent.includes('Gcahs deleted.')",
+        "it does not say that it is deleted",
+    )
+    .await;
+    tab.must(
+        "![...document.querySelectorAll('main li')].some(li => li.textContent.includes('Gcahs'))",
+        "still in the list",
+    )
+    .await;
+    assert_eq!(eventually(CURRENT, 0).await, 0);
     chrome.close().await;
 }

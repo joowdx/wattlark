@@ -85,8 +85,8 @@ fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: Laz
                 modifier = Modifier.fillMaxSize(),
             ) {
                 wide("head") { Head(state, states, viewModel, shop, account) }
-                section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
                 section(R.string.kind_services, ItemKind.Service, state, viewModel, currency)
+                section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
             }
             SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }

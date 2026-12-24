@@ -65,7 +65,7 @@ fun MachineServiceCard(
         machines.any { states.of(it.id) == MachineState.NotKnown } -> stringResource(R.string.machine_state_unknown)
         else -> stringResource(R.string.machine_no_cycle)
     }
-    // "Wash, washer service, ₱ 70.00, 1 running, 2 in the sale"
+    // "Wash, washing, ₱ 70.00, 1 running, 2 in the sale"
     val spoken = listOfNotNull(
         item.name,
         stringResource(item.kind.spokenName),

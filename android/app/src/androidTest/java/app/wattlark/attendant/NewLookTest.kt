@@ -86,8 +86,8 @@ class NewLookTest : ScreenTest() {
     @Test
     fun as8_6_the_service_cards_say_how_many_run() {
         showHome()
-        see(spoken("Regular wash, washer service, ₱ 60.00, 1 running"))
-        see(spoken("Regular dry, dryer service, ₱ 60.00, No cycle seen"))
+        see(spoken("Regular wash, washing, ₱ 60.00, 1 running"))
+        see(spoken("Regular dry, drying, ₱ 60.00, No cycle seen"))
         assertEquals(1, moving("Regular wash"))
         assertEquals(0, moving("Regular dry"))
     }
@@ -96,7 +96,7 @@ class NewLookTest : ScreenTest() {
     fun as8_8_unread_states_are_not_known_and_the_machine_can_still_be_chosen() {
         shop.answer("GET machine-states", "{}", 500)
         showHome()
-        see(spoken("Regular wash, washer service, ₱ 60.00, State not known"))
+        see(spoken("Regular wash, washing, ₱ 60.00, State not known"))
         sent("GET machine-states")
         tap(spoken("Regular wash"))
         see(spoken("Washer 2, State not known"))
@@ -119,7 +119,7 @@ class NewLookTest : ScreenTest() {
 
     private fun openWashers() {
         showHome()
-        see(spoken("Regular wash, washer service, ₱ 60.00, 1 running"))
+        see(spoken("Regular wash, washing, ₱ 60.00, 1 running"))
         tap(spoken("Regular wash"))
         see("Choose a washer")
     }

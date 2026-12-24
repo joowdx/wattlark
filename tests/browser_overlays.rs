@@ -343,8 +343,10 @@ async fn f016_us1_back_goes_to_the_page_before(app: Application) {
     let tab = &page.tab;
     let before = page.path.replace("/items", "/machines");
     tab.open(&before).await;
-    tab.click("[...document.querySelectorAll('main nav a')].find(a => a.textContent.trim() === 'Price list')")
-        .await;
+    tab.click(
+        "[...document.querySelectorAll('main nav a')].find(a => a.textContent.trim() === 'Prices')",
+    )
+    .await;
     tab.must(format!("location.pathname === {:?}", page.path), "no list")
         .await;
     tab.open_form(&page.add(), "Add item").await;

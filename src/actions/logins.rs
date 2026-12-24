@@ -24,7 +24,7 @@ pub async fn attempt(
     match auth.validate(username, password).await? {
         Some(user) if user.enabled && user.is_attendant() => Err(Refusal::forbidden(
             "use_the_app",
-            "Use the Wattlark app on the shop's phone.",
+            "Use the Wattlark app on the shop's device.",
         )),
         Some(user) if user.enabled => {
             auth.login(&user).await?;

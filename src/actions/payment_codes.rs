@@ -82,6 +82,7 @@ pub async fn replace(
                 from_ms: now_ms,
             };
             settings.code_id = Some(store(by, new).await?.id);
+            settings.number = None;
             settings.takes_amount = None;
         }
         settings.full_name.clone_from(&new.full_name);

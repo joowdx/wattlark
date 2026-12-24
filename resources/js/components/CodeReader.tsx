@@ -138,6 +138,7 @@ function NewMethodForm({
                     <MethodFields
                         id="new-code"
                         name={reading.bank.name ?? ''}
+                        number={null}
                         errors={errors}
                     />
                     <FullNameField

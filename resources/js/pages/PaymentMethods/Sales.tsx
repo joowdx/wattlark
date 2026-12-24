@@ -142,8 +142,7 @@ function SalesTable({
         {
             key: 'account',
             label: 'Account',
-            cell: ({ account }) =>
-                account ? `${account.bank}, ends in ${account.end}` : '',
+            cell: ({ account }) => account && accountShown(account),
         },
         {
             key: 'amount',
@@ -193,3 +192,9 @@ function TakenAt({ sale, tz }: { sale: MethodSale; tz: string }) {
         </>
     );
 }
+
+/** What the customer of a sale was shown to pay to. */
+const accountShown = (account: NonNullable<MethodSale['account']>) =>
+    'number' in account
+        ? account.number
+        : `${account.bank}, ends in ${account.end}`;

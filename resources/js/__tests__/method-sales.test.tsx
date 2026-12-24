@@ -45,6 +45,7 @@ const sale: MethodSale = {
     photo: 'none',
     receipt_amount: null,
     old_details: false,
+    deleted_method: false,
     total: peso(3_000),
     lines: [],
     state: 'recorded',
@@ -80,7 +81,7 @@ const page = {
             device: null,
             reference: null,
             ref_source: null,
-            account: null,
+            account: { number: '0917 555 0123' },
         },
     ],
 };
@@ -118,7 +119,12 @@ describe('PaymentMethods/Sales', () => {
             'BPI, ends in 4821',
             '₱30.00',
         ]);
-        expect(second.slice(1)).toEqual(['', 'judeOwner', '', '₱15.00']);
+        expect(second.slice(1)).toEqual([
+            '',
+            'judeOwner',
+            '0917 555 0123',
+            '₱15.00',
+        ]);
         expect(screen.getByText('Total of 2 sales')).toBeTruthy();
         expect(screen.getByText('₱45.00')).toBeTruthy();
     });

@@ -31,7 +31,7 @@ export default function EnrolPhone({
     return (
         <FormOverlay
             title={
-                enrolment ? `Enrol ${enrolment.phone_name}` : 'Enrol a phone'
+                enrolment ? `Enrol ${enrolment.phone_name}` : 'Enrol a device'
             }
             dismissable={!enrolment}
             onClose={onClose}
@@ -56,8 +56,8 @@ export default function EnrolPhone({
                         <Field
                             id="phone-name"
                             name="phone_name"
-                            label="Phone name"
-                            hint="Shown on every sale made from it, like “Counter phone”."
+                            label="Device name"
+                            hint="Shown on every sale made from it, like “Counter tablet”."
                             autoComplete="off"
                             error={errors.phone_name}
                         />

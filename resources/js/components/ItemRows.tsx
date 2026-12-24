@@ -32,7 +32,7 @@ export default function ItemRows({
     onPutBack,
 }: PriceListProps) {
     return (
-        <ItemGroup aria-label="Price list">
+        <ItemGroup aria-label="Prices">
             {items.map((item) => (
                 <Item
                     key={item.id}

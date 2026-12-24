@@ -1,4 +1,4 @@
-//! Enrolling shop phones (010 attendant-api.md `POST /enrolments`, owner "Phones" screen).
+//! Enrolling shop phones (010 attendant-api.md `POST /enrolments`, owner "Devices" screen).
 
 #[laravel::input]
 #[validate(anyone)]
@@ -11,6 +11,6 @@ pub struct StoreEnrolment {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct StoreEnrolmentCode {
-    #[validate(required, max_length(40))]
+    #[validate(required, max_length(40), label = "device name")]
     pub phone_name: String,
 }

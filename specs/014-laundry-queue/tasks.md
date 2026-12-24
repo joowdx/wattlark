@@ -371,10 +371,11 @@ money and check as the same day sent at once.
 
 **Waits for**: 013 US7 on `master`, merged into this branch.
 
-- [ ] T080 Merge `master` with the PIN lock into `claude/014-laundry-queue`, run every automated check, and correct
+- [X] T080 Merge `master` with the PIN lock into `claude/014-laundry-queue`, run every automated check, and correct
   the paths below where it moved something
-- [ ] T081 [US2] Tabs without a shift, tests first in `$DEVICE/ScreenTest.kt`: `Queue` in `$APP/ui/home/TabBar.kt`,
-  `$APP/ui/home/HomeScreen.kt` with the opening form on the others (research R18). Needs T080
+- [ ] T081 [US2] Tabs without a shift, tests first in `$DEVICE/TabsTest.kt`: `Queue` in `$APP/ui/home/TabBar.kt`,
+  `$APP/ui/home/HomeScreen.kt` with the opening form, `$APP/ui/shift/OpenShiftForm.kt`, on the others (research R18).
+  Needs T080
 - [ ] T082 [US1] Failing tests in `$UNIT/sale/SaleViewModelTest.kt` and `$DEVICE/SaleFlowTest.kt`: AS1-1 to AS1-5,
   no numbers left, and names offered; then `$APP/ui/sale/SaleViewModel.kt`, `$APP/ui/sale/SaleScreen.kt`,
   `$APP/ui/components/SaleSheet.kt` and new `$APP/ui/sale/OrderNumberScreen.kt`; `MachineSheet` leaves the sale.
@@ -395,7 +396,7 @@ money and check as the same day sent at once.
   Needs T085
 - [ ] T087 [US2] Queue, order, machine, release and payment in `$DEVICE/AccessibilityTest.kt`: spoken rows, touch
   sizes, 200 % text, stages without colour
-- [ ] T088 `MIN_APP_VERSION` 4 in `src/http/middleware/app_version.rs` and `versionCode` 4 in
+- [ ] T088 `MIN_APP_VERSION` 5 in `src/http/middleware/app_version.rs` and `versionCode` 5 in
   `android/app/build.gradle.kts`, with their tests. Needs T086
 
 **Checkpoint**: `cargo test parity` finds a test or gate for every 014 ID. Every automated check is green.

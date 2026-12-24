@@ -34,8 +34,8 @@ impl ItemKind {
         match self {
             Self::Washer => 0,
             Self::Dryer => 1,
-            Self::Product => 2,
-            Self::Service => 3,
+            Self::Service => 2,
+            Self::Product => 3,
         }
     }
 

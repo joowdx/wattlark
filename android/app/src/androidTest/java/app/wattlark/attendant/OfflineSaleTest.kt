@@ -62,6 +62,25 @@ class OfflineSaleTest : ScreenTest() {
     }
 
     @Test
+    fun f015_as6_8_a_sale_by_a_number_is_made_offline_and_sent_later() {
+        shop.answer("GET payment-methods", TestShop.CODED_METHODS)
+        openShiftThenCutOff()
+
+        tap(spoken("Shoe cleaning"))
+        tap(button("Pay"))
+        tap(button("Card"))
+        see(spoken("Send ₱ 250.00 to Card, number ${TestShop.NUMBER}."))
+        tap(button("Record ₱ 250.00"))
+        see("Saved on this tablet")
+        assertEquals(0, shop.count("POST records/sale"))
+
+        shop.answer("POST records/sale", TestShop.SALE)
+        shop.comeBack()
+        sent("POST records/sale")
+        assertEquals("card-1", shop.sent("POST records/sale")["version_id"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun f015_until_the_methods_are_known_only_cash_can_be_taken_and_a_line_says_so() {
         shop.drop("GET payment-methods")
         showHome()

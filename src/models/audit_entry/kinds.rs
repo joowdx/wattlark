@@ -59,4 +59,5 @@ pub enum AuditAction {
     Hold,
     Accept,
     Refuse,
+    Delete,
 }

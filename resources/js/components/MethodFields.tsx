@@ -2,15 +2,21 @@ import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import type { FormErrors } from '@/components/FormError';
 
-/** What a payment method is called and whether its sales need a reference number (015 US6). */
+/**
+ * What a payment method is called, the number of its account when it has no code, and whether its
+ * sales need a reference number (015 US6).
+ */
 export default function MethodFields({
     id,
     name,
+    number,
     asksReference = true,
     errors,
 }: {
     id: string;
     name?: string;
+    /** Null for a method with a code. */
+    number: string | null;
     asksReference?: boolean;
     errors: FormErrors;
 }) {
@@ -26,6 +32,19 @@ export default function MethodFields({
                 required
                 error={errors.name}
             />
+            {number !== null && (
+                <Field
+                    id={`${id}-number`}
+                    name="number"
+                    label="Number"
+                    hint="This number is not checked with any bank. Compare it with your account."
+                    defaultValue={number}
+                    autoComplete="off"
+                    maxLength={60}
+                    required
+                    error={errors.number}
+                />
+            )}
             <Field
                 id={`${id}-reference`}
                 label="Reference number"

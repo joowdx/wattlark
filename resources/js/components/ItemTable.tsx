@@ -24,7 +24,7 @@ export default function ItemTable({
     onPutBack,
 }: PriceListProps) {
     return (
-        <Table aria-label="Price list">
+        <Table aria-label="Prices">
             <TableHeader>
                 <TableRow>
                     <TableHead>Item</TableHead>

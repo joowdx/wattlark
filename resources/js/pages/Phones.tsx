@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { SmartphoneIcon } from 'lucide-react';
+import { TabletSmartphoneIcon } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
 import Empty from '@/components/Empty';
@@ -19,7 +19,7 @@ import { fingerprintGroups } from '@/lib/fingerprint';
 import { phones as routes } from '@/lib/routes';
 import type { MissingRecords, PhoneRow, SharedProps } from '@/types';
 
-const ADD = 'Enrol a phone';
+const ADD = 'Enrol a device';
 
 /** The shop's phones running the attendant app: enrol one with a code, revoke one (010 US7). */
 export default function Phones({
@@ -37,12 +37,12 @@ export default function Phones({
 
     return (
         <>
-            <PageHeader label="Setup" title="Phones">
+            <PageHeader label="Setup" title="Devices">
                 <p>
                     {[
                         phones.length === 1
-                            ? '1 phone'
-                            : `${phones.length} phones`,
+                            ? '1 device'
+                            : `${phones.length} devices`,
                         online > 0 && `${online} online`,
                         revoked > 0 && `${revoked} revoked`,
                     ]
@@ -50,15 +50,15 @@ export default function Phones({
                         .join(' · ')}
                 </p>
                 <p className="mt-1 text-sm">
-                    Attendants sell from the Wattlark app on these phones. Each
-                    phone is enrolled once with a code you show here.
+                    Attendants sell from the Wattlark app on these devices. Each
+                    device is enrolled once with a code you show here.
                 </p>
             </PageHeader>
             <SetupTabs shopId={shopId} current="phones" />
 
             {phones.length === 0 ? (
                 <Empty action={{ label: ADD, onClick: enrol }}>
-                    There are no phones yet. Enrol each phone that sells with
+                    There are no devices yet. Enrol each device that sells with
                     the Wattlark app.
                 </Empty>
             ) : (
@@ -91,7 +91,7 @@ export default function Phones({
     );
 }
 
-Phones.layout = { title: 'Phones', section: 'setup', tint: '#333333' };
+Phones.layout = { title: 'Devices', section: 'setup', tint: '#333333' };
 
 function PhoneItem({ phone }: { phone: PhoneRow }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
@@ -110,7 +110,7 @@ function PhoneItem({ phone }: { phone: PhoneRow }) {
                     aria-hidden="true"
                     className="grid size-16 shrink-0 place-items-center rounded-md bg-[#333]"
                 >
-                    <SmartphoneIcon className="size-8" />
+                    <TabletSmartphoneIcon className="size-8" />
                 </span>
             }
             title={

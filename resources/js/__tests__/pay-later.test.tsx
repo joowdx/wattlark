@@ -128,6 +128,7 @@ const GCASH: CounterMethod = {
     version_id: 'v-gcash',
     name: 'GCash',
     asks_reference: true,
+    number: null,
     code: null,
 };
 const TILL: Till = {
@@ -433,6 +434,7 @@ describe('a sale that was to be paid later', () => {
         photo: 'none',
         receipt_amount: null,
         old_details: false,
+        deleted_method: false,
         state: 'counts',
         undos: [],
         can_undo: true,

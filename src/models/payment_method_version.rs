@@ -6,8 +6,8 @@ use laravel::str::Uuid;
 use crate::models::{PaymentCode, PaymentMethod, Sale, Shop, User};
 use crate::support::Money;
 
-/// A payment method from `from_ms` until the next version replaced it. A sale names the version
-/// it was made with, so a later change never rewrites it (015 research R5).
+/// A payment method from `from_ms` until the next version replaced it or the method was deleted. A
+/// sale names the version it was made with, so a later change never rewrites it (015 research R3).
 #[model]
 pub struct PaymentMethodVersion {
     pub id: Uuid,
@@ -17,13 +17,15 @@ pub struct PaymentMethodVersion {
     pub active: bool,
     pub asks_reference: bool,
     pub code_id: Option<Uuid>,
+    /// The account's number as the owner typed it; None exactly when there is a code.
+    pub number: Option<String>,
     /// The account's full name as the owner typed it.
     pub full_name: Option<String>,
     /// Whether apps take an amount in the code; None until the owner tried it.
     pub takes_amount: Option<bool>,
     pub from_ms: i64,
     pub set_by: Uuid,
-    /// None for the current one.
+    /// None for the current one. A method without one is deleted.
     pub superseded_ms: Option<i64>,
 
     #[belongs_to]
@@ -53,19 +55,24 @@ impl PaymentMethodVersion {
         Ok(versions)
     }
 
-    /// Rises by one with every change of a method of `shop` (015 research R7).
+    /// Rises with every change of a method of `shop`: a change adds a version, and deleting ends one
+    /// (015 research R7).
     pub async fn revision(shop: Uuid) -> laravel::Result<i64> {
-        let versions = Self::query().filter(Self::shop_id.eq(shop));
-        Ok(i64::try_from(versions.count().await?)?)
+        let versions = || Self::query().filter(Self::shop_id.eq(shop));
+        let ended = versions().filter(Self::superseded_ms.is_not_null());
+        let revision = versions().count().await? + ended.count().await?;
+        Ok(i64::try_from(revision)?)
     }
 
     pub fn was_current(&self, at_ms: i64) -> bool {
         self.from_ms <= at_ms && self.superseded_ms.is_none_or(|end| at_ms < end)
     }
 
-    /// The same to a customer: only its name, its code and whether it is on are shown to them.
+    /// The same to a customer: only its name, its code or number and whether it is on are shown to
+    /// them.
     pub fn shows_the_same_as(&self, other: &Self) -> bool {
-        (&self.name, self.code_id, self.active) == (&other.name, other.code_id, other.active)
+        let shown = |v: &Self| (v.name.clone(), v.code_id, v.number.clone(), v.active);
+        shown(self) == shown(other)
     }
 
     /// What a customer who owes `total` scans: `code`, this version's, with the total in it once the
@@ -117,6 +124,9 @@ impl PaymentMethodVersion {
 pub struct PaymentMethodVersionFactory;
 
 impl PaymentMethodVersionFactory {
+    /// Made up, and always the same.
+    pub const NUMBER: &str = "0917 555 0123";
+
     fn definition(fake: &mut Faker) -> impl IntoCreate<PaymentMethodVersion> {
         create!(PaymentMethodVersion {
             shop: Shop::factory(),
@@ -124,6 +134,7 @@ impl PaymentMethodVersionFactory {
             name: format!("Method {}", fake.unique().number(1..1_000_000)),
             active: true,
             asks_reference: true,
+            number: Some(Self::NUMBER.to_owned()),
             from_ms: crate::support::now_ms(),
             setter: User::factory(),
         })
@@ -145,6 +156,6 @@ impl PaymentMethodVersionFactory {
     /// With `code`, a code of the same method.
     pub fn code(self, code: &PaymentCode) -> Self {
         let id = code.id;
-        self.state(move |version, _| version.code_id(Some(id)))
+        self.state(move |version, _| version.code_id(Some(id)).number(None::<String>))
     }
 }

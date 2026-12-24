@@ -249,7 +249,7 @@ pub fn error(code: &str) -> &'static str {
         "step_not_possible" => "This step does not fit the order any more.",
         "unauthenticated" => "Sign in first.",
         "unsupported_driver" => "That plug type is not supported.",
-        "use_the_app" => "Use the Wattlark app on the shop's phone.",
+        "use_the_app" => "Use the Wattlark app on the shop's device.",
         "voided" => "The sale of this order was voided.",
         _ => "The server refused the action.",
     }

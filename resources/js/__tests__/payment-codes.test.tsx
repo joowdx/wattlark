@@ -104,6 +104,8 @@ const method = (
     name,
     active: true,
     asks_reference: true,
+    number: more.code ? null : '0917 555 0123',
+    can_delete: false,
     code: null,
     ...more,
 });
@@ -249,7 +251,7 @@ describe('a method from its code', () => {
                 'Business · Bank code XXXXPHMMXXX · Juan Dela Cruz · ends in 4821',
             ),
         ).toBeTruthy();
-        expect(row('Card').getByText('No code')).toBeTruthy();
+        expect(row('Card').getByText('0917 555 0123')).toBeTruthy();
     });
 });
 
@@ -374,6 +376,9 @@ describe('another code', () => {
 
     it('f015 AS6-4 gives a method its first code', () => {
         render(<PaymentMethods methods={[method('Card')]} />);
+        expect(row('Card').queryByRole('button', { name: 'New code' })).toBe(
+            null,
+        );
         press('Add a code');
         read(reading());
         press('Use this code');
@@ -390,6 +395,7 @@ describe('another code', () => {
         expect(screen.queryByLabelText('Full name')).toBeNull();
         press('Cancel');
         fireEvent.click(row('BPI').getByRole('button', { name: 'Edit' }));
+        expect(screen.queryByLabelText('Number')).toBeNull();
         expect(field('Full name').value).toBe('');
     });
 });

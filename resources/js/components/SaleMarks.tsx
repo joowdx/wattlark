@@ -4,7 +4,8 @@ import { receiptPhotos } from '@/lib/routes';
 import type { SalePayment } from '@/types';
 
 /**
- * What the owner should know about a sale's payment and its receipt (015 AS7-2, AS8-4, AS8-5, AS8-8).
+ * What the owner should know about a sale's payment and its receipt (015 AS7-2, AS8-4, AS8-5, AS8-8,
+ * AS9-8).
  * `brief` leaves out what only helps with one sale in view.
  */
 export default function SaleMarks({
@@ -27,6 +28,7 @@ export default function SaleMarks({
             `Corrected, read ${sale.ref_read}`,
         sale.receipt_amount && `Receipt says ${sale.receipt_amount.text}`,
         sale.old_details && 'Made with old details',
+        sale.deleted_method && 'Made with a deleted method',
     ].filter((mark) => typeof mark === 'string');
     const photo = brief ? sale.photo === 'here' : sale.photo !== 'none';
 

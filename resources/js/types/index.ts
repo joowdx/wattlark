@@ -346,6 +346,10 @@ export type PaymentMethodRow = {
     name: string;
     active: boolean;
     asks_reference: boolean;
+    /** What the customer types to pay; null exactly when there is a code. */
+    number: string | null;
+    /** No payment was received with it. */
+    can_delete: boolean;
     code: MethodCode | null;
 };
 
@@ -356,6 +360,8 @@ export type CounterMethod = {
     version_id: string;
     name: string;
     asks_reference: boolean;
+    /** Shown in place of a code; null exactly when there is one. */
+    number: string | null;
     code: CounterCode | null;
 };
 
@@ -425,6 +431,8 @@ export type SalePayment = {
     receipt_amount: Money | null;
     /** The method was changed before the sale was made. */
     old_details: boolean;
+    /** The method was deleted before the sale arrived. */
+    deleted_method: boolean;
 };
 
 export type Sale = SalePayment & {
@@ -481,7 +489,7 @@ export type EarlierPayment = {
 
 /** A sale in the list behind a method's total, with the account its customer was shown. */
 export type MethodSale = Sale & {
-    account: { bank: string; end: string } | null;
+    account: { bank: string; end: string } | { number: string } | null;
     /** The payment that took the money, when it was paid later. */
     taken: PaymentInfo | null;
 };

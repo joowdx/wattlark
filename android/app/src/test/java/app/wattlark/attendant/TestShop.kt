@@ -14,6 +14,8 @@ import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.lock.PinKey
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.FakeTablet
@@ -52,17 +54,18 @@ class TestShop(private val folder: File) : AutoCloseable {
             )
         }
         server.dispatcher = ByTurn()
-        container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
+        container.session.start(sessionOf(Ref("u1", "Ana"), "session-token", "sign-in-1"))
     }
 
     /** The app opened again: only what is stored on the tablet is there. */
-    fun started() = AppContainer(
-        DeviceStore(device, PlainCipher),
+    fun started(cipher: TokenCipher = PlainCipher, pinKey: PinKey = PlainPinKey()) = AppContainer(
+        DeviceStore(device, cipher),
         DisplayStore(display),
         records,
         records,
         PhotoFiles(File(folder, "photos"), PlainCipher),
         tablet,
+        pinKey,
         appVersion = 3,
         scope = scope,
     )
@@ -83,8 +86,8 @@ class TestShop(private val folder: File) : AutoCloseable {
         container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000), through = 0))
     }
 
-    /** No room for the settings: DataStore writes a second file first, whose place a folder takes. */
-    fun fillSettings() = check(File(folder, "device.preferences_pb.tmp").mkdirs())
+    /** No room for the settings: DataStore writes a second file first, whose place a folder takes that it cannot delete. */
+    fun fillSettings() = check(File(folder, "device.preferences_pb.tmp/full").mkdirs())
 
     @Volatile private var recordAnswer: ((String, String) -> MockResponse)? = null
 

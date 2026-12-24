@@ -6,6 +6,7 @@ pub mod held_records;
 pub mod ledger;
 pub mod live_feed;
 pub mod method_totals;
+pub mod method_use;
 pub mod money_taken;
 pub mod name_retention;
 pub mod net_diag;

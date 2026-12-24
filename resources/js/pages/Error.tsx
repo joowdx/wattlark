@@ -39,7 +39,7 @@ export default function ErrorPage({
     const { title, message } = attendant
         ? {
               title: 'Not available',
-              message: "Use the Wattlark app on the shop's phone.",
+              message: "Use the Wattlark app on the shop's device.",
           }
         : (TEXTS[error.status] ?? (error.status >= 500 ? SERVER : OTHER));
 

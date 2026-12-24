@@ -286,8 +286,8 @@ first.
 **Acceptance Scenarios**:
 
 1. **AS7-1** **Given** items of every kind, **When** the attendant opens Sell or the owner opens the
-   Counter, **Then** washer services come first, then dryer services, then products, then services, by
-   name within each.
+   Counter, **Then** washing comes first, then drying, then services, then products, by name within
+   each.
 
 ---
 
@@ -381,7 +381,7 @@ closed.
 **Selling**
 
 - **FR-001**: A sale of a wash or a dry MUST NOT ask for or store a machine, in the app or on the web.
-- **FR-002**: Recording a sale with washer or dryer services MUST make exactly one order holding one run
+- **FR-002**: Recording a sale with washing or drying MUST make exactly one order holding one run
   per unit sold. Other sales MUST make none.
 - **FR-003**: Every order MUST have a short number, given when it is sold, online or offline. It MUST
   differ from that of every other order of the shop that is unreleased or was released in the last 30
@@ -467,8 +467,8 @@ closed.
 
 **Screens**
 
-- **FR-026**: Sell and the Counter MUST list washer services first, then dryer services, products and
-  services, by name within each.
+- **FR-026**: Sell and the Counter MUST list washing first, then drying, services and products, by name
+  within each.
 - **FR-027**: A step made on one device MUST show on the others that are online without a reload.
 - **FR-028**: Texts for attendants MUST say what something means for their work and MUST NOT explain what
   the owner sees, checks or decides elsewhere.

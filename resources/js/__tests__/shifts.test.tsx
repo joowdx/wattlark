@@ -388,7 +388,7 @@ describe('ItemSales', () => {
         );
 
         expect(screen.getByText('Wash')).toBeTruthy();
-        expect(screen.getByText('Washer service')).toBeTruthy();
+        expect(screen.getByText('Washing')).toBeTruthy();
         expect(screen.getByText('3')).toBeTruthy();
         expect(screen.getAllByText('₱180.00')).toHaveLength(2);
     });
@@ -510,6 +510,7 @@ describe('A shift with owner sales', () => {
             photo: 'none',
             receipt_amount: null,
             old_details: false,
+            deleted_method: false,
             total: peso(1_500),
             lines: [],
             state: 'recorded',

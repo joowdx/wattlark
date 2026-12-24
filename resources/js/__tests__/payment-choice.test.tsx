@@ -28,6 +28,7 @@ const bpi: CounterMethod = {
     version_id: 'v-bpi',
     name: 'BPI',
     asks_reference: true,
+    number: null,
     code: {
         kind: 'personal',
         account_name: 'JUAN D.',
@@ -52,6 +53,7 @@ const card: CounterMethod = {
     version_id: 'v-card',
     name: 'Card',
     asks_reference: false,
+    number: '0917-555 0123',
     code: null,
 };
 
@@ -160,10 +162,23 @@ describe('PaymentChoice', () => {
         expect(screen.getByText('The customer types ₱140.00.')).toBeTruthy();
     });
 
-    it('f015 AS2-9 shows the amount of a method without a code', () => {
+    it('f015 AS6-6 shows the number and the amount, both large, without a code', () => {
         show();
         payBy('Card');
-        expect(shown().getByText('₱140.00')).toBeTruthy();
+        const text = (said: string) =>
+            shown().getByText((_, el) => el?.textContent === said, {
+                selector: 'p',
+            });
+        expect(text('Main')).toBeTruthy();
+        expect(text('Card')).toBeTruthy();
+        const size = (el: HTMLElement) =>
+            [...el.classList].filter((c) => /^text-\d?xl$/.test(c));
+        expect(size(text('0917-555 0123'))).toEqual(['text-3xl']);
+        expect(size(text('₱140.00'))).toEqual(['text-3xl']);
+        expect(
+            screen.queryByRole('button', { name: 'Code not accepted' }),
+        ).toBeNull();
+        expect(screen.queryByText(/The customer types/)).toBeNull();
         expect(screen.queryByRole('img')).toBeNull();
         expect(screen.queryByLabelText(/reference number/)).toBeNull();
     });

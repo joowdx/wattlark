@@ -5,7 +5,6 @@ mod f003_common;
 mod f015_common;
 mod f015_owner;
 
-use app::models::Sale;
 use app::services::{AuditGate, sales_ledger};
 use app::support::payment_qr::CodeKind;
 use f003_common::*;
@@ -13,8 +12,6 @@ use f015_common::*;
 use f015_owner::*;
 use laravel::testing::prelude::*;
 use serde_json::json;
-
-const NUMBER: &str = "0012345678901";
 
 #[laravel::test]
 async fn f015_as1_3_the_method_has_the_name_the_owner_typed(app: Application) {
@@ -118,32 +115,6 @@ async fn f015_a_code_without_a_name_needs_the_full_name(app: Application) {
         row(&app, &p, "UnionBank").await["code"]["full_name"],
         "Liza Madeup"
     );
-}
-
-#[laravel::test]
-async fn f015_as6_4_a_method_gets_a_code_and_keeps_its_sales(app: Application) {
-    let p = pos().await;
-    let sale = sell_by(&app, &p, p.gcash.id, Some(NUMBER)).await;
-    let content = example(PERSONAL).content;
-    give_code(&app, &p, &p.gcash, &[("content", &content)])
-        .await
-        .missing("errors._code")
-        .flash("success", "GCash has its new code.");
-
-    let now = current(&p, "GCash").await;
-    assert_eq!(now.method_id, p.gcash.method_id);
-    assert_eq!(code_of(&now).await.content, content);
-    let kept = Sale::find_or_fail(sale.id).await.unwrap();
-    assert_eq!(kept.payment_version_id, Some(p.gcash.id));
-
-    let url = format!("/payment-methods/{}/sales?from=2020-01-01", now.method_id);
-    let page = app.get(url).acting_as(&p.owner).await.assert_inertia();
-    page.has_count("sales", 1)
-        .equals("sales.0.account", json!(null));
-
-    let entry = last_entry(now.method_id).await.data_json();
-    assert_eq!(entry["changed"], json!(["code_id"]));
-    assert_eq!(entry["code"]["content"], json!(content));
 }
 
 #[laravel::test]

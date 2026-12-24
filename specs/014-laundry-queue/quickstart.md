@@ -9,7 +9,7 @@ Shapes and texts: [attendant-api.md](contracts/attendant-api.md), [app-ui.md](co
   `data/`, or its tablet.
 - Tables change in place. Before the owner's data is rebuilt: let the tablet send everything that waits, and back
   up `data/`. Then `laravel migrate:fresh`, setup, two washers and two dryers, a price list with a wash and a dry
-  (₱140.00 together), soap, one payment method, attendants Jun and Ana, and app version 4 on the tablet.
+  (₱140.00 together), soap, one payment method, attendants Jun and Ana, and app version 5 on the tablet.
 - Two tablets or emulators for the steps marked *two*.
 
 ## Automated checks

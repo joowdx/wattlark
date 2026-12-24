@@ -355,6 +355,19 @@ class PayingTest {
     }
 
     @Test
+    fun f015_as6_8_the_number_on_screen_stays_when_the_owner_changes_it() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.payCash()
+        sale.payBy("card")
+
+        shop.takesOnly(PaymentMethod("card", "v9", "Card", asksReference = false, number = "0917 555 0199"))
+        val changed = sale.state.first { it.payment.methods.size == 1 }
+
+        assertEquals("0917 555 0123", changed.payment.method?.number)
+        assertEquals("\"v2\"", sale.recordedData()["version_id"].toString())
+    }
+
+    @Test
     fun f015_as7_3_the_next_payment_uses_the_changed_method() = runTest(timeout = 20.seconds) {
         val sale = payingByBpi()
         shop.takesOnly(changedBpi())
@@ -470,7 +483,7 @@ class PayingTest {
         container.cache.keep(Answer.Prices, ApiResult.Ok(ApiJson.decodeFromString<Catalogue>(catalogue), through = 0))
 
     /** With another account, and the name of now. */
-    private fun changedBpi() = PaymentMethod("bpi", "v9", "BPI savings", asksReference = true)
+    private fun changedBpi() = PaymentMethod("bpi", "v9", "BPI savings", asksReference = true, number = "0917 555 0124")
 
     private fun SaleViewModel.payAgain(method: String) {
         tap(state.value.catalogue!!.items.single())
@@ -496,7 +509,7 @@ class PayingTest {
         val CODE = PaymentExamples.personal
         val METHODS = """{"revision":2,"methods":[
             {"id":"bpi","version_id":"v1","name":"BPI","asks_reference":true,"code":{"content":"${CODE.content}","kind":"personal","account_name":"${CODE.accountName}","takes_amount":true}},
-            {"id":"card","version_id":"v2","name":"Card","asks_reference":false}]}"""
+            {"id":"card","version_id":"v2","name":"Card","asks_reference":false,"number":"0917 555 0123"}]}"""
         const val CATALOGUE = """{"items":[{"id":"shoe","name":"Shoe cleaning","kind":"service","price_minor":14000}],"machines":[]}"""
         val NEW_CATALOGUE = CATALOGUE.replace("14000", "15000")
         const val RECORDED = """{"id":"sale1","ts_ms":1765800000000,"payment":"method","total_minor":14000,"state":"recorded","lines":[],"on_hand":{}}"""
