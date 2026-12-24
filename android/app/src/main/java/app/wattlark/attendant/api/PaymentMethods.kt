@@ -23,6 +23,8 @@ data class PaymentMethod(
     val name: String,
     @SerialName("asks_reference") val asksReference: Boolean,
     val code: PaymentCode? = null,
+    /** What the customer types to pay, exactly as the owner wrote it; there is one when there is no code. */
+    val number: String? = null,
 )
 
 /** The content of the method's QR code, with the name in it and the name that the owner typed; one is always there. */

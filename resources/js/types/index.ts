@@ -327,6 +327,8 @@ export type PaymentMethodRow = {
     name: string;
     active: boolean;
     asks_reference: boolean;
+    /** What the customer types to pay; null exactly when there is a code. */
+    number: string | null;
     code: MethodCode | null;
 };
 
@@ -337,6 +339,8 @@ export type CounterMethod = {
     version_id: string;
     name: string;
     asks_reference: boolean;
+    /** Shown in place of a code; null exactly when there is one. */
+    number: string | null;
     code: CounterCode | null;
 };
 
@@ -429,7 +433,7 @@ export type Sale = SalePayment & {
 
 /** A sale in the list behind a method's total, with the account its customer was shown. */
 export type MethodSale = Sale & {
-    account: { bank: string; end: string } | null;
+    account: { bank: string; end: string } | { number: string } | null;
 };
 
 /** A void request on the owner's list, with its sale. */

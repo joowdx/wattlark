@@ -17,6 +17,8 @@ pub struct PaymentMethodRow {
     pub name: String,
     pub active: bool,
     pub asks_reference: bool,
+    /// None exactly when there is a code.
+    pub number: Option<String>,
     pub code: Option<MethodCode>,
 }
 
@@ -85,6 +87,7 @@ impl PaymentMethodRow {
             id: v.method_id,
             active: v.active,
             asks_reference: v.asks_reference,
+            number: v.number,
             code: v
                 .code_id
                 .and_then(|id| codes.remove(&id))
@@ -181,6 +184,9 @@ pub struct AppPaymentMethod {
     pub version_id: Uuid,
     pub name: String,
     pub asks_reference: bool,
+    /// Shown exactly as sent; missing when there is a code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub number: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<AppPaymentCode>,
 }
@@ -232,6 +238,7 @@ impl AppPaymentMethod {
             version_id: version.id,
             name: version.name,
             asks_reference: version.asks_reference,
+            number: version.number,
             code: code.map(|code| AppPaymentCode {
                 content: code.content,
                 kind: code.kind,

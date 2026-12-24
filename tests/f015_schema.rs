@@ -89,8 +89,8 @@ async fn method(shop: &Shop, owner: &User, name: &str) -> Method {
     ))
     .await;
     let row = version_row(shop, owner, id, version, name);
-    let with_code = [("code_id", quoted(code))];
-    let with_code = with_code.each_ref().map(|(c, v)| (*c, v.as_str()));
+    let quoted_code = quoted(code);
+    let with_code = [("code_id", quoted_code.as_str()), ("number", "NULL")];
     accepted(&insert("payment_method_versions", &row, &with_code)).await;
     Method { id, code, version }
 }
@@ -110,13 +110,14 @@ fn code_row(shop: &Shop, owner: &User, method: Uuid, id: Uuid) -> Values {
     ]
 }
 
-/// A version from 10 ms on with no code.
+/// A version from 10 ms on with a number in place of a code.
 fn version_row(shop: &Shop, owner: &User, method: Uuid, id: Uuid, name: &str) -> Values {
     vec![
         ("id", quoted(id)),
         ("shop_id", quoted(shop.id)),
         ("method_id", quoted(method)),
         ("name", quoted(name)),
+        ("number", "'0917 555 0123'".to_owned()),
         ("active", "1".to_owned()),
         ("asks_reference", "1".to_owned()),
         ("from_ms", "10".to_owned()),
@@ -135,6 +136,13 @@ impl Rows {
         let mut row = version_row(&self.shop, &self.owner, self.bpi.id, uuid7(), "BPI");
         row.push(("superseded_ms", "20".to_owned()));
         insert("payment_method_versions", &row, changes)
+    }
+
+    /// Such a version with a code of the method.
+    fn coded(&self, changes: &[(&str, &str)]) -> String {
+        let code = quoted(self.bpi.code);
+        let with_code = [("code_id", code.as_str()), ("number", "NULL")];
+        self.version(&[&with_code, changes].concat())
     }
 
     /// A sale paid by `BPI` with a typed reference.
@@ -216,7 +224,6 @@ async fn f015_schema_a_method_and_its_codes_stay_as_they_are(_app: Application) 
 #[laravel::test]
 async fn f015_schema_a_version_has_a_name_and_details_that_go_with_its_code(_app: Application) {
     let r = rows().await;
-    let code = quoted(r.bpi.code);
     accepted(&r.version(&[])).await;
     accepted(&r.version(&[("name", &quoted("x".repeat(40)))])).await;
     let too_long = quoted("x".repeat(41));
@@ -230,15 +237,63 @@ async fn f015_schema_a_version_has_a_name_and_details_that_go_with_its_code(_app
         ("full_name", "'Juan Dela Cruz'", "''"),
         ("takes_amount", "0", "2"),
     ] {
-        accepted(&r.version(&[("code_id", &code), (column, good)])).await;
-        refused(&r.version(&[("code_id", &code), (column, bad)])).await;
+        accepted(&r.coded(&[(column, good)])).await;
+        refused(&r.coded(&[(column, bad)])).await;
         // Only with a code.
         refused(&r.version(&[(column, good)])).await;
     }
     let long = quoted("x".repeat(61));
-    refused(&r.version(&[("code_id", &code), ("full_name", &long)])).await;
+    refused(&r.coded(&[("full_name", &long)])).await;
     refused(&r.version(&[("superseded_ms", "9")])).await;
     refused(&r.version(&[("set_by", "NULL")])).await;
+}
+
+#[laravel::test]
+async fn f015_schema_a_version_has_a_code_or_a_number_but_never_both(_app: Application) {
+    let r = rows().await;
+    accepted(&r.version(&[])).await;
+    accepted(&r.coded(&[])).await;
+    refused(&r.version(&[("number", "NULL")])).await;
+    refused(&r.coded(&[("number", "'0917 555 0123'")])).await;
+
+    let (longest, too_long) = (quoted("1".repeat(60)), quoted("1".repeat(61)));
+    accepted(&r.version(&[("number", "'1234'")])).await;
+    accepted(&r.version(&[("number", &longest)])).await;
+    refused(&r.version(&[("number", "'123'")])).await;
+    refused(&r.version(&[("number", &too_long)])).await;
+}
+
+#[laravel::test]
+async fn f015_schema_two_methods_can_have_the_same_number(_app: Application) {
+    let r = rows().await;
+    for name in ["Maya", "Card"] {
+        let (id, version) = (uuid7(), uuid7());
+        let row = vec![
+            ("id", quoted(id)),
+            ("shop_id", quoted(r.shop.id)),
+            ("created_ms", "1".to_owned()),
+        ];
+        accepted(&insert("payment_methods", &row, &[])).await;
+        let row = version_row(&r.shop, &r.owner, id, version, name);
+        accepted(&insert("payment_method_versions", &row, &[])).await;
+    }
+}
+
+#[laravel::test]
+async fn f015_schema_a_stored_number_cannot_change(_app: Application) {
+    let r = rows().await;
+    // The code's version has ended, so only the one with a number is left to change.
+    accepted("UPDATE payment_method_versions SET superseded_ms = 30").await;
+    accepted(&r.version(&[("superseded_ms", "NULL"), ("from_ms", "30")])).await;
+    let current = "WHERE superseded_ms IS NULL";
+    refused(&format!(
+        "UPDATE payment_method_versions SET superseded_ms = 40, number = '0917 555 0124' {current}"
+    ))
+    .await;
+    accepted(&format!(
+        "UPDATE payment_method_versions SET superseded_ms = 40 {current}"
+    ))
+    .await;
 }
 
 #[laravel::test]
@@ -246,8 +301,8 @@ async fn f015_schema_a_version_stays_with_its_method_and_shop(_app: Application)
     let r = rows().await;
     let card = method(&r.shop, &r.owner, "Card").await;
     let other = method(&r.other, &r.owner, "BPI").await;
-    refused(&r.version(&[("code_id", &quoted(card.code))])).await;
-    refused(&r.version(&[("code_id", &quoted(other.code))])).await;
+    refused(&r.coded(&[("code_id", &quoted(card.code))])).await;
+    refused(&r.coded(&[("code_id", &quoted(other.code))])).await;
     refused(&r.version(&[("method_id", &quoted(other.id))])).await;
     refused(&r.version(&[("shop_id", &quoted(r.other.id))])).await;
 }

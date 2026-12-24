@@ -197,10 +197,11 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
 
         /** The first made-up code of tests/fixtures/payment_qr.json. */
         const val CODE = "00020101021127800012com.p2pqrpay0111GXCHPHM2XXX02089996440303182170200000012345670411091700043215204601653036085802PH5908MA*** S.6010Davao City63049628"
+        const val NUMBER = "0917 555 0123"
         const val CODED_METHODS = """{"revision":2,"methods":[
             {"id":"bpi","version_id":"bpi-1","name":"BPI","asks_reference":true,
              "code":{"content":"$CODE","kind":"personal","account_name":"MA*** S.","full_name":"MARIA SANTOS MADEUP","takes_amount":true}},
-            {"id":"card","version_id":"card-1","name":"Card","asks_reference":false}]}"""
+            {"id":"card","version_id":"card-1","name":"Card","asks_reference":false,"number":"$NUMBER"}]}"""
         const val MACHINE_STATES = """{"machines":[{"id":"w1","running":false},{"id":"w2","running":true},{"id":"d2","running":false}]}"""
         const val SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[
             {"id":"sale3","ts_ms":1765803000000,"payment":"method","method":{"id":"gcash","name":"GCash"},"reference":"G1","total_minor":7500,"state":"recorded","lines":[

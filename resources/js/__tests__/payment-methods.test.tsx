@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PaymentMethods from '@/pages/PaymentMethods/Index';
 import type { PaymentMethodRow } from '@/types';
 
-// 015 US6: the shop's payment methods, cash first, and adding one without a code.
+// 015 US6: the shop's payment methods, cash first, and adding one by its name and number.
 
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -54,9 +54,13 @@ const method = (
     name,
     active: true,
     asks_reference: true,
+    number: '0917 555 0123',
     code: null,
     ...more,
 });
+
+const UNCHECKED =
+    'This number is not checked with any bank. Compare it with your account.';
 
 const rows = () => screen.getAllByRole('listitem');
 const row = (name: string) =>
@@ -72,37 +76,80 @@ describe('payment methods', () => {
         expect(within(rows()[1]).queryAllByRole('button')).not.toEqual([]);
     });
 
-    it('f015 AS6-1 adds a method by its name alone', () => {
+    it('f015 AS6-1 adds a method by its name and number', () => {
         render(<PaymentMethods methods={[]} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Without a code' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Name and number' }),
+        );
         fireEvent.change(screen.getByLabelText('Name'), {
-            target: { value: 'Card' },
+            target: { value: 'Maya' },
         });
+        const number = screen.getByLabelText<HTMLInputElement>('Number');
+        expect(number.required).toBe(true);
+        expect(number.maxLength).toBe(60);
+        fireEvent.change(number, { target: { value: '0917 555 0199' } });
+        expect(screen.getByText(UNCHECKED)).toBeTruthy();
         const form = screen.getByLabelText('Name').closest('form')!;
         expect(form.dataset.to).toBe('post /shops/shop-1/payment-methods');
-        expect(sent(form)).toEqual({ name: 'Card', asks_reference: '1' });
+        expect(sent(form)).toEqual({
+            name: 'Maya',
+            number: '0917 555 0199',
+            asks_reference: '1',
+        });
+    });
+
+    it('f015 AS6-5 says which field is wrong and keeps what was typed', () => {
+        const { rerender } = render(<PaymentMethods methods={[]} />);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Name and number' }),
+        );
+        fireEvent.change(screen.getByLabelText('Number'), {
+            target: { value: '12' },
+        });
+        state.errors = { name: 'Enter a name.', number: 'Use 4 to 30 digits.' };
+        rerender(<PaymentMethods methods={[]} />);
+
+        const says = (label: string) =>
+            screen
+                .getByLabelText(label)
+                .getAttribute('aria-describedby')!
+                .split(' ')
+                .map((id) => document.getElementById(id)?.textContent);
+        expect(says('Name')).toContain('Enter a name.');
+        expect(says('Number')).toContain('Use 4 to 30 digits.');
+        expect(screen.getByLabelText<HTMLInputElement>('Number').value).toBe(
+            '12',
+        );
     });
 
     it('f015 AS6-3 shows why a name is refused', () => {
         state.errors = { name: 'GCash is already in the list.' };
         render(<PaymentMethods methods={[method('GCash')]} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Without a code' }));
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Name and number' }),
+        );
         expect(screen.getByText('GCash is already in the list.')).toBeTruthy();
     });
 
-    it('f015 AS6-2 changes the name and whether a reference is asked', () => {
+    it('f015 AS6-7 changes the name, the number and whether a reference is asked', () => {
         render(
             <PaymentMethods
                 methods={[method('GCash', { asks_reference: false })]}
             />,
         );
+        expect(within(row('GCash')).getByText('0917 555 0123')).toBeTruthy();
         expect(row('GCash').textContent).toContain('No reference number');
         fireEvent.click(
             within(row('GCash')).getByRole('button', { name: 'Edit' }),
         );
         const form = screen.getByLabelText('Name').closest('form')!;
         expect(form.dataset.to).toBe('patch /payment-methods/gcash');
-        expect(sent(form)).toEqual({ name: 'GCash', asks_reference: '0' });
+        expect(sent(form)).toEqual({
+            name: 'GCash',
+            number: '0917 555 0123',
+            asks_reference: '0',
+        });
+        expect(screen.getByText(UNCHECKED)).toBeTruthy();
     });
 
     it('f015 marks a method that is off and turns it on again', () => {

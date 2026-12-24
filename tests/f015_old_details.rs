@@ -82,7 +82,10 @@ async fn f015_as7_2_a_waiting_sale_with_old_details_is_stored_and_marked(app: Ap
     let (kit, ana, from) = hour(&app).await;
     let changed = from + 10 * MINUTE;
     let (mut before, mut after) = (Vec::new(), Vec::new());
-    for (i, name) in ["Renamed", "Off", "New code"].into_iter().enumerate() {
+    for (i, name) in ["Renamed", "Off", "New code", "New number"]
+        .into_iter()
+        .enumerate()
+    {
         let shown = method_of(&kit.pos.shop, &kit.pos.owner, name, |v| {
             v.state(|v, _| v.from_ms(1))
         })
@@ -91,24 +94,27 @@ async fn f015_as7_2_a_waiting_sale_with_old_details_is_stored_and_marked(app: Ap
         replaced(&kit, &shown, changed, |v| match i {
             0 => v.named("Another name"),
             1 => v.off(),
-            _ => v.code(&code),
+            2 => v.code(&code),
+            _ => v.state(|v, _| v.number("0917 555 0124".to_owned())),
         })
         .await;
         let seq = 2 + i as i64;
         before.push(sale_by(&kit, &ana, seq, changed - MINUTE, &shown));
-        after.push(sale_by(&kit, &ana, seq + 3, changed + MINUTE, &shown));
+        after.push(sale_by(&kit, &ana, seq + 4, changed + MINUTE, &shown));
     }
     let opened = ana.record(1, "shift_open", from, opening());
     let sent = [vec![opened], before, after].concat();
-    assert_eq!(outcomes(&app, &sent).await, ["stored"; 7]);
+    assert_eq!(outcomes(&app, &sent).await, ["stored"; 9]);
 
     let expected = [
         ("001234562", false),
         ("001234563", false),
         ("001234564", false),
-        ("001234565", true),
+        ("001234565", false),
         ("001234566", true),
         ("001234567", true),
+        ("001234568", true),
+        ("001234569", true),
     ];
     let expected = expected.map(|(number, old)| (number.to_owned(), old));
     assert_eq!(marks(&app, &kit).await, expected);
@@ -158,7 +164,7 @@ async fn f015_as7_2_an_attended_sale_with_old_details_is_stored_and_marked(app: 
     );
 }
 
-/// Only the name, the code and whether it is on are what the customer was shown.
+/// Only the name, the code or number and whether it is on are what the customer was shown.
 #[laravel::test]
 async fn f015_other_changes_of_a_method_leave_no_mark(app: Application) {
     let (kit, ana, from) = hour(&app).await;

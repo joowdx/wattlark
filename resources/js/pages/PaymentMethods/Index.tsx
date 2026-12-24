@@ -24,7 +24,7 @@ export default function PaymentMethods({
     methods: PaymentMethodRow[];
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
-    const [adding, setAdding] = useState<'code' | 'name' | null>(null);
+    const [adding, setAdding] = useState<'code' | 'number' | null>(null);
     const [trying, setTrying] = useState<string | null>(null);
     const tried = methods.find((m) => m.id === trying);
     const close = () => setAdding(null);
@@ -44,8 +44,8 @@ export default function PaymentMethods({
                 <Button data-add onClick={() => setAdding('code')}>
                     From a QR code
                 </Button>
-                <Button variant="outline" onClick={() => setAdding('name')}>
-                    Without a code
+                <Button variant="outline" onClick={() => setAdding('number')}>
+                    Name and number
                 </Button>
             </div>
 
@@ -89,7 +89,7 @@ export default function PaymentMethods({
                     }}
                 />
             )}
-            {adding === 'name' && (
+            {adding === 'number' && (
                 <AddMethod shopId={shop.id} onClose={close} />
             )}
             {tried?.code && (
@@ -130,7 +130,9 @@ function AddMethod({
                 save="Add"
                 saving="Adding…"
             >
-                {({ errors }) => <MethodFields id="method" errors={errors} />}
+                {({ errors }) => (
+                    <MethodFields id="method" number="" errors={errors} />
+                )}
             </OverlayForm>
         </FormOverlay>
     );
@@ -145,7 +147,9 @@ function MethodDetails({
 }) {
     return (
         <>
-            <p>{method.code ? accountText(method.code) : 'No code'}</p>
+            <p className="wrap-anywhere">
+                {method.code ? accountText(method.code) : method.number}
+            </p>
             {method.code && <p>{amountText(method.code, tz)}</p>}
             <p>
                 {method.asks_reference

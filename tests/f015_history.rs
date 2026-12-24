@@ -108,6 +108,26 @@ async fn f015_a_method_changed_past_the_app_is_found(_app: Application) {
     assert_broken(p.bpi.method_id).await;
 }
 
+/// The number is all a customer has to pay by, so this too sends money to another account.
+#[laravel::test]
+async fn f015_a_number_changed_past_the_app_is_found(_app: Application) {
+    let p = paid().await;
+    let (shop, owner) = (&p.shop, &p.kit.owner);
+    let card = method_of(shop, owner, "Card", |v| v).await;
+    let data = sales_ledger::method_data(&card, None);
+    let (entity, action) = (AuditEntity::PaymentMethod, AuditAction::Create);
+    ledger::record(owner, shop, entity, card.method_id, action, data).await;
+    assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
+
+    run("DROP TRIGGER payment_method_versions_end_only")
+        .await
+        .unwrap();
+    run("UPDATE payment_method_versions SET number = '0917 555 0124' WHERE name = 'Card'")
+        .await
+        .unwrap();
+    assert_broken(card.method_id).await;
+}
+
 /// The worst change there is: money sent to another account.
 #[laravel::test]
 async fn f015_a_code_changed_past_the_app_is_found(_app: Application) {

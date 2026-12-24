@@ -6,16 +6,19 @@ import android.view.inspector.WindowInspector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -24,9 +27,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.pay.QrPattern
 import app.wattlark.attendant.pay.withAmount
 import app.wattlark.attendant.ui.home.HomeScreen
+import app.wattlark.attendant.ui.pay.PAYMENT_CARD
 import app.wattlark.attendant.ui.pay.PAYMENT_CODE
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -111,14 +116,45 @@ class PayScreenTest : ScreenTest() {
     }
 
     @Test
-    fun f015_a_method_without_a_code_shows_what_to_pay() {
+    fun f015_as6_6_a_number_is_shown_as_large_as_the_amount_and_without_a_code() {
         showHome()
         payBy("Card")
 
-        listOf("Main St", "Card", "₱ 15.00").forEach { see(hasText(it)) }
+        listOf("Main St", "Card", TestShop.NUMBER, "₱ 15.00").forEach { see(hasText(it)) }
+        see(spoken("Send ₱ 15.00 to Card, number ${TestShop.NUMBER}."))
+        assertEquals(sizeOf("₱ 15.00"), sizeOf(TestShop.NUMBER))
+        listOf(hasTestTag(PAYMENT_CODE), hasText("InstaPay QR"), hasText("QR Ph")).forEach {
+            compose.onAllNodes(it, useUnmergedTree = true).assertCountEquals(0)
+        }
+        compose.onAllNodes(hasText("The customer types", substring = true)).assertCountEquals(0)
         gone(field("Reference number"))
         gone(button("Code not accepted"))
         see(button("Record ₱ 15.00")).assertIsEnabled()
+    }
+
+    @Test
+    fun f015_as6_6_a_long_number_is_whole_and_no_smaller_with_the_largest_text() {
+        val digits = "123456789012345678901234567890"
+        val groups = digits.chunked(4)
+        val numbers = listOf(digits, groups.joinToString(" "), groups.joinToString("-"))
+        shop.answer("GET payment-methods", numbered(numbers))
+        showSmallest { HomeScreen(shop.container) }
+        tap(spoken("Detergent"))
+        tap(button("Pay"))
+
+        numbers.forEachIndexed { i, number ->
+            tap(button("Way $i"))
+            see(spoken("Send ₱ 15.00 to Way $i, number $number."))
+            val layout = layoutOf("1234")
+            val text = layout.layoutInput.text.text
+            assertEquals(number, text.filter { it.isDigit() || it in " -" })
+            assertFalse("$number is cut", layout.hasVisualOverflow)
+            assertEquals(number, sizeOf("₱ 15.00"), layout.layoutInput.style.fontSize)
+            val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+            assertTrue("$number is on ${lines.size} lines", lines.size > 1)
+            if (number != digits) assertTrue("$lines", lines.dropLast(1).all { !it.last().isDigit() })
+            goBackFrom(spoken("Send"))
+        }
     }
 
     @Test
@@ -167,6 +203,19 @@ class PayScreenTest : ScreenTest() {
         tap(spoken("Detergent"))
         tap(button("Pay"))
         tap(button(method))
+    }
+
+    private fun numbered(numbers: List<String>) = numbers.mapIndexed { i, number ->
+        """{"id":"m$i","version_id":"m$i-1","name":"Way $i","asks_reference":false,"number":"$number"}"""
+    }.joinToString(",", """{"revision":2,"methods":[""", "]}")
+
+    private fun sizeOf(text: String) = layoutOf(text).layoutInput.style.fontSize
+
+    /** How a text of the card is laid out. */
+    private fun layoutOf(text: String): TextLayoutResult {
+        val card = hasAnyAncestor(hasTestTag(PAYMENT_CARD))
+        val node = compose.onNode(hasText(text, substring = true) and card, useUnmergedTree = true).fetchSemanticsNode()
+        return mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
     }
 
     private fun assertPictureOf(least: Dp, screen: DpSize) {

@@ -42,6 +42,16 @@ pub async fn add(app: &Application, p: &Pos, form: &Form<'_>) -> AssertablePage 
     sent(p, request).await
 }
 
+/// Adds a method called `name` with a number.
+pub async fn add_named(app: &Application, p: &Pos, name: &str) -> AssertablePage {
+    let form = [
+        ("name", name),
+        ("number", "0917 555 0199"),
+        ("asks_reference", "1"),
+    ];
+    add(app, p, &form).await
+}
+
 /// Adds a method with the code `content` and gives it as it is stored.
 pub async fn add_code(
     app: &Application,

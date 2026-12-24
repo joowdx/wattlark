@@ -155,12 +155,12 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
         },
         OwnerForm {
             save: "Add",
-            says: "As the counter shows it, like Card or BPI.",
+            says: "This number is not checked with any bank. Compare it with your account.",
             ..form(
                 path("payment-methods"),
-                button("main", "Without a code"),
+                button("main", "Name and number"),
                 "Add payment method",
-                &ids("method", &["name", "reference"]),
+                &ids("method", &["name", "number", "reference"]),
             )
         },
         OwnerForm {

@@ -152,6 +152,8 @@ impl Pos {
             name: name.to_owned(),
             active,
             asks_reference: old.asks_reference,
+            code_id: old.code_id,
+            number: old.number.clone(),
             from_ms: now,
             set_by: self.owner.id,
         })

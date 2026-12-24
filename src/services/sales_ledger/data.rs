@@ -41,6 +41,7 @@ pub fn method_data(version: &PaymentMethodVersion, code: Option<&PaymentCode>) -
         "active": version.active,
         "asks_reference": version.asks_reference,
         "code_id": version.code_id,
+        "number": version.number,
         "full_name": version.full_name,
         "takes_amount": version.takes_amount,
         "from_ms": version.from_ms,

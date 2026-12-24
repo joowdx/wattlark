@@ -10,8 +10,8 @@ import { paymentMethods } from '@/lib/routes';
 import type { PaymentMethodRow } from '@/types';
 
 /**
- * What the owner can change on a payment method (015 US5): its name, its code, whether it is
- * offered. A form opens over the page.
+ * What the owner can change on a payment method (015 US5): its name, its number or code,
+ * whether it is offered. A form opens over the page.
  */
 export default function MethodChanges({
     shopId,
@@ -81,6 +81,7 @@ function EditMethod({
                         <MethodFields
                             id={id}
                             name={method.name}
+                            number={method.number}
                             asksReference={method.asks_reference}
                             errors={errors}
                         />

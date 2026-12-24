@@ -18,6 +18,8 @@ pub struct Settings {
     pub active: bool,
     pub asks_reference: bool,
     pub code_id: Option<Uuid>,
+    /// None exactly when there is a code.
+    pub number: Option<String>,
     pub full_name: Option<String>,
     pub takes_amount: Option<bool>,
 }
@@ -29,6 +31,7 @@ impl From<&PaymentMethodVersion> for Settings {
             active: version.active,
             asks_reference: version.asks_reference,
             code_id: version.code_id,
+            number: version.number.clone(),
             full_name: version.full_name.clone(),
             takes_amount: version.takes_amount,
         }
@@ -42,6 +45,7 @@ impl Settings {
             ("active", self.active != old.active),
             ("asks_reference", self.asks_reference != old.asks_reference),
             ("code_id", self.code_id != old.code_id),
+            ("number", self.number != old.number),
             ("full_name", self.full_name != old.full_name),
             ("takes_amount", self.takes_amount != old.takes_amount),
         ]
@@ -110,6 +114,7 @@ async fn add(by: Setting, settings: Settings) -> laravel::Result<PaymentMethodVe
         active: settings.active,
         asks_reference: settings.asks_reference,
         code_id: settings.code_id,
+        number: settings.number,
         full_name: settings.full_name,
         takes_amount: settings.takes_amount,
         from_ms: by.from_ms,

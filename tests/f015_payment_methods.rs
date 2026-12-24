@@ -1,4 +1,4 @@
-//! 015 US6 and AS5-6: the owner adds a payment method by its name and changes it later. Every
+//! 015 US6 and AS5-6: the owner adds a payment method by name and number and changes it later. Every
 //! change ends one version and adds the next, so earlier sales keep what they were made with.
 
 mod f003_common;
@@ -12,26 +12,6 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 const NUMBER: &str = "0012345678901";
-
-#[laravel::test]
-async fn f015_as6_1_a_method_added_by_its_name_is_used_for_sales(app: Application) {
-    let p = pos().await;
-    let page = add(&app, &p, &[("name", "  Card "), ("asks_reference", "1")]).await;
-    let card = current(&p, "Card").await;
-    page.flash("success", "Card added.")
-        .has_count("methods", 2)
-        .first("methods", |m| {
-            m.equals("id", card.method_id)
-                .equals("name", "Card")
-                .equals("active", true)
-                .equals("asks_reference", true)
-                .etc()
-        });
-    assert_eq!(count("payment_codes").await, 0);
-    assert_eq!(offered(&app, &p).await, ["Card", "GCash"]);
-    let sale = sell_by(&app, &p, card.id, Some(NUMBER)).await;
-    assert_eq!(sale.payment_ref.as_deref(), Some(NUMBER));
-}
 
 #[laravel::test]
 async fn f015_as6_2_later_sales_ask_for_no_reference(app: Application) {
@@ -63,7 +43,7 @@ async fn f015_as6_3_a_taken_name_is_refused(app: Application) {
         ("cash", "Cash"),
     ] {
         let said = format!("{taken} is already in the list.");
-        add(&app, &p, &[("name", typed), ("asks_reference", "1")])
+        add_named(&app, &p, typed)
             .await
             .equals("errors._code", "name_taken")
             .equals("errors.name", said);
@@ -85,16 +65,14 @@ async fn f015_a_method_can_take_its_own_name_in_other_letters(app: Application) 
 async fn f015_a_name_has_1_to_40_characters(app: Application) {
     let p = pos().await;
     for name in ["", "   ", &"é".repeat(41)] {
-        add(&app, &p, &[("name", name), ("asks_reference", "1")])
-            .await
-            .has("errors.name");
+        add_named(&app, &p, name).await.has("errors.name");
         change(&app, &p, &p.gcash, &[("name", name)])
             .await
             .has("errors.name");
     }
     assert_eq!(count("payment_method_versions").await, 1);
     let longest = "é".repeat(40);
-    add(&app, &p, &[("name", &longest), ("asks_reference", "1")]).await;
+    add_named(&app, &p, &longest).await;
     current(&p, &longest).await;
 }
 
@@ -136,7 +114,7 @@ async fn f015_methods_are_listed_by_name_with_those_turned_off_last(app: Applica
 #[laravel::test]
 async fn f015_each_change_adds_a_version_and_its_history_entry(app: Application) {
     let p = pos().await;
-    add(&app, &p, &[("name", "Card"), ("asks_reference", "1")]).await;
+    add_named(&app, &p, "Card").await;
     let card = current(&p, "Card").await;
     let entry = last_entry(card.method_id).await;
     assert_eq!(
@@ -173,7 +151,11 @@ async fn f015_as1_11_an_attendant_is_refused(app: Application) {
     app.get(&list).acting_as(&p.ana).await.assert_status(403);
     app.post(&list)
         .acting_as(&p.ana)
-        .form([("name", "Card"), ("asks_reference", "1")])
+        .form([
+            ("name", "Card"),
+            ("number", "1234"),
+            ("asks_reference", "1"),
+        ])
         .await
         .assert_status(403);
     app.patch(format!("/payment-methods/{}", p.gcash.method_id))
@@ -203,7 +185,7 @@ async fn f015_a_shop_or_method_that_does_not_exist_is_404(app: Application) {
 async fn f015_no_method_is_written_while_the_history_check_fails(app: Application) {
     let p = pos().await;
     app.swap(AuditGate::new(false));
-    add(&app, &p, &[("name", "Card"), ("asks_reference", "1")])
+    add_named(&app, &p, "Card")
         .await
         .equals("errors._code", "audit_broken");
     change(&app, &p, &p.gcash, &[("active", "0")])

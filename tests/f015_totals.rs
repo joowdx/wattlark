@@ -256,7 +256,7 @@ async fn f015_as4_5_a_total_opens_its_sales(app: Application) {
                 .equals("reference", "GCASH02")
                 .equals("recorded_by", "ana")
                 .equals("device", "Counter phone")
-                .equals("account", json!(null))
+                .equals("account", json!({ "number": "0917 555 0123" }))
                 .etc()
         });
 }

@@ -74,7 +74,8 @@ class ShopCacheTest {
 
     @Test
     fun f015_cache_has_the_payment_methods_after_the_app_was_stopped() = runTest {
-        val methods = PaymentMethods(3, listOf(PaymentMethod("maya", "v1", "Maya", asksReference = true, PaymentCode("0002", CodeKind.Personal, fullName = "Ana Reyes", takesAmount = false))))
+        val coded = PaymentMethod("maya", "v1", "Maya", asksReference = true, PaymentCode("0002", CodeKind.Personal, fullName = "Ana Reyes", takesAmount = false))
+        val methods = PaymentMethods(3, listOf(coded, PaymentMethod("bpi", "v2", "BPI", asksReference = true, number = "0917 555 0123")))
 
         cache().keep(Answer.Methods, ApiResult.Ok(methods, through = 0))
 

@@ -466,54 +466,54 @@ T102 and T105 are now in phase 15, because they come last.
 **Independent test**: add "Maya" with 0917 555 0123, sell with it on the tablet and on the Counter: both show
 the number as typed and the amount. Change the number: the old sale keeps the old one.
 
-- [ ] T106 [P] [US6] Failing tests in `tests/f015_schema.rs`: a version has a code or a number, never both and
+- [X] T106 [P] [US6] Failing tests in `tests/f015_schema.rs`: a version has a code or a number, never both and
   never neither; a stored number cannot change; two methods can have the same number
-- [ ] T107 [P] [US6] Failing tests in new `tests/f015_method_numbers.rs`, with AS6-1 moved there from
+- [X] T107 [P] [US6] Failing tests in new `tests/f015_method_numbers.rs`, with AS6-1 moved there from
   `tests/f015_payment_methods.rs`: AS6-1 (the list and a sale have the number), AS6-4 (a code added: the number is
   gone from the method, not from its older sales), AS6-5 (empty name, empty number, 3 and 31 digits, 61 characters,
   letters, a hyphen at the end: each refused at its own field; `+63 917-555-0123` kept as typed), AS6-7 (new sales
   the new number, old sales the old one, both in the history), a number together with a code, and a number for a
   method with a code, refused; `f015_sc011_…` the number in the list, the Counter and the app's API is the typed one
   (the 30 seconds of SC-011 are timed by hand in T105)
-- [ ] T108 [US6] `data-model.md` `payment_method_versions.number` in
+- [X] T108 [US6] `data-model.md` `payment_method_versions.number` in
   `database/migrations/2026_12_24_000012_create_payment_tables.rs` (column, CHECK with the code, and in the trigger
   that lets a version only end) and in `src/models/payment_method_version.rs`: `shows_the_same_as` compares it, the
   factory gives always the same made-up one and `code()` takes it away. The versions that tests write without the
   factory get a number too: `version_row` in `tests/f015_schema.rs` and the renaming in `tests/f003_common/mod.rs`,
   which keeps the old one. Needs T106
-- [ ] T109 [US6] The form of a number as one function in new `src/support/account_number.rs`; `number` in
+- [X] T109 [US6] The form of a number as one function in new `src/support/account_number.rs`; `number` in
   `src/http/requests/payment_methods.rs`, `src/actions/payment_methods.rs` and `src/actions/method_versions.rs`
   (add, change, named as changed); `src/actions/payment_codes.rs` takes it away when a code comes. The
   forms in `tests/f015_payment_methods.rs` that add a method by its name alone send a number. Needs T107, T108
-- [ ] T110 [US6] Failing tests first: a number changed past the app is found, in `tests/f015_history.rs`; a sale
+- [X] T110 [US6] Failing tests first: a number changed past the app is found, in `tests/f015_history.rs`; a sale
   made with a number that was replaced has the mark `Made with old details`, in `tests/f015_old_details.rs`. Then
   `number` in `src/services/sales_ledger/data.rs`. Needs T108
-- [ ] T111 [US6] Failing tests first in `tests/f015_app_methods.rs` and `tests/f015_shapes.rs`; then `number` in the
+- [X] T111 [US6] Failing tests first in `tests/f015_app_methods.rs` and `tests/f015_shapes.rs`; then `number` in the
   owner's, the Counter's and the app's method in `src/http/resources/payment_methods.rs`, and in the account of a
   sale in `src/http/resources/sales.rs` (267 lines: move the account into
   `src/http/resources/sale_payments.rs` if it grows past 300). Needs T109
-- [ ] T112 [P] [US6] Failing tests in `resources/js/__tests__/payment-methods.test.tsx` (AS6-1, AS6-5: which field is
+- [X] T112 [P] [US6] Failing tests in `resources/js/__tests__/payment-methods.test.tsx` (AS6-1, AS6-5: which field is
   wrong, what was typed stays; the text that no bank checks it), `resources/js/__tests__/payment-codes.test.tsx`
   (AS6-4: `Add a code`), `resources/js/__tests__/payment-choice.test.tsx` and
   `resources/js/__tests__/counter.test.tsx` (AS6-6: name, number and total large, no code, no tag), and
   `resources/js/__tests__/method-sales.test.tsx`
-- [ ] T113 [US6] `resources/js/types/index.ts`, `resources/js/components/MethodFields.tsx`,
+- [X] T113 [US6] `resources/js/types/index.ts`, `resources/js/components/MethodFields.tsx`,
   `resources/js/components/MethodChanges.tsx` and `resources/js/pages/PaymentMethods/Index.tsx` with the texts of
   `contracts/owner-web.md` "Payments"; shadcn controls only. Needs T111, T112
-- [ ] T114 [US6] The number on the Counter in `resources/js/components/PaymentCard.tsx`,
+- [X] T114 [US6] The number on the Counter in `resources/js/components/PaymentCard.tsx`,
   `resources/js/components/PaymentChoice.tsx` and `resources/js/components/SaleForm.tsx`, and as the account in
   `resources/js/pages/PaymentMethods/Sales.tsx`. Needs T111, T112
-- [ ] T115 [P] [US6] Failing tests: `$UNIT/api/ApiResultTest.kt` and `$UNIT/records/ShopCacheTest.kt` (the number is
+- [X] T115 [P] [US6] Failing tests: `$UNIT/api/ApiResultTest.kt` and `$UNIT/records/ShopCacheTest.kt` (the number is
   read and kept), `$UNIT/sale/PayingTest.kt`, and in `$DEVICE/PayScreenTest.kt` AS6-6 (number and amount large, no
   code, no `Code not accepted`), AS6-8 (the same offline), a 30-digit number whole and as large at 200 % text
   size, once in groups and once without a space, and
   what the screen reader says; `$UNIT/TestShop.kt` and `$DEVICE/TestShop.kt` get a method with a number
-- [ ] T116 [US6] `number` in `$APP/api/PaymentMethods.kt`; the card of `contracts/app-ui.md` "Pay with {method}" in
+- [X] T116 [US6] `number` in `$APP/api/PaymentMethods.kt`; the card of `contracts/app-ui.md` "Pay with {method}" in
   `$APP/ui/pay/PaymentCard.kt` and `$APP/ui/pay/PayScreen.kt`; texts in
   `android/app/src/main/res/values/strings.xml`. Needs T115
-- [ ] T117 [US6] `MIN_APP_VERSION` 4 in `src/http/middleware/app_version.rs` and `versionCode` 4 in
+- [X] T117 [US6] `MIN_APP_VERSION` 4 in `src/http/middleware/app_version.rs` and `versionCode` 4 in
   `android/app/build.gradle.kts`
-- [ ] T118 [US6] `tests/browser_common/owner_forms.rs` adds a method by name and number; the list, the form with both
+- [X] T118 [US6] `tests/browser_common/owner_forms.rs` adds a method by name and number; the list, the form with both
   errors and the Counter with a 30-digit number without spaces in `tests/browser_a11y.rs` and
   `tests/browser_layout.rs`. Needs T113, T114
 
