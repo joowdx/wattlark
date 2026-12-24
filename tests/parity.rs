@@ -89,6 +89,12 @@ fn parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
+fn parity_every_011_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "011", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "011", false, missing), Vec::<String>::new());
+}
+
+#[test]
 fn parity_kotlin_tests_carry_010_ids_unless_they_name_a_spec() {
     let source = [
         "class SaleTest {",

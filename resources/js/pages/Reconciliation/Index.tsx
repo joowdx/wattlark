@@ -23,9 +23,7 @@ import type {
 } from '@/types';
 
 function title(period: ReconciliationPeriod): string {
-    return period.kind === 'shift'
-        ? `${period.attendant}'s shift against the machines`
-        : 'Sales against the machines';
+    return period.kind === 'shift' ? `${period.attendant}'s shift` : 'Machines';
 }
 
 function Totals({ totals }: { totals: ReconciliationTotals }) {

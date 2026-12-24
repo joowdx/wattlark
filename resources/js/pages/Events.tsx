@@ -88,8 +88,8 @@ export default function Events({
 
     return (
         <>
-            <PageHeader label="Events" title="What went wrong, and when">
-                Every gap and plug event, with its cause. Times in {time_zone}.
+            <PageHeader label="Events" title="Events">
+                What went wrong, and when. Times in {time_zone}.
             </PageHeader>
             <FilterForm
                 key={JSON.stringify(filters)}

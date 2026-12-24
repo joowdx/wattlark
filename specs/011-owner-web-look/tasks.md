@@ -333,12 +333,12 @@ section.
 
 ## Phase 8: Polish
 
-- [ ] T076 [P] Add the font limit (120 KB) to `build/check-bundle.mjs`; run `npm run build`,
+- [X] T076 [P] Add the font limit (120 KB) to `build/check-bundle.mjs`; run `npm run build`,
   `npm run check:offline` and `npm run check:bundle`
-- [ ] T077 [P] Update `README.md` and `specs/010-attendant-android-pos/contracts/attendant-api.md` (added
+- [X] T077 [P] Update `README.md` and `specs/010-attendant-android-pos/contracts/attendant-api.md` (added
   sale fields, `403 owner_sale`)
-- [ ] T078 Add the 011 check to `tests/parity.rs` as for 010; no 011 ID may be missing or unknown
-- [ ] T079 Run every command under "Automated checks" in `specs/011-owner-web-look/quickstart.md` and fix
+- [X] T078 Add the 011 check to `tests/parity.rs` as for 010; no 011 ID may be missing or unknown
+- [X] T079 Run every command under "Automated checks" in `specs/011-owner-web-look/quickstart.md` and fix
   what fails
 - [ ] T080 Back up `data/`, **ask the owner**, then rebuild the development database and do steps 1 to 10
   of `specs/011-owner-web-look/quickstart.md` by hand, writing the results into that file

@@ -126,7 +126,7 @@ function ItemName({ item }: { item: CatalogueItem }) {
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 wrap-anywhere">
                 {item.name}
                 {!item.active && <Badge variant="secondary">Retired</Badge>}
-                {item.low && <Badge variant="destructive">Low</Badge>}
+                {item.low && <span className="text-sm text-warning">Low</span>}
             </span>
         </Named>
     );
