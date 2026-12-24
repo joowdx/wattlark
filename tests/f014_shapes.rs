@@ -1,10 +1,13 @@
-//! 014 US1: a sale says which order it made, wherever it is shown.
+//! 014 US1, US6: a sale says which order it made, wherever it is shown, and a shift on the tablet
+//! what is not paid (contracts/attendant-api.md "Changed shapes").
 
-mod f013_common;
+mod f014_tablet;
 
 use app::actions::sales::NewLine;
-use f013_common::f010::{Kit, api_get, stored};
-use f013_common::{MINUTE, Signed, hour, opening, outcomes, owner_sells_line, sachets, shift_of};
+use app::models::LaterPayment;
+use f014_tablet::f010::{api_get, f003};
+use f014_tablet::f013::{counted, owner_sells_line, sachets, shift_of};
+use f014_tablet::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -115,6 +118,71 @@ async fn f014_as6_6_a_held_sale_shows_its_number_and_name_and_keeps_both_when_ac
     };
     assert_eq!(name("accept"), "Mrs. Reyes");
     assert_eq!(name("refuse"), Value::Null);
-    assert_eq!(f013_common::f010::f003::count("held_names").await, 0);
-    assert_eq!(f013_common::f010::f003::count("orders").await, 1);
+    assert_eq!(f003::count("held_names").await, 0);
+    assert_eq!(f003::count("orders").await, 1);
+}
+
+#[laravel::test]
+async fn f014_fr033_a_shift_on_the_tablet_tells_what_is_not_paid_and_what_came_for_earlier_sales(
+    app: Application,
+) {
+    let (kit, ana, from) = hour(&app).await;
+    let sent = [
+        ana.record(1, "shift_open", from, opening()),
+        ana.record(2, "sale", from + MINUTE, unpaid(&kit, 1, 1)),
+        ana.record(3, "shift_close", from + 2 * MINUTE, counted(1, 50_000)),
+        ana.record(4, "shift_open", from + 3 * MINUTE, opening()),
+        ana.record(5, "sale", from + 4 * MINUTE, unpaid(&kit, 4, 2)),
+        ana.record(6, "sale", from + 5 * MINUTE, unpaid(&kit, 4, 3)),
+        ana.record(7, "sale", from + 6 * MINUTE, laundry(&kit, 4, 4, 1, 0)),
+        ana.record(8, "payment", from + 7 * MINUTE, paid(2, 4)),
+        ana.record(9, "payment", from + 8 * MINUTE, paid(6, 4)),
+    ];
+    assert_eq!(outcomes(&app, &sent).await, ["stored"; 9]);
+
+    let ana = f013::sign_in(&app, "ana").await;
+    let shift = api_get(&app, "/shifts/current", &ana.token).await.json();
+    let sales = shift["sales"].as_array().unwrap();
+    let mut told: Vec<_> = sales
+        .iter()
+        .map(|s| (s["order"]["number"].as_i64(), s["paid"].as_str().unwrap()))
+        .collect();
+    told.sort_unstable();
+    assert_eq!(
+        told,
+        [
+            (Some(2), "not_paid"),
+            (Some(3), "later"),
+            (Some(4), "at_once")
+        ]
+    );
+    assert_eq!(sales[0]["lines"][0].get("machine"), None);
+    // How the shift was paid for its own order, which `earlier` leaves out.
+    let of = |number: i64| {
+        sales
+            .iter()
+            .find(|s| s["order"]["number"] == number)
+            .unwrap()
+    };
+    let taken = &of(3)["taken"];
+    assert_eq!(taken["key"], key(9));
+    assert_eq!(taken["amount_minor"], 6_000);
+    assert_eq!([of(2).get("taken"), of(4).get("taken")], [None, None]);
+
+    let order_of =
+        async |number: i64| json!({ "id": order(number).await.order.id, "number": number });
+    let not_paid = json!([{ "order": order_of(2).await, "total_minor": 6_000 }]);
+    let earlier = LaterPayment::query().filter(LaterPayment::submit_key.eq(key(8)));
+    let earlier = json!([{
+        "id": earlier.first_or_fail().await.unwrap().id, "key": key(8), "order": order_of(1).await,
+        "ts_ms": from + 7 * MINUTE, "amount_minor": 6_000,
+    }]);
+    let closing = counted(4, 68_000);
+    let closed = stored(&app, &ana.token, "shift_close", closing).await;
+    for shape in [&shift, &closed["summary"]] {
+        assert_eq!(shape["not_paid"], not_paid);
+        assert_eq!(shape["earlier"], earlier);
+    }
+    // Its float, one wash paid at once and two later payments.
+    assert_eq!(closed["summary"]["expected_minor"], 68_000);
 }

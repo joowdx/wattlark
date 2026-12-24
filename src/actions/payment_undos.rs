@@ -57,7 +57,7 @@ pub async fn request(
         if actor.is_owner() {
             store(actor, &request, Outcome::Approve, None, made.ms).await?;
         }
-        queue_news::after_save(payment.shop_id).await?;
+        queue_news::after_save_of_sale(payment.sale_id).await?;
         Ok(request)
     })
     .await
@@ -80,7 +80,8 @@ pub async fn decide(
             ));
         }
         let decision = store(actor, request, outcome, note, now_ms).await?;
-        queue_news::after_save(request.shop_id).await?;
+        let payment = LaterPayment::find_or_fail(request.payment_id).await?;
+        queue_news::after_save_of_sale(payment.sale_id).await?;
         Ok(decision)
     })
     .await

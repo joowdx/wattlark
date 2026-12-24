@@ -19,6 +19,9 @@ pub enum RecordKind {
     Sale,
     VoidRequest,
     Stock,
+    Queue,
+    Payment,
+    PaymentUndo,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -40,6 +43,8 @@ pub enum HeldReason {
     ShiftAlreadyClosed,
     VoidLive,
     WaitsForHeld,
+    /// Clothes of an order that nobody paid were released.
+    NotPaid,
     Unreadable,
     CannotStore,
 }
@@ -63,7 +68,7 @@ pub struct PhoneRecord {
     pub payload: String,
     pub outcome: RecordOutcome,
     pub held_reason: Option<HeldReason>,
-    /// The key of the held shift or sale this one belongs to.
+    /// The key of the held record this one belongs to.
     pub waits_for_key: Option<String>,
 
     #[belongs_to]

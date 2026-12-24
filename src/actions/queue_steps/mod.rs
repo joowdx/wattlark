@@ -2,6 +2,7 @@
 //! replay decides whether a step fits, the same way it does when the order is read.
 
 mod checks;
+mod loading;
 
 use laravel::db;
 use laravel::http::StatusCode;
@@ -14,7 +15,6 @@ use crate::models::{Order, QueueEntry, QueueStep, User};
 use crate::services::order_replay::{NoEffect, OrderNow, Outcome, Run, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_news;
-use crate::services::queue_view::QueueView;
 use crate::support::transaction;
 
 /// What was said about the order that is in the machine already.
@@ -55,7 +55,7 @@ pub enum NewStep {
 #[derive(Clone, Debug)]
 pub struct NewSteps {
     pub submit_key: String,
-    /// The last entry the device showed for the order.
+    /// The last entry the device showed for the order; not looked at when the steps waited.
     pub after: Option<Uuid>,
     pub steps: Vec<NewStep>,
 }
@@ -80,11 +80,12 @@ pub async fn mark(
             made,
         };
         let marking = Marking::of(actor, order, by).await?;
-        if marking.order.entries.last().map(|e| e.id) != new.after {
+        let last = marking.order.entries.last().map(|e| e.id);
+        if !made.waited() && last != new.after {
             return Err(checks::moved_on(&marking.now));
         }
         let entries = marking.all(&new.steps).await?;
-        queue_news::after_save(order.shop_id).await?;
+        queue_news::after_save(order).await?;
         Ok(entries)
     })
     .await;
@@ -147,13 +148,20 @@ impl<'a> Marking<'a> {
     }
 
     async fn all(mut self, steps: &[NewStep]) -> laravel::Result<Vec<QueueEntry>> {
-        if self.order.left_ms().is_some() && self.now.stage != Stage::Released {
+        let left = self.order.left_ms().is_some() && self.now.stage != Stage::Released;
+        if left && !self.waited() {
             return Err(checks::does_not_fit());
         }
         for step in steps {
             self.one(step).await?;
         }
         Ok(self.added)
+    }
+
+    /// The steps were made without the server. What happened is kept, also when it changes nothing
+    /// any more (research R7).
+    fn waited(&self) -> bool {
+        self.by.made.waited()
     }
 
     async fn one(&mut self, step: &NewStep) -> laravel::Result<()> {
@@ -178,6 +186,9 @@ impl<'a> Marking<'a> {
     }
 
     async fn add(&mut self, step: QueueStep, details: Details) -> laravel::Result<()> {
+        if details.run.is_some_and(|run| self.now.run(run).is_none()) {
+            return Err(checks::does_not_fit());
+        }
         self.position += 1;
         let order = &self.order.order;
         let entry = queue_entries::store(order, step, details, &self.by, self.position).await?;
@@ -186,6 +197,7 @@ impl<'a> Marking<'a> {
         self.now = self.order.with(&self.added);
         match self.now.outcome(id) {
             Some(Outcome::Stands) => Ok(()),
+            _ if self.waited() => Ok(()),
             Some(Outcome::NoEffect(NoEffect::RunsWaiting)) => Err(Refusal::error(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "runs_open",
@@ -195,38 +207,5 @@ impl<'a> Marking<'a> {
             Some(Outcome::NoEffect(NoEffect::Released)) => Err(checks::moved_on(&self.now)),
             _ => Err(checks::does_not_fit()),
         }
-    }
-
-    /// Checks the machine, and takes out the order in it when that is what was said (R6).
-    async fn load(&mut self, into: &Into) -> laravel::Result<Details> {
-        let machine = checks::usable(self.order.order.shop_id, into).await?;
-        let view = QueueView::of(machine.shop_id).await?;
-        let others: Vec<_> = view
-            .in_machine(machine.id)
-            .filter(|(other, _)| other.order.id != self.order.order.id)
-            .collect();
-        match (others.first(), into.others) {
-            (Some((other, _)), None) => {
-                let message = format!("Order {} is in {}.", other.order.number, machine.name);
-                return Err(Refusal::conflict("machine_taken", "machine_id", message));
-            }
-            (_, Some(Others::TakenOut)) => {
-                for (other, run) in others {
-                    let details = Details {
-                        run: Some(run),
-                        ..Details::default()
-                    };
-                    self.position += 1;
-                    let (step, at) = (QueueStep::TakeOut, self.position);
-                    queue_entries::store(&other.order, step, details, &self.by, at).await?;
-                }
-            }
-            _ => {}
-        }
-        Ok(Details {
-            run: Some(into.run),
-            machine: Some(machine.id),
-            ..Details::default()
-        })
     }
 }

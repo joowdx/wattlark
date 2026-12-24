@@ -6,15 +6,27 @@ use laravel::str::Uuid;
 use super::{Into, Marking};
 use crate::actions::Refusal;
 use crate::actions::queue_entries::Details;
-use crate::models::{Machine, MachineKind};
+use crate::models::{HeldReason, Machine, MachineKind};
 use crate::services::order_replay::{OrderNow, Stage};
+
+/// The reason kept for clothes given back before they were ready, when nobody could be asked.
+const RELEASED_OFFLINE: &str = "Released while offline";
 
 impl Marking<'_> {
     /// Clothes that are not ready are given back only with a reason; those not paid only by the
-    /// owner, with a reason, and the order stays owed.
+    /// owner, with a reason, and the order stays owed. A release that waited cannot ask any more.
     pub(super) fn released(&self, reason: &Option<String>) -> laravel::Result<Details> {
-        let owed = self.order.owed_minor.is_some();
-        if owed && !self.by_owner {
+        let made = self.by.made;
+        let stage = if made.waited() {
+            self.order.as_of(made.ms, &self.added).stage
+        } else {
+            self.now.stage
+        };
+        let owed = self.order.owed_minor.is_some() && stage != Stage::Released;
+        let accepted = made
+            .accepted()
+            .filter(|_| owed && made.accepted_despite(HeldReason::NotPaid));
+        if owed && !self.by_owner && accepted.is_none() {
             let message = "This order is not paid.";
             return Err(Refusal::error(
                 StatusCode::CONFLICT,
@@ -23,28 +35,37 @@ impl Marking<'_> {
                 message,
             ));
         }
-        let ready = self.now.stage >= Stage::Ready;
-        let missing = match (ready, owed) {
+        let missing = match (stage >= Stage::Ready, owed) {
             (false, _) => Some("This order is not ready. Say why it is released now."),
             (_, true) => Some("This order is not paid. Say why it is released now."),
             _ => None,
         };
-        if let Some(message) = missing.filter(|_| reason.is_none()) {
-            return Err(Refusal::error(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "reason_needed",
-                Some("reason"),
-                message,
-            ));
-        }
+        let reason = match (accepted, missing) {
+            (Some(owner), _) => Some(owner.reason.clone()),
+            (None, Some(message)) if reason.is_none() => {
+                if !made.waited() {
+                    return Err(Refusal::error(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        "reason_needed",
+                        Some("reason"),
+                        message,
+                    ));
+                }
+                Some(RELEASED_OFFLINE.to_owned())
+            }
+            _ => reason.clone(),
+        };
         Ok(Details {
-            reason: reason.clone(),
+            reason,
             ..Details::default()
         })
     }
 
     pub(super) fn undone(&self, undoes: Uuid, reason: &Option<String>) -> laravel::Result<Details> {
-        if self.now.stage == Stage::Released && reason.is_none() {
+        if !self.order.entries.iter().any(|e| e.id == undoes) {
+            return Err(does_not_fit());
+        }
+        if self.now.stage == Stage::Released && reason.is_none() && !self.waited() {
             return Err(Refusal::invalid("reason", "Say why it is not released."));
         }
         Ok(Details {
@@ -55,8 +76,8 @@ impl Marking<'_> {
     }
 }
 
-/// The active machine of the shop that takes the run.
-pub(super) async fn usable(shop: Uuid, into: &Into) -> laravel::Result<Machine> {
+/// The machine of the shop that takes the run; a retired one only when the step `waited`.
+pub(super) async fn usable(shop: Uuid, into: &Into, waited: bool) -> laravel::Result<Machine> {
     let refused = |message: String| Refusal::invalid("machine_id", message);
     let machine = Machine::query()
         .filter(Machine::id.eq(into.machine))
@@ -71,7 +92,7 @@ pub(super) async fn usable(shop: Uuid, into: &Into) -> laravel::Result<Machine> 
         };
         return Err(refused(format!("Pick a {kind}.")));
     }
-    if !machine.active {
+    if !machine.active && !waited {
         return Err(refused(format!("{} is not used any more.", machine.name)));
     }
     Ok(machine)

@@ -27,7 +27,7 @@ pub async fn decide(
             ));
         }
         let decision = store(actor, request, outcome, note, now_ms).await?;
-        queue_news::after_save(request.shop_id).await?;
+        queue_news::after_save_of_sale(request.sale_id).await?;
         Ok(decision)
     })
     .await

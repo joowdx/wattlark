@@ -331,6 +331,7 @@ async fn f014_fr030_an_order_paid_later_carries_no_method(app: Application) {
     let new = NewLaterPayment {
         submit_key: laravel::str::random(32),
         payment: NewPayment::Cash,
+        shown_minor: None,
         release: false,
     };
     let made = Made::at(f.now());

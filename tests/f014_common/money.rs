@@ -36,6 +36,7 @@ fn new(payment: NewPayment) -> NewLaterPayment {
     NewLaterPayment {
         submit_key: laravel::str::random(32),
         payment,
+        shown_minor: None,
         release: false,
     }
 }

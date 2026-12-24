@@ -34,6 +34,7 @@ impl From<StoreLaterPayment> for NewLaterPayment {
         Self {
             submit_key: input.submit_key,
             payment: paid_by(input.payment, input.version_id, input.reference),
+            shown_minor: None,
             release: input.release,
         }
     }

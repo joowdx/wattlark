@@ -8,7 +8,7 @@ use crate::actions::phone_records;
 use crate::http::guards::{PhoneTokens, SessionState, app_version, session_state};
 use crate::http::requests::contacts::StoreContact;
 use crate::models::{PaymentMethodVersion, Phone, PhoneSignIn};
-use crate::services::AuditGate;
+use crate::services::{AuditGate, QueueNews};
 use crate::support::now_ms;
 
 const NONE: &str = "none";
@@ -23,10 +23,14 @@ pub struct Standing {
     recording: bool,
     /// Another than the kept list's: the app asks for the payment methods (015 research R7).
     methods_revision: i64,
+    /// As that of `GET /queue` and of `GET /released-orders` (014 research R16).
+    queue_revision: i64,
+    released_revision: i64,
 }
 
 pub async fn store(
     gate: Inject<AuditGate>,
+    news: Inject<QueueNews>,
     input: ValidRequest<StoreContact>,
 ) -> laravel::Result<Json<Standing>> {
     let request = input.request();
@@ -50,6 +54,8 @@ pub async fn store(
         session,
         recording: gate.ok(),
         methods_revision: PaymentMethodVersion::revision(phone.shop_id).await?,
+        queue_revision: news.revision(phone.shop_id),
+        released_revision: news.released_revision(phone.shop_id),
     }))
 }
 

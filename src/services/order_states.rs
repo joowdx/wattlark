@@ -38,6 +38,13 @@ impl OrderState {
         order_replay::replay(sold, &steps(self.entries.iter().chain(added)))
     }
 
+    /// What the steps made by `ms` had made of it, with `added`.
+    pub fn as_of(&self, ms: i64, added: &[QueueEntry]) -> OrderNow {
+        let by_then = self.entries.iter().filter(|e| e.ts_ms <= ms);
+        let sold = sold(&self.items, self.sale.ts_ms);
+        order_replay::replay(sold, &steps(by_then.chain(added)))
+    }
+
     /// The step it was released by; None while it is not.
     pub fn release(&self) -> Option<&QueueEntry> {
         let last = self.now.undoes_next?;

@@ -51,13 +51,15 @@ pub(super) async fn store(
         position,
     })
     .await?;
+    let mut data = queue_ledger::entry_data(&entry);
+    by.made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(by.made.actor(by.user)),
         shop: Some(order.shop_id),
         entity: AuditEntity::QueueEntry,
         entity_id: entry.id,
         action: AuditAction::Record,
-        data: queue_ledger::entry_data(&entry),
+        data,
     })
     .await?;
     Ok(entry)

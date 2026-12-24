@@ -1,0 +1,178 @@
+//! What a held record about an order says (014): the steps marked on it, the money taken for it, or
+//! a request to take that money back.
+
+use std::collections::HashMap;
+
+use laravel::http::StatusCode;
+use laravel::str::Uuid;
+use serde::Serialize;
+
+use super::held_contents::{HeldContent, Read, SaleRef};
+use super::held_records::money;
+use super::sale_payments::Details;
+use super::{MoneyResource, SalePaymentResource};
+use crate::actions::later_payments::NewLaterPayment;
+use crate::actions::phone_records::{Marks, NewMarks, Reference, order_named};
+use crate::actions::queue_steps::NewStep;
+use crate::actions::sale_payments;
+use crate::models::{
+    HeldName, HeldReason, LaterPayment, Machine, Order, OrderName, Phone, PhoneRecord, QueueStep,
+    Shop,
+};
+use crate::services::order_replay::Run;
+
+/// The order that a record names, by what is on its bag.
+#[derive(Debug, Serialize)]
+pub struct HeldOrder {
+    pub id: Uuid,
+    pub number: i64,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct HeldStep {
+    pub step: QueueStep,
+    pub run: Option<Run>,
+    pub machine: Option<String>,
+    pub reason: Option<String>,
+}
+
+pub(super) async fn read_marks(
+    shop: &Shop,
+    record: &PhoneRecord,
+    new: NewMarks,
+) -> laravel::Result<HeldContent> {
+    let machines = Machine::query().filter(Machine::shop_id.eq(shop.id));
+    let machines = machines.get().await?.into_iter();
+    let machines: HashMap<Uuid, String> = machines.map(|m| (m.id, m.name)).collect();
+    let plain = |step| HeldStep {
+        step,
+        run: None,
+        machine: None,
+        reason: None,
+    };
+    let steps = match new.marks {
+        Marks::Steps(steps) => steps.iter().map(|s| HeldStep::new(s, &machines)).collect(),
+        Marks::Undo { reason, .. } => vec![HeldStep {
+            reason,
+            ..plain(QueueStep::Undo)
+        }],
+        Marks::Named(_) => vec![plain(QueueStep::Named)],
+    };
+    Ok(HeldContent::Queue {
+        order: order(record, &new.order).await?,
+        // One that names the order keeps the name with it until the owner decides.
+        name: HeldName::find(record.id).await?.map(|held| held.name),
+        steps,
+    })
+}
+
+pub(super) async fn read_payment(
+    shop: &Shop,
+    record: &PhoneRecord,
+    named: &Reference,
+    new: NewLaterPayment,
+) -> laravel::Result<Read> {
+    let amount_minor = new.shown_minor.unwrap_or_default();
+    let stored = LaterPayment::recorded_on(record.phone_id, &record.record_key).await?;
+    let details = stored.as_ref().map(Details::from).into_iter().collect();
+    let known = SalePaymentResource::by_receipt(details, &shop.currency).await?;
+    let payment = match known.into_values().next() {
+        Some(payment) => payment,
+        None => SalePaymentResource::held(shop, record, new.payment, amount_minor).await?,
+    };
+    let clash = match &payment.reference {
+        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
+            sale_payments::live_with_reference(shop.id, number.trim()).await?
+        }
+        _ => None,
+    };
+    Ok(Read {
+        content: Some(HeldContent::Payment {
+            payment,
+            payment_id: stored.map(|p| p.id),
+            order: order(record, named).await?,
+            amount: money(amount_minor, shop),
+        }),
+        clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
+        ..Read::default()
+    })
+}
+
+pub(super) async fn read_undo(
+    shop: &Shop,
+    record: &PhoneRecord,
+    named: &Reference,
+    reason: String,
+) -> laravel::Result<HeldContent> {
+    let payment = match named {
+        Reference::Id(id) => LaterPayment::find(*id).await?,
+        Reference::Key(key) => LaterPayment::recorded_on(record.phone_id, key).await?,
+    };
+    let payment = payment.filter(|p| p.shop_id == shop.id);
+    let order = match &payment {
+        Some(payment) => Order::of_sale(payment.sale_id).await?,
+        None => None,
+    };
+    Ok(HeldContent::PaymentUndo {
+        reason,
+        order: known(order).await?,
+        amount: payment.map(|p| -> MoneyResource { money(p.amount_minor, shop) }),
+    })
+}
+
+/// None while the sale that makes it is held, or when it is unknown.
+async fn order(record: &PhoneRecord, named: &Reference) -> laravel::Result<Option<HeldOrder>> {
+    let phone = Phone::find_or_fail(record.phone_id).await?;
+    match order_named(&phone, named).await {
+        Ok(order) => known(Some(order)).await,
+        Err(error) if error.status() == StatusCode::NOT_FOUND => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
+    let Some(order) = order else {
+        return Ok(None);
+    };
+    let name = OrderName::of([order.id]).await?;
+    Ok(Some(HeldOrder {
+        id: order.id,
+        number: order.number,
+        name: name.into_values().next(),
+    }))
+}
+
+impl HeldStep {
+    fn new(step: &NewStep, machines: &HashMap<Uuid, String>) -> Self {
+        let machine = |id: &Uuid| machines.get(id).cloned();
+        let (step, run, machine, reason) = match step {
+            NewStep::PutIn(into) => (
+                QueueStep::PutIn,
+                Some(into.run),
+                machine(&into.machine),
+                None,
+            ),
+            NewStep::Move(into) => (
+                QueueStep::Move,
+                Some(into.run),
+                machine(&into.machine),
+                None,
+            ),
+            NewStep::TakeOut(run) => (QueueStep::TakeOut, Some(*run), None, None),
+            NewStep::StillIn(run) => (QueueStep::StillIn, Some(*run), None, None),
+            NewStep::NotDone { run, reason } => {
+                (QueueStep::NotDone, Some(*run), None, Some(reason.clone()))
+            }
+            NewStep::Packed => (QueueStep::Packed, None, None, None),
+            NewStep::Released { reason } => (QueueStep::Released, None, None, reason.clone()),
+            NewStep::Undo { reason, .. } => (QueueStep::Undo, None, None, reason.clone()),
+        };
+        Self {
+            step,
+            run,
+            machine,
+            reason,
+        }
+    }
+}

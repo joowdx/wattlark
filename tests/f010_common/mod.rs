@@ -130,7 +130,7 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
         Some(key) => key.as_str().unwrap().to_owned(),
         None => laravel::str::random(20),
     };
-    if ["sale", "shift_close"].contains(&kind) && !fields.contains_key("shift") {
+    if ["sale", "shift_close", "payment"].contains(&kind) && !fields.contains_key("shift") {
         let open = Shift::open_in(session.shop_id).await.unwrap();
         let id = open.map_or_else(Uuid::nil, |shift| shift.id);
         fields.insert("shift".to_owned(), json!({ "id": id }));

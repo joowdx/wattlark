@@ -42,7 +42,7 @@ pub(super) async fn make(
         order_names::keep(&order, &name, sale.ts_ms).await?;
         named(&order, sale, made).await?;
     }
-    queue_news::after_save(order.shop_id).await
+    queue_news::after_save(&order).await
 }
 
 fn refuse_extras(new: &NewSale) -> laravel::Result<()> {

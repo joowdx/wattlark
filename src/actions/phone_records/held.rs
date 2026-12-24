@@ -4,7 +4,7 @@ use laravel::db;
 use laravel::model::create;
 use laravel::validation::InvalidInput;
 
-use super::{Reference, Work, known};
+use super::{Marks, Reference, Work, known};
 use crate::actions::{Made, Refusal};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, HeldName, HeldReason, Phone, PhoneRecord, RecordOutcome,
@@ -25,31 +25,36 @@ pub(super) async fn owners_change(
     Ok((last == Some(AuditAction::Disable)).then_some(HeldReason::MadeAfterDisable))
 }
 
-/// The key of the tablet's record that made the shift or sale this one names.
-pub(super) fn named_key(work: &Work) -> Option<String> {
-    match work {
+/// The keys of the tablet's records that made what this one names.
+pub(super) fn named_keys(work: &Work) -> Vec<String> {
+    let named = match work {
         Work::ShiftClose { shift: named, .. }
         | Work::Sale { shift: named, .. }
-        | Work::VoidRequest { sale: named, .. } => match named {
-            Reference::Key(key) => Some(key.clone()),
-            Reference::Id(_) => None,
+        | Work::VoidRequest { sale: named, .. }
+        | Work::PaymentUndo { payment: named, .. } => vec![named],
+        Work::Payment { order, shift, .. } => vec![order, shift],
+        Work::Queue(new) => match &new.marks {
+            Marks::Undo { undoes, .. } => vec![&new.order, undoes],
+            _ => vec![&new.order],
         },
-        Work::ShiftOpen { .. } | Work::Stock(_) => None,
-    }
+        Work::ShiftOpen { .. } | Work::Stock(_) => Vec::new(),
+    };
+    let keys = named.into_iter().filter_map(|named| match named {
+        Reference::Key(key) => Some(key.clone()),
+        Reference::Id(_) => None,
+    });
+    keys.collect()
 }
 
-/// `named` when the record with that key is held.
-pub(super) async fn parent(
-    phone: &Phone,
-    named: Option<String>,
-) -> laravel::Result<Option<String>> {
-    let Some(key) = named else {
-        return Ok(None);
-    };
-    let row = known(phone.id, &key).await?;
-    Ok(row
-        .filter(|r| r.outcome == RecordOutcome::Held)
-        .map(|r| r.record_key))
+/// The first of the records `named` that is held.
+pub(super) async fn parent(phone: &Phone, named: &[String]) -> laravel::Result<Option<String>> {
+    for key in named {
+        let row = known(phone.id, key).await?;
+        if let Some(row) = row.filter(|r| r.outcome == RecordOutcome::Held) {
+            return Ok(Some(row.record_key));
+        }
+    }
+    Ok(None)
 }
 
 /// Keeps the customer's `name` of the held `record` until the owner decides (014 research R9).
@@ -71,8 +76,8 @@ pub(super) async fn with_name(
     let Some(held) = HeldName::find(record.id).await? else {
         return Ok(work);
     };
-    if let Some(Work::Sale { sale, .. }) = &mut work {
-        sale.name = Some(held.name.clone());
+    if let Some(work) = &mut work {
+        work.give_name(Some(held.name.clone()));
     }
     held.delete().await?;
     Ok(work)
@@ -89,6 +94,7 @@ pub(super) fn why(error: laravel::Error) -> laravel::Result<HeldReason> {
         Some("unknown_price") => HeldReason::UnknownPrice,
         Some("shift_already_closed") => HeldReason::ShiftAlreadyClosed,
         Some("void_live") => HeldReason::VoidLive,
+        Some("not_paid") => HeldReason::NotPaid,
         _ => HeldReason::CannotStore,
     })
 }

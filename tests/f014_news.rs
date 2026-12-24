@@ -96,7 +96,7 @@ async fn f014_sc006_a_save_that_fails_tells_nothing(app: Application) {
     f.mark(&order, &[step("packed")]).await;
     assert_eq!(ear.heard(), 0);
     let failed: laravel::Result<()> = db::transaction(async |_| {
-        app::services::queue_news::after_save(f.p.shop.id).await?;
+        app::services::queue_news::after_save(&order).await?;
         Err(Refusal::invalid("steps", "refused"))
     })
     .await;

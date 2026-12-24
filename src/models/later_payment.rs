@@ -82,6 +82,16 @@ impl Payments {
         standing.next().map(|(payment, _)| payment)
     }
 
+    /// [`Self::counted`] while another payment stands beside it.
+    pub fn counted_of_several(&self) -> Option<&LaterPayment> {
+        let standing = self.0.iter().filter(|(_, undo)| undo.undone_ms().is_none());
+        if standing.count() > 1 {
+            self.counted()
+        } else {
+            None
+        }
+    }
+
     /// The one that paid the sale when `shift` closed, by what the server had then (R12); while the
     /// shift is open, the one that pays it now.
     pub fn counted_at_closing(&self, shift: &Shift) -> Option<&LaterPayment> {

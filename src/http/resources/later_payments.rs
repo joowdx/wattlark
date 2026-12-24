@@ -29,6 +29,8 @@ pub enum PaymentState {
 #[derive(Clone, Debug, Serialize)]
 pub struct PaymentInfo {
     pub id: Uuid,
+    #[serde(skip)]
+    pub key: String,
     pub ts_ms: i64,
     pub arrived_ms: i64,
     pub late: bool,
@@ -43,6 +45,8 @@ pub struct PaymentInfo {
     pub payment: SalePaymentResource,
     pub amount: MoneyResource,
     pub state: PaymentState,
+    #[serde(skip)]
+    pub undo: UndoState,
     /// The requests to take it back, the newest first.
     pub undos: Vec<VoidInfo>,
     pub can_undo: bool,
@@ -158,6 +162,7 @@ impl<'a> Known<'a> {
         let details = self.details.get(&payment.id).cloned();
         PaymentInfo {
             id: payment.id,
+            key: payment.submit_key.clone(),
             ts_ms: payment.ts_ms,
             arrived_ms: payment.arrived_ms,
             late: is_late(payment.ts_ms, payment.arrived_ms),
@@ -176,6 +181,7 @@ impl<'a> Known<'a> {
                 (_, true) => PaymentState::Counts,
                 (_, false) => PaymentState::Double,
             },
+            undo: undo.state(),
             undos: undo
                 .0
                 .iter()
@@ -254,6 +260,17 @@ impl EarlierPayment {
         let earlier = taken.iter().filter(|t| !listed(t.sale.id));
         let earlier = earlier.filter_map(|t| Some((&t.sale, t.payment.as_ref()?.id)));
         Self::many(earlier.collect(), viewer, currency).await
+    }
+
+    /// `payment`, whatever became of it.
+    pub async fn one(
+        payment: &LaterPayment,
+        viewer: &User,
+        currency: &str,
+    ) -> laravel::Result<Option<Self>> {
+        let sale = Sale::find_or_fail(payment.sale_id).await?;
+        let found = Self::many(vec![(&sale, payment.id)], viewer, currency).await?;
+        Ok(found.into_iter().next())
     }
 
     async fn many(

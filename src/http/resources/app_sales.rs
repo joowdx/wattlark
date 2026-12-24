@@ -5,7 +5,10 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppMethodTotal, AppShift, MethodRef, OrderRef, SaleResource, ShiftSummary};
+use super::{
+    AppMethodTotal, AppOrdersMoney, AppPayment, AppShift, MethodRef, OrderRef, PaymentInfo,
+    PaymentState, SaleResource, ShiftSummary,
+};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
@@ -146,6 +149,10 @@ pub struct AppSale {
     pub recorded_by: String,
     pub by_owner: bool,
     pub payment: Payment,
+    pub paid: Paid,
+    /// The payment that counts of an order paid later, when the sale's own shift took it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub taken: Option<AppPayment>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub method: Option<MethodRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -156,6 +163,16 @@ pub struct AppSale {
     pub total_minor: i64,
     pub state: SaleState,
     pub lines: Vec<AppSaleLine>,
+}
+
+/// When the customer paid, or that they still owe it (014 FR-031).
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Paid {
+    AtOnce,
+    Later,
+    #[serde(rename = "not_paid")]
+    Owed,
 }
 
 #[derive(Debug, Serialize)]
@@ -170,6 +187,11 @@ pub struct AppSaleLine {
 
 impl From<SaleResource> for AppSale {
     fn from(sale: SaleResource) -> Self {
+        let shift = sale.place.map(|p| p.shift_id);
+        let own = |p: &PaymentInfo| {
+            p.state == PaymentState::Counts && p.place.as_ref().map(|p| p.shift_id) == shift
+        };
+        let taken = sale.payments.into_iter().find(own);
         Self {
             id: sale.id,
             order: sale.order,
@@ -181,6 +203,15 @@ impl From<SaleResource> for AppSale {
             recorded_by: sale.recorded_by,
             by_owner: sale.by_owner,
             payment: sale.payment.payment,
+            paid: match sale.payment.payment {
+                Payment::Later if sale.owed => Paid::Owed,
+                Payment::Later => Paid::Later,
+                Payment::Cash | Payment::Method => Paid::AtOnce,
+            },
+            taken: sale
+                .order
+                .zip(taken)
+                .map(|(order, taken)| AppPayment::new(order, taken)),
             method: sale.payment.method,
             reference: sale.payment.reference,
             ref_source: sale.payment.ref_source,
@@ -209,6 +240,8 @@ pub struct AppShiftSales {
     #[serde(flatten)]
     pub shift: AppShift,
     pub sales: Vec<AppSale>,
+    #[serde(flatten)]
+    pub orders: AppOrdersMoney,
 }
 
 /// A `shift_close` record: the closed shift and what the drawer should hold (AS1-7).
@@ -224,10 +257,17 @@ pub struct AppClosingSummary {
     pub difference_minor: i64,
     pub methods: Vec<AppMethodTotal>,
     pub pending_voids: Vec<Uuid>,
+    #[serde(flatten)]
+    pub orders: AppOrdersMoney,
 }
 
 impl AppClosing {
-    pub fn new(shift: AppShift, summary: &ShiftSummary, sales: &[AppSale]) -> Self {
+    pub fn new(
+        shift: AppShift,
+        summary: &ShiftSummary,
+        sales: &[AppSale],
+        orders: AppOrdersMoney,
+    ) -> Self {
         let pending_voids = sales
             .iter()
             .filter(|s| s.state == SaleState::VoidPending)
@@ -241,6 +281,7 @@ impl AppClosing {
                 difference_minor: summary.difference.as_ref().map_or(0, |d| d.minor),
                 methods,
                 pending_voids,
+                orders,
             },
         }
     }

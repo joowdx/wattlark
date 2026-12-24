@@ -78,9 +78,8 @@ impl StoreSteps {
 }
 
 impl StepInput {
-    fn step(self) -> laravel::Result<NewStep> {
-        let reason = self.reason.map(|r| r.trim().to_owned());
-        let reason = reason.filter(|r| !r.is_empty());
+    pub(super) fn step(self) -> laravel::Result<NewStep> {
+        let reason = written(self.reason);
         let run = self.run.map(|r| Run {
             kind: r.kind,
             no: r.no,
@@ -118,6 +117,12 @@ impl StepInput {
             }
         })
     }
+}
+
+/// The reason without the space around it; None when nothing is left.
+pub(super) fn written(reason: Option<String>) -> Option<String> {
+    let reason = reason.map(|r| r.trim().to_owned());
+    reason.filter(|r| !r.is_empty())
 }
 
 impl From<OthersInput> for Others {

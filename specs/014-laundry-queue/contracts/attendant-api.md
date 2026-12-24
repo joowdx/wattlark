@@ -32,8 +32,8 @@ queue.
 |---|---|
 | `key` | the sale's record key when it came from this tablet, else missing |
 | `name`, `owed_minor`, `void` | missing when there is none; `void` is `requested` or `voided` |
-| `entries` | in the order the replay uses; `reason` where there is one; `by` only on `released` |
-| `machines` | for each machine a run is in: its state as in `/machine-states`, and `again` when it started again (R5) |
+| `entries` | in the order the replay uses; `reason` where there is one; `undoes`, an entry's id, only on `undo`; `by` only on `released` |
+| `machines` | for each machine a run is in: its state, `running` or `finished`, left out when the plug does not say (010 AS8-11), and `again` when it started again (R5) |
 
 No seller, no payment and no amount but `owed_minor` (FR-015).
 
@@ -50,7 +50,8 @@ The tablet's token and a signed-in attendant; behind the history check. No body.
 ```
 
 Fills this tablet's unused numbers up to 200 and answers all of them, lowest first in the order given. The app
-leaves out those its unsent sales already use. It asks when fewer than 150 are left.
+leaves out those its unsent sales already use. The number of a held sale is on a bag, so it is not among them until
+the owner refuses the sale. The app asks when fewer than 150 are left.
 
 ## `POST /contact`
 
@@ -113,6 +114,10 @@ order and for a `queue` record with `named`. The server takes it off before keep
 | the order's sale is held | does not apply | held, `waits_for_held` |
 | a machine that is retired | `422 invalid` | stored |
 
+What a refusal says besides `code` and `message`: `order` as in `GET /queue`; `number` and, when there is one,
+`name` of the other order; `runs`, `[{ kind, no }]`, those nobody marked for `runs_open`, with those still in a
+machine for `reason_needed`; `owed_minor`; `released`, `{ ts_ms, by }`. A message never has the name.
+
 ### Kind `payment`
 
 ```json
@@ -138,7 +143,8 @@ second void request.
 
 ### Kind `void_request`, wider
 
-Allowed with an open shift for any order not paid, and for one whose money is in that shift (FR-037).
+Allowed with an open shift for any order not paid, and for one whose money is in that shift (FR-037); else `404`.
+One that waited is stored whoever took the money, as in 013: the owner decides it.
 
 ## `POST /receipt-photos`
 
@@ -153,5 +159,11 @@ As `GET /sales/{sale}/receipt-photo` in 015, for a payment taken in this attenda
 | Shape | Change |
 |---|---|
 | Sale line | `machine` goes |
-| Sale | gains `order` `{ id, number }` and `paid`: `at_once`, `later`, `not_paid` |
-| Shift, closing summary | figures count money taken; gains `not_paid`: `[{ order, total_minor }]` and `earlier`: `[{ id, key, order, amount_minor, method?, reference?, photo?, undo? }]` |
+| Sale | gains `order` `{ id, number }`, `paid`: `at_once`, `later`, `not_paid`, and `taken?`: one of the objects of `earlier` below |
+| Shift, closing summary | figures count money taken; gains `not_paid`: `[{ order, total_minor }]` and `earlier`: `[{ id, key, order, ts_ms, amount_minor, method?, reference?, photo?, undo? }]` |
+
+`paid` of a sale is `at_once`, `later` once an order sold with Pay later is paid, and `not_paid` until then.
+`taken` is the payment that counts of an order paid `later`, when the sale's own shift took it; `earlier` has only
+payments for sales of other shifts.
+`undo` is `requested`, `undone` or `rejected`. While a shift is open, `not_paid` and `earlier` say how it is now;
+once closed, how it was when it closed, as its figures do.

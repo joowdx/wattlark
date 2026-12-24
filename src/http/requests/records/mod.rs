@@ -2,6 +2,8 @@
 //! of each must be right. Data that cannot be read is refused when its attendant waits, and else left for the
 //! action to hold, so one bad record cannot stop the ones behind it.
 
+mod payments;
+mod queue;
 mod sales;
 mod shifts;
 mod stock;
@@ -15,6 +17,8 @@ use serde_json::Value;
 use crate::actions::phone_records::{Reference, Sent, Work};
 use crate::actions::{Refusal, order_names};
 use crate::models::RecordKind;
+use payments::{PaymentData, PaymentUndoData};
+use queue::QueueData;
 use sales::SaleData;
 use shifts::{ShiftCloseData, ShiftOpenData};
 use stock::StockData;
@@ -42,7 +46,7 @@ impl NamedInput {
             (None, Some(key)) => Ok(Reference::Key(key)),
             _ => Err(Refusal::invalid(
                 "data",
-                "Name the shift or the sale by its id or its key.",
+                "Name what it is about by its id or its key.",
             )),
         }
     }
@@ -91,10 +95,13 @@ async fn read_one(raw: &Value, attended: bool) -> laravel::Result<Sent> {
     let mut raw = raw.clone();
     let name = raw.as_object_mut().and_then(|fields| fields.remove("name"));
     let read = async {
-        let name = customers_name(kind, name)?;
+        let name = customers_name(name)?;
         let mut work = work(kind, &key, raw["data"].clone()).await?;
-        if let Work::Sale { sale, .. } = &mut work {
-            sale.name.clone_from(&name);
+        if name.is_some() && !work.give_name(name.clone()) {
+            return Err(Refusal::invalid(
+                "name",
+                "This record has no customer's name.",
+            ));
         }
         Ok::<_, laravel::Error>((work, name))
     };
@@ -119,17 +126,12 @@ async fn read_one(raw: &Value, attended: bool) -> laravel::Result<Sent> {
     })
 }
 
-/// The name beside the `data` of a sale, read before anything of the record is kept.
-fn customers_name(
-    kind: Option<RecordKind>,
-    name: Option<Value>,
-) -> laravel::Result<Option<String>> {
-    let refuse = |message| Err(Refusal::invalid("name", message));
+/// The name beside the `data`, read before anything of the record is kept.
+fn customers_name(name: Option<Value>) -> laravel::Result<Option<String>> {
     match name {
         None | Some(Value::Null) => Ok(None),
-        Some(_) if kind != Some(RecordKind::Sale) => refuse("Only a sale has a customer's name."),
         Some(Value::String(name)) => order_names::checked(Some(name)),
-        Some(_) => refuse("This name cannot be read."),
+        Some(_) => Err(Refusal::invalid("name", "This name cannot be read.")),
     }
 }
 
@@ -147,6 +149,9 @@ async fn work(kind: Option<RecordKind>, key: &str, data: Value) -> laravel::Resu
         RecordKind::Sale => checked::<SaleData>(data).await?.work(key),
         RecordKind::VoidRequest => checked::<VoidRequestData>(data).await?.work(),
         RecordKind::Stock => Ok(checked::<StockData>(data).await?.work(key)),
+        RecordKind::Queue => checked::<QueueData>(data).await?.work(key).await,
+        RecordKind::Payment => checked::<PaymentData>(data).await?.work(key),
+        RecordKind::PaymentUndo => checked::<PaymentUndoData>(data).await?.work(),
     }
 }
 

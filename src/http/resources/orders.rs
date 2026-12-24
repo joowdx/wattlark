@@ -17,7 +17,7 @@ use crate::services::queue_view::QueueView;
 use crate::support::Money;
 
 /// How long a released order can be found (014 FR-017).
-const FOUND_MS: i64 = 30 * 86_400_000;
+pub(super) const FOUND_MS: i64 = 30 * 86_400_000;
 
 #[derive(Debug, Serialize)]
 pub struct QueuePage {

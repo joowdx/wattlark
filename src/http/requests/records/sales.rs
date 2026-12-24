@@ -40,7 +40,7 @@ struct LineData {
 }
 
 #[laravel::input]
-struct ReferenceInput {
+pub(super) struct ReferenceInput {
     #[validate(required.message("Type the reference number."), max_length(64))]
     number: String,
     #[validate(required)]
@@ -54,7 +54,7 @@ struct ReferenceInput {
 }
 
 #[laravel::input]
-struct PhotoInput {
+pub(super) struct PhotoInput {
     #[validate(required, regex(r"\A[0-9a-f]{64}\z"))]
     sha256: String,
     /// The amount read from the receipt.
@@ -87,7 +87,7 @@ impl From<LineData> for NewLine {
     }
 }
 
-fn paid_by(
+pub(super) fn paid_by(
     payment: Payment,
     version: Option<Uuid>,
     reference: Option<ReferenceInput>,

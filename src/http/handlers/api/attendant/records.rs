@@ -7,16 +7,20 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::app_sales;
+use super::refused_steps::Marked;
 use crate::actions::phone_records::{self, Answer};
 use crate::http::api_errors::attendant_body;
 use crate::http::guards::{PhoneTokens, session_on};
 use crate::http::requests::records::StoreRecords;
 use crate::http::resources::{
-    AppClosing, AppSale, AppShift, AppVoidRequest, ShiftSummary, StockSubmission,
+    AppClosing, AppOrder, AppOrdersMoney, AppPayment, AppPaymentUndo, AppReader, AppSale, AppShift,
+    AppVoidRequest, EarlierPayment, ShiftSummary, StockSubmission,
 };
 use crate::models::{
-    Phone, PhoneRecord, RecordKind, Sale, Shift, Shop, StockEntry, User, VoidRequest,
+    LaterPayment, Order, PaymentUndoRequest, Phone, PhoneRecord, QueueEntry, RecordKind, Sale,
+    Shift, Shop, StockEntry, User, VoidRequest,
 };
+use crate::services::recorder::Recorder;
 use crate::support::now_ms;
 
 #[derive(Serialize)]
@@ -43,21 +47,39 @@ struct Sold {
 
 /// One result per record kept, in order. A failure of the server ends the list, and answers `500`
 /// only when it is empty.
-pub async fn store(input: ValidRequest<StoreRecords>) -> laravel::Result<Json<Taken>> {
+pub async fn store(
+    recorder: Inject<Recorder>,
+    input: ValidRequest<StoreRecords>,
+) -> laravel::Result<Json<Taken>> {
     let request = input.request();
     let phone = PhoneTokens::phone_or_revoked(request).await?;
+    let shop = Shop::find_or_fail(phone.shop_id).await?;
+    let live = recorder.live().snapshot();
+    let reader = AppReader {
+        shop: &shop,
+        phone: phone.id,
+        live: &live,
+        now_ms: now_ms(),
+    };
     let mut results = Vec::with_capacity(input.records.len());
     for sent in input.read().await? {
         let (seq, key) = (sent.seq, sent.key.clone());
         // A record that was kept answers for itself, whatever became of the session.
-        let asked = input.attended && phone_records::known(phone.id, &key).await?.is_none();
-        let session = match asked {
+        let waits = input.attended && phone_records::known(phone.id, &key).await?.is_none();
+        let session = match waits {
             true => Some(session_on(request, &phone).await?),
             false => None,
         };
+        let marked = Marked::by(sent.work.as_ref());
         let taken = match phone_records::take(&phone, sent, session.as_ref()).await {
-            Ok(Answer::Kept(row)) => kept(&phone, &row).await,
-            Ok(Answer::Refused(error)) => Ok(("refused", attendant_body(&error).1)),
+            Ok(Answer::Kept(row)) => kept(&phone, &reader, &row).await,
+            Ok(Answer::Refused(error)) => {
+                let mut body = attendant_body(&error).1;
+                if let Some(marked) = marked {
+                    marked.explain(&phone, &reader, &mut body).await?;
+                }
+                Ok(("refused", body))
+            }
             Err(error) => Err(error),
         };
         match taken {
@@ -79,7 +101,11 @@ pub async fn store(input: ValidRequest<StoreRecords>) -> laravel::Result<Json<Ta
 }
 
 /// A kept record's result, always read from what is stored, so a repeated one answers alike.
-async fn kept(phone: &Phone, row: &PhoneRecord) -> laravel::Result<(&'static str, Value)> {
+async fn kept(
+    phone: &Phone,
+    reader: &AppReader<'_>,
+    row: &PhoneRecord,
+) -> laravel::Result<(&'static str, Value)> {
     if let Some(reason) = row.held_reason {
         return Ok(("held", json!({ "reason": reason })));
     }
@@ -98,6 +124,9 @@ async fn kept(phone: &Phone, row: &PhoneRecord) -> laravel::Result<(&'static str
                 .await?;
             json!(StockSubmission::new(phone.shop_id, &entries).await?)
         }
+        RecordKind::Queue => json!(marked(reader, &row.record_key).await?),
+        RecordKind::Payment => json!(paid(phone, reader, &user, &row.record_key).await?),
+        RecordKind::PaymentUndo => json!(undo_asked(phone, &row.record_key).await?),
     };
     Ok(("stored", body))
 }
@@ -125,8 +154,9 @@ async fn closed(phone: &Phone, user: &User, key: &str) -> laravel::Result<AppClo
         .get()
         .await?;
     let sales = app_sales(sales, &shift, user).await?;
+    let orders = AppOrdersMoney::load(&shop, &shift, user).await?;
     let shift = AppShift::load(shift).await?;
-    Ok(AppClosing::new(shift, &summary[0], &sales))
+    Ok(AppClosing::new(shift, &summary[0], &sales, orders))
 }
 
 async fn sold(phone: &Phone, user: &User, key: &str) -> laravel::Result<Sold> {
@@ -151,6 +181,36 @@ async fn void_asked(phone: &Phone, key: &str) -> laravel::Result<AppVoidRequest>
     let request = VoidRequest::query()
         .filter(VoidRequest::phone_id.eq(phone.id))
         .filter(VoidRequest::submit_key.eq(key.to_owned()))
+        .first_or_fail()
+        .await?;
+    Ok(request.into())
+}
+
+async fn marked(reader: &AppReader<'_>, key: &str) -> laravel::Result<Option<AppOrder>> {
+    let entry = QueueEntry::query()
+        .filter(QueueEntry::shop_id.eq(reader.shop.id))
+        .filter(QueueEntry::submit_key.eq(key.to_owned()))
+        .first_or_fail()
+        .await?;
+    AppOrder::one(reader, &Order::find_or_fail(entry.order_id).await?).await
+}
+
+async fn paid(
+    phone: &Phone,
+    reader: &AppReader<'_>,
+    user: &User,
+    key: &str,
+) -> laravel::Result<Option<AppPayment>> {
+    let payment = LaterPayment::recorded_on(phone.id, key).await?;
+    let payment = payment.or_abort(500)?;
+    let taken = EarlierPayment::one(&payment, user, &reader.shop.currency).await?;
+    Ok(taken.map(AppPayment::from))
+}
+
+async fn undo_asked(phone: &Phone, key: &str) -> laravel::Result<AppPaymentUndo> {
+    let request = PaymentUndoRequest::query()
+        .filter(PaymentUndoRequest::phone_id.eq(phone.id))
+        .filter(PaymentUndoRequest::submit_key.eq(key.to_owned()))
         .first_or_fail()
         .await?;
     Ok(request.into())

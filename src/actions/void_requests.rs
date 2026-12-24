@@ -66,7 +66,7 @@ pub async fn request(
         if actor.is_owner() {
             void_decisions::store(actor, &request, Outcome::Approve, None, made.ms).await?;
         }
-        queue_news::after_save(sale.shop_id).await?;
+        queue_news::after_save_of_sale(sale.id).await?;
         Ok(request)
     })
     .await

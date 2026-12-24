@@ -1,6 +1,6 @@
 //! What a record does: the same action the web and the app have always used, at the time it was made.
 
-use super::{Reference, Work, references};
+use super::{Reference, Work, orders, references};
 use crate::actions::places::Place;
 use crate::actions::{Made, Refusal, sales, shift_closings, shifts, stock, void_requests};
 use crate::models::{EndReason, Phone, PhoneSession, SalePolicy, Shop, User};
@@ -41,6 +41,15 @@ pub(super) async fn apply(
             references::unused_key(phone, &new.submit_key).await?;
             let shop = Shop::find_or_fail(phone.shop_id).await?;
             stock::record(user, &shop, new, from, made).await?;
+        }
+        Work::Queue(new) => orders::mark(phone, user, new, made).await?,
+        Work::Payment {
+            order,
+            shift,
+            payment,
+        } => orders::pay(phone, user, &order, &shift, payment, made).await?,
+        Work::PaymentUndo { payment, reason } => {
+            orders::undo_payment(phone, user, &payment, &reason, made).await?;
         }
     }
     Ok(())

@@ -5,7 +5,7 @@ mod f013_common;
 
 use app::actions::order_numbers::give;
 use app::actions::phones;
-use app::models::{HeldName, OrderName, OrderNumber, Outcome, Phone, Sale};
+use app::models::{HeldName, OrderName, OrderNumber, Outcome, Phone, PhoneRecord, Sale};
 use app::support::now_ms;
 use f013_common::f010::f003::{self, queue};
 use f013_common::f010::{self, Kit, PHONE_TOKEN, api_post, kit, only, record, stored};
@@ -68,6 +68,32 @@ async fn f014_as6_6_a_tablet_has_200_numbers_and_gets_those_it_used_again(app: A
     assert_eq!(after.len(), 200);
     assert_eq!(after[..4], [2, 3, 4, 6]);
     assert_eq!(after[198..], [201, 202]);
+}
+
+#[laravel::test]
+async fn f014_as6_6_the_number_of_a_held_sale_is_not_given_again_until_it_is_refused(
+    app: Application,
+) {
+    let (kit, ana, from) = hour(&app).await;
+    let mut wrong = wash(&kit, json!(1));
+    wrong["shift"] = json!({ "key": key(1) });
+    wrong["lines"][0]["shown_minor"] = json!(6_100);
+    let sent = [
+        ana.record(1, "shift_open", from, opening()),
+        ana.record(2, "sale", from + MINUTE, wrong),
+    ];
+    assert_eq!(outcomes(&app, &sent).await, ["stored", "unknown_price"]);
+    let given = numbers(&kit.phone).await;
+    assert_eq!((given[0], given.len()), (2, 200), "it is on a bag");
+
+    let sale = PhoneRecord::query().filter(PhoneRecord::record_key.eq(key(2)));
+    let sale = sale.first_or_fail().await.unwrap().id;
+    app.post(format!("/held-records/{sale}/decision"))
+        .acting_as(&kit.pos.owner)
+        .form([("outcome", "refuse"), ("reason", "Entered twice")])
+        .await
+        .assert_redirect();
+    assert_eq!(numbers(&kit.phone).await[0], 1);
 }
 
 #[laravel::test]

@@ -60,9 +60,12 @@ pub async fn change(
         if QueueEntry::known(order.shop_id, submit_key).await? {
             return Ok(());
         }
-        match &name {
-            Some(name) => keep(order, name, made.ms).await?,
-            None => forget(order.id).await?,
+        // The name set last stays, whichever came first (research R9).
+        if !changed_after(order.id, made.ms).await? {
+            match &name {
+                Some(name) => keep(order, name, made.ms).await?,
+                None => forget(order.id).await?,
+            }
         }
         let by = Submission {
             user: actor.id,
@@ -71,9 +74,18 @@ pub async fn change(
             made,
         };
         queue_entries::store(order, QueueStep::Named, Details::default(), &by, 1).await?;
-        queue_news::after_save(order.shop_id).await
+        queue_news::after_save(order).await
     })
     .await
+}
+
+async fn changed_after(order: Uuid, ts_ms: i64) -> laravel::Result<bool> {
+    QueueEntry::query()
+        .filter(QueueEntry::order_id.eq(order))
+        .filter(QueueEntry::step.eq(QueueStep::Named))
+        .filter(QueueEntry::ts_ms.gt(ts_ms))
+        .exists()
+        .await
 }
 
 async fn forget(order: Uuid) -> laravel::Result<()> {

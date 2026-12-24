@@ -103,9 +103,14 @@ pub fn send_from(app: &Application, token: &str, records: &[Value]) -> TestReque
 
 /// Sends one record while its attendant waits for the answer.
 pub fn ask(app: &Application, token: &str, record: &Value) -> TestRequest {
+    ask_from(app, PHONE_TOKEN, token, record)
+}
+
+/// [`ask`] on the tablet with the token `phone`.
+pub fn ask_from(app: &Application, phone: &str, token: &str, record: &Value) -> TestRequest {
     app.post("/api/attendant/v1/records")
         .header("x-wattlark-app", APP)
-        .header("x-wattlark-phone", PHONE_TOKEN)
+        .header("x-wattlark-phone", phone)
         .token(token)
         .json(json!({ "attended": true, "records": [record] }))
 }

@@ -3,7 +3,7 @@ use laravel::prelude::*;
 
 use crate::http::guards::{AttendantTokens, WatchingTokens};
 use crate::http::handlers::api::attendant;
-use crate::http::handlers::shop_live_feeds;
+use crate::http::handlers::{payment_photos, shop_live_feeds};
 use crate::http::middleware::{
     audit_ok, last_record, loopback_only, owner_only, server_time, supported_app,
 };
@@ -32,6 +32,8 @@ pub fn routes(route: &mut Router) {
                 .group(|route| {
                     route.get("/machine-states", attendant::machine_states::index);
                     route.get("/payment-methods", attendant::payment_methods::index);
+                    route.get("/queue", attendant::queue::show);
+                    route.get("/released-orders", attendant::released_orders::index);
                 });
             route
                 .middleware(Authenticate::via::<AttendantTokens>())
@@ -40,6 +42,10 @@ pub fn routes(route: &mut Router) {
                     route.get(
                         "/sales/{sale}/receipt-photo",
                         attendant::receipt_photos::show,
+                    );
+                    route.get(
+                        "/payments/{later_payment}/receipt-photo",
+                        payment_photos::show,
                     );
                     route.middleware(audit_ok).group(|route| {
                         route.post("/order-numbers", attendant::order_numbers::store);

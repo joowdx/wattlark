@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::held_orders::{self, HeldOrder, HeldStep};
 use super::held_records::money;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::phone_records::{Reference, Work};
@@ -46,6 +47,27 @@ pub enum HeldContent {
     Stock {
         kind: Submission,
         lines: Vec<HeldStockLine>,
+    },
+    Queue {
+        /// None while the sale that makes it is held.
+        order: Option<HeldOrder>,
+        /// The name that the record gives the order.
+        name: Option<String>,
+        steps: Vec<HeldStep>,
+    },
+    Payment {
+        #[serde(flatten)]
+        payment: SalePaymentResource,
+        /// The stored payment, once accepted.
+        payment_id: Option<Uuid>,
+        order: Option<HeldOrder>,
+        amount: MoneyResource,
+    },
+    PaymentUndo {
+        reason: String,
+        order: Option<HeldOrder>,
+        /// None while the payment itself is held.
+        amount: Option<MoneyResource>,
     },
 }
 
@@ -113,6 +135,13 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
             }
         }
         Work::Stock(new) => read_stock(shop, new).await?,
+        Work::Queue(new) => held_orders::read_marks(shop, record, new).await?,
+        Work::Payment { order, payment, .. } => {
+            return held_orders::read_payment(shop, record, &order, payment).await;
+        }
+        Work::PaymentUndo { payment, reason } => {
+            held_orders::read_undo(shop, record, &payment, reason).await?
+        }
     };
     Ok(Read {
         content: Some(content),
@@ -215,7 +244,7 @@ fn name(items: &HashMap<Uuid, CatalogueItem>, id: Uuid) -> String {
 }
 
 impl SaleRef {
-    fn new(sale: &Sale, shop: &Shop) -> laravel::Result<Self> {
+    pub(super) fn new(sale: &Sale, shop: &Shop) -> laravel::Result<Self> {
         let local = shop_time::local_text(sale.ts_ms, &shop.time_zone)?;
         Ok(Self {
             ts_ms: sale.ts_ms,

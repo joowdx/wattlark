@@ -6,6 +6,7 @@
 mod apply;
 mod decisions;
 mod held;
+mod orders;
 mod references;
 mod signed;
 
@@ -16,6 +17,7 @@ use laravel::str::Uuid;
 use held::refused_by_rule;
 use signed::{made, named_attendant, signed_by};
 
+use super::later_payments::NewLaterPayment;
 use super::sales::NewSale;
 use super::stock::NewStock;
 use super::{Made, Refusal};
@@ -27,7 +29,9 @@ use crate::services::phone_ledger;
 use crate::support::{Money, transaction};
 
 pub use decisions::{Answer as OwnersAnswer, decide};
+pub use orders::{Marks, NewMarks};
 pub use references::Reference;
+pub(crate) use references::order as order_named;
 
 /// A record as it arrived. What could not be read is missing, so it can still be held.
 #[derive(Clone)]
@@ -49,11 +53,48 @@ pub struct Sent {
 
 #[derive(Clone)]
 pub enum Work {
-    ShiftOpen { float: Money },
-    ShiftClose { shift: Reference, counted: Money },
-    Sale { shift: Reference, sale: NewSale },
-    VoidRequest { sale: Reference, reason: String },
+    ShiftOpen {
+        float: Money,
+    },
+    ShiftClose {
+        shift: Reference,
+        counted: Money,
+    },
+    Sale {
+        shift: Reference,
+        sale: NewSale,
+    },
+    VoidRequest {
+        sale: Reference,
+        reason: String,
+    },
     Stock(NewStock),
+    Queue(NewMarks),
+    Payment {
+        order: Reference,
+        shift: Reference,
+        payment: NewLaterPayment,
+    },
+    PaymentUndo {
+        payment: Reference,
+        reason: String,
+    },
+}
+
+impl Work {
+    /// Gives it the customer's name, which is never part of what is kept of a record. False when it
+    /// has no place for one.
+    pub fn give_name(&mut self, name: Option<String>) -> bool {
+        match self {
+            Self::Sale { sale, .. } => sale.name = name,
+            Self::Queue(NewMarks {
+                marks: Marks::Named(place),
+                ..
+            }) => *place = name,
+            _ => return false,
+        }
+        true
+    }
 }
 
 pub enum Answer {
@@ -126,7 +167,7 @@ async fn keep(
         by: by.as_ref(),
         made: &made,
         named: named_attendant(phone, &sent).await?,
-        waits_for: sent.work.as_ref().and_then(held::named_key),
+        names: sent.work.as_ref().map(held::named_keys).unwrap_or_default(),
         name: sent.name,
         payload: sent.payload,
     };
@@ -162,15 +203,15 @@ struct New<'a> {
     /// Whom it says made it, also when they never signed in here.
     named: Option<Uuid>,
     made: &'a Made,
-    /// The key of the shift or sale it names.
-    waits_for: Option<String>,
+    /// The keys of the records it names.
+    names: Vec<String>,
     name: Option<String>,
     payload: String,
 }
 
 impl New<'_> {
     async fn hold(&self, reason: HeldReason) -> laravel::Result<PhoneRecord> {
-        let parent = held::parent(self.phone, self.waits_for.clone()).await?;
+        let parent = held::parent(self.phone, &self.names).await?;
         let reason = match reason {
             HeldReason::CannotStore if parent.is_some() => HeldReason::WaitsForHeld,
             other => other,

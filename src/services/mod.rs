@@ -16,6 +16,7 @@ pub mod order_states;
 pub mod phone_ledger;
 pub mod photo_retention;
 pub mod plug_driver;
+pub mod queue_checks;
 pub mod queue_ledger;
 pub mod queue_news;
 pub mod queue_view;

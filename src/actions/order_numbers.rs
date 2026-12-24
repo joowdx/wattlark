@@ -7,10 +7,11 @@ use std::ops::RangeInclusive;
 use laravel::db;
 use laravel::model::row;
 use laravel::str::{Uuid, uuid7};
+use serde_json::Value;
 
 use super::Refusal;
-use crate::models::{Order, OrderNumber, Phone, Sale};
-use crate::services::order_states;
+use crate::models::{Order, OrderNumber, Phone, RecordKind, Sale};
+use crate::services::{held_records, order_states};
 use crate::support::transaction;
 
 const LAST: i64 = 9_999;
@@ -23,7 +24,9 @@ const REST_MS: i64 = 30 * 86_400_000;
 /// to [`KEPT`].
 pub async fn give(phone: &Phone, now_ms: i64) -> laravel::Result<Vec<i64>> {
     transaction::write(async || {
-        let kept = unused(phone.id).await?;
+        let held = on_held_sales(phone).await?;
+        let mut kept = unused(phone.id).await?;
+        kept.retain(|n| !held.contains(&n.number));
         let missing = KEPT.saturating_sub(kept.len());
         let new = next(phone.shop_id, Some(phone.id), missing, now_ms).await?;
         Ok(kept.iter().chain(&new).map(|n| n.number).collect())
@@ -46,6 +49,19 @@ pub(super) async fn for_sale(sale: &Sale, named: Option<i64>) -> laravel::Result
         .into_iter()
         .find(|n| n.number == named)
         .ok_or_else(|| refuse("This tablet cannot give that order number."))
+}
+
+/// Those already on a bag whose sale waits for the owner, who may still accept it.
+async fn on_held_sales(phone: &Phone) -> laravel::Result<HashSet<i64>> {
+    let open = held_records::undecided(phone.shop_id).await?;
+    let sales = open
+        .iter()
+        .filter(|r| r.phone_id == phone.id && r.kind == Some(RecordKind::Sale));
+    let number = |payload: &str| {
+        let sent: Value = serde_json::from_str(payload).ok()?;
+        sent["data"]["order_number"].as_i64()
+    };
+    Ok(sales.filter_map(|r| number(&r.payload)).collect())
 }
 
 async fn unused(phone: Uuid) -> laravel::Result<Vec<OrderNumber>> {

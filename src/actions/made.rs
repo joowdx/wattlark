@@ -34,6 +34,7 @@ pub struct RecordId {
 #[derive(Clone, Debug)]
 pub struct Accepted {
     pub by: Uuid,
+    pub reason: String,
     /// The checks the owner has decided, which are not made again.
     pub despite: Vec<HeldReason>,
 }
@@ -78,7 +79,7 @@ impl Made {
         self.accepted().map_or(made_by, |a| a.by)
     }
 
-    fn accepted(&self) -> Option<&Accepted> {
+    pub(super) fn accepted(&self) -> Option<&Accepted> {
         self.record.as_ref()?.accepted.as_ref()
     }
 

@@ -66,10 +66,12 @@ impl Entry {
         self.shop == Some(shop) && self.data == *want
     }
 
-    /// The entry of something `row` stored. The owner's name is on what they accepted.
+    /// The entry of something `row` stored. The owner's name is on what they accepted. A sale also
+    /// writes the step that names its order.
     fn stored_by(&self, row: &PhoneRecord) -> bool {
+        let names = (row.kind, self.kind) == (Some(RecordKind::Sale), Some(RecordKind::Queue));
         self.records(row.shop_id, &named(row))
-            && self.kind == row.kind
+            && (self.kind == row.kind || names)
             && (row.outcome == RecordOutcome::Held || self.actor == row.user_id)
     }
 
@@ -191,6 +193,9 @@ fn kind(entity: &str, action: &str) -> Option<RecordKind> {
         ("sale", "record") => RecordKind::Sale,
         ("void", "request") => RecordKind::VoidRequest,
         ("stock", _) => RecordKind::Stock,
+        ("queue_entry", "record") => RecordKind::Queue,
+        ("payment", "record") => RecordKind::Payment,
+        ("payment_undo", "request") => RecordKind::PaymentUndo,
         _ => return None,
     })
 }

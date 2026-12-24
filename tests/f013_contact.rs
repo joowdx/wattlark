@@ -45,10 +45,15 @@ async fn f013_contact_tells_everything_the_tablet_needs(app: Application) {
     kit().await;
     let nobody = contact(&app, true, 0, None).await;
     nobody.assert_ok();
+    // 014: any number, which changes with the orders.
+    let body = nobody.json();
+    let (queue, released) = (&body["queue_revision"], &body["released_revision"]);
+    assert!(queue.is_i64() && released.is_i64());
     assert_eq!(
-        nobody.json(),
+        body,
         json!({ "through": 0, "revoked": false, "sign_in": "none", "session": "none",
-                "recording": true, "methods_revision": 1 })
+                "recording": true, "methods_revision": 1,
+                "queue_revision": queue, "released_revision": released })
     );
 
     let ana = sign_in(&app, "ana").await;
@@ -61,7 +66,8 @@ async fn f013_contact_tells_everything_the_tablet_needs(app: Application) {
     assert_eq!(
         signed.json(),
         json!({ "through": 7, "revoked": false, "sign_in": "live", "session": "live",
-                "recording": true, "methods_revision": 1 })
+                "recording": true, "methods_revision": 1,
+                "queue_revision": queue, "released_revision": released })
     );
 }
 

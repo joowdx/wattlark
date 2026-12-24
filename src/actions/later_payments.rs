@@ -22,6 +22,8 @@ use crate::support::transaction;
 pub struct NewLaterPayment {
     pub submit_key: String,
     pub payment: NewPayment,
+    /// What the tablet showed as owed; None on the web, which shows it with the order.
+    pub shown_minor: Option<i64>,
     /// The clothes are given to the customer in the same save.
     pub release: bool,
 }
@@ -50,7 +52,7 @@ pub async fn take(
             };
             queue_steps::release(actor, order, by).await?;
         }
-        queue_news::after_save(order.shop_id).await?;
+        queue_news::after_save(order).await?;
         Ok(payment)
     })
     .await;
@@ -81,6 +83,11 @@ async fn store(
 ) -> laravel::Result<LaterPayment> {
     let shop = Shop::find(order.shop_id).await?.or_abort(404)?;
     let sale = Sale::find(order.sale_id).await?.or_abort(404)?;
+    let owed = (sale.payment == Payment::Later).then_some(sale.total_minor);
+    if new.shown_minor.is_some() && new.shown_minor != owed {
+        let message = "This is not what is owed for the order.";
+        return Err(Refusal::invalid("amount_minor", message));
+    }
     refuse_unless_owed(&sale, made).await?;
     if matches!(new.payment, NewPayment::Later) {
         return Err(Refusal::invalid("payment", "Pick how it is paid."));

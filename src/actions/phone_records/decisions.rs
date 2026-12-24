@@ -38,7 +38,7 @@ pub async fn decide(
         let decision = write(owner, record, answer, now_ms).await?;
         let work = held::with_name(record, work).await?;
         if answer.outcome == HeldOutcome::Accept {
-            Box::pin(accept(owner, record, work, answer.anyway)).await?;
+            Box::pin(accept(owner, record, work, answer)).await?;
         }
         Ok(decision)
     });
@@ -112,7 +112,7 @@ async fn accept(
     owner: &User,
     record: &PhoneRecord,
     work: Option<Work>,
-    anyway: bool,
+    answer: &Answer,
 ) -> laravel::Result<()> {
     let refuse = |why: String| Err(Refusal::invalid("outcome", why));
     let Some(work) = work else {
@@ -127,8 +127,12 @@ async fn accept(
     }
     let user = User::find_or_fail(user).await?;
     let mut despite: Vec<HeldReason> = record.held_reason.into_iter().collect();
-    if anyway {
-        despite.extend([HeldReason::ReferenceUsed, HeldReason::UnknownPrice]);
+    if answer.anyway {
+        despite.extend([
+            HeldReason::ReferenceUsed,
+            HeldReason::UnknownPrice,
+            HeldReason::NotPaid,
+        ]);
     }
     let made = Made {
         ms: record.made_ms,
@@ -141,6 +145,7 @@ async fn accept(
             waited: true,
             accepted: Some(Accepted {
                 by: owner.id,
+                reason: answer.reason.trim().to_owned(),
                 despite,
             }),
         }),
@@ -148,7 +153,7 @@ async fn accept(
     apply::apply(&phone, &user, work, &made, None).await
 }
 
-/// Why the shift or sale that `record` belongs to is not on the server.
+/// Why the record that `record` belongs to is not on the server.
 async fn parent_missing(record: &PhoneRecord, phone: &Phone) -> laravel::Result<Option<String>> {
     let Some(key) = &record.waits_for_key else {
         return Ok(None);
@@ -158,6 +163,8 @@ async fn parent_missing(record: &PhoneRecord, phone: &Phone) -> laravel::Result<
     };
     let what = match parent.kind {
         Some(RecordKind::ShiftOpen) => "shift",
+        Some(RecordKind::Payment) => "payment",
+        Some(RecordKind::Queue) => "step",
         _ => "sale",
     };
     Ok(match decision_of(&parent).await?.map(|d| d.outcome) {
