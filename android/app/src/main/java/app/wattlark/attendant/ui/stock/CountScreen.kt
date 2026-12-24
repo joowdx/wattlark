@@ -22,20 +22,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.StockItem
 import app.wattlark.attendant.ui.components.BackBar
 import app.wattlark.attendant.ui.components.FormField
-import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.headerFade
 import app.wattlark.attendant.ui.components.largeFont
-import app.wattlark.attendant.ui.components.pictureColors
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /**
  * A shelf count, full screen: units counted per product, sent as one submission (AS5-2, AS5-4).
@@ -54,7 +52,7 @@ fun CountScreen(state: StockScreenState, viewModel: StockViewModel) {
         ) {
             Text(stringResource(R.string.count_hint), style = MaterialTheme.typography.bodyLarge)
             state.items.orEmpty().sortedByDescending { it.id == focus }.forEach { item ->
-                CountRow(item, draft.counts[item.id].orEmpty(), enabled = !state.busy) { viewModel.countChanged(item.id, it) }
+                CountRow(item, state.pictures, draft.counts[item.id].orEmpty(), enabled = !state.busy) { viewModel.countChanged(item.id, it) }
             }
         }
         Column(
@@ -69,7 +67,7 @@ fun CountScreen(state: StockScreenState, viewModel: StockViewModel) {
 
 /** The field goes under the name from 150 % font size. */
 @Composable
-private fun CountRow(item: StockItem, counted: String, enabled: Boolean, onCounted: (String) -> Unit) {
+private fun CountRow(item: StockItem, pictures: PriceListPictures, counted: String, enabled: Boolean, onCounted: (String) -> Unit) {
     val field = @Composable {
         FormField(
             value = counted,
@@ -88,7 +86,7 @@ private fun CountRow(item: StockItem, counted: String, enabled: Boolean, onCount
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Picture(ItemKind.Product, pictureColors(ItemKind.Product, item.id), Modifier.size(52.dp))
+            StockPicture(item, pictures, Modifier.size(52.dp))
             NameAndUnit(item, Modifier.weight(1f))
             Box(modifier = Modifier.width(112.dp)) { field() }
         }

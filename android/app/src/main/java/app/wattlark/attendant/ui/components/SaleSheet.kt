@@ -40,6 +40,8 @@ import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.ui.sale.DraftLine
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.LocalPictureSet
+import app.wattlark.attendant.ui.theme.picture
 
 /** More would leave the lines no room above them. */
 private const val METHODS_IN_PLACE = 3
@@ -92,8 +94,9 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
     }
 }
 
+@Composable
 private fun saleBackground(lines: List<DraftLine>): Brush {
-    val top = lines.lastOrNull()?.item?.let { pictureColors(it.kind, it.id).dark } ?: AppColors.SaleFoot
+    val top = lines.lastOrNull()?.item?.let { LocalPictureSet.current.colors(it.picture).dark } ?: AppColors.SaleFoot
     return Brush.verticalGradient(0f to top, 0.58f to AppColors.SaleFoot)
 }
 

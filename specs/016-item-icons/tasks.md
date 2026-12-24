@@ -257,21 +257,21 @@ again.
 
 ### Tests for User Story 5
 
-- [ ] T045 [P] [US5] Write a failing test in `tests/f016_everywhere.rs` for the app's `GET /catalogue`:
+- [X] T045 [P] [US5] Write a failing test in `tests/f016_everywhere.rs` for the app's `GET /catalogue`:
   `icon` and `colour` on services and products, absent on washers and dryers
-- [ ] T046 [P] [US5] Write failing JUnit tests in
+- [X] T046 [P] [US5] Write failing JUnit tests in
   `android/app/src/test/java/app/wattlark/attendant/ui/components/PictureTest.kt` for AS5-1 (every icon
   in `items.json` is drawn, in each of the 13 colours) and AS5-4 (unknown or missing icon and
   colour); and in `records/ShopCacheTest.kt` beside it for AS5-2 and AS5-3
 
 ### Implementation for User Story 5
 
-- [ ] T047 [US5] Send both fields in `src/http/resources/app_sales.rs` (contracts/routes.md "Attendant
+- [X] T047 [US5] Send both fields in `src/http/resources/app_sales.rs` (contracts/routes.md "Attendant
   app") and read them in `android/app/src/main/java/app/wattlark/attendant/api/Dto.kt`
-- [ ] T048 [US5] Package `resources/pictures` as an asset in `android/app/build.gradle.kts`, and draw
+- [X] T048 [US5] Package `resources/pictures` as an asset in `android/app/build.gradle.kts`, and draw
   from it in `ui/components/PictureShapes.kt` and `Picture.kt`, with the item colours from `colours.json`
   in place of those in `ui/theme/Color.kt`; remove the colour by item id
-- [ ] T049 [US5] Pass the item's icon and colour in every use of `pictureColors` under
+- [X] T049 [US5] Pass the item's icon and colour in every use of `pictureColors` under
   `android/app/src/main/java/app/wattlark/attendant/ui/`; sale lines look the item up by id in the stored
   price list
 

@@ -37,6 +37,7 @@ import app.wattlark.attendant.ui.sale.MachineState
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.theme.CardColors
 import app.wattlark.attendant.ui.theme.LocalTablet
+import app.wattlark.attendant.ui.theme.picture
 import app.wattlark.attendant.ui.theme.pressEffect
 
 /**
@@ -83,8 +84,7 @@ fun MachineServiceCard(
             .semantics { contentDescription = spoken },
     ) {
         Picture(
-            item.kind,
-            pictureColors(item.kind, item.id),
+            item.picture,
             Modifier
                 .align(Alignment.BottomEnd)
                 .offset(x = if (tablet) 26.dp else 22.dp, y = if (tablet) 46.dp else 26.dp)

@@ -39,9 +39,14 @@ android {
         compose = true
     }
 
-    // Rules that hold on this computer and on the device alike.
     sourceSets {
-        getByName("test") { kotlin.directories.add("src/sharedTest/java") }
+        // The drawings and colours that the website draws from, so a picture is the same on both.
+        getByName("main") { assets.directories.add("../../resources/pictures") }
+        getByName("test") {
+            // Rules that hold on this computer and on the device alike.
+            kotlin.directories.add("src/sharedTest/java")
+            resources.directories.add("../../resources/pictures")
+        }
         getByName("androidTest") { kotlin.directories.add("src/sharedTest/java") }
     }
 }

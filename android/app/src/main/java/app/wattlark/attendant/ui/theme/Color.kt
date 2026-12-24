@@ -25,13 +25,11 @@ object AppColors {
 }
 
 /** A picture's gradient. [dark] is also the sale bar, the sale screen and the Sell header. */
-enum class PictureColors(val light: Color, val dark: Color) {
-    Washer(Color(0xFF3B8BFF), Color(0xFF0B2C70)),
-    Dryer(Color(0xFFFF7B42), Color(0xFF7D2013)),
-    Service(Color(0xFF22C9A2), Color(0xFF07514A)),
-    Product0(Color(0xFFB45CFF), Color(0xFF3E1478)),
-    Product1(Color(0xFFFF5C93), Color(0xFF701240)),
-    Product2(Color(0xFF7577FF), Color(0xFF23207A)),
+data class PictureColors(val light: Color, val dark: Color) {
+    companion object {
+        val Washer = PictureColors(Color(0xFF3B8BFF), Color(0xFF0B2C70))
+        val Dryer = PictureColors(Color(0xFFFF7B42), Color(0xFF7D2013))
+    }
 }
 
 /** The two large cards on Sell, left to right. */

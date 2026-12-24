@@ -32,6 +32,7 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.PictureShape
 import app.wattlark.attendant.ui.theme.PillShape
+import app.wattlark.attendant.ui.theme.picture
 import app.wattlark.attendant.ui.theme.pressEffect
 import java.util.Locale
 
@@ -57,8 +58,7 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Bool
     ) {
         Box {
             Picture(
-                item.kind,
-                pictureColors(item.kind, item.id),
+                item.picture,
                 Modifier.fillMaxWidth().clip(PictureShape).indication(interactions, ripple()),
             )
             CountBadge(inSale, Modifier.align(Alignment.TopEnd).padding(8.dp))

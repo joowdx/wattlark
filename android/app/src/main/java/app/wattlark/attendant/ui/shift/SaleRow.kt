@@ -32,15 +32,15 @@ import app.wattlark.attendant.ui.components.SheetAction
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.formatShopTime
 import app.wattlark.attendant.ui.components.largeFont
-import app.wattlark.attendant.ui.components.pictureColors
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /**
  * One sale: what was sold, when and how it was paid, the owner's name when they sold it (011 AS1-6),
  * and its state when it is not simply recorded; [waiting] while the tablet still has to send it.
  */
 @Composable
-fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
+fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPictures, onMenu: () -> Unit) {
     val time = saleTime(sale, shop)
     val payment = listOfNotNull(sale.method?.name ?: stringResource(R.string.sale_cash), sale.reference).joinToString(" · ")
     val amount = formatMoney(sale.totalMinor, shop.currency)
@@ -59,7 +59,7 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
         ) {
-            if (!largeFont()) SalePicture(sale, Modifier.size(52.dp))
+            if (!largeFont()) SalePicture(sale, pictures, Modifier.size(52.dp))
             Column(modifier = Modifier.weight(1f)) {
                 FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     Text(sale.words, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp).weight(1f, fill = !largeFont()))
@@ -82,7 +82,7 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
 
 /** What the row's menu button opens. */
 @Composable
-fun SaleActions(sale: Sale, shop: Shop, onPhoto: () -> Unit, onVoid: () -> Unit, onDismiss: () -> Unit) {
+fun SaleActions(sale: Sale, shop: Shop, pictures: PriceListPictures, onPhoto: () -> Unit, onVoid: () -> Unit, onDismiss: () -> Unit) {
     val photo = SheetAction(R.drawable.ic_photo, stringResource(R.string.sale_photo), onPhoto)
     val void = SheetAction(R.drawable.ic_void, stringResource(R.string.void_request), onVoid)
     ActionSheet(
@@ -90,7 +90,7 @@ fun SaleActions(sale: Sale, shop: Shop, onPhoto: () -> Unit, onVoid: () -> Unit,
         facts = saleFacts(sale, shop),
         actions = listOfNotNull(photo.takeIf { sale.hasPhoto }, void.takeIf { sale.canAskVoid }),
         onDismiss = onDismiss,
-    ) { SalePicture(sale, it) }
+    ) { SalePicture(sale, pictures, it) }
 }
 
 @Composable
@@ -104,8 +104,8 @@ private fun saleTime(sale: Sale, shop: Shop): String {
 }
 
 @Composable
-private fun SalePicture(sale: Sale, modifier: Modifier) {
-    sale.lines.firstOrNull()?.let { Picture(it.itemKind, pictureColors(it.itemKind, it.itemId), modifier) }
+private fun SalePicture(sale: Sale, pictures: PriceListPictures, modifier: Modifier) {
+    sale.lines.firstOrNull()?.let { Picture(pictures.of(it.itemId, it.itemKind), modifier) }
 }
 
 /** "Wash · Washer 2, Dry · Dryer 1, Detergent ×2" */

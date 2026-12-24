@@ -1,6 +1,8 @@
-//! 016 AS2-4, SC-005: an item has the same icon and colour in everything the owner's pages show.
+//! 016 AS2-4, AS5-1, SC-005: an item has the same icon and colour in everything the owner's pages
+//! show, and in the price list that the attendant's app gets.
 
-mod f003_common;
+#[path = "f010_common/mod.rs"]
+mod f010;
 mod f016_common;
 
 use app::models::{CatalogueItem, ItemKind, LineSpec, Machine, Sale, Shift};
@@ -114,4 +116,34 @@ async fn f016_sc005_the_same_icon_and_colour_in_every_list(app: Application) {
     // The first and the last of each.
     everywhere(&app, ("stars", 0), ("snack", 12)).await;
     everywhere(&app, ("delivery", 12), ("sachet", 0)).await;
+}
+
+#[laravel::test]
+async fn f016_as5_1_the_apps_price_list_has_the_chosen_pictures(app: Application) {
+    let kit = f010::kit().await;
+    let token = f010::sign_in(&app, "ana").await;
+    for (item, icon, colour) in [(&kit.service, "shoe", "1"), (&kit.product, "soap", "3")] {
+        app.patch(format!("/items/{}", item.id))
+            .acting_as(&kit.pos.owner)
+            .form([("icon", icon), ("colour", colour)])
+            .await
+            .assert_redirect();
+    }
+
+    let prices = f010::api_get(&app, "/catalogue", &token).await.json();
+    let picture = |id| {
+        let items = prices["items"].as_array().unwrap();
+        let item = items.iter().find(|i| i["id"] == json!(id)).unwrap();
+        (item.get("icon").cloned(), item.get("colour").cloned())
+    };
+    assert_eq!(
+        picture(kit.service.id),
+        (Some(json!("shoe")), Some(json!(1)))
+    );
+    assert_eq!(
+        picture(kit.product.id),
+        (Some(json!("soap")), Some(json!(3)))
+    );
+    assert_eq!(picture(kit.pos.wash.id), (None, None));
+    assert_eq!(picture(kit.pos.dry.id), (None, None));
 }

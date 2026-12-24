@@ -38,10 +38,10 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.formatShopTime
 import app.wattlark.attendant.ui.components.headerFade
-import app.wattlark.attendant.ui.components.pictureColors
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /** The Shift tab: the shift's facts, Close shift and Sign out, then own sales with their state. */
 @Composable
@@ -50,16 +50,17 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
     val shift = shown.shift
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { ShiftHead(shown, state.photosToSend, shop, viewModel) }
+        item { ShiftHead(shown, state, shop, viewModel) }
         if (shift.sales.isEmpty()) {
             item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
         }
-        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, onMenu = { menuFor = sale.id }) }
+        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, state.pictures, onMenu = { menuFor = sale.id }) }
     }
     shift.sales.find { it.id == menuFor }?.let { sale ->
         SaleActions(
             sale,
             shop,
+            state.pictures,
             onPhoto = {
                 menuFor = null
                 viewModel.showPhoto(sale)
@@ -74,12 +75,13 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
 }
 
 @Composable
-private fun ShiftHead(shown: ShownShift, photosToSend: Int, shop: Shop, viewModel: ShiftViewModel) {
+private fun ShiftHead(shown: ShownShift, state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) {
     val shift = shown.shift
     val waiting = shown.waiting.size
     val sales = shift.sales.size
+    val photosToSend = state.photosToSend
     Column(modifier = Modifier.headerFade(HeaderColors.Shift).topInset().padding(horizontal = ScreenMargin).padding(top = 32.dp)) {
-        Mosaic(shift.sales, Modifier.align(Alignment.CenterHorizontally))
+        Mosaic(shift.sales, state.pictures, Modifier.align(Alignment.CenterHorizontally))
         Text(
             stringResource(R.string.shift_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -107,12 +109,12 @@ private fun Fact(text: String) = Text(text, style = MaterialTheme.typography.bod
 
 /** Decoration: the last four different items sold; other kinds fill the gaps. */
 @Composable
-private fun Mosaic(sales: List<Sale>, modifier: Modifier = Modifier) {
+private fun Mosaic(sales: List<Sale>, pictures: PriceListPictures, modifier: Modifier = Modifier) {
     val tiles = mosaicTiles(sales)
     Column(modifier = modifier.width(184.dp).clip(MaterialTheme.shapes.small)) {
         tiles.chunked(2).forEach { row ->
             Row {
-                row.forEach { (kind, id) -> Picture(kind, pictureColors(kind, id), Modifier.weight(1f)) }
+                row.forEach { (kind, id) -> Picture(pictures.of(id, kind), Modifier.weight(1f)) }
             }
         }
     }

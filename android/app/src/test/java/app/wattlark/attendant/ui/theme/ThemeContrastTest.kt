@@ -17,12 +17,14 @@ class ThemeContrastTest {
         "sale foot" to AppColors.SaleFoot,
     )
 
+    private val pictures = websitePictures.colours + PictureColors.Washer + PictureColors.Dryer
+
     /** What a header really shows at its strongest: its colour at 75 % over the background. */
-    private val headers = (HeaderColors.all + PictureColors.entries.map { it.dark })
+    private val headers = (HeaderColors.all + pictures.map { it.dark })
         .associate { "header ${hex(it)}" to it.copy(alpha = HEADER_ALPHA).compositeOver(AppColors.Background) }
 
-    /** The sale bar and the top of the sale screen carry the kind's dark colour in full. */
-    private val kinds = PictureColors.entries.associate { "${it.name} dark" to it.dark }
+    /** The sale bar and the top of the sale screen carry the last item's dark colour in full. */
+    private val kinds = pictures.associate { "picture ${hex(it.dark)}" to it.dark }
 
     @Test
     fun sc009_text_on_plain_surfaces() {
