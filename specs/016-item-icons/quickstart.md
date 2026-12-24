@@ -58,12 +58,14 @@ Look at each at 360, 480, 660, 820, 821 and 1280 px wide.
 3. **Mistakes and closing**: leave the price out and save: the form stays, with the icon and colour kept.
    Press Escape: it asks. Keep editing, then press Cancel: it closes, and focus is back on Add item.
 4. **Change it (US3)**: edit "Folding" to the folded clothes in violet. Past sales show the new picture
-   with the same amounts. System shows "colour: Teal to Violet; icon: Stars to Folded clothes".
+   with the same amounts. System shows "color: Teal to Violet; icon: Stars to Folded clothes".
 5. **No connection**: open a form, stop the test server, save. The form says it was not saved and keeps
    what was typed. Start the server and save again.
 6. **Other forms (US4)**: go through the table in routes.md. Move a plug to another machine, enrol a phone
    and try Escape on its code, reverse a stock entry, void a sale.
 7. **Keyboard**: do step 1 without a mouse.
+8. **On a real phone**: open Add item and tap Price. With the phone's keyboard open, the field and Save can
+   both be reached. Turn the phone: what was typed is still there.
 
 ## By hand, on the tablet (US5)
 

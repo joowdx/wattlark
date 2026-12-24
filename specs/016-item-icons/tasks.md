@@ -51,7 +51,8 @@
 **Purpose**: the one part that opens every form. US1, US2 and US4 stand on it.
 
 - [ ] T005 Write failing vitests in `resources/js/__tests__/overlay.test.tsx` for `FormOverlay`: dialog
-  when wide and sheet when narrow; keeps its shape when the window changes; closes at once when nothing
+  when wide and sheet when narrow; keeps its shape and its
+  typing when the window changes; Done asks when another part has changes; closes at once when nothing
   changed; asks when a hidden field set by React changed; Cancel never asks; nothing closes it while
   saving; Escape and a press beside it can be turned off; a failed connection shows "Not saved. The
   server could not be reached." and keeps what was typed
@@ -82,6 +83,7 @@ each; nothing behind moves.
 - [ ] T010 [P] [US1] Write failing browser tests in `tests/browser_overlays.rs` for AS1-1 (dimmed, nothing
   moves), AS1-2 (middle at 1280, bottom sheet at 360), AS1-3 (saved, closed, same scroll place), AS1-4,
   AS1-5, AS1-6 (each way out), AS1-7 (title and buttons in view on a short window), and these edges:
+  the field in use and Save both in view at a visible height of 320 px, as with a phone's keyboard;
   Save pressed twice sends once, Enter saves, Back goes to the page before, a live refresh behind keeps
   what was typed, focus returns to the opener, no motion when reduced motion is on
 - [ ] T011 [P] [US1] Write failing browser tests in `tests/browser_price_list.rs` for AS1-8 (empty list, no
@@ -116,14 +118,16 @@ show those pictures on the Price list and the Counter.
 
 - [ ] T016 [P] [US2] Write failing tests in `tests/f016_pictures.rs`: the table's CHECK and trigger for
   `icon` and `colour`; each refusal in contracts/routes.md, with nothing saved; choices left out; the
-  suggested colour (least used, lowest number, retired ones count, only this shop's, all 12 used); AS2-1
-  and AS2-2 (the page's `pictures` and `suggested_colour`); AS2-5 and SC-002 (added without choosing); a
-  person who is not the owner is refused
+  suggested colour (least used, lowest number, retired ones count, only this shop's, all 12 used); that
+  `items.json` has a drawing for each icon of the set and no other, and `colours.json` 13 colours; the
+  Create entry in the history says "color: Pink; icon: Shoe"; AS2-1 and AS2-2 (the page's `pictures` and
+  `suggested_colour`); AS2-5 and SC-002 (added without choosing); a person who is not the owner is
+  refused
 - [ ] T017 [P] [US2] Write failing tests in `tests/f016_everywhere.rs` for AS2-4 and SC-005: the same icon
   and colour in every prop listed in contracts/routes.md "Other props", and null for washers and dryers
 - [ ] T018 [P] [US2] Write failing vitests in `resources/js/__tests__/picker.test.tsx` for AS2-3, AS2-6,
   AS2-7 and AS2-8, names read out, the chosen one marked by a tick, arrow keys; and in `picture.test.tsx`
-  that `items.json` has a drawing for each icon, an unknown icon falls back, and no item moves
+  that an unknown icon falls back and no item moves
 - [ ] T019 [P] [US2] Write failing browser tests in `tests/browser_price_list.rs`: icon choices 44–64 px at
   the six widths; the picture as tall as Name and Price together; the picker by keyboard alone
 
@@ -131,14 +135,17 @@ show those pictures on the Price list and the Counter.
 
 - [ ] T020 [US2] Edit `database/migrations/2026_12_06_000009_create_pos_tables.rs` in place: data-model.md
   `catalogue_items.icon` and `catalogue_items.colour`, and the trigger as described there. SQL stays
-  portable to PostgreSQL
+  portable to PostgreSQL. Follow it in the direct inserts of `tests/f010_schema.rs` and
+  `tests/f011_schema.rs`
 - [ ] T021 [US2] Create the set in `src/models/item_picture.rs` (data-model.md "The set": keys, kinds,
   names, plain picture of a kind, 13 colours), and give `src/models/catalogue_item.rs` its `icon`, with
   `pictures(ids)` in place of `colours(ids)` and factories that set data-model.md
   `catalogue_items.icon` and `catalogue_items.colour`
 - [ ] T022 [US2] Create `src/actions/item_pictures.rs` (check a choice against data-model.md
   `catalogue_items.icon` and `catalogue_items.colour`; `suggested_colour`) and use it in `create` in
-  `src/actions/catalogue_items.rs`, with both in the Create entry; remove `free_colour`. Add the two
+  `src/actions/catalogue_items.rs`, with both in the Create entry, shown by name and
+  as "color" and "icon" in `src/http/resources/history.rs` and `src/http/resources/labels/history.rs`
+  (research R5); remove `free_colour`. Add the two
   fields in `src/http/requests/catalogue.rs` and follow the `NewItem` uses in `tests/` and
   `database/seeders/`
 - [ ] T023 [US2] Send `pictures` and `suggested_colour` from `src/http/handlers/catalogue_items.rs`, and
@@ -148,10 +155,12 @@ show those pictures on the Price list and the Counter.
 - [ ] T024 [US2] Update `tests/f011_colours.rs` for the rules 016 replaces, each with a note naming 016
   (research R4)
 - [ ] T025 [P] [US2] Turn the mock-up's 26 drawings into `resources/pictures/items.json` (data-model.md
-  "items.json"), paths only, and compare each one's picture with the mock-up's
+  "items.json"), paths only, and compare each one's picture with the mock-up's; put the 13 colours in
+  `resources/pictures/colours.json`
 - [ ] T026 [US2] Create `resources/js/components/ItemPicture.tsx` and give `Picture.tsx` its `icon` prop
-  and teal as colour 12, keeping the drawings out of the Status page's script (research R12); add `icon`
-  to `resources/js/types/index.ts` and pass it in every use of `Picture` for an item
+  and its item colours from `colours.json`, keeping the drawings out of the Status page's script
+  (research R12); add `icon` to `resources/js/types/index.ts` and pass it in every use of `Picture` for
+  an item
 - [ ] T027 [US2] Create `resources/js/components/PicturePicker.tsx` to contracts/web-ui.md "Item form"
   (`ToggleGroup` for each choice, hidden fields, names from the page's prop) and use it in
   `ItemForm.tsx`, with the starting choice set by kind
@@ -169,19 +178,20 @@ picture and the same amounts.
 
 - [ ] T028 [P] [US3] Write failing tests in `tests/f016_picture_changes.rs` for AS3-1 to AS3-6: present
   choice sent to the form; saved and shown; past sales unchanged but for the picture; no new price;
-  a name or price change leaves the picture; a retired item can change; history says "colour: Teal to
-  Violet; icon: Stars to Folded clothes"; no change writes nothing; another kind's icon is refused
-- [ ] T029 [P] [US3] Write the failing generated test for SC-004, `f016_sc004_…`, in `tests/f016_generated.rs`: random
-  picture changes among sales, voids, stock entries and price changes leave sales, totals, stock, the
-  machine check and the ledger check equal to a run without them
+  a name or price change leaves the picture; a retired item can change; history says "color: Teal to
+  Violet; icon: Stars to Folded clothes"; no change writes nothing; another kind's icon is refused; a
+  person who is not the owner is refused
+- [ ] T029 [P] [US3] Write the failing generated test for SC-004, `f016_sc004_…`, in
+  `tests/f016_generated.rs`: random picture changes among sales, voids, stock entries and price changes
+  leave sales, totals, stock, the machine check and the ledger check equal to a run without them
 
 ### Implementation for User Story 3
 
 - [ ] T030 [US3] Take `icon` and `colour` in `update` in `src/actions/catalogue_items.rs` (data-model.md
   `catalogue_items.icon`, `catalogue_items.colour`), recording from and to; move adding or changing into
   a file of its own if this passes 300 lines
-- [ ] T031 [P] [US3] Say icon and colour by name in `src/http/resources/history.rs` and
-  `src/http/resources/labels/history.rs` (research R5)
+- [ ] T031 [P] [US3] Show a change of picture from what to what, by name, in
+  `src/http/resources/history.rs` (research R5)
 - [ ] T032 [US3] Show the present choice and send changes from Edit in
   `resources/js/components/ItemForm.tsx`, for retired items too
 
@@ -200,16 +210,17 @@ picture and the same amounts.
   at 360, 768 and 1280 px) and SC-009 (each field and action of today is there)
 - [ ] T034 [P] [US4] Write failing browser tests in `tests/browser_forms.rs` for AS4-2 and AS4-3 (machine
   and plug), AS4-4 (code stays on Escape and a press beside it), AS4-5 (one press, no second question)
-  and AS4-6 (refused password: row says so, no open form)
+  and AS4-6 (refused password: row says so, no open form);
+  and that a refused form keeps everything typed except the password
 - [ ] T035 [P] [US4] Write failing vitests: AS4-7 in `resources/js/__tests__/choice.test.tsx` (time zone)
   and `late-records.test.tsx` (tick box); and `f016 SC-010` in `controls.test.ts`, which reads every
-  file outside `ui/` for raw controls (research R10)
+  file outside `ui/` for raw controls and hand-made ones with a control's role (research R10)
 
 ### Implementation for User Story 4
 
 - [ ] T036 [P] [US4] Move the add, edit and plug forms of `resources/js/pages/Machines.tsx` into
   `resources/js/components/MachineForm.tsx` in `FormOverlay`: two parts, each saved alone, Done in the
-  footer, the plug move asked over the form
+  footer in place of Cancel, asking first if a part is not saved; the plug move asked over the form
 - [ ] T037 [P] [US4] Create `resources/js/components/PasswordForm.tsx` in `FormOverlay` and use it, with
   the add forms, in `resources/js/pages/Accounts.tsx` and `resources/js/pages/Attendants.tsx`; empty
   lists offer the Add button; a refused account's row says so
@@ -249,16 +260,16 @@ again.
   `icon` and `colour` on services and products, absent on washers and dryers
 - [ ] T046 [P] [US5] Write failing JUnit tests in
   `android/app/src/test/java/app/wattlark/attendant/ui/components/PictureTest.kt` for AS5-1 (every icon
-  in `items.json` is drawn, and the 13 colours equal the site's) and AS5-4 (unknown or missing icon and
+  in `items.json` is drawn, in each of the 13 colours) and AS5-4 (unknown or missing icon and
   colour); and in `records/ShopCacheTest.kt` beside it for AS5-2 and AS5-3
 
 ### Implementation for User Story 5
 
 - [ ] T047 [US5] Send both fields in `src/http/resources/app_sales.rs` (contracts/routes.md "Attendant
   app") and read them in `android/app/src/main/java/app/wattlark/attendant/api/Dto.kt`
-- [ ] T048 [US5] Package `resources/pictures` as an asset in `android/app/build.gradle.kts`, and draw from
-  it in `ui/components/PictureShapes.kt` and `Picture.kt`, with the 13 colours in `ui/theme/Color.kt`;
-  remove the colour by item id
+- [ ] T048 [US5] Package `resources/pictures` as an asset in `android/app/build.gradle.kts`, and draw
+  from it in `ui/components/PictureShapes.kt` and `Picture.kt`, with the item colours from `colours.json`
+  in place of those in `ui/theme/Color.kt`; remove the colour by item id
 - [ ] T049 [US5] Pass the item's icon and colour in every use of `pictureColors` under
   `android/app/src/main/java/app/wattlark/attendant/ui/`; sale lines look the item up by id in the stored
   price list
@@ -267,12 +278,12 @@ again.
 
 ## Phase 8: Polish
 
-- [ ] T050 [P] Run every automated check in `specs/016-item-icons/quickstart.md`, with nothing skipped, and compare the parity
-  list with "Expected red" (no 016 ID may be left once US5 is done)
+- [ ] T050 [P] Run every automated check in `specs/016-item-icons/quickstart.md`, with nothing skipped,
+  and compare the parity list with "Expected red" (no 016 ID may be left once US5 is done)
 - [ ] T051 [P] Walk through quickstart "By hand, on the website" at the six widths, and compare the item
   form with `mockups/icon-picker/` side by side
-- [ ] T052 Review the whole diff against `.specify/memory/constitution.md` VII: no rule in React, no unused part, no file over its
-  limit; correct what is found
+- [ ] T052 Review the whole diff against `.specify/memory/constitution.md` VII: no rule in React, no
+  unused part, no file over its limit; correct what is found
 - [ ] T053 Ask the owner for SC-001, SC-003 and SC-007 (quickstart "The owner's checks") and record the
   answers in `specs/016-item-icons/quickstart.md`
 

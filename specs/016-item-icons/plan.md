@@ -73,7 +73,7 @@ specs/016-item-icons/
 │   ├── routes.md        # props, fields, messages, app fields
 │   └── web-ui.md        # the form part, item form, price list, other pages
 ├── mockups/icon-picker/ # the agreed look
-└── tasks.md             # /speckit-tasks (not created here)
+└── tasks.md             # /speckit-tasks
 ```
 
 ### Source Code (repository root)
@@ -82,7 +82,8 @@ specs/016-item-icons/
 database/migrations/
 └── 2026_12_06_000009_create_pos_tables.rs  # edited: icon, colour 0-12, trigger
 
-resources/pictures/items.json     # new: the drawings, read by the site and the app
+resources/pictures/               # new: items.json (drawings) and colours.json, read by the site
+                                  # and the app
 
 src/
 ├── models/
@@ -116,7 +117,7 @@ android/app/
     ├── api/Dto.kt                # icon, colour
     └── ui/components/            # Picture.kt, PictureShapes.kt; ui/theme/Color.kt: 13 colours
 
-tests/                            # f016_common/, f016_pictures.rs, f016_picture_changes.rs,
+tests/                            # f016_pictures.rs, f016_picture_changes.rs,
                                   # f016_everywhere.rs, f016_generated.rs, browser_overlays.rs,
                                   # browser_price_list.rs; f011_colours.rs, browser_actions.rs,
                                   # browser_forms.rs, browser_layout.rs and parity.rs changed

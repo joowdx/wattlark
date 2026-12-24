@@ -68,4 +68,9 @@ An object from icon key to a list of pieces, drawn in order on a 100 × 100 grid
 | `width` | stroke width, with `stroke` only; ends and corners are round |
 | `evenOdd` | true, left out when false |
 
-A test holds its keys to the server's set, both ways.
+## `resources/pictures/colours.json` (colour values, not stored)
+
+A list of 13 pairs, `{ "light": "#…", "deep": "#…" }`; the place in the list is the colour's number.
+
+A server test holds both files to the set, both ways: a drawing for each icon and no other, and 13
+colours.

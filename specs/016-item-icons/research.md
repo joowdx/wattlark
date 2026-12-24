@@ -6,22 +6,25 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 
 - **Decision**: The server holds the set: 26 icon keys, each with its kind and name, and 13 colour
   numbers with names, in one new file, `src/models/item_picture.rs`. The Price list page is sent the set
-  as a prop and offers exactly that. The drawings and the colour values live with the screens (R2).
+  as a prop and offers exactly that. The drawings and the colour values live with the screens, in shared
+  files (R2).
 - **Rationale**: What is accepted is a rule, and rules stay on the server (constitution I). Names are
   needed there anyway, for the change history. Sending them means no second list to keep in step.
 - **Alternatives considered**: A list in both places with a test between them: two lists for nothing. A
   database table: the set is not the shop's data, and the owner cannot change it.
 
-## R2. One source for the drawings
+## R2. One source for the drawings and the colour values
 
-- **Decision**: One file, `resources/pictures/items.json`: per icon, a list of pieces on the 100 grid
-  (path, fill or stroke as `light`, `deep` or `white`, opacity, stroke width). The site imports it; the
-  app packages the same file as an asset. The mock-up's shapes and transforms are turned into plain
+- **Decision**: Two files in `resources/pictures/`. `colours.json` holds the light and deep value of each
+  of the 13 colours, by number. `items.json` holds the drawings: per icon, a list of pieces on the 100 grid
+  (path, fill or stroke as `light`, `deep` or `white`, opacity, stroke width). The site imports both; the
+  app packages the same files as assets. The mock-up's shapes and transforms are turned into plain
   paths once, and the result is compared with the mock-up by eye and by picture.
 - **Rationale**: The tablet must show the same icon (FR-011). Its pictures are already pieces on the
-  same grid (`PictureShapes.kt`), drawn from path text, so it can read this file as it is. The file is
+  same grid (`PictureShapes.kt`), drawn from path text, so it can read the drawings as they are. That file is
   about 20 KB, under 5 KB compressed.
-- **Alternatives considered**: Drawings written twice, in TSX and Kotlin: 24 chances to differ. The
+- **Alternatives considered**: Drawings and colours written twice, in TSX and Kotlin: many chances to
+  differ, and no test could see both. The
   server sending the drawing with each item: larger answers, and a picture is not the server's concern.
 
 ## R3. How the choice is stored
@@ -51,7 +54,8 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 
 - **Decision**: `icon` and `colour` go into the item's Create and Update entries. A change is recorded
   as `{"from": …, "to": …}`, with the key and the number. The page puts the names in when it shows them:
-  "colour: Teal to Pink; icon: Stars to Shoe".
+  "color: Teal to Pink; icon: Stars to Shoe". The owner reads "color" everywhere, as decided in the
+  spec; code, fields and props keep `colour`.
 - **Rationale**: `history.rs` already shows `from`/`to` pairs, and names are looked up in labels, so the
   tamper-evident record holds stable values. The sales ledger check reads only the price part of an
   item's entries, and a test keeps it so with a picture change between two prices.
@@ -115,13 +119,15 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 | `components/Empty.tsx` | same part, built from shadcn `Empty`; may take a button |
 
 - **Check**: A vitest reads every file outside `ui/` and fails on a raw `<button>`, `<select>`,
-  `<textarea>`, `<table>`, `<dialog>` or `<input>` that is not `type="hidden"` (SC-010).
+  `<textarea>`, `<table>`, `<dialog>` or `<input>` that is not `type="hidden"`, or on
+  a hand-made one with a role such as `listbox`, `option`, `checkbox`, `radio`, `dialog` or `menu`
+  (SC-010).
 - **Rationale**: Changing the shared parts from inside means the pages that use them do not change.
 
 ## R11. The Price list on a narrow window
 
 - **Decision**: `Catalogue.tsx` gives the same items to `ItemTable` from 821 px and `ItemRows` below it.
-  A row is an `Item`: picture, name, one line of kind, price and stock, and one `DropdownMenu` that
+  A row is an `Item`: picture, name over kind and stock, price over unit, and one `DropdownMenu` that
   holds Edit, Retire or Put back, and since when the price holds. Only one of the two is mounted.
 - **Consequence**: `f011_as4_5…` looks for table rows on a phone; the Price list is checked by its own
   016 test instead, and the other pages stay in the old one.
@@ -144,9 +150,10 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
 
 ## R14. Order of work, and the other branch
 
-- **Decision**: 016 is built on its own branch and worktree from `master`, in this order: the shared
-  form part; the Price list and its form (US1); the set, storage, pictures and choices (US2, US3); other
-  forms (US4); tablet (US5). US5 starts only when branch `claude/epic-zhukovsky-893610` (specs 014 and 015) is on `master`.
+- **Decision**: 016 is built on its own branch and worktree from `master`, in this order: the shared form
+  part; the Price list and its form (US1); the set, storage, pictures and choices (US2, US3); other forms
+  (US4); tablet (US5). US5 starts only when branch `claude/epic-zhukovsky-893610` (specs 014 and 015) is
+  on `master`.
 - **Rationale**: That branch changes 137 files. It does not touch `actions/catalogue_items.rs`,
   `Catalogue.tsx`, `Picture.tsx`, `DataTable.tsx` or `ItemCards.tsx`, where most of 016's website work
   is. Both edit `create_pos_tables.rs`, `catalogue_item.rs`, `resources/sales.rs`, `counters.rs`,
@@ -154,7 +161,7 @@ Facts were read from the code on `master` at `6a889d8` and from the installed pa
   `SaleList.tsx`, all with small changes from 016; the second to land resolves them. If 014/015 lands
   before 016 starts, there is nothing to resolve, so that is the better order.
 - **After both are in**: that branch's payment method page opens its forms in the page, as the others do
-  today. It is not in FR-020. Its two forms move onto `FormOverlay` then, so the site has one way.
+  today. FR-020 names its two forms, which move onto `FormOverlay` then.
 
 ## R15. Tests
 

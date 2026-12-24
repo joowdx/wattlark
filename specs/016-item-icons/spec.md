@@ -38,12 +38,12 @@ The drawings and the way to choose them are in the mock-ups:
   click through. In a narrow window the form is the sheet. It is made from the site's own controls
   (FR-030), so its list, choices and buttons are the ones the real form will have. Nothing in it is saved.
 
-Out of scope: uploading pictures; the owner drawing or adding icons; any colour outside the set;
-choosing a picture for washers and dryers; pictures that move for services and products; suggesting an
-icon from the item's name; choosing icons in the attendant app; forms that are always on their page (the
-Counter, Record stock, Close the shift, Add a plug by hand, the scan, the password asked again on Plugs,
-the answer to a held record, shop settings, sign-in and first setup), except that their controls follow
-FR-030; the attendant app's own screens.
+Out of scope: uploading pictures; the owner drawing or adding icons; any colour outside the set; choosing
+a picture for washers and dryers; pictures that move for services and products; suggesting an icon from
+the item's name; choosing icons in the attendant app; forms that are always on their page (the Counter,
+Record stock, Close the shift, Add a plug by hand, the scan, the password asked again on Plugs, the
+answers to a held record and to a void request, shop settings, sign-in and first setup), except that
+their controls follow FR-030; the attendant app's own screens.
 
 ### Rules this feature changes
 
@@ -245,6 +245,10 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - The server cannot be reached when a form is sent: the form stays open, says it was not saved, and keeps
   what was typed.
 - The browser's Back button is pressed with a form open: it goes to the page before, as always.
+- The window becomes wider or narrower than 821 px with a form open, as when a tablet is turned: the form
+  keeps the shape it opened in, stays wholly on the screen, and keeps what was typed.
+- One part of a machine's form is saved and the other has changes: Done, which stands in place of Cancel
+  there, asks before throwing them away.
 - The phone's keyboard is open: the field being typed in and the Save button can both be reached.
 - Someone who is not the shop's owner tries to change a picture: refused, as for any change to the price
   list.
@@ -295,13 +299,15 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - **FR-020**: These forms MUST open over the page and MUST NOT move anything on it: adding and editing a
   price list item; adding and editing a machine, its plug included; adding an account, and its new
   password; adding an attendant, and their new password; enrolling a phone; reversing a stock entry;
-  voiding a sale.
+  voiding a sale; and, once spec 015 is in, adding and editing a payment method.
 - **FR-021**: In a window 821 px or wider the form MUST be a pop-up in the middle; in a narrower one, a
-  sheet from the bottom edge, as wide as the screen.
+  sheet from the bottom edge, as wide as the screen. The width when the form opens decides (see Edge
+  Cases).
 - **FR-022**: Only one form MUST be open at a time. A yes-or-no question, such as moving a plug or
   throwing away changes, MAY appear over it.
 - **FR-023**: The form MUST close with its Cancel button, a close button in its corner, Escape, and a
-  press beside it. All but Cancel MUST ask first when something was changed.
+  press beside it. All but Cancel MUST ask first when something was changed. A machine's form and a new
+  phone's code have Done instead of Cancel; Done on a machine's form asks too.
 - **FR-024**: An accepted form MUST close, except a machine's (AS4-2) and a new phone's (AS4-4), and
   leave the page at the same place with the change shown. A refused one MUST stay open with its messages
   and everything typed except passwords.
@@ -359,7 +365,8 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 ### Measurable Outcomes
 
 - **SC-001**: An owner picks an icon and a colour for a new item in under 15 seconds, without help.
-- **SC-002**: Adding an item without caring about its picture takes no more steps than before.
+- **SC-002**: Adding an item without caring about its picture takes no more steps than before,
+  apart from pressing Add item when the list is empty, where the form used to be open already.
 - **SC-003**: Shown the price list at normal size with the names covered, the owner names what at least
   22 of the 24 icons stand for.
 - **SC-004**: In 100% of test cases, changing pictures leaves every sale, total, stock count and machine
@@ -372,7 +379,9 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - **SC-008**: In 100% of test cases, for every form in FR-020, nothing on the page behind changes place
   when the form opens, and the page is at the same scroll position after it closes.
 - **SC-009**: Everything the owner could do with these forms before can still be done, in no more steps,
-  except that Edit and Retire on a narrow Price list are one press further, in the item's menu.
+  except one more press for each of these: Edit and Retire on a narrow Price list, which are in the
+  item's menu; and adding the first item, account or attendant, and the new password of a refused
+  account, whose forms used to be open already (FR-026).
 - **SC-010**: A check of every owner page finds no control outside the site's one set.
 
 ## Assumptions

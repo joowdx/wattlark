@@ -26,7 +26,7 @@ Answers are as today: a redirect to the Price list with a message, or the form a
 |---|---|---|
 | unknown icon | `icon` | "Choose one of the icons shown." |
 | an icon of another kind | `icon` | "This icon is for services." / "This icon is for products." |
-| a colour outside the set | `colour` | "Choose one of the colours shown." |
+| a colour outside the set | `colour` | "Choose one of the colors shown." |
 | either, for a washer or dryer item | the field sent | "A washer or dryer item has the machine's picture." |
 
 ## Other props that carry a picture
