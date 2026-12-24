@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import org.junit.After
@@ -215,13 +216,18 @@ class EnrolmentTest {
     fun f013_an_enrolled_tablet_makes_contact_and_learns_the_time() = runTest(timeout = 20.seconds) {
         enrolled()
         container.records.add(container.records.enrolments().single(), newRecord("a1"), RecordState.Waiting)
-        server.enqueue(
-            apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
-                .newBuilder().addHeader(NOW_HEADER, "1798084800000").build(),
-        )
+        // What waits is sent at the same time, and may come first.
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = if (request.url.encodedPath.endsWith("/contact")) {
+                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+                    .newBuilder().addHeader(NOW_HEADER, "1798084800000").build()
+            } else {
+                apiResponse(503, "{}")
+            }
+        }
 
         val contact = launch { container.keepContact() }
-        val request = withContext(Dispatchers.IO) { server.takeRequest() }
+        val request = withContext(Dispatchers.IO) { generateSequence { server.takeRequest() }.first { it.url.encodedPath.endsWith("/contact") } }
         assertEquals(ServerState.Sending, container.contact.state.first { it != ServerState.Here })
         contact.cancel()
 
