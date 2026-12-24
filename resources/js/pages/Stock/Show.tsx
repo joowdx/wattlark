@@ -1,12 +1,12 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import ConfirmButton from '@/components/ConfirmButton';
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
-import FormError from '@/components/FormError';
+import FormOverlay from '@/components/FormOverlay';
 import LateTimes from '@/components/LateTimes';
 import OfflineNotice from '@/components/OfflineNotice';
+import { OverlayForm } from '@/components/OverlayForm';
 import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
 import StockRangeForm from '@/components/StockRangeForm';
@@ -16,6 +16,7 @@ import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FieldDescription } from '@/components/ui/field';
 import { WRITE_OFF_REASONS, withDevice } from '@/lib/labels';
 import { stock, stockEntryReversals } from '@/lib/routes';
 import type {
@@ -62,6 +63,8 @@ export default function StockShow({
 }) {
     // They come in the order made, which the time alone does not give (013 AS6-6).
     const newest = [...entries].reverse();
+    /** The entry whose reverse form is open. */
+    const [reversing, setReversing] = useState<string | null>(null);
 
     return (
         <>
@@ -102,9 +105,20 @@ export default function StockShow({
                 {newest.length === 0 ? (
                     <Empty>No stock entries on these days.</Empty>
                 ) : (
-                    <EntryTable rows={newest} tz={shop.time_zone} />
+                    <EntryTable
+                        rows={newest}
+                        tz={shop.time_zone}
+                        onReverse={setReversing}
+                    />
                 )}
             </section>
+            {reversing && (
+                <ReverseEntry
+                    entryId={reversing}
+                    item={item.name}
+                    onClose={() => setReversing(null)}
+                />
+            )}
         </>
     );
 }
@@ -184,16 +198,15 @@ function facts(row: StockEntryRow): string | null {
 const detail = (row: StockEntryRow) =>
     [facts(row), row.entry.note].filter(Boolean).join(' · ');
 
-const reverseId = (row: StockEntryRow) => `reverse-${row.entry.id}`;
-
-function EntryTable({ rows, tz }: { rows: StockEntryRow[]; tz: string }) {
-    /** The entries whose reverse form is open. */
-    const [open, setOpen] = useState<string[]>([]);
-    const toggle = (id: string) =>
-        setOpen((ids) =>
-            ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id],
-        );
-
+function EntryTable({
+    rows,
+    tz,
+    onReverse,
+}: {
+    rows: StockEntryRow[];
+    tz: string;
+    onReverse: (entryId: string) => void;
+}) {
     return (
         <DataTable
             label="Entries"
@@ -203,20 +216,7 @@ function EntryTable({ rows, tz }: { rows: StockEntryRow[]; tz: string }) {
                 {
                     key: 'entry',
                     label: 'Entry',
-                    cell: (row) => (
-                        <>
-                            <EntryFacts row={row} />
-                            {open.includes(row.entry.id) &&
-                                row.reversible &&
-                                !row.reversed && (
-                                    <ReverseForm
-                                        id={reverseId(row)}
-                                        entryId={row.entry.id}
-                                        onDone={() => toggle(row.entry.id)}
-                                    />
-                                )}
-                        </>
-                    ),
+                    cell: (row) => <EntryFacts row={row} />,
                 },
                 {
                     key: 'time',
@@ -246,10 +246,7 @@ function EntryTable({ rows, tz }: { rows: StockEntryRow[]; tz: string }) {
                     key: 'action',
                     label: 'Action',
                     align: 'end',
-                    cell: (row) =>
-                        entryAction(row, open.includes(row.entry.id), () =>
-                            toggle(row.entry.id),
-                        ),
+                    cell: (row) => entryAction(row, onReverse),
                 },
             ]}
         />
@@ -276,7 +273,7 @@ function EntryFacts({ row }: { row: StockEntryRow }) {
     );
 }
 
-function entryAction(row: StockEntryRow, open: boolean, onToggle: () => void) {
+function entryAction(row: StockEntryRow, onReverse: (id: string) => void) {
     if (row.reversed) {
         return <Badge variant="outline">Reversed</Badge>;
     }
@@ -285,59 +282,47 @@ function entryAction(row: StockEntryRow, open: boolean, onToggle: () => void) {
         <Button
             size="sm"
             variant="outline"
-            aria-expanded={open}
-            aria-controls={reverseId(row)}
-            onClick={onToggle}
+            onClick={() => onReverse(row.entry.id)}
         >
-            {open ? 'Close' : 'Reverse'}
+            Reverse
         </Button>
     ) : null;
 }
 
-function ReverseForm({
-    id,
+/** Asks why an entry is wrong, over the page, and reverses it (016 AS4-5). */
+function ReverseEntry({
     entryId,
-    onDone,
+    item,
+    onClose,
 }: {
-    id: string;
     entryId: string;
-    onDone: () => void;
+    item: string;
+    onClose: () => void;
 }) {
-    const form = useForm({ note: '' });
-    const send = () =>
-        form.post(stockEntryReversals.store.url(entryId), {
-            preserveScroll: true,
-            onSuccess: onDone,
-        });
-
     return (
-        <form
-            id={id}
-            onSubmit={(e) => e.preventDefault()}
-            className="flex max-w-md flex-col gap-4 pt-3 pb-1 font-normal"
-        >
-            <FormError errors={form.errors} />
-            <Field
-                id={`${id}-note`}
-                label="Why is this entry wrong?"
-                autoComplete="off"
-                required
-                value={form.data.note}
-                onChange={(e) => form.setData('note', e.target.value)}
-                error={form.errors.note}
-            />
-            <ConfirmButton
-                title="Reverse this entry?"
-                description="A reversal entry cancels its change to the stock. The entry stays in the history."
-                confirmLabel="Reverse"
-                busyLabel="Reversing…"
-                processing={form.processing}
-                variant="outline"
-                className="self-start"
-                onConfirm={send}
+        <FormOverlay title={`Reverse stock entry of ${item}`} onClose={onClose}>
+            <OverlayForm
+                form={stockEntryReversals.store.form(entryId)}
+                save="Reverse"
+                saving="Reversing…"
+                destructive
             >
-                Reverse
-            </ConfirmButton>
-        </form>
+                {({ errors }) => (
+                    <>
+                        <FieldDescription>
+                            A reversal entry cancels its change to the stock.
+                            The entry stays in the history.
+                        </FieldDescription>
+                        <Field
+                            id={`reverse-${entryId}-note`}
+                            name="note"
+                            label="Why is this entry wrong?"
+                            autoComplete="off"
+                            error={errors.note}
+                        />
+                    </>
+                )}
+            </OverlayForm>
+        </FormOverlay>
     );
 }

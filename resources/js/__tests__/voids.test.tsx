@@ -20,6 +20,26 @@ vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
 
     return {
+        Form: ({
+            action,
+            children,
+        }: {
+            action: string;
+            children: (state: object) => ReactNode;
+        }) => (
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    const body = new FormData(e.currentTarget);
+                    state.posted.push({
+                        url: action,
+                        body: Object.fromEntries(body),
+                    });
+                }}
+            >
+                {children({ errors: {}, processing: false })}
+            </form>
+        ),
         Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
         usePage: () => ({
             props: {
