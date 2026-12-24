@@ -106,7 +106,7 @@ function Machine({ kind, running }: { kind: MachineKind; running: boolean }) {
 
     return (
         <>
-            <svg viewBox="0 0 100 100" className="absolute inset-0">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
                 <circle cx="50" cy="50" r="42" fill="#fff" opacity=".25" />
                 <circle cx="50" cy="50" r="36" fill="#fff" />
                 <circle cx="50" cy="50" r="28" fill={deep} />
@@ -129,7 +129,7 @@ function Machine({ kind, running }: { kind: MachineKind; running: boolean }) {
                     )}
                 </div>
             )}
-            <svg viewBox="0 0 100 100" className="absolute inset-0">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
                 <path
                     d="M29 42a23 23 0 0 1 12-13"
                     fill="none"

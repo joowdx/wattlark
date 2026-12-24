@@ -278,6 +278,19 @@ describe('held records', () => {
         expect(screen.queryByText('Accept anyway')).toBeNull();
     });
 
+    it('f016 AS4-7 the tick box is the one of the set, and its words tick it too', () => {
+        render(<HeldRecords open={[held({ waiting: 1 })]} decided={[]} />);
+        const box = screen.getByRole('checkbox', {
+            name: 'Same answer for the 1 record of this sale',
+        });
+        expect(box.dataset.slot).toBe('checkbox');
+        expect(box.getAttribute('aria-checked')).toBe('false');
+        fireEvent.click(screen.getByText(/^Same answer for the/));
+        expect(box.getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(box);
+        expect(box.getAttribute('aria-checked')).toBe('false');
+    });
+
     it('f013 AS6-4 another problem is told, and may be accepted anyway', () => {
         state.errors = {
             _code: 'reference_used',

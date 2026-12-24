@@ -7,9 +7,6 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
 
-/** Changed once 015 is on master, which changes these too (016 tasks T041). */
-const WAITING = ['components/HeldRecordCard.tsx', 'components/ItemCards.tsx'];
-
 const RAW = /<(button|select|textarea|table|dialog|details)\b/g;
 const INPUT = /<input\b(?![^>]*type="hidden")/g;
 const HAND_MADE =
@@ -40,21 +37,11 @@ function controls(path: string): string[] {
 }
 
 describe('controls', () => {
-    const found = Object.fromEntries(
-        sources(ROOT)
-            .map((path) => [relative(ROOT, path), controls(path)] as const)
-            .filter(([, raw]) => raw.length > 0),
-    );
-
     it('f016 SC-010 finds no control outside the one set', () => {
-        const others = Object.keys(found).filter((f) => !WAITING.includes(f));
+        const found = sources(ROOT)
+            .map((path) => [relative(ROOT, path), controls(path)] as const)
+            .filter(([, raw]) => raw.length > 0);
 
-        expect(others.map((file) => [file, found[file]])).toEqual([]);
-    });
-
-    it('waits for no file that has changed already', () => {
-        expect(Object.keys(found).filter((f) => WAITING.includes(f))).toEqual(
-            WAITING,
-        );
+        expect(found).toEqual([]);
     });
 });

@@ -1,4 +1,5 @@
 import Picture from '@/components/Picture';
+import { Button } from '@/components/ui/button';
 import type { CounterItem } from '@/types';
 
 /** What the shop sells, each a card to tap; `picked` counts the units already in the sale. */
@@ -17,11 +18,12 @@ export default function ItemCards({
             className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-1 min-[821px]:-mx-3 phone:grid-cols-2"
         >
             {items.map((item) => (
-                <button
+                <Button
                     key={item.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => onPick(item)}
-                    className="relative flex flex-col items-start rounded-lg p-3 text-left hover:bg-muted active:bg-accent phone:p-2"
+                    className="relative flex-col items-start justify-start gap-0 rounded-lg p-3 text-left font-normal whitespace-normal hover:bg-muted active:bg-accent phone:p-2"
                 >
                     <Picture
                         kind={item.kind}
@@ -35,7 +37,7 @@ export default function ItemCards({
                     </span>
                     <OnHand item={item} />
                     <Count of={picked(item)} />
-                </button>
+                </Button>
             ))}
         </section>
     );

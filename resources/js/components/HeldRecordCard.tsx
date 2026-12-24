@@ -8,6 +8,8 @@ import Row from '@/components/Row';
 import SaleMarks from '@/components/SaleMarks';
 import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
 import { heldDecisions, noShiftSales, shifts } from '@/lib/routes';
 import type {
@@ -281,13 +283,12 @@ function Decide({ record }: { record: HeldRecordRow }) {
                 error={errors.reason}
             />
             {record.waiting > 0 && (
-                <label className="flex min-h-11 items-center gap-3">
-                    <input
-                        type="checkbox"
-                        className="size-5 accent-primary"
+                <Label className="flex min-h-11 items-center gap-3 text-base leading-normal font-normal">
+                    <Checkbox
+                        className="size-5"
                         checked={form.data.with_waiting}
-                        onChange={(e) =>
-                            form.setData('with_waiting', e.target.checked)
+                        onCheckedChange={(ticked) =>
+                            form.setData('with_waiting', ticked === true)
                         }
                     />
                     <span>
@@ -297,7 +298,7 @@ function Decide({ record }: { record: HeldRecordRow }) {
                             : `${record.waiting} records`}{' '}
                         of this {parent(record.kind)}
                     </span>
-                </label>
+                </Label>
             )}
             {errors.outcome && (
                 <p role="alert" className="text-destructive">

@@ -212,7 +212,7 @@ picture and the same amounts.
   and plug), AS4-4 (code stays on Escape and a press beside it), AS4-5 (one press, no second question)
   and AS4-6 (refused password: row says so, no open form);
   and that a refused form keeps everything typed except the password
-- [ ] T035 [P] [US4] Write failing vitests: AS4-7 in `resources/js/__tests__/choice.test.tsx` (time zone)
+- [X] T035 [P] [US4] Write failing vitests: AS4-7 in `resources/js/__tests__/choice.test.tsx` (time zone)
   and `late-records.test.tsx` (tick box); and `f016 SC-010` in `controls.test.ts`, which reads every
   file outside `ui/` for raw controls and hand-made ones with a control's role (research R10)
 
@@ -232,7 +232,7 @@ picture and the same amounts.
   question
 - [X] T040 [P] [US4] Rebuild `resources/js/components/SearchList.tsx` on `Command` in `Popover`; it keeps
   what it gives to `Choice.tsx`, which works inside a form over the page
-- [ ] T041 [P] [US4] Use `Checkbox` in `resources/js/components/HeldRecordCard.tsx` and `Button` tiles in
+- [X] T041 [P] [US4] Use `Checkbox` in `resources/js/components/HeldRecordCard.tsx` and `Button` tiles in
   `resources/js/components/ItemCards.tsx`, and `Button asChild` with `Badge` for the links in
   `resources/js/components/Tabs.tsx`, with the same look
 - [X] T042 [P] [US4] Rebuild `resources/js/components/DataTable.tsx` on shadcn `Table`, keeping its phone
