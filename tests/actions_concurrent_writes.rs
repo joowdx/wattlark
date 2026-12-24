@@ -7,7 +7,10 @@ use std::time::Duration;
 
 use app::actions::sales::{self, NewLine, NewSale};
 use app::actions::{catalogue_items, shift_closings, shifts};
-use app::models::{AuditEntry, ChainStatus, Payment, Plug, Reading, Sale, Shift};
+use app::models::{
+    AuditAction, AuditEntity, AuditEntry, ChainStatus, Payment, Plug, Reading, Sale, Shift,
+};
+use app::services::{AuditGate, sales_ledger};
 use app::support::{Money, now_ms};
 use f003_common::*;
 use laravel::db;
@@ -130,6 +133,35 @@ async fn the_audit_chain_stays_whole_when_actions_run_together(app: Application)
             entries: 4 * ROUNDS as u64
         }
     );
+}
+
+/// Gives the factory's prices the entries that creating the items would have written.
+async fn audit_prices(p: &Pos) {
+    for item in [&p.wash, &p.dry, &p.detergent] {
+        let price = item.current_price().await.unwrap().unwrap();
+        let data = sales_ledger::price_data(&price);
+        let (entity, action) = (AuditEntity::Item, AuditAction::Create);
+        ledger::record(&p.owner, &p.shop, entity, item.id, action, data).await;
+    }
+}
+
+/// A check that read the entries before a sale and the rows after it would call the sale
+/// unrecorded, and configuration changes would be refused.
+#[laravel::test(app = on_its_own_file)]
+async fn the_audit_check_raises_no_alarm_while_sales_are_saved(app: Application) {
+    let p = migrated_pos(&app).await;
+    audit_prices(&p).await;
+    let gate = AuditGate::default();
+    let keep_checking = async {
+        loop {
+            let status = gate.verify().await.unwrap();
+            assert!(matches!(status, ChainStatus::Intact { .. }), "{status:?}");
+        }
+    };
+    tokio::select! {
+        () = keep_checking => unreachable!("the checks never end"),
+        () = work_shifts(&p) => {}
+    }
 }
 
 /// Retention deletes a day of readings in one transaction, which holds the write lock for a while.

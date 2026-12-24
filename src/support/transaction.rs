@@ -1,5 +1,5 @@
-//! The one way actions and services write more than one row: a transaction that waits its turn
-//! beside the recorder and other saves instead of failing.
+//! The one way actions and services open a transaction: `write` waits its turn beside the
+//! recorder and other saves instead of failing, and `read` sees one moment of the store.
 
 use laravel::db;
 
@@ -17,6 +17,12 @@ pub async fn write<T>(
         work().await
     })
     .await
+}
+
+/// Runs the queries of `work` on one snapshot, so rows saved meanwhile are in all of them or in
+/// none. It holds up no writer. SQLite only: PostgreSQL would need REPEATABLE READ for this.
+pub async fn read<T>(work: impl AsyncFnOnce() -> laravel::Result<T>) -> laravel::Result<T> {
+    db::transaction(async |_| work().await).await
 }
 
 /// SQLite waits for another write only at a transaction's first statement. A transaction that
