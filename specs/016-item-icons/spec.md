@@ -338,7 +338,8 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 
 - **FR-017**: Both choices MUST work by keyboard, touch and screen reader. Every icon and colour MUST
   have a name that is read out, the chosen one MUST be marked by more than its colour, and each MUST be a
-  target of at least 44 px.
+  target of at least 44 px. An icon choice MUST be no larger than 64 px at any width: a wider form fits
+  more of them in a row, not bigger ones.
 - **FR-018**: Every form in FR-020 MUST work from 360 px wide up with no sideways scrolling.
 - **FR-019**: The icons MUST come with the site and the app; nothing is loaded from the internet.
 - **FR-028**: While a form is open, keyboard and screen reader MUST stay within it. When it closes, they

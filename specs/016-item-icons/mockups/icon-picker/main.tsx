@@ -491,7 +491,7 @@ function ItemForm({
                         label="Icon"
                         value={data.icon}
                         onChange={(icon) => set({ icon })}
-                        className="grid grid-cols-7 gap-3 p-1 phone:grid-cols-5"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-3 p-1"
                     >
                         {ICONS[data.kind].map(([key, name]) => (
                             <ToggleGroupItem

@@ -36,3 +36,4 @@
 - US5 depends on the attendant app work on that branch being finished.
 - Checked again after one set of controls was added (FR-030, AS4-7, SC-010).
 - Checked again after the phone's price list became rows (FR-031, AS1-9; SC-009 reworded for the menu).
+- Checked again after the icon choices got a largest size (FR-017).
