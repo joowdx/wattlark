@@ -60,7 +60,7 @@ class Recorder(
 
     private suspend fun keepAndAsk(made: NewRecord): Recorded {
         val enrolment = store.enrolments().last()
-        if (serverIsAway() || store.records.first().isNotEmpty()) {
+        if (serverIsAway() || store.records.first().any { it.enrolmentId == enrolment.id }) {
             store.add(enrolment, made, RecordState.Waiting)
             return Recorded.Kept
         }

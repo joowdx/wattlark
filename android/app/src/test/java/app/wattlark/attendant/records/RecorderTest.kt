@@ -60,6 +60,17 @@ class RecorderTest {
     }
 
     @Test
+    fun f013_as1_1_what_waits_for_an_earlier_server_holds_up_no_sale() = runTest {
+        val old = store.enrol("p0", "old-token", Ref("s0", "Old St"), ServerAddress("192.168.1.9", 8731, "pin"))
+        store.add(old, wash.madeBy(ana, tablet), RecordState.Waiting)
+        val recorder = recorder()
+        store.enrol("p1", "phone-token", Ref("s1", "Main St"), ServerAddress("192.168.1.20", 8731, "pin"))
+        server = { stored(it) }
+
+        assertTrue(recorder.record(ana, wash) is Recorded.Stored)
+    }
+
+    @Test
     fun f013_as1_3_a_sale_without_an_answer_is_kept_after_3_seconds() = runTest {
         server = { awaitCancellation() }
 
