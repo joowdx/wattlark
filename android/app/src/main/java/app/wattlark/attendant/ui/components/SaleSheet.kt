@@ -123,6 +123,9 @@ private fun Foot(model: SaleSheetModel, actions: SaleSheetActions, modifier: Mod
     Column(modifier = modifier.then(margin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val method = model.payment.method
         if (model.payment.hasChoice) PaymentChoice(model.payment, actions)
+        if (!model.payment.isKnown) {
+            Text(stringResource(R.string.sale_only_cash_yet), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
+        }
         if (method?.asksReference == true) {
             FormField(
                 value = model.payment.reference,

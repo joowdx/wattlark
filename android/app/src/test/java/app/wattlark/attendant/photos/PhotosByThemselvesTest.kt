@@ -96,6 +96,6 @@ class PhotosByThemselvesTest {
     private val RecordedRequest.name get() = url.pathSegments.last()
 
     private companion object {
-        const val STANDING = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true}"""
+        const val STANDING = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true,"methods_revision":0}"""
     }
 }

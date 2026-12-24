@@ -37,6 +37,18 @@ class OfflineSaleTest : ScreenTest() {
     }
 
     @Test
+    fun f015_until_the_methods_are_known_only_cash_can_be_taken_and_a_line_says_so() {
+        shop.drop("GET payment-methods")
+        showHome()
+        tap(spoken("Detergent"))
+        tap(button("Pay"))
+        see("Other payment methods are not available yet.")
+        gone(button("GCash"))
+        tap(button("Confirm ₱ 15.00"))
+        see(tab("Shift"))
+    }
+
+    @Test
     fun f013_as1_6_a_shift_is_closed_without_the_server() {
         openShiftThenCutOff()
         tap(spoken("Detergent"))

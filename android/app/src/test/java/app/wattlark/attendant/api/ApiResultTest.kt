@@ -219,12 +219,12 @@ class ApiResultTest {
     @Test
     fun f013_contact_goes_out_with_the_tablets_token() = runTest {
         server.enqueue(
-            apiResponse(200, """{"through":44,"revoked":false,"sign_in":"live","session":"signed_out","recording":true}"""),
+            apiResponse(200, """{"through":44,"revoked":false,"sign_in":"live","session":"signed_out","recording":true,"methods_revision":0}"""),
         )
 
         val result = apiCall { api.contact("phone-token", ContactRequest(waiting = 3, onScreen = true, signInId = null)) }
 
-        assertEquals(ApiResult.Ok(Standing(44, revoked = false, "live", "signed_out", recording = true)), result)
+        assertEquals(ApiResult.Ok(Standing(44, revoked = false, "live", "signed_out", recording = true, methodsRevision = 0)), result)
         val request = server.takeRequest()
         assertEquals("/api/attendant/v1/contact", request.url.encodedPath)
         assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])

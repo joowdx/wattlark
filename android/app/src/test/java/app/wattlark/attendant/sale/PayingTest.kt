@@ -2,11 +2,14 @@ package app.wattlark.attendant.sale
 
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.PaymentMethods
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.pay.FoundNumber
 import app.wattlark.attendant.pay.ReadReceipt
 import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.record
+import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
@@ -187,6 +190,35 @@ class PayingTest {
 
         assertEquals(setOf("shift", "lines", "payment", "version_id"), sale.recordedData().keys)
         assertTrue(photos().isEmpty())
+    }
+
+    @Test
+    fun f015_as7_3_an_open_sale_keeps_its_items_when_its_method_goes_away() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.referenceChanged("7012345678901")
+        val before = sale.state.value
+
+        shop.container.cache.keep(Answer.Methods, ApiResult.Ok(PaymentMethods(revision = 3, methods = emptyList()), through = 0))
+        val state = sale.state.first { it.payment.methods.isEmpty() }
+
+        assertEquals(before.lines, state.lines)
+        assertTrue(state.sheetOpen)
+        assertFalse("another way to pay is chosen first", state.canConfirm)
+        sale.payCash()
+        assertTrue(sale.state.value.canConfirm)
+    }
+
+    @Test
+    fun f015_a_list_that_was_never_received_is_told_from_a_shop_with_only_cash() = runTest(timeout = 20.seconds) {
+        val away = TestShop(folder.newFolder())
+        away.server.close()
+        val unknown = SaleViewModel(away.container).state.first { !it.loading }
+        assertFalse(unknown.payment.isKnown)
+        away.close()
+
+        shop.methods = """{"revision":0,"methods":[]}"""
+        val onlyCash = SaleViewModel(shop.container).state.first { it.payment.isKnown }
+        assertFalse(onlyCash.payment.hasChoice)
     }
 
     @Test

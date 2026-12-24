@@ -114,8 +114,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             }.collect { _state.update(it) }
         }
         viewModelScope.launch {
-            container.cache.watch(Answer.Methods).filterNotNull().collect { last ->
-                _state.update { it.copy(payment = it.payment.offering(last.value.methods)) }
+            container.paymentMethods.methods.filterNotNull().collect { methods ->
+                _state.update { it.copy(payment = it.payment.offering(methods)) }
             }
         }
         load()
@@ -132,13 +132,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun load() {
         loadCatalogue()
-        loadMethods()
-    }
-
-    /** Without an answer the last methods stay on offer. */
-    private fun loadMethods() = viewModelScope.launch {
-        val result = container.call { paymentMethods() }
-        if (result is ApiResult.Ok) container.cache.keep(Answer.Methods, result)
+        viewModelScope.launch { container.paymentMethods.refresh() }
     }
 
     fun loadCatalogue() {

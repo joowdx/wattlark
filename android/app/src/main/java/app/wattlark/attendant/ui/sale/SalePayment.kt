@@ -6,13 +6,18 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.records.Paid
 
-/** How the sale on screen is paid: in cash until one of the shop's [methods] is chosen (015). */
+/** How the sale on screen is paid: in cash until one of the shop's methods is chosen (015). */
 data class SalePayment(
-    val methods: List<PaymentMethod> = emptyList(),
+    private val offered: List<PaymentMethod>? = null,
     private val methodId: String? = null,
     val reference: String = "",
     val receipt: TakenReceipt? = null,
 ) {
+    /** False until the tablet has received once what the shop takes. */
+    val isKnown: Boolean get() = offered != null
+
+    val methods: List<PaymentMethod> get() = offered.orEmpty()
+
     val isCash: Boolean get() = methodId == null
 
     /** The chosen method as it is now; null for cash, and when the method is no longer offered. */
@@ -27,7 +32,7 @@ data class SalePayment(
     val paid: Paid? get() = if (isCash) Paid.Cash else method?.takeIf { isComplete }?.let { by(it) }
 
     /** What the shop takes now; the choice stays. */
-    fun offering(methods: List<PaymentMethod>) = copy(methods = methods)
+    fun offering(methods: List<PaymentMethod>) = copy(offered = methods)
 
     fun cash() = copy(methodId = null)
 
@@ -41,7 +46,7 @@ data class SalePayment(
     /** A number beside a photo goes with it: alone it would pass for a typed one. */
     fun withoutReceipt() = if (receipt == null) this else copy(receipt = null, reference = "")
 
-    fun forNextSale() = SalePayment(methods)
+    fun forNextSale() = SalePayment(offered)
 
     private fun by(method: PaymentMethod): Paid.By {
         val paid = Paid.By(Ref(method.id, method.name), method.versionId)

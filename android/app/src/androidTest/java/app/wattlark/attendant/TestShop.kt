@@ -173,7 +173,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         private val GONE = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
         val NOT_RECORDING = standing(recording = false)
 
-        private fun standing(recording: Boolean) = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":$recording}"""
+        private fun standing(recording: Boolean) = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":$recording,"methods_revision":2}"""
 
         const val HOST = "127.0.0.1"
         const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},

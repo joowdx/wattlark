@@ -196,7 +196,7 @@ class ServerContactTest {
     }
 
     private companion object {
-        val STANDING = Standing(through = 0, revoked = false, signIn = "live", session = "live", recording = true)
+        val STANDING = Standing(through = 0, revoked = false, signIn = "live", session = "live", recording = true, methodsRevision = 0)
         val HERE: suspend () -> ApiResult<Standing> = { ApiResult.Ok(STANDING) }
         val GONE: suspend () -> ApiResult<Standing> = { ApiResult.Unreachable(IOException("refused")) }
         val SILENT: suspend () -> ApiResult<Standing> = { awaitCancellation() }

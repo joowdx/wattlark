@@ -126,6 +126,7 @@
     <string name="sale_back">Back to items</string>
     <string name="sale_total">Total</string>
     <string name="sale_cash">Cash</string>
+    <string name="sale_only_cash_yet">Other payment methods are not available yet.</string>
     <string name="sale_reference">%1$s reference number</string>
     <string name="sale_confirm">Confirm %1$s</string>
     <string name="sale_remove">Remove</string>
