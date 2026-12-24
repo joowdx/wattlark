@@ -424,7 +424,7 @@ sees the photo with the sale.
 - [ ] T096 [US8] `$APP/ui/pay/CheckNumberScreen.kt` and its state in `$APP/ui/sale/SalePayment.kt`, the button
   and the small picture in `$APP/ui/pay/PayScreen.kt`; source, what was read, amount and hash in the record,
   `$APP/records/Entry.kt`. Needs T092, T093 and T095
-- [ ] T097 [US8] Failing tests of AS8-9 first in `$UNIT/shift/ShiftViewModelTest.kt` (photo from the tablet,
+- [X] T097 [US8] Failing tests of AS8-9 first in `$UNIT/shift/ShiftViewModelTest.kt` (photo from the tablet,
   from the server, not available offline, none after closing); then `Photo` on a sale of the open shift in
   `$APP/ui/shift/SaleRow.kt` with new `$APP/ui/shift/ReceiptPhotoSheet.kt`, its download in
   `$APP/api/AttendantApi.kt`, and photos not sent yet in `$APP/ui/shift/ShiftScreen.kt`. Needs T094

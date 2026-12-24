@@ -96,9 +96,13 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answers[call] = json(body, code)
     }
 
-    private fun json(body: String, code: Int = 200) = MockResponse.Builder()
-        .code(code)
-        .addHeader(API_VERSION_HEADER, "1")
+    fun answerPicture(call: String, jpeg: ByteArray) {
+        answers[call] = answer().addHeader("Content-Type", "image/jpeg").body(Buffer().write(jpeg)).build()
+    }
+
+    private fun answer(code: Int = 200) = MockResponse.Builder().code(code).addHeader(API_VERSION_HEADER, "1")
+
+    private fun json(body: String, code: Int = 200) = answer(code)
         .addHeader("Content-Type", "application/json")
         .body(body)
         .build()

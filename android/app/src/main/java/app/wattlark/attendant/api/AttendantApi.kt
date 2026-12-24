@@ -6,6 +6,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -58,6 +59,10 @@ interface AttendantApi {
 
     @POST("sales/{sale}/void-requests")
     suspend fun requestVoid(@Path("sale") saleId: String, @Body body: VoidRequestBody): Response<VoidRequest>
+
+    /** A JPEG, only for the attendant of the sale while its shift is open. */
+    @GET("sales/{sale}/receipt-photo")
+    suspend fun receiptPhotoOf(@Path("sale") saleId: String): Response<ResponseBody>
 
     @POST("stock-entries")
     suspend fun recordStock(@Body body: StockEntriesRequest): Response<StockEntries>

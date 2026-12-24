@@ -24,6 +24,9 @@ import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.photos.PhotoList
 import app.wattlark.attendant.photos.PhotoSender
 import app.wattlark.attendant.photos.PhotoStore
+import app.wattlark.attendant.photos.ReceiptPhoto
+import app.wattlark.attendant.photos.ReceiptRecorder
+import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
@@ -99,6 +102,8 @@ class AppContainer(
         call { sendRecords(token, request) }
     }
 
+    private val receiptRecorder = ReceiptRecorder(photos, scope, recorder::record)
+
     private val sender = Sender(records, clock, cache) { enrolment, request ->
         apiCall { sendingApi(enrolment.server).sendRecords(enrolment.token, request) }
             .also { if (it !is ApiResult.Ok) contact.tryNow() }
@@ -150,10 +155,15 @@ class AppContainer(
     }
 
     /** Records [entry] for the signed-in attendant, whether or not the server is there. */
-    suspend fun record(entry: Entry): Recorded {
-        val attendant = session.active ?: return Recorded.Refused(refusalOf(401, body = null))
-        return recorder.record(Seller(attendant.signInId, attendant.user), entry)
-    }
+    suspend fun record(entry: Entry): Recorded = seller()?.let { recorder.record(it, entry) } ?: nobodySignedIn()
+
+    /** The same for a sale with the photo of its receipt. */
+    suspend fun record(sale: Entry.SaleMade, photo: ReceiptPhoto): RecordedWithPhoto =
+        seller()?.let { receiptRecorder.record(it, sale, photo) } ?: RecordedWithPhoto(nobodySignedIn(), photoKept = false)
+
+    private fun seller() = session.active?.let { Seller(it.signInId, it.user) }
+
+    private fun nobodySignedIn() = Recorded.Refused(refusalOf(401, body = null))
 
     /** Tells the server when it is there; the tablet does not wait long for it. */
     suspend fun signOut() {

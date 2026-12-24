@@ -40,6 +40,7 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
             onSend = { reason -> viewModel.requestVoid(sheet.sale, reason) },
             onDismiss = viewModel::dismissSheet,
         )
+        is ShiftSheet.Photo -> ReceiptPhotoSheet(sheet, shop, onDismiss = viewModel::dismissSheet)
     }
 }
 

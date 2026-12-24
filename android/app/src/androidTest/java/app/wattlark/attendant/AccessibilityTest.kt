@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,6 +78,20 @@ class AccessibilityTest : ScreenTest() {
         check()
         tap(button("Request void"))
         see("still counts until the owner approves")
+        check()
+    }
+
+    @Test
+    fun sc009_a_receipts_photo() {
+        shop.answer("GET shifts/current", TestShop.SHIFT.replace(""""reference":"G1"""", """"reference":"7012345678901","photo":"here""""))
+        shop.answerPicture("GET sales/sale3/receipt-photo", receiptPicture())
+        home()
+        openTab("Shift")
+        see("7012345678901")
+        check()
+        tap(spoken("More for the sale"))
+        tap(button("Photo"))
+        see(hasContentDescription("Photo of the receipt"))
         check()
     }
 

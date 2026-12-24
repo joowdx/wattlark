@@ -35,7 +35,16 @@ data class PaymentCode(
 )
 
 @Serializable
-data class PaymentReference(val number: String, val source: ReferenceSource)
+data class PaymentReference(
+    val number: String,
+    val source: ReferenceSource,
+    /** What the photo said, when the number was corrected. */
+    val read: String? = null,
+)
+
+/** The photo of a sale's receipt, which goes to the server after the sale: its hash, and the amount read from it. */
+@Serializable
+data class PhotoNote(val sha256: String, @SerialName("amount_minor") val amountMinor: Long? = null)
 
 /** Typed by the attendant, read from the receipt's photo, or read and then corrected. */
 @Serializable
@@ -43,6 +52,16 @@ enum class ReferenceSource {
     @SerialName("typed") Typed,
     @SerialName("read") Read,
     @SerialName("corrected") Corrected,
+}
+
+/** Where the photo of a sale's receipt is: with the server, or not yet, never, or no longer. */
+@Serializable
+enum class PhotoState {
+    @SerialName("none") None,
+    @SerialName("waiting") Waiting,
+    @SerialName("here") Here,
+    @SerialName("missing") Missing,
+    @SerialName("erased") Erased,
 }
 
 /** What one method took, under the name of its newest sale. */

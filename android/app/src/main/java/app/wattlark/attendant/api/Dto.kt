@@ -178,6 +178,7 @@ data class Sale(
     /** Null for cash; under the name it had then. */
     val method: Ref? = null,
     val reference: String? = null,
+    val photo: PhotoState = PhotoState.None,
     @SerialName("total_minor") val totalMinor: Long,
     val state: SaleState,
     val lines: List<SaleLine>,

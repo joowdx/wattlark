@@ -143,6 +143,11 @@
     <string name="sale_by_owner">%1$s · Owner</string>
     <string name="sale_more">More for the sale at %1$s</string>
 
+    <string name="sale_photo">Photo</string>
+    <string name="photo_title">Photo of the receipt</string>
+    <string name="photo_offline">Not available while offline.</string>
+    <string name="photo_not_here">Not available yet.</string>
+
     <string name="void_request">Request void</string>
     <string name="void_title">Request a void</string>
     <string name="void_message">The sale of %1$s still counts until the owner approves.</string>
@@ -164,6 +169,10 @@
     <plurals name="shift_includes_waiting">
         <item quantity="one">Includes %d not sent yet</item>
         <item quantity="other">Includes %d not sent yet</item>
+    </plurals>
+    <plurals name="shift_photos_waiting">
+        <item quantity="one">%d photo not sent yet</item>
+        <item quantity="other">%d photos not sent yet</item>
     </plurals>
     <string name="shift_close">Close shift</string>
     <string name="shift_close_message">Count the cash in the drawer. Closing signs you out.</string>

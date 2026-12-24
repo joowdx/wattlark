@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentReference
+import app.wattlark.attendant.api.PhotoNote
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.SaleLineRequest
@@ -35,7 +36,12 @@ sealed interface Paid {
 
     @Serializable
     @SerialName("method")
-    data class By(val method: Ref, val versionId: String, val reference: PaymentReference? = null) : Paid
+    data class By(
+        val method: Ref,
+        val versionId: String,
+        val reference: PaymentReference? = null,
+        val photo: PhotoNote? = null,
+    ) : Paid
 }
 
 val Paid.payment: Payment
@@ -43,6 +49,9 @@ val Paid.payment: Payment
         Paid.Cash -> Payment.Cash
         is Paid.By -> Payment.Method
     }
+
+/** The photo of its receipt, for a sale that has one. */
+val Entry.photo: PhotoNote? get() = ((this as? Entry.SaleMade)?.paid as? Paid.By)?.photo
 
 /** What an attendant did, with the names and prices that the screens show until the server has it. */
 @Serializable
@@ -96,6 +105,7 @@ fun Entry.data(): JsonObject = buildJsonObject {
             (entry.paid as? Paid.By)?.let { by ->
                 put("version_id", by.versionId)
                 by.reference?.let { set("reference", PaymentReference.serializer(), it) }
+                by.photo?.let { set("photo", PhotoNote.serializer(), it) }
             }
         }
         is Entry.VoidAsked -> {
@@ -109,8 +119,10 @@ fun Entry.data(): JsonObject = buildJsonObject {
     }
 }
 
-fun Entry.madeBy(seller: Seller, tablet: TabletClock) = NewRecord(
-    key = UUID.randomUUID().toString(),
+fun newRecordKey() = UUID.randomUUID().toString()
+
+fun Entry.madeBy(seller: Seller, tablet: TabletClock, key: String = newRecordKey()) = NewRecord(
+    key = key,
     kind = kind,
     signInId = seller.signInId,
     attendant = seller.user,

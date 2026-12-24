@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MethodTotal
 import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
@@ -139,6 +140,7 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     payment = paid.payment,
     method = (paid as? Paid.By)?.method,
     reference = (paid as? Paid.By)?.reference?.number,
+    photo = if (photo == null) PhotoState.None else PhotoState.Waiting,
     totalMinor = lines.sumOf { it.quantity * it.priceMinor },
     state = SaleState.Recorded,
     recordedBy = made.attendant.name,
