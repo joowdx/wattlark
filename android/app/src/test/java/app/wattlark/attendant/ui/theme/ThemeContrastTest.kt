@@ -2,6 +2,7 @@ package app.wattlark.attendant.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import app.wattlark.attendant.ui.offline.BarTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +54,14 @@ class ThemeContrastTest {
         assertText("${highlight.name} on background", highlight.fill, AppColors.Background)
         val option = AppColors.PaymentOption.compositeOver(AppColors.SaleFoot)
         assertText("${highlight.name} on a payment option", highlight.fill, option)
+    }
+
+    @Test
+    fun f013_as2_6_the_bar_in_both_highlights() = Highlight.entries.forEach { highlight ->
+        BarTone.entries.forEach { tone ->
+            val (surface, text) = tone.colors(highlight.scheme())
+            assertText("$tone bar with ${highlight.name}", text, surface)
+        }
     }
 
     @Test

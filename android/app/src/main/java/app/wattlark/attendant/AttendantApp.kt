@@ -27,6 +27,7 @@ import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.enrol.EnrolScreen
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.home.HomeScreen
+import app.wattlark.attendant.ui.offline.OfflineBarHost
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import app.wattlark.attendant.ui.theme.HeaderColors
@@ -44,12 +45,9 @@ object SignInRoute
 @Serializable
 object HomeRoute
 
-@Serializable
-object BlockedRoute
-
 /**
  * The root follows [AppContainer.screen] (contracts/app-ui.md "Navigation"): no device → enrol, no
- * session → sign in (with the 401's reason), else home; 426 and `audit_broken` block everything.
+ * session → sign in (with the 401's reason), else home.
  */
 @Composable
 fun AttendantApp(container: AppContainer) {
@@ -58,42 +56,25 @@ fun AttendantApp(container: AppContainer) {
 
     LaunchedEffect(screen::class) { navController.show(screen) }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = LoadingRoute) {
-            composable<LoadingRoute> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BusyIndicator()
+    OfflineBarHost(container) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            NavHost(navController = navController, startDestination = LoadingRoute) {
+                composable<LoadingRoute> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        BusyIndicator()
+                    }
+                }
+                composable<EnrolRoute> {
+                    EnrolScreen(viewModel { EnrolViewModel(container) }, reason = (screen as? Screen.Enrol)?.reason)
+                }
+                composable<SignInRoute> {
+                    SignInScreen(viewModel { SignInViewModel(container) }, reason = (screen as? Screen.SignIn)?.reason)
+                }
+                composable<HomeRoute> {
+                    HomeScreen(container)
                 }
             }
-            composable<EnrolRoute> {
-                EnrolScreen(viewModel { EnrolViewModel(container) }, reason = (screen as? Screen.Enrol)?.reason)
-            }
-            composable<SignInRoute> {
-                SignInScreen(viewModel { SignInViewModel(container) }, reason = (screen as? Screen.SignIn)?.reason)
-            }
-            composable<HomeRoute> {
-                HomeScreen(container)
-            }
-            composable<BlockedRoute> {
-                (screen as? Screen.Blocked)?.let { BlockedScreen(it.block, onRetry = container::clearBlock) }
-            }
         }
-    }
-}
-
-/** 426 and `audit_broken` stop the app; only the recording stop can be retried. */
-@Composable
-private fun BlockedScreen(block: Block, onRetry: () -> Unit) {
-    val (title, body) = when (block) {
-        Block.UpdateNeeded -> R.string.blocked_update_title to R.string.blocked_update_body
-        Block.RecordingStopped -> R.string.blocked_audit_title to R.string.blocked_audit_body
-    }
-    FormScreen(
-        header = HeaderColors.Neutral,
-        foot = { if (block == Block.RecordingStopped) WideButton(stringResource(R.string.try_again), onRetry) },
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
-        Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp))
     }
 }
 
@@ -104,7 +85,6 @@ private fun NavHostController.show(screen: Screen) {
         is Screen.Enrol -> EnrolRoute
         is Screen.SignIn -> SignInRoute
         is Screen.Home -> HomeRoute
-        is Screen.Blocked -> BlockedRoute
     }
     navigate(route) {
         popUpTo(graph.id) { inclusive = true }

@@ -73,10 +73,6 @@
     <string name="highlight_green">Green</string>
     <string name="highlight_amber">Amber</string>
 
-    <string name="blocked_update_title">Update needed</string>
-    <string name="blocked_update_body">This app is too old for the shop server. Install the new version, then open the app again.</string>
-    <string name="blocked_audit_title">Recording has stopped</string>
-    <string name="blocked_audit_body">Recording has stopped. Call the owner.</string>
 
     <string name="kind_all">All</string>
     <string name="kind_wash">Wash</string>
@@ -206,4 +202,38 @@
     <string name="count_back">Back to stock</string>
     <string name="count_submit">Record count</string>
     <string name="count_saved">Count recorded</string>
+
+    <string name="bar_offline">Offline</string>
+    <plurals name="bar_offline_waiting">
+        <item quantity="one">Offline · %d waiting to send</item>
+        <item quantity="other">Offline · %d waiting to send</item>
+    </plurals>
+    <string name="bar_back">Back online</string>
+    <plurals name="bar_sending">
+        <item quantity="one">Back online · sending %d</item>
+        <item quantity="other">Back online · sending %d</item>
+    </plurals>
+    <string name="bar_not_recording">The server is not recording</string>
+    <plurals name="bar_not_recording_waiting">
+        <item quantity="one">The server is not recording · %d waiting</item>
+        <item quantity="other">The server is not recording · %d waiting</item>
+    </plurals>
+    <string name="bar_too_old">Update the app to send</string>
+    <plurals name="bar_too_old_waiting">
+        <item quantity="one">Update the app to send · %d waiting</item>
+        <item quantity="other">Update the app to send · %d waiting</item>
+    </plurals>
+    <string name="bar_open">See what is waiting</string>
+    <string name="waiting_title">Waiting to send</string>
+    <string name="waiting_since">Offline since %1$s.</string>
+    <string name="waiting_by_itself">Everything is sent by itself.</string>
+    <string name="waiting_nothing">Nothing is waiting.</string>
+    <string name="waiting_sale">Sale</string>
+    <string name="waiting_void_request">Void request</string>
+    <string name="waiting_shift_opened">Shift opened</string>
+    <string name="waiting_shift_closed">Shift closed</string>
+    <string name="waiting_stock_in">Stock in</string>
+    <string name="waiting_write_off">Write-off</string>
+    <string name="waiting_count">Count</string>
+    <string name="waiting_stock">Stock</string>
 </resources>

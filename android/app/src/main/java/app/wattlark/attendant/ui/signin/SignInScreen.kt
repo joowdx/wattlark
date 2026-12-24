@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.device.EnrolledPhone
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ProblemText
@@ -33,6 +34,7 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
+import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
 
 /** Attendant sign-in on an enrolled phone (AS1-1, AS7-2..4); [reason] is why the last session ended. */
@@ -40,7 +42,14 @@ import app.wattlark.attendant.ui.theme.AppColors
 fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val phone by viewModel.phone.collectAsStateWithLifecycle()
-    Box(modifier = Modifier.fillMaxSize().sideAndBottomInset().verticalScroll(rememberScrollState())) {
+    WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
+        Form(state, phone, reason, viewModel)
+    }
+}
+
+@Composable
+private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, viewModel: SignInViewModel) {
+    Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Collage()
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),

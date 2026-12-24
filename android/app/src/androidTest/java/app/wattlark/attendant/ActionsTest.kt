@@ -192,13 +192,18 @@ class ActionsTest : ScreenTest() {
     }
 
     @Test
-    fun as8_12_recording_stopped_action() {
-        shop.answer("GET me", TestShop.refusal("audit_broken"), 503)
+    fun f013_as2_1_selling_goes_on_while_the_server_does_not_record() {
+        shop.keepContact()
+        shop.answer("POST contact", TestShop.NOT_RECORDING)
+        shop.answer("POST records/sale", TestShop.refusal("audit_broken"), 503)
         show { AttendantApp(shop.container) }
-        see("Recording has stopped")
-        shop.answer("GET me", TestShop.ME)
-        tap(button("Try again"))
-        see(tab("Sell"))
+        see("The server is not recording")
+
+        tap(spoken("Detergent"))
+        tap(button("Pay"))
+        tap(button("Confirm"))
+        see("Saved on this tablet")
+        see("The server is not recording · 1 waiting")
     }
 }
 

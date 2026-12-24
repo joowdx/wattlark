@@ -108,11 +108,10 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         if (knowsShop) return true
         when (val me = container.call { me() }) {
             is ApiResult.Ok -> container.cache.keep(Answer.ThisShop, ApiResult.Ok(me.value.shop, me.through))
-            is ApiResult.Unreachable -> {
+            else -> {
                 showLast()
                 return false
             }
-            else -> return false
         }
         knowsShop = true
         return true
@@ -123,13 +122,13 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         val seen = container.cache.last(answer)
         when (val result = container.call { currentShift() }) {
             is ApiResult.Ok -> container.cache.keep(answer, result)
-            is ApiResult.Refused -> if (result.status == 404) container.cache.drop(answer, seen) else return false
-            is ApiResult.Unreachable -> showLast()
-            else -> return false
+            is ApiResult.Refused -> if (result.status == 404) container.cache.drop(answer, seen) else showLast()
+            else -> showLast()
         }
         return true
     }
 
+    /** Without an answer, selling goes on from what the tablet last knew. */
     private suspend fun showLast() {
         asked.value = true
         if (container.cache.last(Answer.ThisShop) == null) _state.update { it.copy(view = ShiftView.Unreachable) }

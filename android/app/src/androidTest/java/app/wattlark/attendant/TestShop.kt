@@ -65,7 +65,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answer("GET machine-states", MACHINE_STATES)
         answer("GET shifts/current", SHIFT)
         answer("GET stock", STOCK)
-        answer("POST contact", """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":true}""")
+        answer("POST contact", standing(recording = true))
         server.start(InetAddress.getByName(HOST), 0)
         container = AppContainer(
             DeviceStore(preferences(context, "device"), PlainCipher),
@@ -108,6 +108,15 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     /** The server is gone, for the app's own question too. */
     fun cutOff() {
         cutOff = true
+        keepContact()
+    }
+
+    fun comeBack() {
+        cutOff = false
+    }
+
+    /** What the app does while it is on screen. */
+    fun keepContact() {
         scope.launch { container.keepContact() }
     }
 
@@ -135,7 +144,9 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         val (seq, key, kind) = listOf("seq", "key", "kind").map { record[it]!!.jsonPrimitive.content }
         val call = "POST records/$kind"
         requests += call to record["data"].toString()
-        val body = checkNotNull(answers[call]) { "No answer for $call" }.body!!.let { Buffer().also(it::writeTo).readUtf8() }
+        val answer = checkNotNull(answers[call]) { "No answer for $call" }
+        if (answer.code >= 500) return answer
+        val body = answer.body!!.let { Buffer().also(it::writeTo).readUtf8() }
         return json("""{"results":[{"seq":$seq,"key":"$key","result":"stored","body":$body}],"through":$seq}""")
     }
 
@@ -156,6 +167,10 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
 
     companion object {
         private val GONE = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
+        val NOT_RECORDING = standing(recording = false)
+
+        private fun standing(recording: Boolean) = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":$recording}"""
+
         const val HOST = "127.0.0.1"
         const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},
             "shop":{"id":"s1","name":"Main St","currency":"PHP","time_zone":"Asia/Manila"}}"""

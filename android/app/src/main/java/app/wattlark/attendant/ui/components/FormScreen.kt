@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
 
 /** A screen with one thing to do: scrolling content under a coloured header, and a [foot] that stays. */
@@ -37,6 +38,7 @@ fun FormScreen(header: Color, foot: @Composable ColumnScope.() -> Unit = {}, con
             modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp),
             content = foot,
         )
+        OfflineBar()
     }
 }
 

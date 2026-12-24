@@ -1,10 +1,18 @@
 package app.wattlark.attendant
 
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
@@ -22,9 +30,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wattlark.attendant.ui.home.HomeScreen
+import app.wattlark.attendant.ui.offline.OfflineBarHost
 import app.wattlark.attendant.ui.theme.AttendantTheme
 import app.wattlark.attendant.ui.theme.Highlight
 import org.junit.After
@@ -42,8 +55,20 @@ abstract class ScreenTest(enrolled: Boolean = true) {
 
     protected fun show(screen: @Composable () -> Unit) = compose.setContent {
         val highlight by shop.container.displayStore.highlight.collectAsStateWithLifecycle(Highlight.Green)
-        AttendantTheme(highlight, content = screen)
+        AttendantTheme(highlight) { OfflineBarHost(shop.container, screen) }
     }
+
+    /** [screen] at 360 dp and 200 % font, the smallest it has to work at; [tag] marks its edges. */
+    protected fun showSmallest(tag: String = "screen", screen: @Composable () -> Unit) = show {
+        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f) then DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 720.dp))) {
+            density = LocalDensity.current
+            Box(modifier = Modifier.fillMaxSize().testTag(tag)) { screen() }
+        }
+    }
+
+    /** Of the last [showSmallest]. */
+    protected lateinit var density: Density
+        private set
 
     protected fun showHome() = show { HomeScreen(shop.container) }
 

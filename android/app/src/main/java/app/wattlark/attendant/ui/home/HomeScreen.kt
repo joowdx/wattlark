@@ -48,6 +48,8 @@ import app.wattlark.attendant.ui.components.Skeleton
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.components.StatusBanner
 import app.wattlark.attendant.ui.components.topInset
+import app.wattlark.attendant.ui.offline.OfflineBar
+import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.sale.SaleOverScreen
 import app.wattlark.attendant.ui.sale.SaleScreen
 import app.wattlark.attendant.ui.sale.SaleViewModel
@@ -75,8 +77,8 @@ fun HomeScreen(container: AppContainer) {
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(insets)) {
         when (val view = state.view) {
-            ShiftView.Loading -> Skeleton(48, 116, 72, 72, modifier = Modifier.topInset().padding(ScreenMargin))
-            ShiftView.Unreachable -> Unreachable(onRetry = shiftViewModel::load)
+            ShiftView.Loading -> WithOfflineBar { Skeleton(48, 116, 72, 72, modifier = Modifier.topInset().padding(ScreenMargin)) }
+            ShiftView.Unreachable -> WithOfflineBar { Unreachable(onRetry = shiftViewModel::load) }
             ShiftView.NoShift -> OpenShiftScreen(state, shiftViewModel)
             is ShiftView.Closed -> ShiftClosedScreen(view.closing, view.kept, checkNotNull(state.shop), onDone = shiftViewModel::finishClosed)
             is ShiftView.Open -> OpenShiftHome(container, view.shown, state, shiftViewModel)
@@ -119,8 +121,8 @@ private fun OpenShiftHome(container: AppContainer, shown: ShownShift, state: Shi
         label = "over the tabs",
     ) { over ->
         when (over) {
-            Over.Sale -> SaleOverScreen(sale, saleViewModel, shop.currency, snackbar)
-            Over.Count -> CountScreen(stock, stockViewModel)
+            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop.currency, snackbar) }
+            Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
             null -> Tabs(tab, onTab = { tab = it }, state, shiftViewModel, saleViewModel, stockViewModel) {
                 val account = Account(shown.shift.openedBy.name) { accountOpen = true }
                 when (tab) {
@@ -170,7 +172,7 @@ private fun Tabs(
         Tab.Stock -> stock.refreshing
     }
     val pull = rememberPullToRefreshState()
-    Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { TabBar(tab, onTab) }) { padding ->
+    Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { BarAndTabs(tab, onTab) }) { padding ->
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = {
@@ -189,6 +191,12 @@ private fun Tabs(
             content()
         }
     }
+}
+
+@Composable
+private fun BarAndTabs(tab: Tab, onTab: (Tab) -> Unit) = Column {
+    OfflineBar()
+    TabBar(tab, onTab)
 }
 
 @Composable

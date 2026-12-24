@@ -69,9 +69,8 @@ class AppContainer(
         call { sendRecords(token, request) }
     }
 
-    private val block = MutableStateFlow<Block?>(null)
 
-    val screen: Flow<Screen> = combine(deviceStore.server, session.state, block, ::screenOf).distinctUntilChanged()
+    val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
 
     private var connection: Pair<ServerAddress, AttendantApi>? = null
 
@@ -84,8 +83,8 @@ class AppContainer(
 
     /**
      * Calls the enrolled server. Any 401 ends the session with the server's reason; `revoked` and
-     * `not_enrolled` also forget the phone's enrolment, so the app returns to enrolment. 426 and
-     * `audit_broken` block the app.
+     * `not_enrolled` also forget the phone's enrolment, so the app returns to enrolment. After 426 and
+     * `audit_broken` the bar is brought up to date at once.
      */
     suspend fun <T : Any> call(request: suspend AttendantApi.() -> Response<T>): ApiResult<T> {
         val api = enrolledApi()
@@ -147,15 +146,9 @@ class AppContainer(
         session.end(reason)
     }
 
-    /** "Try again" on the recording-stopped screen; the next refusal blocks again. */
-    fun clearBlock() {
-        block.value = null
-    }
-
     private suspend fun observe(result: ApiResult<*>) {
         when {
-            result is ApiResult.AppOutdated -> block.value = Block.UpdateNeeded
-            result is ApiResult.Refused && result.code == ErrorCode.AuditBroken -> block.value = Block.RecordingStopped
+            result is ApiResult.AppOutdated || result is ApiResult.Refused && result.code == ErrorCode.AuditBroken -> contact.tryNow()
             result is ApiResult.Refused && result.status == 401 && result.code in DEVICE_ENDED -> forgetDevice(result.code)
             else -> session.observe(result)
         }

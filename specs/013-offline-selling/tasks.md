@@ -231,18 +231,18 @@ the shop yet.
 
 ### Tests for User Story 2
 
-- [ ] T039 [P] [US2] Failing tests in `$UNIT/offline/OfflineBarStateTest.kt`: `f013_as2_2_…` and
+- [X] T039 [P] [US2] Failing tests in `$UNIT/offline/OfflineBarStateTest.kt`: `f013_as2_2_…` and
   `f013_as2_3_…`, one text per state of contracts/app-ui.md "The bar", singular and plural
-- [ ] T040 [P] [US2] Failing device tests in `$DEVICE/OfflineBarTest.kt`: `f013_as2_1_…` (every screen, no
+- [X] T040 [P] [US2] Failing device tests in `$DEVICE/OfflineBarTest.kt`: `f013_as2_1_…` (every screen, no
   control covered at the smallest size), `f013_as2_4_…` (since when, the list, no action on a row) and
   `f013_as2_6_…` (spoken once, both highlights); contrast pairs in
   `$UNIT/ui/theme/ThemeContrastTest.kt`
 
 ### Implementation for User Story 2
 
-- [ ] T041 [US2] `$APP/ui/offline/OfflineBarState.kt` and `$APP/ui/offline/OfflineBar.kt`
-- [ ] T042 [US2] `$APP/ui/offline/WaitingSheet.kt`, with amounts only for the signed-in attendant
-- [ ] T043 [US2] Place the bar in `$APP/ui/home/HomeScreen.kt`, `$APP/ui/components/AppSheet.kt`,
+- [X] T041 [US2] `$APP/ui/offline/OfflineBarState.kt` and `$APP/ui/offline/OfflineBar.kt`
+- [X] T042 [US2] `$APP/ui/offline/WaitingSheet.kt`, with amounts only for the signed-in attendant
+- [X] T043 [US2] Place the bar in `$APP/ui/home/HomeScreen.kt`, `$APP/ui/components/AppSheet.kt`,
   `$APP/ui/components/FormScreen.kt` and `$APP/ui/signin/SignInScreen.kt`; show "not recording" and
   "update the app" in it instead of 010's full screens, in `$APP/Screen.kt` and `$APP/AttendantApp.kt`
 

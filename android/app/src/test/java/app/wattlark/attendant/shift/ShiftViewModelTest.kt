@@ -81,6 +81,18 @@ class ShiftViewModelTest {
     }
 
     @Test
+    fun f013_as2_1_a_shift_is_opened_when_the_server_takes_nothing() = runTest(timeout = 20.seconds) {
+        listOf(apiResponse(426, "{}"), apiResponse(503, """{"message":"Stopped","code":"audit_broken"}""")).forEach { answer ->
+            shop.container.cache.keep(Answer.ThisShop, ApiResult.Ok(Shop("s1", "Main St", "PHP", "Asia/Manila"), through = 0))
+            server.enqueue(answer)
+
+            val shift = ShiftViewModel(shop.container)
+
+            shift.state.first { it.view == ShiftView.NoShift }
+        }
+    }
+
+    @Test
     fun f013_a_shift_the_server_no_longer_has_is_not_shown() = runTest(timeout = 20.seconds) {
         shop.hasOpenShift()
         server.enqueue(apiResponse(200, ME))

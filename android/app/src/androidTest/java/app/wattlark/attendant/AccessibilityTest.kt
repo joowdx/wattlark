@@ -1,28 +1,14 @@
 package app.wattlark.attendant
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.FontScale
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.then
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.ui.enrol.EnrolScreen
@@ -30,8 +16,8 @@ import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.home.HomeScreen
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
-import app.wattlark.attendant.ui.theme.AttendantTheme
 import app.wattlark.attendant.ui.theme.Highlight
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,9 +29,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class AccessibilityTest : ScreenTest() {
-    private var highlight by mutableStateOf(Highlight.Green)
-    private lateinit var density: Density
-
     @Test
     fun sc009_sell_and_the_machine_choice() {
         home()
@@ -164,26 +147,21 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
-    fun sc009_the_blocked_screens() {
-        shop.answer("GET me", TestShop.refusal("audit_broken"), 503)
-        large { AttendantApp(shop.container) }
-        see("Recording has stopped")
+    fun sc009_the_bar_and_what_waits() {
+        shop.keepContact()
+        shop.answer("POST contact", TestShop.NOT_RECORDING)
+        home()
+        tap(button("The server is not recording"))
+        see("Everything is sent by itself.")
         check()
     }
 
     private fun home() = large { HomeScreen(shop.container) }
 
-    private fun large(screen: @Composable () -> Unit) = compose.setContent {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f) then DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 720.dp))) {
-            density = LocalDensity.current
-            AttendantTheme(highlight) {
-                Box(modifier = Modifier.fillMaxSize().testTag(SCREEN)) { screen() }
-            }
-        }
-    }
+    private fun large(screen: @Composable () -> Unit) = showSmallest(SCREEN, screen)
 
     private fun check() = Highlight.entries.forEach {
-        highlight = it
+        runBlocking { shop.container.displayStore.choose(it) }
         compose.waitForIdle()
         checkControls()
         checkNothingRunsOff()

@@ -51,7 +51,10 @@ class MadeClock(
         }
     }
 
-    suspend fun now(): MadeTime = timeAt(tablet.boot, tablet.elapsedMs(), clocks(), floorMs = 0)
+    suspend fun now(): MadeTime = at(tablet.elapsedMs())
+
+    /** The time at [elapsedMs] of the running clock, since the tablet was started. */
+    suspend fun at(elapsedMs: Long): MadeTime = timeAt(tablet.boot, elapsedMs, clocks(), floorMs = 0)
 
     /** The times of [records], which are in the order made. */
     suspend fun timesOf(records: List<KeptRecord>): List<MadeTime> {
