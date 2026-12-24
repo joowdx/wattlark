@@ -67,6 +67,20 @@ Look at each at 360, 480, 660, 820, 821 and 1280 px wide.
 8. **On a real phone**: open Add item and tap Price. With the phone's keyboard open, the field and Save can
    both be reached. Turn the phone: what was typed is still there.
 
+**Results (2026-12-25, on master with 014 and 015)**: steps 1 to 7 done on a test shop. The item form was
+measured at the six widths: no sideways scrolling, nothing to press under 44 px, the picture level with
+Name and Price. Beside `mockups/icon-picker.html` it has the same layout; the one difference seen is the
+chosen icon's and colour's name beside the label, which contracts/web-ui.md asks for.
+
+- **Found, not fixed (SC-008)**: when a form closes and the button that opened it is partly cut off at the
+  page's edge, the page scrolls to show it whole (23.5 px in the trial). `resources/js/hooks/useOpener.ts`
+  gives the focus back with `preventScroll: !there`. The browser test puts the button in the middle first,
+  so it does not see this.
+- Step 6 by hand: add and edit a machine, add an account, add an attendant, enrol a device, reverse, void,
+  each opened and closed without saving, but for the device's code. A new password, saving a plug and
+  moving one were left to the browser tests, which pass: the test shop had no plug and no account.
+- Step 8, on a real phone: not done.
+
 ## By hand, on the tablet (US5)
 
 Not on the shop's tablet unless the owner says so. Open Sell: pictures match the website. Change one on
