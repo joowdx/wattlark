@@ -8,10 +8,10 @@ use serde::Serialize;
 
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
-use crate::models::{Machine, MachineKind, OrderName, SaleState, Shop, User};
+use crate::models::{Machine, MachineKind, OrderName, Phone, SaleState, Shop, User};
 use crate::services::PlugLive;
 use crate::services::order_replay::{RunNow, RunState, Stage};
-use crate::services::order_states::OrderState;
+use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 
 /// How long a released order can be found (014 FR-017).
@@ -47,6 +47,10 @@ pub struct OrderRow {
 pub struct ReleaseNote {
     pub ms: i64,
     pub by: String,
+    /// The tablet it came from; none when released on the web.
+    pub device: Option<String>,
+    /// It was not ready yet.
+    pub early: bool,
     /// Why it was released before it was ready.
     pub reason: Option<String>,
 }
@@ -136,15 +140,17 @@ async fn machines_of(
 impl OrderRow {
     /// Those released in the last 30 days, the last one first.
     pub async fn released(shop: Uuid, now_ms: i64) -> laravel::Result<Vec<Self>> {
-        let view = QueueView::released(shop, now_ms - FOUND_MS).await?;
-        Self::many(shop, &view).await
+        let orders = order_states::released(shop, now_ms - FOUND_MS, i64::MAX).await?;
+        Self::many(shop, &QueueView::beside(orders)).await
     }
 
-    async fn many(shop: Uuid, view: &QueueView) -> laravel::Result<Vec<Self>> {
+    /// Every order of `view`, in its order.
+    pub async fn many(shop: Uuid, view: &QueueView) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
         let mut names = OrderName::of(orders.clone().map(|o| o.order.id)).await?;
         let releases = orders.clone().filter_map(OrderState::release);
-        let people = User::names(releases.map(|e| e.user_id)).await?;
+        let people = User::names(releases.clone().map(|e| e.user_id)).await?;
+        let phones = Phone::names(releases.filter_map(|e| e.phone_id)).await?;
         // A machine no longer in use is named too.
         let machines = Machine::query().filter(Machine::shop_id.eq(shop));
         let machines = machines.get().await?.into_iter();
@@ -168,6 +174,8 @@ impl OrderRow {
             released: state.release().map(|entry| ReleaseNote {
                 ms: entry.ts_ms,
                 by: people.get(&entry.user_id).cloned().unwrap_or_default(),
+                device: entry.phone_id.and_then(|id| phones.get(&id).cloned()),
+                early: state.released_early(),
                 reason: entry.reason.clone(),
             }),
         });

@@ -14,6 +14,7 @@ use crate::actions::plug_states::{MachineState, PlugState};
 use crate::actions::reading_series::{self, ReadingSeries, WindowTotals};
 use crate::models::{Cycle, Machine, Reading, Shop};
 use crate::services::PlugLive;
+use crate::services::queue_view::QueueView;
 
 #[derive(Debug, Serialize)]
 pub struct MachineReadingsPage {
@@ -53,7 +54,8 @@ impl MachineReadingsPage {
                     state: PlugState::bare(0),
                 };
                 let cycles = StoredCycles::of(shop.id).await?;
-                StatusMachine::new(shop, bare, &cycles, now_ms).await?
+                let queue = QueueView::of(shop.id).await?;
+                StatusMachine::new(shop, bare, &cycles, &queue, now_ms).await?
             }
         };
         let window = ReadingWindow::load(asked, shop.id, machine.id, now_ms).await?;

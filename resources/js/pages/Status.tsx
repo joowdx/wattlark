@@ -5,7 +5,7 @@ import Empty from '@/components/Empty';
 import MachineCard, { needsLook } from '@/components/MachineCard';
 import PageHeader from '@/components/PageHeader';
 import SectionHeading from '@/components/SectionHeading';
-import { useLiveShop } from '@/hooks/useLiveShop';
+import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
 import type { DeviceLive, LiveReading, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import { statusText, useLabels } from '@/lib/labels';
@@ -15,7 +15,7 @@ import {
     plugs,
 } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import type { Cycle, MachineStatus, SharedProps } from '@/types';
+import type { Cycle, MachineLoad, MachineStatus, SharedProps } from '@/types';
 
 type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
 
@@ -43,6 +43,8 @@ export type StatusMachine = {
     cycles_today: number;
     /** The machine's one status (spec 009). */
     status: MachineStatus;
+    /** The orders in it (014); null when it is empty. */
+    load: MachineLoad | null;
 };
 
 /** Every machine as it is now, then the plugs on no machine (005 AS2-1 to AS2-5). */
@@ -61,6 +63,8 @@ export default function Status({
     const labels = useLabels();
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
+
+    useQueueNews(['machines']);
 
     const devices = useMemo(
         () => [
@@ -181,6 +185,7 @@ export default function Status({
                 tz={tz}
                 strip={m.device ? strip(m.device.id) : []}
                 cyclesToday={live.machine(m.id).cycles_today}
+                load={m.load}
             />
         );
     };

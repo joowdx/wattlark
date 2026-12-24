@@ -25,13 +25,7 @@ pub async fn index(
         config.reconciliation_grace.as_millis() as i64,
     );
     let filters = filters.or_today(now, &shop.time_zone)?;
-    let people: Vec<User> = User::query()
-        .order_by(User::username)
-        .get()
-        .await?
-        .into_iter()
-        .filter(|u| u.is_owner() || u.shop_id == Some(shop.id))
-        .collect();
+    let people = User::working_in(shop.id).await?;
     let (reconciliation, together, fields) = match filters.period(&shop, &people).await? {
         Ok(period) => {
             let inputs = ReconciliationInputs::load(shop.id, &period, grace, now).await?;
@@ -41,13 +35,6 @@ pub async fn index(
         }
         Err(refused) => (Reconciliation::default(), Vec::new(), refused),
     };
-    let attendants = people
-        .iter()
-        .map(|u| AttendantOption {
-            id: u.id,
-            username: u.username.clone(),
-        })
-        .collect();
     let page = ReconciliationPage::new(
         &reconciliation,
         PeriodResource::Days {
@@ -55,7 +42,7 @@ pub async fn index(
             to: filters.to.clone(),
             attendant: filters.attendant.clone(),
         },
-        attendants,
+        AttendantOption::many(&people),
     );
     let status = if fields.is_empty() { 200 } else { 400 };
     Ok(inertia::render(

@@ -54,7 +54,13 @@ async fn f014_as3_1_a_ready_order_leaves_the_queue_with_who_and_when(app: Applic
         .equals("released.0.stage", "released")
         .equals(
             "released.0.released",
-            json!({ "ms": at, "by": f.p.owner.username, "reason": null }),
+            json!({
+                "ms": at,
+                "by": f.p.owner.username,
+                "device": null,
+                "early": false,
+                "reason": null,
+            }),
         );
     assert_history_agrees().await;
 }

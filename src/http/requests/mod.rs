@@ -10,6 +10,7 @@ pub mod machine_plugs;
 pub mod orders;
 pub mod payment_codes;
 pub mod payment_methods;
+pub mod people;
 pub mod phones;
 pub mod plugs;
 pub mod receipt_photos;

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import FormError from '@/components/FormError';
 import FormOverlay from '@/components/FormOverlay';
@@ -5,13 +6,9 @@ import type { FormErrors } from '@/components/FormError';
 import LoadSteps from '@/components/LoadSteps';
 import type { Asked } from '@/components/LoadSteps';
 import MachinePicker from '@/components/MachinePicker';
-import NameField from '@/components/NameField';
+import NameForm from '@/components/NameForm';
 import NotReached from '@/components/NotReached';
-import {
-    OverlayBody,
-    OverlayDone,
-    OverlayForm,
-} from '@/components/OverlayForm';
+import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
 import { VoidBadge } from '@/components/OrderRow';
 import PackedQuestions from '@/components/PackedQuestions';
 import ReasonForm from '@/components/ReasonForm';
@@ -23,8 +20,7 @@ import { Button } from '@/components/ui/button';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
 import { runOf, stageText, unmarkedRuns } from '@/lib/queue';
-import { orderNames } from '@/lib/routes';
-import { newKey } from '@/lib/submitKey';
+import { orders as orderPages } from '@/lib/routes';
 import type { OrderRow as Order, QueueMachine, StepSent } from '@/types';
 
 type Queue = {
@@ -63,7 +59,7 @@ function Steps({ order, ...queue }: Queue & { order: Order }) {
     const back = () => setView(null);
 
     if (view?.ask === 'name') {
-        return <NameForm order={order} orders={queue.orders} />;
+        return <NameForm order={order} known={queue.orders} />;
     }
 
     return (
@@ -208,6 +204,12 @@ function Heading({
                     {stageText(order.stage)}
                 </p>
                 {order.void && <VoidBadge state={order.void} />}
+                <Link
+                    href={orderPages.show.url(order.id)}
+                    className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                >
+                    Every step
+                </Link>
             </div>
             <Button
                 variant="outline"
@@ -219,35 +221,6 @@ function Heading({
                 Change
             </Button>
         </div>
-    );
-}
-
-function NameForm({ order, orders }: { order: Order; orders: Order[] }) {
-    const [name, setName] = useState(order.name ?? '');
-    const [submitKey] = useState(newKey);
-    const names = [...new Set(orders.flatMap((o) => o.name ?? []))];
-
-    return (
-        <OverlayForm
-            form={{
-                ...orderNames.update.form(order.id),
-                transform: () => ({
-                    submit_key: submitKey,
-                    name: name.trim() || null,
-                }),
-            }}
-            save="Save"
-            saving="Saving…"
-        >
-            {({ errors }) => (
-                <NameField
-                    value={name}
-                    names={names}
-                    onChange={setName}
-                    error={errors.name}
-                />
-            )}
-        </OverlayForm>
     );
 }
 

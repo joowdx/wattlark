@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import Empty from '@/components/Empty';
 import LateTimes from '@/components/LateTimes';
 import Mosaic from '@/components/Mosaic';
@@ -10,6 +10,7 @@ import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
+import { orders } from '@/lib/routes';
 import type { Sale, SharedProps, SaleLine } from '@/types';
 
 /**
@@ -46,9 +47,14 @@ export default function SaleList({
                         <span className="flex flex-wrap items-center gap-2">
                             {sale.total.text}
                             {sale.order && (
-                                <Badge variant="outline">
-                                    Order {sale.order.number}
-                                </Badge>
+                                <Link
+                                    href={orders.show.url(sale.order.id)}
+                                    className="-my-2.5 inline-flex min-h-11 items-center"
+                                >
+                                    <Badge variant="outline">
+                                        Order {sale.order.number}
+                                    </Badge>
+                                </Link>
                             )}
                             <Badge variant="outline">
                                 {paidBy(sale.method?.name)}

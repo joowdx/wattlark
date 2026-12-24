@@ -5,10 +5,13 @@ use laravel::prelude::Enum;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
+use super::days::Refused;
+use super::people;
 use crate::actions::Refusal;
 use crate::actions::queue_steps::{Into, NewStep, NewSteps, Others};
-use crate::models::{MachineKind, OrderPolicy, QueueStep};
+use crate::models::{MachineKind, OrderPolicy, QueueStep, Shop, User};
 use crate::services::order_replay::Run;
+use crate::support::shop_time;
 
 #[laravel::input]
 #[validate(authorize(OrderPolicy::work, route("order")))]
@@ -123,5 +126,60 @@ impl From<OthersInput> for Others {
             OthersInput::TakenOut => Self::TakenOut,
             OthersInput::Together => Self::Together,
         }
+    }
+}
+
+/// The released orders asked for, kept as typed so the form shows what the address says.
+#[laravel::query]
+#[derive(serde::Serialize)]
+pub struct ReleasedFilter {
+    pub day: Option<String>,
+    pub released_by: Option<String>,
+}
+
+/// One of the shop's days, and one person or everybody.
+pub struct Released {
+    pub from_ms: i64,
+    pub to_ms: i64,
+    pub by: Option<Uuid>,
+}
+
+impl ReleasedFilter {
+    /// Without a day, the shop's today.
+    pub fn or_today(self, now_ms: i64, zone: &str) -> laravel::Result<Self> {
+        let today = shop_time::local_text(now_ms, zone)?[..10].to_owned();
+        let day = self.day.filter(|day| !day.trim().is_empty());
+        Ok(Self {
+            day: Some(day.unwrap_or(today)),
+            ..self
+        })
+    }
+
+    /// What to list, or each refused field's reason.
+    pub fn asked(
+        &self,
+        shop: &Shop,
+        workers: &[User],
+    ) -> laravel::Result<Result<Released, Refused>> {
+        let day = self
+            .day
+            .as_deref()
+            .and_then(|day| shop_time::date(day.trim()));
+        let by = people::chosen(self.released_by.as_deref(), workers);
+        let (Some(day), Some(by)) = (day, by) else {
+            let mut refused = Refused::new();
+            if day.is_none() {
+                refused.insert("day".to_owned(), "Enter a date as YYYY-MM-DD.".to_owned());
+            }
+            if by.is_none() {
+                refused.insert("released_by".to_owned(), people::REFUSED.to_owned());
+            }
+            return Ok(Err(refused));
+        };
+        Ok(Ok(Released {
+            from_ms: shop_time::local_midnight_ms(day, &shop.time_zone)?,
+            to_ms: shop_time::local_midnight_ms(day.tomorrow()?, &shop.time_zone)?,
+            by,
+        }))
     }
 }

@@ -191,6 +191,16 @@ pub struct AttendantOption {
     pub username: String,
 }
 
+impl AttendantOption {
+    pub fn many(people: &[User]) -> Vec<Self> {
+        let option = |u: &User| Self {
+            id: u.id,
+            username: u.username.clone(),
+        };
+        people.iter().map(option).collect()
+    }
+}
+
 /// The props of `Reconciliation/Index`.
 #[derive(Clone, Debug, Serialize)]
 pub struct ReconciliationPage {

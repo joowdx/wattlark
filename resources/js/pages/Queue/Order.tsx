@@ -1,0 +1,168 @@
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import FormOverlay from '@/components/FormOverlay';
+import NameForm from '@/components/NameForm';
+import { VoidBadge } from '@/components/OrderRow';
+import OrderSteps from '@/components/OrderSteps';
+import PageHeader from '@/components/PageHeader';
+import QueueTabs from '@/components/QueueTabs';
+import SaleList from '@/components/SaleList';
+import SectionHeading from '@/components/SectionHeading';
+import StageSign from '@/components/StageSign';
+import { Button } from '@/components/ui/button';
+import { useQueueNews } from '@/hooks/useLiveShop';
+import { PANEL } from '@/lib/look';
+import { orderInQueue, stageText } from '@/lib/queue';
+import { noShiftSales, shifts } from '@/lib/routes';
+import { localDate, timeOfDay } from '@/lib/time';
+import type { OrderRow, OrderStep, RunRow, Sale } from '@/types';
+
+const LINK =
+    'inline-flex min-h-11 items-center font-semibold underline underline-offset-4';
+
+/** One order: where it is, its sale, and every step marked on it (014 AS5-3). */
+export default function OrderPage({
+    order,
+    sale,
+    steps,
+    shop_id,
+    time_zone: tz,
+}: {
+    order: OrderRow;
+    sale: Sale;
+    /** The oldest first. */
+    steps: OrderStep[];
+    shop_id: string;
+    time_zone: string;
+    server_now_ms: number;
+}) {
+    const [naming, setNaming] = useState(false);
+    useQueueNews(['order', 'sale', 'steps']);
+
+    return (
+        <div className="flex flex-col gap-7">
+            <PageHeader label="Queue" title={`Order ${order.number}`}>
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xl font-bold wrap-anywhere">
+                        {order.name ?? 'No name'}
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label="Change the name"
+                        onClick={() => setNaming(true)}
+                    >
+                        Change
+                    </Button>
+                </div>
+                <p className="mt-2 flex flex-wrap items-center gap-2">
+                    <StageSign stage={order.stage} />
+                    {stageText(order.stage)}
+                    {order.void && <VoidBadge state={order.void} />}
+                </p>
+            </PageHeader>
+            <QueueTabs />
+            <section className={PANEL}>
+                <SectionHeading id="runs">Washes and dries</SectionHeading>
+                <ul
+                    aria-labelledby="runs"
+                    className="mt-3 flex flex-col divide-y"
+                >
+                    {order.runs.map((run) => (
+                        <li key={`${run.kind}${run.no}`} className="py-2">
+                            <span className="font-semibold">{run.item}</span>
+                            <span className="block text-sm text-muted-foreground">
+                                {runLine(run, tz)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+                <Link href={orderInQueue(shop_id, order.id)} className={LINK}>
+                    Mark a step
+                </Link>
+            </section>
+            <section className="flex flex-col gap-3">
+                <SectionHeading>Sale</SectionHeading>
+                {/* This is the page its order's link goes to. */}
+                <SaleList
+                    sales={[{ ...sale, order: null }]}
+                    tz={tz}
+                    allVoids
+                    showPlace
+                />
+                <SalePlace sale={sale} shopId={shop_id} tz={tz} />
+            </section>
+            <section className="flex flex-col gap-3">
+                <SectionHeading note="The oldest first.">Steps</SectionHeading>
+                <OrderSteps order={order} steps={steps} tz={tz} />
+            </section>
+            {naming && (
+                <FormOverlay
+                    title={`Order ${order.number}`}
+                    onClose={() => setNaming(false)}
+                >
+                    <NameForm order={order} />
+                </FormOverlay>
+            )}
+        </div>
+    );
+}
+
+OrderPage.layout = ({ order }: { order: OrderRow }) => ({
+    title: `Order ${order.number}`,
+    section: 'queue',
+    tint: '#3d2f7a',
+});
+
+/** Where a wash or a dry is, or was. */
+function runLine(run: RunRow, tz: string): string {
+    const machine = run.machine?.name;
+    const since =
+        run.put_in_ms === null ? '' : timeOfDay(run.put_in_ms, tz, false);
+
+    switch (run.state) {
+        case 'waiting':
+            return 'Waits for a machine';
+        case 'in':
+            return `In ${machine} since ${since}`;
+        case 'out':
+            return `Was in ${machine} from ${since}`;
+        case 'not_done':
+            return run.reason ? `Not done: ${run.reason}` : 'Not done';
+    }
+}
+
+/** The way to the page that counts this sale. */
+function SalePlace({
+    sale,
+    shopId,
+    tz,
+}: {
+    sale: Sale;
+    shopId: string;
+    tz: string;
+}) {
+    const day = localDate(sale.ts_ms, tz);
+
+    if (sale.place) {
+        return (
+            <Link
+                href={shifts.show.url(sale.place.shift_id)}
+                className={`${LINK} self-start`}
+            >
+                Open {sale.place.attendant}'s shift
+            </Link>
+        );
+    }
+
+    return (
+        day && (
+            <Link
+                href={noShiftSales.show.url(shopId, day)}
+                className={`${LINK} self-start`}
+            >
+                Open that day's sales with no shift
+            </Link>
+        )
+    );
+}

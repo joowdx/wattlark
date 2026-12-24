@@ -7,11 +7,13 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use super::cycles::{CycleView, cycles_today};
+use super::machine_orders::MachineLoad;
 use super::shop_statuses::PlugStatus;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states::{self, MachineState};
 use crate::models::{Cycle, MachineKind, Plug, Reading, Shop};
 use crate::services::PlugLive;
+use crate::services::queue_view::QueueView;
 
 /// How far back the card's strip reaches, one bar a second.
 const STRIP_SECONDS: i64 = 60;
@@ -63,6 +65,8 @@ pub struct StatusMachine {
     pub cycles_today: i64,
     /// The machine's one status (009).
     pub status: MachineStatus,
+    /// The orders in it; none when it is empty (014 AS5-5).
+    pub load: Option<MachineLoad>,
 }
 
 impl StatusMachine {
@@ -70,6 +74,7 @@ impl StatusMachine {
         shop: &Shop,
         shown: MachineState,
         cycles: &StoredCycles,
+        queue: &QueueView,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let MachineState {
@@ -96,6 +101,7 @@ impl StatusMachine {
             cycle,
             cycles_today: cycles_today(shop, id, now_ms).await?,
             status,
+            load: MachineLoad::of(queue, id).await?,
         })
     }
 }
@@ -116,9 +122,10 @@ impl StatusPage {
     ) -> laravel::Result<Self> {
         let state = plug_states::of_shop(shop, live, now_ms).await?;
         let cycles = StoredCycles::of(shop.id).await?;
+        let queue = QueueView::of(shop.id).await?;
         let mut machines = Vec::with_capacity(state.machines.len());
         for machine in state.machines {
-            machines.push(StatusMachine::new(shop, machine, &cycles, now_ms).await?);
+            machines.push(StatusMachine::new(shop, machine, &cycles, &queue, now_ms).await?);
         }
         let mut unassigned = Vec::with_capacity(state.unassigned.len());
         for (plug, state) in state.unassigned {

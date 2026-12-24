@@ -86,7 +86,8 @@ pub enum NoEffect {
     NoSuchRun,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "outcome", content = "why", rename_all = "snake_case")]
 pub enum Outcome {
     Stands,
     TakenBack,

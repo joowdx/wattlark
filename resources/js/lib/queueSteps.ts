@@ -1,0 +1,57 @@
+import type { NoEffect, OrderRow, OrderStep, RunSent } from '@/types';
+
+/** What was sold, by name; numbered when the order has more than one of its kind. */
+function runText({ kind, no }: RunSent, { runs }: Pick<OrderRow, 'runs'>) {
+    const name = kind === 'washer' ? 'Wash' : 'Dry';
+    const several = runs.filter((r) => r.kind === kind).length > 1;
+
+    return several ? `${name} ${no}` : name;
+}
+
+/** What somebody marked: `Wash put in Washer 2`. */
+export function stepText(
+    step: OrderStep,
+    steps: OrderStep[],
+    order: Pick<OrderRow, 'runs'>,
+): string {
+    const run = step.run ? runText(step.run, order) : '';
+
+    switch (step.step) {
+        case 'put_in':
+            return `${run} put in ${step.machine}`;
+        case 'move':
+            return `${run} is in ${step.machine} instead`;
+        case 'take_out':
+            return `${run} taken out`;
+        case 'still_in':
+            return `${run} still in its machine`;
+        case 'not_done':
+            return `${run} not done`;
+        case 'packed':
+            return 'Packed';
+        case 'released':
+            return 'Released';
+        case 'named':
+            return 'Name written';
+        case 'undo': {
+            const undone = steps.find((s) => s.id === step.undoes);
+
+            return undone
+                ? `Took back: ${stepText(undone, steps, order)}`
+                : 'Took a step back';
+        }
+    }
+}
+
+/** Why a step had no effect, to follow a colon. */
+export const WHY: Record<NoEffect, string> = {
+    already_put_in: 'it was already put in a machine.',
+    not_put_in: 'it was not put in a machine yet.',
+    not_in_machine: 'it was not in a machine.',
+    not_waiting: 'it did not wait for a machine any more.',
+    runs_waiting: 'a wash or a dry was not marked yet.',
+    packed: 'the order was already packed.',
+    released: 'the order was already released.',
+    not_last: 'other steps were marked after that one.',
+    no_such_run: 'the order has no such wash or dry.',
+};

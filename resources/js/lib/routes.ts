@@ -59,6 +59,14 @@ export const queues = {
     show: route('get', '/shops/{shop}/queue'),
 };
 
+export const orders = {
+    show: route('get', '/orders/{order}'),
+};
+
+export const releasedOrders = {
+    index: route('get', '/shops/{shop}/released-orders'),
+};
+
 export const orderSteps = {
     store: route('post', '/orders/{order}/steps'),
 };

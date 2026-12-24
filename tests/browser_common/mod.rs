@@ -8,6 +8,7 @@ use laravel::str::Uuid;
 mod api;
 mod gesture;
 mod input;
+mod orders;
 mod overlay;
 mod owner_forms;
 mod price_list;
@@ -32,6 +33,7 @@ use tokio::task::{JoinHandle, JoinSet};
 pub use api::*;
 pub use gesture::SHIFT;
 pub use input::{button, q};
+pub use orders::{an_order_with_steps, queue};
 pub use overlay::{OVERLAY, QUESTION};
 pub use owner_forms::*;
 pub use price_list::*;
@@ -162,11 +164,13 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
 const PICTURES: [&str; 3] = ["/receipt-photo", "/code", "/code-trial"];
 
 /// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`,
-/// `{payment_method}` and `{date}` filled in, so a new page cannot skip the checks. The live stream is not a page.
+/// `{payment_method}`, `{order}` and `{date}` filled in, so a new page cannot skip the checks. The
+/// live stream is not a page.
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let shift = a_closed_shift(f.shop).await;
     let product = a_product(f.shop).await;
     let method = a_method_with_a_sale(f.shop).await;
+    let order = an_order_with_steps(f.shop, f.machine).await;
     let date = a_no_shift_day(f.shop).await;
     a_tablet_that_is_away(f.shop).await;
     let mut pages: Vec<String> = app
@@ -183,6 +187,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
                 .replace("{shift}", &shift.to_string())
                 .replace("{catalogue_item}", &product.to_string())
                 .replace("{payment_method}", &method.to_string())
+                .replace("{order}", &order.to_string())
                 .replace("{date}", &date)
         })
         .collect();

@@ -88,6 +88,7 @@ function machine(
                   },
         cycle: null,
         cycles_today: cycles,
+        load: null,
         status,
     } as StatusMachine;
 }
@@ -220,6 +221,38 @@ describe('Status', () => {
         expect(container.querySelector('[data-moved]')?.textContent).toBe(
             'Washer 1: Running',
         );
+    });
+
+    it('f014 AS5-5 shows the order in a machine by number and name', () => {
+        const orders = [{ id: 'o27', number: 27, name: 'Ana' }];
+        open([{ ...running, load: { orders, again: false } }, idle]);
+        const card = screen.getByRole('article', { name: 'Washer 3' });
+
+        expect(
+            within(card).getByRole('link', { name: '27 Ana' }),
+        ).toHaveProperty('pathname', '/orders/o27');
+        expect(card.textContent).toContain('Order 27 Ana');
+        expect(
+            screen.getByRole('article', { name: 'Washer 1' }).textContent,
+        ).not.toContain('Order');
+    });
+
+    it('f014 AS5-5 says which order was the last in a machine that started again', () => {
+        const orders = [
+            { id: 'o27', number: 27, name: 'Ana' },
+            { id: 'o28', number: 28, name: null },
+        ];
+        open([
+            { ...running, load: { orders: orders.slice(0, 1), again: true } },
+            { ...idle, load: { orders, again: true } },
+        ]);
+
+        expect(
+            screen.getByRole('article', { name: 'Washer 3' }).textContent,
+        ).toContain('It started again. The last order in it was 27.');
+        expect(
+            screen.getByRole('article', { name: 'Washer 1' }).textContent,
+        ).toContain('The last orders in it were 27 and 28.');
     });
 
     it('offers to add plugs to a shop with no machine', () => {

@@ -25,12 +25,10 @@ struct Work {
 }
 
 impl QueueView {
-    /// The orders released at `since_ms` or later, the last one first. No machine holds them.
-    pub async fn released(shop: Uuid, since_ms: i64) -> laravel::Result<Self> {
-        Ok(Self {
-            orders: order_states::released(shop, since_ms).await?,
-            work: HashMap::new(),
-        })
+    /// `orders` that no machine holds.
+    pub fn beside(orders: Vec<OrderState>) -> Self {
+        let work = HashMap::new();
+        Self { orders, work }
     }
 
     /// Read with a fixed number of queries.
@@ -58,14 +56,16 @@ impl QueueView {
 
     /// The runs in `machine` now, with their orders. After it started again it holds none of them.
     pub fn in_machine(&self, machine: Uuid) -> impl Iterator<Item = (&OrderState, Run)> {
+        self.last_in(machine)
+            .filter(|(order, run)| !self.started_again(order.order.id, *run))
+    }
+
+    /// The runs nobody took out of `machine` yet, whether or not it started again.
+    pub fn last_in(&self, machine: Uuid) -> impl Iterator<Item = (&OrderState, Run)> {
         self.orders
             .iter()
             .flat_map(|order| order.now.runs.iter().map(move |run| (order, run)))
-            .filter(move |(order, now)| {
-                now.state == RunState::In
-                    && now.machine == Some(machine)
-                    && !self.started_again(order.order.id, now.run)
-            })
+            .filter(move |(_, now)| now.state == RunState::In && now.machine == Some(machine))
             .map(|(order, now)| (order, now.run))
     }
 }

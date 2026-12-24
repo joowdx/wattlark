@@ -39,6 +39,13 @@ impl User {
         Ok(users.into_iter().map(|u| (u.id, u.username)).collect())
     }
 
+    /// Who can do something in `shop`: its attendants and the owners, by username.
+    pub async fn working_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut people = Self::query().order_by(Self::username).get().await?;
+        people.retain(|u| u.is_owner() || u.shop_id == Some(shop));
+        Ok(people)
+    }
+
     /// The owners' ids, to tell their sales from the attendants'.
     pub async fn owner_ids() -> laravel::Result<std::collections::HashSet<Uuid>> {
         let owners = Self::query()

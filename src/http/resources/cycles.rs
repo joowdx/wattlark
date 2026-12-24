@@ -154,9 +154,36 @@ pub struct CycleHistory {
     pub before: Option<String>,
 }
 
+/// The [`HISTORY_DAYS`] shop-local days of one history page.
+pub struct HistoryDays {
+    first_day: Date,
+    pub from_ms: i64,
+    pub to_ms: i64,
+}
+
+impl HistoryDays {
+    /// Those before `before`; with none, through today.
+    pub fn before(before: Option<Date>, shop: &Shop, now_ms: i64) -> laravel::Result<Self> {
+        let zone = shop.time_zone.as_str();
+        let end_day = match before {
+            Some(d) => d,
+            None => local_date(now_ms, zone)?.tomorrow()?,
+        };
+        let first_day = end_day.checked_sub(laravel::time::Span::new().days(HISTORY_DAYS))?;
+        Ok(Self {
+            first_day,
+            from_ms: shop_time::local_midnight_ms(first_day, zone)?,
+            to_ms: shop_time::local_midnight_ms(end_day, zone)?,
+        })
+    }
+
+    pub fn contains(&self, ms: i64) -> bool {
+        (self.from_ms..self.to_ms).contains(&ms)
+    }
+}
+
 impl CycleHistory {
-    /// The [`HISTORY_DAYS`] shop-local days before `before` (default: through today), newest
-    /// first, each with its cycles, gaps and unrecognised activity, newest first.
+    /// The days before `before`, newest first, each with its cycles, gaps and unrecognised activity, newest first.
     pub async fn load(
         shop: &Shop,
         machine: Uuid,
@@ -164,15 +191,11 @@ impl CycleHistory {
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let zone = shop.time_zone.as_str();
-        let end_day = match before {
-            Some(d) => d,
-            None => local_date(now_ms, zone)?.tomorrow()?,
-        };
-        let first_day = end_day.checked_sub(laravel::time::Span::new().days(HISTORY_DAYS))?;
-        let (from, to) = (
-            shop_time::local_midnight_ms(first_day, zone)?,
-            shop_time::local_midnight_ms(end_day, zone)?,
-        );
+        let HistoryDays {
+            first_day,
+            from_ms: from,
+            to_ms: to,
+        } = HistoryDays::before(before, shop, now_ms)?;
         let mut items: Vec<HistoryItem> = Vec::new();
         let cycles = Cycle::of_machine_between(machine, from, to).await?;
         items.extend(

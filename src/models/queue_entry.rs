@@ -55,28 +55,30 @@ impl QueueEntry {
             .await
     }
 
+    /// The wash or dry it is about.
+    pub fn run(&self) -> Option<Run> {
+        Some(Run {
+            kind: self.run_kind?,
+            no: self.run_no?,
+        })
+    }
+
     /// As the replay reads it; None for a row that lacks what its step needs, which the database
     /// refuses.
     pub fn to_replay(&self) -> Option<Entry> {
-        let run = || {
-            Some(Run {
-                kind: self.run_kind?,
-                no: self.run_no?,
-            })
-        };
         let step = match self.step {
             QueueStep::PutIn => Step::PutIn {
-                run: run()?,
+                run: self.run()?,
                 machine: self.machine_id?,
             },
             QueueStep::Move => Step::Move {
-                run: run()?,
+                run: self.run()?,
                 machine: self.machine_id?,
             },
-            QueueStep::TakeOut => Step::TakeOut { run: run()? },
-            QueueStep::StillIn => Step::StillIn { run: run()? },
+            QueueStep::TakeOut => Step::TakeOut { run: self.run()? },
+            QueueStep::StillIn => Step::StillIn { run: self.run()? },
             QueueStep::NotDone => Step::NotDone {
-                run: run()?,
+                run: self.run()?,
                 reason: self.reason.clone()?,
             },
             QueueStep::Packed => Step::Packed,

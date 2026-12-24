@@ -43,6 +43,10 @@ export type OrderRow = {
     released: {
         ms: number;
         by: string;
+        /** The tablet it came from; null when released on the web. */
+        device: string | null;
+        /** It was not ready yet. */
+        early: boolean;
         /** Why it was released before it was ready. */
         reason: string | null;
     } | null;
@@ -64,6 +68,61 @@ export type QueuePage = {
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
 };
+
+/** Why a marked step changed nothing. */
+export type NoEffect =
+    | 'already_put_in'
+    | 'not_put_in'
+    | 'not_in_machine'
+    | 'not_waiting'
+    | 'runs_waiting'
+    | 'packed'
+    | 'released'
+    | 'not_last'
+    | 'no_such_run';
+
+/** A step on the order's own page, as src/http/resources/order_pages.rs sends it. */
+export type OrderStep = {
+    id: string;
+    step:
+        | 'put_in'
+        | 'move'
+        | 'take_out'
+        | 'still_in'
+        | 'not_done'
+        | 'packed'
+        | 'released'
+        | 'named'
+        | 'undo';
+    run: RunSent | null;
+    machine: string | null;
+    /** The step an undo takes back. */
+    undoes: string | null;
+    reason: string | null;
+    by: string;
+    /** The tablet it came from; null when marked on the web. */
+    device: string | null;
+    ts_ms: number;
+    arrived_ms: number;
+    /** It reached the server more than a minute after it was marked. */
+    late: boolean;
+    time_certain: boolean;
+} & (
+    | { outcome: 'stands' | 'taken_back'; why?: undefined }
+    | { outcome: 'no_effect'; why: NoEffect }
+);
+
+type HeldOrder = Pick<OrderRow, 'id' | 'number' | 'name'>;
+
+/** What nobody took out of a machine yet. */
+export type MachineLoad = {
+    orders: HeldOrder[];
+    /** It started again since, so they may no longer be in it. */
+    again: boolean;
+};
+
+/** An order's time in a machine; `to_ms` is null until it is taken out. */
+export type MachineStay = HeldOrder & { from_ms: number; to_ms: number | null };
 
 export type RunSent = Pick<RunRow, 'kind' | 'no'>;
 

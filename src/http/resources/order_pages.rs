@@ -1,0 +1,114 @@
+//! An order's own page (014 contracts/owner-web.md): the order, its sale, and every step marked on
+//! it with what became of the step.
+
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+use serde::Serialize;
+
+use super::{OrderRow, SaleResource};
+use crate::actions::is_late;
+use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Shift, Shop, User};
+use crate::services::order_replay::{Outcome, Run};
+use crate::services::order_states::{self, OrderState};
+use crate::services::queue_view::QueueView;
+
+#[derive(Debug, Serialize)]
+pub struct OrderPage {
+    pub order: OrderRow,
+    pub sale: SaleResource,
+    /// The oldest first.
+    pub steps: Vec<StepRow>,
+    pub shop_id: Uuid,
+    pub time_zone: String,
+    pub server_now_ms: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct StepRow {
+    pub id: Uuid,
+    pub step: QueueStep,
+    pub run: Option<Run>,
+    pub machine: Option<String>,
+    /// The step an undo takes back.
+    pub undoes: Option<Uuid>,
+    pub reason: Option<String>,
+    pub by: String,
+    /// The tablet it came from; none when marked on the web.
+    pub device: Option<String>,
+    pub ts_ms: i64,
+    pub arrived_ms: i64,
+    /// It reached the server more than a minute after it was marked.
+    pub late: bool,
+    pub time_certain: bool,
+    #[serde(flatten)]
+    pub outcome: Outcome,
+}
+
+impl OrderPage {
+    pub async fn load(order: Order, viewer: &User, now_ms: i64) -> laravel::Result<Option<Self>> {
+        let Some(shop) = Shop::find(order.shop_id).await? else {
+            return Ok(None);
+        };
+        let id = order.id;
+        let view = QueueView::of(shop.id).await?;
+        // Out of the queue, no machine holds it.
+        let view = match view.orders.iter().any(|o| o.order.id == id) {
+            true => view,
+            false => QueueView::beside(order_states::of(vec![order]).await?),
+        };
+        let rows = OrderRow::many(shop.id, &view).await?.into_iter();
+        let state = view.orders.iter().find(|o| o.order.id == id);
+        let (Some(state), Some(row)) = (state, rows.into_iter().find(|row| row.id == id)) else {
+            return Ok(None);
+        };
+        let shift = match state.sale.shift_id {
+            Some(id) => Shift::find(id).await?,
+            None => None,
+        };
+        let shifts: Vec<Shift> = shift.into_iter().collect();
+        let sales = vec![state.sale.clone()];
+        let sales = SaleResource::many(sales, &shifts, viewer, &shop.currency).await?;
+        let steps = StepRow::many(state).await?;
+        Ok(sales.into_iter().next().map(|sale| Self {
+            order: row,
+            sale,
+            steps,
+            shop_id: shop.id,
+            time_zone: shop.time_zone,
+            server_now_ms: now_ms,
+        }))
+    }
+}
+
+impl StepRow {
+    async fn many(state: &OrderState) -> laravel::Result<Vec<Self>> {
+        let entries = &state.entries;
+        let people = User::names(entries.iter().map(|e| e.user_id)).await?;
+        let phones = Phone::names(entries.iter().filter_map(|e| e.phone_id)).await?;
+        let machines = Machine::query()
+            .filter(Machine::id.is_in(entries.iter().filter_map(|e| e.machine_id)))
+            .get()
+            .await?;
+        let machines: HashMap<Uuid, String> =
+            machines.into_iter().map(|m| (m.id, m.name)).collect();
+        let row = |entry: &QueueEntry| {
+            Some(Self {
+                id: entry.id,
+                step: entry.step,
+                run: entry.run(),
+                machine: entry.machine_id.and_then(|id| machines.get(&id).cloned()),
+                undoes: entry.undoes_id,
+                reason: entry.reason.clone(),
+                by: people.get(&entry.user_id).cloned().unwrap_or_default(),
+                device: entry.phone_id.and_then(|id| phones.get(&id).cloned()),
+                ts_ms: entry.ts_ms,
+                arrived_ms: entry.arrived_ms,
+                late: is_late(entry.ts_ms, entry.arrived_ms),
+                time_certain: entry.time_certain,
+                outcome: state.now.outcome(entry.id)?,
+            })
+        };
+        Ok(entries.iter().filter_map(row).collect())
+    }
+}

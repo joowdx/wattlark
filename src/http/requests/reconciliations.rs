@@ -1,9 +1,8 @@
 //! The owner's days filter for the reconciliation (004 US3): a range of the shop's days and one
 //! person, kept as typed so the form shows what the address says.
 
-use laravel::str::Uuid;
-
 use super::days::{Refused, local_days};
+use super::people;
 use crate::actions::reconciliations::Period;
 use crate::models::{Shop, User};
 use crate::support::shop_time;
@@ -34,44 +33,29 @@ impl ReconciliationFilter {
     pub async fn period(
         &self,
         shop: &Shop,
-        people: &[User],
+        workers: &[User],
     ) -> laravel::Result<Result<Period, Refused>> {
         let text = |v: &Option<String>| v.as_deref().unwrap_or("").to_owned();
         let days = local_days(&text(&self.from), &text(&self.to)).await?;
-        Ok(match (days, self.attendant(people)) {
-            (Ok((from, to)), Some(attendant)) => {
-                let (from_ms, to_ms) = shop_time::local_range_ms(from, to, &shop.time_zone)?;
-                Ok(Period::Days {
-                    from_ms,
-                    to_ms,
-                    attendant,
-                })
-            }
-            (days, attendant) => {
-                let mut refused = days.err().unwrap_or_default();
-                if attendant.is_none() {
-                    refused.insert(
-                        "attendant".to_owned(),
-                        "Choose someone who works in this shop.".to_owned(),
-                    );
+        Ok(
+            match (days, people::chosen(self.attendant.as_deref(), workers)) {
+                (Ok((from, to)), Some(attendant)) => {
+                    let (from_ms, to_ms) = shop_time::local_range_ms(from, to, &shop.time_zone)?;
+                    Ok(Period::Days {
+                        from_ms,
+                        to_ms,
+                        attendant,
+                    })
                 }
-                Err(refused)
-            }
-        })
-    }
-
-    /// `Some(None)` when left blank, `Some(id)` for someone of the shop, `None` otherwise.
-    fn attendant(&self, people: &[User]) -> Option<Option<Uuid>> {
-        let Some(typed) = self
-            .attendant
-            .as_deref()
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
-        else {
-            return Some(None);
-        };
-        let id: Uuid = typed.parse().ok()?;
-        people.iter().any(|u| u.id == id).then_some(Some(id))
+                (days, attendant) => {
+                    let mut refused = days.err().unwrap_or_default();
+                    if attendant.is_none() {
+                        refused.insert("attendant".to_owned(), people::REFUSED.to_owned());
+                    }
+                    Err(refused)
+                }
+            },
+        )
     }
 }
 

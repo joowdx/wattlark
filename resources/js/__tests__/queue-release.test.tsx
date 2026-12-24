@@ -6,6 +6,7 @@ import {
     screen,
     within,
 } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Queue from '@/pages/Queue/Index';
 import type { OrderRow, RunRow, StepSent } from '@/types';
@@ -39,6 +40,9 @@ vi.mock('@inertiajs/react', () => ({
         },
         reload: (options: { only: string[] }) => page.asked.push(options),
     },
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
     Form: () => null,
 }));
 
@@ -74,7 +78,13 @@ const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
 const released = (number: number, more: Partial<OrderRow> = {}) =>
     order(number, {
         stage: 'released',
-        released: { ms: more.since_ms ?? NOW, by: 'ana', reason: null },
+        released: {
+            ms: more.since_ms ?? NOW,
+            by: 'ana',
+            device: null,
+            early: false,
+            reason: null,
+        },
         ...more,
     });
 
@@ -191,7 +201,13 @@ describe('a released order', () => {
         page.url = '/shops/s1/queue?order=o27';
         const gone = released(27, {
             runs: [run('washer', 1, 'out'), run('dryer', 1, 'not_done')],
-            released: { ms: NOW - DAY, by: 'ana', reason: 'Taken home wet' },
+            released: {
+                ms: NOW - DAY,
+                by: 'ana',
+                device: null,
+                early: true,
+                reason: 'Taken home wet',
+            },
         });
         render(queue([], [gone]));
 

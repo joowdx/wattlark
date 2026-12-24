@@ -1,6 +1,8 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
 import CycleHistory from '@/components/CycleHistory';
+import MachineOrders from '@/components/MachineOrders';
+import MachineStays from '@/components/MachineStays';
 import MachineStatusBadge, {
     OfflineDetail,
 } from '@/components/MachineStatusBadge';
@@ -13,7 +15,7 @@ import type { Row } from '@/components/ReadingsTable';
 import ReadingsWindowBar from '@/components/ReadingsWindowBar';
 import type { WindowFields, WindowLinks } from '@/components/ReadingsWindowBar';
 import SectionHeading from '@/components/SectionHeading';
-import { useLiveShop } from '@/hooks/useLiveShop';
+import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
 import type { DeviceLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
 import { useShownWindow } from '@/hooks/useShownWindow';
@@ -23,7 +25,12 @@ import { machineReadings, shopStatuses } from '@/lib/routes';
 import { fmtInZone } from '@/lib/time';
 import type { StatusMachine } from '@/pages/Status';
 import type { Limits } from '@/lib/chartWindow';
-import type { Cycle, CycleHistory as History, SharedProps } from '@/types';
+import type {
+    Cycle,
+    CycleHistory as History,
+    MachineStay,
+    SharedProps,
+} from '@/types';
 
 /**
  * One machine's readings over a window the owner chooses (008): the chart, cycles, totals and the
@@ -41,12 +48,15 @@ export default function MachineReadings(props: {
     threshold_ms: number;
     cycles_in_window: Cycle[];
     history: History;
+    /** The orders put in it on the days of `history` (014). */
+    orders: MachineStay[];
     fields?: WindowFields & { before?: string };
 }) {
     const { machine, server_now_ms, threshold_ms, history } = props;
     const fields = props.fields ?? {};
     const { currentShop } = usePage<SharedProps>().props;
     const labels = useLabels();
+    useQueueNews(['machine', 'orders']);
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
     const device = machine.device;
@@ -164,6 +174,12 @@ export default function MachineReadings(props: {
                             ? `Plug ${device.mac}`
                             : 'No plug on this machine'}
                     </p>
+                    {machine.load && (
+                        <MachineOrders
+                            load={machine.load}
+                            className="mt-1 text-sm"
+                        />
+                    )}
                     {status.code === 'offline' && (
                         <div className="mt-1 text-sm">
                             <OfflineDetail status={status} />
@@ -241,6 +257,21 @@ export default function MachineReadings(props: {
                                 : null
                         }
                     />
+                </div>
+            </section>
+
+            <section
+                aria-labelledby="orders-heading"
+                className="rounded-[10px] bg-[#1a1a1a] p-4"
+            >
+                <SectionHeading
+                    id="orders-heading"
+                    note="Those put in on the days above."
+                >
+                    Orders
+                </SectionHeading>
+                <div className="mt-4">
+                    <MachineStays stays={props.orders} tz={tz} />
                 </div>
             </section>
 

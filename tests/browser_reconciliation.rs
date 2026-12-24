@@ -2,8 +2,6 @@
 //! 360 px phone with 44 px targets and no serious axe finding, and load nothing from another host.
 
 mod browser_common;
-#[path = "f003_common/queue.rs"]
-mod queue;
 
 use app::models::{
     CatalogueItem, Cycle, CycleStatus, ItemKind, LineSpec, Machine, Sale, Shift, Shop, User,

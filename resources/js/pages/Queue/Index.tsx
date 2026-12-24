@@ -5,6 +5,7 @@ import Field from '@/components/Field';
 import OrderSheet from '@/components/OrderSheet';
 import PageHeader from '@/components/PageHeader';
 import QueueGroups from '@/components/QueueGroups';
+import QueueTabs from '@/components/QueueTabs';
 import StepDone from '@/components/StepDone';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { useNow } from '@/hooks/useNow';
@@ -48,6 +49,7 @@ export default function Queue({
     return (
         <div className="flex flex-col gap-7">
             <PageHeader label="The shop" title="Queue" />
+            <QueueTabs current="queue" />
             {step && <StepDone key={step.undoes ?? step.text} step={step} />}
             <Field
                 id="search"

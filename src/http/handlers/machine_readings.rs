@@ -7,7 +7,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::{Validate, ValidationError};
 
-use crate::http::resources::{Asked, CycleHistory, MachineReadingsPage};
+use crate::http::resources::{Asked, CycleHistory, MachineReadingsPage, MachineStay};
 use crate::http::resources::{LATE_MS, MAX_MS, MIN_MS};
 use crate::models::{Machine, Shop};
 use crate::rules::{Alone, LocalDate, LocalDateTime, LocalSpan, NotAfterNow, Paired, WholeBetween};
@@ -105,8 +105,10 @@ pub async fn index(
     let live = recorder.live().snapshot();
     let page = MachineReadingsPage::load(&shop, &machine, &live, window, now_ms).await?;
     let status = if fields.is_empty() { 200 } else { 400 };
-    let history =
-        inertia::lazy(async move || CycleHistory::load(&shop, machine.id, before, now_ms).await);
+    let id = machine.id;
+    let of_shop = shop.clone();
+    let orders = inertia::lazy(async move || MachineStay::list(&of_shop, id, before, now_ms).await);
+    let history = inertia::lazy(async move || CycleHistory::load(&shop, id, before, now_ms).await);
     let MachineReadingsPage {
         machine,
         window,
@@ -121,7 +123,7 @@ pub async fn index(
     } = page;
     let props = props! {
         machine, window, limits, links, series, totals, latest, server_now_ms, threshold_ms,
-        cycles_in_window, history => history, fields,
+        cycles_in_window, history => history, orders => orders, fields,
     };
     Ok(inertia::render("MachineReadings", props).with_status(status))
 }

@@ -5,8 +5,10 @@ use std::collections::HashMap;
 use laravel::db;
 use laravel::str::Uuid;
 
-use crate::models::{MachineKind, Order, QueueEntry, Sale, SaleLine, SaleState, VoidHistory};
-use crate::services::order_replay::{self, Entry, OrderNow, Run, Sold, Stage};
+use crate::models::{
+    MachineKind, Order, QueueEntry, QueueStep, Sale, SaleLine, SaleState, VoidHistory,
+};
+use crate::services::order_replay::{self, Entry, OrderNow, Outcome, Run, RunState, Sold, Stage};
 
 pub struct OrderState {
     pub order: Order,
@@ -40,6 +42,30 @@ impl OrderState {
         (self.now.stage == Stage::Released).then_some(entry)
     }
 
+    /// It was released before it was ready.
+    pub fn released_early(&self) -> bool {
+        let packed = |e: &QueueEntry| e.step == QueueStep::Packed && self.stands(e);
+        self.now.stage == Stage::Released && !self.entries.iter().any(packed)
+    }
+
+    fn stands(&self, entry: &QueueEntry) -> bool {
+        self.now.outcome(entry.id) == Some(Outcome::Stands)
+    }
+
+    /// When `run` came out of its machine; None while it is in it.
+    pub fn out_ms(&self, run: Run) -> Option<i64> {
+        let counted = |e: &&QueueEntry| e.step != QueueStep::Undo && self.stands(e);
+        let steps: Vec<&QueueEntry> = self.entries.iter().filter(counted).collect();
+        let is_in = |upto: usize| {
+            let sold = sold(&self.items, self.sale.ts_ms);
+            let now = order_replay::replay(sold, &self::steps(steps[..upto].iter().copied()));
+            now.run(run).is_some_and(|r| r.state == RunState::In)
+        };
+        let put_in = (1..=steps.len()).find(|upto| is_in(*upto))?;
+        let out = (put_in + 1..=steps.len()).find(|upto| !is_in(*upto))?;
+        Some(steps[out - 1].ts_ms)
+    }
+
     /// When it left the queue; None while it is in it. A voided one stays while clothes of it are
     /// in the shop (research R15).
     pub fn left_ms(&self) -> Option<i64> {
@@ -71,20 +97,45 @@ pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
     Ok(states)
 }
 
-/// The orders of `shop` released at `since_ms` or later, the last one first.
-pub async fn released(shop: Uuid, since_ms: i64) -> laravel::Result<Vec<OrderState>> {
+/// The orders of `shop` released in `[from_ms, to_ms)`, the last one first.
+pub async fn released(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<OrderState>> {
     let orders: Vec<Order> = db::query!(
         "SELECT o.* FROM orders o
          WHERE o.shop_id = {shop} AND EXISTS (
              SELECT 1 FROM queue_entries e
-             WHERE e.order_id = o.id AND e.step = 'released' AND e.ts_ms >= {since_ms})"
+             WHERE e.order_id = o.id AND e.step = 'released'
+               AND e.ts_ms >= {from_ms} AND e.ts_ms < {to_ms})"
     )
     .select_as()
     .await?;
     let mut states = of(orders).await?;
-    states.retain(|o| o.release().is_some_and(|e| e.ts_ms >= since_ms));
+    states.retain(|o| {
+        o.release()
+            .is_some_and(|e| (from_ms..to_ms).contains(&e.ts_ms))
+    });
     states.sort_by_key(|o| std::cmp::Reverse((o.now.since_ms, o.order.id)));
     Ok(states)
+}
+
+/// The orders of `shop` with clothes put in in `[from_ms, to_ms)`, and at any time in `machine`.
+pub async fn put_in(
+    shop: Uuid,
+    machine: Uuid,
+    from_ms: i64,
+    to_ms: i64,
+) -> laravel::Result<Vec<OrderState>> {
+    let orders: Vec<Order> = db::query!(
+        "SELECT o.* FROM orders o
+         WHERE o.shop_id = {shop}
+           AND EXISTS (SELECT 1 FROM queue_entries e
+                       WHERE e.order_id = o.id AND e.machine_id = {machine})
+           AND EXISTS (SELECT 1 FROM queue_entries e
+                       WHERE e.order_id = o.id AND e.step = 'put_in'
+                         AND e.ts_ms >= {from_ms} AND e.ts_ms < {to_ms})"
+    )
+    .select_as()
+    .await?;
+    of(orders).await
 }
 
 /// The state of each of `orders`, in their order, with a fixed number of queries.

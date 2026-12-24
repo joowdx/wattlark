@@ -243,19 +243,19 @@ One more cycle that nobody recorded shows.
 **Independent test**: with orders in every stage the owner sees the queue, releases one, and finds an older
 released order by its name.
 
-- [ ] T047 [P] [US5] Failing tests in `tests/f014_owner_pages.rs`: AS5-1 (the web's orders equal the replay), AS5-2
+- [X] T047 [P] [US5] Failing tests in `tests/f014_owner_pages.rs`: AS5-1 (the web's orders equal the replay), AS5-2
   (every step with and without a shift, under the owner), AS5-3, AS5-4, AS5-5, and an attendant and another shop
   refused on every route
-- [ ] T048 [P] [US5] Failing tests in `resources/js/__tests__/queue-order.test.tsx` and
+- [X] T048 [P] [US5] Failing tests in `resources/js/__tests__/queue-order.test.tsx` and
   `resources/js/__tests__/status.test.tsx`: steps with `Arrived later`, `Taken back` and `Had no effect`; `Released
   early`; the order in a machine and `It started again`
-- [ ] T049 [US5] `src/http/handlers/orders.rs` and `src/http/handlers/released_orders.rs` with
+- [X] T049 [US5] `src/http/handlers/orders.rs` and `src/http/handlers/released_orders.rs` with
   `resources/js/pages/Queue/Order.tsx`, `resources/js/components/OrderSteps.tsx` and
   `resources/js/pages/Queue/Released.tsx`. Needs T047 and T048
-- [ ] T050 [US5] The order in the machine, and the orders that were in it, in `src/http/resources/shop_statuses.rs`,
+- [X] T050 [US5] The order in the machine, and the orders that were in it, in `src/http/resources/shop_statuses.rs`,
   `src/http/resources/machines.rs`, `src/http/resources/machine_readings.rs`,
   `resources/js/components/MachineCard.tsx` and `resources/js/pages/MachineReadings.tsx`. Needs T031
-- [ ] T051 [US5] `Queue/Order` and `Queue/Released` in `tests/browser_a11y.rs` and `tests/browser_layout.rs`
+- [X] T051 [US5] `Queue/Order` and `Queue/Released` in `tests/browser_a11y.rs` and `tests/browser_layout.rs`
 
 **Checkpoint**: the independent test passes.
 

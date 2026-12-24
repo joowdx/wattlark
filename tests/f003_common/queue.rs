@@ -102,6 +102,8 @@ pub struct Step {
     pub machine: Option<Uuid>,
     pub reason: Option<&'static str>,
     pub undoes: Option<Uuid>,
+    /// The tablet it came from, and how long it waited there.
+    pub from: Option<(Uuid, i64)>,
 }
 
 impl Step {
@@ -112,6 +114,7 @@ impl Step {
             machine: None,
             reason: None,
             undoes: None,
+            from: None,
         }
     }
 
@@ -132,8 +135,9 @@ impl Step {
             undoes_id: self.undoes,
             user_id: by,
             ts_ms,
-            arrived_ms: ts_ms,
+            arrived_ms: ts_ms + self.from.map_or(0, |(_, waited)| waited),
             time_certain: true,
+            phone_id: self.from.map(|(phone, _)| phone),
             submit_key: laravel::str::random(32),
             position: 1,
         })

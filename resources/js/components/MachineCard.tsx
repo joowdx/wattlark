@@ -2,12 +2,13 @@ import { Link } from '@inertiajs/react';
 import { PlugIcon } from 'lucide-react';
 import CycleBadge from '@/components/CycleBadge';
 import GapBadge from '@/components/GapBadge';
+import MachineOrders from '@/components/MachineOrders';
 import MachineStatusBadge, {
     OfflineDetail,
 } from '@/components/MachineStatusBadge';
 import { machineColour, MachinePicture } from '@/components/Picture';
 import { cn } from '@/lib/utils';
-import type { MachineStatus } from '@/types';
+import type { MachineLoad, MachineStatus } from '@/types';
 
 /** Seconds in the strip under each machine. */
 export const STRIP_SECONDS = 60;
@@ -39,6 +40,8 @@ export type MachineCardProps = {
     strip: readonly (number | null)[];
     /** Cycles started since local midnight; omitted where cycles are not shown. */
     cyclesToday?: number | null;
+    /** The orders in it. */
+    load?: MachineLoad | null;
     id?: string;
     className?: string;
 };
@@ -76,6 +79,7 @@ export default function MachineCard({
     tz,
     strip,
     cyclesToday,
+    load,
     id,
     className,
 }: MachineCardProps) {
@@ -199,6 +203,16 @@ export default function MachineCard({
                             />
                         )}
                     </div>
+                )}
+
+                {load && (
+                    <MachineOrders
+                        load={load}
+                        className={cn(
+                            'mt-1 text-sm',
+                            large && 'max-w-[calc(100%-7.5rem)]',
+                        )}
+                    />
                 )}
 
                 <div
