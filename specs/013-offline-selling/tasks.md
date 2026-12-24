@@ -262,11 +262,11 @@ nothing; the server has each once with the right times.
 - [X] T045 [P] [US3] Failing tests in `tests/f013_held_reasons.rs`: one per reason of research R4, each
   counted in no total; an attendant the shop does not have; and a sale made with the old password after a
   reset, which is stored
-- [ ] T046 [P] [US3] Failing tests in `$UNIT/records/SenderTest.kt`: `f013_as3_1_…`, `f013_as3_3_…` and
+- [X] T046 [P] [US3] Failing tests in `$UNIT/records/SenderTest.kt`: `f013_as3_1_…`, `f013_as3_3_…` and
   `f013_as3_8_…`; pauses between tries; at most 50 at once; 100 records within a minute
-- [ ] T047 [US3] Failing test `f013_sc005_…` in `$UNIT/records/CutConnectionTest.kt`: 50 seeded runs against
+- [X] T047 [US3] Failing test `f013_sc005_…` in `$UNIT/records/CutConnectionTest.kt`: 50 seeded runs against
   a mock server that keeps the rules of contracts/device-records.md
-- [ ] T048 [US3] Failing test `f013_as3_6_…` in `$DEVICE/SendWorkTest.kt`: the job sends with nobody signed
+- [X] T048 [US3] Failing test `f013_as3_6_…` in `$DEVICE/SendWorkTest.kt`: the job sends with nobody signed
   in and no screen open
 
 ### Implementation for User Story 3
@@ -274,10 +274,10 @@ nothing; the server has each once with the right times.
 - [X] T049 [US3] Name each reason in `src/actions/phone_records/held.rs` (data-model.md
   `phone_records.held_reason`, `phone_records.waits_for_key`), with prices checked against their history
   and no refusal for a changed price or a retired item in `src/actions/sale_pricing.rs`
-- [ ] T050 [US3] `$APP/records/Sender.kt`: one sender at a time, started by contact, a new record and the
+- [X] T050 [US3] `$APP/records/Sender.kt`: one sender at a time, started by contact, a new record and the
   job; a record goes only after `stored` or `held`
-- [ ] T051 [US3] `$APP/records/SendWork.kt` and its start in `$APP/AttendantApp.kt`: every 15 minutes with
-  no network condition, as measured in T005
+- [X] T051 [US3] `$APP/records/SendWork.kt` and its start in `$APP/AttendantApp.kt`: every 15 minutes with
+  no network condition. Built as research R9 decides; T005 still has to confirm it on the shop's tablet
 
 **Checkpoint**: quickstart step 4 works. US1 to US3 together are the first version worth trying, on the
 emulator; the shop waits for US6.

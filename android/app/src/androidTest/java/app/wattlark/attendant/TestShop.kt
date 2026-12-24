@@ -51,7 +51,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     private val answers = ConcurrentHashMap<String, MockResponse>()
     @Volatile private var cutOff = false
     private val requests = CopyOnWriteArrayList<Pair<String, String>>()
-    private val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
+    val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
     val server = MockWebServer()
     val container: AppContainer
 
@@ -134,20 +134,23 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             val call = "${request.method} ${request.url.encodedPath.substringAfter("/v1/")}"
             val body = request.body?.utf8().orEmpty()
             if (cutOff) return GONE
-            if (call == "POST records") return record(ApiJson.parseToJsonElement(body).jsonObject["records"]!!.jsonArray.single().jsonObject)
+            if (call == "POST records") return records(ApiJson.parseToJsonElement(body).jsonObject["records"]!!.jsonArray.map { it.jsonObject })
             requests += call to body
             return answers[call] ?: MockResponse.Builder().code(500).addHeader(API_VERSION_HEADER, "1").body("{}").build()
         }
     }
 
-    private fun record(record: JsonObject): MockResponse {
-        val (seq, key, kind) = listOf("seq", "key", "kind").map { record[it]!!.jsonPrimitive.content }
-        val call = "POST records/$kind"
-        requests += call to record["data"].toString()
-        val answer = checkNotNull(answers[call]) { "No answer for $call" }
-        if (answer.code >= 500) return answer
-        val body = answer.body!!.let { Buffer().also(it::writeTo).readUtf8() }
-        return json("""{"results":[{"seq":$seq,"key":"$key","result":"stored","body":$body}],"through":$seq}""")
+    private fun records(records: List<JsonObject>): MockResponse {
+        val results = records.map { record ->
+            val (seq, key, kind) = listOf("seq", "key", "kind").map { record[it]!!.jsonPrimitive.content }
+            val call = "POST records/$kind"
+            requests += call to record["data"].toString()
+            val answer = checkNotNull(answers[call]) { "No answer for $call" }
+            if (answer.code >= 500) return answer
+            val body = answer.body!!.let { Buffer().also(it::writeTo).readUtf8() }
+            """{"seq":$seq,"key":"$key","result":"stored","body":$body}"""
+        }
+        return json("""{"results":$results,"through":${records.last()["seq"]}}""")
     }
 
     private fun preferences(context: Context, name: String) = PreferenceDataStoreFactory.create(scope = scope) {

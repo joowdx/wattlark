@@ -21,18 +21,22 @@ import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Recorder
+import app.wattlark.attendant.records.SendWork
 import app.wattlark.attendant.records.Seller
+import app.wattlark.attendant.records.Sender
 import app.wattlark.attendant.records.ShopCache
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
 import app.wattlark.attendant.session.SessionHolder
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -40,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Response
 
@@ -69,10 +74,15 @@ class AppContainer(
         call { sendRecords(token, request) }
     }
 
+    private val sender = Sender(records, clock, cache) { enrolment, request ->
+        apiCall { sendingApi(enrolment.server).sendRecords(enrolment.token, request) }
+            .also { if (it !is ApiResult.Ok) contact.tryNow() }
+    }
 
     val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
 
     private var connection: Pair<ServerAddress, AttendantApi>? = null
+    private val sending = ConcurrentHashMap<ServerAddress, AttendantApi>()
 
     /** The API on [server]; also used during enrolment, before the address is stored. */
     @Synchronized
@@ -80,6 +90,11 @@ class AppContainer(
         connection?.takeIf { it.first == server }?.second
             ?: AttendantApi.create(server.host, server.port, server.pin, appVersion, session::token, clock::heard)
                 .also { connection = server to it }
+
+    /** Without the session: what waits is sent for whoever made it, and maybe to an earlier server. */
+    private fun sendingApi(server: ServerAddress) = sending.getOrPut(server) {
+        AttendantApi.create(server.host, server.port, server.pin, appVersion, sessionToken = { null }, clock::heard)
+    }
 
     /**
      * Calls the enrolled server. Any 401 ends the session with the server's reason; `revoked` and
@@ -118,8 +133,13 @@ class AppContainer(
         records.enrolments().filter { it.phoneId != enrolment.phoneId }.forEach { records.forget(it) }
     }
 
-    /** Asks the server whether it is there while this runs, as long as the tablet is enrolled. */
-    suspend fun keepContact() {
+    /**
+     * While this runs, asks the server whether it is there, as long as the tablet is enrolled, and sends
+     * what waits, enrolled or not.
+     */
+    suspend fun keepContact() = coroutineScope {
+        launch { sender.keepSending() }
+        launch { contact.state.collect { if (it == ServerState.Sending) sender.tryNow() } }
         deviceStore.server.map { it != null }.distinctUntilChanged().collectLatest { enrolled ->
             if (!enrolled) return@collectLatest
             contact.start()
@@ -131,12 +151,18 @@ class AppContainer(
         }
     }
 
+    /** The job's one try while the app is closed; what is left goes with the next one. */
+    suspend fun sendInBackground() {
+        if (deviceStore.server.first() != null) makeContact(onScreen = false)
+        sender.sendWaiting()
+    }
+
     /** Not a use of the app by the attendant, so it neither ends the session nor blocks a screen. */
-    private suspend fun makeContact(): ApiResult<Standing> {
+    private suspend fun makeContact(onScreen: Boolean = true): ApiResult<Standing> {
         val waiting = records.records.first().size
         val token = deviceStore.deviceToken().orEmpty()
         val api = enrolledApi()
-        return apiCall { api.contact(token, ContactRequest(waiting, onScreen = true, signInId = session.active?.signInId)) }
+        return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = session.active?.signInId)) }
     }
 
     /** Drops the enrolment and the session; the app shows the enrolment screen with [reason]. */
@@ -164,4 +190,9 @@ class AppContainer(
 
 class AttendantApplication : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        SendWork.schedule(this)
+    }
 }
