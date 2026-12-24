@@ -4,7 +4,7 @@
 mod common;
 
 use app::models::{IDLE_LIMIT_MS, PhoneSession};
-use common::{APP, api_get, kit};
+use common::{APP, api_get, api_post, kit, sign_in};
 use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -13,7 +13,7 @@ use serde_json::json;
 async fn an_old_app_is_told_to_update(app: Application) {
     let response = app
         .get("/api/attendant/v1/me")
-        .header("x-wattlark-app", "0")
+        .header("x-wattlark-app", "1")
         .await;
     response.assert_status(426);
     response.assert_json_path("code", json!("app_outdated"));
@@ -30,6 +30,22 @@ async fn a_request_without_a_session_is_refused_in_the_attendant_shape(app: Appl
     response.assert_status(401);
     response.assert_json_path("code", json!("no_session"));
     assert!(response.json().get("error").is_none());
+}
+
+/// The first build wrote to these; every record now goes to `/records` (013 research R3).
+#[laravel::test]
+async fn the_first_builds_write_addresses_are_gone(app: Application) {
+    kit().await;
+    let token = sign_in(&app, "ana").await;
+    for path in [
+        "/shifts",
+        "/shifts/current/closing",
+        "/sales",
+        "/stock-entries",
+    ] {
+        let status = api_post(&app, path, &token, json!({})).await.status();
+        assert!(matches!(status.as_u16(), 404 | 405), "{path} got {status}");
+    }
 }
 
 #[laravel::test]

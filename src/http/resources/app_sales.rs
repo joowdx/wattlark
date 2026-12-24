@@ -201,7 +201,7 @@ pub struct AppShiftSales {
     pub sales: Vec<AppSale>,
 }
 
-/// `POST /shifts/current/closing`: the closed shift and what the drawer should hold (AS1-7).
+/// A `shift_close` record: the closed shift and what the drawer should hold (AS1-7).
 #[derive(Debug, Serialize)]
 pub struct AppClosing {
     pub shift: AppShift,

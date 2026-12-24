@@ -6,16 +6,19 @@
 pub mod f003;
 pub mod tls;
 
-use app::models::{CatalogueItem, Phone, PhoneSession, StockEntry, User};
+use app::actions::phone_records;
+use app::models::{CatalogueItem, Phone, PhoneSession, Shift, StockEntry, User};
+use app::support::now_ms;
 use f003::Pos;
-use laravel::testing::TestRequest;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
+use laravel::testing::{TestRequest, TestResponse};
 
 use serde::Serialize;
 use serde_json::{Value, json};
 
 /// The app build every request claims to be.
-pub const APP: &str = "1";
+pub const APP: &str = "2";
 pub const PHONE_TOKEN: &str = "phone-token-0123456789abcdefghijklmnopqrstuv";
 /// Attendant factory accounts sign in with this.
 pub const PASSWORD: &str = "password";
@@ -114,6 +117,60 @@ pub fn api_get(app: &Application, path: &str, token: &str) -> TestRequest {
     app.get(format!("/api/attendant/v1{path}"))
         .header("x-wattlark-app", APP)
         .token(token)
+}
+
+/// Records `data` as the app does while its attendant waits for the answer. The record's key is
+/// `submit_key` when `data` has one; a sale or a closing that names no shift is for the open one.
+pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value) -> TestResponse {
+    let session = PhoneSession::by_token(token).await.unwrap().unwrap();
+    let fields = data.as_object_mut().unwrap();
+    let key = match fields.remove("submit_key") {
+        Some(key) => key.as_str().unwrap().to_owned(),
+        None => laravel::str::random(20),
+    };
+    if ["sale", "shift_close"].contains(&kind) && !fields.contains_key("shift") {
+        let open = Shift::open_in(session.shop_id).await.unwrap();
+        let id = open.map_or_else(Uuid::nil, |shift| shift.id);
+        fields.insert("shift".to_owned(), json!({ "id": id }));
+    }
+    let seq = match phone_records::known(session.phone_id, &key).await.unwrap() {
+        Some(row) => row.seq,
+        None => phone_records::last_seq(session.phone_id).await.unwrap() + 1,
+    };
+    let record = json!({
+        "seq": seq, "key": key, "kind": kind, "data": data,
+        "sign_in_id": session.sign_in_id, "attendant": session.user_id,
+        "made_ms": now_ms(), "time_certain": true,
+    });
+    api_post(
+        app,
+        "/records",
+        token,
+        json!({ "attended": true, "records": [record] }),
+    )
+    .header("x-wattlark-phone", PHONE_TOKEN)
+    .await
+}
+
+/// What the server made of a record it stored.
+pub async fn stored(app: &Application, token: &str, kind: &str, data: Value) -> Value {
+    only(&record(app, token, kind, data).await, "stored")
+}
+
+/// The refusal of a record that breaks a rule, which must be `code`.
+pub async fn refused(app: &Application, token: &str, kind: &str, data: Value, code: &str) -> Value {
+    let body = only(&record(app, token, kind, data).await, "refused");
+    assert_eq!(body["code"], code, "{body}");
+    body
+}
+
+/// The one result of a `200` answer, which must be `result`.
+pub fn only(response: &TestResponse, result: &str) -> Value {
+    response.assert_ok();
+    let body = response.json();
+    assert_eq!(body["results"].as_array().unwrap().len(), 1, "{body}");
+    assert_eq!(body["results"][0]["result"], result, "{body}");
+    body["results"][0]["body"].clone()
 }
 
 pub fn api_post(app: &Application, path: &str, token: &str, body: impl Serialize) -> TestRequest {

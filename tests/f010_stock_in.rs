@@ -5,14 +5,14 @@
 mod common;
 
 use app::models::{StockEntry, StockType};
-use common::{Kit, api_post, kit, sign_in};
+use common::{Kit, api_post, kit, record, refused, sign_in, stored};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 fn stock_in(kit: &Kit, key: &str, quantity: Value) -> Value {
     json!({
         "submit_key": key, "type": "stock_in",
-        "entries": [{ "item_id": kit.product.id, "quantity": quantity, "note": "Supplier drop" }],
+        "lines": [{ "item_id": kit.product.id, "quantity": quantity, "note": "Supplier drop" }],
     })
 }
 
@@ -20,15 +20,14 @@ fn stock_in(kit: &Kit, key: &str, quantity: Value) -> Value {
 async fn f010_as4_1_an_attendant_records_a_delivery(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    let response = api_post(
+    let response = stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         stock_in(&kit, "stock-0001-0001-01", json!(48)),
     )
     .await;
-    response.assert_status(201);
-    let body = response.json();
+    let body = response;
     assert_eq!(body["on_hand"][kit.product.id.to_string()], 72);
     assert_eq!(body["entries"][0]["type"], "stock_in");
     assert_eq!(body["entries"][0]["delta"], 48);
@@ -55,10 +54,10 @@ async fn f010_as4_2_zero_negative_and_fractional_units_are_refused(app: Applicat
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
     for quantity in [json!(0), json!(-3), json!(1.5)] {
-        api_post(
+        record(
             &app,
-            "/stock-entries",
             &token,
+            "stock",
             stock_in(&kit, "stock-0001-0001-01", quantity),
         )
         .await
@@ -66,11 +65,9 @@ async fn f010_as4_2_zero_negative_and_fractional_units_are_refused(app: Applicat
     }
     let service = json!({
         "submit_key": "stock-0001-0001-02", "type": "stock_in",
-        "entries": [{ "item_id": kit.service.id, "quantity": 2 }],
+        "lines": [{ "item_id": kit.service.id, "quantity": 2 }],
     });
-    api_post(&app, "/stock-entries", &token, service)
-        .await
-        .assert_status(422);
+    refused(&app, &token, "stock", service, "invalid").await;
     assert_eq!(StockEntry::on_hand(kit.product.id).await.unwrap(), 24);
 }
 
@@ -78,15 +75,14 @@ async fn f010_as4_2_zero_negative_and_fractional_units_are_refused(app: Applicat
 async fn f010_as4_1_a_retried_submission_is_stored_once(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    for status in [201, 200] {
-        api_post(
+    for _ in 0..2 {
+        stored(
             &app,
-            "/stock-entries",
             &token,
+            "stock",
             stock_in(&kit, "stock-0001-0001-01", json!(6)),
         )
-        .await
-        .assert_status(status);
+        .await;
     }
     assert_eq!(StockEntry::on_hand(kit.product.id).await.unwrap(), 30);
 }
@@ -121,14 +117,13 @@ async fn f010_as4_1_the_owner_records_a_delivery_in_the_browser(app: Application
 async fn f010_as4_3_the_owner_reverses_a_mistake_and_the_original_stays(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    let body = api_post(
+    let body = stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         stock_in(&kit, "stock-0001-0001-01", json!(48)),
     )
-    .await
-    .json();
+    .await;
     let id = body["entries"][0]["id"].as_str().unwrap().to_owned();
     let path = format!("/stock-entries/{id}/reversal");
 
@@ -181,14 +176,13 @@ async fn f010_as4_3_the_owner_reverses_a_mistake_and_the_original_stays(app: App
 async fn f010_as4_3_an_attendant_cannot_reverse(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    let body = api_post(
+    let body = stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         stock_in(&kit, "stock-0001-0001-01", json!(48)),
     )
-    .await
-    .json();
+    .await;
     let path = format!(
         "/stock-entries/{}/reversal",
         body["entries"][0]["id"].as_str().unwrap()

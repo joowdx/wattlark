@@ -9,16 +9,20 @@ use app::models::{
     VoidRequest,
 };
 use app::services::stock_ledger;
-use common::{Kit, api_post, kit, sign_in};
+use common::{Kit, kit, sign_in, stored};
 use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 async fn selling(app: &Application, kit: &Kit) -> String {
     let token = sign_in(app, "ana").await;
-    api_post(app, "/shifts", &token, json!({ "float_minor": 0 }))
-        .await
-        .assert_status(201);
+    stored(
+        app,
+        &token,
+        "shift_open",
+        json!({ "opening_float_minor": 0 }),
+    )
+    .await;
     audit_opening(kit).await;
     token
 }
@@ -40,14 +44,13 @@ async fn on_hand(kit: &Kit) -> i64 {
 }
 
 async fn approve_void(app: &Application, kit: &Kit, token: &str, sale: &str) {
-    api_post(
+    stored(
         app,
-        &format!("/sales/{sale}/void-requests"),
         token,
-        json!({ "reason": "wrong" }),
+        "void_request",
+        json!({ "sale": { "id": sale }, "reason": "wrong" }),
     )
-    .await
-    .assert_status(201);
+    .await;
     let request = VoidRequest::query().first().await.unwrap().unwrap();
     assert_eq!(on_hand(kit).await, 22, "a pending void leaves stock alone");
     app.post(format!("/void-requests/{}/decision", request.id))
@@ -85,17 +88,16 @@ async fn mismatch() -> Option<ChainStatus> {
 async fn f010_as3_1_a_product_line_takes_stock_off_the_shelf(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    let response = api_post(
+    let response = stored(
         &app,
-        "/sales",
         &token,
+        "sale",
         products(&kit, "sale-0001-0001-0001", 2),
     )
     .await;
-    response.assert_status(201);
     let key = kit.product.id.to_string();
-    assert_eq!(response.json()["on_hand"][&key], 22);
-    assert_eq!(response.json()["on_hand"].as_object().unwrap().len(), 1);
+    assert_eq!(response["on_hand"][&key], 22);
+    assert_eq!(response["on_hand"].as_object().unwrap().len(), 1);
 
     let sold = StockEntry::query()
         .filter(StockEntry::r#type.eq(StockType::Sold))
@@ -110,7 +112,7 @@ async fn f010_as3_1_a_product_line_takes_stock_off_the_shelf(app: Application) {
     assert_eq!(sold[0].delta, -2);
     assert_eq!(
         sold[0].sale_id.unwrap().to_string(),
-        response.json()["id"].as_str().unwrap()
+        response["id"].as_str().unwrap()
     );
     assert_eq!(sold[0].phone_id, Some(kit.phone.id));
     assert_eq!(mismatch().await, None);
@@ -120,14 +122,13 @@ async fn f010_as3_1_a_product_line_takes_stock_off_the_shelf(app: Application) {
 async fn f010_as3_2_an_approved_void_puts_the_units_back(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    let sale = api_post(
+    let sale = stored(
         &app,
-        "/sales",
         &token,
+        "sale",
         products(&kit, "sale-0001-0001-0001", 2),
     )
-    .await
-    .json();
+    .await;
     approve_void(&app, &kit, &token, sale["id"].as_str().unwrap()).await;
 
     assert_eq!(on_hand(&kit).await, 24);
@@ -146,14 +147,13 @@ async fn f010_as3_2_an_approved_void_puts_the_units_back(app: Application) {
 async fn f010_as3_3_a_sale_may_take_stock_below_zero(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    let response = api_post(
+    stored(
         &app,
-        "/sales",
         &token,
+        "sale",
         products(&kit, "sale-0001-0001-0001", 30),
     )
     .await;
-    response.assert_status(201);
     assert_eq!(on_hand(&kit).await, -6);
 
     let catalogue = common::api_get(&app, "/catalogue", &token).await.json();
@@ -171,15 +171,14 @@ async fn f010_as3_3_a_sale_may_take_stock_below_zero(app: Application) {
 async fn f010_as3_4_a_retried_sale_adds_no_second_entry(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    for status in [201, 200] {
-        api_post(
+    for _ in 0..2 {
+        stored(
             &app,
-            "/sales",
             &token,
+            "sale",
             products(&kit, "sale-0001-0001-0001", 2),
         )
-        .await
-        .assert_status(status);
+        .await;
     }
     assert_eq!(on_hand(&kit).await, 22);
 }
@@ -188,14 +187,13 @@ async fn f010_as3_4_a_retried_sale_adds_no_second_entry(app: Application) {
 async fn f010_sc003_a_direct_edit_to_a_stock_row_is_reported(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    let sale = api_post(
+    let sale = stored(
         &app,
-        "/sales",
         &token,
+        "sale",
         products(&kit, "sale-0001-0001-0001", 2),
     )
-    .await
-    .json();
+    .await;
     let id = sale["id"].as_str().unwrap();
     for sql in [
         "DROP TRIGGER stock_entries_no_update".to_owned(),
@@ -226,18 +224,20 @@ async fn f010_sc003_a_direct_edit_to_a_stock_row_is_reported(app: Application) {
 async fn f010_sc006_a_rejected_void_moves_no_stock(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    let sale = api_post(
+    let sale = stored(
         &app,
-        "/sales",
         &token,
+        "sale",
         products(&kit, "sale-0001-0001-0001", 2),
     )
-    .await
-    .json();
-    let path = format!("/sales/{}/void-requests", sale["id"].as_str().unwrap());
-    api_post(&app, &path, &token, json!({ "reason": "wrong" }))
-        .await
-        .assert_status(201);
+    .await;
+    stored(
+        &app,
+        &token,
+        "void_request",
+        json!({ "sale": { "id": sale["id"] }, "reason": "wrong" }),
+    )
+    .await;
     let request = VoidRequest::query().first().await.unwrap().unwrap();
     app.post(format!("/void-requests/{}/decision", request.id))
         .acting_as(&kit.pos.owner)

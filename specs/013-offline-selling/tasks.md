@@ -214,7 +214,7 @@ GCash; all are listed as waiting and are in the totals.
 - [X] T037 [US1] Stop blocking a signed-in attendant when the server is away, in `$APP/Screen.kt`,
   `$APP/AppContainer.kt` and `$APP/ui/home/HomeScreen.kt`; change the 010 AS1-6 tests to the new rule
   under their names
-- [ ] T038 [US1] Remove 010's five write addresses from `src/routes/api.rs` with their handlers in
+- [X] T038 [US1] Remove 010's five write addresses from `src/routes/api.rs` with their handlers in
   `src/http/handlers/api/attendant/{sales,shift_closings,stock_entries,void_requests,shifts}.rs`, keeping
   the reads. Send 010's tests through `/records` by the helper in `tests/f010_common/mod.rs`. Raise
   `MIN_APP_VERSION` in `src/http/middleware/app_version.rs` and `versionCode` in

@@ -62,6 +62,10 @@ Shift | null }`
 power or cycle. The app reads it about every 5 s while Sell is on screen, so it checks the session
 like any call (401 `idle` past the limit) but does not stamp it or the device (research R18).
 
+> **Changed by 013**: the five write addresses below (`POST /shifts`, `/shifts/current/closing`, `/sales`,
+> `/sales/{sale}/void-requests`, `/stock-entries`) are gone. The app sends each as a record to
+> `POST /records` (013 contracts/device-records.md). Their answers and error codes stay as written here.
+
 ### `POST /shifts` — open (AS1-1)
 
 Body `{ "float_minor": 50000 }` → `201 Shift`. 409 `shift_open` names the attendant in `message`.

@@ -11,7 +11,7 @@ use app::services::{AuditGate, Clock};
 use app::support::fake::ManualClock;
 use f011_common::f010::f003::shifts::at;
 use f011_common::f010::f003::*;
-use f011_common::f010::{api_post, kit, sign_in};
+use f011_common::f010::{kit, refused, sign_in};
 use f011_common::*;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -341,13 +341,9 @@ async fn f011_as1_8_an_attendant_still_needs_their_own_shift(app: Application) {
         "lines": [{ "item_id": k.service.id, "quantity": 1, "shown_minor": 25_000 }],
     });
     let ana = sign_in(&app, "ana").await;
-    let none_open = api_post(&app, "/sales", &ana, sale.clone()).await;
-    none_open.assert_status(409);
-    none_open.assert_json_path("code", json!("no_open_shift"));
+    refused(&app, &ana, "sale", sale.clone(), "no_open_shift").await;
 
     open_shift(&app, &p.ben, p).await;
-    let bens = api_post(&app, "/sales", &ana, sale).await;
-    bens.assert_status(409);
-    bens.assert_json_path("code", json!("no_open_shift"));
+    refused(&app, &ana, "sale", sale, "no_open_shift").await;
     assert_eq!(count("sales").await, 0);
 }

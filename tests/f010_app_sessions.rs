@@ -5,7 +5,7 @@
 mod common;
 
 use app::models::{AuditEntry, Phone};
-use common::{APP, PASSWORD, PHONE_TOKEN, api_get, api_post, kit, sign_in};
+use common::{APP, PASSWORD, PHONE_TOKEN, api_get, kit, sign_in, stored};
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -43,7 +43,7 @@ async fn f010_as1_1_an_attendant_signs_in_on_an_enrolled_phone(app: Application)
     me.assert_status(200);
     me.assert_json_path("phone.name", json!("Counter phone"));
     let phone = Phone::find_or_fail(kit.phone.id).await.unwrap();
-    assert_eq!(phone.app_version, Some(1));
+    assert_eq!(phone.app_version, APP.parse().ok());
     assert!(phone.last_seen_ms.is_some());
 }
 
@@ -196,22 +196,27 @@ async fn f010_sc005_every_wrong_party_is_refused(app: Application) {
 async fn f010_as7_7_owner_sees_the_device_on_app_records(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    let shift = api_post(&app, "/shifts", &token, json!({ "float_minor": 0 }))
-        .await
-        .json();
+    let shift = stored(
+        &app,
+        &token,
+        "shift_open",
+        json!({ "opening_float_minor": 0 }),
+    )
+    .await;
     let line = json!({ "item_id": kit.product.id, "quantity": 1, "shown_minor": 1_500 });
     let sale = json!({ "submit_key": "draft-0007-0007-0001", "payment": "cash", "lines": [line] });
-    let sale = api_post(&app, "/sales", &token, sale).await.json();
-    let path = format!("/sales/{}/void-requests", sale["id"].as_str().unwrap());
-    api_post(&app, &path, &token, json!({ "reason": "wrong item" }))
-        .await
-        .assert_status(201);
+    let sale = stored(&app, &token, "sale", sale).await;
+    stored(
+        &app,
+        &token,
+        "void_request",
+        json!({ "sale": { "id": sale["id"] }, "reason": "wrong item" }),
+    )
+    .await;
     let line = json!({ "item_id": kit.product.id, "quantity": 6 });
     let stock_in =
-        json!({ "submit_key": "stock-0007-0007-01", "type": "stock_in", "entries": [line] });
-    api_post(&app, "/stock-entries", &token, stock_in)
-        .await
-        .assert_status(201);
+        json!({ "submit_key": "stock-0007-0007-01", "type": "stock_in", "lines": [line] });
+    stored(&app, &token, "stock", stock_in).await;
 
     let device = json!("Counter phone");
     app.get(format!("/shifts/{}", shift["id"].as_str().unwrap()))

@@ -6,15 +6,10 @@ pub mod enrolments;
 pub mod machine_states;
 pub mod me;
 pub mod records;
-pub mod sales;
 pub mod sessions;
-pub mod shift_closings;
 pub mod shifts;
 pub mod stock;
-pub mod stock_entries;
-pub mod void_requests;
 
-use crate::actions::Refusal;
 use crate::http::resources::{AppSale, SaleResource};
 use crate::models::{Sale, Shift, Shop, User};
 
@@ -26,12 +21,6 @@ async fn own_shift(user: &User) -> laravel::Result<Option<Shift>> {
     Ok(Shift::open_in(shop)
         .await?
         .filter(|shift| shift.opened_by == user.id))
-}
-
-async fn own_shift_or_refuse(user: &User) -> laravel::Result<Shift> {
-    own_shift(user)
-        .await?
-        .ok_or_else(|| Refusal::conflict("no_open_shift", "_form", "Open a shift before selling."))
 }
 
 async fn app_sales(sales: Vec<Sale>, shift: &Shift, user: &User) -> laravel::Result<Vec<AppSale>> {

@@ -40,18 +40,6 @@ pub fn routes(route: &mut Router) {
                         route.get("/shifts/current", attendant::shifts::show);
                         route.get("/stock", attendant::stock::index);
                     });
-
-                    // Recording stops while the audit chain fails verification.
-                    route.middleware(audit_ok).group(|route| {
-                        route.post("/shifts", attendant::shifts::store);
-                        route.post("/shifts/current/closing", attendant::shift_closings::store);
-                        route.post("/sales", attendant::sales::store);
-                        route.post(
-                            "/sales/{sale}/void-requests",
-                            attendant::void_requests::store,
-                        );
-                        route.post("/stock-entries", attendant::stock_entries::store);
-                    });
                 });
         });
 

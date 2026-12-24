@@ -170,7 +170,7 @@ async fn f013_contact_keeps_what_waits_and_when_the_next_is_due(app: Application
     assert!((before..=now_ms()).contains(&seen));
     assert_eq!(phone.waiting, 3);
     assert_eq!(phone.contact_due_ms, Some(seen + MINUTE));
-    assert_eq!(phone.app_version, Some(1));
+    assert_eq!(phone.app_version, f013_common::f010::APP.parse().ok());
 
     contact(&app, false, 0, Some(ana.sign_in)).await.assert_ok();
     let phone = tablet(kit.phone.id).await;

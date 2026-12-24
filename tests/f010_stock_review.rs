@@ -5,14 +5,14 @@
 mod common;
 
 use app::models::StockEntry;
-use common::{Kit, api_post, kit, sign_in};
+use common::{Kit, kit, sign_in, stored};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 fn entries(kit: &Kit, key: &str, kind: &str, line: Value) -> Value {
     let mut line = line;
     line["item_id"] = json!(kit.product.id);
-    json!({ "submit_key": key, "type": kind, "entries": [line] })
+    json!({ "submit_key": key, "type": kind, "lines": [line] })
 }
 
 /// 24 opening, +6 in, −1 written off, a count of 25 (−4 missing), then a count of 27 (+2 found).
@@ -28,9 +28,7 @@ async fn a_week(app: &Application, kit: &Kit) {
         ("stock-0001-0001-03", "count", json!({ "counted": 25 })),
         ("stock-0001-0001-04", "count", json!({ "counted": 27 })),
     ] {
-        api_post(app, "/stock-entries", &token, entries(kit, key, kind, line))
-            .await
-            .assert_status(201);
+        stored(app, &token, "stock", entries(kit, key, kind, line)).await;
     }
 }
 
@@ -165,8 +163,6 @@ async fn f010_as6_1_the_sales_badge_counts_low_products(app: Application) {
     let token = sign_in(&app, "ana").await;
     let line = json!({ "quantity": 30, "reason": "damaged" });
     let body = entries(&kit, "stock-0001-0002-01", "write_off", line);
-    api_post(&app, "/stock-entries", &token, body)
-        .await
-        .assert_status(201);
+    stored(&app, &token, "stock", body).await;
     alerts(1).await;
 }

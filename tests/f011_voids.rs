@@ -5,7 +5,7 @@ mod f011_common;
 
 use app::models::{Sale, SaleState, Shift};
 use f011_common::f010::f003::*;
-use f011_common::f010::{Kit, api_get, api_post, kit, sign_in};
+use f011_common::f010::{Kit, api_get, kit, refused, sign_in, stored};
 use f011_common::*;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -43,10 +43,10 @@ async fn f011_as1_6_the_owners_sale_is_marked_where_it_is_listed(app: Applicatio
     let (k, shift, sale, ana) = shared_drawer(&app).await;
     let p = &k.pos;
     app.travel(1.minutes());
-    let recorded = api_post(
+    let recorded = stored(
         &app,
-        "/sales",
         &ana,
+        "sale",
         json!({
             "submit_key": "draft-0001-0001-0001",
             "payment": "cash",
@@ -54,9 +54,8 @@ async fn f011_as1_6_the_owners_sale_is_marked_where_it_is_listed(app: Applicatio
         }),
     )
     .await;
-    recorded.assert_status(201);
-    recorded.assert_json_path("recorded_by", json!("ana"));
-    recorded.assert_json_path("by_owner", json!(false));
+    assert_eq!(recorded["recorded_by"], json!("ana"));
+    assert_eq!(recorded["by_owner"], json!(false));
 
     let current = api_get(&app, "/shifts/current", &ana).await.json();
     let rows = current["sales"].as_array().unwrap();
@@ -66,7 +65,7 @@ async fn f011_as1_6_the_owners_sale_is_marked_where_it_is_listed(app: Applicatio
         (&owners["recorded_by"], &owners["by_owner"]),
         (&json!("owner"), &json!(true))
     );
-    let anas = row(recorded.json()["id"].as_str().unwrap());
+    let anas = row(recorded["id"].as_str().unwrap());
     assert_eq!(anas["by_owner"], json!(false));
 
     let place = json!({ "shift_id": shift.id, "attendant": "ana" });
@@ -95,13 +94,17 @@ async fn f011_as1_6_the_owners_sale_is_marked_where_it_is_listed(app: Applicatio
 #[laravel::test]
 async fn f011_as1_7_an_attendant_cannot_void_the_owners_sale(app: Application) {
     let (_, _, sale, ana) = shared_drawer(&app).await;
-    let path = format!("/sales/{}/void-requests", sale.id);
-    let refused = api_post(&app, &path, &ana, json!({ "reason": "wrong item" })).await;
-    refused.assert_status(403);
-    refused.assert_json_path("code", json!("owner_sale"));
-    refused.assert_json_path(
-        "message",
-        json!("The owner recorded this sale. Ask the owner to void it."),
+    let refused = refused(
+        &app,
+        &ana,
+        "void_request",
+        json!({ "sale": { "id": sale.id }, "reason": "wrong item" }),
+        "owner_sale",
+    )
+    .await;
+    assert_eq!(
+        refused["message"],
+        json!("The owner recorded this sale. Ask the owner to void it.")
     );
     assert_eq!(count("void_requests").await, 0);
     assert_eq!(state(&sale).await, SaleState::Recorded);

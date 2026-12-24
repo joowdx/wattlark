@@ -6,7 +6,7 @@ mod common;
 
 use app::models::{EndReason, PhoneSession, Shift, SignInEnd, token_hash};
 use app::support::now_ms;
-use common::f010::{api_get, api_post, kit};
+use common::f010::{api_get, kit, stored};
 use common::{Signed, sign_in, stored_sign_in};
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -65,9 +65,13 @@ async fn f013_as7_6_another_attendant_replaces_the_session_and_the_shift_stays_o
 ) {
     let kit = kit().await;
     let ana = sign_in(&app, "ana").await;
-    api_post(&app, "/shifts", &ana.token, json!({ "float_minor": 0 }))
-        .await
-        .assert_status(201);
+    stored(
+        &app,
+        &ana.token,
+        "shift_open",
+        json!({ "opening_float_minor": 0 }),
+    )
+    .await;
 
     let ben = sign_in(&app, "ben").await;
 

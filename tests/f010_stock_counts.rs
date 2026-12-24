@@ -5,21 +5,21 @@
 mod common;
 
 use app::models::{StockEntry, StockType};
-use common::{Kit, api_post, kit, sign_in};
+use common::{Kit, kit, record, refused, sign_in, stored};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 fn write_off(kit: &Kit, key: &str, reason: &str, note: Option<&str>) -> Value {
     json!({
         "submit_key": key, "type": "write_off",
-        "entries": [{ "item_id": kit.product.id, "quantity": 1, "reason": reason, "note": note }],
+        "lines": [{ "item_id": kit.product.id, "quantity": 1, "reason": reason, "note": note }],
     })
 }
 
 fn count(kit: &Kit, key: &str, counted: i64) -> Value {
     json!({
         "submit_key": key, "type": "count",
-        "entries": [{ "item_id": kit.product.id, "counted": counted }],
+        "lines": [{ "item_id": kit.product.id, "counted": counted }],
     })
 }
 
@@ -29,37 +29,33 @@ async fn f010_as5_1_a_write_off_needs_a_reason_and_other_needs_a_note(app: Appli
     let token = sign_in(&app, "ana").await;
     let missing = json!({
         "submit_key": "stock-0001-0001-01", "type": "write_off",
-        "entries": [{ "item_id": kit.product.id, "quantity": 1 }],
+        "lines": [{ "item_id": kit.product.id, "quantity": 1 }],
     });
-    api_post(&app, "/stock-entries", &token, missing)
-        .await
-        .assert_status(422);
-    api_post(
+    refused(&app, &token, "stock", missing, "invalid").await;
+    refused(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         write_off(&kit, "stock-0001-0001-02", "other", None),
+        "invalid",
     )
-    .await
-    .assert_status(422);
-    let stored = api_post(
+    .await;
+    let written = stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         write_off(&kit, "stock-0001-0001-03", "damaged", None),
     )
     .await;
-    stored.assert_status(201);
-    assert_eq!(stored.json()["entries"][0]["delta"], -1);
-    assert_eq!(stored.json()["entries"][0]["reason"], "damaged");
-    api_post(
+    assert_eq!(written["entries"][0]["delta"], -1);
+    assert_eq!(written["entries"][0]["reason"], "damaged");
+    stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         write_off(&kit, "stock-0001-0001-04", "other", Some("Spilled")),
     )
-    .await
-    .assert_status(201);
+    .await;
     assert_eq!(StockEntry::on_hand(kit.product.id).await.unwrap(), 22);
 }
 
@@ -67,27 +63,19 @@ async fn f010_as5_1_a_write_off_needs_a_reason_and_other_needs_a_note(app: Appli
 async fn f010_as5_2_a_count_records_the_variance_and_sets_on_hand(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    api_post(
+    stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         write_off(&kit, "stock-0001-0001-01", "expired", None),
     )
-    .await
-    .assert_status(201);
-    let response = api_post(
-        &app,
-        "/stock-entries",
-        &token,
-        count(&kit, "stock-0001-0001-02", 21),
-    )
     .await;
-    response.assert_status(201);
-    let entry = &response.json()["entries"][0];
+    let response = stored(&app, &token, "stock", count(&kit, "stock-0001-0001-02", 21)).await;
+    let entry = &response["entries"][0];
     assert_eq!(entry["expected"], 23);
     assert_eq!(entry["counted"], 21);
     assert_eq!(entry["delta"], -2);
-    assert_eq!(response.json()["on_hand"][kit.product.id.to_string()], 21);
+    assert_eq!(response["on_hand"][kit.product.id.to_string()], 21);
 
     let list = common::api_get(&app, "/stock", &token).await.json();
     assert!(list["items"][0]["last_count_ms"].is_i64());
@@ -97,14 +85,7 @@ async fn f010_as5_2_a_count_records_the_variance_and_sets_on_hand(app: Applicati
 async fn f010_as5_4_a_count_with_no_variance_is_still_stored(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    api_post(
-        &app,
-        "/stock-entries",
-        &token,
-        count(&kit, "stock-0001-0001-01", 24),
-    )
-    .await
-    .assert_status(201);
+    stored(&app, &token, "stock", count(&kit, "stock-0001-0001-01", 24)).await;
     let entry = StockEntry::query()
         .filter(StockEntry::r#type.eq(StockType::Count))
         .first()
@@ -115,36 +96,24 @@ async fn f010_as5_4_a_count_with_no_variance_is_still_stored(app: Application) {
         (entry.delta, entry.counted, entry.expected),
         (0, Some(24), Some(24))
     );
-    api_post(
-        &app,
-        "/stock-entries",
-        &token,
-        count(&kit, "stock-0001-0001-02", -1),
-    )
-    .await
-    .assert_status(422);
+    record(&app, &token, "stock", count(&kit, "stock-0001-0001-02", -1))
+        .await
+        .assert_status(422);
 }
 
 #[laravel::test]
 async fn f010_sc002_shrinkage_shows_as_count_variance(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    api_post(
+    stored(
         &app,
-        "/stock-entries",
         &token,
+        "stock",
         write_off(&kit, "stock-0001-0001-01", "damaged", None),
     )
-    .await
-    .assert_status(201);
-    let response = api_post(
-        &app,
-        "/stock-entries",
-        &token,
-        count(&kit, "stock-0001-0001-02", 19),
-    )
     .await;
-    assert_eq!(response.json()["entries"][0]["delta"], -4);
+    let response = stored(&app, &token, "stock", count(&kit, "stock-0001-0001-02", 19)).await;
+    assert_eq!(response["entries"][0]["delta"], -4);
     assert_eq!(StockEntry::on_hand(kit.product.id).await.unwrap(), 19);
 }
 
@@ -179,17 +148,14 @@ async fn f010_as5_3_the_owner_counts_several_products_at_once(app: Application) 
 async fn f010_as5_3_closing_a_shift_never_asks_for_a_count(app: Application) {
     kit().await;
     let token = sign_in(&app, "ana").await;
-    api_post(&app, "/shifts", &token, json!({ "float_minor": 0 }))
-        .await
-        .assert_status(201);
-    api_post(
+    stored(
         &app,
-        "/shifts/current/closing",
         &token,
-        json!({ "counted_minor": 0 }),
+        "shift_open",
+        json!({ "opening_float_minor": 0 }),
     )
-    .await
-    .assert_status(200);
+    .await;
+    stored(&app, &token, "shift_close", json!({ "counted_minor": 0 })).await;
     assert_eq!(
         StockEntry::query()
             .filter(StockEntry::r#type.eq(StockType::Count))

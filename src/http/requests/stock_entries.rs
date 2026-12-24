@@ -1,5 +1,5 @@
-//! A stock submission from the app or the owner's browser (010 attendant-api.md
-//! `POST /stock-entries`): several products at once, stored once per `submit_key`.
+//! A stock submission from the owner's browser: several products at once, stored once per
+//! `submit_key`. The app sends the same lines as a record (`requests/records.rs`).
 
 use laravel::str::Uuid;
 

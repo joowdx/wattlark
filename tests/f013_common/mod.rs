@@ -6,10 +6,12 @@
 pub mod f010;
 
 use app::models::PhoneSignIn;
+#[allow(unused_imports)]
+pub use f010::only;
 use f010::{APP, PASSWORD, PHONE_TOKEN};
 use laravel::str::Uuid;
+use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
-use laravel::testing::{TestRequest, TestResponse};
 use serde_json::{Value, json};
 
 /// What the app keeps of a password sign-in.
@@ -84,15 +86,6 @@ pub fn ask(app: &Application, token: &str, record: &Value) -> TestRequest {
         .header("x-wattlark-phone", PHONE_TOKEN)
         .token(token)
         .json(json!({ "attended": true, "records": [record] }))
-}
-
-/// The one result of a `200` answer, which must be `result`.
-pub fn only(response: &TestResponse, result: &str) -> Value {
-    response.assert_ok();
-    let body = response.json();
-    assert_eq!(body["results"].as_array().unwrap().len(), 1, "{body}");
-    assert_eq!(body["results"][0]["result"], result, "{body}");
-    body["results"][0]["body"].clone()
 }
 
 /// Asks the server how things stand, as the app does every few seconds.
