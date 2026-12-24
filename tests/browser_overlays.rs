@@ -381,77 +381,104 @@ async fn f016_us1_nothing_slides_with_reduced_motion(app: Application) {
 /// Short windows, so that the pages of the other forms scroll as well.
 const SHORT: [(i64, i64); 2] = [(1280, 480), (360, 560)];
 
-/// SC-008 and SC-009 with it: nothing behind a form changes place, and each field, word and
-/// button the form had in the page is in it.
-#[laravel::test(app = browser_common::create)]
-async fn f016_as4_1_every_form_opens_over_the_page(app: Application) {
-    let Some(chrome) = chrome("f016_as4_1").await else {
+/// Runs `check` with every form's page open, at both sizes; the text says which form and size.
+async fn at_every_form(app: &Application, name: &str, check: impl AsyncFn(&Tab, &OwnerForm, &str)) {
+    let Some(chrome) = chrome(name).await else {
         return;
     };
-    let t = Api::with_owner(&app).await;
+    let t = Api::with_owner(app).await;
     let f = seed(&t).await;
     let forms = owner_forms(&f).await;
-    let server = serve(&app).await;
+    let server = serve(app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
-
     for (width, height) in SHORT {
         tab.resize(width, height).await;
         for form in &forms {
-            let what = format!("{} at {width}", form.title);
             tab.visit(&form.path).await;
-            tab.hold_writes(0).await;
-            assert!(!tab.form_is_open().await, "{what}: opened by itself");
-            tab.bring_to_centre(&form.opener).await;
-            let before = tab.places().await;
-            tab.open_form(&form.opener, &form.title).await;
-            assert_eq!(tab.places().await, before, "{what}: the page moved");
-
-            for field in &form.fields {
-                let there = format!("{} !== null", q(&format!("{OVERLAY} {field}")));
-                assert_eq!(tab.js(there).await, true, "{what}: no {field}");
-            }
-            let words = tab
-                .js(format!("{}.textContent", q(OVERLAY)))
-                .await
-                .to_string();
-            assert!(
-                words.contains(form.says),
-                "{what}: does not say {:?}",
-                form.says
-            );
-            let first = q(&format!("{OVERLAY} {}", form.fields[0]));
-            tab.must(
-                format!("{FOCUS} === ({first})"),
-                &format!("{what}: first field"),
-            )
-            .await;
-
-            // Changed, it asks before it closes; Cancel is the answer itself.
-            let needs = format!("{OVERLAY} {}", form.needs);
-            tab.fill(&needs, form.typed).await;
-            tab.escape().await;
-            tab.asks(THROW_AWAY).await;
-            tab.answer("Keep editing").await;
-            let value = tab.js(format!("{}?.value", q(&needs))).await;
-            assert_eq!(value, form.typed, "{what}");
-            tab.still().await;
-            tab.click(&button(OVERLAY, form.way_out())).await;
-            if form.done {
-                tab.asks(THROW_AWAY).await;
-                tab.answer("Throw away").await;
-            }
-            tab.form_closed().await;
-            assert_eq!(tab.places().await, before, "{what}: moved on closing");
-            tab.must(
-                format!("{FOCUS} === ({})", form.opener),
-                &format!("{what}: the focus did not go back"),
-            )
-            .await;
-            assert_eq!(tab.js("window.__writes").await, json!([]), "{what}: wrote");
+            check(&tab, form, &format!("{} at {width}", form.title)).await;
         }
     }
     chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f016_as4_1_every_form_opens_over_the_page(app: Application) {
+    at_every_form(&app, "f016_as4_1", async |tab, form, what| {
+        tab.hold_writes(0).await;
+        assert!(!tab.form_is_open().await, "{what}: opened by itself");
+        tab.open_form(&form.opener, &form.title).await;
+        let first = q(&format!("{OVERLAY} {}", form.fields[0]));
+        tab.must(
+            format!("{FOCUS} === ({first})"),
+            &format!("{what}: first field"),
+        )
+        .await;
+
+        // Changed, it asks before it closes; Cancel is the answer itself.
+        let needs = format!("{OVERLAY} {}", form.needs);
+        tab.fill(&needs, form.typed).await;
+        tab.escape().await;
+        tab.asks(THROW_AWAY).await;
+        tab.answer("Keep editing").await;
+        let value = tab.js(format!("{}?.value", q(&needs))).await;
+        assert_eq!(value, form.typed, "{what}");
+        tab.still().await;
+        leave(tab, form).await;
+        tab.must(
+            format!("{FOCUS} === ({})", form.opener),
+            &format!("{what}: the focus did not go back"),
+        )
+        .await;
+        assert_eq!(tab.js("window.__writes").await, json!([]), "{what}: wrote");
+    })
+    .await;
+}
+
+/// Presses the form's own way out after something was typed.
+async fn leave(tab: &Tab, form: &OwnerForm) {
+    tab.click(&button(OVERLAY, form.way_out())).await;
+    if form.done {
+        tab.asks(THROW_AWAY).await;
+        tab.answer("Throw away").await;
+    }
+    tab.form_closed().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f016_sc008_nothing_behind_a_form_changes_place(app: Application) {
+    at_every_form(&app, "f016_sc008", async |tab, form, what| {
+        tab.bring_to_centre(&form.opener).await;
+        let before = tab.places().await;
+        tab.open_form(&form.opener, &form.title).await;
+        assert_eq!(tab.places().await, before, "{what}: the page moved");
+        tab.fill(&format!("{OVERLAY} {}", form.needs), form.typed)
+            .await;
+        leave(tab, form).await;
+        assert_eq!(tab.places().await, before, "{what}: moved on closing");
+    })
+    .await;
+}
+
+/// One press opens it, and each field, word and button the form had in the page is in it.
+#[laravel::test(app = browser_common::create)]
+async fn f016_sc009_a_form_has_all_it_had_in_the_page(app: Application) {
+    at_every_form(&app, "f016_sc009", async |tab, form, what| {
+        tab.open_form(&form.opener, &form.title).await;
+        for field in &form.fields {
+            let there = format!("{} !== null", q(&format!("{OVERLAY} {field}")));
+            assert_eq!(tab.js(there).await, true, "{what}: no {field}");
+        }
+        let words = tab
+            .js(format!("{}.textContent", q(OVERLAY)))
+            .await
+            .to_string();
+        let says = form.says;
+        assert!(words.contains(says), "{what}: does not say {says:?}");
+        let save = format!("({}) !== undefined", button(OVERLAY, form.save));
+        assert_eq!(tab.js(save).await, true, "{what}: no {}", form.save);
+    })
+    .await;
 }
 
 /// AS4-1 as AS1-4: a mistake is told at its field and nothing is written.

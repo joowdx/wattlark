@@ -270,11 +270,11 @@ async fn f013_as6_4_a_refused_answer_stays_on_the_held_records(app: Application)
     chrome.close().await;
 }
 
-/// 016 AS4-2 and AS4-3: a machine's details and its plug are two parts of one form. Saving either
-/// keeps it open, and Done asks about a part that is not saved.
+/// A machine's details and its plug are two parts of one form. Saving either keeps it open, and Done
+/// asks about a part that is not saved.
 #[laravel::test(app = browser_common::create)]
-async fn f016_as4_2_as4_3_a_machine_and_its_plug_in_one_form(app: Application) {
-    let Some(chrome) = chrome("f016_as4_2_as4_3").await else {
+async fn f016_as4_2_a_machine_and_its_plug_in_one_form(app: Application) {
+    let Some(chrome) = chrome("f016_as4_2").await else {
         return;
     };
     let t = Api::with_owner(&app).await;
@@ -308,12 +308,6 @@ async fn f016_as4_2_as4_3_a_machine_and_its_plug_in_one_form(app: Application) {
         format!("SELECT count(*) FROM machine_devices WHERE machine_id = '{b}' AND to_ms IS NULL");
     tab.click(&button(OVERLAY, "Move the plug here")).await;
     tab.asks("Move this plug to Washer 9?").await;
-    assert!(tab.form_is_open().await, "not asked over the form");
-    tab.answer("Cancel").await;
-    assert_eq!(scalar(&here).await, 0, "moved without a yes");
-    tab.still().await;
-    tab.click(&button(OVERLAY, "Move the plug here")).await;
-    tab.asks("Move this plug to Washer 9?").await;
     tab.answer("Move the plug").await;
     assert_eq!(eventually(&here, 1).await, 1, "not moved");
     assert!(tab.form_is_open().await, "closed after the plug");
@@ -330,6 +324,40 @@ async fn f016_as4_2_as4_3_a_machine_and_its_plug_in_one_form(app: Application) {
     let shown =
         format!("document.getElementById('machine-{b}').textContent.includes('{PLUG_MAC}')");
     tab.must(shown, "the plug is not on the page").await;
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f016_as4_3_a_plug_of_another_machine_moves_after_a_yes(app: Application) {
+    let Some(chrome) = chrome("f016_as4_3").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let b = t.create_machine(f.shop, "Washer 2").await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in(&format!("/shops/{}/machines", f.shop)).await;
+    tab.open_form(&button("main", "Edit Washer 2"), "Edit Washer 2")
+        .await;
+    tab.choose(
+        &format!("machine-{b}-plug"),
+        &format!("{PLUG_MAC} — on Washer 1"),
+    )
+    .await;
+
+    let here =
+        format!("SELECT count(*) FROM machine_devices WHERE machine_id = '{b}' AND to_ms IS NULL");
+    tab.click(&button(OVERLAY, "Move the plug here")).await;
+    tab.asks("Move this plug to Washer 2?").await;
+    assert!(tab.form_is_open().await, "not asked over the form");
+    tab.answer("Cancel").await;
+    assert_eq!(scalar(&here).await, 0, "moved without a yes");
+    tab.still().await;
+    tab.click(&button(OVERLAY, "Move the plug here")).await;
+    tab.asks("Move this plug to Washer 2?").await;
+    tab.answer("Move the plug").await;
+    assert_eq!(eventually(&here, 1).await, 1, "not moved");
     chrome.close().await;
 }
 
