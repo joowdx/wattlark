@@ -39,13 +39,13 @@ async fn f003_as3_9_a_shift_can_only_be_closed(_app: Application) {
     let close = format!(
         "UPDATE shifts SET closed_by = '{owner}', closed_ms = opened_ms + 1,
          closed_arrived_ms = opened_ms + 1, closed_certain = 1, counted_minor = 3000,
-         expected_minor = 3000, gcash_minor = 0 WHERE id = '{id}'"
+         expected_minor = 3000 WHERE id = '{id}'"
     );
     assert_eq!(run(&close).await, Ok(1));
     refused(&format!(
         "UPDATE shifts SET closed_by = NULL, closed_ms = NULL, closed_arrived_ms = NULL,
          closed_certain = NULL, counted_minor = NULL,
-         expected_minor = NULL, gcash_minor = NULL WHERE id = '{id}'"
+         expected_minor = NULL WHERE id = '{id}'"
     ))
     .await;
     refused(&format!(

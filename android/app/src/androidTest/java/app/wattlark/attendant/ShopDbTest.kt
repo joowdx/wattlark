@@ -33,8 +33,8 @@ class ShopDbTest : RecordStoreRules() {
     @Test
     fun f013_store_seals_what_was_recorded() = runTest {
         val store = open()
-        store.wait(store.enrolled("p1"), "a1", content = """{"gcash_ref":"REF12345"}""")
-        assertEquals("""{"gcash_ref":"REF12345"}""", open().records.first().single().made.content)
+        store.wait(store.enrolled("p1"), "a1", content = """{"reference":"REF12345"}""")
+        assertEquals("""{"reference":"REF12345"}""", open().records.first().single().made.content)
         open.forEach { it.close() }
 
         val file = context.getDatabasePath(name).readBytes().toString(Charsets.ISO_8859_1)

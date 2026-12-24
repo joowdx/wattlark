@@ -58,7 +58,7 @@ enum class ErrorCode(val wire: String) {
     ShiftOpen("shift_open"),
     NoOpenShift("no_open_shift"),
     PriceChanged("price_changed"),
-    GcashRefUsed("gcash_ref_used"),
+    ReferenceUsed("reference_used"),
     VoidLive("void_live"),
     CodeUsed("code_used"),
     CodeExpired("code_expired"),

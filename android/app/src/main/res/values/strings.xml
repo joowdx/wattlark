@@ -126,8 +126,7 @@
     <string name="sale_back">Back to items</string>
     <string name="sale_total">Total</string>
     <string name="sale_cash">Cash</string>
-    <string name="sale_gcash">GCash</string>
-    <string name="sale_gcash_ref">GCash reference</string>
+    <string name="sale_reference">%1$s reference number</string>
     <string name="sale_confirm">Confirm %1$s</string>
     <string name="sale_remove">Remove</string>
     <string name="sale_quantity_less">One less %1$s</string>
@@ -161,7 +160,7 @@
         <item quantity="other">Float %1$s · %2$d sales</item>
     </plurals>
     <string name="shift_no_sales">No sales in this shift yet.</string>
-    <string name="shift_totals">Expected cash %1$s · GCash %2$s</string>
+    <string name="shift_expected_cash">Expected cash %1$s</string>
     <plurals name="shift_includes_waiting">
         <item quantity="one">Includes %d not sent yet</item>
         <item quantity="other">Includes %d not sent yet</item>
@@ -176,7 +175,6 @@
     <string name="shift_closed_title">Shift closed</string>
     <string name="shift_expected">Expected cash</string>
     <string name="shift_difference">Difference</string>
-    <string name="shift_gcash">GCash</string>
     <string name="shift_pending_voids">Voids waiting</string>
     <plurals name="shift_pending_voids_count">
         <item quantity="one">%d sale</item>

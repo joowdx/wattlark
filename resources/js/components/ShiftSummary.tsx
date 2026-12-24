@@ -1,4 +1,10 @@
+import type { ReactNode } from 'react';
 import LateTimes from '@/components/LateTimes';
+import {
+    MethodFigure,
+    eitherMethod,
+    ofMethod,
+} from '@/components/MethodTotals';
 import ShiftAdjustment from '@/components/ShiftAdjustment';
 import { ShopTime } from '@/components/ShopTime';
 import {
@@ -9,11 +15,11 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { withDevice } from '@/lib/labels';
-import type { Money, ShiftSummary as Summary } from '@/types';
+import type { MethodTotal, Money, ShiftSummary as Summary } from '@/types';
 
 /**
  * What a shift took and what the drawer should hold (003 AS1-5): the float plus cash sales is
- * expected; GCash is not in the drawer. A closed shift adds the count and the difference, and shows
+ * expected; other payments are not in the drawer. A closed shift adds the count and the difference, and shows
  * the sales it had at its closing, so the figures add up; what they are now stands beside them.
  */
 export default function ShiftSummary({
@@ -25,39 +31,41 @@ export default function ShiftSummary({
     tz: string;
     title?: string;
 }) {
-    const rows: [string, Money | null, string?][] = [
-        ['Float', shift.float],
+    const atClosing = shift.methods_at_closing;
+    const rows: [string, ReactNode, string?][] = [
+        ['Float', shift.float.text],
         [
             'Cash sales',
-            shift.cash_at_closing ?? shift.cash,
+            (shift.cash_at_closing ?? shift.cash).text,
             notes(
                 nowText(shift.cash, shift.cash_at_closing),
                 shift.owner_cash &&
                     `${shift.owner_cash.text} of it sold by the owner.`,
             ),
         ],
-        [
-            'GCash sales',
-            shift.gcash_at_closing ?? shift.gcash,
-            notes(
-                nowText(shift.gcash, shift.gcash_at_closing),
-                'Not in the drawer.',
-            ),
-        ],
-        ['Expected in the drawer', shift.expected],
+        ...eitherMethod(atClosing ?? [], shift.methods).map(
+            (method): [string, ReactNode, string] => [
+                `${method.name} sales`,
+                <MethodFigure
+                    total={ofMethod(atClosing ?? shift.methods, method.id)}
+                />,
+                methodNote(method.id, shift.methods, atClosing),
+            ],
+        ),
+        ['Expected in the drawer', shift.expected.text],
     ];
 
     if (shift.counted) {
-        rows.push(['Counted', shift.counted]);
+        rows.push(['Counted', shift.counted.text]);
         rows.push([
             'Difference',
-            shift.difference,
+            shift.difference?.text,
             differenceWord(shift.difference),
         ]);
     }
 
     if (shift.voided.minor > 0) {
-        rows.push(['Voided', shift.voided]);
+        rows.push(['Voided', shift.voided.text]);
     }
 
     return (
@@ -82,8 +90,8 @@ export default function ShiftSummary({
             </CardHeader>
             <CardContent>
                 <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-                    {rows.map(([label, amount, note]) => (
-                        <div key={label} className="contents">
+                    {rows.map(([label, amount, note], i) => (
+                        <div key={i} className="contents">
                             <dt className="text-muted-foreground">
                                 {label}
                                 {note && (
@@ -93,7 +101,7 @@ export default function ShiftSummary({
                                 )}
                             </dt>
                             <dd className="text-right font-medium tabular-nums">
-                                {amount?.text}
+                                {amount}
                             </dd>
                         </div>
                     ))}
@@ -138,6 +146,17 @@ function nowText(now: Money, atClosing: Money | null): string | null {
     return atClosing && atClosing.minor !== now.minor
         ? `${now.text} now.`
         : null;
+}
+
+function methodNote(
+    id: string,
+    now: MethodTotal[],
+    atClosing: MethodTotal[] | null,
+): string {
+    const [then, since] = [ofMethod(atClosing ?? now, id), ofMethod(now, id)];
+    const changed = then?.total.minor !== since?.total.minor;
+
+    return `${changed ? `${since?.total.text ?? 'None'} now. ` : ''}Not in the drawer.`;
 }
 
 function notes(...parts: (string | null)[]): string | undefined {

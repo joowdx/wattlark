@@ -5,6 +5,7 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
 use crate::models::{Shop, User};
+use crate::services::method_totals::MethodTotals;
 use crate::services::shift_totals;
 
 /// A cash-drawer period at one shop. Open until closed; closing is the only change the store
@@ -29,7 +30,6 @@ pub struct Shift {
     pub closed_key: Option<String>,
     pub counted_minor: Option<i64>,
     pub expected_minor: Option<i64>,
-    pub gcash_minor: Option<i64>,
     pub opened_phone_id: Option<Uuid>,
     pub closed_phone_id: Option<Uuid>,
 
@@ -80,12 +80,12 @@ impl Shift {
 
 /// What a shift took (003 data-model.md "Derived states and totals"). Voided sales count in
 /// `voided_minor` only; a pending void still counts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ShiftTotals {
     pub cash_minor: i64,
     /// The part of `cash_minor` the owner recorded (011 AS1-2).
     pub owner_cash_minor: i64,
-    pub gcash_minor: i64,
+    pub methods: MethodTotals,
     pub voided_minor: i64,
     pub pending_count: i64,
     /// Sales of the shift made after it closed; in no other figure here but the voids.
@@ -96,11 +96,11 @@ pub struct ShiftTotals {
     pub(crate) changes: Adjustment,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AfterClosing {
     pub count: i64,
     pub cash_minor: i64,
-    pub gcash_minor: i64,
+    pub methods: MethodTotals,
 }
 
 /// What changed a closed shift's expected cash after its closing arrived (013 research R12): cash
@@ -158,7 +158,6 @@ impl ShiftFactory {
                 .closed_certain(Some(true))
                 .counted_minor(Some(0))
                 .expected_minor(Some(0))
-                .gcash_minor(Some(0))
         })
     }
 }

@@ -40,7 +40,7 @@ CREATE TABLE phone_records (
     payload       TEXT    NOT NULL,
     outcome       TEXT    NOT NULL CHECK (outcome IN ('stored', 'held')),
     held_reason   TEXT    CHECK (held_reason IN ('made_after_revoke', 'made_after_disable',
-                      'unknown_sign_in', 'gcash_ref_used', 'unknown_price',
+                      'unknown_sign_in', 'reference_used', 'unknown_price',
                       'shift_already_closed', 'void_live', 'waits_for_held', 'unreadable',
                       'cannot_store')),
     waits_for_key TEXT,

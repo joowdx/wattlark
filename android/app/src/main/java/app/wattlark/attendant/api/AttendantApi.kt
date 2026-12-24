@@ -36,6 +36,9 @@ interface AttendantApi {
     @GET("catalogue")
     suspend fun catalogue(): Response<Catalogue>
 
+    @GET("payment-methods")
+    suspend fun paymentMethods(): Response<PaymentMethods>
+
     @GET("machine-states")
     suspend fun machineStates(): Response<MachineStatesAnswer>
 

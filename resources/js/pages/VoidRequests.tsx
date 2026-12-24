@@ -16,7 +16,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { PAYMENTS, withDevice } from '@/lib/labels';
+import { paidBy, withDevice } from '@/lib/labels';
 import { voidDecisions } from '@/lib/routes';
 import type { SharedProps, VoidRequestRow } from '@/types';
 
@@ -89,7 +89,7 @@ function SaleLine({ request, tz }: { request: VoidRequestRow; tz: string }) {
                 <span className="font-medium tabular-nums">
                     {sale.total.text}
                 </span>
-                <Badge variant="outline">{PAYMENTS[sale.payment]}</Badge>
+                <Badge variant="outline">{paidBy(sale.method?.name)}</Badge>
                 {decision && (
                     <Badge
                         variant={

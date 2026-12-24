@@ -7,7 +7,13 @@ import SalesNav from '@/components/SalesNav';
 import ShiftSummaryCard from '@/components/ShiftSummary';
 import HeldRecords from '@/pages/HeldRecords';
 import ShiftShow from '@/pages/Shifts/Show';
-import type { HeldRecordRow, Money, Sale, ShiftSummary } from '@/types';
+import type {
+    HeldRecordRow,
+    MethodTotal,
+    Money,
+    Sale,
+    ShiftSummary,
+} from '@/types';
 
 // Records that arrived late or wait for the owner, in the words of 013 contracts/owner-web.md.
 
@@ -91,8 +97,9 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
     arrived_ms: at('16:40'),
     content: {
         type: 'sale',
-        payment: 'gcash',
-        gcash_ref: 'GC-1',
+        payment: 'method',
+        method: 'GCash',
+        reference: 'GC-1',
         total: peso(9_000),
         lines: [
             {
@@ -128,7 +135,7 @@ describe('held records', () => {
         expect(page).toContain('Made 2:05 PM · arrived 4:40 PM');
         expect(page).toContain('1 × Wash on Washer 1, ₱60.00 each');
         expect(page).toContain('2 × Soap, ₱15.00 each');
-        expect(page).toContain('GCash ref GC-1');
+        expect(page).toContain('GCash, reference GC-1');
         expect(page).toContain('Made after ana was disabled');
         expect(page).toContain('Not in any total until you decide.');
         expect(page).not.toContain('Time not certain');
@@ -172,13 +179,13 @@ describe('held records', () => {
         );
     });
 
-    it('f013 AS6-4 a reused GCash reference links to the sale that has it', () => {
+    it('f013 AS6-4 a reused reference links to the sale that has it', () => {
         const clash = { ts_ms: at('13:00'), total: peso(6_000) };
         const { rerender } = render(
             <HeldRecords
                 open={[
                     held({
-                        reason: 'gcash_ref_used',
+                        reason: 'reference_used',
                         clash: {
                             ...clash,
                             shift_id: 'shift-9',
@@ -191,7 +198,7 @@ describe('held records', () => {
         );
         const link = () => screen.getByRole('link', { name: 'another sale' });
         expect(text(screen.getByTestId('held-reason'))).toBe(
-            'This GCash reference is already on another sale',
+            'This reference is already on another sale',
         );
         expect(link().getAttribute('href')).toBe('/shifts/shift-9');
 
@@ -199,7 +206,7 @@ describe('held records', () => {
             <HeldRecords
                 open={[
                     held({
-                        reason: 'gcash_ref_used',
+                        reason: 'reference_used',
                         clash: { ...clash, shift_id: null, date: '2026-12-24' },
                     }),
                 ]}
@@ -267,12 +274,12 @@ describe('held records', () => {
 
     it('f013 AS6-4 another problem is told, and may be accepted anyway', () => {
         state.errors = {
-            _code: 'gcash_ref_used',
-            outcome: 'That GCash reference is on another sale.',
+            _code: 'reference_used',
+            outcome: 'That reference is on another sale.',
         };
         render(<HeldRecords open={[held()]} decided={[]} />);
         expect(
-            screen.getByText('That GCash reference is on another sale.'),
+            screen.getByText('That reference is on another sale.'),
         ).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Accept anyway' }));
         expect(state.posted[0].body).toMatchObject({
@@ -388,6 +395,12 @@ describe('the offline line', () => {
     });
 });
 
+const gcash = (minor: number): MethodTotal => ({
+    id: 'm-gcash',
+    name: 'GCash',
+    total: peso(minor),
+});
+
 const closed: ShiftSummary = {
     id: 'shift-1',
     attendant: 'ana',
@@ -405,8 +418,8 @@ const closed: ShiftSummary = {
     cash: peso(142_000),
     cash_at_closing: peso(70_000),
     owner_cash: null,
-    gcash: peso(30_000),
-    gcash_at_closing: peso(30_000),
+    methods: [gcash(30_000)],
+    methods_at_closing: [gcash(30_000)],
     voided: peso(9_000),
     pending_count: 0,
     expected: peso(120_000),
@@ -421,7 +434,7 @@ const closed: ShiftSummary = {
         expected_now: peso(192_000),
         difference_now: peso(-2_000),
     },
-    after_closing: { count: 1, cash: peso(6_000), gcash: peso(0) },
+    after_closing: { count: 1, cash: peso(6_000), methods: [] },
     overlaps: [
         {
             id: 'shift-2',
@@ -451,7 +464,8 @@ const sale: Sale = {
     place: { shift_id: 'shift-1', attendant: 'ana' },
     device: null,
     payment: 'cash',
-    gcash_ref: null,
+    method: null,
+    reference: null,
     total: peso(6_000),
     lines: [],
     state: 'recorded',
@@ -506,6 +520,29 @@ describe('a shift', () => {
         expect(figure(/^Expected in/)).toEqual([
             'Expected in the drawer',
             '₱1200.00',
+        ]);
+    });
+
+    it('f015 a method that took money only before or only after the closing says so', () => {
+        const maya = { id: 'm-maya', name: 'Maya', total: peso(4_000) };
+        render(
+            <ShiftSummaryCard
+                shift={{ ...closed, methods: [maya] }}
+                tz="Asia/Manila"
+            />,
+        );
+        const figure = (label: RegExp) => {
+            const dt = screen.getByText(label, { selector: 'dt' });
+
+            return [text(dt), text(dt.nextElementSibling!)];
+        };
+        expect(figure(/^GCash sales/)).toEqual([
+            'GCash salesNone now. Not in the drawer.',
+            '₱300.00',
+        ]);
+        expect(figure(/^Maya sales/)).toEqual([
+            'Maya sales₱40.00 now. Not in the drawer.',
+            '—',
         ]);
     });
 

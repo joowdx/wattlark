@@ -6,6 +6,7 @@ import CounterLayout from '@/layouts/CounterLayout';
 import type {
     CounterItem,
     CounterMachine,
+    CounterMethod,
     OpenShift,
     Sale,
     SharedProps,
@@ -15,6 +16,8 @@ type Props = {
     open_shift: OpenShift | null;
     items: CounterItem[];
     machines: CounterMachine[];
+    /** The shop's methods that are on; cash is always offered. */
+    methods: CounterMethod[];
     sales: Sale[];
     submit_key: string;
     recording_stopped: boolean;
@@ -39,6 +42,7 @@ export default function Counter({
     open_shift,
     items,
     machines,
+    methods,
     sales,
     submit_key,
     recording_stopped,
@@ -66,6 +70,7 @@ export default function Counter({
                         shiftId={open_shift?.id ?? null}
                         items={items}
                         machines={machines}
+                        methods={methods}
                         submitKey={submit_key}
                         stopped={recording_stopped}
                     />

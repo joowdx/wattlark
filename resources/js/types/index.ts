@@ -284,7 +284,19 @@ export type CycleHistory = {
 
 // The counter (spec 003 contracts/ui-props.md).
 
-export type Payment = 'cash' | 'gcash';
+export type Payment = 'cash' | 'method';
+
+/** A payment method of the shop, as the Counter offers it (015). */
+export type CounterMethod = {
+    id: string;
+    /** What a sale names: the method as this page showed it. */
+    version_id: string;
+    name: string;
+    asks_reference: boolean;
+};
+
+/** What one method took, under the name of its newest sale. */
+export type MethodTotal = { id: string; name: string; total: Money };
 export type SaleState =
     'recorded' | 'void_pending' | 'voided' | 'void_rejected';
 
@@ -327,7 +339,9 @@ export type Sale = {
     /** The phone it came from; null when made on the web. */
     device: string | null;
     payment: Payment;
-    gcash_ref: string | null;
+    /** Under the name it had then; null for cash. */
+    method: { id: string; name: string } | null;
+    reference: string | null;
     total: Money;
     lines: SaleLine[];
     state: SaleState;
@@ -377,8 +391,9 @@ export type ShiftSummary = {
     cash_at_closing: Money | null;
     /** The part of `cash` the owner recorded; null when there is none. */
     owner_cash: Money | null;
-    gcash: Money;
-    gcash_at_closing: Money | null;
+    /** Only those used. */
+    methods: MethodTotal[];
+    methods_at_closing: MethodTotal[] | null;
     voided: Money;
     pending_count: number;
     expected: Money;
@@ -387,7 +402,7 @@ export type ShiftSummary = {
     /** What changed the expected cash since the closing; null when nothing did. */
     adjustment: ShiftAdjustment | null;
     /** Sales made after it closed; in none of its other figures. */
-    after_closing: { count: number; cash: Money; gcash: Money };
+    after_closing: { count: number; cash: Money; methods: MethodTotal[] };
     /** The shifts open at the same time; `to_ms` is null while both are open. */
     overlaps: {
         id: string;
@@ -406,10 +421,10 @@ export type NoShiftRow = {
     date: string;
     owner_id: string;
     owner: string;
-    /** Voided ones too; `cash` and `gcash` leave them out. */
+    /** Voided ones too; `cash` and `methods` leave them out. */
     sales: number;
     cash: Money;
-    gcash: Money;
+    methods: MethodTotal[];
     voided: Money;
     last_ms: number;
 };

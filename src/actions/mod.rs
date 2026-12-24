@@ -24,6 +24,7 @@ pub mod reading_series;
 pub mod readings;
 pub mod reconciliations;
 mod refusal;
+pub mod sale_payments;
 mod sale_pricing;
 pub mod sales;
 pub mod server_runs;

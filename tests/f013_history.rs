@@ -3,11 +3,12 @@
 
 mod f003_common;
 
+use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale, Place};
 use app::actions::{Made, RecordId, shift_closings, shifts, void_requests};
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ChainStatus, HeldDecision, HeldReason,
-    NewAuditEntry, Payment, Phone, PhoneRecord, PhoneSignIn, RecordKind, Sale, Shop, User,
+    NewAuditEntry, Phone, PhoneRecord, PhoneSignIn, RecordKind, Sale, Shop, User,
 };
 use app::services::{AuditGate, phone_ledger, sales_ledger};
 use app::support::{Money, now_ms};
@@ -90,7 +91,7 @@ impl Shoppe {
 
     async fn held(&self, seq: i64) -> PhoneRecord {
         let row = self
-            .row(seq, RecordKind::Sale, Some(HeldReason::GcashRefUsed))
+            .row(seq, RecordKind::Sale, Some(HeldReason::ReferenceUsed))
             .await;
         self.audit(
             &row,
@@ -155,8 +156,7 @@ impl Shoppe {
         let (made, row) = self.stored(seq, RecordKind::Sale).await;
         let new = NewSale {
             submit_key: row.record_key.clone(),
-            payment: Payment::Cash,
-            gcash_ref: None,
+            payment: NewPayment::Cash,
             lines: vec![NewLine {
                 item_id: self.item.id,
                 machine_id: None,

@@ -1,11 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type {
-    ItemKind,
-    Labels,
-    Payment,
-    SaleState,
-    WriteOffReason,
-} from '@/types';
+import type { ItemKind, Labels, SaleState, WriteOffReason } from '@/types';
 
 // Plain words for the codes the screens show (005 FR-011). The texts live in
 // src/http/resources/labels.rs and arrive once as the `labels` shared prop.
@@ -59,10 +53,8 @@ export const ITEM_KINDS: Record<ItemKind, string> = {
     service: 'Service',
 };
 
-export const PAYMENTS: Record<Payment, string> = {
-    cash: 'Cash',
-    gcash: 'GCash',
-};
+/** How a sale was paid: the name of its method, or cash. */
+export const paidBy = (method: string | null | undefined) => method ?? 'Cash';
 
 export const SALE_STATES: Record<SaleState, string> = {
     recorded: 'Recorded',

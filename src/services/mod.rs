@@ -4,6 +4,7 @@ pub mod cycles;
 pub mod drivers;
 pub mod held_records;
 pub mod live_feed;
+pub mod method_totals;
 pub mod net_diag;
 pub mod network_scanner;
 pub mod phone_ledger;

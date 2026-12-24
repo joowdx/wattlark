@@ -9,7 +9,7 @@ use app::models::{AuditEntry, HeldDecision, HeldOutcome, PhoneRecord, Sale, Shif
 use app::services::phone_ledger;
 use f013_common::f010::Kit;
 use f013_common::{
-    MINUTE, Signed, closing, hour, key, opening, outcomes, sachets, stock_in, void_of,
+    MINUTE, Signed, by_gcash, closing, hour, key, opening, outcomes, sachets, stock_in, void_of,
 };
 use laravel::str::Uuid;
 use laravel::testing::TestRequest;
@@ -192,8 +192,7 @@ async fn f013_held_what_cannot_be_stored_stays_held(app: Application) {
 async fn f013_held_the_owner_allows_what_the_check_refused(app: Application) {
     let (kit, ana, from) = hour(&app).await;
     let mut gcash = sachets(&kit, 1);
-    gcash["payment"] = json!("gcash");
-    gcash["gcash_ref"] = json!("1234567890123");
+    by_gcash(&kit, &mut gcash, "1234567890123");
     let mut cheap = sachets(&kit, 1);
     cheap["lines"][0]["shown_minor"] = json!(1_000);
     let sent = [
@@ -202,7 +201,7 @@ async fn f013_held_the_owner_allows_what_the_check_refused(app: Application) {
         ana.record(3, "sale", from + 2 * MINUTE, gcash),
         ana.record(4, "sale", from + 3 * MINUTE, cheap),
     ];
-    let expected = ["stored", "stored", "gcash_ref_used", "unknown_price"];
+    let expected = ["stored", "stored", "reference_used", "unknown_price"];
     assert_eq!(outcomes(&app, &sent).await, expected);
     for seq in [3, 4] {
         accept(&app, &kit, record(seq).await.id).await;
@@ -376,8 +375,7 @@ async fn f013_held_only_the_owner_decides(app: Application) {
 async fn f013_held_the_card_says_what_it_holds_and_why(app: Application) {
     let (kit, ana, from) = hour(&app).await;
     let mut gcash = sachets(&kit, 1);
-    gcash["payment"] = json!("gcash");
-    gcash["gcash_ref"] = json!("1234567890123");
+    by_gcash(&kit, &mut gcash, "1234567890123");
     let mut cheap = sachets(&kit, 1);
     cheap["lines"][0]["shown_minor"] = json!(1_000);
     let sent = [
@@ -399,10 +397,10 @@ async fn f013_held_the_card_says_what_it_holds_and_why(app: Application) {
         .equals("open.0.device", json!(kit.phone.name))
         .equals("open.0.attendant", "ana")
         .equals("open.0.made_ms", from + 2 * MINUTE)
-        .equals("open.0.reason", "gcash_ref_used")
+        .equals("open.0.reason", "reference_used")
         .equals("open.0.clash.shift_id", json!(shift.id))
         .equals("open.0.content.total.minor", 3_000)
-        .equals("open.0.content.gcash_ref", "1234567890123")
+        .equals("open.0.content.reference", "1234567890123")
         .equals("open.0.content.lines.0.name", json!(kit.product.name))
         .equals("open.0.content.lines.0.quantity", 2)
         .equals("open.1.reason", "unknown_price")

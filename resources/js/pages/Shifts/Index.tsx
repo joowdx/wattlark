@@ -4,6 +4,7 @@ import Choice from '@/components/Choice';
 import DateField from '@/components/DateField';
 import Field from '@/components/Field';
 import Heading from '@/components/Heading';
+import { MethodFigure, ofMethod, tookText } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
 import SalesNav from '@/components/SalesNav';
 import ShiftNotes from '@/components/ShiftNotes';
@@ -22,18 +23,21 @@ import {
 } from '@/components/ui/table';
 import { durationText } from '@/lib/time';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
-import type { Money, NoShiftRow, SharedProps, ShiftSummary } from '@/types';
+import type {
+    MethodTotal,
+    Money,
+    NoShiftRow,
+    SharedProps,
+    ShiftSummary,
+} from '@/types';
 
 type Filters = {
     attendant: string | null;
     from: string | null;
     to: string | null;
 };
-type Totals = Record<
-    'float' | 'cash' | 'gcash' | 'voided' | 'expected',
-    Money
-> &
-    Record<'counted' | 'difference', Money | null>;
+type Totals = Record<'float' | 'cash' | 'voided' | 'expected', Money> &
+    Record<'counted' | 'difference', Money | null> & { methods: MethodTotal[] };
 
 /** Shifts by when they opened and no-shift sales by the last of them, newest first. */
 type Line =
@@ -208,9 +212,11 @@ function ShiftTable({
     totals: Totals;
     tz: string;
 }) {
+    // The total has every method that any row has.
+    const columns = totals.methods;
     const amounts = [
         'Cash',
-        'GCash',
+        ...columns.map((m) => m.name),
         'Voided',
         'Expected',
         'Counted',
@@ -223,8 +229,8 @@ function ShiftTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead>Shift</TableHead>
-                        {amounts.map((a) => (
-                            <TableHead key={a} className="text-right">
+                        {amounts.map((a, i) => (
+                            <TableHead key={i} className="text-right">
                                 {a}
                             </TableHead>
                         ))}
@@ -233,11 +239,17 @@ function ShiftTable({
                 <TableBody>
                     {lines(shifts, noShift).map((l) =>
                         'shift' in l ? (
-                            <ShiftLine key={l.shift.id} s={l.shift} tz={tz} />
+                            <ShiftLine
+                                key={l.shift.id}
+                                s={l.shift}
+                                columns={columns}
+                                tz={tz}
+                            />
                         ) : (
                             <NoShiftLine
                                 key={`${l.noShift.date} ${l.noShift.owner_id}`}
                                 n={l.noShift}
+                                columns={columns}
                                 shopId={shopId}
                             />
                         ),
@@ -252,16 +264,7 @@ function ShiftTable({
                                 : `${shifts.length} shifts`}
                             {noShift.length > 0 && ' and sales with no shift'}
                         </TableCell>
-                        <Amounts
-                            row={[
-                                totals.cash,
-                                totals.gcash,
-                                totals.voided,
-                                totals.expected,
-                                totals.counted,
-                                totals.difference,
-                            ]}
-                        />
+                        <Amounts row={totals} columns={columns} />
                     </TableRow>
                 </TableFooter>
             </Table>
@@ -269,7 +272,15 @@ function ShiftTable({
     );
 }
 
-function ShiftLine({ s, tz }: { s: ShiftSummary; tz: string }) {
+function ShiftLine({
+    s,
+    columns,
+    tz,
+}: {
+    s: ShiftSummary;
+    columns: MethodTotal[];
+    tz: string;
+}) {
     return (
         <TableRow>
             <TableCell>
@@ -315,29 +326,28 @@ function ShiftLine({ s, tz }: { s: ShiftSummary; tz: string }) {
                     </span>
                     {s.after_closing.count > 0 && (
                         <span className="text-xs whitespace-normal text-muted-foreground">
-                            {`Made after closing, in the total only: ${s.after_closing.cash.text} cash, ${s.after_closing.gcash.text} GCash`}
+                            {`Made after closing, in the total only: ${tookText(s.after_closing.cash, s.after_closing.methods)}`}
                         </span>
                     )}
                     <ShiftLateTimes shift={s} />
                     <ShiftNotes shift={s} tz={tz} className="text-xs" />
                 </div>
             </TableCell>
-            <Amounts
-                row={[
-                    s.cash,
-                    s.gcash,
-                    s.voided,
-                    s.expected,
-                    s.counted,
-                    s.difference,
-                ]}
-            />
+            <Amounts row={s} columns={columns} />
         </TableRow>
     );
 }
 
 /** No float and no count: this money was never in a drawer (011 AS2-6). */
-function NoShiftLine({ n, shopId }: { n: NoShiftRow; shopId: string }) {
+function NoShiftLine({
+    n,
+    columns,
+    shopId,
+}: {
+    n: NoShiftRow;
+    columns: MethodTotal[];
+    shopId: string;
+}) {
     return (
         <TableRow>
             <TableCell>
@@ -354,15 +364,38 @@ function NoShiftLine({ n, shopId }: { n: NoShiftRow; shopId: string }) {
                     </span>
                 </div>
             </TableCell>
-            <Amounts row={[n.cash, n.gcash, n.voided, null, null, null]} />
+            <Amounts row={n} columns={columns} />
         </TableRow>
     );
 }
 
-function Amounts({ row }: { row: (Money | null)[] }) {
-    return row.map((m, i) => (
+type AmountsRow = Pick<Totals, 'cash' | 'methods' | 'voided'> &
+    Partial<Pick<Totals, 'expected' | 'counted' | 'difference'>>;
+
+function Amounts({
+    row,
+    columns,
+}: {
+    row: AmountsRow;
+    columns: MethodTotal[];
+}) {
+    const cells = [
+        amount(row.cash),
+        ...columns.map((m) => (
+            <MethodFigure total={ofMethod(row.methods, m.id)} />
+        )),
+        amount(row.voided),
+        amount(row.expected),
+        amount(row.counted),
+        amount(row.difference),
+    ];
+
+    return cells.map((cell, i) => (
         <TableCell key={i} className="text-right tabular-nums">
-            {m ? m.text : <span className="text-muted-foreground">—</span>}
+            {cell}
         </TableCell>
     ));
 }
+
+const amount = (money: Money | null | undefined) =>
+    money ? money.text : <span className="text-muted-foreground">—</span>;

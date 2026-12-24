@@ -2,7 +2,10 @@
 
 use serde_json::{Value, json};
 
-use crate::models::{ItemPrice, Sale, SaleLine, Shift, VoidDecision, VoidRequest};
+use crate::models::{
+    ItemPrice, PaymentCode, PaymentMethodVersion, Sale, SaleLine, Shift, ShiftMethodTotal,
+    VoidDecision, VoidRequest,
+};
 
 pub fn sale_data(sale: &Sale, lines: &[SaleLine]) -> Value {
     let mut data = sale_columns(sale);
@@ -23,7 +26,51 @@ pub fn shift_open_data(shift: &Shift) -> Value {
     })
 }
 
-pub fn shift_close_data(shift: &Shift) -> Value {
+pub fn shift_close_data(shift: &Shift, methods: &[ShiftMethodTotal]) -> Value {
+    let mut data = shift_close_columns(shift);
+    data["methods"] = methods.iter().map(method_total_data).collect();
+    data
+}
+
+/// A version of a payment method, whole, with the code it shows.
+pub fn method_data(version: &PaymentMethodVersion, code: Option<&PaymentCode>) -> Value {
+    json!({
+        "version_id": version.id,
+        "method_id": version.method_id,
+        "name": version.name,
+        "active": version.active,
+        "asks_reference": version.asks_reference,
+        "code_id": version.code_id,
+        "full_name": version.full_name,
+        "takes_amount": version.takes_amount,
+        "from_ms": version.from_ms,
+        "set_by": version.set_by,
+        "code": code.map(code_data),
+    })
+}
+
+fn code_data(code: &PaymentCode) -> Value {
+    json!({
+        "id": code.id,
+        "content": code.content,
+        "kind": code.kind,
+        "bank_id": code.bank_id,
+        "account": code.account,
+        "account_name": code.account_name,
+        "added_by": code.added_by,
+        "added_ms": code.added_ms,
+    })
+}
+
+pub(super) fn method_total_data(total: &ShiftMethodTotal) -> Value {
+    json!({
+        "method_id": total.method_id,
+        "name": total.name,
+        "total_minor": total.total_minor,
+    })
+}
+
+pub(super) fn shift_close_columns(shift: &Shift) -> Value {
     json!({
         "closed_by": shift.closed_by,
         "closed_ms": shift.closed_ms,
@@ -32,7 +79,6 @@ pub fn shift_close_data(shift: &Shift) -> Value {
         "closed_key": shift.closed_key,
         "counted_minor": shift.counted_minor,
         "expected_minor": shift.expected_minor,
-        "gcash_minor": shift.gcash_minor,
         "closed_phone_id": shift.closed_phone_id,
     })
 }
@@ -77,7 +123,12 @@ pub(super) fn sale_columns(sale: &Sale) -> Value {
         "arrived_ms": sale.arrived_ms,
         "time_certain": sale.time_certain,
         "payment": sale.payment,
-        "gcash_ref": sale.gcash_ref,
+        "payment_version_id": sale.payment_version_id,
+        "payment_ref": sale.payment_ref,
+        "ref_source": sale.ref_source,
+        "ref_read": sale.ref_read,
+        "photo_sha256": sale.photo_sha256,
+        "amount_read_minor": sale.amount_read_minor,
         "total_minor": sale.total_minor,
         "submit_key": sale.submit_key,
         "phone_id": sale.phone_id,

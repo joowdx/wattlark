@@ -7,7 +7,7 @@ use app::models::{AuditEntry, Machine, Outcome, Sale};
 use f003_common::*;
 use laravel::model::update;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[laravel::test]
 async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
@@ -25,7 +25,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
             sale.shift_id,
             sale.recorded_by,
             sale.total_minor,
-            sale.gcash_ref.clone()
+            sale.payment_ref.clone()
         ),
         (Some(shift.id), p.owner.id, 9_000, None)
     );
@@ -167,11 +167,10 @@ async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
     let shift = open_shift(&app, &p.ana, &p).await;
     let lines = [p.line(&p.dry, 6).await];
     let key = submit_key(&app, &p.owner, &p).await;
-    let mut no_ref = sale_form(&key, None, &lines);
-    no_ref[1].1 = "gcash".into();
+    let no_ref = paid_form(&key, Some(p.gcash.id), None, &lines);
     record_page(&app, &p.owner, &p, &shift, no_ref)
         .await
-        .has("errors.gcash_ref");
+        .has("errors.reference");
     for bad in ["12345", "GC-2026-12", &"9".repeat(33)] {
         record_page(
             &app,
@@ -181,20 +180,20 @@ async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
             sale_form(&key, Some(bad), &lines),
         )
         .await
-        .has("errors.gcash_ref");
+        .has("errors.reference");
     }
     assert_eq!(count("sales").await, 0);
 
     let sale = sell(&app, &p.owner, &p, &shift, Some(" GC20261206 "), &lines).await;
-    assert_eq!(sale.gcash_ref.as_deref(), Some("GC20261206"));
+    assert_eq!(sale.payment_ref.as_deref(), Some("GC20261206"));
     app.get(format!("/shifts/{}", shift.id))
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("shift.gcash.minor", 30_000)
+        .satisfies("shift.methods", |m: Value| taken_by(&m, "GCash") == 30_000)
         .equals("shift.cash.minor", 0)
         .equals("shift.expected.minor", 50_000)
-        .equals("sales.0.gcash_ref", "GC20261206");
+        .equals("sales.0.reference", "GC20261206");
 }
 
 #[laravel::test]
@@ -207,14 +206,14 @@ async fn f003_as1_3_a_used_gcash_reference_is_refused(app: Application) {
     let again = || sale_form(&key, Some("REF123456"), &lines);
     record_page(&app, &p.owner, &p, &shift, again())
         .await
-        .equals("errors._code", "gcash_ref_used")
-        .satisfies("errors.gcash_ref", |m: String| m.contains("₱60.00"));
+        .equals("errors._code", "reference_used")
+        .satisfies("errors.reference", |m: String| m.contains("₱60.00"));
 
     // A rejected void still holds the reference; a pending one frees it.
     void(&p, &first, Some(Outcome::Reject)).await;
     record_page(&app, &p.owner, &p, &shift, again())
         .await
-        .equals("errors._code", "gcash_ref_used");
+        .equals("errors._code", "reference_used");
     void(&p, &first, None).await;
     let second = sell(&app, &p.owner, &p, &shift, Some("REF123456"), &lines).await;
 

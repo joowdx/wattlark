@@ -5,7 +5,9 @@ use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 
-use crate::models::{Payment, Sale, SaleState, Shift, ShiftTotals, User, VoidHistory};
+use crate::models::{
+    Payment, PaymentMethodVersion, Sale, SaleState, Shift, ShiftTotals, User, VoidHistory,
+};
 
 /// A sale with the shift it counts in: `sale.shift_id` is that shift, whatever is stored.
 #[derive(Clone, Debug)]
@@ -135,6 +137,7 @@ pub async fn of(shifts: &[Shift]) -> laravel::Result<HashMap<Uuid, ShiftTotals>>
     let placed = sales_of(shifts).await?;
     let ids: Vec<Uuid> = placed.iter().map(|p| p.sale.id).collect();
     let voids = VoidHistory::of(&ids).await?;
+    let versions = PaymentMethodVersion::of_sales(placed.iter().map(|p| &p.sale)).await?;
     let owners = User::owner_ids().await?;
     let none = VoidHistory::default();
     let mut totals: HashMap<Uuid, ShiftTotals> = HashMap::new();
@@ -143,7 +146,8 @@ pub async fn of(shifts: &[Shift]) -> laravel::Result<HashMap<Uuid, ShiftTotals>>
         for p in placed.iter().filter(|p| p.sale.shift_id == Some(shift.id)) {
             let by_owner = owners.contains(&p.sale.recorded_by);
             let history = voids.get(&p.sale.id).unwrap_or(&none);
-            count(&mut t, shift, p, history, by_owner);
+            let version = p.sale.version_in(&versions);
+            count(&mut t, shift, p, history, version, by_owner);
         }
         settle(&mut t, shift);
         totals.insert(shift.id, t);
@@ -151,7 +155,15 @@ pub async fn of(shifts: &[Shift]) -> laravel::Result<HashMap<Uuid, ShiftTotals>>
     Ok(totals)
 }
 
-fn count(t: &mut ShiftTotals, shift: &Shift, p: &Placed, history: &VoidHistory, by_owner: bool) {
+/// Adds the sale `p`, paid by `version` or in cash.
+fn count(
+    t: &mut ShiftTotals,
+    shift: &Shift,
+    p: &Placed,
+    history: &VoidHistory,
+    version: Option<&PaymentMethodVersion>,
+    by_owner: bool,
+) {
     let sale = &p.sale;
     let cash = sale.payment == Payment::Cash;
     // Whether the server had the sale, or the void, when it stored the closing figures.
@@ -169,24 +181,27 @@ fn count(t: &mut ShiftTotals, shift: &Shift, p: &Placed, history: &VoidHistory, 
     t.pending_count += i64::from(history.state() == SaleState::VoidPending);
     if p.after_closing {
         t.after_closing.count += 1;
-        *match sale.payment {
-            Payment::Cash => &mut t.after_closing.cash_minor,
-            Payment::Gcash => &mut t.after_closing.gcash_minor,
-        } += sale.total_minor;
+        match version {
+            Some(version) => {
+                let methods = &mut t.after_closing.methods;
+                methods.add(version, sale.ts_ms, sale.total_minor);
+            }
+            None => t.after_closing.cash_minor += sale.total_minor,
+        }
         return;
     }
     if cash && since(sale.arrived_ms) {
         changes.late_count += 1;
         changes.late_minor += sale.total_minor;
     }
-    match sale.payment {
-        Payment::Cash => {
+    match version {
+        Some(version) => t.methods.add(version, sale.ts_ms, sale.total_minor),
+        None => {
             t.cash_minor += sale.total_minor;
             if by_owner {
                 t.owner_cash_minor += sale.total_minor;
             }
         }
-        Payment::Gcash => t.gcash_minor += sale.total_minor,
     }
 }
 

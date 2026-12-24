@@ -1,12 +1,14 @@
 //! What an attendant does from the shop's phone (010 FR-023): the policy the app's routes check,
 //! then the action the browser counter runs too. A refusal comes back as its error.
 
+use app::actions::sale_payments::{NewPayment, NewReference};
 use app::actions::sales::{NewLine, NewSale, Place};
 use app::actions::{Made, sales, shift_closings, shifts, void_requests};
-use app::models::{Payment, Sale, SalePolicy, Shift, ShiftPolicy, User, VoidRequest};
+use app::models::{RefSource, Sale, SalePolicy, Shift, ShiftPolicy, User, VoidRequest};
 use app::services::Clock;
 use app::support::Money;
 use laravel::auth::Authorizable;
+use laravel::str::Uuid;
 
 use super::{Line, Pos};
 
@@ -35,22 +37,29 @@ pub async fn open(user: &User, p: &Pos, float_minor: i64) -> laravel::Result<Shi
     .await
 }
 
+fn by_gcash(version: Uuid, number: &str) -> NewPayment {
+    NewPayment::Method {
+        version,
+        reference: Some(NewReference {
+            number: number.to_owned(),
+            source: RefSource::Typed,
+            read: None,
+        }),
+        photo: None,
+    }
+}
+
 pub async fn sell(
     user: &User,
     shift: &Shift,
     key: &str,
-    gcash_ref: Option<&str>,
+    reference: Option<&str>,
     lines: &[Line],
 ) -> laravel::Result<Sale> {
     user.authorize(ShiftPolicy::record_sale, shift).await?;
     let new = NewSale {
         submit_key: key.to_owned(),
-        payment: if gcash_ref.is_some() {
-            Payment::Gcash
-        } else {
-            Payment::Cash
-        },
-        gcash_ref: gcash_ref.map(str::to_owned),
+        payment: reference.map_or(NewPayment::Cash, |number| by_gcash(lines[0].gcash, number)),
         lines: lines
             .iter()
             .map(|line| NewLine {

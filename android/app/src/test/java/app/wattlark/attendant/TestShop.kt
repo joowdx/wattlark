@@ -56,7 +56,13 @@ class TestShop(private val folder: File) : AutoCloseable {
         container.session.start("session-token", Ref("u1", "Ana"), "sign-in-1", idleLimitMs = 900_000)
     }
 
-    /** Every record after this gets [outcome] with [body]; other calls take the queued answers in turn. */
+    /** The body of the answer to every `GET payment-methods`; the shop has only cash until it is set. */
+    @Volatile var methods = """{"revision":0,"methods":[]}"""
+
+    /** The next request to [path]; those to other paths before it are passed over. */
+    fun taken(path: String): RecordedRequest = generateSequence { server.takeRequest() }.first { it.url.encodedPath.endsWith(path) }
+
+    /** Every record after this gets [outcome] with [body]; calls other than for the methods take the queued answers in turn. */
     fun answerRecords(body: String, outcome: String = "stored") {
         recordAnswer = { key, seq -> apiResponse(200, """{"results":[{"seq":$seq,"key":"$key","result":"$outcome","body":$body}],"through":$seq}""") }
     }
@@ -73,6 +79,7 @@ class TestShop(private val folder: File) : AutoCloseable {
 
     private inner class ByTurn : QueueDispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
+            if (request.url.encodedPath.endsWith("/payment-methods")) return apiResponse(200, methods)
             val answer = recordAnswer?.takeIf { request.url.encodedPath.endsWith("/records") } ?: return super.dispatch(request)
             val record = request.record()
             return answer(record["key"]!!.jsonPrimitive.content, record["seq"]!!.jsonPrimitive.content)

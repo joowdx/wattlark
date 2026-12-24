@@ -2,13 +2,13 @@ package app.wattlark.attendant.offline
 
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ItemKind
-import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeTime
+import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.Seller
 import app.wattlark.attendant.records.Which
@@ -58,7 +58,7 @@ class WaitingRowsTest {
 
     private fun sale() = Entry.SaleMade(
         Which(id = "shift1"),
-        Payment.Cash,
+        Paid.Cash,
         lines = listOf(
             Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, Ref("w1", "Washer 1"), 1, 6_000),
             Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, 2, 750),

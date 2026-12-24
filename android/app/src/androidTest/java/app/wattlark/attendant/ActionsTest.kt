@@ -104,7 +104,7 @@ class ActionsTest : ScreenTest() {
         see(spoken("Softener, "))
 
         tap(button("GCash"))
-        type("GCash reference", "G-77")
+        type("GCash reference number", "G-77")
         tap(spoken("Back to items"))
         tap(button("Pay"))
         see(hasText("G-77"))
@@ -112,7 +112,8 @@ class ActionsTest : ScreenTest() {
         see("Sale recorded")
 
         val sale = shop.sent("POST records/sale")
-        assertEquals("G-77", sale["gcash_ref"]!!.jsonPrimitive.content)
+        assertEquals("gcash-1", sale["version_id"]!!.jsonPrimitive.content)
+        assertEquals("G-77", sale["reference"]!!.jsonObject["number"]!!.jsonPrimitive.content)
         assertEquals(listOf("2", "1"), sale["lines"]!!.jsonArray.map { it.jsonObject["quantity"]!!.jsonPrimitive.content })
         tap(spoken("Detergent"))
         tap(button("Pay"))

@@ -39,7 +39,7 @@ impl HeldDecisionFactory {
     fn definition(_fake: &mut Faker) -> impl IntoCreate<HeldDecision> {
         create!(HeldDecision {
             shop: Shop::factory(),
-            record: PhoneRecord::factory().held(HeldReason::GcashRefUsed),
+            record: PhoneRecord::factory().held(HeldReason::ReferenceUsed),
             outcome: HeldOutcome::Accept,
             reason: "Checked with the attendant".to_owned(),
             decider: User::factory(),

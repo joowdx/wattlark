@@ -3,11 +3,11 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
+use super::{MethodRef, MoneyResource};
 use crate::actions::is_late;
 use crate::models::{
-    ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy,
-    User, VoidHistory,
+    ItemKind, Machine, Outcome, Payment, PaymentMethodVersion, Phone, RefSource, Sale, SaleLine,
+    SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -75,7 +75,12 @@ pub struct SaleResource {
     /// The phone it came from; none when made on the web.
     pub device: Option<String>,
     pub payment: Payment,
-    pub gcash_ref: Option<String>,
+    /// The method as it was named when the sale was made; None for cash.
+    pub method: Option<MethodRef>,
+    pub reference: Option<String>,
+    pub ref_source: Option<RefSource>,
+    /// What the photo said, when the number was corrected.
+    pub ref_read: Option<String>,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
     pub state: SaleState,
@@ -110,6 +115,7 @@ impl SaleResource {
             .into_iter()
             .map(|m| (m.id, m.name))
             .collect();
+        let versions = PaymentMethodVersion::of_sales(&sales).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -135,6 +141,7 @@ impl SaleResource {
         Ok(sales
             .into_iter()
             .map(|sale| {
+                let method = sale.version_in(&versions).map(MethodRef::from);
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
                 let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
@@ -157,7 +164,10 @@ impl SaleResource {
                     }),
                     device: device(sale.phone_id),
                     payment: sale.payment,
-                    gcash_ref: sale.gcash_ref,
+                    method,
+                    reference: sale.payment_ref,
+                    ref_source: sale.ref_source,
+                    ref_read: sale.ref_read,
                     total: money(sale.total_minor),
                     lines: lines
                         .remove(&sale.id)

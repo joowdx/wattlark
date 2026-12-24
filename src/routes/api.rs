@@ -30,6 +30,7 @@ pub fn routes(route: &mut Router) {
                 .middleware(Authenticate::via::<WatchingTokens>())
                 .group(|route| {
                     route.get("/machine-states", attendant::machine_states::index);
+                    route.get("/payment-methods", attendant::payment_methods::index);
                 });
             route
                 .middleware(Authenticate::via::<AttendantTokens>())

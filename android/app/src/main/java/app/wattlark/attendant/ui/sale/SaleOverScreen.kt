@@ -43,7 +43,6 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
 private fun SaleScreenState.sheetModel(currency: String) = SaleSheetModel(
     lines = lines,
     payment = payment,
-    gcashRef = gcashRef,
     totalMinor = totalMinor,
     currency = currency,
     busy = busy,
@@ -66,8 +65,9 @@ private fun SaleScreenState.sheetModel(currency: String) = SaleSheetModel(
 private fun SaleViewModel.sheetActions() = SaleSheetActions(
     onQuantity = ::setQuantity,
     onRemove = ::remove,
-    onPayment = ::pay,
-    onGcashRef = ::gcashRefChanged,
+    onCash = ::payCash,
+    onMethod = ::payBy,
+    onReference = ::referenceChanged,
     onConfirm = ::confirm,
     onDismiss = ::closeSheet,
 )

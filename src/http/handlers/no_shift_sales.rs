@@ -5,8 +5,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::requests::shifts::NoShiftFilter;
-use crate::http::resources::{MoneyResource, NoShiftRow, SaleResource};
+use crate::http::resources::{MethodTotalResource, MoneyResource, NoShiftRow, SaleResource};
 use crate::models::{NoShiftDay, Shop, User};
+use crate::services::method_totals::MethodTotals;
 use crate::services::shift_totals;
 use crate::support::{Money, shop_time};
 
@@ -34,11 +35,13 @@ pub async fn show(
     let sum = |f: fn(&NoShiftRow) -> i64| {
         MoneyResource::new(Money(rows.iter().map(f).sum()), &shop.currency)
     };
+    let mut methods = MethodTotals::default();
+    rows.iter().for_each(|r| methods.merge(&r.took));
     let page = props! {
         date,
         sold_by => owners.join(", "),
         cash => sum(|r| r.cash.minor),
-        gcash => sum(|r| r.gcash.minor),
+        methods => MethodTotalResource::many(&methods, &shop.currency),
         voided => sum(|r| r.voided.minor),
         sales => SaleResource::many(sales, &[], &user, &shop.currency).await?,
     };

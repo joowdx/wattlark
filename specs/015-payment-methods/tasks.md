@@ -89,17 +89,17 @@ and every other story needs one.
 
 ### Tables and models
 
-- [ ] T015 Failing schema tests in `tests/f015_schema.rs`: every rule of `data-model.md` that the database
+- [X] T015 Failing schema tests in `tests/f015_schema.rs`: every rule of `data-model.md` that the database
   holds, for the new tables and the changed columns of `sales`, `shifts`, `phone_records` and `audit_log`; no
   update or delete except the named one-time columns; nothing across shops
-- [ ] T016 [P] `payment_method` in the entity CHECK of
+- [X] T016 [P] `payment_method` in the entity CHECK of
   `database/migrations/2026_12_04_000004_create_audit_log_table.rs` and in `src/models/audit_entry/kinds.rs`;
   `reference_used` in `database/migrations/2026_12_24_000011_create_phone_record_tables.rs`,
   `src/models/phone_record.rs` and `src/models/held_decision.rs`
-- [ ] T017 In `database/migrations/2026_12_06_000009_create_pos_tables.rs`: `shifts` without `gcash_minor`,
+- [X] T017 In `database/migrations/2026_12_06_000009_create_pos_tables.rs`: `shifts` without `gcash_minor`,
   and `data-model.md` `sales.payment`, `sales.payment_version_id`, `sales.payment_ref`, `sales.ref_source`,
   `sales.ref_read`, `sales.photo_sha256`, `sales.amount_read_minor` with their indexes
-- [ ] T018 New `database/migrations/2026_12_24_000012_create_payment_tables.rs`: `payment_methods`,
+- [X] T018 New `database/migrations/2026_12_24_000012_create_payment_tables.rs`: `payment_methods`,
   `payment_codes`, `payment_method_versions`, `shift_method_totals`, `receipt_photos` with the rules and
   triggers of `data-model.md`: `payment_codes.content`, `payment_codes.kind`, `payment_codes.added_by`,
   `payment_codes.added_ms`, `payment_method_versions.name`, `payment_method_versions.active`,
@@ -108,7 +108,7 @@ and every other story needs one.
   `payment_method_versions.from_ms`, `payment_method_versions.set_by`,
   `payment_method_versions.superseded_ms`, `shift_method_totals.total_minor`, `receipt_photos.sale_id`,
   `receipt_photos.arrived_ms`, `receipt_photos.erased_ms`
-- [ ] T019 Models `src/models/payment_method.rs` (with `PaymentMethodPolicy`: owner of the shop, and factory),
+- [X] T019 Models `src/models/payment_method.rs` (with `PaymentMethodPolicy`: owner of the shop, and factory),
   `src/models/payment_method_version.rs`, `src/models/payment_code.rs` (factory with a made-up code),
   `src/models/shift_method_total.rs`; `Payment` as cash or method and the new columns in `src/models/sale.rs`,
   with the factory state `paid_by(version, ref)`; `src/models/shift.rs` without `gcash_minor`. Needs T016 to
@@ -116,53 +116,53 @@ and every other story needs one.
 
 ### Server
 
-- [ ] T020 Failing tests in `tests/f015_sales.rs`: a sale names a version and keeps it; a version of another
+- [X] T020 Failing tests in `tests/f015_sales.rs`: a sale names a version and keeps it; a version of another
   shop is refused; the reference is required when the version asks for one, forbidden for cash, and has the
   form of 003; AS2-8 on the server (one number pays one sale whatever the method, and is free again after a
   void); a version that is no longer current is accepted (research R6)
-- [ ] T021 `src/actions/sale_payments.rs` (version, reference and photo details of a sale, moved out of
+- [X] T021 `src/actions/sale_payments.rs` (version, reference and photo details of a sale, moved out of
   `src/actions/sales.rs`), the fields of `contracts/attendant-api.md` in `src/http/requests/sales.rs` and
   `src/http/requests/records.rs`, and `reference_used` in `src/actions/phone_records/held.rs` and
   `src/actions/phone_records/decisions.rs`. Needs T020
-- [ ] T022 Failing tests first in `tests/f015_closing.rs` (one stored total for each method used, none for
+- [X] T022 Failing tests first in `tests/f015_closing.rs` (one stored total for each method used, none for
   cash or a method whose sales were all voided); then `src/services/method_totals.rs` (research R10), used by
   `src/services/shift_totals.rs`; `src/actions/shift_closings.rs` stores one `shift_method_totals` row for
   each method used
-- [ ] T023 `src/services/sales_ledger/data.rs` and `src/services/sales_ledger/check.rs`: the new columns of a
+- [X] T023 `src/services/sales_ledger/data.rs` and `src/services/sales_ledger/check.rs`: the new columns of a
   sale, `methods` of a closing, versions, codes and stored totals checked against the history, with failing
   tests first in `tests/f015_history.rs`
-- [ ] T024 Failing tests first in `tests/f015_shapes.rs`; then the shapes of `contracts/attendant-api.md`
+- [X] T024 Failing tests first in `tests/f015_shapes.rs`; then the shapes of `contracts/attendant-api.md`
   "Changed shapes" in `src/http/resources/app_sales.rs`, `src/http/resources/app_shapes.rs`, and the same for
   the web in `src/http/resources/sales.rs`, `src/http/resources/shifts.rs`,
   `src/http/resources/held_contents.rs`, `src/http/resources/held_records.rs`, `src/http/handlers/shifts.rs`,
   `src/http/handlers/no_shift_sales.rs`
-- [ ] T025 `GET /payment-methods` with its revision: failing tests in `tests/f015_app_methods.rs`, then
+- [X] T025 `GET /payment-methods` with its revision: failing tests in `tests/f015_app_methods.rs`, then
   `src/http/resources/payment_methods.rs`, `src/http/handlers/api/attendant/payment_methods.rs` and
   `src/routes/api.rs`; only methods that are on, by name; only the attendant's shop
-- [ ] T026 Move the GCash tests of earlier specs to a method named GCash, under their names, in
+- [X] T026 Move the GCash tests of earlier specs to a method named GCash, under their names, in
   `tests/f003_common/`, `tests/f004_common/mod.rs`, `tests/f011_common/mod.rs`, `tests/f013_common/mod.rs` and
   every test file that names `gcash`
 
 ### Web and app
 
-- [ ] T027 [P] Web without fixed GCash, failing tests first in `resources/js/__tests__/`:
+- [X] T027 [P] Web without fixed GCash, failing tests first in `resources/js/__tests__/`:
   `resources/js/types/index.ts`, `resources/js/types/held.ts`, `resources/js/lib/labels.ts`,
   `resources/js/components/SaleForm.tsx`, `resources/js/components/SaleList.tsx`,
   `resources/js/components/HeldRecordCard.tsx`, new `resources/js/components/MethodTotals.tsx` used in
   `resources/js/components/ShiftSummary.tsx` and `resources/js/pages/Shifts/{Index,Show,NoShift}.tsx`. The
   methods reach the Counter through `src/http/handlers/counters.rs` and `src/http/resources/counters.rs`
-- [ ] T028 [P] App data, failing tests first in `$UNIT/api/ApiResultTest.kt`, `$UNIT/records/ShopCacheTest.kt`
+- [X] T028 [P] App data, failing tests first in `$UNIT/api/ApiResultTest.kt`, `$UNIT/records/ShopCacheTest.kt`
   and `$UNIT/records/ShownFiguresTest.kt`: `$APP/api/Dto.kt`, `$APP/api/Records.kt`,
   `$APP/api/AttendantApi.kt`, `$APP/api/ApiResult.kt`, new answer `PaymentMethods` in
   `$APP/records/ShopCache.kt`, `$APP/records/Entry.kt`, and totals by method with waiting sales in
   `$APP/records/ShownFigures.kt`
-- [ ] T029 App screens, failing tests first in `$UNIT/sale/SaleViewModelTest.kt` and
+- [X] T029 App screens, failing tests first in `$UNIT/sale/SaleViewModelTest.kt` and
   `$UNIT/shift/ShiftViewModelTest.kt`: payment state moved from `$APP/ui/sale/SaleViewModel.kt` into new
   `$APP/ui/sale/SalePayment.kt`; choice of methods in `$APP/ui/components/SaleSheet.kt`, none when the shop
   has only cash; rows for each method in `$APP/ui/shift/ShiftScreen.kt`, `$APP/ui/shift/ShiftClosedScreen.kt`,
   `$APP/ui/shift/ShiftViewModel.kt`, `$APP/ui/shift/SaleRow.kt`; texts in
   `android/app/src/main/res/values/strings.xml`. Needs T028
-- [ ] T030 `MIN_APP_VERSION` 3 in `src/http/middleware/app_version.rs` and `versionCode` 3 in
+- [X] T030 `MIN_APP_VERSION` 3 in `src/http/middleware/app_version.rs` and `versionCode` 3 in
   `android/app/build.gradle.kts`
 
 **Checkpoint**: no `gcash` in `src/`, `database/`, `resources/js/` and `android/app/src/main/` except a

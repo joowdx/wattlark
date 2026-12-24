@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
@@ -42,7 +41,7 @@ import app.wattlark.attendant.ui.theme.AppColors
 @Composable
 fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
     val time = saleTime(sale, shop)
-    val payment = stringResource(if (sale.payment == Payment.Cash) R.string.sale_cash else R.string.sale_gcash)
+    val payment = sale.method?.name ?: stringResource(R.string.sale_cash)
     val amount = formatMoney(sale.totalMinor, shop.currency)
     val state = listOfNotNull(
         R.string.sale_state_waiting.takeIf { waiting },

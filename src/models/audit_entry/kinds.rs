@@ -21,6 +21,7 @@ pub enum AuditEntity {
     Stock,
     /// What a phone sent after waiting (spec 013); only a held one has entries of its own.
     PhoneRecord,
+    PaymentMethod,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

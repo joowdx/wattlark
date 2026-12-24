@@ -9,11 +9,13 @@ use serde::Serialize;
 use super::MoneyResource;
 use super::held_records::money;
 use crate::actions::phone_records::{Reference, Work};
-use crate::actions::sales::{self, NewSale};
+use crate::actions::sale_payments::{self, NewPayment};
+use crate::actions::sales::NewSale;
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::records::read_back;
 use crate::models::{
-    CatalogueItem, HeldReason, Machine, Payment, PhoneRecord, Sale, Shop, WriteOffReason,
+    CatalogueItem, HeldReason, Machine, Payment, PaymentMethodVersion, PhoneRecord, Sale, Shop,
+    WriteOffReason,
 };
 use crate::support::shop_time;
 
@@ -28,7 +30,8 @@ pub enum HeldContent {
     },
     Sale {
         payment: Payment,
-        gcash_ref: Option<String>,
+        method: Option<String>,
+        reference: Option<String>,
         total: MoneyResource,
         lines: Vec<HeldSaleLine>,
     },
@@ -141,9 +144,10 @@ async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel:
             }
         }
     }
-    let clash = match &sale.gcash_ref {
-        Some(reference) if record.held_reason == Some(HeldReason::GcashRefUsed) => {
-            sales::live_with_reference(shop.id, reference.trim()).await?
+    let (payment, method, reference) = read_payment(shop, sale.payment).await?;
+    let clash = match &reference {
+        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
+            sale_payments::live_with_reference(shop.id, number.trim()).await?
         }
         _ => None,
     };
@@ -158,14 +162,32 @@ async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel:
     });
     Ok(Read {
         content: Some(HeldContent::Sale {
-            payment: sale.payment,
-            gcash_ref: sale.gcash_ref,
+            payment,
+            method,
+            reference,
             total: money(total, shop),
             lines: lines.collect(),
         }),
         clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
         wrong_price,
     })
+}
+
+/// How it was paid, the method's name then, and the reference number.
+async fn read_payment(
+    shop: &Shop,
+    payment: NewPayment,
+) -> laravel::Result<(Payment, Option<String>, Option<String>)> {
+    let NewPayment::Method {
+        version, reference, ..
+    } = payment
+    else {
+        return Ok((Payment::Cash, None, None));
+    };
+    let version = PaymentMethodVersion::find(version).await?;
+    let version = version.filter(|v| v.shop_id == shop.id);
+    let name = version.map(|v| v.name);
+    Ok((Payment::Method, name, reference.map(|r| r.number)))
 }
 
 async fn read_stock(shop: &Shop, new: NewStock) -> laravel::Result<HeldContent> {

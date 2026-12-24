@@ -41,10 +41,10 @@ fun ShiftClosedScreen(closing: ShiftClosing, kept: Boolean, shop: Shop, onDone: 
             modifier = Modifier.padding(top = 28.dp),
         )
         BigFigure(formatMoney(summary.differenceMinor, shop.currency), MaterialTheme.typography.displayMedium, Modifier.padding(bottom = 24.dp))
-        Figure(R.string.shift_expected, formatMoney(summary.expectedMinor, shop.currency))
-        closing.shift.countedMinor?.let { Figure(R.string.shift_counted, formatMoney(it, shop.currency)) }
-        Figure(R.string.shift_gcash, formatMoney(summary.gcashMinor, shop.currency))
-        Figure(R.string.shift_pending_voids, pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
+        Figure(stringResource(R.string.shift_expected), formatMoney(summary.expectedMinor, shop.currency))
+        closing.shift.countedMinor?.let { Figure(stringResource(R.string.shift_counted), formatMoney(it, shop.currency)) }
+        summary.methods.forEach { Figure(it.name, formatMoney(it.totalMinor, shop.currency)) }
+        Figure(stringResource(R.string.shift_pending_voids), pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
         if (kept) {
             Text(
                 stringResource(R.string.shift_can_still_change),
@@ -57,12 +57,12 @@ fun ShiftClosedScreen(closing: ShiftClosing, kept: Boolean, shop: Shop, onDone: 
 }
 
 @Composable
-private fun Figure(label: Int, value: String) {
+private fun Figure(label: String, value: String) {
     FlowRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
     ) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = AppColors.SecondaryText)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = AppColors.SecondaryText)
         Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }

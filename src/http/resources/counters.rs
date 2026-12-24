@@ -1,11 +1,11 @@
 //! What the Counter page shows (011 contracts/routes.md): the items on sale, with what is left of
-//! each product.
+//! each product, and the payment methods to choose from besides cash.
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry};
+use crate::models::{CatalogueItem, ItemKind, PaymentMethodVersion, Shop, StockEntry};
 use crate::support::Money;
 
 #[derive(Debug, Serialize)]
@@ -42,6 +42,30 @@ impl CounterItem {
                     unit: item.unit,
                     name: item.name,
                 }
+            })
+            .collect())
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct CounterMethod {
+    pub id: Uuid,
+    /// What a sale names: the method as this page showed it.
+    pub version_id: Uuid,
+    pub name: String,
+    pub asks_reference: bool,
+}
+
+impl CounterMethod {
+    pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
+        let versions = PaymentMethodVersion::on_offer(shop.id).await?;
+        Ok(versions
+            .into_iter()
+            .map(|v| Self {
+                id: v.method_id,
+                version_id: v.id,
+                name: v.name,
+                asks_reference: v.asks_reference,
             })
             .collect())
     }

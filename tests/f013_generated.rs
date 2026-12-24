@@ -17,8 +17,8 @@ use app::services::{shift_totals, stock_figures};
 use app::support::now_ms;
 use f013_common::f010::{Kit, kit};
 use f013_common::{
-    MINUTE, Signed, ask, counted, key, opening, outcomes, owner_sells_line, shift_of, sign_in,
-    void_of,
+    MINUTE, Signed, ask, by_gcash, counted, key, opening, outcomes, owner_sells_line, shift_of,
+    sign_in, void_of,
 };
 use laravel::db;
 use laravel::model::create;
@@ -163,12 +163,14 @@ fn day(kit: &Kit, dice: &mut Dice, first: i64) -> Vec<Step> {
                     steps.extend((0..runs).map(|_| Step::Cycle(machine)));
                 }
                 let gcash = dice.roll(4) == 0;
-                let data = json!({
+                let mut data = json!({
                     "shift": { "key": key(first) },
-                    "payment": if gcash { "gcash" } else { "cash" },
-                    "gcash_ref": gcash.then(|| format!("GC{first:04}{n:04}")),
+                    "payment": "cash",
                     "lines": lines,
                 });
+                if gcash {
+                    by_gcash(kit, &mut data, &format!("GC{first:04}{n:04}"));
+                }
                 sales.push(seq + 1);
                 ("sale", data)
             }
@@ -206,9 +208,8 @@ struct Read {
 
 async fn read(kit: &Kit, first: i64) -> Read {
     let shift = shift_of(first).await;
-    let totals = shift_totals::of(std::slice::from_ref(&shift))
-        .await
-        .unwrap()[&shift.id];
+    let totals = shift_totals::of(std::slice::from_ref(&shift)).await;
+    let totals = &totals.unwrap()[&shift.id];
     let expected = totals
         .adjustment()
         .map_or(totals.expected_minor, |a| a.expected_now_minor);
@@ -224,7 +225,7 @@ async fn read(kit: &Kit, first: i64) -> Read {
     Read {
         money: [
             totals.cash_minor,
-            totals.gcash_minor,
+            totals.methods.of(kit.pos.gcash.method_id),
             totals.voided_minor,
             totals.pending_count,
             totals.after_closing.count,
@@ -446,7 +447,7 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
     let (kit, ana, ben, from) = f013_common::hour_of_two(&app, "ben").await;
     let plugs = metered(&kit).await;
     let wash = |shift: i64, quantity: i64| {
-        json!({ "shift": { "key": key(shift) }, "payment": "cash", "gcash_ref": null,
+        json!({ "shift": { "key": key(shift) }, "payment": "cash",
                 "lines": [{ "item_id": kit.pos.wash.id, "quantity": quantity,
                             "machine_id": kit.pos.washer.id, "shown_minor": 6_000 }] })
     };

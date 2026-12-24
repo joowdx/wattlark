@@ -83,13 +83,8 @@ private fun ShiftHead(shown: ShownShift, shop: Shop, viewModel: ShiftViewModel) 
         )
         Fact(stringResource(R.string.shift_opened, shift.openedBy.name, formatShopTime(shift.openedMs, shop.timeZone)))
         Fact(pluralStringResource(R.plurals.shift_float_and_sales, sales, formatMoney(shift.floatMinor, shop.currency), sales))
-        Fact(
-            stringResource(
-                R.string.shift_totals,
-                formatMoney(shown.expectedMinor, shop.currency),
-                formatMoney(shown.gcashMinor, shop.currency),
-            ),
-        )
+        val expected = stringResource(R.string.shift_expected_cash, formatMoney(shown.expectedMinor, shop.currency))
+        Fact((listOf(expected) + shown.methods.map { "${it.name} ${formatMoney(it.totalMinor, shop.currency)}" }).joinToString(" · "))
         if (waiting > 0) Fact(pluralStringResource(R.plurals.shift_includes_waiting, waiting, waiting))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),

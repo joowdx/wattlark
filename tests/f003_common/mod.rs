@@ -1,6 +1,6 @@
 //! What the 003 tests share: a `PHP` shop with its owner, attendants `ana` and `ben`, an
 //! attendant of another shop, the price list Wash 60.00 / Dry 50.00 / Detergent 15.00, and one
-//! active washer and dryer.
+//! active washer and dryer. The shop takes cash and `GCash`, a method that asks for a reference.
 #![allow(dead_code)]
 
 pub mod ledger;
@@ -9,12 +9,15 @@ pub mod shifts;
 pub mod voids;
 
 use app::models::{
-    ApplianceProfile, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Outcome, Sale,
-    Shift, Shop, User, VoidDecision, VoidRequest,
+    ApplianceProfile, AuditEntry, CatalogueItem, ItemKind, LineSpec, Machine, MachineKind, Outcome,
+    PaymentMethod, PaymentMethodVersion, PaymentMethodVersionFactory, Sale, Shift,
+    ShiftMethodTotal, Shop, User, VoidDecision, VoidRequest,
 };
-use laravel::model::create;
+use laravel::model::{create, update};
+use laravel::str::Uuid;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use serde_json::Value;
 
 pub struct Pos {
     pub shop: Shop,
@@ -29,6 +32,7 @@ pub struct Pos {
     pub detergent: CatalogueItem,
     pub washer: Machine,
     pub dryer: Machine,
+    pub gcash: PaymentMethodVersion,
 }
 
 pub async fn pos() -> Pos {
@@ -75,12 +79,33 @@ pub async fn pos() -> Pos {
         wash: item("Wash", ItemKind::Washer, 6_000).await.unwrap(),
         dry: item("Dry", ItemKind::Dryer, 5_000).await.unwrap(),
         detergent: item("Detergent", ItemKind::Service, 1_500).await.unwrap(),
+        gcash: method_of(&shop, &owner, "GCash", |v| v).await,
         washer,
         dryer,
         shop,
         other_shop,
         owner,
     }
+}
+
+/// A new method of `shop`, on and asking for a reference unless `change` says otherwise.
+pub async fn method_of(
+    shop: &Shop,
+    owner: &User,
+    name: &str,
+    change: impl FnOnce(PaymentMethodVersionFactory) -> PaymentMethodVersionFactory,
+) -> PaymentMethodVersion {
+    let method = PaymentMethod::factory()
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
+    let version = PaymentMethodVersion::factory()
+        .recycle(shop)
+        .recycle(&method)
+        .recycle(owner)
+        .named(name);
+    change(version).create().await.unwrap()
 }
 
 pub async fn count(table: &str) -> i64 {
@@ -98,6 +123,39 @@ pub async fn count(table: &str) -> i64 {
 impl Pos {
     pub fn path(&self, rest: &str) -> String {
         format!("/shops/{}{rest}", self.shop.id)
+    }
+}
+
+impl Pos {
+    /// Another method of the shop.
+    pub async fn method(&self, name: &str) -> PaymentMethodVersion {
+        method_of(&self.shop, &self.owner, name, |v| v).await
+    }
+
+    /// The owner replaces `old` with a version called `name`, `active` or off, from now on.
+    pub async fn changed(
+        &self,
+        old: &PaymentMethodVersion,
+        name: &str,
+        active: bool,
+    ) -> PaymentMethodVersion {
+        let now = app::support::now_ms();
+        update!(PaymentMethodVersion::query().filter(PaymentMethodVersion::id.eq(old.id)) {
+            superseded_ms: Some(now)
+        })
+        .await
+        .unwrap();
+        create!(PaymentMethodVersion {
+            shop_id: old.shop_id,
+            method_id: old.method_id,
+            name: name.to_owned(),
+            active,
+            asks_reference: old.asks_reference,
+            from_ms: now,
+            set_by: self.owner.id,
+        })
+        .await
+        .unwrap()
     }
 }
 
@@ -134,10 +192,12 @@ pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> 
 /// One posted sale line: what the counter's form sends.
 #[derive(Clone)]
 pub struct Line {
-    pub item: laravel::str::Uuid,
-    pub machine: Option<laravel::str::Uuid>,
+    pub item: Uuid,
+    pub machine: Option<Uuid>,
     pub quantity: i64,
     pub shown_minor: i64,
+    /// The shop's `GCash`, which pays a sale that has a reference.
+    pub gcash: Uuid,
 }
 
 impl Pos {
@@ -157,21 +217,34 @@ impl Pos {
             },
             quantity,
             shown_minor: price.price_minor,
+            gcash: self.gcash.id,
         }
     }
 }
 
-/// The form body of a sale; `gcash_ref` makes it a GCash sale.
-pub fn sale_form(key: &str, gcash_ref: Option<&str>, lines: &[Line]) -> Vec<(String, String)> {
+/// The form body of a sale: in cash, or by the shop's `GCash` when there is a reference.
+pub fn sale_form(key: &str, reference: Option<&str>, lines: &[Line]) -> Vec<(String, String)> {
+    let version = reference.and_then(|_| lines.first()).map(|l| l.gcash);
+    paid_form(key, version, reference, lines)
+}
+
+/// The form body of a sale paid by a method's `version`, or in cash.
+pub fn paid_form(
+    key: &str,
+    version: Option<Uuid>,
+    reference: Option<&str>,
+    lines: &[Line],
+) -> Vec<(String, String)> {
+    let payment = if version.is_some() { "method" } else { "cash" };
     let mut form = vec![
         ("submit_key".to_owned(), key.to_owned()),
-        (
-            "payment".to_owned(),
-            if gcash_ref.is_some() { "gcash" } else { "cash" }.to_owned(),
-        ),
+        ("payment".to_owned(), payment.to_owned()),
     ];
-    if let Some(reference) = gcash_ref {
-        form.push(("gcash_ref".to_owned(), reference.to_owned()));
+    if let Some(version) = version {
+        form.push(("version_id".to_owned(), version.to_string()));
+    }
+    if let Some(reference) = reference {
+        form.push(("reference".to_owned(), reference.to_owned()));
     }
     for (i, line) in lines.iter().enumerate() {
         let mut field = |name: &str, value: String| {
@@ -226,17 +299,17 @@ pub async fn sell(
     user: &User,
     p: &Pos,
     shift: &Shift,
-    gcash_ref: Option<&str>,
+    reference: Option<&str>,
     lines: &[Line],
 ) -> Sale {
     if user.is_attendant() {
         let key = laravel::str::random(32);
-        return phone::sell(user, shift, &key, gcash_ref, lines)
+        return phone::sell(user, shift, &key, reference, lines)
             .await
             .unwrap();
     }
     let key = submit_key(app, user, p).await;
-    record(app, user, p, shift, sale_form(&key, gcash_ref, lines))
+    record(app, user, p, shift, sale_form(&key, reference, lines))
         .await
         .assert_redirect_to(p.counter());
     Sale::query()
@@ -263,6 +336,39 @@ pub async fn record_page(
         .follow_redirects()
         .await
         .assert_inertia()
+}
+
+/// What the method called `name` took, in a page's or an answer's list of methods.
+pub fn taken_by(methods: &Value, name: &str) -> i64 {
+    let of = |m: &&Value| m["name"] == name;
+    let method = methods.as_array().unwrap().iter().find(of);
+    method.map_or(0, |m| m["total"]["minor"].as_i64().unwrap())
+}
+
+/// What the method called `name` had taken when `shift` closed, as stored then.
+pub async fn closing_total(shift: &Shift, name: &str) -> i64 {
+    let stored = ShiftMethodTotal::of_shifts([shift.id]).await.unwrap();
+    let totals = stored.get(&shift.id).into_iter().flatten();
+    totals
+        .filter(|t| t.name == name)
+        .map(|t| t.total_minor)
+        .sum()
+}
+
+/// The newest history entry of the row with this id.
+pub async fn last_entry(id: Uuid) -> AuditEntry {
+    AuditEntry::query()
+        .filter(AuditEntry::entity_id.eq(id))
+        .order_by(AuditEntry::id.desc())
+        .first()
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+pub async fn last_sale() -> Sale {
+    let newest = Sale::query().order_by(Sale::ts_ms.desc()).first().await;
+    newest.unwrap().unwrap()
 }
 
 /// The error on a sale line field, like `lines.1.item_id`; line errors are flat keys.

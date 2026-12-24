@@ -143,7 +143,7 @@ fn stored(sign_in: Uuid, key: &str) -> Record<'_> {
 fn held(sign_in: Uuid, key: &str) -> Record<'_> {
     Record {
         outcome: "held",
-        held_reason: Some("gcash_ref_used"),
+        held_reason: Some("reference_used"),
         ..stored(sign_in, key)
     }
 }
@@ -220,7 +220,7 @@ async fn f013_schema_a_shift_keeps_both_its_times(_app: Application) {
     let close = |times: &str| {
         format!(
             "UPDATE shifts SET closed_by = '{}', counted_minor = 0, expected_minor = 0,
-                               gcash_minor = 0, {times}",
+                               {times}",
             r.owner.id
         )
     };

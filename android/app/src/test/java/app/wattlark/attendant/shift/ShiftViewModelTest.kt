@@ -3,15 +3,22 @@ package app.wattlark.attendant.shift
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.MethodTotal
+import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Sale
+import app.wattlark.attendant.api.SaleState
+import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Which
-import app.wattlark.attendant.record
 import app.wattlark.attendant.ui.shift.ShiftProblem
 import app.wattlark.attendant.ui.shift.ShiftSheet
 import app.wattlark.attendant.ui.shift.ShiftView
 import app.wattlark.attendant.ui.shift.ShiftViewModel
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -25,7 +32,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlin.time.Duration.Companion.seconds
 
 class ShiftViewModelTest {
     @get:Rule
@@ -65,6 +71,22 @@ class ShiftViewModelTest {
         assertTrue(closed.kept)
         assertEquals(50_000L to -1_000L, closed.closing.summary.expectedMinor to closed.closing.summary.differenceMinor)
         assertEquals(49_000L, closed.closing.shift.countedMinor)
+    }
+
+    @Test
+    fun f015_a_closing_without_the_server_has_a_total_for_each_method_used() = runTest(timeout = 20.seconds) {
+        val sold = Sale("sale1", 1_000, Payment.Method, Ref("maya", "Maya"), totalMinor = 7_500, state = SaleState.Recorded, lines = emptyList())
+        val open = Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000, sales = listOf(sold))
+        shop.container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(open, through = 0))
+        val shift = offline()
+        shift.state.first { it.view is ShiftView.Open }
+
+        shift.show(ShiftSheet.Close)
+        shift.closeShift("500")
+        val closed = shift.state.mapNotNull { it.view as? ShiftView.Closed }.first()
+
+        assertEquals(listOf(MethodTotal("maya", "Maya", 7_500)), closed.closing.summary.methods)
+        assertEquals("no cash came in", 0L, closed.closing.summary.differenceMinor)
     }
 
     @Test

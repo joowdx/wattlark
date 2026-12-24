@@ -7,7 +7,7 @@ use app::models::{Shift, User};
 use f003_common::shifts::*;
 use f003_common::*;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 const HOUR: i64 = 3_600_000;
 
@@ -38,12 +38,14 @@ async fn f003_as4_1_shifts_are_listed_newest_first_with_totals(app: Application)
         .equals("shifts.1.closed_ms", at(p, "2026-12-01T17:00"))
         .equals("shifts.1.closed_by", "ana")
         .equals("shifts.1.age_ms", json!(null))
-        .equals("shifts.1.gcash.minor", 1_500)
+        .satisfies("shifts.1.methods", |m: Value| {
+            taken_by(&m, "GCash") == 1_500
+        })
         .equals("shifts.1.difference.minor", 0)
         .equals("shifts.1.clock_flag", false)
         .equals("totals.float.minor", 100_000)
         .equals("totals.cash.minor", 18_000)
-        .equals("totals.gcash.minor", 1_500)
+        .satisfies("totals.methods", |m: Value| taken_by(&m, "GCash") == 1_500)
         .equals("totals.voided.minor", 5_000)
         .equals("totals.expected.minor", 118_000)
         .equals("totals.counted.minor", 62_000)

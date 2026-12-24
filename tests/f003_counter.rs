@@ -4,23 +4,13 @@
 
 mod f003_common;
 
-use app::models::{AuditEntry, Sale, Shift};
+use app::models::{Sale, Shift};
 use f003_common::*;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn now_ms() -> i64 {
     app::support::now_ms()
-}
-
-async fn last_entry(id: laravel::str::Uuid) -> AuditEntry {
-    AuditEntry::query()
-        .filter(AuditEntry::entity_id.eq(id))
-        .order_by(AuditEntry::id.desc())
-        .first()
-        .await
-        .unwrap()
-        .unwrap()
 }
 
 #[laravel::test]
@@ -123,7 +113,7 @@ async fn f003_as1_5_closing_computes_expected_and_difference(app: Application) {
             "shift.cash",
             json!({ "minor": 118_000, "text": "₱1,180.00" }),
         )
-        .equals("shift.gcash.minor", 30_000)
+        .satisfies("shift.methods", |m: Value| taken_by(&m, "GCash") == 30_000)
         .equals(
             "shift.expected",
             json!({ "minor": 168_000, "text": "₱1,680.00" }),
@@ -138,9 +128,9 @@ async fn f003_as1_5_closing_computes_expected_and_difference(app: Application) {
             closed.closed_by,
             closed.counted_minor,
             closed.expected_minor,
-            closed.gcash_minor
+            closing_total(&closed, "GCash").await
         ),
-        (Some(p.owner.id), Some(170_000), Some(168_000), Some(30_000))
+        (Some(p.owner.id), Some(170_000), Some(168_000), 30_000)
     );
     let entry = last_entry(shift.id).await;
     assert_eq!(entry.action, "close");

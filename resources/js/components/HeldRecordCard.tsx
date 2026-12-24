@@ -13,7 +13,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { PAYMENTS, WRITE_OFF_REASONS } from '@/lib/labels';
+import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
 import { heldDecisions, noShiftSales, shifts } from '@/lib/routes';
 import type {
     HeldContent,
@@ -44,7 +44,7 @@ const parent = (kind: RecordKind | null) =>
     kind === 'shift_open' ? 'shift' : 'sale';
 
 /** Problems the owner can see and still accept the record with. */
-const CAN_ACCEPT_ANYWAY = ['gcash_ref_used', 'unknown_price'];
+const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price'];
 
 function title({ kind, content }: HeldRecordRow): string {
     if (content?.type === 'sale') {
@@ -82,10 +82,10 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
             return `Made after ${who} was disabled`;
         case 'unknown_sign_in':
             return `${who} never signed in on this device`;
-        case 'gcash_ref_used':
+        case 'reference_used':
             return (
                 <>
-                    This GCash reference is already on{' '}
+                    This reference is already on{' '}
                     {record.clash ? (
                         <SaleLink to={record.clash}>another sale</SaleLink>
                     ) : (
@@ -168,9 +168,9 @@ function Content({ content }: { content: HeldContent }) {
                         ))}
                     </ul>
                     <p>
-                        {content.gcash_ref
-                            ? `GCash ref ${content.gcash_ref}`
-                            : PAYMENTS[content.payment]}
+                        {paidBy(content.method)}
+                        {content.reference &&
+                            `, reference ${content.reference}`}
                     </p>
                 </>
             );

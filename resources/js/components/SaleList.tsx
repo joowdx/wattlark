@@ -4,7 +4,7 @@ import OwnerMark from '@/components/OwnerMark';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
-import { PAYMENTS, SALE_STATES, withDevice } from '@/lib/labels';
+import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
 import type { Sale, SharedProps } from '@/types';
 
 /**
@@ -41,7 +41,7 @@ export default function SaleList({
                                 {sale.total.text}
                             </span>
                             <Badge variant="outline">
-                                {PAYMENTS[sale.payment]}
+                                {paidBy(sale.method?.name)}
                             </Badge>
                             {sale.state !== 'recorded' && (
                                 <Badge
@@ -92,9 +92,9 @@ export default function SaleList({
                             </p>
                         )
                     )}
-                    {sale.gcash_ref && (
+                    {sale.reference && (
                         <p className="text-xs text-muted-foreground">
-                            GCash ref {sale.gcash_ref}
+                            Reference {sale.reference}
                         </p>
                     )}
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(

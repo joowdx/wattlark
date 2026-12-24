@@ -46,7 +46,7 @@ pub struct HeldRecordRow {
     /// None when the server cannot read it; then `raw` is what arrived.
     pub content: Option<HeldContent>,
     pub raw: Option<String>,
-    /// The live sale that has its GCash reference.
+    /// The live sale that has its reference.
     pub clash: Option<SaleRef>,
     /// The first price in it that its item never had.
     pub wrong_price: Option<WrongPrice>,

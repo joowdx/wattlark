@@ -9,7 +9,7 @@ use app::services::Secret;
 use app::support::{Money, now_ms};
 use f013_common::f010::{Kit, kit};
 use f013_common::{
-    MINUTE, closing, hour, key, opening, outcomes, sachets, sign_in, stock_in, void_of,
+    MINUTE, by_gcash, closing, hour, key, opening, outcomes, sachets, sign_in, stock_in, void_of,
 };
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -40,8 +40,7 @@ async fn record(seq: i64) -> PhoneRecord {
 async fn f013_held_a_gcash_reference_on_another_live_sale(app: Application) {
     let (kit, ana, from) = hour(&app).await;
     let mut gcash = sachets(&kit, 1);
-    gcash["payment"] = json!("gcash");
-    gcash["gcash_ref"] = json!("1234567890123");
+    by_gcash(&kit, &mut gcash, "1234567890123");
     let sent = [
         ana.record(1, "shift_open", from, opening()),
         ana.record(2, "sale", from + MINUTE, gcash.clone()),
@@ -49,7 +48,7 @@ async fn f013_held_a_gcash_reference_on_another_live_sale(app: Application) {
     ];
     assert_eq!(
         outcomes(&app, &sent).await,
-        ["stored", "stored", "gcash_ref_used"]
+        ["stored", "stored", "reference_used"]
     );
     assert_eq!(figures(&kit).await, (1, 0, 0, 22));
 }

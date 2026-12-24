@@ -38,12 +38,13 @@ async fn f003_as1_5_an_approved_void_leaves_expected_cash(app: Application) {
     assert_eq!(
         (
             closed.expected_minor,
-            closed.gcash_minor,
+            closing_total(&closed, "GCash").await,
             closed.counted_minor
         ),
-        (Some(168_000), Some(30_000), Some(170_000))
+        (Some(168_000), 30_000, Some(170_000))
     );
-    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
+    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap();
+    let totals = &totals[&shift.id];
     assert_eq!(
         (
             totals.cash_minor,
@@ -114,7 +115,8 @@ async fn f003_as3_6_the_owner_voids_any_sale_directly(app: Application) {
     // The close stays as counted; the void shows as an adjustment beside it.
     let closed = Shift::find(shift.id).await.unwrap().unwrap();
     assert_eq!(closed.expected_minor, Some(56_000));
-    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
+    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap();
+    let totals = &totals[&shift.id];
     assert_eq!(totals.adjustment().map(|a| a.voided_minor), Some(6_000));
 }
 
@@ -147,7 +149,8 @@ async fn f003_as3_7_an_approval_after_close_is_an_adjustment(app: Application) {
         (Some(56_000), Some(56_000)),
         "the close is never changed"
     );
-    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap()[&shift.id];
+    let totals = Shift::totals(std::slice::from_ref(&closed)).await.unwrap();
+    let totals = &totals[&shift.id];
     assert_eq!(
         (
             totals.adjustment().map(|a| a.voided_minor),

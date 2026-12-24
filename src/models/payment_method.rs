@@ -1,0 +1,40 @@
+//! A way of paying other than cash (015 data-model.md). Its row never changes: what it is called,
+//! whether it is on and its code are in its versions.
+
+use laravel::auth::policy;
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
+
+use crate::models::{Shop, User};
+
+#[model]
+pub struct PaymentMethod {
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub created_ms: i64,
+
+    #[belongs_to]
+    pub shop: BelongsTo<Shop>,
+}
+
+#[factory(PaymentMethod)]
+pub struct PaymentMethodFactory;
+
+impl PaymentMethodFactory {
+    fn definition(_fake: &mut Faker) -> impl IntoCreate<PaymentMethod> {
+        create!(PaymentMethod {
+            shop: Shop::factory(),
+            created_ms: crate::support::now_ms(),
+        })
+    }
+}
+
+/// Only the owner sees and changes the methods of a shop.
+pub struct PaymentMethodPolicy;
+
+#[policy]
+impl PaymentMethodPolicy {
+    pub fn manage(user: &User) -> bool {
+        user.is_owner()
+    }
+}

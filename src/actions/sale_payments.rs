@@ -1,0 +1,166 @@
+//! How a sale was paid (015): in cash, or by a version of one of the shop's methods with the
+//! reference number it asks for and the photo that number was read from.
+
+use laravel::str::Uuid;
+
+use super::{Made, Refusal};
+use crate::models::{
+    HeldReason, Payment, PaymentMethodVersion, RefSource, Sale, SaleState, Shop, VoidHistory,
+};
+use crate::support::{Money, shop_time};
+
+pub enum NewPayment {
+    Cash,
+    Method {
+        version: Uuid,
+        reference: Option<NewReference>,
+        photo: Option<NewPhoto>,
+    },
+}
+
+pub struct NewReference {
+    pub number: String,
+    pub source: RefSource,
+    /// What the photo said, when the attendant corrected it.
+    pub read: Option<String>,
+}
+
+/// The photo of a receipt, which arrives after its sale.
+pub struct NewPhoto {
+    pub sha256: String,
+    pub amount_minor: Option<i64>,
+}
+
+/// A payment that passed the checks, as the sale stores it.
+pub struct Paid {
+    pub payment: Payment,
+    pub version_id: Option<Uuid>,
+    pub reference: Option<String>,
+    pub ref_source: Option<RefSource>,
+    pub ref_read: Option<String>,
+    pub photo_sha256: Option<String>,
+    pub amount_read_minor: Option<i64>,
+}
+
+impl Paid {
+    fn in_cash() -> Self {
+        Self {
+            payment: Payment::Cash,
+            version_id: None,
+            reference: None,
+            ref_source: None,
+            ref_read: None,
+            photo_sha256: None,
+            amount_read_minor: None,
+        }
+    }
+}
+
+/// Any version of a method of `shop` is taken, also one the owner has replaced or turned off since:
+/// the customer has paid by then (research R6).
+pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Result<Paid> {
+    let NewPayment::Method {
+        version,
+        reference,
+        photo,
+    } = new
+    else {
+        return Ok(Paid::in_cash());
+    };
+    let version = PaymentMethodVersion::find(*version)
+        .await?
+        .filter(|v| v.shop_id == shop.id)
+        .ok_or_else(|| Refusal::invalid("version_id", "Pick a payment method of this shop."))?;
+    let number = number_for(&version, reference.as_ref())?;
+    check_photo(&version, reference.as_ref(), photo.as_ref())?;
+    if let Some(number) = &number
+        && !made.accepted_despite(HeldReason::ReferenceUsed)
+    {
+        refuse_used_reference(shop, number, made.arrived_ms).await?;
+    }
+    Ok(Paid {
+        payment: Payment::Method,
+        version_id: Some(version.id),
+        reference: number,
+        ref_source: reference.as_ref().map(|r| r.source),
+        ref_read: reference.as_ref().and_then(|r| r.read.clone()),
+        photo_sha256: photo.as_ref().map(|p| p.sha256.clone()),
+        amount_read_minor: photo.as_ref().and_then(|p| p.amount_minor),
+    })
+}
+
+/// The number to store: there is one exactly when `version` asks for it.
+fn number_for(
+    version: &PaymentMethodVersion,
+    reference: Option<&NewReference>,
+) -> laravel::Result<Option<String>> {
+    let refuse = |message: &str| Err(Refusal::invalid("reference", message));
+    let Some(reference) = reference else {
+        return if version.asks_reference {
+            refuse("Type the reference number.")
+        } else {
+            Ok(None)
+        };
+    };
+    if !version.asks_reference {
+        return refuse("This payment method takes no reference number.");
+    }
+    let number = reference.number.trim();
+    if !(6..=32).contains(&number.len()) || !number.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return refuse("A reference number is 6 to 32 letters and digits.");
+    }
+    Ok(Some(number.to_owned()))
+}
+
+/// Only a photo can have been read, and only a receipt with a number is photographed.
+fn check_photo(
+    version: &PaymentMethodVersion,
+    reference: Option<&NewReference>,
+    photo: Option<&NewPhoto>,
+) -> laravel::Result<()> {
+    let read = reference.is_some_and(|r| r.source != RefSource::Typed);
+    match photo {
+        None if read => Err(Refusal::invalid(
+            "photo",
+            "A number read from a photo needs that photo.",
+        )),
+        Some(_) if !version.asks_reference => Err(Refusal::invalid(
+            "photo",
+            "This payment method takes no photo.",
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// A reference may be on one live sale of the shop: one with no pending or approved void.
+async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> laravel::Result<()> {
+    let Some(sale) = live_with_reference(shop.id, reference).await? else {
+        return Ok(());
+    };
+    let when = shop_time::clock_text(sale.ts_ms, now_ms, &shop.time_zone)?;
+    Err(Refusal::conflict(
+        "reference_used",
+        "reference",
+        format!(
+            "This reference is already on the {} sale of {when}.",
+            Money(sale.total_minor).format(&shop.currency)
+        ),
+    ))
+}
+
+/// The live sale of `shop` with this reference, whatever method it was paid by.
+pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
+    let sales = Sale::query()
+        .filter(Sale::shop_id.eq(shop))
+        .filter(Sale::payment_ref.eq(Some(reference.to_owned())))
+        .get()
+        .await?;
+    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+    let voids = VoidHistory::of(&ids).await?;
+    Ok(sales.into_iter().find(|sale| {
+        let state = voids
+            .get(&sale.id)
+            .map_or(SaleState::Recorded, VoidHistory::state);
+        matches!(state, SaleState::Recorded | SaleState::VoidRejected)
+    }))
+}

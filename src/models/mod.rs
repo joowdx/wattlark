@@ -7,6 +7,10 @@ mod cycle;
 mod event;
 mod held_decision;
 mod machine;
+mod no_shift_day;
+mod payment_code;
+mod payment_method;
+mod payment_method_version;
 mod phone;
 mod phone_record;
 mod phone_session;
@@ -19,6 +23,7 @@ mod reconciliation;
 mod sale;
 mod server_run;
 mod shift;
+mod shift_method_total;
 mod shop;
 mod stock_entry;
 mod unrecognised_activity;
@@ -40,6 +45,10 @@ pub use cycle::{
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use machine::{Machine, MachineFactory, MachineKind};
+pub use no_shift_day::NoShiftDay;
+pub use payment_code::{PaymentCode, PaymentCodeFactory};
+pub use payment_method::{PaymentMethod, PaymentMethodFactory, PaymentMethodPolicy};
+pub use payment_method_version::{PaymentMethodVersion, PaymentMethodVersionFactory};
 pub use phone::{
     ENROLMENT_CODE_MS, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone, PhoneFactory,
     PhonePolicy, token_hash,
@@ -54,9 +63,10 @@ pub use plug::{Plug, PlugFactory};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
 pub use reconciliation::ReconciliationInputs;
-pub use sale::{ItemTotal, LineSpec, NoShiftDay, Payment, Sale, SaleFactory, SaleLine, SalePolicy};
+pub use sale::{ItemTotal, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SalePolicy};
 pub use server_run::ServerRun;
 pub use shift::{Adjustment, AfterClosing, Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
+pub use shift_method_total::ShiftMethodTotal;
 pub use shop::{Shop, ShopFactory};
 pub use stock_entry::{StockEntry, StockEntryFactory, StockEntryPolicy, StockType, WriteOffReason};
 pub use unrecognised_activity::UnrecognisedActivity;

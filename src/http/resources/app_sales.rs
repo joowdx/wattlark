@@ -5,11 +5,12 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppShift, MachineRef, SaleResource, ShiftSummary};
+use super::{AppMethodTotal, AppShift, MachineRef, MethodRef, SaleResource, ShiftSummary};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
-    CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, SaleState, Shop, StockEntry,
+    CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, RefSource, SaleState, Shop,
+    StockEntry,
 };
 use crate::services::PlugLive;
 
@@ -137,7 +138,11 @@ pub struct AppSale {
     pub by_owner: bool,
     pub payment: Payment,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub gcash_ref: Option<String>,
+    pub method: Option<MethodRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ref_source: Option<RefSource>,
     pub total_minor: i64,
     pub state: SaleState,
     pub lines: Vec<AppSaleLine>,
@@ -167,7 +172,9 @@ impl From<SaleResource> for AppSale {
             recorded_by: sale.recorded_by,
             by_owner: sale.by_owner,
             payment: sale.payment,
-            gcash_ref: sale.gcash_ref,
+            method: sale.method,
+            reference: sale.reference,
+            ref_source: sale.ref_source,
             total_minor: sale.total.minor,
             state: sale.state,
             lines: sale
@@ -206,7 +213,7 @@ pub struct AppClosing {
 pub struct AppClosingSummary {
     pub expected_minor: i64,
     pub difference_minor: i64,
-    pub gcash_minor: i64,
+    pub methods: Vec<AppMethodTotal>,
     pub pending_voids: Vec<Uuid>,
 }
 
@@ -217,12 +224,13 @@ impl AppClosing {
             .filter(|s| s.state == SaleState::VoidPending)
             .map(|s| s.id)
             .collect();
+        let methods = shift.methods.clone().unwrap_or_default();
         Self {
             shift,
             summary: AppClosingSummary {
                 expected_minor: summary.expected.minor,
                 difference_minor: summary.difference.as_ref().map_or(0, |d| d.minor),
-                gcash_minor: summary.gcash.minor,
+                methods,
                 pending_voids,
             },
         }

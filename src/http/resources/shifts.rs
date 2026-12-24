@@ -3,8 +3,11 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
-use crate::models::{Event, EventKind, NoShiftDay, Phone, Shift, ShiftTotals, User};
+use super::{MethodTotalResource, MoneyResource};
+use crate::models::{
+    Event, EventKind, NoShiftDay, Phone, Shift, ShiftMethodTotal, ShiftTotals, User,
+};
+use crate::services::method_totals::MethodTotals;
 use crate::services::shift_totals;
 use crate::services::tablet_contact::{self, Absence};
 use crate::support::Money;
@@ -31,8 +34,13 @@ pub struct ShiftSummary {
     pub cash_at_closing: Option<MoneyResource>,
     /// The part of `cash` the owner recorded; none when there is none.
     pub owner_cash: Option<MoneyResource>,
-    pub gcash: MoneyResource,
-    pub gcash_at_closing: Option<MoneyResource>,
+    /// What each payment method used took.
+    pub methods: Vec<MethodTotalResource>,
+    /// The same as stored at the closing, like `cash_at_closing`.
+    pub methods_at_closing: Option<Vec<MethodTotalResource>>,
+    /// By method, with the sales made after the closing, to add shifts up.
+    #[serde(skip)]
+    pub took: MethodTotals,
     pub voided: MoneyResource,
     pub pending_count: i64,
     pub expected: MoneyResource,
@@ -66,7 +74,7 @@ pub struct AdjustmentInfo {
 pub struct AfterClosingInfo {
     pub count: i64,
     pub cash: MoneyResource,
-    pub gcash: MoneyResource,
+    pub methods: Vec<MethodTotalResource>,
 }
 
 #[derive(Debug, Serialize)]
@@ -92,6 +100,8 @@ struct Named<'a> {
     devices: HashMap<Uuid, String>,
     overlaps: HashMap<Uuid, Vec<Shift>>,
     absences: HashMap<Uuid, Vec<Absence>>,
+    /// What each method had taken at the closing.
+    stored: HashMap<Uuid, Vec<ShiftMethodTotal>>,
     currency: &'a str,
 }
 
@@ -117,6 +127,10 @@ impl ShiftSummary {
         });
         let away = named.absences.get(&shift.id).into_iter().flatten();
         let others = named.overlaps.get(&shift.id).into_iter().flatten();
+        let methods = |totals: &MethodTotals| MethodTotalResource::many(totals, named.currency);
+        let stored = named.stored.get(&shift.id).map_or(&[][..], Vec::as_slice);
+        let mut took = totals.methods.clone();
+        took.merge(&totals.after_closing.methods);
         Self {
             id: shift.id,
             attendant: name(&shift.opened_by),
@@ -134,8 +148,10 @@ impl ShiftSummary {
             cash: money(totals.cash_minor),
             cash_at_closing: shift.expected_minor.map(|e| money(e - shift.float_minor)),
             owner_cash: (totals.owner_cash_minor > 0).then(|| money(totals.owner_cash_minor)),
-            gcash: money(totals.gcash_minor),
-            gcash_at_closing: shift.gcash_minor.map(money),
+            methods: methods(&totals.methods),
+            methods_at_closing: (!shift.is_open())
+                .then(|| MethodTotalResource::stored(stored, named.currency)),
+            took,
             voided: money(totals.voided_minor),
             pending_count: totals.pending_count,
             expected: money(totals.expected_minor),
@@ -145,7 +161,7 @@ impl ShiftSummary {
             after_closing: AfterClosingInfo {
                 count: totals.after_closing.count,
                 cash: money(totals.after_closing.cash_minor),
-                gcash: money(totals.after_closing.gcash_minor),
+                methods: methods(&totals.after_closing.methods),
             },
             overlaps: others
                 .map(|o| OverlapInfo {
@@ -170,7 +186,7 @@ impl ShiftSummary {
     /// Summaries of `shifts`, with their totals and names read in a few queries. A shift is flagged
     /// when the shop's wall clock was adjusted while it was open (003 AS4-1).
     pub async fn many(shifts: &[Shift], currency: &str, now_ms: i64) -> laravel::Result<Vec<Self>> {
-        let totals = Shift::totals(shifts).await?;
+        let mut totals = Shift::totals(shifts).await?;
         let overlaps = shift_totals::overlaps(shifts).await?;
         let absences = tablet_contact::absences(shifts).await?;
         let people: Vec<Uuid> = shifts
@@ -190,6 +206,7 @@ impl ShiftSummary {
             devices: Phone::names(phones).await?,
             overlaps,
             absences,
+            stored: ShiftMethodTotal::of_shifts(shifts.iter().map(|s| s.id)).await?,
             currency,
         };
         let adjusted = Event::query()
@@ -200,7 +217,7 @@ impl ShiftSummary {
         Ok(shifts
             .iter()
             .map(|s| {
-                let t = totals.get(&s.id).copied().unwrap_or_default();
+                let t = totals.remove(&s.id).unwrap_or_default();
                 let end = s.closed_ms.unwrap_or(now_ms);
                 let flag = adjusted
                     .iter()
@@ -219,7 +236,9 @@ pub struct NoShiftRow {
     pub owner: String,
     pub sales: i64,
     pub cash: MoneyResource,
-    pub gcash: MoneyResource,
+    pub methods: Vec<MethodTotalResource>,
+    #[serde(skip)]
+    pub took: MethodTotals,
     pub voided: MoneyResource,
     pub last_ms: i64,
 }
@@ -237,7 +256,8 @@ impl NoShiftRow {
                 date: d.date,
                 sales: d.sales,
                 cash: money(d.cash_minor),
-                gcash: money(d.gcash_minor),
+                methods: MethodTotalResource::many(&d.methods, currency),
+                took: d.methods,
                 voided: money(d.voided_minor),
                 last_ms: d.last_ms,
             })

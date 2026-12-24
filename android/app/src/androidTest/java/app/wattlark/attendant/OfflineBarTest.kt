@@ -12,9 +12,9 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.api.ItemKind
-import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.ui.home.HomeScreen
 import app.wattlark.attendant.ui.signin.SignInScreen
@@ -177,7 +177,7 @@ class OfflineBarTest : ScreenTest() {
 
     private fun sell() = runBlocking {
         val wash = Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, Ref("w1", "Washer 1"), 1, 6_000)
-        shop.container.record(Entry.SaleMade(Which(id = "shift1"), Payment.Cash, lines = listOf(wash)))
+        shop.container.record(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, lines = listOf(wash)))
         Unit
     }
 }

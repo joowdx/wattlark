@@ -8,8 +8,11 @@ use serde_json::json;
 
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ShiftFilter;
-use crate::http::resources::{MoneyResource, NoShiftRow, SaleResource, ShiftSummary, VoidInfo};
+use crate::http::resources::{
+    MethodTotalResource, MoneyResource, NoShiftRow, SaleResource, ShiftSummary, VoidInfo,
+};
 use crate::models::{NoShiftDay, Shift, Shop, User};
+use crate::services::method_totals::MethodTotals;
 use crate::services::{Clock, shift_totals};
 use crate::support::{Money, shop_time};
 
@@ -122,13 +125,21 @@ fn totals(shifts: &[ShiftSummary], no_shift: &[NoShiftRow], currency: &str) -> s
     let taken = |f: fn(&ShiftSummary) -> i64, g: fn(&NoShiftRow) -> i64| {
         money(shifts.iter().map(f).chain(no_shift.iter().map(g)).sum())
     };
+    let mut methods = MethodTotals::default();
+    for took in shifts
+        .iter()
+        .map(|s| &s.took)
+        .chain(no_shift.iter().map(|n| &n.took))
+    {
+        methods.merge(took);
+    }
     let closed = |f: fn(&ShiftSummary) -> Option<i64>| {
         shifts.iter().filter_map(f).reduce(|a, b| a + b).map(money)
     };
     json!({
         "float": sum(|s| s.float.minor),
         "cash": taken(|s| s.cash.minor + s.after_closing.cash.minor, |n| n.cash.minor),
-        "gcash": taken(|s| s.gcash.minor + s.after_closing.gcash.minor, |n| n.gcash.minor),
+        "methods": MethodTotalResource::many(&methods, currency),
         "voided": taken(|s| s.voided.minor, |n| n.voided.minor),
         "expected": sum(|s| s.expected.minor),
         "counted": closed(|s| s.counted.as_ref().map(|m| m.minor)),

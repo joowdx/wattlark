@@ -12,9 +12,11 @@ import {
     soleMachine,
 } from '@/components/SaleLineFields';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { PAYMENTS } from '@/lib/labels';
+import { paidBy } from '@/lib/labels';
 import { sales } from '@/lib/routes';
-import type { CounterItem, CounterMachine, Payment } from '@/types';
+import type { CounterItem, CounterMachine, CounterMethod } from '@/types';
+
+const CASH = 'cash';
 
 type Draft = {
     key: number;
@@ -24,8 +26,8 @@ type Draft = {
 };
 
 /**
- * A sale being rung up (003 AS1-2 to AS1-4): its lines, the payment and, for GCash, the
- * reference. The server prices every line; the form sends the price it showed so a change since
+ * A sale being rung up (003 AS1-2 to AS1-4): its lines, the payment and the
+ * reference, for a method that asks for one (015). The server prices every line; the form sends the price it showed so a change since
  * is refused rather than charged, and the shift it showed so a sale never lands elsewhere (011
  * AS1-5). The `submit_key` makes a retried or double-tapped send one sale: every page brings a new
  * one, but a sale keeps its own until it is stored.
@@ -35,6 +37,7 @@ export default function SaleForm({
     shiftId,
     items,
     machines,
+    methods,
     submitKey,
     stopped = false,
 }: {
@@ -43,6 +46,7 @@ export default function SaleForm({
     shiftId: string | null;
     items: CounterItem[];
     machines: CounterMachine[];
+    methods: CounterMethod[];
     submitKey: string;
     stopped?: boolean;
 }) {
@@ -55,13 +59,17 @@ export default function SaleForm({
         quantity: '1',
     });
     const form = useForm({
-        payment: 'cash' as Payment,
-        gcash_ref: '',
+        // `cash` or the id of a method, so that a method keeps its place when it is changed.
+        pay_by: CASH,
+        reference: '',
         lines: [blank(0)],
     });
-    const { data, errors, processing } = form;
+    const { data, processing } = form;
+    const errors: Partial<Record<string, string>> = form.errors;
+    const cash = data.pay_by === CASH;
+    const method = methods.find((m) => m.id === data.pay_by);
     const lineError = (i: number, field: string) =>
-        (errors as Record<string, string | undefined>)[`lines.${i}.${field}`];
+        errors[`lines.${i}.${field}`];
 
     const setLine = (i: number, change: Partial<Draft>) =>
         form.setData(
@@ -83,8 +91,9 @@ export default function SaleForm({
     form.transform((d) => ({
         shift_id: shiftId,
         submit_key: key,
-        payment: d.payment,
-        gcash_ref: d.payment === 'gcash' ? d.gcash_ref : null,
+        payment: method ? 'method' : CASH,
+        version_id: method?.version_id ?? null,
+        reference: method?.asks_reference ? d.reference : null,
         lines: d.lines.map((l) => {
             const item = items.find((it) => it.id === l.item_id);
 
@@ -218,38 +227,45 @@ export default function SaleForm({
                 Add another item
             </Button>
 
-            <div className="grid gap-1.5">
-                <Label id="payment-label">Payment</Label>
-                <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    aria-labelledby="payment-label"
-                    value={data.payment}
-                    onValueChange={(v) =>
-                        v && form.setData('payment', v as Payment)
-                    }
-                    className="self-start"
-                >
-                    {(['cash', 'gcash'] as const).map((p) => (
-                        <ToggleGroupItem
-                            key={p}
-                            value={p}
-                            className="min-h-11 px-5"
-                        >
-                            {PAYMENTS[p]}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
-            </div>
-            {data.payment === 'gcash' && (
+            {(methods.length > 0 || !cash) && (
+                <div className="grid gap-1.5">
+                    <Label id="payment-label">Payment</Label>
+                    <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        aria-labelledby="payment-label"
+                        value={data.pay_by}
+                        onValueChange={(v) => v && form.setData('pay_by', v)}
+                        className="flex-wrap self-start"
+                    >
+                        {[{ id: CASH, name: paidBy(null) }, ...methods].map(
+                            (p) => (
+                                <ToggleGroupItem
+                                    key={p.id}
+                                    value={p.id}
+                                    className="min-h-11 px-5"
+                                >
+                                    {p.name}
+                                </ToggleGroupItem>
+                            ),
+                        )}
+                    </ToggleGroup>
+                </div>
+            )}
+            {errors.version_id && (
+                <p className="text-sm text-destructive" role="alert">
+                    {errors.version_id}
+                </p>
+            )}
+            {method?.asks_reference && (
                 <Field
-                    id="gcash-ref"
-                    label="GCash reference number"
-                    hint="From the customer's GCash receipt."
+                    id="payment-reference"
+                    label={`${method.name} reference number`}
+                    hint="From the customer's receipt."
                     autoComplete="off"
-                    value={data.gcash_ref}
-                    onChange={(e) => form.setData('gcash_ref', e.target.value)}
-                    error={errors.gcash_ref}
+                    value={data.reference}
+                    onChange={(e) => form.setData('reference', e.target.value)}
+                    error={errors.reference}
                 />
             )}
 
@@ -258,7 +274,7 @@ export default function SaleForm({
                 type="submit"
                 size="lg"
                 className="self-start"
-                disabled={processing || stopped}
+                disabled={processing || stopped || !(cash || method)}
                 aria-busy={processing || undefined}
             >
                 {processing ? 'Recording…' : 'Record sale'}

@@ -62,6 +62,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         server.dispatcher = ByPath()
         answer("GET me", ME)
         answer("GET catalogue", CATALOGUE)
+        answer("GET payment-methods", METHODS)
         answer("GET machine-states", MACHINE_STATES)
         answer("GET shifts/current", SHIFT)
         answer("GET stock", STOCK)
@@ -188,9 +189,12 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             {"id":"w2","name":"Washer 2","kind":"washer"},
             {"id":"d2","name":"Dryer 2","kind":"dryer"}
         ]}"""
+        const val METHODS = """{"revision":2,"methods":[
+            {"id":"card","version_id":"card-1","name":"Card","asks_reference":false},
+            {"id":"gcash","version_id":"gcash-1","name":"GCash","asks_reference":true}]}"""
         const val MACHINE_STATES = """{"machines":[{"id":"w1","running":false},{"id":"w2","running":true},{"id":"d2","running":false}]}"""
         const val SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[
-            {"id":"sale3","ts_ms":1765803000000,"payment":"gcash","gcash_ref":"G1","total_minor":7500,"state":"recorded","lines":[
+            {"id":"sale3","ts_ms":1765803000000,"payment":"method","method":{"id":"gcash","name":"GCash"},"reference":"G1","total_minor":7500,"state":"recorded","lines":[
                 {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","machine":{"id":"w1","name":"Washer 1"},"quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
                 {"item_id":"soap","item_name":"Detergent","item_kind":"product","quantity":2,"unit_price_minor":750,"line_total_minor":1500}]},
             {"id":"sale2","ts_ms":1765802000000,"payment":"cash","total_minor":25000,"state":"void_pending","lines":[
@@ -204,7 +208,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         ]}"""
         const val SALE = """{"id":"sale9","ts_ms":1765804000000,"payment":"cash","total_minor":7500,"state":"recorded","lines":[],"on_hand":{"soap":21}}"""
         const val CLOSING = """{"shift":{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"counted_minor":65500},
-            "summary":{"expected_minor":66500,"difference_minor":-1000,"gcash_minor":7600,"pending_voids":["sale2"]}}"""
+            "summary":{"expected_minor":66500,"difference_minor":-1000,"methods":[{"id":"gcash","name":"GCash","total_minor":7600}],"pending_voids":["sale2"]}}"""
         const val STOCKED = """{"entries":[],"on_hand":{"soap":26}}"""
         const val VOID = """{"id":"void1","sale_id":"sale3","reason":"Wrong item","ts_ms":1765804000000}"""
 

@@ -3,7 +3,6 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.ItemKind
-import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.RecordOutcome
 import app.wattlark.attendant.api.RecordResult
 import app.wattlark.attendant.api.RecordsAnswer
@@ -11,6 +10,7 @@ import app.wattlark.attendant.api.RecordsRequest
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.device.ServerAddress
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -28,7 +28,6 @@ import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecorderTest {
@@ -42,7 +41,7 @@ class RecorderTest {
     private val ana = Seller("sign-in-1", Ref("u1", "Ana"))
     private val wash = Entry.SaleMade(
         shift = Which(id = "shift1"),
-        payment = Payment.Cash,
+        paid = Paid.Cash,
         lines = listOf(Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, Ref("w1", "Washer 1"), 1, 6_000)),
     )
 

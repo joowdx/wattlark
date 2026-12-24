@@ -5,7 +5,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::resources::{CounterItem, SaleResource};
+use crate::http::resources::{CounterItem, CounterMethod, SaleResource};
 use crate::models::{Machine, Sale, Shift, Shop, User};
 use crate::services::{AuditGate, Clock, shift_totals};
 use crate::support::shop_time;
@@ -32,6 +32,7 @@ pub async fn show(
             open_shift,
             items => CounterItem::for_shop(&shop).await?,
             machines,
+            methods => CounterMethod::for_shop(&shop).await?,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             submit_key => laravel::str::random(32),
             recording_stopped => !audit.ok(),

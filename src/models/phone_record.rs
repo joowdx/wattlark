@@ -35,7 +35,7 @@ pub enum HeldReason {
     MadeAfterRevoke,
     MadeAfterDisable,
     UnknownSignIn,
-    GcashRefUsed,
+    ReferenceUsed,
     UnknownPrice,
     ShiftAlreadyClosed,
     VoidLive,

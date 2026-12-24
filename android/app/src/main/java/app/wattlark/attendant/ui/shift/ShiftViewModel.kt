@@ -224,7 +224,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     )
 
     private fun ShownShift.closed(countedMinor: Long) = ShiftClosing(
-        shift.copy(countedMinor = countedMinor, expectedMinor = expectedMinor, gcashMinor = gcashMinor),
-        ShiftSummary(expectedMinor, countedMinor - expectedMinor, gcashMinor, pendingVoids),
+        shift.copy(countedMinor = countedMinor, expectedMinor = expectedMinor, methods = methods),
+        ShiftSummary(expectedMinor, countedMinor - expectedMinor, methods, pendingVoids),
     )
 }

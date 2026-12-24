@@ -23,7 +23,7 @@ async fn f013_sc001_a_whole_day_offline_arrives_in_one_delivery(app: Application
     let soap = kit.product.id;
     let sale = |soaps: i64| {
         json!({
-            "shift": shift, "payment": "cash", "gcash_ref": null,
+            "shift": shift, "payment": "cash",
             "lines": [
                 { "item_id": kit.pos.wash.id, "quantity": 1, "machine_id": kit.pos.washer.id,
                   "shown_minor": 6_000 },

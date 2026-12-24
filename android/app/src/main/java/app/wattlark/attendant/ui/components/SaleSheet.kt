@@ -3,6 +3,7 @@ package app.wattlark.attendant.ui.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
@@ -34,15 +37,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.ui.sale.DraftLine
+import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.theme.AppColors
 
 /** What the sale needs; the view model owns all of it. */
 data class SaleSheetModel(
     val lines: List<DraftLine>,
-    val payment: Payment,
-    val gcashRef: String,
+    val payment: SalePayment,
     val totalMinor: Long,
     val currency: String,
     val busy: Boolean,
@@ -53,8 +55,9 @@ data class SaleSheetModel(
 class SaleSheetActions(
     val onQuantity: (DraftLine, Long) -> Unit,
     val onRemove: (DraftLine) -> Unit,
-    val onPayment: (Payment) -> Unit,
-    val onGcashRef: (String) -> Unit,
+    val onCash: () -> Unit,
+    val onMethod: (String) -> Unit,
+    val onReference: (String) -> Unit,
     val onConfirm: () -> Unit,
     val onDismiss: () -> Unit,
 )
@@ -118,15 +121,13 @@ fun BigFigure(text: String, style: TextStyle, modifier: Modifier = Modifier, col
 private fun Foot(model: SaleSheetModel, actions: SaleSheetActions, modifier: Modifier = Modifier) {
     val margin = if (largeFont()) Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp) else Modifier
     Column(modifier = modifier.then(margin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-            PaymentOption(R.string.sale_cash, model.payment == Payment.Cash, Modifier.weight(1f)) { actions.onPayment(Payment.Cash) }
-            PaymentOption(R.string.sale_gcash, model.payment == Payment.Gcash, Modifier.weight(1f)) { actions.onPayment(Payment.Gcash) }
-        }
-        if (model.payment == Payment.Gcash) {
+        val method = model.payment.method
+        if (model.payment.hasChoice) PaymentChoice(model.payment, actions)
+        if (method?.asksReference == true) {
             FormField(
-                value = model.gcashRef,
-                onValueChange = actions.onGcashRef,
-                label = stringResource(R.string.sale_gcash_ref),
+                value = model.payment.reference,
+                onValueChange = actions.onReference,
+                label = stringResource(R.string.sale_reference, method.name),
                 enabled = !model.busy,
             )
         }
@@ -134,20 +135,35 @@ private fun Foot(model: SaleSheetModel, actions: SaleSheetActions, modifier: Mod
     }
 }
 
+/** Cash, then the methods; two in a row, more in a row that scrolls past the edge. */
 @Composable
-private fun PaymentOption(label: Int, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+private fun PaymentChoice(payment: SalePayment, actions: SaleSheetActions) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.selectableGroup().horizontalScroll(rememberScrollState()),
+    ) {
+        PaymentOption(stringResource(R.string.sale_cash), payment.isCash, onSelect = actions.onCash)
+        payment.methods.forEach { method ->
+            PaymentOption(method.name, method == payment.method) { actions.onMethod(method.id) }
+        }
+    }
+}
+
+@Composable
+private fun PaymentOption(label: String, selected: Boolean, onSelect: () -> Unit) {
     val highlight = MaterialTheme.colorScheme.primary
     val shape = MaterialTheme.shapes.medium
     Box(
         contentAlignment = Alignment.CenterStart,
-        modifier = modifier
+        modifier = Modifier
             .heightIn(min = 56.dp)
+            .widthIn(min = 120.dp)
             .clip(shape)
             .background(AppColors.PaymentOption)
             .then(if (selected) Modifier.border(2.dp, highlight, shape) else Modifier)
             .selectable(selected, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = 14.dp),
     ) {
-        Text(stringResource(label), style = MaterialTheme.typography.titleSmall, color = if (selected) highlight else AppColors.Text)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = if (selected) highlight else AppColors.Text)
     }
 }

@@ -10,7 +10,7 @@ export type HeldReason =
     | 'made_after_revoke'
     | 'made_after_disable'
     | 'unknown_sign_in'
-    | 'gcash_ref_used'
+    | 'reference_used'
     | 'unknown_price'
     | 'shift_already_closed'
     | 'void_live'
@@ -32,7 +32,9 @@ export type HeldContent =
     | {
           type: 'sale';
           payment: Payment;
-          gcash_ref: string | null;
+          /** The method's name then; null for cash. */
+          method: string | null;
+          reference: string | null;
           total: Money;
           lines: {
               name: string;
@@ -68,7 +70,7 @@ export type HeldRecordRow = {
     /** Null when the server cannot read it; then `raw` is what arrived. */
     content: HeldContent | null;
     raw: string | null;
-    /** The live sale that has its GCash reference. */
+    /** The live sale that has its reference. */
     clash: SaleRef | null;
     wrong_price: { item: string; price: Money } | null;
     belongs_to: { id: string; kind: RecordKind | null } | null;
