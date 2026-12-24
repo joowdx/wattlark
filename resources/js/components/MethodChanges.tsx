@@ -1,16 +1,17 @@
-import { Form, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import CodeReader from '@/components/CodeReader';
 import ConfirmButton from '@/components/ConfirmButton';
-import FormError from '@/components/FormError';
+import FormOverlay from '@/components/FormOverlay';
 import MethodFields, { FullNameField } from '@/components/MethodFields';
+import { OverlayForm } from '@/components/OverlayForm';
 import { Button } from '@/components/ui/button';
 import { paymentMethods } from '@/lib/routes';
 import type { PaymentMethodRow } from '@/types';
 
 /**
  * What the owner can change on a payment method (015 US5): its name, its code, whether it is
- * offered. The buttons come first; a form opens below them, over the full width of the row.
+ * offered. A form opens over the page.
  */
 export default function MethodChanges({
     shopId,
@@ -23,23 +24,16 @@ export default function MethodChanges({
 }) {
     const [open, setOpen] = useState<'edit' | 'code' | null>(null);
     const close = () => setOpen(null);
-    const panel = `method-${method.id}-form`;
-    const opens = (what: 'edit' | 'code', label: string) => (
-        <Button
-            variant="outline"
-            aria-expanded={open === what}
-            aria-controls={panel}
-            onClick={() => setOpen(open === what ? null : what)}
-        >
-            {open === what ? 'Close' : label}
-        </Button>
-    );
 
     return (
         <>
             <div className="flex flex-wrap gap-2">
-                {opens('edit', 'Edit')}
-                {opens('code', method.code ? 'New code' : 'Add a code')}
+                <Button variant="outline" onClick={() => setOpen('edit')}>
+                    Edit
+                </Button>
+                <Button variant="outline" onClick={() => setOpen('code')}>
+                    {method.code ? 'New code' : 'Add a code'}
+                </Button>
                 {method.code && (
                     <Button variant="outline" onClick={onTry}>
                         Try the code
@@ -47,75 +41,61 @@ export default function MethodChanges({
                 )}
                 <OnOff method={method} />
             </div>
-            {open && (
-                <div id={panel}>
-                    {open === 'edit' ? (
-                        <EditForm method={method} onSaved={close} />
-                    ) : (
-                        <CodeReader
-                            shopId={shopId}
-                            method={method}
-                            onClose={close}
-                            onSaved={(tried) => {
-                                close();
+            {open === 'edit' && <EditMethod method={method} onClose={close} />}
+            {open === 'code' && (
+                <CodeReader
+                    shopId={shopId}
+                    method={method}
+                    onClose={close}
+                    onSaved={(tried) => {
+                        close();
 
-                                if (tried) {
-                                    onTry();
-                                }
-                            }}
-                        />
-                    )}
-                </div>
+                        if (tried) {
+                            onTry();
+                        }
+                    }}
+                />
             )}
         </>
     );
 }
 
-function EditForm({
+function EditMethod({
     method,
-    onSaved,
+    onClose,
 }: {
     method: PaymentMethodRow;
-    onSaved: () => void;
+    onClose: () => void;
 }) {
     const id = `method-${method.id}`;
 
     return (
-        <Form
-            {...paymentMethods.update.form(method.id)}
-            options={{ preserveScroll: true }}
-            onSuccess={onSaved}
-            disableWhileProcessing
-            className="flex max-w-md flex-col gap-6"
-        >
-            {({ errors, processing }) => (
-                <>
-                    <FormError errors={errors} />
-                    <MethodFields
-                        id={id}
-                        name={method.name}
-                        asksReference={method.asks_reference}
-                        errors={errors}
-                    />
-                    {method.code && (
-                        <FullNameField
+        <FormOverlay title={`Edit ${method.name}`} onClose={onClose}>
+            <OverlayForm
+                form={paymentMethods.update.form(method.id)}
+                save="Save"
+                saving="Saving…"
+            >
+                {({ errors }) => (
+                    <>
+                        <MethodFields
                             id={id}
-                            inCode={method.code.account_name}
-                            fullName={method.code.full_name}
+                            name={method.name}
+                            asksReference={method.asks_reference}
                             errors={errors}
                         />
-                    )}
-                    <Button
-                        type="submit"
-                        className="self-start"
-                        disabled={processing}
-                        aria-busy={processing || undefined}
-                    >
-                        {processing ? 'Saving…' : 'Save'}
-                    </Button>
-                </>
-            )}
-        </Form>
+                        {method.code && (
+                            <FullNameField
+                                id={id}
+                                inCode={method.code.account_name}
+                                fullName={method.code.full_name}
+                                errors={errors}
+                            />
+                        )}
+                    </>
+                )}
+            </OverlayForm>
+        </FormOverlay>
     );
 }
 

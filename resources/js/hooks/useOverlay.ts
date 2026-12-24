@@ -29,7 +29,12 @@ export function useOverlay(): Overlay {
     return overlay;
 }
 
-/** Everything a form would send, hidden fields set by React included. */
+/** Everything a form would send, hidden fields set by React included; a file by its name. */
 export function heldBy(form: HTMLFormElement): string {
-    return JSON.stringify([...new FormData(form)]);
+    return JSON.stringify(
+        [...new FormData(form)].map(([field, value]) => [
+            field,
+            value instanceof File ? value.name : value,
+        ]),
+    );
 }

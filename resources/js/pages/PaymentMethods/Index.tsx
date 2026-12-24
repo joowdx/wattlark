@@ -1,22 +1,20 @@
-import { Form, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import CodeReader from '@/components/CodeReader';
 import CodeTrial from '@/components/CodeTrial';
-import FormError from '@/components/FormError';
+import FormOverlay from '@/components/FormOverlay';
 import Initial from '@/components/Initial';
 import MethodChanges from '@/components/MethodChanges';
 import MethodFields from '@/components/MethodFields';
+import { OverlayForm } from '@/components/OverlayForm';
 import PageHeader from '@/components/PageHeader';
 import Row from '@/components/Row';
-import SectionHeading from '@/components/SectionHeading';
 import SetupTabs from '@/components/SetupTabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { accountText, paidBy } from '@/lib/labels';
-import { PANEL } from '@/lib/look';
 import { paymentMethods as routes } from '@/lib/routes';
 import { dayText, zone } from '@/lib/time';
-import { cn } from '@/lib/utils';
 import type { MethodCode, PaymentMethodRow, SharedProps } from '@/types';
 
 /** How customers can pay (015 US1, US3, US5, US6). A change applies to new sales only. */
@@ -42,32 +40,14 @@ export default function PaymentMethods({
             </PageHeader>
             <SetupTabs shopId={shop.id} current="payment-methods" />
 
-            {adding === null && (
-                <div className="flex flex-wrap gap-3">
-                    <Button onClick={() => setAdding('code')}>
-                        From a QR code
-                    </Button>
-                    <Button variant="outline" onClick={() => setAdding('name')}>
-                        Without a code
-                    </Button>
-                </div>
-            )}
-            {adding === 'code' && (
-                <div className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}>
-                    <SectionHeading>New payment method</SectionHeading>
-                    <CodeReader
-                        shopId={shop.id}
-                        onClose={close}
-                        onSaved={(id) => {
-                            close();
-                            setTrying(id ?? null);
-                        }}
-                    />
-                </div>
-            )}
-            {adding === 'name' && (
-                <AddMethod shopId={shop.id} onClose={close} />
-            )}
+            <div className="flex flex-wrap gap-3">
+                <Button data-add onClick={() => setAdding('code')}>
+                    From a QR code
+                </Button>
+                <Button variant="outline" onClick={() => setAdding('name')}>
+                    Without a code
+                </Button>
+            </div>
 
             <ul className="flex flex-col gap-3">
                 <Row picture={<MethodPicture name={CASH} />} title={CASH}>
@@ -99,6 +79,19 @@ export default function PaymentMethods({
                 ))}
             </ul>
 
+            {adding === 'code' && (
+                <CodeReader
+                    shopId={shop.id}
+                    onClose={close}
+                    onSaved={(id) => {
+                        close();
+                        setTrying(id ?? null);
+                    }}
+                />
+            )}
+            {adding === 'name' && (
+                <AddMethod shopId={shop.id} onClose={close} />
+            )}
             {tried?.code && (
                 <CodeTrial
                     methodId={tried.id}
@@ -131,36 +124,15 @@ function AddMethod({
     onClose: () => void;
 }) {
     return (
-        <Form
-            {...routes.store.form(shopId)}
-            onSuccess={onClose}
-            disableWhileProcessing
-            className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
-        >
-            {({ processing, errors }) => (
-                <>
-                    <SectionHeading>New payment method</SectionHeading>
-                    <FormError errors={errors} />
-                    <MethodFields id="method" errors={errors} />
-                    <div className="flex gap-3">
-                        <Button
-                            type="submit"
-                            disabled={processing}
-                            aria-busy={processing || undefined}
-                        >
-                            {processing ? 'Adding…' : 'Add'}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </Button>
-                    </div>
-                </>
-            )}
-        </Form>
+        <FormOverlay title="Add payment method" onClose={onClose}>
+            <OverlayForm
+                form={routes.store.form(shopId)}
+                save="Add"
+                saving="Adding…"
+            >
+                {({ errors }) => <MethodFields id="method" errors={errors} />}
+            </OverlayForm>
+        </FormOverlay>
     );
 }
 

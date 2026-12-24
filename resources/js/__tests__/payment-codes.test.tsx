@@ -388,6 +388,7 @@ describe('another code', () => {
         );
         fireEvent.click(row('Card').getByRole('button', { name: 'Edit' }));
         expect(screen.queryByLabelText('Full name')).toBeNull();
+        press('Cancel');
         fireEvent.click(row('BPI').getByRole('button', { name: 'Edit' }));
         expect(field('Full name').value).toBe('');
     });

@@ -240,7 +240,7 @@ picture and the same amounts.
 - [X] T043 [US4] Change the steps for these forms in `tests/browser_actions.rs`, `tests/browser_forms.rs`,
   `tests/browser_layout.rs` and `resources/js/__tests__/{voids,phones,stock}.test.tsx`; remove the parts
   of `Row.tsx` and `collapsible` that nothing uses any more
-- [ ] T044 [US4] If specs 014 and 015 are on `master`, move the two forms of
+- [X] T044 [US4] If specs 014 and 015 are on `master`, move the two forms of
   `resources/js/pages/PaymentMethods/Index.tsx` onto `FormOverlay` as well; if not, leave it for whoever
   merges second and say so in the report
 

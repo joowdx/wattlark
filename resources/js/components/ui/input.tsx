@@ -12,7 +12,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "flex py-1 selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground",
+        "flex py-1 selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground file:me-3 file:inline-flex file:h-10 file:border-0 file:bg-transparent file:font-semibold file:text-foreground",
         fieldClass,
         className
       )}

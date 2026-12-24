@@ -1,6 +1,6 @@
 //! The owner's forms of 016 FR-020 beside the Price list's, for the tests that hold for each.
 
-use app::models::{Shop, StockEntry};
+use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion, Shop, StockEntry, User};
 
 use super::{Fixture, TAPO_USERNAME, button, records};
 
@@ -39,6 +39,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
         .create()
         .await
         .unwrap();
+    let bpi = method_with_a_code(&shop, &r.ana).await.method_id;
     let path = |page: &str| format!("/shops/{}/{page}", f.shop);
     let form = |path: String, opener: String, title: &str, fields: &[String]| OwnerForm {
         path,
@@ -57,6 +58,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
     let machine = format!("machine-{}", f.machine);
     let account = format!("account-{}", f.account);
     let ana = format!("attendant-{}", r.ana.id);
+    let method = format!("method-{bpi}");
     vec![
         OwnerForm {
             save: "Add the machine",
@@ -151,5 +153,48 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
                 &["void-reason".to_owned()],
             )
         },
+        OwnerForm {
+            save: "Add",
+            says: "As the counter shows it, like Card or BPI.",
+            ..form(
+                path("payment-methods"),
+                button("main", "Without a code"),
+                "Add payment method",
+                &ids("method", &["name", "reference"]),
+            )
+        },
+        OwnerForm {
+            says: "The customer sees it below the name in the code.",
+            ..form(
+                path("payment-methods"),
+                button(&format!("[id=\"{method}\"]"), "Edit"),
+                "Edit BPI",
+                &ids(&method, &["name", "reference", "full-name"]),
+            )
+        },
     ]
+}
+
+async fn method_with_a_code(shop: &Shop, by: &User) -> PaymentMethodVersion {
+    let method = PaymentMethod::factory()
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
+    let code = PaymentCode::factory()
+        .recycle(shop)
+        .recycle(&method)
+        .recycle(by)
+        .create()
+        .await
+        .unwrap();
+    PaymentMethodVersion::factory()
+        .recycle(shop)
+        .recycle(&method)
+        .recycle(by)
+        .named("BPI")
+        .code(&code)
+        .create()
+        .await
+        .unwrap()
 }

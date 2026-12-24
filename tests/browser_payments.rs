@@ -47,11 +47,12 @@ async fn f015_us1_from_a_picture_to_a_tried_method(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&page).await;
 
-    tab.click(&button("main", "From a QR code")).await;
+    tab.open_form(&button("main", "From a QR code"), "Add payment method")
+        .await;
     give_picture(&tab, &png(&example(BPI).content)).await;
     tab.fits(&page, PHONE.0).await;
     tab.axe_clean(&page, &axe).await;
-    tab.click(&button("main", "Read the code")).await;
+    tab.click(&button(OVERLAY, "Read the code")).await;
     tab.must(
         "document.body.textContent.includes('do not prove that the account is yours')",
         "the details are not shown",
@@ -62,7 +63,7 @@ async fn f015_us1_from_a_picture_to_a_tried_method(app: Application) {
     tab.axe_clean(&page, &axe).await;
 
     tab.fill("#new-code-name", "BPI Laundry").await;
-    tab.click(&button("main", "Add")).await;
+    tab.click(&button(OVERLAY, "Add")).await;
     tab.must(code_shown("Code for ₱1.00, BPI Laundry"), "no code to try")
         .await;
     tab.fits(&page, PHONE.0).await;

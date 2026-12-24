@@ -1,11 +1,11 @@
-import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import AccountDetails from '@/components/AccountDetails';
 import Field from '@/components/Field';
-import FormError from '@/components/FormError';
+import FormOverlay from '@/components/FormOverlay';
 import MethodFields, { FullNameField } from '@/components/MethodFields';
-import { Button } from '@/components/ui/button';
+import { OverlayForm } from '@/components/OverlayForm';
+import { FieldDescription, FieldError } from '@/components/ui/field';
 import {
     paymentCodeReadings,
     paymentMethodCodes,
@@ -18,71 +18,79 @@ import type {
     PaymentMethodRow,
 } from '@/types';
 
-type Props = {
-    shopId: string;
-    onClose: () => void;
-    /** A method got its code: the one to try. */
-    onSaved: (methodId?: string) => void;
-};
+/** A method got its code: the one to try. */
+type OnSaved = (methodId?: string) => void;
 
 /**
- * From the picture of a payment code to a method (015 US1), or to the code of `method` (US5). The
- * server reads the picture and keeps nothing; what it read is confirmed here.
+ * From the picture of a payment code to a method (015 US1), or to the code of `method` (US5), over
+ * the page. The server reads the picture and keeps nothing; what it read is confirmed here.
  */
 export default function CodeReader({
+    shopId,
     method,
-    ...props
-}: Props & { method?: PaymentMethodRow }) {
-    const [reading, setReading] = useState<CodeReading | null>(null);
+    onClose,
+    onSaved,
+}: {
+    shopId: string;
+    method?: PaymentMethodRow;
+    onClose: () => void;
+    onSaved: OnSaved;
+}) {
+    const [reading, setReading] = useState<CodeReading>();
 
-    if (!reading) {
-        return (
-            <PictureForm
-                shopId={props.shopId}
-                methodId={method?.id}
-                onRead={setReading}
-                onClose={props.onClose}
-            />
-        );
+    return (
+        <FormOverlay title={titleFor(method)} onClose={onClose}>
+            {!reading ? (
+                <PictureForm
+                    shopId={shopId}
+                    methodId={method?.id}
+                    onRead={setReading}
+                />
+            ) : method ? (
+                <MethodCodeForm
+                    method={method}
+                    reading={reading}
+                    onSaved={onSaved}
+                />
+            ) : (
+                <NewMethodForm
+                    shopId={shopId}
+                    reading={reading}
+                    onSaved={onSaved}
+                />
+            )}
+        </FormOverlay>
+    );
+}
+
+function titleFor(method?: PaymentMethodRow): string {
+    if (!method) {
+        return 'Add payment method';
     }
 
-    return method ? (
-        <MethodCodeForm {...props} method={method} reading={reading} />
-    ) : (
-        <NewMethodForm {...props} reading={reading} />
-    );
+    return method.code
+        ? `New code for ${method.name}`
+        : `Add a code to ${method.name}`;
 }
 
 function PictureForm({
     shopId,
     methodId,
     onRead,
-    onClose,
 }: {
     shopId: string;
     methodId?: string;
-    onRead: (reading: CodeReading) => void;
-    onClose: () => void;
+    onRead: (reading?: CodeReading) => void;
 }) {
-    const id = `picture-${methodId ?? 'new'}`;
-
     return (
-        <Form
-            {...paymentCodeReadings.store.form(shopId)}
-            options={{ preserveScroll: true }}
-            onSuccess={({ flash }) => {
-                const { reading } = flash as Flash;
-
-                if (reading) {
-                    onRead(reading);
-                }
-            }}
-            disableWhileProcessing
-            className="flex max-w-md flex-col gap-6"
+        <OverlayForm
+            form={paymentCodeReadings.store.form(shopId)}
+            save="Read the code"
+            saving="Reading…"
+            onSaved={({ flash }) => onRead((flash as Flash).reading)}
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
-                    <FormError errors={errors} />
                     {methodId && (
                         <input
                             type="hidden"
@@ -91,7 +99,7 @@ function PictureForm({
                         />
                     )}
                     <Field
-                        id={id}
+                        id={`picture-${methodId ?? 'new'}`}
                         name="picture"
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -100,34 +108,31 @@ function PictureForm({
                         hint="A screenshot from the bank's app, or a photo of the printed code. It is not kept."
                         error={errors.picture}
                     />
-                    <Buttons
-                        processing={processing}
-                        label="Read the code"
-                        busy="Reading…"
-                        onClose={onClose}
-                    />
                 </>
             )}
-        </Form>
+        </OverlayForm>
     );
 }
 
 function NewMethodForm({
     shopId,
     reading,
-    onClose,
     onSaved,
-}: Props & { reading: CodeReading }) {
+}: {
+    shopId: string;
+    reading: CodeReading;
+    onSaved: OnSaved;
+}) {
     return (
-        <Form
-            {...paymentMethods.store.form(shopId)}
-            onSuccess={({ flash }) => onSaved((flash as Flash).try_code)}
-            disableWhileProcessing
-            className="flex max-w-md flex-col gap-6"
+        <OverlayForm
+            form={paymentMethods.store.form(shopId)}
+            save="Add"
+            saving="Adding…"
+            onSaved={({ flash }) => onSaved((flash as Flash).try_code)}
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
-                    <Confirmed reading={reading} errors={errors}>
+                    <Confirmed reading={reading} error={errors.content}>
                         <AccountDetails account={reading} />
                     </Confirmed>
                     <MethodFields
@@ -140,38 +145,33 @@ function NewMethodForm({
                         inCode={reading.account_name}
                         errors={errors}
                     />
-                    <Buttons
-                        processing={processing}
-                        label="Add"
-                        busy="Adding…"
-                        onClose={onClose}
-                    />
                 </>
             )}
-        </Form>
+        </OverlayForm>
     );
 }
 
 function MethodCodeForm({
     method,
     reading,
-    onClose,
     onSaved,
-}: Props & { method: PaymentMethodRow; reading: CodeReading }) {
+}: {
+    method: PaymentMethodRow;
+    reading: CodeReading;
+    onSaved: OnSaved;
+}) {
     const other = reading.other_account;
-    const id = `new-code-${method.id}`;
 
     return (
-        <Form
-            {...paymentMethodCodes.update.form(method.id)}
-            options={{ preserveScroll: true }}
-            onSuccess={({ flash }) => onSaved((flash as Flash).try_code)}
-            disableWhileProcessing
-            className="flex max-w-xl flex-col gap-6"
+        <OverlayForm
+            form={paymentMethodCodes.update.form(method.id)}
+            save={other ? 'Change the account' : 'Use this code'}
+            saving="Saving…"
+            onSaved={({ flash }) => onSaved((flash as Flash).try_code)}
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
-                    <Confirmed reading={reading} errors={errors}>
+                    <Confirmed reading={reading} error={errors.content}>
                         {other && method.code ? (
                             <TwoAccounts now={method.code} next={reading} />
                         ) : (
@@ -179,7 +179,7 @@ function MethodCodeForm({
                         )}
                     </Confirmed>
                     <FullNameField
-                        id={id}
+                        id={`new-code-${method.id}`}
                         inCode={reading.account_name}
                         fullName={other ? null : method.code?.full_name}
                         errors={errors}
@@ -187,49 +187,36 @@ function MethodCodeForm({
                     {other && (
                         <input type="hidden" name="other_account" value="1" />
                     )}
-                    <Buttons
-                        processing={processing}
-                        label={other ? 'Change the account' : 'Use this code'}
-                        busy="Saving…"
-                        onClose={onClose}
-                    />
                 </>
             )}
-        </Form>
+        </OverlayForm>
     );
 }
 
 /** The account to confirm, what the checks do not say about it, and its content for the server. */
 function Confirmed({
     reading,
-    errors,
+    error,
     children,
 }: {
     reading: CodeReading;
-    errors: Record<string, string>;
+    error?: string;
     children: ReactNode;
 }) {
     return (
         <>
-            <FormError errors={errors} />
             {children}
-            <div className="space-y-2 text-sm text-muted-foreground">
-                <p>
-                    These checks do not prove that the account is yours. Check
-                    the details.
-                </p>
-                {reading.kind === 'personal' && (
-                    <p>
-                        Banks keep personal and business accounts apart and may
-                        ask a shop for a business code.
-                    </p>
-                )}
-            </div>
-            {errors.content && (
-                <p role="alert" className="text-sm text-destructive">
-                    {errors.content}
-                </p>
+            <FieldDescription>
+                These checks do not prove that the account is yours. Check the
+                details.
+            </FieldDescription>
+            {reading.kind === 'personal' && (
+                <FieldDescription>
+                    Banks keep personal and business accounts apart and may ask
+                    a shop for a business code.
+                </FieldDescription>
             )}
+            <FieldError className="font-semibold">{error}</FieldError>
             <input type="hidden" name="content" value={reading.content} />
         </>
     );
@@ -248,39 +235,12 @@ function TwoAccounts({ now, next }: { now: CodeAccount; next: CodeAccount }) {
                     key={title}
                     role="group"
                     aria-label={title}
-                    className="min-w-0 space-y-3 rounded-lg border p-3"
+                    className="flex min-w-0 flex-col gap-3 rounded-lg border p-3"
                 >
                     <p className="text-sm font-medium">{title}</p>
                     <AccountDetails account={account} />
                 </div>
             ))}
-        </div>
-    );
-}
-
-function Buttons({
-    processing,
-    label,
-    busy,
-    onClose,
-}: {
-    processing: boolean;
-    label: string;
-    busy: string;
-    onClose: () => void;
-}) {
-    return (
-        <div className="flex gap-3">
-            <Button
-                type="submit"
-                disabled={processing}
-                aria-busy={processing || undefined}
-            >
-                {processing ? busy : label}
-            </Button>
-            <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-            </Button>
         </div>
     );
 }

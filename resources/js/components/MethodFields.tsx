@@ -1,7 +1,6 @@
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
-
-type Errors = Record<string, string>;
+import type { FormErrors } from '@/components/FormError';
 
 /** What a payment method is called and whether its sales need a reference number (015 US6). */
 export default function MethodFields({
@@ -13,7 +12,7 @@ export default function MethodFields({
     id: string;
     name?: string;
     asksReference?: boolean;
-    errors: Errors;
+    errors: FormErrors;
 }) {
     return (
         <>
@@ -58,7 +57,7 @@ export function FullNameField({
     /** The name that the code itself has. */
     inCode: string | null;
     fullName?: string | null;
-    errors: Errors;
+    errors: FormErrors;
 }) {
     return (
         <Field
