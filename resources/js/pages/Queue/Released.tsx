@@ -94,7 +94,7 @@ export default function Released({
     );
 }
 
-Released.layout = { title: 'Released', section: 'queue', tint: '#3d2f7a' };
+Released.layout = { title: 'Released', section: 'queue', tint: '#3D2F7A' };
 
 /** Why it went before it was ready or without payment, and what is still owed. */
 function noteText({ released, owed }: OrderRow): string {

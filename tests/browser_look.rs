@@ -23,6 +23,10 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
         _ if path.contains("/stock") => ("Sales", "#0D5A4D"),
         _ if ends("/sales") => ("Sales", "#4B2A86"),
         _ if ends("/counter") => ("Sales", "#27479C"),
+        _ if ends("/queue") => ("The shop", "#3D2F7A"),
+        _ if ends("/released-orders") || ends("/unpaid-orders") || path.starts_with("/orders/") => {
+            ("Queue", "#3D2F7A")
+        }
         _ if ends("/status") => ("Status", "#27479C"),
         _ if ends("/readings") => ("Washer", "#0B2C70"),
         _ if ends("/events") => ("Events", "#7D2013"),
@@ -199,7 +203,7 @@ async fn f011_as4_6_a_tablet_has_pictures_with_names(app: Application) {
         .map(a => (a.getAttribute('aria-label') ?? a.textContent).trim())";
     assert_eq!(
         tab.js(names).await,
-        json!(["Sales", "Status", "Events", "Setup", "System"])
+        json!(["Sales", "Queue", "Status", "Events", "Setup", "System"])
     );
     let drawn = "[...document.querySelectorAll('aside nav[aria-label=Main] a, aside nav[aria-label=\"Your machines\"] a')]
         .every(a => a.querySelector('svg, [data-moves], [data-picture]') !== null && a.getBoundingClientRect().width <= 76)";

@@ -11,11 +11,21 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
-import { heldDecisions, noShiftSales, shifts } from '@/lib/routes';
+import { orderText } from '@/lib/queue';
+import { plainStepText } from '@/lib/queueSteps';
+import {
+    heldDecisions,
+    noShiftSales,
+    orders,
+    paymentPhotos,
+    shifts,
+} from '@/lib/routes';
 import type {
     HeldContent,
+    HeldOrder,
     HeldRecordRow,
     RecordKind,
+    SalePayment,
     SaleRef,
     SharedProps,
 } from '@/types';
@@ -34,11 +44,24 @@ const KINDS: Record<RecordKind, string> = {
     sale: 'Sale',
     void_request: 'Void request',
     stock: 'Stock',
+    queue: 'Queue step',
+    payment: 'Payment',
+    payment_undo: 'Undo of a payment',
 };
 
 /** The word for the record others belong to. */
-const parent = (kind: RecordKind | null) =>
-    kind === 'shift_open' ? 'shift' : 'sale';
+function parent(kind: RecordKind | null) {
+    switch (kind) {
+        case 'shift_open':
+            return 'shift';
+        case 'payment':
+            return 'payment';
+        case 'queue':
+            return 'step';
+        default:
+            return 'sale';
+    }
+}
 
 /** Problems the owner can see and still accept the record with. */
 const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price'];
@@ -46,6 +69,10 @@ const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price'];
 function title({ kind, content }: HeldRecordRow): string {
     if (content?.type === 'sale') {
         return `Sale of ${content.total.text}`;
+    }
+
+    if (content?.type === 'payment') {
+        return `Payment of ${content.amount.text}`;
     }
 
     if (content?.type === 'stock') {
@@ -97,7 +124,13 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
         case 'shift_already_closed':
             return 'This shift is already closed';
         case 'void_live':
-            return 'This sale already has a void request';
+            return record.kind === 'payment_undo'
+                ? 'Undoing this payment was already asked for'
+                : 'This sale already has a void request';
+        case 'not_paid':
+            return record.content?.type === 'queue' && record.content.order
+                ? `${record.content.order.number} is not paid.`
+                : 'This order is not paid.';
         case 'waits_for_held': {
             const { belongs_to } = record;
             const what = parent(belongs_to?.kind ?? null);
@@ -164,12 +197,47 @@ function Content({ content }: { content: HeldContent }) {
                             {content.name && `, ${content.name}`}
                         </p>
                     )}
-                    <p>
-                        {paidBy(content.method?.name)}
-                        {content.reference &&
-                            `, reference ${content.reference}`}
-                    </p>
+                    <p>{howPaid(content)}</p>
                     <SaleMarks sale={content} id={content.sale_id} />
+                </div>
+            );
+        case 'queue':
+            return (
+                <div className="flex flex-col gap-2">
+                    <OrderLink order={content.order} />
+                    <ul>
+                        {content.steps.map((step, i) => (
+                            <li key={i}>
+                                {plainStepText(step)}
+                                {content.name && `: ${content.name}`}
+                                {step.reason && `: “${step.reason}”`}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            );
+        case 'payment':
+            return (
+                <div className="flex flex-col gap-2">
+                    <OrderLink order={content.order} />
+                    <p>{howPaid(content)}</p>
+                    <SaleMarks
+                        sale={content}
+                        id={content.payment_id}
+                        photos={paymentPhotos}
+                    />
+                </div>
+            );
+        case 'payment_undo':
+            return (
+                <div className="flex flex-col gap-2">
+                    <OrderLink order={content.order} />
+                    <p>
+                        {content.amount
+                            ? `The payment of ${content.amount.text}`
+                            : 'A held payment'}
+                        : “{content.reason}”
+                    </p>
                 </div>
             );
         case 'stock':
@@ -191,6 +259,27 @@ function Content({ content }: { content: HeldContent }) {
                 </ul>
             );
     }
+}
+
+const howPaid = ({ payment, method, reference }: SalePayment) =>
+    payment === 'later'
+        ? 'Pay later'
+        : [paidBy(method?.name), reference && `reference ${reference}`]
+              .filter(Boolean)
+              .join(', ');
+
+function OrderLink({ order }: { order: HeldOrder | null }) {
+    return (
+        <p>
+            {order ? (
+                <Link href={orders.show.url(order.id)} className={link}>
+                    Order {orderText(order)}
+                </Link>
+            ) : (
+                'For a held sale'
+            )}
+        </p>
+    );
 }
 
 /**

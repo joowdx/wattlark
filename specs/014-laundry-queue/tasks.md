@@ -319,25 +319,25 @@ expects the cash; the first shows the sale as not paid when it closed.
 **Independent test**: records of a whole day, sent late and in another order, give the same orders, stages,
 money and check as the same day sent at once.
 
-- [ ] T066 [P] [US6] Failing tests in `tests/f014_records.rs`: every row of the "Attended | Waited" tables in
+- [X] T066 [P] [US6] Failing tests in `tests/f014_records.rs` and `tests/f014_record_payments.rs`: every row of the "Attended | Waited" tables in
   `contracts/attendant-api.md` for `queue`, `payment`, `payment_undo` and the wider `void_request` (FR-037),
   attended and after waiting; AS6-1 (once, in the order made), AS6-3, AS6-4 (with the owner's `To check`), AS6-5,
   AS8-13; a step for an order whose sale is held, and after it is accepted
-- [ ] T067 [P] [US6] Failing tests in `tests/f014_app_queue.rs`: `GET /queue` and `GET /released-orders` in the
+- [X] T067 [P] [US6] Failing tests in `tests/f014_app_queue.rs`: `GET /queue` and `GET /released-orders` in the
   contract's shape, with and without a shift, no amount but `owed_minor`, no seller (FR-015), not counted as use;
   the revisions in `POST /contact`; 1500 released orders with a fixed number of queries
-- [ ] T068 [P] [US6] `f014_sc007_…` in `tests/f014_generated.rs`: each day sent at once and again with random
+- [X] T068 [P] [US6] `f014_sc007_…` in `tests/f014_generated_offline.rs`: each day sent at once and again with random
   waiting and order of arrival gives the same orders, stages, money and check
-- [ ] T069 [US6] The three kinds in `src/http/requests/records/`, `src/actions/phone_records/apply.rs`,
+- [X] T069 [US6] The three kinds in `src/http/requests/records/`, `src/actions/phone_records/apply.rs`,
   `src/actions/phone_records/references.rs`, `src/actions/phone_records/held.rs` and `src/services/phone_ledger.rs`;
   a held release accepted with the owner's reason in `src/actions/phone_records/decisions.rs`. Needs T066
-- [ ] T070 [US6] `src/http/handlers/api/attendant/queue.rs`, `src/http/handlers/api/attendant/released_orders.rs`,
+- [X] T070 [US6] `src/http/handlers/api/attendant/queue.rs`, `src/http/handlers/api/attendant/released_orders.rs`,
   `src/http/resources/app_orders.rs`, the revisions in `src/http/handlers/api/attendant/contacts.rs`, and routes
   under `WatchingTokens` in `src/routes/api.rs`. Needs T067
-- [ ] T071 [US6] The changed shapes of `contracts/attendant-api.md` in `src/http/resources/app_sales.rs` and
+- [X] T071 [US6] The changed shapes of `contracts/attendant-api.md` in `src/http/resources/app_sales.rs` and
   `src/http/resources/app_shapes.rs`, tests first in `tests/f014_shapes.rs`
-- [ ] T072 [US6] Failing tests in `resources/js/__tests__/queue-check.test.tsx` and
-  `resources/js/__tests__/late-records.test.tsx`; then `To check` in `src/services/queue_view.rs` and
+- [X] T072 [US6] Failing tests in `resources/js/__tests__/queue-check.test.tsx` and
+  `resources/js/__tests__/late-records.test.tsx`; then `To check` in `src/services/queue_checks.rs` and
   `resources/js/pages/Queue/Index.tsx`, and held queue steps and payments in `src/http/resources/held_contents.rs`
   and `resources/js/components/HeldRecordCard.tsx`. Needs T069
 

@@ -1,10 +1,23 @@
-import type { Money, SalePayment, WriteOffReason } from '.';
+import type {
+    Money,
+    OrderRow,
+    OrderStep,
+    SalePayment,
+    WriteOffReason,
+} from '.';
 
 // What a tablet sent that waits for the owner (013 contracts/owner-web.md `held-records`), from
 // src/http/resources/held_records.rs.
 
 export type RecordKind =
-    'shift_open' | 'shift_close' | 'sale' | 'void_request' | 'stock';
+    | 'shift_open'
+    | 'shift_close'
+    | 'sale'
+    | 'void_request'
+    | 'stock'
+    | 'queue'
+    | 'payment'
+    | 'payment_undo';
 
 export type HeldReason =
     | 'made_after_revoke'
@@ -14,6 +27,7 @@ export type HeldReason =
     | 'unknown_price'
     | 'shift_already_closed'
     | 'void_live'
+    | 'not_paid'
     | 'waits_for_held'
     | 'unreadable'
     | 'cannot_store';
@@ -25,6 +39,11 @@ export type SaleRef = {
     shift_id: string | null;
     date: string;
 };
+
+/** The order a record is about, by what is on its bag. */
+export type HeldOrder = Pick<OrderRow, 'id' | 'number' | 'name'>;
+
+export type HeldStep = Pick<OrderStep, 'step' | 'run' | 'machine' | 'reason'>;
 
 export type HeldContent =
     | { type: 'shift_open'; opening_float: Money }
@@ -55,6 +74,28 @@ export type HeldContent =
               reason: WriteOffReason | null;
               note: string | null;
           }[];
+      }
+    /** `order` is null while the sale that makes it is held. */
+    | {
+          type: 'queue';
+          order: HeldOrder | null;
+          /** The name that the record gives the order. */
+          name: string | null;
+          steps: HeldStep[];
+      }
+    | (SalePayment & {
+          type: 'payment';
+          /** The stored payment, once accepted. */
+          payment_id: string | null;
+          order: HeldOrder | null;
+          amount: Money;
+      })
+    /** `amount` is null while the payment itself is held. */
+    | {
+          type: 'payment_undo';
+          reason: string;
+          order: HeldOrder | null;
+          amount: Money | null;
       };
 
 export type HeldRecordRow = {

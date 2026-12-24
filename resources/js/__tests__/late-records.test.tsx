@@ -253,6 +253,138 @@ describe('held records', () => {
         expect(text()).toContain('Float ₱500.00');
     });
 
+    const ORDER = { id: 'o27', number: 27, name: 'Mrs. Reyes' };
+
+    it('f014 AS6-1 held steps say what was marked on which order', () => {
+        render(
+            <HeldRecords
+                open={[
+                    held({
+                        kind: 'queue',
+                        reason: 'cannot_store',
+                        content: {
+                            type: 'queue',
+                            order: ORDER,
+                            name: null,
+                            steps: [
+                                {
+                                    step: 'put_in',
+                                    run: { kind: 'washer', no: 2 },
+                                    machine: 'Washer 1',
+                                    reason: null,
+                                },
+                                {
+                                    step: 'not_done',
+                                    run: { kind: 'dryer', no: 1 },
+                                    machine: null,
+                                    reason: 'It rained in',
+                                },
+                            ],
+                        },
+                    }),
+                ]}
+                decided={[]}
+            />,
+        );
+        expect(text()).toContain('Queue step');
+        const steps = screen.getAllByRole('listitem').map((li) => text(li));
+        expect(steps).toContain('Wash 2 put in Washer 1');
+        expect(steps).toContain('Dry not done: “It rained in”');
+        const link = screen.getByRole('link', { name: 'Order 27 Mrs. Reyes' });
+        expect(link.getAttribute('href')).toBe('/orders/o27');
+    });
+
+    it('f014 FR-016 a held release says that the order is not paid', () => {
+        render(
+            <HeldRecords
+                open={[
+                    held({
+                        kind: 'queue',
+                        reason: 'not_paid',
+                        content: {
+                            type: 'queue',
+                            order: ORDER,
+                            name: null,
+                            steps: [
+                                {
+                                    step: 'released',
+                                    run: null,
+                                    machine: null,
+                                    reason: null,
+                                },
+                            ],
+                        },
+                    }),
+                ]}
+                decided={[]}
+            />,
+        );
+        expect(text(screen.getByTestId('held-reason'))).toBe('27 is not paid.');
+    });
+
+    it('f014 AS8-13 a held payment says how much, how and for which order', () => {
+        render(
+            <HeldRecords
+                open={[
+                    held({
+                        kind: 'payment',
+                        reason: 'reference_used',
+                        content: {
+                            type: 'payment',
+                            payment: 'method',
+                            payment_id: null,
+                            order: ORDER,
+                            amount: peso(14_000),
+                            method: { id: 'm-gcash', name: 'GCash' },
+                            reference: 'GC-1',
+                            ref_source: 'typed',
+                            ref_read: null,
+                            photo: 'none',
+                            receipt_amount: null,
+                            old_details: false,
+                        },
+                    }),
+                    held({
+                        id: 'rec-2',
+                        kind: 'payment_undo',
+                        reason: 'waits_for_held',
+                        belongs_to: { id: 'rec-1', kind: 'payment' },
+                        content: {
+                            type: 'payment_undo',
+                            reason: 'Wrong order',
+                            order: null,
+                            amount: null,
+                        },
+                    }),
+                ]}
+                decided={[]}
+            />,
+        );
+        const page = text();
+        expect(page).toContain('Payment of ₱140.00');
+        expect(page).toContain('GCash, reference GC-1');
+        expect(page).toContain('Belongs to a held payment');
+        expect(page).toContain('A held payment: “Wrong order”');
+    });
+
+    it('f014 AS8-1 a held sale to be paid later says so', () => {
+        const sale = held().content as Extract<
+            HeldRecordRow['content'],
+            { type: 'sale' }
+        >;
+        const content = {
+            ...sale,
+            payment: 'later' as const,
+            method: null,
+            reference: null,
+            ref_source: null,
+            order_number: 27,
+        };
+        render(<HeldRecords open={[held({ content })]} decided={[]} />);
+        expect(text()).toContain('Order 27');
+        expect(text()).toContain('Pay later');
+    });
+
     it('f013 AS6-4 the owner decides with a reason, and may decide what belongs to it too', () => {
         render(<HeldRecords open={[held({ waiting: 2 })]} decided={[]} />);
         fireEvent.change(screen.getByLabelText('Reason'), {

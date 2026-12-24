@@ -130,6 +130,7 @@ const MACHINES = [
 const show = (orders: OrderRow[], machines = MACHINES) =>
     render(
         <Queue
+            to_check={[]}
             orders={orders}
             machines={machines}
             till={{ open_shift: null, methods: [] }}
@@ -478,6 +479,7 @@ describe('an order in the queue', () => {
         });
         rerender(
             <Queue
+                to_check={[]}
                 orders={[changed]}
                 machines={MACHINES}
                 till={{ open_shift: null, methods: [] }}

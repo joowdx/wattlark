@@ -91,6 +91,7 @@ const released = (number: number, more: Partial<OrderRow> = {}) =>
 
 const queue = (orders: OrderRow[], back?: OrderRow[]) => (
     <Queue
+        to_check={[]}
         orders={orders}
         released={back}
         machines={[]}

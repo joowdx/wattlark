@@ -4,6 +4,7 @@ import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import OrderSheet from '@/components/OrderSheet';
 import PageHeader from '@/components/PageHeader';
+import QueueChecks from '@/components/QueueChecks';
 import QueueGroups from '@/components/QueueGroups';
 import QueueTabs from '@/components/QueueTabs';
 import StepDone from '@/components/StepDone';
@@ -13,12 +14,20 @@ import { isFound } from '@/lib/queue';
 import { refresh } from '@/lib/refresh';
 import type { Flash, QueuePage, SharedProps } from '@/types';
 
-const SHOWN = ['orders', 'machines', 'till', 'server_now_ms', 'unpaidOrders'];
+const SHOWN = [
+    'orders',
+    'machines',
+    'to_check',
+    'till',
+    'server_now_ms',
+    'unpaidOrders',
+];
 
 /** The shop's orders by stage, their steps, and the search (014 US2, US3). */
 export default function Queue({
     orders,
     machines,
+    to_check,
     till,
     server_now_ms,
     released,
@@ -64,6 +73,7 @@ export default function Queue({
             <p aria-live="polite" className="sr-only">
                 {searching && !missing && `${found.length} found`}
             </p>
+            {!searching && <QueueChecks checks={to_check} tz={tz} />}
             {found.length === 0 ? (
                 <Empty>
                     {searching ? nothingText(missing) : 'Nothing in the queue.'}
@@ -96,4 +106,4 @@ export default function Queue({
 const nothingText = (missing: boolean) =>
     missing ? 'Looking in the released orders…' : 'No order found.';
 
-Queue.layout = { title: 'Queue', section: 'queue', tint: '#3d2f7a' };
+Queue.layout = { title: 'Queue', section: 'queue', tint: '#3D2F7A' };

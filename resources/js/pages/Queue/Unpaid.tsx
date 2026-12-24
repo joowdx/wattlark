@@ -98,4 +98,4 @@ export default function Unpaid({
     );
 }
 
-Unpaid.layout = { title: 'Not paid', section: 'queue', tint: '#3d2f7a' };
+Unpaid.layout = { title: 'Not paid', section: 'queue', tint: '#3D2F7A' };

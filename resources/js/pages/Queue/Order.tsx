@@ -120,7 +120,7 @@ export default function OrderPage({
 OrderPage.layout = ({ order }: { order: OrderRow }) => ({
     title: `Order ${order.number}`,
     section: 'queue',
-    tint: '#3d2f7a',
+    tint: '#3D2F7A',
 });
 
 /** Where a wash or a dry is, or was. */

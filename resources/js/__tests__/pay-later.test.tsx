@@ -175,7 +175,13 @@ const press = (name: string | RegExp) =>
 const submit = () => fireEvent.submit(sheet().querySelector('form')!);
 const openOrder = (of: OrderRow) => {
     render(
-        <Queue orders={[of]} machines={[]} till={TILL} server_now_ms={NOW} />,
+        <Queue
+            orders={[of]}
+            machines={[]}
+            to_check={[]}
+            till={TILL}
+            server_now_ms={NOW}
+        />,
     );
     fireEvent.click(document.querySelector('[data-order="27"]')!);
 };
@@ -283,6 +289,7 @@ describe('an order that is not paid', () => {
         ];
         render(
             <Queue
+                to_check={[]}
                 orders={stages.map((stage, i) =>
                     order(stage, { id: stage, number: i + 1 }),
                 )}

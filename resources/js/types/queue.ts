@@ -70,7 +70,27 @@ export type QueuePage = {
     till: Till;
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
+    to_check: CheckRow[];
 };
+
+/**
+ * A step of an order in the queue, or of one released lately, that the owner should look at. `by`
+ * and `at_ms` are of the step or the payment that counts.
+ */
+export type CheckRow = { order_id: string; number: number } & (
+    | {
+          what: 'put_in_twice';
+          kind: RunKind;
+          /** Which of the order's washes or dries; null when it has one. */
+          no: number | null;
+          machine: string;
+          by: string;
+          at_ms: number;
+      }
+    | { what: 'released_twice'; by: string; at_ms: number }
+    | { what: 'late_step' }
+    | { what: 'paid_twice'; amount: Money; by: string; at_ms: number }
+);
 
 /** An order on the list of those not paid. */
 export type UnpaidRow = OrderRow & { sold_by: string };

@@ -43,10 +43,10 @@ count payment undos too.
 
 | Case | Text |
 |---|---|
-| run put in twice | `Two tablets marked the wash of 27. It counts once, for Washer 2 (Jun, 14:02).` |
-| released twice | `27 was released twice. The first counts (Ana, 17:40).` |
+| run put in twice | `Two tablets marked the wash of 27. It counts once, for Washer 2 (Jun, 2:02 PM).` |
+| released twice | `27 was released twice. The first counts (Ana, 5:40 PM).` |
 | other step | `A step of 27 came too late and had no effect.` |
-| two payments | `27 was paid twice. Jun's ₱140.00 of 14:02 counts. Undo the wrong one.` |
+| two payments | `27 was paid twice. Jun's ₱140.00 of 2:02 PM counts. Undo the wrong one.` |
 
 - A new `queue` event on the live feed reloads the page's data, on `Status` and a machine's page too.
 

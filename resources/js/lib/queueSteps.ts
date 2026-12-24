@@ -1,9 +1,11 @@
 import type { NoEffect, OrderRow, OrderStep, RunSent } from '@/types';
 
 /** What was sold, by name; numbered when the order has more than one of its kind. */
-function runText({ kind, no }: RunSent, { runs }: Pick<OrderRow, 'runs'>) {
+function runText({ kind, no }: RunSent, runs?: RunSent[]) {
     const name = kind === 'washer' ? 'Wash' : 'Dry';
-    const several = runs.filter((r) => r.kind === kind).length > 1;
+    const several = runs
+        ? runs.filter((r) => r.kind === kind).length > 1
+        : no > 1;
 
     return several ? `${name} ${no}` : name;
 }
@@ -14,13 +16,26 @@ export function stepText(
     steps: OrderStep[],
     order: Pick<OrderRow, 'runs'>,
 ): string {
-    const run = step.run ? runText(step.run, order) : '';
+    const undone = steps.find((s) => s.id === step.undoes);
+
+    return undone
+        ? `Took back: ${stepText(undone, steps, order)}`
+        : plainStepText(step, order.runs);
+}
+
+/** The same without the order: which step an undo takes back is not known. */
+export function plainStepText(
+    step: Pick<OrderStep, 'step' | 'run' | 'machine'>,
+    runs?: RunSent[],
+): string {
+    const run = step.run ? runText(step.run, runs) : '';
+    const machine = step.machine ?? 'an unknown machine';
 
     switch (step.step) {
         case 'put_in':
-            return `${run} put in ${step.machine}`;
+            return `${run} put in ${machine}`;
         case 'move':
-            return `${run} is in ${step.machine} instead`;
+            return `${run} is in ${machine} instead`;
         case 'take_out':
             return `${run} taken out`;
         case 'still_in':
@@ -33,13 +48,8 @@ export function stepText(
             return 'Released';
         case 'named':
             return 'Name written';
-        case 'undo': {
-            const undone = steps.find((s) => s.id === step.undoes);
-
-            return undone
-                ? `Took back: ${stepText(undone, steps, order)}`
-                : 'Took a step back';
-        }
+        case 'undo':
+            return 'Took a step back';
     }
 }
 
