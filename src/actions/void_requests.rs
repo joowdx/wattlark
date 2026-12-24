@@ -1,7 +1,6 @@
 //! Asking to void a sale (003 AS3-1, AS3-5, AS3-6). A void is new entries only: the request, then
 //! the owner's answer. The owner's own request is approved at once (FR-011).
 
-use laravel::db;
 use laravel::model::create;
 
 use super::{Refusal, void_decisions};
@@ -10,6 +9,7 @@ use crate::models::{
     VoidHistory, VoidRequest,
 };
 use crate::services::sales_ledger;
+use crate::support::transaction;
 
 pub async fn request(
     actor: &User,
@@ -17,7 +17,7 @@ pub async fn request(
     reason: &str,
     now_ms: i64,
 ) -> laravel::Result<VoidRequest> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let history = VoidHistory::of(&[sale.id])
             .await?
             .remove(&sale.id)

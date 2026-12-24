@@ -1,7 +1,6 @@
 //! Vendor accounts: add, change the password, and the server's own status changes (001 FR-020).
 //! The password is sealed with the account id, so it is written once the row exists.
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::json;
@@ -13,6 +12,7 @@ use crate::models::{
 use crate::services::SecretBox;
 use crate::services::recorder::Recorder;
 use crate::services::secret_box::Secret;
+use crate::support::transaction;
 
 pub struct NewAccount {
     pub vendor: Vendor,
@@ -27,7 +27,7 @@ pub async fn create(
     secrets: &SecretBox,
     now_ms: i64,
 ) -> laravel::Result<Account> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let taken = Account::query()
             .filter(Account::shop_id.eq(shop))
             .filter(Account::vendor.eq(new.vendor))
@@ -76,7 +76,7 @@ pub async fn set_password(
     recorder: &Recorder,
     now_ms: i64,
 ) -> laravel::Result<Account> {
-    let updated = db::transaction(async |_| {
+    let updated = transaction::write(async || {
         seal(account.id, &password, secrets, now_ms).await?;
         AuditEntry::append(NewAuditEntry {
             actor: Some(actor),
@@ -119,7 +119,7 @@ pub async fn change_status(
     status: AccountStatus,
     reason: &str,
 ) -> laravel::Result<bool> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let changed = update!(
             Account::query()
                 .filter(Account::id.eq(account))

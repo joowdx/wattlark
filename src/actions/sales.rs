@@ -14,7 +14,7 @@ use crate::models::{
     Payment, Sale, SaleLine, SaleState, Shift, Shop, User, VoidHistory,
 };
 use crate::services::sales_ledger;
-use crate::support::{Money, shop_time};
+use crate::support::{Money, shop_time, transaction};
 
 pub struct NewSale {
     pub submit_key: String,
@@ -48,7 +48,7 @@ pub async fn record(
     if let Some(sale) = known(shift.shop_id, &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = db::transaction(async |_| store(actor, shift, &new, now_ms).await).await;
+    let stored = transaction::write(async || store(actor, shift, &new, now_ms).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {

@@ -1,0 +1,157 @@
+//! Actions beside other writers: the recorder stores readings all the time, and two people can
+//! save at once. A save waits its turn; it never fails because someone else wrote.
+
+mod f003_common;
+
+use std::time::Duration;
+
+use app::actions::sales::{self, NewLine, NewSale};
+use app::actions::{catalogue_items, shift_closings, shifts};
+use app::models::{AuditEntry, ChainStatus, Payment, Plug, Reading, Sale, Shift};
+use app::support::{Money, now_ms};
+use f003_common::*;
+use laravel::db;
+use laravel::testing::prelude::*;
+use tempfile::TempDir;
+
+const ROUNDS: i64 = 150;
+
+thread_local! {
+    /// Deleted when the test's thread ends.
+    static DIR: TempDir = TempDir::new().unwrap();
+}
+
+/// An app on its own database file. The usual test app keeps the whole test in one transaction
+/// on one connection, where writers never meet.
+fn on_its_own_file() -> Application {
+    let file = DIR.with(|dir| dir.path().join("shop.db"));
+    let url = format!(
+        "sqlite://{}?mode=rwc&journal_mode=wal&synchronous=normal",
+        file.display()
+    );
+    app::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_env("DATABASE_URL", url)
+        .create()
+}
+
+async fn migrated_pos(app: &Application) -> Pos {
+    app.command("migrate --force").await.assert_successful();
+    pos().await
+}
+
+fn reading(plug: &Plug, ts_ms: i64) -> Reading {
+    Reading {
+        device_id: plug.id,
+        ts_ms,
+        shop_id: plug.shop_id,
+        machine_id: None,
+        power_w: 1.5,
+        voltage_v: None,
+        current_a: None,
+        relay_on: true,
+    }
+}
+
+/// Stores readings without a pause, as many plugs together do, until dropped.
+async fn keep_recording(plug: &Plug) {
+    for ts_ms in now_ms()..=i64::MAX {
+        reading(plug, ts_ms).record().await.unwrap();
+    }
+}
+
+async fn sell_detergent(p: &Pos, shift: &Shift, key: String) -> laravel::Result<Sale> {
+    let line = NewLine {
+        item_id: p.detergent.id,
+        machine_id: None,
+        quantity: 1,
+        shown_minor: 1_500,
+    };
+    let sale = NewSale {
+        submit_key: key,
+        payment: Payment::Cash,
+        gcash_ref: None,
+        lines: vec![line],
+    };
+    sales::record(&p.ana, shift, sale, now_ms()).await
+}
+
+/// Opens a shift, sells once and closes it, `ROUNDS` times.
+async fn work_shifts(p: &Pos) {
+    for round in 0..ROUNDS {
+        let shift = shifts::open(&p.ana, p.shop.id, Money(0), now_ms())
+            .await
+            .unwrap_or_else(|e| panic!("round {round}, open: {e:?}"));
+        sell_detergent(p, &shift, format!("submit-key-{round:06}"))
+            .await
+            .unwrap_or_else(|e| panic!("round {round}, sale: {e:?}"));
+        shift_closings::close(&p.ana, &shift, Money(1_500), now_ms())
+            .await
+            .unwrap_or_else(|e| panic!("round {round}, close: {e:?}"));
+    }
+}
+
+/// Changes one price `ROUNDS` times.
+async fn change_prices(p: &Pos) {
+    for round in 0..ROUNDS {
+        let price = catalogue_items::ItemChanges {
+            price: Some(Money(6_001 + round)),
+            ..Default::default()
+        };
+        catalogue_items::update(p.owner.id, &p.wash, price, now_ms())
+            .await
+            .unwrap_or_else(|e| panic!("round {round}, price: {e:?}"));
+    }
+}
+
+#[laravel::test(app = on_its_own_file)]
+async fn saves_never_fail_beside_a_constant_writer(app: Application) {
+    let p = migrated_pos(&app).await;
+    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    tokio::select! {
+        () = keep_recording(&plug) => unreachable!("the writer never ends"),
+        () = work_shifts(&p) => {}
+    }
+    assert_eq!(count("sales").await, ROUNDS);
+}
+
+#[laravel::test(app = on_its_own_file)]
+async fn the_audit_chain_stays_whole_when_actions_run_together(app: Application) {
+    let p = migrated_pos(&app).await;
+    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    tokio::select! {
+        () = keep_recording(&plug) => unreachable!("the writer never ends"),
+        _ = async { tokio::join!(work_shifts(&p), change_prices(&p)) } => {}
+    }
+    // Open, sale and close each round, and one price change.
+    assert_eq!(
+        AuditEntry::verify_chain().await.unwrap(),
+        ChainStatus::Intact {
+            entries: 4 * ROUNDS as u64
+        }
+    );
+}
+
+/// Retention deletes a day of readings in one transaction, which holds the write lock for a while.
+#[laravel::test(app = on_its_own_file)]
+async fn a_save_waits_for_a_long_write_to_end(app: Application) {
+    let p = migrated_pos(&app).await;
+    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    let shift = shifts::open(&p.ana, p.shop.id, Money(0), now_ms())
+        .await
+        .unwrap();
+    let (locked, lock_held) = tokio::sync::oneshot::channel();
+    let long_write = db::transaction(async |_| {
+        reading(&plug, now_ms()).record().await?;
+        locked.send(()).unwrap();
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        Ok(())
+    });
+    let close = async {
+        lock_held.await.unwrap();
+        shift_closings::close(&p.ana, &shift, Money(0), now_ms()).await
+    };
+    let (written, closed) = tokio::join!(long_write, close);
+    written.unwrap();
+    assert!(!closed.unwrap().is_open());
+}

@@ -1,7 +1,6 @@
 //! The price list (003 US2): add an item with its first price, rename, retire or reactivate it,
 //! and change its price. A price is never edited; a change appends one (research R8).
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
@@ -11,7 +10,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice, NewAuditEntry,
 };
 use crate::services::sales_ledger;
-use crate::support::Money;
+use crate::support::{Money, transaction};
 
 pub struct NewItem {
     pub name: String,
@@ -33,7 +32,7 @@ pub async fn create(
     new: NewItem,
     now_ms: i64,
 ) -> laravel::Result<CatalogueItem> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         refuse_taken_name(shop, &new.name, None).await?;
         let item = create!(CatalogueItem {
             shop_id: shop,
@@ -64,7 +63,7 @@ pub async fn update(
         price,
     } = changes;
     let name = name.map(|n| n.trim().to_owned());
-    db::transaction(async |_| {
+    transaction::write(async || {
         if let Some(n) = &name {
             refuse_taken_name(item.shop_id, n, Some(item.id)).await?;
         }

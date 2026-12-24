@@ -1,17 +1,16 @@
 //! Opening a shift (003 AS1-1, AS1-7). One shift per shop is open at a time; the refusal names
 //! who has it (research R5), and the unique index makes the race safe.
 
-use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 
 use super::Refusal;
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Shift, User};
 use crate::services::sales_ledger;
-use crate::support::Money;
+use crate::support::{Money, transaction};
 
 pub async fn open(actor: &User, shop: Uuid, float: Money, now_ms: i64) -> laravel::Result<Shift> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         if let Some(open) = Shift::open_in(shop).await? {
             return Err(refuse_open(&open).await);
         }

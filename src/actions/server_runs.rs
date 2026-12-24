@@ -1,12 +1,12 @@
 //! The server witnessing itself (001 research R7): a run per start, `server_stopped` gaps for
 //! the time it was down and `clock_adjusted` events when the wall clock jumps.
 
-use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 
 use crate::models::{Assignment, Event, EventKind, GapCause, Plug, Reading, ServerRun, Shop};
 use crate::services::recorder::STOPPED_MIN_MS;
+use crate::support::transaction;
 
 /// A wall-clock change larger than this (either way) is recorded as `clock_adjusted`.
 pub const CLOCK_JUMP_MS: i64 = 60_000;
@@ -14,7 +14,7 @@ pub const CLOCK_JUMP_MS: i64 = 60_000;
 /// Closes the events a stopped server left open at its last heartbeat, gives every enabled plug
 /// a `server_stopped` gap when the stop lasted [`STOPPED_MIN_MS`] or more, and starts a new run.
 pub async fn start(now: i64) -> laravel::Result<ServerRun> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         if let Some(beat) = ServerRun::last_heartbeat().await? {
             let in_gap = Event::close_all_open(beat, "closed when the server stopped").await?;
             if now - beat >= STOPPED_MIN_MS {
@@ -68,12 +68,15 @@ async fn stopped_gaps(beat: i64, now: i64, in_gap: &[Uuid]) -> laravel::Result<(
 
 /// Writes `run`'s heartbeat and, after a wall-clock jump, a `clock_adjusted` event for every shop.
 pub async fn beat(run: Uuid, wall: i64, jump: i64) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    let jumped = jump.abs() > CLOCK_JUMP_MS;
+    if jumped {
+        tracing::warn!(jump_ms = jump, "wall clock changed");
+    }
+    transaction::write(async || {
         ServerRun::beat(run, wall).await?;
-        if jump.abs() <= CLOCK_JUMP_MS {
+        if !jumped {
             return Ok(());
         }
-        tracing::warn!(jump_ms = jump, "wall clock changed");
         for shop in Shop::query()
             .order_by(Shop::created_ms)
             .order_by(Shop::name)
