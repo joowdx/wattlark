@@ -6,7 +6,7 @@ use laravel::prelude::*;
 
 use crate::actions::reconciliations::{Period, reconcile};
 use crate::config::Wattlark;
-use crate::http::resources::{PeriodResource, ReconciliationPage, TogetherResource};
+use crate::http::resources::{PeriodResource, ReconciliationPage, SoldLoads, TogetherResource};
 use crate::models::{ReconciliationInputs, Shift, User};
 use crate::services::Clock;
 
@@ -47,6 +47,7 @@ pub async fn show(
             totals => page.totals,
             open => page.open,
             together,
+            loads => SoldLoads::new(&reconciliation).await?,
             shop_id => shift.shop_id,
             grace_minutes => grace / 60_000,
         },

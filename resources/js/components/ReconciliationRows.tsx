@@ -39,6 +39,15 @@ export function notesOf(row: MachineRow, tz: string) {
     );
 }
 
+/** How many of the sold runs are not paid yet, said beside their count (014 AS4-9). */
+export function NotPaidYet({ row }: { row: MachineRow }) {
+    return row.owed > 0 ? (
+        <span className="block text-sm font-normal text-warning">
+            {row.owed} not paid yet
+        </span>
+    ) : null;
+}
+
 /** One row per machine, sold against counted (004 US1). */
 export default function ReconciliationRows({
     label,
@@ -75,7 +84,12 @@ export default function ReconciliationRows({
                     key: 'sold',
                     label: 'Sold',
                     align: 'end',
-                    cell: (row) => row.sold,
+                    cell: (row) => (
+                        <>
+                            {row.sold}
+                            <NotPaidYet row={row} />
+                        </>
+                    ),
                 },
                 {
                     key: 'counted',

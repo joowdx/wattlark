@@ -52,6 +52,7 @@ export type MachineRow = {
     voided: number;
     voided_after_close: boolean;
     pending: number;
+    owed: number;
     counted: number;
     counted_low: number;
     at_least: boolean;
@@ -64,6 +65,7 @@ export type MachineRow = {
     by: number | null;
     verdict_label: string;
     causes_label: string | null;
+    hint_label: string | null;
     stretches: Stretch[];
     href: string;
 };
@@ -75,14 +77,28 @@ export type ReconciliationTotals = {
     by_verdict: Record<Verdict, number>;
 };
 
+/** Sold washes and dries that no machine has: waiting when the period ended, or not done. */
+export type SoldLoads = {
+    waiting: { washes: number; dries: number };
+    not_done: {
+        order_id: string;
+        number: number;
+        kind: 'washer' | 'dryer';
+        reason: string;
+        attendant: string;
+        ts_ms: number;
+    }[];
+};
+
 /** `no_shift` is there only on what no shift owns. */
 export type TimelineEntry = { no_shift?: true } & (
     | {
-          kind: 'sale';
+          kind: 'put_in';
           ts_ms: number;
           attendant: string;
+          number: number;
           item: string;
-          quantity: number;
+          owed: boolean;
           state: 'recorded' | 'void_pending' | 'voided' | 'void_rejected';
           state_label: string;
       }

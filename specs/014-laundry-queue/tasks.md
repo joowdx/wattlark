@@ -221,16 +221,16 @@ shows each stage and machine without a reload.
 **Independent test**: sell washes in one shift and put some in during the next, with matching cycles: both match.
 One more cycle that nobody recorded shows.
 
-- [ ] T042 [P] [US4] Failing tests in `tests/f014_check.rs`: AS4-1 to AS4-8, a run put in minutes before a closing
+- [X] T042 [P] [US4] Failing tests in `tests/f014_check.rs`: AS4-1 to AS4-8, a run put in minutes before a closing
   (the grace time of 004), a run whose release was undone, and two orders sharing one dryer
-- [ ] T043 [P] [US4] Generated days in `tests/f014_generated.rs`: `f014_sc004_…` (every load marked, sold in one
+- [X] T043 [P] [US4] Generated days in `tests/f014_generated.rs`: `f014_sc004_…` (every load marked, sold in one
   shift and washed in another: Matches) and `f014_sc005_…` (a cycle nobody recorded always shows)
-- [ ] T044 [P] [US4] Failing tests of the texts of `contracts/owner-web.md` "The check" in
+- [X] T044 [P] [US4] Failing tests of the texts of `contracts/owner-web.md` "The check" in
   `resources/js/__tests__/reconciliation.test.tsx`
-- [ ] T045 [US4] Runs waiting at the end of the period, runs not done, and the hint in
+- [X] T045 [US4] Runs waiting at the end of the period, runs not done, and the hint in
   `src/actions/reconciliations/mod.rs`, `src/actions/reconciliations/verdict.rs` and
   `src/actions/reconciliations/timeline.rs`. Needs T042
-- [ ] T046 [US4] `src/http/resources/reconciliations.rs`, `src/http/resources/timeline_entries.rs`,
+- [X] T046 [US4] `src/http/resources/reconciliations.rs`, `src/http/resources/timeline_entries.rs`,
   `resources/js/components/ReconciliationRows.tsx` and the pages in `resources/js/pages/Reconciliation/`. Needs T044
   and T045
 

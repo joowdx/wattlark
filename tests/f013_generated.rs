@@ -360,6 +360,8 @@ fn crowded(dice: &mut Dice) -> Inputs {
             let length = shift.closed_ms.unwrap() - shift.opened_ms;
             RunIn {
                 order_id: uuid7(),
+                number: 1,
+                owed: false,
                 machine_id: machine.id,
                 ts_ms: shift.opened_ms + dice.roll((length / MINUTE) as u64) * MINUTE,
                 put_in_by: shift.opened_by,

@@ -14,7 +14,10 @@ const COLOURS: Partial<Record<Verdict, string>> = {
 export default function VerdictBadge({
     row,
 }: {
-    row: Pick<MachineRow, 'verdict' | 'verdict_label' | 'causes_label'>;
+    row: Pick<
+        MachineRow,
+        'verdict' | 'verdict_label' | 'causes_label' | 'hint_label'
+    >;
 }) {
     return (
         <span
@@ -28,6 +31,9 @@ export default function VerdictBadge({
                 <span className="text-sm text-muted-foreground">
                     {row.causes_label}
                 </span>
+            )}
+            {row.hint_label && (
+                <span className="text-sm">{row.hint_label}</span>
             )}
         </span>
     );

@@ -3,8 +3,8 @@
 #![allow(dead_code)]
 
 use app::models::{
-    AuditAction, AuditEntity, AuditEntry, Machine, NewAuditEntry, Order, OrderNumber, QueueEntry,
-    QueueStep, Sale, SaleLine,
+    AuditAction, AuditEntity, AuditEntry, Machine, MachineKind, NewAuditEntry, Order, OrderNumber,
+    QueueEntry, QueueStep, Sale, SaleLine,
 };
 use app::services::queue_ledger;
 use laravel::model::create;
@@ -80,41 +80,67 @@ pub async fn put_in(sale: &Sale, machine: Uuid, ts_ms: i64) {
 
 /// Wash or dry `no` of `order` put in `machine`, sold or not.
 pub async fn step_of(sale: &Sale, order: &Order, machine: &Machine, no: i64, ts_ms: i64) {
-    let step = create!(QueueEntry {
-        shop_id: sale.shop_id,
-        order_id: order.id,
-        step: QueueStep::PutIn,
-        run_kind: Some(machine.kind),
-        run_no: Some(no),
-        machine_id: Some(machine.id),
-        user_id: sale.recorded_by,
-        ts_ms,
-        arrived_ms: ts_ms,
-        time_certain: true,
-        submit_key: laravel::str::random(32),
-        position: 1,
-    })
-    .await
-    .unwrap();
-    let data = queue_ledger::entry_data(&step);
-    record(sale, AuditEntity::QueueEntry, step.id, data).await;
+    let step = Step {
+        run: Some((machine.kind, no)),
+        machine: Some(machine.id),
+        ..Step::new(QueueStep::PutIn)
+    };
+    step.save(sale, order, ts_ms).await;
 }
 
 /// `order` given back at `ts_ms`.
 pub async fn released(sale: &Sale, order: &Order, ts_ms: i64) {
-    let step = create!(QueueEntry {
-        shop_id: sale.shop_id,
-        order_id: order.id,
-        step: QueueStep::Released,
-        user_id: sale.recorded_by,
-        ts_ms,
-        arrived_ms: ts_ms,
-        time_certain: true,
-        submit_key: laravel::str::random(32),
-        position: 1,
-    })
-    .await
-    .unwrap();
-    let data = queue_ledger::entry_data(&step);
-    record(sale, AuditEntity::QueueEntry, step.id, data).await;
+    Step::new(QueueStep::Released)
+        .save(sale, order, ts_ms)
+        .await;
+}
+
+/// A step to store, with what its kind needs.
+pub struct Step {
+    pub step: QueueStep,
+    pub run: Option<(MachineKind, i64)>,
+    pub machine: Option<Uuid>,
+    pub reason: Option<&'static str>,
+    pub undoes: Option<Uuid>,
+}
+
+impl Step {
+    pub fn new(step: QueueStep) -> Self {
+        Self {
+            step,
+            run: None,
+            machine: None,
+            reason: None,
+            undoes: None,
+        }
+    }
+
+    /// By whoever recorded the sale.
+    pub async fn save(self, sale: &Sale, order: &Order, ts_ms: i64) -> QueueEntry {
+        self.save_by(sale, order, sale.recorded_by, ts_ms).await
+    }
+
+    pub async fn save_by(self, sale: &Sale, order: &Order, by: Uuid, ts_ms: i64) -> QueueEntry {
+        let entry = create!(QueueEntry {
+            shop_id: sale.shop_id,
+            order_id: order.id,
+            step: self.step,
+            run_kind: self.run.map(|(kind, _)| kind),
+            run_no: self.run.map(|(_, no)| no),
+            machine_id: self.machine,
+            reason: self.reason.map(str::to_owned),
+            undoes_id: self.undoes,
+            user_id: by,
+            ts_ms,
+            arrived_ms: ts_ms,
+            time_certain: true,
+            submit_key: laravel::str::random(32),
+            position: 1,
+        })
+        .await
+        .unwrap();
+        let data = queue_ledger::entry_data(&entry);
+        record(sale, AuditEntity::QueueEntry, entry.id, data).await;
+        entry
+    }
 }

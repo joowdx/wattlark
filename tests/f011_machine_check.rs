@@ -120,9 +120,9 @@ async fn f011_as2_3_the_machines_day_marks_what_no_shift_owns(app: Application) 
     assert_eq!(
         seen,
         [
-            ("sale", true),
+            ("put_in", true),
             ("cycle", true),
-            ("sale", false),
+            ("put_in", false),
             ("cycle", false)
         ]
     );

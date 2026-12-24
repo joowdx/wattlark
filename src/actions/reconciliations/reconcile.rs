@@ -1,7 +1,7 @@
 //! Putting a period's rows together: choose the shifts, attribute, count, decide, total.
 
 use super::scope::Scope;
-use super::{Inputs, MachineRow, Period, Reconciliation, Totals, Verdict};
+use super::{Inputs, MachineRow, NotDoneIn, Period, Reconciliation, Totals, Verdict};
 
 pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -> Reconciliation {
     let scope = Scope::new(inputs, period, grace_ms, now_ms);
@@ -25,7 +25,15 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
         .collect();
     sort(&mut no_shift);
     let together = scope.together.clone();
+    let mut not_done: Vec<NotDoneIn> = scope
+        .not_done()
+        .chain(apart.iter().flat_map(Scope::not_done))
+        .cloned()
+        .collect();
+    not_done.sort_by_key(|n| n.ts_ms);
     Reconciliation {
+        waiting: scope.waiting,
+        not_done,
         totals: totals(rows.iter().chain(&no_shift)),
         shop_stretches: match &apart {
             Some(apart) if !no_shift.is_empty() => scope.shop_stretches_with(apart),

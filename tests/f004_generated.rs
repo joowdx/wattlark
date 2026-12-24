@@ -124,6 +124,8 @@ fn generate(seed: u64, gaps: usize) -> Shop {
             let ts = rng.random_range(s.opened_ms / MIN..end / MIN) * MIN;
             runs.push(RunIn {
                 order_id: uuid7(),
+                number: 1,
+                owed: false,
                 machine_id: one(rng, &machines).id,
                 ts_ms: ts,
                 put_in_by: s.opened_by,
@@ -173,6 +175,8 @@ fn generate(seed: u64, gaps: usize) -> Shop {
         inputs: Inputs {
             shifts,
             runs,
+            waits: Vec::new(),
+            not_done: Vec::new(),
             cycles,
             unrecognised: Vec::new(),
             events,

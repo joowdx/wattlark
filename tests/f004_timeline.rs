@@ -31,7 +31,7 @@ fn entries(p: &AssertablePage) -> Vec<Value> {
 
 fn at(e: &Value) -> i64 {
     match e["kind"].as_str().unwrap() {
-        "sale" => e["ts_ms"].as_i64(),
+        "put_in" => e["ts_ms"].as_i64(),
         "stretch" => e["stretch"]["from_ms"].as_i64(),
         _ => e["started_ms"].as_i64(),
     }
@@ -72,7 +72,7 @@ async fn f004_as4_1_six_entries_in_time_order(app: Application) {
     let kinds: Vec<&str> = list.iter().map(|e| e["kind"].as_str().unwrap()).collect();
     assert_eq!(
         kinds,
-        ["sale", "cycle", "cycle", "stretch", "sale", "cycle"]
+        ["put_in", "cycle", "cycle", "stretch", "put_in", "cycle"]
     );
     let times: Vec<i64> = list.iter().map(at).collect();
     let want: Vec<i64> = ["08:10", "08:20", "09:30", "10:30", "11:00", "12:00"]
@@ -97,11 +97,12 @@ async fn f004_as4_2_wash_times_two_is_an_entry_for_each_put_in(app: Application)
     assert_eq!(
         list[0],
         json!({
-            "kind": "sale",
+            "kind": "put_in",
             "ts_ms": k.at("08:10"),
             "attendant": k.p.ana.username,
+            "number": 1,
             "item": k.p.wash.name,
-            "quantity": 1,
+            "owed": false,
             "state": "recorded",
             "state_label": "Recorded",
         })
@@ -127,12 +128,13 @@ async fn f004_as4_3_nothing_is_paired_and_no_mode_is_named(app: Application) {
     assert_eq!(list.len(), 5);
     for e in &list {
         let allowed: &[&str] = match e["kind"].as_str().unwrap() {
-            "sale" => &[
+            "put_in" => &[
                 "kind",
                 "ts_ms",
                 "attendant",
                 "item",
-                "quantity",
+                "number",
+                "owed",
                 "state",
                 "state_label",
             ],
@@ -166,7 +168,7 @@ async fn f004_as4_3_nothing_is_paired_and_no_mode_is_named(app: Application) {
     ] {
         assert!(!text.contains(word), "{word} in {text}");
     }
-    let sale = list.iter().find(|e| e["kind"] == "sale").unwrap();
+    let sale = list.iter().find(|e| e["kind"] == "put_in").unwrap();
     assert_eq!(sale["state"], "void_pending");
     let cycle = list.iter().find(|e| e["kind"] == "cycle").unwrap();
     assert_eq!(cycle["flags"], json!(["boundary_uncertain"]));

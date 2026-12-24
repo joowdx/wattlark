@@ -9,7 +9,7 @@ use crate::config::Wattlark;
 use crate::http::requests::days::Refused;
 use crate::http::requests::reconciliations::ReconciliationFilter;
 use crate::http::resources::{
-    AttendantOption, PeriodResource, ReconciliationPage, TogetherResource,
+    AttendantOption, PeriodResource, ReconciliationPage, SoldLoads, TogetherResource,
 };
 use crate::models::{ReconciliationInputs, Shop, User};
 use crate::services::Clock;
@@ -69,6 +69,7 @@ pub async fn index(
             totals => page.totals,
             open => page.open,
             together,
+            loads => SoldLoads::new(&reconciliation).await?,
             shop_id => shop.id,
             grace_minutes => grace / 60_000,
             filters,

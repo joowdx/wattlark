@@ -1,5 +1,5 @@
 //! One machine's timeline entries as `Reconciliation/Machine` shows them (004 US4). Each entry
-//! stands alone: no ids that would pair a sale with a cycle, and no mode or programme.
+//! stands alone: no ids that would pair an order with a cycle, and no mode or programme.
 
 use std::collections::HashMap;
 
@@ -21,7 +21,7 @@ pub struct TimelineEntryResource {
 }
 
 impl TimelineEntryResource {
-    /// `names` maps whoever recorded a sale to their username.
+    /// `names` maps whoever put a run in to their username.
     pub fn new(listed: &Listed, names: &HashMap<Uuid, String>) -> Self {
         Self {
             entry: EntryResource::new(&listed.entry, names),
@@ -36,13 +36,14 @@ pub enum EntryResource {
     Stretch {
         stretch: StretchResource,
     },
-    Sale {
+    PutIn {
         ts_ms: i64,
         attendant: String,
+        number: i64,
         item: String,
-        quantity: i64,
         state: SaleState,
         state_label: &'static str,
+        owed: bool,
     },
     Cycle {
         started_ms: i64,
@@ -64,19 +65,14 @@ impl EntryResource {
             Entry::Stretch(s) => Self::Stretch {
                 stretch: StretchResource::from(s),
             },
-            Entry::Sale {
-                ts_ms,
-                recorded_by,
-                item,
-                quantity,
-                state,
-            } => Self::Sale {
-                ts_ms: *ts_ms,
-                attendant: names.get(recorded_by).cloned().unwrap_or_default(),
-                item: item.clone(),
-                quantity: *quantity,
-                state: *state,
-                state_label: labels::sale_state(*state),
+            Entry::PutIn(run) => Self::PutIn {
+                ts_ms: run.ts_ms,
+                attendant: names.get(&run.put_in_by).cloned().unwrap_or_default(),
+                number: run.number,
+                item: run.item_name.clone(),
+                state: run.state,
+                state_label: labels::sale_state(run.state),
+                owed: run.owed && run.state != SaleState::Voided,
             },
             Entry::Cycle { cycle, in_grace } => {
                 let flags = flags(cycle);

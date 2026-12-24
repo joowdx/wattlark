@@ -10,7 +10,8 @@ use super::attribution::{Attributed, attribute, together};
 use super::stretches::{self, Span};
 use super::verdict::{Facts, decide};
 use super::{
-    CycleIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, SpanIn, Stretch, counts,
+    CycleIn, Inputs, MachineIn, MachineRow, NotDoneIn, Period, RunIn, ShiftIn, SpanIn, Stretch,
+    Verdict, Waiting, counts,
 };
 
 enum Owner {
@@ -28,6 +29,7 @@ pub struct Scope<'a> {
     closed: HashMap<Uuid, Option<i64>>,
     windows: Vec<Span>,
     pub shop_stretches: Vec<Stretch>,
+    pub waiting: Waiting,
     grace_ms: i64,
     now_ms: i64,
 }
@@ -51,6 +53,7 @@ impl<'a> Scope<'a> {
             owner: Owner::Shifts(group),
             closed: shifts.iter().map(|s| (s.id, s.closed_ms)).collect(),
             shop_stretches: stretches::shop(&inputs.events, &windows, now_ms),
+            waiting: Waiting::at_end(inputs, period, grace_ms, now_ms),
             windows,
             shifts,
             inputs,
@@ -83,6 +86,7 @@ impl<'a> Scope<'a> {
             owner: Owner::NoShift(days),
             closed: HashMap::new(),
             shop_stretches: stretches::shop(&inputs.events, &windows, now_ms),
+            waiting: Waiting::at_end(inputs, period, grace_ms, now_ms),
             windows,
             shifts: Vec::new(),
             together: Vec::new(),
@@ -131,6 +135,11 @@ impl<'a> Scope<'a> {
             .filter(move |r| r.machine_id == machine && self.ours(r.ts_ms).is_some())
     }
 
+    pub fn not_done(&self) -> impl Iterator<Item = &'a NotDoneIn> + '_ {
+        let all = self.inputs.not_done.iter();
+        all.filter(|n| self.ours(n.ts_ms).is_some())
+    }
+
     pub fn cycles(&self, machine: Uuid) -> impl Iterator<Item = (&'a CycleIn, bool)> + '_ {
         self.inputs
             .cycles
@@ -173,6 +182,7 @@ impl<'a> Scope<'a> {
             voided: sold.voided,
             voided_after_close: sold.voided_after_close,
             pending: sold.pending,
+            owed: sold.owed,
             counted: counted.counted,
             counted_low: counted.low,
             at_least: unknown,
@@ -181,6 +191,7 @@ impl<'a> Scope<'a> {
             unrecognised_ms,
             unknown_ms: stretches::covered_ms(own.iter().chain(&self.shop_stretches)),
             stretches: own,
+            maybe_unmarked: verdict == Verdict::MoreCounted && self.waiting.of(m.kind) > 0,
             verdict,
             by,
         }
@@ -193,6 +204,11 @@ fn first_record(inputs: &Inputs) -> Option<i64> {
     let runs = inputs.runs.iter().map(|r| r.ts_ms);
     let cycles = inputs.cycles.iter().map(|c| c.started_ms);
     shifts.chain(runs).chain(cycles).min()
+}
+
+/// The shifts the period is about, with those open at the same time.
+pub(super) fn group(inputs: &Inputs, period: &Period) -> HashSet<Uuid> {
+    together(&inputs.shifts, chosen(inputs, period))
 }
 
 /// The shifts the period is about; `inputs.shifts` also holds their neighbours.

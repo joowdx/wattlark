@@ -1,6 +1,7 @@
 //! Reads every stored row a reconciliation needs, in a fixed number of queries (004 R10).
 
 mod activity;
+mod queue;
 
 use laravel::db;
 use laravel::str::Uuid;
@@ -38,15 +39,17 @@ impl ReconciliationInputs {
             }
         };
         let shifts = touching(shop, start_ms - grace_ms, end_ms).await?;
-        Ok(Inputs {
-            runs: activity::runs(shop, start_ms, end_ms).await?,
+        let mut inputs = Inputs {
             cycles: activity::cycles(shop, start_ms, end_ms).await?,
             unrecognised: activity::unrecognised(shop, start_ms, end_ms).await?,
             events: events(shop, start_ms, end_ms).await?,
             assignments: assignments(shop, start_ms, end_ms).await?,
             machines: machines(shop).await?,
             shifts: shifts.iter().map(shift_in).collect(),
-        })
+            ..Inputs::default()
+        };
+        queue::read(&mut inputs, shop, start_ms, end_ms).await?;
+        Ok(inputs)
     }
 }
 

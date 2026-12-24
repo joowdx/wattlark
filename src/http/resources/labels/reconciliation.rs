@@ -5,6 +5,7 @@ use crate::actions::reconciliations::{Cause, Verdict};
 use crate::models::{GapCause, SaleState};
 
 pub const IN_GRACE: &str = "Started after the close, counted in this shift";
+pub const MAYBE_UNMARKED: &str = "A sold load may have been started without being marked.";
 
 /// The verdict; `scope` is "this shift" or "these days", for the time the plug could not see.
 pub fn verdict(v: Verdict, by: Option<i64>, unknown_ms: i64, scope: &str) -> String {

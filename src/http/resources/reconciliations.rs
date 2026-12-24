@@ -87,6 +87,7 @@ pub struct RowResource {
     pub voided: i64,
     pub voided_after_close: bool,
     pub pending: i64,
+    pub owed: i64,
     pub counted: i64,
     pub counted_low: i64,
     pub at_least: bool,
@@ -99,6 +100,7 @@ pub struct RowResource {
     pub by: Option<i64>,
     pub verdict_label: String,
     pub causes_label: Option<String>,
+    pub hint_label: Option<&'static str>,
     pub stretches: Vec<StretchResource>,
     pub href: String,
 }
@@ -121,6 +123,7 @@ impl RowResource {
             voided: row.voided,
             voided_after_close: row.voided_after_close,
             pending: row.pending,
+            owed: row.owed,
             counted: row.counted,
             counted_low: row.counted_low,
             at_least: row.at_least,
@@ -133,6 +136,7 @@ impl RowResource {
             by: row.by,
             verdict_label: labels::verdict(row.verdict, row.by, row.unknown_ms, time),
             causes_label: labels::verdict_causes(row.verdict, no_plug),
+            hint_label: row.maybe_unmarked.then_some(labels::MAYBE_UNMARKED),
             stretches: row.stretches.iter().map(StretchResource::from).collect(),
             href: format!(
                 "/machines/{}/reconciliation{}",

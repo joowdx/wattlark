@@ -131,7 +131,7 @@ async fn f004_as4_5_reconciliation_and_timeline_at_360_px(app: Application) {
     }
     tab.visit(&pages[2]).await;
     let shown = "[...document.querySelectorAll('[data-entry]')].map(e => e.dataset.entry).filter(k => k !== 'stretch')";
-    assert_eq!(tab.js(shown).await, json!(["sale", "sale", "cycle"]));
+    assert_eq!(tab.js(shown).await, json!(["put_in", "put_in", "cycle"]));
     chrome.close().await;
 }
 

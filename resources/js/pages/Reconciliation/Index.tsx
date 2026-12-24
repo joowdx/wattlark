@@ -10,6 +10,7 @@ import ReconciliationRows from '@/components/ReconciliationRows';
 import SalesTabs from '@/components/SalesTabs';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
+import SoldLoads from '@/components/SoldLoads';
 import StatTile from '@/components/StatTile';
 import StretchList from '@/components/StretchList';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -18,6 +19,7 @@ import type {
     ReconciliationPeriod,
     ReconciliationTotals,
     SharedProps,
+    SoldLoads as Loads,
     Stretch,
     TogetherShift,
 } from '@/types';
@@ -59,6 +61,7 @@ export default function ReconciliationIndex({
     totals,
     open,
     together,
+    loads,
     shop_id,
     grace_minutes,
     filters,
@@ -72,6 +75,7 @@ export default function ReconciliationIndex({
     totals: ReconciliationTotals;
     open: boolean;
     together: TogetherShift[];
+    loads: Loads;
     shop_id: string;
     grace_minutes: number;
     filters?: ReconciliationFilters;
@@ -164,9 +168,10 @@ export default function ReconciliationIndex({
                     />
                 </section>
             )}
+            <SoldLoads loads={loads} tz={tz} />
             <p className="text-sm text-muted-foreground">
                 A cycle that starts within {grace_minutes} minutes after a shift
-                closes counts in that shift. Counts only: no sale is matched to
+                closes counts in that shift. Counts only: no load is matched to
                 a particular cycle.
             </p>
         </>

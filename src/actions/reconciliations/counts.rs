@@ -9,6 +9,8 @@ pub struct Sold {
     pub voided: i64,
     pub voided_after_close: bool,
     pub pending: i64,
+    /// Those of `sold` that are not paid yet.
+    pub owed: i64,
 }
 
 /// Voided runs are left out; pending and rejected voids still count. `closed_ms` gives the
@@ -18,6 +20,7 @@ pub fn sold<'a>(
     closed_ms: impl Fn(&RunIn) -> Option<i64>,
 ) -> Sold {
     runs.into_iter().fold(Sold::default(), |mut t, run| {
+        t.owed += i64::from(run.owed && run.state != SaleState::Voided);
         match run.state {
             SaleState::Recorded | SaleState::VoidRejected => t.sold += 1,
             SaleState::VoidPending => {

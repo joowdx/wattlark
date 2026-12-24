@@ -14,7 +14,8 @@ use crate::models::{EventKind, GapCause};
 
 pub use history::{audit_action, audit_entity, audit_field};
 pub use reconciliation::{
-    IN_GRACE, counted, cycle_flags, sale_state, stretch_cause, verdict, verdict_causes,
+    IN_GRACE, MAYBE_UNMARKED, counted, cycle_flags, sale_state, stretch_cause, verdict,
+    verdict_causes,
 };
 
 const STATES: [&str; 5] = ["recording", "gap", "relay_off", "disabled", "unassigned"];

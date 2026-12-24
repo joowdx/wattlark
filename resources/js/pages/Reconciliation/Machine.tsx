@@ -4,7 +4,7 @@ import Empty from '@/components/Empty';
 import OfflineNotice from '@/components/OfflineNotice';
 import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
-import { notesOf } from '@/components/ReconciliationRows';
+import { NotPaidYet, notesOf } from '@/components/ReconciliationRows';
 import SalesTabs from '@/components/SalesTabs';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
@@ -62,6 +62,7 @@ function Compared({ row, tz }: { row: MachineRow; tz: string }) {
             <p className="text-[1.75rem] leading-tight font-bold tracking-[-.04em]">
                 {row.sold} sold, {row.counted_label}
             </p>
+            <NotPaidYet row={row} />
             <VerdictBadge row={row} />
             {notesOf(row, tz)}
         </div>
@@ -91,7 +92,7 @@ function StretchEntry({ stretch, tz }: { stretch: Stretch; tz: string }) {
 }
 
 const kinds: Record<TimelineEntry['kind'], string> = {
-    sale: 'Sale',
+    put_in: 'Order',
     cycle: 'Cycle',
     stretch: 'Not seen',
     unrecognised: 'Unrecognised',
@@ -99,7 +100,7 @@ const kinds: Record<TimelineEntry['kind'], string> = {
 
 function at(entry: TimelineEntry): number {
     switch (entry.kind) {
-        case 'sale':
+        case 'put_in':
             return entry.ts_ms;
         case 'stretch':
             return entry.stretch.from_ms;
@@ -110,15 +111,17 @@ function at(entry: TimelineEntry): number {
 
 function What({ entry, tz }: { entry: TimelineEntry; tz: string }) {
     switch (entry.kind) {
-        case 'sale':
+        case 'put_in':
             return (
                 <>
                     <span>
-                        {entry.quantity} × {entry.item}, by {entry.attendant}
+                        Put in: {entry.number}, {entry.item}, by{' '}
+                        {entry.attendant}
                     </span>
                     {entry.state !== 'recorded' && (
                         <Badge variant="outline">{entry.state_label}</Badge>
                     )}
+                    {entry.owed && <Badge variant="outline">Not paid</Badge>}
                 </>
             );
         case 'cycle':
@@ -162,7 +165,7 @@ function Entries({ entries, tz }: { entries: TimelineEntry[]; tz: string }) {
         <section aria-labelledby="time-order" className="flex flex-col gap-4">
             <SectionHeading
                 id="time-order"
-                note="Sales and cycles are listed side by side. No sale is matched to a particular cycle."
+                note="Loads put in and cycles are listed side by side. No load is matched to a particular cycle."
             >
                 In time order
             </SectionHeading>
@@ -197,7 +200,7 @@ function Entries({ entries, tz }: { entries: TimelineEntry[]; tz: string }) {
 }
 
 /**
- * One machine's sales, cycles and blind stretches on one list in time order (004 US4). Every
+ * One machine's loads, cycles and blind stretches on one list in time order (004 US4). Every
  * word about the verdict comes from the server.
  */
 export default function ReconciliationMachine({

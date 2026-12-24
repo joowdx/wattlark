@@ -9,6 +9,7 @@ mod scope;
 pub mod stretches;
 pub mod timeline;
 pub mod verdict;
+mod waiting;
 
 use std::collections::BTreeMap;
 
@@ -16,6 +17,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 pub use reconcile::reconcile;
+pub use waiting::{WaitIn, Waiting};
 
 use crate::models::{CycleStatus, EventKind, GapCause, IncompleteReason, MachineKind, SaleState};
 
@@ -32,12 +34,26 @@ pub struct ShiftIn {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunIn {
     pub order_id: Uuid,
+    pub number: i64,
     pub machine_id: Uuid,
     pub ts_ms: i64,
     pub put_in_by: Uuid,
     pub item_name: String,
     pub state: SaleState,
     pub approved_ms: Option<i64>,
+    /// Its sale is not paid yet.
+    pub owed: bool,
+}
+
+/// A sold wash or dry that was given up, at the time somebody said so.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NotDoneIn {
+    pub order_id: Uuid,
+    pub number: i64,
+    pub kind: MachineKind,
+    pub reason: String,
+    pub by: Uuid,
+    pub ts_ms: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,6 +111,8 @@ pub struct MachineIn {
 pub struct Inputs {
     pub shifts: Vec<ShiftIn>,
     pub runs: Vec<RunIn>,
+    pub waits: Vec<WaitIn>,
+    pub not_done: Vec<NotDoneIn>,
     pub cycles: Vec<CycleIn>,
     pub unrecognised: Vec<SpanIn>,
     pub events: Vec<EventIn>,
@@ -190,6 +208,8 @@ pub struct MachineRow {
     pub voided: i64,
     pub voided_after_close: bool,
     pub pending: i64,
+    /// Those of `sold` that are not paid yet.
+    pub owed: i64,
     pub counted: i64,
     pub counted_low: i64,
     pub at_least: bool,
@@ -201,6 +221,8 @@ pub struct MachineRow {
     pub unknown_ms: i64,
     pub verdict: Verdict,
     pub by: Option<i64>,
+    /// More was counted than sold while a load for such a machine still waited (014 R13).
+    pub maybe_unmarked: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -218,6 +240,9 @@ pub struct Reconciliation {
     /// What no shift owns, decided on its own (011 R5): only the machines with something in it.
     pub no_shift: Vec<MachineRow>,
     pub totals: Totals,
+    pub waiting: Waiting,
+    /// First given up first.
+    pub not_done: Vec<NotDoneIn>,
     /// A chosen shift is still open, so the numbers will change.
     pub open: bool,
     /// Shifts the period did not choose, counted with it because they were open at the same time.

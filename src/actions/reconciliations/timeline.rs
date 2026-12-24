@@ -1,39 +1,26 @@
 //! One machine's period as a single list in time order (004 US4). Every entry stands alone: no
-//! sale points at a cycle and no cycle is named by mode or programme (FR-005).
+//! run points at a cycle and no cycle is named by mode or programme (FR-005).
 
 use laravel::str::Uuid;
 
 use super::reconcile::seen;
 use super::scope::Scope;
-use super::{CycleIn, Inputs, MachineRow, Period, Stretch};
-use crate::models::SaleState;
+use super::{CycleIn, Inputs, MachineRow, Period, RunIn, Stretch};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Entry {
     Stretch(Stretch),
-    Sale {
-        ts_ms: i64,
-        recorded_by: Uuid,
-        item: String,
-        quantity: i64,
-        state: SaleState,
-    },
-    Cycle {
-        cycle: CycleIn,
-        in_grace: bool,
-    },
-    Unrecognised {
-        started_ms: i64,
-        ended_ms: i64,
-    },
+    PutIn(RunIn),
+    Cycle { cycle: CycleIn, in_grace: bool },
+    Unrecognised { started_ms: i64, ended_ms: i64 },
 }
 
 impl Entry {
-    /// By time, then stretch, sale, cycle, unrecognised activity.
+    /// By time, then stretch, run put in, cycle, unrecognised activity.
     fn order(&self) -> (i64, u8) {
         match self {
             Self::Stretch(s) => (s.from_ms, 0),
-            Self::Sale { ts_ms, .. } => (*ts_ms, 1),
+            Self::PutIn(run) => (run.ts_ms, 1),
             Self::Cycle { cycle, .. } => (cycle.started_ms, 2),
             Self::Unrecognised { started_ms, .. } => (*started_ms, 3),
         }
@@ -85,13 +72,7 @@ pub fn timeline(
 fn entries(scope: &Scope, row: &MachineRow, no_shift: bool) -> Vec<Listed> {
     let machine = row.machine.id;
     let stretches = row.stretches.iter().cloned().map(Entry::Stretch);
-    let sales = scope.runs(machine).map(|r| Entry::Sale {
-        ts_ms: r.ts_ms,
-        recorded_by: r.put_in_by,
-        item: r.item_name.clone(),
-        quantity: 1,
-        state: r.state,
-    });
+    let runs = scope.runs(machine).cloned().map(Entry::PutIn);
     let cycles = scope.cycles(machine).map(|(c, in_grace)| Entry::Cycle {
         cycle: c.clone(),
         in_grace,
@@ -101,7 +82,7 @@ fn entries(scope: &Scope, row: &MachineRow, no_shift: bool) -> Vec<Listed> {
         ended_ms: u.ended_ms,
     });
     stretches
-        .chain(sales)
+        .chain(runs)
         .chain(cycles)
         .chain(unrecognised)
         .map(|entry| Listed { entry, no_shift })
