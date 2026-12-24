@@ -1,4 +1,13 @@
 import type { ComponentProps, ReactNode } from 'react';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
 export type Column<R> = {
@@ -33,34 +42,30 @@ export default function DataTable<R>({
     const totals = columns.some((c) => c.foot !== undefined);
 
     return (
-        <table
-            role="table"
-            aria-label={label}
-            className="w-full border-collapse text-left phone:block"
-        >
-            <thead role="rowgroup" className="phone:sr-only">
-                <tr role="row">
+        <Table role="table" aria-label={label} className="phone:block">
+            <TableHeader role="rowgroup" className="phone:sr-only">
+                <TableRow role="row">
                     {columns.map((c) => (
-                        <th
+                        <TableHead
                             key={c.key}
                             role="columnheader"
                             scope="col"
                             className={cn(
-                                'border-b px-3 py-2 text-sm font-semibold text-muted-foreground',
+                                'whitespace-normal',
                                 c.align === 'end' && 'text-right',
                             )}
                         >
                             {c.label}
-                        </th>
+                        </TableHead>
                     ))}
-                </tr>
-            </thead>
-            <tbody
+                </TableRow>
+            </TableHeader>
+            <TableBody
                 role="rowgroup"
                 className="phone:flex phone:flex-col phone:gap-2.5"
             >
                 {rows.map((row) => (
-                    <tr
+                    <TableRow
                         key={rowKey(row)}
                         role="row"
                         {...rowProps?.(row)}
@@ -76,32 +81,35 @@ export default function DataTable<R>({
                                 {c.cell(row)}
                             </Cell>
                         ))}
-                    </tr>
+                    </TableRow>
                 ))}
-            </tbody>
+            </TableBody>
             {totals && (
-                <tfoot role="rowgroup" className="phone:mt-2.5 phone:block">
-                    <tr role="row" className={CARD}>
+                <TableFooter
+                    role="rowgroup"
+                    className="bg-transparent phone:mt-2.5 phone:block phone:border-0"
+                >
+                    <TableRow role="row" className={CARD}>
                         {columns.map((c, i) => (
                             <Cell
                                 key={c.key}
                                 column={c}
                                 first={i === 0}
-                                className="border-t font-bold phone:border-0"
+                                className="font-bold"
                             >
                                 {c.foot ?? ''}
                             </Cell>
                         ))}
-                    </tr>
-                </tfoot>
+                    </TableRow>
+                </TableFooter>
             )}
-        </table>
+        </Table>
     );
 }
 
 /** A row on a phone. */
 const CARD =
-    'phone:grid phone:grid-cols-2 phone:gap-x-4 phone:gap-y-2 phone:rounded-lg phone:bg-[#1c1c1c] phone:p-3.5';
+    'hover:bg-transparent phone:hover:bg-[#1c1c1c] phone:grid phone:grid-cols-2 phone:gap-x-4 phone:gap-y-2 phone:rounded-lg phone:bg-[#1c1c1c] phone:p-3.5';
 
 function Cell<R>({
     column,
@@ -117,10 +125,10 @@ function Cell<R>({
     const nothing = children === '' || children === null;
 
     return (
-        <td
+        <TableCell
             role="cell"
             className={cn(
-                'px-3 py-2.25 first:rounded-l-md last:rounded-r-md phone:min-w-0 phone:p-0 tablet:px-2',
+                'whitespace-normal first:rounded-l-md last:rounded-r-md phone:min-w-0 phone:p-0 tablet:px-2',
                 column.align === 'end' && 'text-right phone:text-left',
                 (first || column.long) && 'phone:col-span-2',
                 first && 'phone:font-semibold',
@@ -138,6 +146,6 @@ function Cell<R>({
                 </span>
             )}
             {children}
-        </td>
+        </TableCell>
     );
 }
