@@ -1,0 +1,36 @@
+# Contract: Attendant API, `/api/attendant/v1`
+
+Changes to 014's contract. Lowest app version: 6.
+
+## Kind `queue` in `POST /records`
+
+```json
+{ "step": "put_in", "run": { "kind": "washer", "no": 1 }, "machine_id": "…", "running": "stopped", "others": "taken_out" }
+```
+
+| Field | Rule |
+|---|---|
+| `running` | optional, only for `put_in` and `move`: `in_it` or `stopped`; else `422 invalid` |
+
+| Case | Attended | Waited |
+|---|---|---|
+| the machine runs, no `running` | `409 machine_running` | stored |
+| it runs, with `running`, holds another order, no `others` | `409 machine_taken`, as in 014 | stored |
+| it does not run, or its state is not known, with `running` | stored with the answer | stored with the answer |
+
+`409 machine_running`: `code`, `message` (`Washer 2 is running.`), `field` `machine_id`, and `number` and `name` of the
+other order in it, when there is one. A step refused so leaves nothing behind; the same record can be sent again
+with the answers.
+
+Several steps in one save: each `put_in` and `move` is checked by itself.
+
+## `GET /queue`
+
+| Where | New |
+|---|---|
+| `orders[].entries[]` | `running`, null when not said |
+| `orders[].machines[]` | `old_run_until_ms`, or null (data-model). Until then the app shows no `Running` for this order |
+
+## After a rebuild
+
+Nothing changes for a tablet: the same address, certificate and token. `X-Wattlark-Through` is never lower than before.
