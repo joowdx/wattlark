@@ -1,12 +1,16 @@
 import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Field from '@/components/Field';
-import Heading from '@/components/Heading';
 import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
-import SetupNav from '@/components/SetupNav';
+import Initial from '@/components/Initial';
+import PageHeader from '@/components/PageHeader';
+import Row from '@/components/Row';
+import SectionHeading from '@/components/SectionHeading';
+import SetupTabs from '@/components/SetupTabs';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
+import { PANEL } from '@/lib/look';
 import { cn } from '@/lib/utils';
 import { accountPasswords, accounts as accountRoutes } from '@/lib/routes';
 import type { Account, SharedProps } from '@/types';
@@ -24,33 +28,41 @@ export default function Accounts({
     const { currentShop } = usePage<SharedProps>().props;
     const shopId = currentShop!.id;
     const [adding, setAdding] = useState(accounts.length === 0);
+    const refused = accounts.filter(isRefused).length;
 
     return (
         <>
-            <SetupNav shopId={shopId} current="accounts" />
+            <PageHeader label="Setup" title="Accounts">
+                <p>
+                    {accounts.length === 1
+                        ? '1 account'
+                        : `${accounts.length} accounts`}
+                    {refused > 0 &&
+                        ` · ${refused} ${refused === 1 ? 'needs its' : 'need their'} password`}
+                </p>
+                <p className="mt-1 text-sm">
+                    The plugs sign in with these. Passwords are kept sealed and
+                    never shown.
+                </p>
+            </PageHeader>
+            <SetupTabs shopId={shopId} current="accounts" />
 
-            <div className="max-w-2xl space-y-4">
-                <Heading
-                    title="Accounts"
-                    description="The plugs sign in with these. Passwords are kept sealed and never shown."
+            {adding ? (
+                <AddAccount
+                    shopId={shopId}
+                    vendors={vendors}
+                    onDone={() => setAdding(false)}
+                    onCancel={
+                        accounts.length > 0 ? () => setAdding(false) : undefined
+                    }
                 />
-                {adding ? (
-                    <AddAccount
-                        shopId={shopId}
-                        vendors={vendors}
-                        onDone={() => setAdding(false)}
-                        onCancel={
-                            accounts.length > 0
-                                ? () => setAdding(false)
-                                : undefined
-                        }
-                    />
-                ) : (
-                    <Button onClick={() => setAdding(true)}>Add account</Button>
-                )}
-            </div>
+            ) : (
+                <Button className="self-start" onClick={() => setAdding(true)}>
+                    Add account
+                </Button>
+            )}
 
-            <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs empty:hidden">
+            <ul className="flex flex-col gap-3 empty:hidden">
                 {accounts.map((a) => (
                     <AccountItem key={a.id} account={a} />
                 ))}
@@ -59,7 +71,12 @@ export default function Accounts({
     );
 }
 
-Accounts.layout = { title: 'Accounts', section: 'setup' };
+Accounts.layout = { title: 'Accounts', section: 'setup', tint: '#333333' };
+
+/** The plug maker no longer takes the account's password. */
+function isRefused(account: Account): boolean {
+    return account.status === 'needs_password';
+}
 
 function AddAccount({
     shopId,
@@ -78,10 +95,11 @@ function AddAccount({
             onSuccess={onDone}
             resetOnError={['password']}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
+            className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
         >
             {({ processing, errors }) => (
                 <>
+                    <SectionHeading>New account</SectionHeading>
                     <FormError errors={errors} />
                     <Field
                         id="account-vendor"
@@ -141,89 +159,89 @@ function AddAccount({
 /** One account, anchored `#account-{id}` (the needs-password banner links here). */
 function AccountItem({ account }: { account: Account }) {
     const { labels, currentShop } = usePage<SharedProps>().props;
-    const refused = account.status === 'needs_password';
+    const refused = isRefused(account);
     const [open, setOpen] = useState(refused);
     const field = `account-${account.id}-password`;
 
     return (
-        <li
+        <Row
             id={`account-${account.id}`}
             data-account={account.id}
-            className="px-4 py-3"
-        >
-            <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                    <h2 className="truncate text-sm font-medium">
-                        {account.username}
-                    </h2>
-                    <div className="text-sm text-muted-foreground">
-                        {VENDOR[account.vendor] ?? account.vendor}
-                        {account.password_set_ms !== null && (
-                            <>
-                                {' · password set '}
-                                <ShopTime
-                                    ms={account.password_set_ms}
-                                    tz={currentShop!.time_zone}
-                                    seconds={false}
-                                />
-                            </>
-                        )}
-                    </div>
-                    <div
-                        className={cn(
-                            'text-sm',
-                            refused && 'font-medium text-destructive',
-                        )}
-                    >
-                        {labels.account_status[account.status] ??
-                            account.status}
-                    </div>
-                </div>
+            picture={
+                <Initial name={account.username} className="size-16 text-2xl" />
+            }
+            title={account.username}
+            actions={
                 <Button
                     variant={refused ? 'default' : 'outline'}
-                    size="sm"
-                    className="flex-none"
                     aria-expanded={open}
                     aria-controls={`${field}-form`}
                     onClick={() => setOpen(!open)}
                 >
                     {open ? 'Close' : 'New password'}
                 </Button>
-            </div>
-            {open && (
-                <Form
-                    id={`${field}-form`}
-                    {...accountPasswords.update.form(account.id)}
-                    options={{ preserveScroll: true }}
-                    resetOnError={['password']}
-                    resetOnSuccess
-                    disableWhileProcessing
-                    className="mt-4 flex max-w-md flex-col gap-6 pb-2"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <FormError errors={errors} />
-                            <Field
-                                id={field}
-                                name="password"
-                                type="password"
-                                autoComplete="off"
-                                label={`Password for ${account.username}`}
-                                hint="The one set in the Tapo app for this account."
-                                error={errors.password}
-                            />
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Saving…' : 'Save the password'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-            )}
-        </li>
+            }
+            below={
+                open && (
+                    <Form
+                        id={`${field}-form`}
+                        {...accountPasswords.update.form(account.id)}
+                        options={{ preserveScroll: true }}
+                        resetOnError={['password']}
+                        resetOnSuccess
+                        disableWhileProcessing
+                        className="flex max-w-md flex-col gap-5"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <FormError errors={errors} />
+                                <Field
+                                    id={field}
+                                    name="password"
+                                    type="password"
+                                    autoComplete="off"
+                                    label={`Password for ${account.username}`}
+                                    hint="The one set in the Tapo app for this account."
+                                    error={errors.password}
+                                />
+                                <Button
+                                    type="submit"
+                                    className="self-start"
+                                    disabled={processing}
+                                    aria-busy={processing || undefined}
+                                >
+                                    {processing
+                                        ? 'Saving…'
+                                        : 'Save the password'}
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                )
+            }
+        >
+            <p>
+                {VENDOR[account.vendor] ?? account.vendor}
+                {account.password_set_ms !== null && (
+                    <>
+                        {' · password set '}
+                        <ShopTime
+                            ms={account.password_set_ms}
+                            tz={currentShop!.time_zone}
+                            seconds={false}
+                        />
+                    </>
+                )}
+            </p>
+            <p
+                className={
+                    refused
+                        ? 'font-semibold text-destructive'
+                        : 'text-foreground'
+                }
+            >
+                {labels.account_status[account.status] ?? account.status}
+            </p>
+        </Row>
     );
 }

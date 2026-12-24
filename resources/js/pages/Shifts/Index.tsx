@@ -2,29 +2,34 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Choice from '@/components/Choice';
 import DateField from '@/components/DateField';
+import DataTable from '@/components/DataTable';
+import type { Column } from '@/components/DataTable';
+import Empty from '@/components/Empty';
 import Field from '@/components/Field';
-import Heading from '@/components/Heading';
+import Filters from '@/components/Filters';
+import Initial from '@/components/Initial';
+import Mosaic from '@/components/Mosaic';
+import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
-import SalesNav from '@/components/SalesNav';
+import PageHeader from '@/components/PageHeader';
+import SalesTabs from '@/components/SalesTabs';
 import ShiftNotes from '@/components/ShiftNotes';
 import { ShiftLateTimes } from '@/components/ShiftSummary';
-import { ShopTime } from '@/components/ShopTime';
+import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableFooter,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { durationText } from '@/lib/time';
+import { cn } from '@/lib/utils';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
-import type { Money, NoShiftRow, SharedProps, ShiftSummary } from '@/types';
+import type {
+    ItemKind,
+    Money,
+    NoShiftRow,
+    SharedProps,
+    ShiftSummary,
+} from '@/types';
 
-type Filters = {
+type FilterValues = {
     attendant: string | null;
     from: string | null;
     to: string | null;
@@ -63,7 +68,7 @@ export default function ShiftsIndex({
     no_shift,
     totals,
 }: {
-    filters: Filters;
+    filters: FilterValues;
     fields: Partial<Record<'from' | 'to', string>>;
     attendants: { id: string; username: string }[];
     shifts: ShiftSummary[];
@@ -74,11 +79,15 @@ export default function ShiftsIndex({
 
     return (
         <>
-            <SalesNav current="shifts" />
-            <Heading
+            <PageHeader
+                label="Sales"
                 title="Shifts"
-                description="Every shift with its sales, newest first. Open one to see each sale and void."
-            />
+                picture={<Mosaic of={COVER} />}
+            >
+                {shifts.length === 1 ? '1 shift' : `${shifts.length} shifts`} ·
+                newest first
+            </PageHeader>
+            <SalesTabs current="shifts" />
             <FilterForm
                 key={JSON.stringify(filters)}
                 shopId={shop.id}
@@ -88,9 +97,7 @@ export default function ShiftsIndex({
             />
             <OfflineNotice lastDay={filters.to} />
             {shifts.length + no_shift.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    No shifts match these filters.
-                </p>
+                <Empty>No shifts match these filters.</Empty>
             ) : (
                 <ShiftTable
                     shifts={shifts}
@@ -104,7 +111,15 @@ export default function ShiftsIndex({
     );
 }
 
-ShiftsIndex.layout = { title: 'Shifts', section: 'sales' };
+ShiftsIndex.layout = { title: 'Shifts', section: 'sales', tint: '#4B2A86' };
+
+/** What a shift is made of: washes, dries, services and products. */
+const COVER: { kind: ItemKind }[] = [
+    { kind: 'washer' },
+    { kind: 'dryer' },
+    { kind: 'product' },
+    { kind: 'service' },
+];
 
 function FilterForm({
     shopId,
@@ -113,7 +128,7 @@ function FilterForm({
     attendants,
 }: {
     shopId: string;
-    filters: Filters;
+    filters: FilterValues;
     fields: Partial<Record<'from' | 'to', string>>;
     attendants: { id: string; username: string }[];
 }) {
@@ -126,7 +141,7 @@ function FilterForm({
     const action = shiftRoutes.index.url(shopId);
 
     return (
-        <form
+        <Filters
             action={action}
             method="get"
             onSubmit={(e) => {
@@ -136,12 +151,11 @@ function FilterForm({
                     onFinish: () => setProcessing(false),
                 });
             }}
-            className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
         >
             <Field
                 id="filter-attendant"
                 label="Opened by"
-                className="col-span-2"
+                className="col-span-2 min-[821px]:w-48"
             >
                 <Choice
                     id="filter-attendant"
@@ -186,12 +200,12 @@ function FilterForm({
                 </Button>
                 <Link
                     href={action}
-                    className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
+                    className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
                 >
                     Clear
                 </Link>
             </div>
-        </form>
+        </Filters>
     );
 }
 
@@ -208,98 +222,103 @@ function ShiftTable({
     totals: Totals;
     tz: string;
 }) {
-    const amounts = [
-        'Cash',
-        'GCash',
-        'Voided',
-        'Expected',
-        'Counted',
-        'Difference',
-    ];
+    const rows = lines(shifts, noShift);
+    const money = (key: Amount, label: string): Column<Line> => ({
+        key,
+        label,
+        align: 'end',
+        cell: (l) =>
+            amount('shift' in l ? l.shift[key] : noShiftAmount(l, key)),
+        foot: amount(totals[key]),
+    });
 
     return (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Shift</TableHead>
-                        {amounts.map((a) => (
-                            <TableHead key={a} className="text-right">
-                                {a}
-                            </TableHead>
-                        ))}
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {lines(shifts, noShift).map((l) =>
+        <DataTable
+            label="Shifts"
+            rows={rows}
+            rowKey={(l) =>
+                'shift' in l
+                    ? l.shift.id
+                    : `${l.noShift.date} ${l.noShift.owner_id}`
+            }
+            columns={[
+                {
+                    key: 'shift',
+                    label: 'Shift',
+                    cell: (l) =>
                         'shift' in l ? (
-                            <ShiftLine key={l.shift.id} s={l.shift} tz={tz} />
+                            <ShiftName s={l.shift} tz={tz} />
                         ) : (
-                            <NoShiftLine
-                                key={`${l.noShift.date} ${l.noShift.owner_id}`}
-                                n={l.noShift}
-                                shopId={shopId}
-                            />
+                            <NoShiftName n={l.noShift} shopId={shopId} />
                         ),
-                    )}
-                </TableBody>
-                <TableFooter>
-                    <TableRow>
-                        <TableCell className="font-medium">
-                            Total of{' '}
-                            {shifts.length === 1
-                                ? '1 shift'
-                                : `${shifts.length} shifts`}
-                            {noShift.length > 0 && ' and sales with no shift'}
-                        </TableCell>
-                        <Amounts
-                            row={[
-                                totals.cash,
-                                totals.gcash,
-                                totals.voided,
-                                totals.expected,
-                                totals.counted,
-                                totals.difference,
-                            ]}
-                        />
-                    </TableRow>
-                </TableFooter>
-            </Table>
-        </div>
+                    foot: `Total of ${shifts.length === 1 ? '1 shift' : `${shifts.length} shifts`}${noShift.length > 0 ? ' and sales with no shift' : ''}`,
+                },
+                money('cash', 'Cash'),
+                money('gcash', 'GCash'),
+                money('voided', 'Voided'),
+                money('expected', 'Expected'),
+                {
+                    ...money('counted', 'Counted'),
+                    cell: (l) =>
+                        'shift' in l && l.shift.closed_ms === null ? (
+                            <span className="font-semibold text-good">
+                                Open
+                            </span>
+                        ) : (
+                            amount('shift' in l ? l.shift.counted : null)
+                        ),
+                },
+                money('difference', 'Difference'),
+            ]}
+        />
     );
 }
 
-function ShiftLine({ s, tz }: { s: ShiftSummary; tz: string }) {
+type Amount =
+    'cash' | 'gcash' | 'voided' | 'expected' | 'counted' | 'difference';
+
+/** No float and no count: this money was never in a drawer (011 AS2-6). */
+function noShiftAmount(
+    { noShift }: { noShift: NoShiftRow },
+    key: Amount,
+): Money | null {
+    return key === 'cash' || key === 'gcash' || key === 'voided'
+        ? noShift[key]
+        : null;
+}
+
+function amount(m: Money | null) {
+    return m ? (
+        <span
+            className={cn(
+                'whitespace-nowrap',
+                m.minor < 0 && 'text-destructive',
+            )}
+        >
+            {m.text}
+        </span>
+    ) : (
+        <span className="text-muted-foreground">—</span>
+    );
+}
+
+const LINK =
+    'inline-flex min-h-11 items-center underline-offset-4 hover:underline';
+
+function ShiftName({ s, tz }: { s: ShiftSummary; tz: string }) {
+    const time = (ms: number) => <DayTime ms={ms} tz={tz} />;
+
     return (
-        <TableRow>
-            <TableCell>
-                <div className="flex flex-col gap-1">
-                    <Link
-                        href={shiftRoutes.show.url(s.id)}
-                        className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4"
-                    >
-                        {s.attendant},{' '}
-                        <ShopTime
-                            ms={s.opened_ms}
-                            tz={tz}
-                            seconds={false}
-                            showZone={false}
-                        />
-                    </Link>
-                    <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+        <Named
+            picture={<Initial name={s.attendant} />}
+            notes={
+                <>
+                    <span className="flex flex-wrap items-center gap-1.5">
                         {s.closed_ms === null ? (
-                            <Badge variant="secondary">
-                                Open {durationText(s.age_ms ?? 0)}
-                            </Badge>
+                            <>Open {durationText(s.age_ms ?? 0)}</>
                         ) : (
                             <>
-                                Closed by {s.closed_by},{' '}
-                                <ShopTime
-                                    ms={s.closed_ms}
-                                    tz={tz}
-                                    seconds={false}
-                                    showZone={false}
-                                />
+                                Closed by {s.closed_by}, {time(s.closed_ms)}
                             </>
                         )}
                         {s.clock_flag && (
@@ -314,55 +333,36 @@ function ShiftLine({ s, tz }: { s: ShiftSummary; tz: string }) {
                         )}
                     </span>
                     {s.after_closing.count > 0 && (
-                        <span className="text-xs whitespace-normal text-muted-foreground">
+                        <span>
                             {`Made after closing, in the total only: ${s.after_closing.cash.text} cash, ${s.after_closing.gcash.text} GCash`}
                         </span>
                     )}
                     <ShiftLateTimes shift={s} />
-                    <ShiftNotes shift={s} tz={tz} className="text-xs" />
-                </div>
-            </TableCell>
-            <Amounts
-                row={[
-                    s.cash,
-                    s.gcash,
-                    s.voided,
-                    s.expected,
-                    s.counted,
-                    s.difference,
-                ]}
-            />
-        </TableRow>
+                    <ShiftNotes shift={s} tz={tz} />
+                </>
+            }
+        >
+            <Link href={shiftRoutes.show.url(s.id)} className={LINK}>
+                <span>
+                    {s.attendant}, {time(s.opened_ms)}
+                </span>
+            </Link>
+        </Named>
     );
 }
 
-/** No float and no count: this money was never in a drawer (011 AS2-6). */
-function NoShiftLine({ n, shopId }: { n: NoShiftRow; shopId: string }) {
+function NoShiftName({ n, shopId }: { n: NoShiftRow; shopId: string }) {
     return (
-        <TableRow>
-            <TableCell>
-                <div className="flex flex-col gap-1">
-                    <Link
-                        href={`${noShiftSales.show.url(shopId, n.date)}?owner=${n.owner_id}`}
-                        className="inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-4"
-                    >
-                        No shift, {n.date}
-                    </Link>
-                    <span className="text-xs text-muted-foreground">
-                        {n.sales === 1 ? '1 sale' : `${n.sales} sales`} by{' '}
-                        {n.owner}
-                    </span>
-                </div>
-            </TableCell>
-            <Amounts row={[n.cash, n.gcash, n.voided, null, null, null]} />
-        </TableRow>
+        <Named
+            picture={<Initial name={n.owner} />}
+            notes={`${n.sales === 1 ? '1 sale' : `${n.sales} sales`} by ${n.owner}`}
+        >
+            <Link
+                href={`${noShiftSales.show.url(shopId, n.date)}?owner=${n.owner_id}`}
+                className={LINK}
+            >
+                No shift, {n.date}
+            </Link>
+        </Named>
     );
-}
-
-function Amounts({ row }: { row: (Money | null)[] }) {
-    return row.map((m, i) => (
-        <TableCell key={i} className="text-right tabular-nums">
-            {m ? m.text : <span className="text-muted-foreground">—</span>}
-        </TableCell>
-    ));
 }

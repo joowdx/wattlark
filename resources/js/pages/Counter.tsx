@@ -1,8 +1,11 @@
 import { usePage } from '@inertiajs/react';
-import Heading from '@/components/Heading';
+import { AlertCircle } from 'lucide-react';
+import PageHeader from '@/components/PageHeader';
 import SaleForm from '@/components/SaleForm';
 import SaleList from '@/components/SaleList';
-import CounterLayout from '@/layouts/CounterLayout';
+import SalesTabs from '@/components/SalesTabs';
+import SectionHeading from '@/components/SectionHeading';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type {
     CounterItem,
     CounterMachine,
@@ -46,49 +49,46 @@ export default function Counter({
     const shop = usePage<SharedProps>().props.currentShop!;
 
     return (
-        <CounterLayout recordingStopped={recording_stopped}>
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <section
-                    aria-labelledby="new-sale"
-                    className="flex min-w-0 flex-col gap-6"
-                >
-                    <Heading
-                        id="new-sale"
-                        title="New sale"
-                        description={
-                            open_shift
-                                ? intoShift(open_shift)
-                                : 'No shift open. It goes under your name.'
-                        }
-                    />
-                    <SaleForm
-                        shopId={shop.id}
-                        shiftId={open_shift?.id ?? null}
-                        items={items}
-                        machines={machines}
-                        submitKey={submit_key}
-                        stopped={recording_stopped}
-                    />
-                </section>
-                <section
-                    aria-labelledby="own-sales"
-                    className="flex min-w-0 flex-col gap-4"
-                >
-                    <Heading
-                        id="own-sales"
-                        variant="small"
-                        title="Your sales today"
-                    />
-                    <SaleList
-                        sales={sales}
-                        tz={shop.time_zone}
-                        empty="No sales yet today."
-                        showPlace
-                    />
-                </section>
-            </div>
-        </CounterLayout>
+        <>
+            <PageHeader label="Sales" title="New sale">
+                {open_shift
+                    ? intoShift(open_shift)
+                    : 'No shift open. It goes under your name.'}
+            </PageHeader>
+            <SalesTabs current="counter" />
+            {recording_stopped && (
+                <Alert variant="destructive">
+                    <AlertCircle />
+                    <AlertTitle>Sales cannot be recorded right now</AlertTitle>
+                    <AlertDescription>
+                        The change history failed its check. Write sales down on
+                        paper until it is fixed.
+                    </AlertDescription>
+                </Alert>
+            )}
+            <SaleForm
+                shopId={shop.id}
+                shiftId={open_shift?.id ?? null}
+                currency={shop.currency}
+                items={items}
+                machines={machines}
+                submitKey={submit_key}
+                stopped={recording_stopped}
+            />
+            <section
+                aria-labelledby="own-sales"
+                className="mt-4 flex min-w-0 flex-col gap-4"
+            >
+                <SectionHeading id="own-sales">Your sales today</SectionHeading>
+                <SaleList
+                    sales={sales}
+                    tz={shop.time_zone}
+                    empty="No sales yet today."
+                    showPlace
+                />
+            </section>
+        </>
     );
 }
 
-Counter.layout = { title: 'Counter', section: 'sales' };
+Counter.layout = { title: 'Counter', section: 'sales', tint: '#27479C' };

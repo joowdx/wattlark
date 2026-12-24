@@ -97,7 +97,7 @@ function Running({ shop, frame }: { shop: CurrentShop; frame: Frame }) {
                     href={shopStatuses.show.url(shop.id)}
                     className="inline-flex min-h-11 items-center rounded-md text-muted-foreground hover:text-foreground"
                 >
-                    {more} more running
+                    +{more} more <span className="sr-only">running</span>
                 </Link>
             )}
         </div>

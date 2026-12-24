@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LateTimes from '@/components/LateTimes';
 import OfflineNotice from '@/components/OfflineNotice';
-import SalesNav from '@/components/SalesNav';
+import SalesTabs from '@/components/SalesTabs';
 import ShiftSummaryCard from '@/components/ShiftSummary';
 import HeldRecords from '@/pages/HeldRecords';
 import ShiftShow from '@/pages/Shifts/Show';
@@ -313,16 +313,18 @@ describe('held records', () => {
     });
 
     it('f013 AS6-4 the menu counts them, and leaves the page out until there was one', () => {
-        const { rerender } = render(<SalesNav current="shifts" />);
+        const { rerender } = render(<SalesTabs current="shifts" />);
         expect(screen.queryByText(/Held records/)).toBeNull();
 
         state.props = { heldRecords: { waiting: 2, ever: true } };
-        rerender(<SalesNav current="shifts" />);
-        const link = screen.getByRole('link', { name: '2 held records' });
+        rerender(<SalesTabs current="shifts" />);
+        const link = screen.getByRole('link', {
+            name: 'Held records, 2 waiting',
+        });
         expect(link.getAttribute('href')).toBe('/shops/shop-1/held-records');
 
         state.props = { heldRecords: { waiting: 0, ever: true } };
-        rerender(<SalesNav current="shifts" />);
+        rerender(<SalesTabs current="shifts" />);
         expect(screen.getByRole('link', { name: 'Held records' })).toBeTruthy();
     });
 });
@@ -491,17 +493,19 @@ describe('a shift', () => {
         const figure = (label: RegExp) => {
             const dt = screen.getByText(label, { selector: 'dt' });
 
-            return [text(dt), text(dt.nextElementSibling!)];
+            return Array.from(dt.parentElement!.children, (el) => text(el));
         };
 
         expect(figure(/^Float/)).toEqual(['Float', '₱500.00']);
         expect(figure(/^Cash sales/)).toEqual([
-            'Cash sales₱1420.00 now.',
+            'Cash sales',
             '₱700.00',
+            '₱1420.00 now.',
         ]);
         expect(figure(/^GCash sales/)).toEqual([
-            'GCash salesNot in the drawer.',
+            'GCash sales',
             '₱300.00',
+            'Not in the drawer.',
         ]);
         expect(figure(/^Expected in/)).toEqual([
             'Expected in the drawer',

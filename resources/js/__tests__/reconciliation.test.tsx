@@ -95,8 +95,9 @@ describe('Reconciliation/Index', () => {
         const apart = within(
             screen.getByRole('region', { name: 'With no shift open' }),
         );
-        expect(apart.getAllByText('1 more counted than sold')).toHaveLength(2);
-        expect(apart.getByText('1 sold, 2 counted')).toBeTruthy();
+        expect(apart.getAllByText('1 more counted than sold')).toHaveLength(1);
+        expect(apart.getByRole('cell', { name: /^(Sold)? ?1$/ })).toBeTruthy();
+        expect(apart.getByRole('cell', { name: /2 counted$/ })).toBeTruthy();
         expect(screen.queryByText(/No machine sales or cycles/)).toBeNull();
     });
 

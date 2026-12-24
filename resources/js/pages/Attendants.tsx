@@ -3,12 +3,17 @@ import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
-import SetupNav from '@/components/SetupNav';
+import Initial from '@/components/Initial';
+import PageHeader from '@/components/PageHeader';
+import Row from '@/components/Row';
+import SectionHeading from '@/components/SectionHeading';
+import SetupTabs from '@/components/SetupTabs';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PANEL } from '@/lib/look';
 import { attendantPasswords, attendants as routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type { Attendant, SharedProps } from '@/types';
 
 /** The shop's attendant accounts: add one, disable or enable it, set a new password (003 US2). */
@@ -19,34 +24,47 @@ export default function Attendants({
 }) {
     const shopId = usePage<SharedProps>().props.currentShop!.id;
     const [adding, setAdding] = useState(attendants.length === 0);
+    const onShift = attendants.filter((a) => a.open_shift).length;
+    const disabled = attendants.filter((a) => !a.enabled).length;
 
     return (
         <>
-            <SetupNav shopId={shopId} current="attendants" />
+            <PageHeader label="Setup" title="Attendants">
+                <p>
+                    {[
+                        attendants.length === 1
+                            ? '1 attendant'
+                            : `${attendants.length} attendants`,
+                        onShift > 0 && `${onShift} with a shift open`,
+                        disabled > 0 && `${disabled} disabled`,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </p>
+                <p className="mt-1 text-sm">
+                    Counter staff sign in with these. They see only this shop's
+                    counter and their own shifts.
+                </p>
+            </PageHeader>
+            <SetupTabs shopId={shopId} current="attendants" />
 
-            <div className="max-w-2xl space-y-4">
-                <Heading
-                    title="Attendants"
-                    description="Counter staff sign in with these. They see only this shop's counter and their own shifts."
+            {adding ? (
+                <AddAttendant
+                    shopId={shopId}
+                    onDone={() => setAdding(false)}
+                    onCancel={
+                        attendants.length > 0
+                            ? () => setAdding(false)
+                            : undefined
+                    }
                 />
-                {adding ? (
-                    <AddAttendant
-                        shopId={shopId}
-                        onDone={() => setAdding(false)}
-                        onCancel={
-                            attendants.length > 0
-                                ? () => setAdding(false)
-                                : undefined
-                        }
-                    />
-                ) : (
-                    <Button onClick={() => setAdding(true)}>
-                        Add attendant
-                    </Button>
-                )}
-            </div>
+            ) : (
+                <Button className="self-start" onClick={() => setAdding(true)}>
+                    Add attendant
+                </Button>
+            )}
 
-            <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs empty:hidden">
+            <ul className="flex flex-col gap-3 empty:hidden">
                 {attendants.map((a) => (
                     <AttendantItem key={a.id} attendant={a} />
                 ))}
@@ -55,7 +73,7 @@ export default function Attendants({
     );
 }
 
-Attendants.layout = { title: 'Attendants', section: 'setup' };
+Attendants.layout = { title: 'Attendants', section: 'setup', tint: '#333333' };
 
 function PasswordFields({
     id,
@@ -102,10 +120,11 @@ function AddAttendant({
             onSuccess={onDone}
             resetOnError={['password', 'password_confirmation']}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
+            className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
         >
             {({ processing, errors }) => (
                 <>
+                    <SectionHeading>New attendant</SectionHeading>
                     <FormError errors={errors} />
                     <Field
                         id="attendant-username"
@@ -158,33 +177,29 @@ function AttendantItem({ attendant }: { attendant: Attendant }) {
         );
 
     return (
-        <li id={id} className="px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
-                        <h2 className="truncate text-sm font-medium">
-                            {attendant.username}
-                        </h2>
-                        {!attendant.enabled && (
-                            <Badge variant="secondary">Disabled</Badge>
-                        )}
-                        {attendant.open_shift && (
-                            <Badge variant="outline">Shift open</Badge>
-                        )}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                        {'Added '}
-                        <ShopTime
-                            ms={attendant.created_ms}
-                            tz={tz}
-                            seconds={false}
-                        />
-                    </div>
-                </div>
-                <div className="flex flex-none gap-2">
+        <Row
+            id={id}
+            picture={
+                <Initial
+                    name={attendant.username}
+                    className="size-16 text-2xl"
+                />
+            }
+            title={
+                <span className="flex flex-wrap items-center gap-2">
+                    {attendant.username}
+                    {!attendant.enabled && (
+                        <Badge variant="secondary">Disabled</Badge>
+                    )}
+                    {attendant.open_shift && (
+                        <Badge variant="outline">Shift open</Badge>
+                    )}
+                </span>
+            }
+            actions={
+                <>
                     <Button
                         variant="outline"
-                        size="sm"
                         aria-expanded={open}
                         aria-controls={`${id}-form`}
                         onClick={() => setOpen(!open)}
@@ -209,7 +224,6 @@ function AttendantItem({ attendant }: { attendant: Attendant }) {
                         </ConfirmButton>
                     ) : (
                         <Button
-                            size="sm"
                             disabled={busy}
                             aria-busy={busy || undefined}
                             onClick={() => setEnabled(true)}
@@ -217,39 +231,46 @@ function AttendantItem({ attendant }: { attendant: Attendant }) {
                             {busy ? 'Enabling…' : 'Enable'}
                         </Button>
                     )}
-                </div>
-            </div>
-            {open && (
-                <Form
-                    id={`${id}-form`}
-                    {...attendantPasswords.update.form(attendant.id)}
-                    options={{ preserveScroll: true }}
-                    resetOnError
-                    resetOnSuccess
-                    onSuccess={() => setOpen(false)}
-                    disableWhileProcessing
-                    className="mt-4 flex max-w-md flex-col gap-6 pb-2"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <FormError errors={errors} />
-                            <PasswordFields id={id} errors={errors} />
-                            <p className="text-sm text-muted-foreground">
-                                Saving signs {attendant.username} out
-                                everywhere.
-                            </p>
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Saving…' : 'Save the password'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-            )}
-        </li>
+                </>
+            }
+            below={
+                open && (
+                    <Form
+                        id={`${id}-form`}
+                        {...attendantPasswords.update.form(attendant.id)}
+                        options={{ preserveScroll: true }}
+                        resetOnError
+                        resetOnSuccess
+                        onSuccess={() => setOpen(false)}
+                        disableWhileProcessing
+                        className="flex max-w-md flex-col gap-5"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <FormError errors={errors} />
+                                <PasswordFields id={id} errors={errors} />
+                                <p className="text-sm text-muted-foreground">
+                                    Saving signs {attendant.username} out
+                                    everywhere.
+                                </p>
+                                <Button
+                                    type="submit"
+                                    className="self-start"
+                                    disabled={processing}
+                                    aria-busy={processing || undefined}
+                                >
+                                    {processing
+                                        ? 'Saving…'
+                                        : 'Save the password'}
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                )
+            }
+        >
+            {'Added '}
+            <ShopTime ms={attendant.created_ms} tz={tz} seconds={false} />
+        </Row>
     );
 }

@@ -1,9 +1,10 @@
 //! 011 research R12, FR-016: the server gives each product a picture colour when it is added.
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
-use app::models::{AuditEntry, CatalogueItem, ItemKind, Shop, User};
-use app::support::{Money, now_ms};
+use app::models::{AuditEntry, CatalogueItem, ItemKind, LineSpec, Sale, Shop, User};
+use app::support::{Money, now_ms, shop_time};
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 struct Fx {
     owner: User,
@@ -111,4 +112,68 @@ async fn f011_colours_are_for_products_only_and_not_in_the_history(_app: Applica
     let entries = AuditEntry::query().get().await.unwrap();
     assert!(!entries.is_empty());
     assert!(entries.iter().all(|e| !e.data.contains("colour")));
+}
+
+#[laravel::test]
+async fn f011_colours_reach_every_list_of_products(app: Application) {
+    let fx = fx().await;
+    let soap = fx.add_to(&fx.shop, "Soap", ItemKind::Product).await;
+    fx.add_to(&fx.shop, "Bleach", ItemKind::Product).await;
+    let fold = fx.add_to(&fx.shop, "Fold", ItemKind::Service).await;
+    let line = |item: &CatalogueItem| LineSpec {
+        item_id: item.id,
+        item_name: item.name.clone(),
+        item_kind: item.kind,
+        machine_id: None,
+        quantity: 1,
+        unit_price_minor: 1_500,
+    };
+    let shop = fx.shop.id;
+    Sale::factory()
+        .state(move |sale, _| sale.shop_id(shop))
+        .no_shift()
+        .lines(vec![line(&soap), line(&fold)])
+        .create()
+        .await
+        .unwrap();
+
+    for (path, list, at) in [
+        ("items", "items", "/colour"),
+        ("stock", "rows", "/item/colour"),
+        ("item-sales", "rows", "/colour"),
+    ] {
+        let page = app
+            .get(format!("/shops/{}/{path}", fx.shop.id))
+            .acting_as(&fx.owner)
+            .await
+            .assert_ok()
+            .assert_inertia();
+        let rows = page.prop(list).unwrap().as_array().unwrap().clone();
+        let colour = |name: &str| {
+            rows.iter()
+                .find(|r| r["name"] == name || r["item"]["name"] == name)
+                .map(|r| r.pointer(at).cloned())
+        };
+        assert_eq!(colour("Soap"), Some(Some(json!(soap.colour))), "{path}");
+        if path != "stock" {
+            assert_eq!(colour("Fold"), Some(Some(json!(null))), "{path}");
+        }
+    }
+    let page = app
+        .get(format!("/items/{}/stock", soap.id))
+        .acting_as(&fx.owner)
+        .await
+        .assert_inertia();
+    assert_eq!(page.prop("item").unwrap()["colour"], json!(soap.colour));
+
+    let now = shop_time::local_text(now_ms(), &fx.shop.time_zone).unwrap();
+    let today = &now[..10];
+    let page = app
+        .get(format!("/shops/{}/no-shift-sales/{today}", fx.shop.id))
+        .acting_as(&fx.owner)
+        .await
+        .assert_inertia();
+    let lines = &page.prop("sales").unwrap()[0]["lines"];
+    assert_eq!(lines[0]["colour"], json!(soap.colour));
+    assert_eq!(lines[1]["colour"], json!(null));
 }

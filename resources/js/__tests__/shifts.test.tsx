@@ -183,7 +183,7 @@ describe('Shifts/Index', () => {
             undefined,
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
-            (c) => c.textContent,
+            (c) => (c.lastChild as ChildNode).textContent,
         );
         expect(cells[0]).toContain('No shift');
         expect(cells[0]).toContain('3 sales');
@@ -275,6 +275,7 @@ describe('ItemSales', () => {
                         item_id: 'i-wash',
                         name: 'Wash',
                         kind: 'washer',
+                        colour: null,
                         quantity: 3,
                         amount: peso(18_000),
                     },

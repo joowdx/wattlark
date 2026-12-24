@@ -75,6 +75,7 @@ const sale: Sale = {
         {
             item_name: 'Wash',
             item_kind: 'washer',
+            colour: null,
             machine: null,
             quantity: 1,
             unit_price: money(6_000),

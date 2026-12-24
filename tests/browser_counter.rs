@@ -37,6 +37,11 @@ fn record_sale() -> String {
     button("form[aria-label=\"New sale\"]", "Record sale")
 }
 
+/// The first item for sale, a card to tap.
+fn first_item() -> String {
+    q("form[aria-label=\"New sale\"] [aria-label=Items] button")
+}
+
 #[laravel::test(app = browser_common::create)]
 async fn f003_sc005_double_tap_records_one_sale(app: Application) {
     let Some(chrome) = chrome("f003_sc005_double_tap_records_one_sale").await else {
@@ -48,6 +53,7 @@ async fn f003_sc005_double_tap_records_one_sale(app: Application) {
     sign_in_at_the_counter(&tab, &p).await;
     tab.hold_writes(700).await;
 
+    tab.click(&first_item()).await;
     tab.double_click(&record_sale()).await;
     assert_eq!(eventually(SALES, 1).await, 1);
     tokio::time::sleep(std::time::Duration::from_secs(1)).await;
@@ -74,6 +80,7 @@ async fn f003_sc008_the_counter_works_without_the_internet(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     sign_in_at_the_counter(&tab, &p).await;
 
+    tab.click(&first_item()).await;
     tab.click(&record_sale()).await;
     assert_eq!(eventually(SALES, 1).await, 1);
     assert_eq!(tab.foreign_loads().await, json!([]), "left the shop LAN");
@@ -137,6 +144,10 @@ async fn f003_fr019_the_counter_at_360_px_by_keyboard(app: Application) {
     tab.fits(&counter, PHONE.0).await;
     tab.axe_clean(&counter, &axe).await;
 
+    tab.tab_to(&first_item()).await;
+    tab.enter().await;
+    tab.fits(&counter, PHONE.0).await;
+    tab.axe_clean(&counter, &axe).await;
     tab.tab_to(&button("form[aria-label=\"New sale\"]", "One more"))
         .await;
     tab.enter().await;

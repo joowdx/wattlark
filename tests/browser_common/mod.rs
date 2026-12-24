@@ -34,6 +34,7 @@ pub const WAIT: Duration = Duration::from_secs(5);
 /// The test shop's gap threshold: the smallest allowed, to keep the tests short.
 pub const THRESHOLD_S: u64 = 5;
 pub const PHONE: (i64, i64) = (360, 800);
+pub const TABLET: (i64, i64) = (768, 1024);
 pub const DESKTOP: (i64, i64) = (1280, 800);
 
 /// The test app outside debug mode, where the security headers send the CSP these tests check.

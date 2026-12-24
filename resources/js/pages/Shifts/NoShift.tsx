@@ -1,8 +1,9 @@
 import { usePage } from '@inertiajs/react';
-import Heading from '@/components/Heading';
 import OfflineNotice from '@/components/OfflineNotice';
+import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
-import SalesNav from '@/components/SalesNav';
+import SalesTabs from '@/components/SalesTabs';
+import StatTile from '@/components/StatTile';
 import type { Money, Sale, SharedProps } from '@/types';
 
 /**
@@ -34,26 +35,16 @@ export default function NoShiftSales({
 
     return (
         <>
-            <SalesNav current="shifts" />
-            <Heading
-                title="Sales with no shift"
-                description={
-                    sold_by
-                        ? `${date}, sold by ${sold_by}. None of this money went into a shift's drawer.`
-                        : date
-                }
-            />
+            <PageHeader label="Sales" title="Sales with no shift">
+                {sold_by
+                    ? `${date}, sold by ${sold_by}. None of this money went into a shift's drawer.`
+                    : date}
+            </PageHeader>
+            <SalesTabs current="shifts" />
             <OfflineNotice lastDay={date} />
-            <dl className="grid grid-cols-3 gap-3 rounded-xl border bg-card p-4 shadow-xs">
+            <dl className="grid grid-cols-3 gap-3 phone:grid-cols-1">
                 {amounts.map(([label, amount]) => (
-                    <div key={label}>
-                        <dt className="text-sm text-muted-foreground">
-                            {label}
-                        </dt>
-                        <dd className="text-lg font-semibold tabular-nums">
-                            {amount.text}
-                        </dd>
-                    </div>
+                    <StatTile key={label} label={label} value={amount.text} />
                 ))}
             </dl>
             <SaleList
@@ -66,4 +57,8 @@ export default function NoShiftSales({
     );
 }
 
-NoShiftSales.layout = { title: 'Sales with no shift', section: 'sales' };
+NoShiftSales.layout = {
+    title: 'Sales with no shift',
+    section: 'sales',
+    tint: '#4B2A86',
+};

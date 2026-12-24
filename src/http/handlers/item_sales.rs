@@ -34,6 +34,7 @@ pub async fn index(shop: Shop, Query(filters): Query<ItemSalesFilter>) -> larave
                 "item_id": t.item_id,
                 "name": t.name,
                 "kind": t.kind,
+                "colour": t.colour,
                 "quantity": t.quantity,
                 "amount": money(t.amount_minor),
             })

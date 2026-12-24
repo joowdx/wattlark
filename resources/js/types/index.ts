@@ -129,7 +129,7 @@ export type Account = {
     password_set_ms: number | null;
 };
 
-/** An amount and its words in the shop's currency (spec 003); React never adds amounts. */
+/** An amount and its words in the shop's currency (spec 003). React adds amounts only for the counter's running total. */
 export type Money = { minor: number; text: string };
 
 export type ItemKind = 'washer' | 'dryer' | 'product' | 'service';
@@ -171,6 +171,8 @@ export type CatalogueItem = {
     id: string;
     name: string;
     kind: ItemKind;
+    /** Products only: the number of its picture's colours. */
+    colour: number | null;
     active: boolean;
     price: Money;
     price_from_ms: number;
@@ -291,6 +293,7 @@ export type SaleState =
 export type SaleLine = {
     item_name: string;
     item_kind: ItemKind;
+    colour: number | null;
     machine: { id: string; name: string } | null;
     quantity: number;
     unit_price: Money;
@@ -461,6 +464,7 @@ export type StockRow = {
         id: string;
         name: string;
         unit: string | null;
+        colour: number | null;
         low_stock: number | null;
         on_hand: number;
         low: boolean;

@@ -13,13 +13,20 @@ export default function Login() {
     return (
         <AuthLayout
             title="Sign in"
+            heading={
+                <>
+                    Your shop,
+                    <br />
+                    live.
+                </>
+            }
             description="The owner of the shops on this server. Counter staff use the Wattlark app."
         >
             <Form
                 {...sessions.store.form()}
                 resetOnError={['password']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-4 [&_input]:min-h-12.5"
             >
                 {({ errors, processing }) => (
                     <>

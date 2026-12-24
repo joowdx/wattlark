@@ -10,7 +10,7 @@ vi.mock('@/layouts/AppLayout', () => ({
     default: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 
-vi.mock('@/components/SetupNav', () => ({ default: () => null }));
+vi.mock('@/components/SetupTabs', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => ({
     Form: () => null,

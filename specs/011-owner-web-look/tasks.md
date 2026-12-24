@@ -253,49 +253,49 @@ the contracts/web-ui.md table works.
 
 ### Tests for User Story 4
 
-- [ ] T053 [P] [US4] Failing browser tests in `tests/browser_look.rs`: AS4-1 (every page of
+- [X] T053 [P] [US4] Failing browser tests in `tests/browser_look.rs`: AS4-1 (every page of
   `owner_pages` plus sign-in, setup and an error page has the new header parts and no old one), AS4-2
   (light-mode device: dark from the first paint), AS4-4 (bottom bar with and without a shift, "+2
   more", links), AS4-6 (768 px: pictures with names)
-- [ ] T054 [P] [US4] Failing vitest in `resources/js/__tests__/tabs.test.tsx`: `f011 AS4-3`, tab order,
+- [X] T054 [P] [US4] Failing vitest in `resources/js/__tests__/tabs.test.tsx`: `f011 AS4-3`, tab order,
   waiting counts in the names, Sales opens Shifts
-- [ ] T055 [P] [US4] Failing browser tests `f011_as4_7_…` and `f011_sc008_…` in
+- [X] T055 [P] [US4] Failing browser tests `f011_as4_7_…` and `f011_sc008_…` in
   `tests/browser_actions.rs`: each action in the table from T001 is reached from its page and works
-- [ ] T056 [P] [US4] Extend `tests/browser_layout.rs` and `tests/browser_a11y.rs` to 360, 768 and
+- [X] T056 [P] [US4] Extend `tests/browser_layout.rs` and `tests/browser_a11y.rs` to 360, 768 and
   1280 px: `f011_as4_5_…` (sections at the bottom, tables as cards, nothing cut off, no sideways scroll)
   and `f011_sc007_…` (axe, 44 px targets, 14 px text), green now and amber in T073
 
 ### Implementation for User Story 4
 
-- [ ] T057 [US4] Restyle the shared controls in `resources/js/components/ui/` and
+- [X] T057 [US4] Restyle the shared controls in `resources/js/components/ui/` and
   `resources/js/components/{Field,FormError,Choice,DateField,DateTimeField,ConfirmButton,SearchList,Notices,Heading}.tsx`
   to the contract's one look
-- [ ] T058 [US4] Replace `resources/js/components/SalesNav.tsx` and `SetupNav.tsx` with `Tabs`, in the
+- [X] T058 [US4] Replace `resources/js/components/SalesNav.tsx` and `SetupNav.tsx` with `Tabs`, in the
   spec's order with Held records after Voids once there was one, and point Sales at Shifts in
   `resources/js/lib/nav.ts`
-- [ ] T059 [P] [US4] Sales, Shifts: `resources/js/pages/Shifts/{Index,Show,NoShift}.tsx`,
+- [X] T059 [P] [US4] Sales, Shifts: `resources/js/pages/Shifts/{Index,Show,NoShift}.tsx`,
   `resources/js/components/{ShiftSummary,CloseShift,SaleList,SaleVoid,ShiftAdjustment,ShiftNotes,CountedTogether,LateTimes,OfflineNotice}.tsx`
-- [ ] T060 [P] [US4] Sales, Voids and Held records: `resources/js/pages/{VoidRequests,HeldRecords}.tsx`,
+- [X] T060 [P] [US4] Sales, Voids and Held records: `resources/js/pages/{VoidRequests,HeldRecords}.tsx`,
   `resources/js/components/HeldRecordCard.tsx`
-- [ ] T061 [P] [US4] Sales, Item totals and Stock: `resources/js/pages/ItemSales.tsx`,
+- [X] T061 [P] [US4] Sales, Item totals and Stock: `resources/js/pages/ItemSales.tsx`,
   `resources/js/pages/Stock/{Index,Show}.tsx`, with `colour` added in `src/http/handlers/item_sales.rs`
   and `src/http/handlers/stock.rs`
-- [ ] T062 [P] [US4] Sales, Machines: `resources/js/pages/Reconciliation/{Index,Machine}.tsx`,
+- [X] T062 [P] [US4] Sales, Machines: `resources/js/pages/Reconciliation/{Index,Machine}.tsx`,
   `resources/js/components/{ReconciliationFilter,ReconciliationRows,StretchList,VerdictBadge}.tsx`
-- [ ] T063 [US4] Sales, Counter: `resources/js/pages/Counter.tsx`,
+- [X] T063 [US4] Sales, Counter: `resources/js/pages/Counter.tsx`,
   `resources/js/components/{SaleForm,SaleLineFields}.tsx` as in contracts/web-ui.md "Counter": item
   cards, "This sale" beside or below, total bar on a phone (after T059, which restyles `SaleList`)
-- [ ] T064 [P] [US4] Events: `resources/js/pages/Events.tsx`,
+- [X] T064 [P] [US4] Events: `resources/js/pages/Events.tsx`,
   `resources/js/components/{CauseText,GapBadge}.tsx`
-- [ ] T065 [P] [US4] Setup, machines and plugs: `resources/js/pages/{Machines,Plugs,Scan}.tsx`,
+- [X] T065 [P] [US4] Setup, machines and plugs: `resources/js/pages/{Machines,Plugs,Scan}.tsx`,
   `resources/js/components/ScanForm.tsx`
-- [ ] T066 [P] [US4] Setup, Price list: `resources/js/pages/Catalogue.tsx`, with `colour` added in
+- [X] T066 [P] [US4] Setup, Price list: `resources/js/pages/Catalogue.tsx`, with `colour` added in
   `src/http/handlers/catalogue_items.rs`
-- [ ] T067 [P] [US4] Setup, people and shop: `resources/js/pages/{Accounts,Attendants,Phones}.tsx`,
+- [X] T067 [P] [US4] Setup, people and shop: `resources/js/pages/{Accounts,Attendants,Phones}.tsx`,
   `resources/js/pages/Shops/{Create,Settings}.tsx`
-- [ ] T068 [P] [US4] System and the signed-out pages: `resources/js/pages/{System,Login,Setup,Error}.tsx`,
+- [X] T068 [P] [US4] System and the signed-out pages: `resources/js/pages/{System,Login,Setup,Error}.tsx`,
   `resources/js/layouts/AuthLayout.tsx`
-- [ ] T069 [US4] Delete what nothing uses any more (`resources/js/components/ui/sidebar.tsx`,
+- [X] T069 [US4] Delete what nothing uses any more (`resources/js/components/ui/sidebar.tsx`,
   `resources/js/components/{NavUser,Heading}.tsx`, `resources/js/hooks/use-mobile.tsx`,
   `resources/js/layouts/CounterLayout.tsx` and unused packages), then update the remaining vitest and `tests/browser_{counter,forms,setup,reconciliation}.rs`
   for the new markup without dropping a check

@@ -79,6 +79,47 @@ async fn f006_every_page_phone_and_desktop(app: Application) {
     chrome.close().await;
 }
 
+/// 011 SC-007: on every page at each width no serious axe finding, every control is at least 44 px
+/// tall and no word is under 14 px.
+#[laravel::test(app = browser_common::create)]
+async fn f011_sc007_every_page_at_three_widths(app: Application) {
+    let Some(chrome) = chrome("f011_sc007").await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in("/system").await;
+
+    let small_words = "[...document.querySelectorAll('body *')]
+        .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() !== ''))
+        .filter(e => e.checkVisibility() && !e.closest('svg, script, style') && parseFloat(getComputedStyle(e).fontSize) < 14)
+        .map(e => e.textContent.trim().slice(0, 30))";
+    let pages = owner_pages(&app, &f).await;
+    let mut wrong = Vec::new();
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        for path in &pages {
+            tab.visit(path).await;
+            tab.fits(path, width).await;
+            tab.axe_clean(path, &axe).await;
+            for (what, found) in [
+                ("controls under 44 px", tab.small_targets().await),
+                ("words under 14 px", tab.js(small_words).await),
+            ] {
+                if found != json!([]) {
+                    wrong.push(format!("{path} at {width}: {what}: {found}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    chrome.close().await;
+}
+
 /// FR-019: a machine's state changes and the disconnected banner are announced.
 #[laravel::test(app = browser_common::create)]
 async fn f005_fr019_live_regions(app: Application) {

@@ -58,7 +58,7 @@ export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
     return (
         <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="self-start">
+                <Button variant="outline" size="sm" className="self-start">
                     {owner ? 'Void sale' : 'Request void'}
                 </Button>
             </CollapsibleTrigger>
@@ -78,7 +78,6 @@ export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
                 />
                 <Button
                     type="button"
-                    variant="outline"
                     size="sm"
                     className="self-start"
                     disabled={form.processing}

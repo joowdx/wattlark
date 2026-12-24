@@ -1,11 +1,15 @@
 import { usePage } from '@inertiajs/react';
+import Empty from '@/components/Empty';
 import LateTimes from '@/components/LateTimes';
+import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
+import Picture from '@/components/Picture';
+import Row from '@/components/Row';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
-import { ShopTime } from '@/components/ShopTime';
+import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { PAYMENTS, SALE_STATES, withDevice } from '@/lib/labels';
-import type { Sale, SharedProps } from '@/types';
+import type { Sale, SharedProps, SaleLine } from '@/types';
 
 /**
  * Sales in the order given (003 AS1-2): what was sold, on which machine, and how paid, with the
@@ -28,18 +32,18 @@ export default function SaleList({
     const owner = usePage<SharedProps>().props.role === 'owner';
 
     if (sales.length === 0) {
-        return <p className="text-sm text-muted-foreground">{empty}</p>;
+        return <Empty>{empty}</Empty>;
     }
 
     return (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+        <ul className="flex flex-col gap-3">
             {sales.map((sale) => (
-                <li key={sale.id} className="flex flex-col gap-1 px-4 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <span className="font-medium tabular-nums">
-                                {sale.total.text}
-                            </span>
+                <Row
+                    key={sale.id}
+                    picture={<SalePicture lines={sale.lines} />}
+                    title={
+                        <span className="flex flex-wrap items-center gap-2">
+                            {sale.total.text}
                             <Badge variant="outline">
                                 {PAYMENTS[sale.payment]}
                             </Badge>
@@ -54,21 +58,22 @@ export default function SaleList({
                                     {SALE_STATES[sale.state]}
                                 </Badge>
                             )}
-                        </div>
-                        <ShopTime
+                        </span>
+                    }
+                    actions={
+                        <DayTime
                             ms={sale.ts_ms}
                             tz={tz}
-                            seconds={false}
-                            showZone={false}
                             className="text-sm text-muted-foreground"
                         />
-                    </div>
-                    <LateTimes
-                        ms={sale.ts_ms}
-                        arrivedMs={sale.arrived_ms}
-                        certain={sale.time_certain}
-                    />
-                    <ul className="text-sm text-muted-foreground">
+                    }
+                    below={
+                        sale.can_request_void && (
+                            <RequestVoid sale={sale} owner={owner} />
+                        )
+                    }
+                >
+                    <ul className="text-foreground">
                         {sale.lines.map((line, i) => (
                             <li key={i}>
                                 {line.quantity} × {line.item_name}
@@ -78,35 +83,44 @@ export default function SaleList({
                             </li>
                         ))}
                     </ul>
+                    <LateTimes
+                        ms={sale.ts_ms}
+                        arrivedMs={sale.arrived_ms}
+                        certain={sale.time_certain}
+                    />
                     {showPlace ? (
-                        <p className="text-xs text-muted-foreground">
+                        <p>
                             {sale.place
                                 ? `In ${sale.place.attendant}'s shift`
                                 : 'No shift'}
                         </p>
                     ) : (
                         (sale.device || sale.by_owner) && (
-                            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <p className="flex items-center gap-2">
                                 {withDevice(sale.recorded_by, sale.device)}
                                 {sale.by_owner && <OwnerMark />}
                             </p>
                         )
                     )}
-                    {sale.gcash_ref && (
-                        <p className="text-xs text-muted-foreground">
-                            GCash ref {sale.gcash_ref}
-                        </p>
-                    )}
+                    {sale.gcash_ref && <p>GCash ref {sale.gcash_ref}</p>}
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
                         (v) => (
                             <VoidNote key={v.id} info={v} />
                         ),
                     )}
-                    {sale.can_request_void && (
-                        <RequestVoid sale={sale} owner={owner} />
-                    )}
-                </li>
+                </Row>
             ))}
         </ul>
+    );
+}
+
+/** What was sold: one item's picture, or several as one. */
+export function SalePicture({ lines }: { lines: SaleLine[] }) {
+    const items = lines.map((l) => ({ kind: l.item_kind, colour: l.colour }));
+
+    return items.length === 1 ? (
+        <Picture {...items[0]} size={64} />
+    ) : (
+        <Mosaic of={items} size={64} />
     );
 }
