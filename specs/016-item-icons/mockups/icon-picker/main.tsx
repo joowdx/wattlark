@@ -1,12 +1,12 @@
 import './app.css';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, EllipsisIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Choice from '@/components/Choice';
-import DataTable from '@/components/DataTable';
 import Field from '@/components/Field';
 import Mosaic from '@/components/Mosaic';
 import Named from '@/components/Named';
+import ConfirmButton from '@/components/ConfirmButton';
 import PageHeader from '@/components/PageHeader';
 import MachinePicture from '@/components/Picture';
 import {
@@ -20,6 +20,15 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
@@ -30,6 +39,23 @@ import {
     DialogHeader,
     DialogTitle,
 } from './dialog';
+import {
+    Item as Row,
+    ItemActions,
+    ItemContent,
+    ItemDescription,
+    ItemGroup,
+    ItemMedia,
+    ItemTitle,
+} from './item';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from './table';
 import {
     Sheet,
     SheetContent,
@@ -51,6 +77,7 @@ type Item = {
     low: string;
     opening: string;
     hand: string;
+    retired?: boolean;
 };
 const ICONS = I as Record<string, [string, string, string][]>;
 const COLORS = T as [string, string, string][];
@@ -184,6 +211,15 @@ function useWide() {
     return wide;
 }
 
+/** What the focus goes back to: a menu's own button when a menu item opened the form. */
+function openerNow() {
+    const active = document.activeElement as HTMLElement | null;
+    const menu = active
+        ?.closest('[role=menu]')
+        ?.getAttribute('aria-labelledby');
+    return menu ? document.getElementById(menu) : active;
+}
+
 /** shadcn's Dialog on a computer, its Sheet from the bottom on a phone. */
 function FormOverlay({
     open,
@@ -203,9 +239,7 @@ function FormOverlay({
     const wide = useWide();
     const [asking, setAsking] = useState(false);
     const content = useRef<HTMLDivElement>(null);
-    const [opener] = useState(
-        () => document.activeElement as HTMLElement | null,
-    );
+    const [opener] = useState(openerNow);
     const back = (e: Event) => {
         e.preventDefault();
         opener?.focus();
@@ -511,6 +545,201 @@ function ItemForm({
     );
 }
 
+type ListProps = {
+    items: Item[];
+    onEdit: (i: Item) => void;
+    onRetire: (i: Item, retired: boolean) => void;
+};
+const RETIRE =
+    'The counter stops offering it. Past sales keep it, and you can put it back on the list later.';
+const SINCE = 'since 3 Dec';
+
+/** A computer's list: a column for each fact, and every button in sight. */
+function ItemTable({ items, onEdit, onRetire }: ListProps) {
+    return (
+        <Table aria-label="Price list">
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Item</TableHead>
+                    <TableHead>Kind</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Actions</span>
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {items.map((i) => (
+                    <TableRow key={i.id}>
+                        <TableCell>
+                            <Named
+                                picture={<Shown item={i} size={42} />}
+                                notes={i.hand && `${i.hand} on hand`}
+                            >
+                                <span className="flex items-center gap-2">
+                                    {i.name}
+                                    {i.retired && (
+                                        <Badge variant="secondary">
+                                            Retired
+                                        </Badge>
+                                    )}
+                                </span>
+                            </Named>
+                        </TableCell>
+                        <TableCell>{KINDS[i.kind]}</TableCell>
+                        <TableCell className="text-right" data-price={i.name}>
+                            ₱{i.price}
+                            <span className="block text-sm text-muted-foreground">
+                                {i.unit && `per ${i.unit}, `}
+                                {SINCE}
+                            </span>
+                        </TableCell>
+                        <TableCell>
+                            <div className="flex justify-end gap-2">
+                                <Button
+                                    variant="outline"
+                                    aria-label={`Edit ${i.name}`}
+                                    onClick={() => onEdit(i)}
+                                >
+                                    Edit
+                                </Button>
+                                {i.retired ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => onRetire(i, false)}
+                                    >
+                                        Put back
+                                    </Button>
+                                ) : (
+                                    <ConfirmButton
+                                        title={`Retire ${i.name}?`}
+                                        description={RETIRE}
+                                        confirmLabel="Retire"
+                                        busyLabel="Retiring…"
+                                        processing={false}
+                                        variant="outline"
+                                        onConfirm={() => onRetire(i, true)}
+                                    >
+                                        Retire
+                                    </ConfirmButton>
+                                )}
+                            </div>
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    );
+}
+
+/** A phone's list: one line for each item, its price at the end and its buttons in a menu. */
+function ItemRows({ items, onEdit, onRetire }: ListProps) {
+    const [retiring, setRetiring] = useState<Item | null>(null);
+    return (
+        <>
+            <ItemGroup aria-label="Price list">
+                {items.map((i) => (
+                    <Row
+                        key={i.id}
+                        role="listitem"
+                        size="sm"
+                        className="flex-nowrap gap-3 px-0 py-2"
+                    >
+                        <ItemMedia className="translate-y-0! self-center!">
+                            <Shown item={i} size={48} />
+                        </ItemMedia>
+                        <ItemContent className="min-w-0 gap-0.5">
+                            <ItemTitle className="wrap-anywhere">
+                                {i.name}
+                            </ItemTitle>
+                            <ItemDescription>
+                                {i.retired && 'Retired · '}
+                                {KINDS[i.kind]}
+                                {i.hand && ` · ${i.hand} on hand`}
+                            </ItemDescription>
+                        </ItemContent>
+                        <ItemContent
+                            className="gap-0.5 text-right"
+                            data-price={i.name}
+                        >
+                            <span className="text-base font-semibold">
+                                ₱{i.price}
+                            </span>
+                            {i.unit && (
+                                <span className="text-sm text-muted-foreground">
+                                    per {i.unit}
+                                </span>
+                            )}
+                        </ItemContent>
+                        <ItemActions className="-mr-2.5">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Actions for ${i.name}`}
+                                    >
+                                        <EllipsisIcon className="size-5" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    className="min-w-48"
+                                >
+                                    <DropdownMenuLabel className="font-normal text-muted-foreground">
+                                        ₱{i.price} {SINCE}
+                                    </DropdownMenuLabel>
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuItem
+                                            className="min-h-11 text-base"
+                                            onSelect={() => onEdit(i)}
+                                        >
+                                            Edit
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            className="min-h-11 text-base"
+                                            onSelect={() =>
+                                                i.retired
+                                                    ? onRetire(i, false)
+                                                    : setRetiring(i)
+                                            }
+                                        >
+                                            {i.retired ? 'Put back' : 'Retire'}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </ItemActions>
+                    </Row>
+                ))}
+            </ItemGroup>
+            <AlertDialog
+                open={retiring !== null}
+                onOpenChange={(o) => !o && setRetiring(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Retire {retiring?.name}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {RETIRE}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => onRetire(retiring!, true)}
+                        >
+                            Retire
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
+    );
+}
+
 function Page() {
     const [items, setItems] = useState(START);
     const [form, setForm] = useState<{
@@ -529,6 +758,10 @@ function Page() {
         );
         hide();
     };
+    const retire = (item: Item, retired: boolean) =>
+        setItems(items.map((i) => (i.id === item.id ? { ...i, retired } : i)));
+    const list = { items, onEdit: show, onRetire: retire };
+    const wide = useWide();
     return (
         <main className="mx-auto flex max-w-6xl flex-col gap-5 p-6 phone:p-4">
             <PageHeader
@@ -543,59 +776,7 @@ function Page() {
             <Button id="add" className="self-start" onClick={() => show(null)}>
                 Add item
             </Button>
-            <DataTable
-                label="Price list"
-                rows={items}
-                rowKey={(i) => String(i.id)}
-                columns={[
-                    {
-                        key: 'item',
-                        label: 'Item',
-                        cell: (i) => (
-                            <Named
-                                picture={<Shown item={i} size={42} />}
-                                notes={i.hand && `${i.hand} on hand`}
-                            >
-                                {i.name}
-                            </Named>
-                        ),
-                    },
-                    { key: 'kind', label: 'Kind', cell: (i) => KINDS[i.kind] },
-                    {
-                        key: 'price',
-                        label: 'Price',
-                        align: 'end',
-                        cell: (i) => (
-                            <span data-price={i.name}>
-                                ₱{i.price}
-                                {i.unit && (
-                                    <span className="block text-sm text-muted-foreground">
-                                        per {i.unit}
-                                    </span>
-                                )}
-                            </span>
-                        ),
-                    },
-                    {
-                        key: 'actions',
-                        label: '',
-                        cell: (i) => (
-                            <div className="flex justify-end gap-2">
-                                <Button
-                                    variant="outline"
-                                    aria-label={`Edit ${i.name}`}
-                                    onClick={() => show(i)}
-                                >
-                                    Edit
-                                </Button>
-                                <Button variant="outline" disabled>
-                                    Retire
-                                </Button>
-                            </div>
-                        ),
-                    },
-                ]}
-            />
+            {wide ? <ItemTable {...list} /> : <ItemRows {...list} />}
             {form.turn > 0 && (
                 <ItemForm
                     key={form.turn}

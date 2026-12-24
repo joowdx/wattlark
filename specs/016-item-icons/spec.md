@@ -52,6 +52,7 @@ FR-030; the attendant app's own screens.
 | 011 FR-016: the site draws an item's picture from its kind alone | A service's or product's picture is the icon and colour chosen for it; the owner still uploads nothing |
 | 011 FR-016 and 010 FR-025: a product's colour never changes | It changes only when the owner changes it |
 | 011 FR-016: products next to each other by name always differ in colour | The form suggests the colour used least, before the name is known; the owner decides |
+| On a phone the Price list draws each item as a card, with both buttons on it | Each item is one row, with its buttons in a menu |
 | 010 FR-025: a service has the colour of its kind | It has the colour chosen for it, teal unless the owner picks another |
 | The Add form of Price list, Accounts and Attendants is already open while the list is empty, and the password form of a refused account is too | The page says what is missing and offers the button; no form opens by itself |
 
@@ -67,6 +68,8 @@ FR-030; the attendant app's own screens.
 - Q: How do forms open? → A: Over the page, as a pop-up or a sheet, never by pushing the page down.
 - Q: Which controls do the forms use? → A: The site's own set for everything: lists, dates, choices,
   searchable lists, tick boxes. The arrow on the first mock-up's list was the browser's and looked broken.
+- Q: How does the Price list look on a phone? → A: One row for each item. The owner found the cards, with
+  their loose buttons and empty space, bad to look at.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -100,6 +103,9 @@ save one of each. Nothing on the page moves when the form opens or closes.
    inside it while its title and its Save and Cancel buttons stay in view.
 8. **AS1-8** **Given** a shop with an empty price list, **When** the owner opens the page, **Then** it
    says there are no items yet and offers Add item, and no form opens by itself.
+9. **AS1-9** **Given** a window narrower than 821 px, **When** the owner opens the Price list, **Then**
+   each item is one row: its picture, its name over its kind and stock, its price over its unit, and one
+   button that opens a menu with Edit and Retire, or Put back for a retired item.
 
 ---
 
@@ -306,6 +312,12 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - **FR-027**: Every field, message and action these forms have today MUST remain, except the second
   question that AS4-5 removes.
 
+**The list on a phone**
+
+- **FR-031**: In a window narrower than 821 px, the Price list MUST show each item as one row (AS1-9), not
+  as a card, and at least six items MUST fit in 400 px of height when their names fit on one line. The
+  menu MUST also say since when the price applies. Wider windows keep the columns and both buttons.
+
 **Controls**
 
 - **FR-030**: Every control on the owner's pages (a field, list to choose from, searchable list, date,
@@ -358,7 +370,8 @@ two pictures. Cut the connection and open Sell again: the picture is still there
 - **SC-007**: The owner, shown the finished form beside the mock-up, accepts it as the same design.
 - **SC-008**: In 100% of test cases, for every form in FR-020, nothing on the page behind changes place
   when the form opens, and the page is at the same scroll position after it closes.
-- **SC-009**: Everything the owner could do with these forms before can still be done, in no more steps.
+- **SC-009**: Everything the owner could do with these forms before can still be done, in no more steps,
+  except that Edit and Retire on a narrow Price list are one press further, in the item's menu.
 - **SC-010**: A check of every owner page finds no control outside the site's one set.
 
 ## Assumptions
