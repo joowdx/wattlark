@@ -195,7 +195,8 @@
     [data-slot='input'],
     button[data-slot$='-trigger'],
     select,
-    [data-slot='select-item'] {
+    [data-slot='select-item'],
+    [data-slot='command-item'] {
         min-height: 2.75rem;
     }
 }

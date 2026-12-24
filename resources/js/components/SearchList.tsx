@@ -1,7 +1,14 @@
-import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
-import { useEffect, useId, useMemo, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
+import { useState } from 'react';
 import type { ChoiceOption } from '@/components/Choice';
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from '@/components/ui/command';
 import { fieldClass } from '@/components/ui/input';
 import {
     Popover,
@@ -14,6 +21,10 @@ import { cn } from '@/lib/utils';
 const plain = (text: string) => text.toLowerCase().replace(/[_/]/g, ' ');
 const textOf = (o: ChoiceOption) =>
     typeof o.label === 'string' ? o.label : String(o.value);
+
+/** Keeps the options that contain what is typed, in the order given. */
+const matches = (_: string, search: string, [text]: string[] = []) =>
+    plain(text).includes(plain(search.trim())) ? 1 : 0;
 
 /**
  * A select whose list is searched by typing: arrows move the highlight, Enter or a tap picks it.
@@ -39,75 +50,14 @@ export default function SearchList({
     'aria-describedby'?: string;
 }) {
     const [open, setOpen] = useState(false);
-    const [query, setQuery] = useState('');
-    const [active, setActive] = useState(0);
-    const listId = useId();
-    const optionId = (i: number) => `${listId}-${i}`;
-
-    const shown = useMemo(() => {
-        const q = plain(query.trim());
-
-        return q
-            ? options.filter((o) => plain(textOf(o)).includes(q))
-            : options;
-    }, [options, query]);
     const current = options.find((o) => String(o.value) === value);
 
-    useEffect(() => {
-        if (open) {
-            document
-                .getElementById(optionId(active))
-                ?.scrollIntoView?.({ block: 'nearest' });
-        }
-    });
-
-    const openWith = (next: boolean) => {
-        if (next) {
-            setQuery('');
-            setActive(
-                Math.max(
-                    0,
-                    options.findIndex((o) => String(o.value) === value),
-                ),
-            );
-        }
-
-        setOpen(next);
-    };
-
-    const pick = (o: ChoiceOption | undefined) => {
-        if (o) {
-            onChange(String(o.value));
-            setOpen(false);
-        }
-    };
-
-    const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-        const last = shown.length - 1;
-        const moves: Record<string, number> = {
-            ArrowDown: Math.min(active + 1, last),
-            ArrowUp: Math.max(active - 1, 0),
-            PageDown: Math.min(active + 8, last),
-            PageUp: Math.max(active - 8, 0),
-        };
-
-        if (e.key in moves) {
-            e.preventDefault();
-            setActive(moves[e.key]);
-        } else if (e.key === 'Enter') {
-            e.preventDefault();
-            pick(shown[active]);
-        }
-    };
-
     return (
-        <Popover open={open} onOpenChange={openWith}>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 id={id}
                 type="button"
                 role="combobox"
-                aria-expanded={open}
-                aria-controls={listId}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
                 disabled={disabled}
@@ -124,59 +74,30 @@ export default function SearchList({
                 align="start"
                 className="w-(--radix-popover-trigger-width) min-w-[12rem] p-0"
             >
-                <div className="flex items-center gap-2 border-b px-3">
-                    <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-                    <input
-                        type="search"
-                        aria-label="Search"
-                        aria-controls={listId}
-                        aria-activedescendant={
-                            shown.length ? optionId(active) : undefined
-                        }
-                        autoComplete="off"
-                        placeholder="Search…"
-                        value={query}
-                        onChange={(e) => {
-                            setQuery(e.target.value);
-                            setActive(0);
-                        }}
-                        onKeyDown={onKeyDown}
-                        className="h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-                    />
-                </div>
-                {shown.length ? (
-                    <ul
-                        id={listId}
-                        role="listbox"
-                        className="max-h-72 overflow-y-auto p-1"
-                    >
-                        {shown.map((o, i) => {
-                            const selected = String(o.value) === value;
-
-                            return (
-                                <li
+                <Command label="Search" defaultValue={value} filter={matches}>
+                    <CommandInput placeholder="Search…" />
+                    <CommandList>
+                        <CommandEmpty>Nothing matches.</CommandEmpty>
+                        <CommandGroup>
+                            {options.map((o) => (
+                                <CommandItem
                                     key={String(o.value)}
-                                    id={optionId(i)}
-                                    role="option"
-                                    aria-selected={selected}
-                                    data-active={i === active || undefined}
-                                    onMouseMove={() => setActive(i)}
-                                    onClick={() => pick(o)}
-                                    className="relative flex min-h-11 cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-sm select-none data-active:bg-accent data-active:text-accent-foreground sm:min-h-8"
+                                    value={String(o.value)}
+                                    keywords={[textOf(o)]}
+                                    onSelect={(picked) => {
+                                        onChange(picked);
+                                        setOpen(false);
+                                    }}
                                 >
                                     {o.label}
-                                    {selected && (
-                                        <CheckIcon className="absolute right-2 size-4" />
+                                    {String(o.value) === value && (
+                                        <CheckIcon className="ml-auto" />
                                     )}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                ) : (
-                    <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                        Nothing matches.
-                    </p>
-                )}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
             </PopoverContent>
         </Popover>
     );

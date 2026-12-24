@@ -230,12 +230,12 @@ picture and the same amounts.
 - [X] T039 [P] [US4] Open Reverse in `resources/js/pages/Stock/Show.tsx` and Void sale in
   `resources/js/components/SaleVoid.tsx` in `FormOverlay`, saying what will happen, without the second
   question
-- [ ] T040 [P] [US4] Rebuild `resources/js/components/SearchList.tsx` on `Command` in `Popover`; it keeps
+- [X] T040 [P] [US4] Rebuild `resources/js/components/SearchList.tsx` on `Command` in `Popover`; it keeps
   what it gives to `Choice.tsx`, which works inside a form over the page
 - [ ] T041 [P] [US4] Use `Checkbox` in `resources/js/components/HeldRecordCard.tsx` and `Button` tiles in
   `resources/js/components/ItemCards.tsx`, and `Button asChild` with `Badge` for the links in
   `resources/js/components/Tabs.tsx`, with the same look
-- [ ] T042 [P] [US4] Rebuild `resources/js/components/DataTable.tsx` on shadcn `Table`, keeping its phone
+- [X] T042 [P] [US4] Rebuild `resources/js/components/DataTable.tsx` on shadcn `Table`, keeping its phone
   cards
 - [ ] T043 [US4] Change the steps for these forms in `tests/browser_actions.rs`, `tests/browser_forms.rs`,
   `tests/browser_layout.rs` and `resources/js/__tests__/{voids,phones,stock}.test.tsx`; remove the parts

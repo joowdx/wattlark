@@ -103,7 +103,7 @@ export default function Choice({
                             {o.label}
                         </SelectItem>
                     ))}
-                </SelectGroup>{' '}
+                </SelectGroup>
             </SelectContent>
         </Select>
     );
