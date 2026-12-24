@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-24
 
-**Status**: Approved 2026-12-24. Changed 2026-12-25: US6 (name and number) and US9 (delete) are new, planned and
-not yet built.
+**Status**: Approved 2026-12-24. Changed 2026-12-25: US6 (name and number) and US9 (delete) are new, planned as
+tasks T106 to T135, and not yet built.
 
 **Input**: User description: "why are we limited to gcash? [...] can you keep open? like can we add anytime?
 like let's say, BPI, Gcash, Maya. But it should not be hardcoded. We can have option to display QR. Inorder

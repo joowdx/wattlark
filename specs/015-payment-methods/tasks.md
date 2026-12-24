@@ -26,12 +26,13 @@
   now.
 - Real codes and receipts stay in `data/`, never in git, test output or messages. Tests use made-up ones.
 - Migrations are edited in place, so from T017 on this code does not fit the owner's database. That one is
-  rebuilt once, at T104, and only with their yes. Until then use `wattlark-check` from `.claude/launch.json`
+  rebuilt once, at T104, and only with their yes; the change of 2026-12-25 needs it once more
+  (T135). Until then use `wattlark-check` from `.claude/launch.json`
   and an emulator.
 - Device tests run on an emulator only: they remove the app afterwards. Never change a setting on the tablet
   or an emulator, and never use `adb shell monkey`.
-- **Expected red**: after T002 the "no ID missing" parity check lists 015 IDs until US8 is done, besides those
-  of other unbuilt specs. Nothing else may be red at a checkpoint.
+- **Expected red**: after T002 the "no ID missing" parity check lists 015 IDs until US8 is done, and those of US6
+  and US9 again until T131, besides those of other unbuilt specs. Nothing else may be red at a checkpoint.
 - Commit at the end of each phase, or sooner at a green point.
 
 **Order**: US6 and US4 come before US1, although US6 is P2. Adding by name is the smallest way to have a method,
@@ -169,6 +170,8 @@ and every other story needs one.
 suggested bank name. All suites are green except the parity check.
 
 ## Phase 4: US6 - A Method Without a Code (P2)
+
+**Changed on 2026-12-25**: such a method now needs a number too, see phase 13. The tasks here were done before that.
 
 **Goal**: the owner adds a method by name and it can be used.
 
@@ -449,12 +452,132 @@ emulator with a made-up receipt.
   `resources/js/pages/PaymentMethods/` against the contracts: what it means for the reader, not how it works
 - [X] T101 [P] Look for `match` or comparison on a bank or method name in `src/`, `resources/js/` and `$APP`
   (FR-003), and for payment text that says or suggests that money arrived (FR-022)
-- [ ] T102 Run every automated check in `specs/015-payment-methods/quickstart.md` and fix what fails
 - [X] T103 A review of the whole change by a fresh reader against constitution VII and the security points of
   `specs/015-payment-methods/plan.md`; fix what is right
 - [X] T104 With the owner's yes: let the tablet send what waits, back up `data/`, rebuild the database,
   install the app and enrol the tablet (`specs/015-payment-methods/quickstart.md` "Prepare")
-- [ ] T105 Do quickstart steps 1 to 15 with the owner, M3's seconds on the tablet included, and write the
+
+T102 and T105 are now in phase 15, because they come last.
+
+## Phase 13: US6 - Name and Number, Changed 2026-12-25 (P2)
+
+**Goal**: a method without a code has a number, and the customer sees it large (research R15).
+
+**Independent test**: add "Maya" with 0917 555 0123, sell with it on the tablet and on the Counter: both show
+the number as typed and the amount. Change the number: the old sale keeps the old one.
+
+- [ ] T106 [P] [US6] Failing tests in `tests/f015_schema.rs`: a version has a code or a number, never both and
+  never neither; a stored number cannot change; two methods can have the same number
+- [ ] T107 [P] [US6] Failing tests in new `tests/f015_method_numbers.rs`, with AS6-1 moved there from
+  `tests/f015_payment_methods.rs`: AS6-1 (the list and a sale have the number), AS6-4 (a code added: the number is
+  gone from the method, not from its older sales), AS6-5 (empty name, empty number, 3 and 31 digits, letters, a
+  hyphen at the end: each refused at its own field; `+63 917-555-0123` kept as typed), AS6-7 (new sales the
+  new number, old sales the old one, both in the history), a number together with a code, and a number for a method
+  with a code, refused; `f015_sc011_…` the number in the list, the Counter and the app's API is the typed one
+- [ ] T108 [US6] `data-model.md` `payment_method_versions.number` in
+  `database/migrations/2026_12_24_000012_create_payment_tables.rs` (column, CHECK with the code, and in the trigger
+  that lets a version only end) and in `src/models/payment_method_version.rs`: `shows_the_same_as` compares it, the
+  factory gives a made-up one and `code()` takes it away. Needs T106
+- [ ] T109 [US6] The form of a number as one function in new `src/support/account_number.rs`; `number` in
+  `src/http/requests/payment_methods.rs`, `src/actions/payment_methods.rs` and `src/actions/method_versions.rs`
+  (add, change, named as changed); `src/actions/payment_codes.rs` takes it away when a code comes. Needs T107, T108
+- [ ] T110 [US6] Failing tests first: a number changed past the app is found, in `tests/f015_history.rs`; a sale
+  made with a number that was replaced has the mark `Made with old details`, in `tests/f015_old_details.rs`. Then
+  `number` in `src/services/sales_ledger/data.rs`. Needs T108
+- [ ] T111 [US6] Failing tests first in `tests/f015_app_methods.rs` and `tests/f015_shapes.rs`; then `number` in the
+  owner's, the Counter's and the app's method in `src/http/resources/payment_methods.rs`, and in the account of a
+  sale in `src/http/resources/sales.rs` (267 lines: move the account into
+  `src/http/resources/sale_payments.rs` if it grows past 300). Needs T109
+- [ ] T112 [P] [US6] Failing tests in `resources/js/__tests__/payment-methods.test.tsx` (AS6-1, AS6-5: which field is
+  wrong, what was typed stays; the text that no bank checks it), `resources/js/__tests__/payment-codes.test.tsx`
+  (AS6-4: `Add a code`), `resources/js/__tests__/payment-choice.test.tsx` and
+  `resources/js/__tests__/counter.test.tsx` (AS6-6: name, number and total large, no code, no tag), and
+  `resources/js/__tests__/method-sales.test.tsx`
+- [ ] T113 [US6] `resources/js/types/index.ts`, `resources/js/components/MethodFields.tsx`,
+  `resources/js/components/MethodChanges.tsx` and `resources/js/pages/PaymentMethods/Index.tsx` with the texts of
+  `contracts/owner-web.md` "Payments"; shadcn controls only. Needs T111, T112
+- [ ] T114 [US6] The number on the Counter in `resources/js/components/PaymentCard.tsx`,
+  `resources/js/components/PaymentChoice.tsx` and `resources/js/components/SaleForm.tsx`, and as the account in
+  `resources/js/pages/PaymentMethods/Sales.tsx`. Needs T111, T112
+- [ ] T115 [P] [US6] Failing tests: `$UNIT/api/ApiResultTest.kt` and `$UNIT/records/ShopCacheTest.kt` (the number is
+  read and kept), `$UNIT/sale/PayingTest.kt`, and in `$DEVICE/PayScreenTest.kt` AS6-6 (number and amount large, no
+  code, no `Code not accepted`), AS6-8 (the same offline), a 30-digit number in groups whole at 200 % text size, and
+  what the screen reader says; `$UNIT/TestShop.kt` and `$DEVICE/TestShop.kt` get a method with a number
+- [ ] T116 [US6] `number` in `$APP/api/PaymentMethods.kt`; the card of `contracts/app-ui.md` "Pay with {method}" in
+  `$APP/ui/pay/PaymentCard.kt` and `$APP/ui/pay/PayScreen.kt`; texts in
+  `android/app/src/main/res/values/strings.xml`. Needs T115
+- [ ] T117 [US6] `MIN_APP_VERSION` 4 in `src/http/middleware/app_version.rs` and `versionCode` 4 in
+  `android/app/build.gradle.kts`
+- [ ] T118 [US6] `tests/browser_common/owner_forms.rs` adds a method by name and number; the list, the form with both
+  errors and the Counter with a 30-digit number in `tests/browser_a11y.rs` and `tests/browser_layout.rs`. Needs T113,
+  T114
+
+**Checkpoint**: "Maya" with a number is added on the check server and sold with in the emulator. Only US9's IDs are
+missing in the parity check.
+
+## Phase 14: US9 - Delete a Method That Was Never Used (P2)
+
+**Goal**: a mistake can be taken away; a used method cannot (research R16, R17).
+
+**Independent test**: add two methods and sell with one. The unused one can be deleted, the used one cannot.
+
+- [ ] T119 [P] [US9] Failing tests in new `tests/f015_deleting.rs`: AS9-1 (gone from the list, the Counter and the
+  app's API), AS9-3, AS9-4 and AS9-5 (`can_delete` and the refusal `method_used`), AS9-6 (same name, same account),
+  AS9-7 (who, when and what it was), AS9-9 (a turned-off one); AS1-11 (an attendant is refused); a second delete and
+  every other change of a deleted method is 404; nothing deleted while the history check fails;
+  `f015_sc010_…` one for each way of being used: a sale, a voided sale, a sale with an older version, a record that
+  waits for the owner, also an unreadable one; and one for each that is not: a tried code, a refused record
+- [ ] T120 [P] [US9] Failing tests in `tests/f015_history.rs`: a last version ended past the app is found, and a
+  `delete` entry whose version is still current is found; in `tests/f015_schema.rs`: the history knows `delete`, and
+  a method and its versions still cannot be removed
+- [ ] T121 [P] [US9] Failing tests in `tests/f015_old_details.rs`: AS9-8 (an offline sale of a deleted method, made
+  before or after the deletion, is stored with the name and account the tablet showed, counts under that name, and
+  is marked `deleted_method`, not `old_details`), the same for an attended sale with the method picked before, and
+  for a held one; in `tests/f015_totals.rs`: the page of its sales opens, also for a period without one; in
+  `tests/f015_app_methods.rs`: the revision rises when a method is deleted
+- [ ] T122 [US9] The action `delete` in `database/migrations/2026_12_04_000004_create_audit_log_table.rs`,
+  `src/models/audit_entry/kinds.rs` and `src/http/resources/labels/history.rs`; the message of the trigger that keeps
+  `payment_methods` in `database/migrations/2026_12_24_000012_create_payment_tables.rs`. Needs T120
+- [ ] T123 [US9] New `src/services/method_use.rs` (research R17): which methods of a shop are used, from `sales` and
+  the undecided ones of `src/services/held_records.rs`. Needs T119
+- [ ] T124 [US9] `end` in `src/actions/method_versions.rs` (`data-model.md` `payment_method_versions.superseded_ms`)
+  and `delete` in `src/actions/payment_methods.rs`, which asks T123 inside its own transaction. Needs T122, T123
+- [ ] T125 [US9] The `delete` entry in `src/services/sales_ledger/entries.rs`, `src/services/sales_ledger/data.rs` and
+  `src/services/sales_ledger/check.rs`. Needs T124
+- [ ] T126 [US9] `destroy` in `src/http/handlers/payment_methods.rs`, its route behind the history check in
+  `src/routes/web.rs`, and `can_delete` in `src/http/resources/payment_methods.rs`. Needs T124
+- [ ] T127 [US9] `src/services/old_details.rs` and `deleted_method` in `src/http/resources/sale_payments.rs`; the
+  revision in `src/models/payment_method_version.rs`; the last version's name in `src/services/method_totals.rs`.
+  Needs T121, T124
+- [ ] T128 [P] [US9] Failing tests in `resources/js/__tests__/payment-methods.test.tsx`: AS9-2 (cancel sends nothing),
+  AS9-3 (no `Delete` without `can_delete`), AS9-5 (the refusal is shown); in `resources/js/__tests__/sale-marks.test.tsx`
+  the mark `Made with a deleted method`
+- [ ] T129 [US9] `Delete` with `resources/js/components/ConfirmButton.tsx` in
+  `resources/js/components/MethodChanges.tsx`; `resources/js/components/SaleMarks.tsx`,
+  `resources/js/types/index.ts`, `resources/js/types/held.ts` and `resources/js/lib/routes.ts`. Needs T126 to T128
+- [ ] T130 [P] [US9] Tests in `$UNIT/pay/PaymentMethodListTest.kt` (AS9-1: a deleted method leaves the list at the
+  next contact) and `$UNIT/sale/SaleViewModelTest.kt` (a method deleted while it is picked: the screen stays and the
+  sale goes out with its version); change `$APP/pay/PaymentMethodList.kt` or `$APP/ui/sale/SalePayment.kt` only if one
+  fails
+- [ ] T131 [US9] The question of deleting in `tests/browser_a11y.rs` and `tests/browser_layout.rs`, and deleting an
+  unused method from the page to the list in `tests/browser_payments.rs`. Needs T129
+
+**Checkpoint**: `cargo test parity` finds a test or gate for every 015 ID again. Quickstart steps 16 to 20 work on the
+check server and the emulator.
+
+## Phase 15: Finishing the Change of 2026-12-25
+
+- [ ] T132 [P] Bring `specs/011-owner-web-look/contracts/web-ui.md`, `specs/011-owner-web-look/contracts/routes.md` and
+  `specs/010-attendant-android-pos/contracts/app-ui.md` up to date, with a line to 015 at each change
+- [ ] T133 A review of phases 13 and 14 by a fresh reader against constitution II and VII and against
+  `specs/015-payment-methods/contracts/`; fix what is right
+- [ ] T102 Run every automated check in `specs/015-payment-methods/quickstart.md` and fix what fails
+- [ ] T134 After the merge into `master`: tell the session that builds 014 to add `later_payments` to
+  `src/services/method_use.rs`, to give its payments the new mark, and to take app version 5 in
+  `specs/014-laundry-queue/tasks.md`
+- [ ] T135 With the owner's yes, best together with 014: let the tablet send what waits, back up `data/`, rebuild the
+  database, update the shop's server and the tablet's app (`specs/015-payment-methods/quickstart.md` "Prepare")
+- [ ] T105 Do quickstart steps 1 to 20 with the owner, M3's seconds on the tablet included, and write the
   results into `specs/015-payment-methods/quickstart.md`
 
 ## Dependencies
@@ -462,12 +585,16 @@ emulator with a made-up receipt.
 ```text
 Setup → format module (T007–T013) → M1, M2 (T014) ─────────────┐
       └→ Foundational → US6 → US4 ─────────────────────────────┴→ US1 → US2 → US3 → US5 → US7 → US8 → Polish
+
+US6 name and number (T106–T118) → US9 delete (T119–T131) → finishing (T132–T135, T102, T105)
 ```
 
 - **US4** needs only the foundation; it follows US6 to be tried on the page.
 - **US2** can start beside US1 after T014, with codes from factories. **US3** needs US1 and US2.
 - **US5** needs US1. **US7** needs US2 and US5. **US8** needs US2; its server part (T081 to T088) needs only
   the foundation and can be built at any time after it.
+- **Phases 13 and 14** need only what is built. US9 follows US6 because both change the same table, history check and
+  page, and the number is what makes the old app unusable. Neither waits for US8's camera part.
 - T077 needs the owner; it blocks T080 and with it T095 and T096.
 - Inside a story: tests, then actions, then handlers, then screens.
 
@@ -478,6 +605,8 @@ Setup → format module (T007–T013) → M1, M2 (T014) ────────
 - **US6**: T031 with T032. **US4**: T037, T038 and T039. **US1**: T044, T045 and T046.
 - **US2**: T052 to T055; then the app (T056, T057) beside the web (T058, T059).
 - **US3**: T061 with T062. **US5**: T065 with T066. **US7**: T070, T071 and T072.
+- **Phase 13**: T106 with T107, then T112 with T115; after T111 the web (T113, T114) beside the app (T116, T117).
+- **Phase 14**: T119, T120 and T121; then T125, T126 and T127 after T124; T128 and T130 at any time.
 - **US8**: T081, T082 and T083; T090, T091 and T092; server beside app.
 
 ## Implementation Strategy
@@ -486,4 +615,6 @@ Setup → format module (T007–T013) → M1, M2 (T014) ────────
    amount. Without US7 a sale with a changed method is stored but not marked.
 2. **US5 and US7** before the shop uses it.
 3. **US8** last. Everything before it works without photos, so weak results at M3 delay nothing.
-4. The owner's data is rebuilt once, at T104. 014 is planned after this.
+4. The owner's data is rebuilt once, at T104.
+5. **The change of 2026-12-25**: phase 13, then phase 14, each usable alone. It goes to `master` before 014, and the
+   owner's data is rebuilt once for both.
