@@ -23,6 +23,7 @@ pub fn routes(route: &mut Router) {
             route.post("/sessions", attendant::sessions::store);
             route.post("/sessions/resumed", attendant::resumed_sessions::store);
             route.post("/contact", attendant::contacts::store);
+            route.post("/receipt-photos", attendant::receipt_photos::store);
             route.middleware(audit_ok).group(|route| {
                 route.post("/records", attendant::records::store);
             });
@@ -30,11 +31,16 @@ pub fn routes(route: &mut Router) {
                 .middleware(Authenticate::via::<WatchingTokens>())
                 .group(|route| {
                     route.get("/machine-states", attendant::machine_states::index);
+                    route.get("/payment-methods", attendant::payment_methods::index);
                 });
             route
                 .middleware(Authenticate::via::<AttendantTokens>())
                 .group(|route| {
                     route.delete("/sessions/current", attendant::sessions::destroy);
+                    route.get(
+                        "/sales/{sale}/receipt-photo",
+                        attendant::receipt_photos::show,
+                    );
                     route.middleware(last_record).group(|route| {
                         route.get("/me", attendant::me::show);
                         route.get("/catalogue", attendant::catalogue::index);

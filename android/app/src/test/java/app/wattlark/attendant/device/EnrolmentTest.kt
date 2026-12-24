@@ -3,6 +3,7 @@ package app.wattlark.attendant.device
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.MainRule
+import app.wattlark.attendant.PlainCipher
 import app.wattlark.attendant.Screen
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
@@ -18,6 +19,7 @@ import app.wattlark.attendant.api.pin
 import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.contact.ServerState
 import app.wattlark.attendant.newRecord
+import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.MadeTime
 import app.wattlark.attendant.records.MemoryRecordStore
@@ -77,7 +79,9 @@ class EnrolmentTest {
         address = ServerAddress(HOST, server.port, certificate.pin())
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), MemoryRecordStore(disk), tablet, appVersion = 3, scope = scope)
+        val records = MemoryRecordStore(disk)
+        val photoFiles = PhotoFiles(File(folder.root, "photos"), PlainCipher)
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, records, photoFiles, tablet, appVersion = 3, scope = scope)
     }
 
     @After
@@ -268,7 +272,7 @@ class EnrolmentTest {
         // What waits is sent at the same time, and may come first.
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = if (request.url.encodedPath.endsWith("/contact")) {
-                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true,"methods_revision":0}""")
                     .newBuilder().addHeader(NOW_HEADER, "1798084800000").build()
             } else {
                 apiResponse(503, "{}")
@@ -311,7 +315,7 @@ class EnrolmentTest {
     private fun answering(records: (RecordedRequest) -> MockResponse) {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = if (request.url.encodedPath.endsWith("/contact")) {
-                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+                apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true,"methods_revision":0}""")
             } else {
                 records(request)
             }
@@ -336,13 +340,6 @@ class EnrolmentTest {
     private fun error(code: String) = """{"message":"Refused: $code","code":"$code"}"""
 
     private fun RecordedRequest.json() = ApiJson.parseToJsonElement(body!!.utf8()).jsonObject
-
-    /** The Keystore is not on the JVM; the store's behaviour does not depend on the sealing. */
-    private object PlainCipher : TokenCipher {
-        override fun seal(plain: String) = "sealed:$plain"
-
-        override fun open(sealed: String) = sealed.removePrefix("sealed:")
-    }
 
     private companion object {
         val ANA = Ref("u1", "Ana")

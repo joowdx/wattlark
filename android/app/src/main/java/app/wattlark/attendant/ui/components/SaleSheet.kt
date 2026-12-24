@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,18 +32,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.ui.sale.DraftLine
+import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.theme.AppColors
+
+/** More would leave the lines no room above them. */
+private const val METHODS_IN_PLACE = 3
 
 /** What the sale needs; the view model owns all of it. */
 data class SaleSheetModel(
     val lines: List<DraftLine>,
-    val payment: Payment,
-    val gcashRef: String,
+    val payment: SalePayment,
     val totalMinor: Long,
     val currency: String,
     val busy: Boolean,
@@ -53,8 +58,8 @@ data class SaleSheetModel(
 class SaleSheetActions(
     val onQuantity: (DraftLine, Long) -> Unit,
     val onRemove: (DraftLine) -> Unit,
-    val onPayment: (Payment) -> Unit,
-    val onGcashRef: (String) -> Unit,
+    val onCash: () -> Unit,
+    val onMethod: (String) -> Unit,
     val onConfirm: () -> Unit,
     val onDismiss: () -> Unit,
 )
@@ -63,20 +68,20 @@ class SaleSheetActions(
 @Composable
 fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: SnackbarHostState) {
     BackHandler(onBack = actions.onDismiss)
-    // From 150 % font size only Confirm stays in place, so the lines keep some room.
-    val large = largeFont()
+    // With large text or many methods only Confirm stays in place, so the lines keep some room.
+    val scrolls = largeFont() || model.payment.methods.size > METHODS_IN_PLACE
     Column(modifier = Modifier.fillMaxSize().background(saleBackground(model.lines)).topInset()) {
         BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item { Total(model) }
                 items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, actions) }
-                if (large) item { Foot(model, actions) }
+                if (scrolls) item { Foot(model, actions, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
             }
             SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
         Column(modifier = Modifier.background(AppColors.SaleFoot).padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp)) {
-            if (!large) Foot(model, actions, Modifier.padding(bottom = 12.dp))
+            if (!scrolls) Foot(model, actions, Modifier.padding(bottom = 12.dp))
             WideButton(
                 stringResource(R.string.sale_confirm, formatMoney(model.totalMinor, model.currency)),
                 actions.onConfirm,
@@ -116,26 +121,36 @@ fun BigFigure(text: String, style: TextStyle, modifier: Modifier = Modifier, col
 
 @Composable
 private fun Foot(model: SaleSheetModel, actions: SaleSheetActions, modifier: Modifier = Modifier) {
-    val margin = if (largeFont()) Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp) else Modifier
-    Column(modifier = modifier.then(margin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-            PaymentOption(R.string.sale_cash, model.payment == Payment.Cash, Modifier.weight(1f)) { actions.onPayment(Payment.Cash) }
-            PaymentOption(R.string.sale_gcash, model.payment == Payment.Gcash, Modifier.weight(1f)) { actions.onPayment(Payment.Gcash) }
-        }
-        if (model.payment == Payment.Gcash) {
-            FormField(
-                value = model.gcashRef,
-                onValueChange = actions.onGcashRef,
-                label = stringResource(R.string.sale_gcash_ref),
-                enabled = !model.busy,
-            )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (model.payment.hasChoice) PaymentChoice(model.payment, actions)
+        if (!model.payment.isKnown) {
+            Text(stringResource(R.string.sale_only_cash_yet), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
         }
         model.problem?.let { ProblemText(it) }
     }
 }
 
+/** Cash, then the methods, each of which opens its own screen; two in a row, or one with large text. */
 @Composable
-private fun PaymentOption(label: Int, selected: Boolean, modifier: Modifier, onSelect: () -> Unit) {
+private fun PaymentChoice(payment: SalePayment, actions: SaleSheetActions) {
+    val columns = if (largeFont()) 1 else 2
+    val choices = listOf<PaymentMethod?>(null) + payment.methods
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+        choices.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { method ->
+                    PaymentOption(method?.name ?: stringResource(R.string.sale_cash), method == payment.method, Modifier.weight(1f)) {
+                        if (method == null) actions.onCash() else actions.onMethod(method.id)
+                    }
+                }
+                repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaymentOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onSelect: () -> Unit) {
     val highlight = MaterialTheme.colorScheme.primary
     val shape = MaterialTheme.shapes.medium
     Box(
@@ -146,8 +161,14 @@ private fun PaymentOption(label: Int, selected: Boolean, modifier: Modifier, onS
             .background(AppColors.PaymentOption)
             .then(if (selected) Modifier.border(2.dp, highlight, shape) else Modifier)
             .selectable(selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
-        Text(stringResource(label), style = MaterialTheme.typography.titleSmall, color = if (selected) highlight else AppColors.Text)
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (selected) highlight else AppColors.Text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

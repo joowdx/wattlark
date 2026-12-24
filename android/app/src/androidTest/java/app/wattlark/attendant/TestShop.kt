@@ -11,7 +11,7 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
-import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
 import java.io.File
@@ -62,6 +62,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         server.dispatcher = ByPath()
         answer("GET me", ME)
         answer("GET catalogue", CATALOGUE)
+        answer("GET payment-methods", METHODS)
         answer("GET machine-states", MACHINE_STATES)
         answer("GET shifts/current", SHIFT)
         answer("GET stock", STOCK)
@@ -71,6 +72,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             DeviceStore(preferences(context, "device"), PlainCipher),
             DisplayStore(preferences(context, "display")),
             records,
+            records,
+            PhotoFiles(File(context.cacheDir, "photos-${UUID.randomUUID()}"), PlainCipher),
             SystemTabletClock(context),
             appVersion = 1,
             scope = scope,
@@ -93,9 +96,13 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answers[call] = json(body, code)
     }
 
-    private fun json(body: String, code: Int = 200) = MockResponse.Builder()
-        .code(code)
-        .addHeader(API_VERSION_HEADER, "1")
+    fun answerPicture(call: String, jpeg: ByteArray) {
+        answers[call] = answer().addHeader("Content-Type", "image/jpeg").body(Buffer().write(jpeg)).build()
+    }
+
+    private fun answer(code: Int = 200) = MockResponse.Builder().code(code).addHeader(API_VERSION_HEADER, "1")
+
+    private fun json(body: String, code: Int = 200) = answer(code)
         .addHeader("Content-Type", "application/json")
         .body(body)
         .build()
@@ -162,17 +169,11 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         scope.cancel()
     }
 
-    private object PlainCipher : TokenCipher {
-        override fun seal(plain: String) = plain
-
-        override fun open(sealed: String) = sealed
-    }
-
     companion object {
         private val GONE = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
         val NOT_RECORDING = standing(recording = false)
 
-        private fun standing(recording: Boolean) = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":$recording}"""
+        private fun standing(recording: Boolean) = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":$recording,"methods_revision":2}"""
 
         const val HOST = "127.0.0.1"
         const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},
@@ -188,9 +189,19 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             {"id":"w2","name":"Washer 2","kind":"washer"},
             {"id":"d2","name":"Dryer 2","kind":"dryer"}
         ]}"""
+        const val METHODS = """{"revision":2,"methods":[
+            {"id":"card","version_id":"card-1","name":"Card","asks_reference":false},
+            {"id":"gcash","version_id":"gcash-1","name":"GCash","asks_reference":true}]}"""
+
+        /** The first made-up code of tests/fixtures/payment_qr.json. */
+        const val CODE = "00020101021127800012com.p2pqrpay0111GXCHPHM2XXX02089996440303182170200000012345670411091700043215204601653036085802PH5908MA*** S.6010Davao City63049628"
+        const val CODED_METHODS = """{"revision":2,"methods":[
+            {"id":"bpi","version_id":"bpi-1","name":"BPI","asks_reference":true,
+             "code":{"content":"$CODE","kind":"personal","account_name":"MA*** S.","full_name":"MARIA SANTOS MADEUP","takes_amount":true}},
+            {"id":"card","version_id":"card-1","name":"Card","asks_reference":false}]}"""
         const val MACHINE_STATES = """{"machines":[{"id":"w1","running":false},{"id":"w2","running":true},{"id":"d2","running":false}]}"""
         const val SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[
-            {"id":"sale3","ts_ms":1765803000000,"payment":"gcash","gcash_ref":"G1","total_minor":7500,"state":"recorded","lines":[
+            {"id":"sale3","ts_ms":1765803000000,"payment":"method","method":{"id":"gcash","name":"GCash"},"reference":"G1","total_minor":7500,"state":"recorded","lines":[
                 {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","machine":{"id":"w1","name":"Washer 1"},"quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
                 {"item_id":"soap","item_name":"Detergent","item_kind":"product","quantity":2,"unit_price_minor":750,"line_total_minor":1500}]},
             {"id":"sale2","ts_ms":1765802000000,"payment":"cash","total_minor":25000,"state":"void_pending","lines":[
@@ -204,7 +215,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         ]}"""
         const val SALE = """{"id":"sale9","ts_ms":1765804000000,"payment":"cash","total_minor":7500,"state":"recorded","lines":[],"on_hand":{"soap":21}}"""
         const val CLOSING = """{"shift":{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"counted_minor":65500},
-            "summary":{"expected_minor":66500,"difference_minor":-1000,"gcash_minor":7600,"pending_voids":["sale2"]}}"""
+            "summary":{"expected_minor":66500,"difference_minor":-1000,"methods":[{"id":"gcash","name":"GCash","total_minor":7600}],"pending_voids":["sale2"]}}"""
         const val STOCKED = """{"entries":[],"on_hand":{"soap":26}}"""
         const val VOID = """{"id":"void1","sale_id":"sale3","reason":"Wrong item","ts_ms":1765804000000}"""
 

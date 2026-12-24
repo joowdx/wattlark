@@ -2,13 +2,19 @@ package app.wattlark.attendant.sale
 
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.PaymentMethod
+import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.json
 import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.RecordState
+import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.sale.RecordedSale
+import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import kotlin.time.Duration.Companion.seconds
@@ -63,7 +69,7 @@ class SaleViewModelTest {
         assertEquals(RecordedSale(7_500, kept = true), recorded)
         val kept = shop.records.records.first().single()
         assertEquals(RecordState.Waiting, kept.state)
-        assertEquals(kept.made.key, server.takeRequest().record()["key"]!!.jsonPrimitive.content)
+        assertEquals(kept.made.key, shop.taken("/records").record()["key"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -105,7 +111,7 @@ class SaleViewModelTest {
         sale.confirm()
 
         assertEquals(RecordedSale(7_500, kept = false), sale.state.mapNotNull { it.recorded }.first())
-        val request = server.takeRequest()
+        val request = shop.taken("/records")
         assertEquals("phone-token", request.headers["X-Wattlark-Phone"])
         assertEquals("sale", request.record()["kind"]!!.jsonPrimitive.content)
         assertEquals("shift1", request.record()["data"]!!.jsonObject["shift"]!!.jsonObject["id"]!!.jsonPrimitive.content)
@@ -117,7 +123,7 @@ class SaleViewModelTest {
     fun f013_a_refused_sale_keeps_the_draft_and_nothing_else() = runTest(timeout = 20.seconds) {
         val sale = drafted()
         val lines = sale.state.value.lines
-        shop.answerRecords("""{"message":"Used before.","code":"gcash_ref_used"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Used before.","code":"reference_used"}""", outcome = "refused")
 
         sale.confirm()
         val state = sale.state.first { it.problem != null }
@@ -140,13 +146,87 @@ class SaleViewModelTest {
         assertEquals(lines, state.lines)
     }
 
+    @Test
+    fun f015_a_shop_with_only_cash_has_nothing_to_choose() = runTest(timeout = 20.seconds) {
+        val payment = drafted().state.value.payment
+
+        assertFalse(payment.hasChoice)
+        assertTrue(payment.isComplete)
+    }
+
+    @Test
+    fun f015_a_sale_by_a_method_names_the_version_on_screen_and_the_reference() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS
+        val sale = drafted()
+        shop.answerRecords(RECORDED)
+        val offered = sale.state.first { it.payment.hasChoice }.payment
+        assertEquals(listOf("Card", "Maya"), offered.methods.map { it.name })
+
+        sale.payBy("maya")
+        assertFalse("it asks for the reference", sale.state.value.canConfirm)
+        sale.referenceChanged(" G770077 ")
+        sale.confirm()
+        val after = sale.state.first { it.recorded != null }
+
+        val data = shop.taken("/records").record()["data"]!!.jsonObject
+        assertEquals("method", data["payment"]!!.jsonPrimitive.content)
+        assertEquals("v3", data["version_id"]!!.jsonPrimitive.content)
+        assertEquals("""{"number":"G770077","source":"typed"}""", data["reference"].toString())
+        assertTrue("the next sale begins with cash", after.payment.isCash)
+        assertEquals("", after.payment.reference)
+    }
+
+    @Test
+    fun f015_a_method_that_asks_for_no_reference_is_sent_without_one() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS
+        val sale = drafted()
+        shop.answerRecords(RECORDED)
+        sale.state.first { it.payment.hasChoice }
+        sale.payBy("maya")
+        sale.referenceChanged("G770077")
+
+        sale.payBy("card")
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        assertEquals(setOf("shift", "lines", "payment", "version_id"), shop.taken("/records").record()["data"]!!.jsonObject.keys)
+    }
+
+    @Test
+    fun f015_without_the_server_the_last_methods_are_offered_and_the_sale_keeps_the_name() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS
+        val before = drafted()
+        before.state.first { it.payment.hasChoice }
+        server.close()
+
+        val sale = SaleViewModel(shop.container)
+        val soap = sale.state.first { it.catalogue != null && it.payment.hasChoice }.catalogue!!.items.last()
+        sale.tap(soap)
+        sale.payBy("card")
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        val kept = shop.records.records.first().single().entry() as Entry.SaleMade
+        assertEquals(Paid.By(Ref("card", "Card"), "v2"), kept.paid)
+    }
+
+    @Test
+    fun f015_a_chosen_method_stays_as_it_was_when_it_was_chosen() {
+        val card = PaymentMethod("card", "v2", "Card", asksReference = false)
+        val chosen = SalePayment().offering(listOf(card)).by("card")
+
+        assertEquals(card, chosen.offering(emptyList()).method)
+        assertTrue(chosen.offering(emptyList()).isComplete)
+        assertEquals("v2", chosen.offering(listOf(card.copy(versionId = "v3"))).method?.versionId)
+        assertEquals("v3", chosen.offering(listOf(card.copy(versionId = "v3"))).by("card").method?.versionId)
+    }
+
     /** A wash on Washer 1 and a sachet, from a freshly loaded catalogue. */
     private suspend fun drafted(): SaleViewModel {
         shop.hasOpenShift()
         server.enqueue(apiResponse(200, CATALOGUE))
         val sale = SaleViewModel(shop.container)
         val catalogue = sale.state.first { it.catalogue != null }.catalogue!!
-        server.takeRequest()
         sale.tap(catalogue.items.first { it.id == "wash" })
         sale.chooseMachine(catalogue.machines.first())
         sale.tap(catalogue.items.first { it.id == "soap" })
@@ -154,6 +234,9 @@ class SaleViewModelTest {
     }
 
     private companion object {
+        const val METHODS = """{"revision":2,"methods":[
+            {"id":"card","version_id":"v2","name":"Card","asks_reference":false},
+            {"id":"maya","version_id":"v3","name":"Maya","asks_reference":true}]}"""
         const val CATALOGUE = """{"items":[
             {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000},
             {"id":"soap","name":"Detergent","kind":"product","price_minor":1500,"unit":"sachet","on_hand":22,"low":false,"below_zero":false}

@@ -152,8 +152,10 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
   "Services". Item cards are at least 98 dp wide, about three in a row on a phone (150 dp on a tablet).
 - **Sale**: full screen, fading from the last line's dark colour to `#161616`. Down-arrow "Back to
   items", "Sale", Total, then the lines: picture, name, "Washer 2 · ₱ 70.00", stepper. A line can also
-  be swiped away; either way a message offers Undo. The foot holds Cash and GCash side by side, the
-  GCash reference when chosen, the problem text, and "Confirm ₱ 247.50". The selected payment has a
+  be swiped away; either way a message offers Undo. The foot holds Cash and the shop's payment
+  methods, two in a row, the problem text, and "Confirm ₱ 247.50". A method opens its own screen with the
+  code and the reference number ([015](../../015-payment-methods/contracts/app-ui.md)).
+  The selected payment has a
   2 dp highlight edge, highlight text and is read as selected. Keeps one `submit_key` per draft.
 - **Shift**: header with a 2 × 2 mosaic of the last four different items sold (washer, dryer, product and
   service pictures fill the gaps), "Your shift", "*name* · opened 2:04 AM", "Float ₱ 500.00 · 3 sales",
@@ -161,8 +163,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
   and quantity (wraps), "2:23 AM · Cash", amount. "Void requested", "Voided" and "Void rejected" are
   written under it; a row without one is recorded, and is read as "Recorded". The menu button is there only when
   a void can be asked for, and opens an `ActionSheet` with "Request void".
-- **Shift closed**: Difference as the large figure, then Expected cash, Counted cash, GCash and Voids
-  waiting, and Done.
+- **Shift closed**: Difference as the large figure, then Expected cash, Counted cash, one row for
+  each payment method used (015), Voids waiting, and Done.
 - **Stock**: header with avatar, "Count the shelf", then rows: picture, name, "Low" or "Below zero" and
   the last count or "Not counted yet", units on hand as a big number with the unit under it, menu dots.
   The whole row is one control and opens an `ActionSheet`: Stock in, Write off, Count.
@@ -196,7 +198,8 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Sell | Open the sale; Pay | Sale bar |
 | Sale | One more, one less; less at 1 removes the line | Stepper |
 | Sale | Swipe a line away; Undo | Same |
-| Sale | Cash or GCash; type the GCash reference | Foot |
+| Sale | Cash, or a payment method (015) | Foot |
+| Pay with a method (015) | Show the code; type the reference number; record; go back to the sale | Same |
 | Sale | Confirm; go back and keep the draft | Foot; down-arrow or Back |
 | Shift | Request a void of a recorded sale, or of one whose void was rejected; reason; Send request | Row menu, then the same sheet |
 | Shift | Close shift with the counted cash, after a confirmation | Button at the top |
@@ -215,8 +218,9 @@ New: open the account sheet, and choose Green or Amber.
 
 - **Loading**: sheet-coloured blocks in the shape of the cards or rows, never a blank screen. Read as
   "Loading".
-- **Empty**: today's sentences ("No items yet — the owner adds them in the browser.", "No machines of
-  this kind yet — …", "No products yet — …", "No sales in this shift yet.").
+- **Empty**: "No items yet. Ask the owner to add them.", "No machines of this kind yet. …", "No products
+  yet. …", "No sales in this shift yet."
+- **Wording**: an attendant reads what it means for them, never where or how the owner does it.
 - **Refused**: the message for the API code, in the problem colour, next to the button that was used.
 - **Unreachable**: `StatusBanner`; what was typed stays. A failed read of the machines' states shows no
   banner, only "State not known".

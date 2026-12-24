@@ -58,6 +58,19 @@ sealed interface ShiftSheet {
     data object Close : ShiftSheet
     data object SignOut : ShiftSheet
     data class Void(val sale: Sale) : ShiftSheet
+    data class Photo(val sale: Sale, val picture: ReceiptPicture = ReceiptPicture.Loading) : ShiftSheet
+}
+
+/** The photo of a sale's receipt, from this tablet or from the server. */
+sealed interface ReceiptPicture {
+    data object Loading : ReceiptPicture
+    class Here(val jpeg: ByteArray) : ReceiptPicture
+
+    /** Only the server has it. */
+    data object Offline : ReceiptPicture
+
+    /** Another tablet has it still, or nobody has it any more. */
+    data object NotHere : ReceiptPicture
 }
 
 data class ShiftScreenState(
@@ -68,6 +81,8 @@ data class ShiftScreenState(
     val busy: Boolean = false,
     val problem: ShiftProblem? = null,
     val refreshing: Boolean = false,
+    /** Receipts' photos that are still on this tablet. */
+    val photosToSend: Int = 0,
 )
 
 /** The attendant's own shift from the last answers and this tablet's records, with or without the server (013 US1). */
@@ -87,6 +102,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
             combine(container.cache.watch(Answer.ThisShop), container.figures.openShift(attendantId), asked, ::Triple)
                 .collect { (shop, shown, asked) -> _state.update { it.showing(shop?.value, shown, asked) } }
         }
+        viewModelScope.launch { container.photos.kept.collect { kept -> _state.update { it.copy(photosToSend = kept.size) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }
@@ -166,6 +182,26 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
 
     fun show(sheet: ShiftSheet) = _state.update { it.copy(sheet = sheet, problem = null) }
 
+    /** The photo of a sale's receipt, while the shift is open (015 AS8-9). */
+    fun showPhoto(sale: Sale) {
+        if (_state.value.view !is ShiftView.Open) return
+        val asked = ShiftSheet.Photo(sale)
+        show(asked)
+        viewModelScope.launch {
+            val picture = pictureOf(sale)
+            _state.update { if (it.sheet == asked) it.copy(sheet = asked.copy(picture = picture)) else it }
+        }
+    }
+
+    private suspend fun pictureOf(sale: Sale): ReceiptPicture {
+        sale.key?.let { container.photos.read(it) }?.let { return ReceiptPicture.Here(it) }
+        return when (val answer = container.call { receiptPhotoOf(sale.id) }) {
+            is ApiResult.Ok -> ReceiptPicture.Here(answer.value.bytes())
+            is ApiResult.Unreachable -> ReceiptPicture.Offline
+            else -> ReceiptPicture.NotHere
+        }
+    }
+
     fun dismissSheet() = _state.update { if (it.busy) it else it.copy(sheet = null, problem = null) }
 
     /** Closes the shift with the counted cash; the attendant is then signed out (AS1-7). */
@@ -224,7 +260,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     )
 
     private fun ShownShift.closed(countedMinor: Long) = ShiftClosing(
-        shift.copy(countedMinor = countedMinor, expectedMinor = expectedMinor, gcashMinor = gcashMinor),
-        ShiftSummary(expectedMinor, countedMinor - expectedMinor, gcashMinor, pendingVoids),
+        shift.copy(countedMinor = countedMinor, expectedMinor = expectedMinor, methods = methods),
+        ShiftSummary(expectedMinor, countedMinor - expectedMinor, methods, pendingVoids),
     )
 }

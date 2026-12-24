@@ -1,6 +1,7 @@
 package app.wattlark.attendant.lock
 
 import app.wattlark.attendant.MainRule
+import app.wattlark.attendant.PlainCipher
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.AttendantApi
@@ -8,6 +9,7 @@ import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.SignIn
 import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.device.open
 import app.wattlark.attendant.json
 import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.ui.signin.SignInProblem
@@ -148,18 +150,20 @@ class OfflineSignInTest {
 
     @Test
     fun f013_neither_the_password_nor_a_hash_of_it_is_stored() = runTest(timeout = 20.seconds) {
-        offline.remember("ana", "correct horse", KEPT)
+        // Long enough not to turn up in the sealed text by chance.
+        val signIn = KEPT.copy(signInKey = "a sign-in key")
+        offline.remember("ana", "correct horse", signIn)
 
         // The test's tablet key changes nothing, so this is what is left without the Keystore.
-        val stored = File(folder.root, "device.preferences_pb").readText()
+        val stored = File(folder.root, "device.preferences_pb").readText().unsealed()
 
         val attendant = shop.container.deviceStore.attendants().single()
         assertTrue("the test looks where the attendant is kept", stored.contains(attendant.key.salt))
         assertFalse(stored.contains("correct horse"))
-        assertFalse("the sign-in key is sealed", stored.contains(KEPT.signInKey))
+        assertFalse("the sign-in key is sealed", stored.contains(signIn.signInKey))
         // A right password shows only by opening the key; nothing here can be compared with it.
         assertEquals(KnownAttendant("ana", ANA, "si1", attendant.key), attendant)
-        assertFalse(attendant.key == SecretKeys().seal(KEPT.signInKey, "correct horse"))
+        assertFalse(attendant.key == SecretKeys().seal(signIn.signInKey, "correct horse"))
     }
 
     @Test
@@ -218,6 +222,9 @@ class OfflineSignInTest {
     }
 
     /** The server answers contacts, and [resumed] to an offline sign-in. */
+    /** The text with what is sealed in it as the test's tablet key opens it. */
+    private fun String.unsealed() = this + Regex("[A-Za-z0-9+/]{40,}=*").findAll(this).joinToString("") { PlainCipher.open(it.value) }
+
     private fun answering(resumed: () -> MockResponse): List<RecordedRequest> {
         val asked = CopyOnWriteArrayList<RecordedRequest>()
         shop.server.dispatcher = object : Dispatcher() {
@@ -225,7 +232,7 @@ class OfflineSignInTest {
                 asked += request
                 return when {
                     request.url.encodedPath.endsWith("/contact") ->
-                        apiResponse(200, """{"through":0,"revoked":false,"sign_in":"live","session":"none","recording":true}""")
+                        apiResponse(200, """{"through":0,"revoked":false,"sign_in":"live","session":"none","recording":true,"methods_revision":0}""")
                     request.url.encodedPath.endsWith("/sessions/resumed") -> resumed()
                     else -> apiResponse(500, "{}")
                 }

@@ -89,7 +89,7 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
     db::query!(
         "UPDATE shifts SET closed_ms = {closed}, closed_arrived_ms = {closed},
                 closed_certain = 1, closed_by = {by}, counted_minor = 0,
-                expected_minor = 0, gcash_minor = 0 WHERE id = {shift_id}"
+                expected_minor = 0 WHERE id = {shift_id}"
     )
     .update()
     .await

@@ -1,0 +1,173 @@
+import { usePage } from '@inertiajs/react';
+import DataTable from '@/components/DataTable';
+import type { Column } from '@/components/DataTable';
+import Empty from '@/components/Empty';
+import LateTimes from '@/components/LateTimes';
+import OwnerMark from '@/components/OwnerMark';
+import PageHeader from '@/components/PageHeader';
+import SaleMarks from '@/components/SaleMarks';
+import SalesTabs from '@/components/SalesTabs';
+import { DayTime } from '@/components/ShopTime';
+import StatTile from '@/components/StatTile';
+import { withDevice } from '@/lib/labels';
+import type {
+    MethodSale,
+    MethodSalesFilters,
+    Money,
+    SharedProps,
+} from '@/types';
+
+/** The sales behind one method's total, to compare with the account's own list (015 AS4-5). */
+export default function MethodSales({
+    method,
+    filters,
+    attendant,
+    total,
+    at_closing,
+    sales,
+}: {
+    method: { id: string; name: string };
+    filters: MethodSalesFilters;
+    /** Whose shift or shifts, if one attendant's. */
+    attendant: string | null;
+    total: Money;
+    /** For a closed shift: what the total was then. */
+    at_closing: Money | null;
+    sales: MethodSale[];
+}) {
+    const tz = usePage<SharedProps>().props.currentShop!.time_zone;
+
+    return (
+        <>
+            <PageHeader label="Sales" title={`${method.name} sales`}>
+                {withinText(filters, attendant)} Voided sales are left out.
+            </PageHeader>
+            <SalesTabs current="shifts" />
+            {at_closing && at_closing.minor !== total.minor && (
+                <p>
+                    The total was {at_closing.text} at closing. Sales arrived or
+                    were voided since.
+                </p>
+            )}
+            {sales.length === 0 ? (
+                <Empty>No {method.name} sales here.</Empty>
+            ) : (
+                <SalesTable sales={sales} total={total} tz={tz} />
+            )}
+        </>
+    );
+}
+
+MethodSales.layout = {
+    title: 'Sales by payment method',
+    section: 'sales',
+    tint: '#4B2A86',
+};
+
+function withinText(filters: MethodSalesFilters, attendant: string | null) {
+    const { shift, day, from, to } = filters;
+
+    if (shift) {
+        return `In ${attendant}'s shift.`;
+    }
+
+    if (day) {
+        return `With no shift, ${day}.`;
+    }
+
+    const shifts = attendant
+        ? `In ${attendant}'s shifts`
+        : 'In all shifts and without one';
+
+    return `${[shifts, daysText(from, to)].filter(Boolean).join(', ')}.`;
+}
+
+function daysText(from: string | null, to: string | null): string | null {
+    if (from && to) {
+        return `${from} to ${to}`;
+    }
+
+    return from ? `from ${from}` : to && `until ${to}`;
+}
+
+function SalesTable({
+    sales,
+    total,
+    tz,
+}: {
+    sales: MethodSale[];
+    total: Money;
+    tz: string;
+}) {
+    const columns: Column<MethodSale>[] = [
+        {
+            key: 'time',
+            label: 'Time',
+            cell: (sale) => <SoldAt sale={sale} tz={tz} />,
+        },
+        {
+            key: 'reference',
+            label: 'Reference',
+            cell: (sale) => (
+                <span className="flex flex-wrap items-center gap-2">
+                    {sale.reference}
+                    <SaleMarks brief sale={sale} id={sale.id} />
+                </span>
+            ),
+        },
+        {
+            key: 'sold-by',
+            label: 'Sold by',
+            cell: (sale) => (
+                <span className="flex flex-wrap items-center gap-2">
+                    {withDevice(sale.recorded_by, sale.device)}
+                    {sale.by_owner && <OwnerMark />}
+                </span>
+            ),
+        },
+        {
+            key: 'account',
+            label: 'Account',
+            cell: ({ account }) =>
+                account ? `${account.bank}, ends in ${account.end}` : '',
+        },
+        {
+            key: 'amount',
+            label: 'Amount',
+            align: 'end',
+            cell: (sale) => (
+                <span className="tabular-nums">{sale.total.text}</span>
+            ),
+        },
+    ];
+
+    return (
+        <>
+            <dl className="self-start">
+                <StatTile
+                    label={`Total of ${sales.length === 1 ? '1 sale' : `${sales.length} sales`}`}
+                    value={total.text}
+                />
+            </dl>
+            <DataTable
+                label="Sales"
+                rows={sales}
+                rowKey={(sale) => sale.id}
+                columns={columns}
+            />
+        </>
+    );
+}
+
+function SoldAt({ sale, tz }: { sale: MethodSale; tz: string }) {
+    return (
+        <>
+            <DayTime ms={sale.ts_ms} tz={tz} />
+            <LateTimes
+                ms={sale.ts_ms}
+                arrivedMs={sale.arrived_ms}
+                certain={sale.time_certain}
+            />
+        </>
+    );
+}

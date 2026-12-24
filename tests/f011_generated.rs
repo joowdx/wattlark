@@ -66,7 +66,8 @@ async fn f011_sc002_every_shifts_expected_cash_adds_up(app: Application) {
             }
         }
         let expected = shift.float_minor + cash;
-        let totals = Shift::totals(std::slice::from_ref(&shift)).await.unwrap()[&shift.id];
+        let totals = Shift::totals(std::slice::from_ref(&shift)).await.unwrap();
+        let totals = &totals[&shift.id];
         assert_eq!(
             (totals.expected_minor, totals.owner_cash_minor),
             (expected, owner_cash),

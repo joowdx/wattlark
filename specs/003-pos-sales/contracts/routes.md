@@ -31,9 +31,12 @@ setup_done, Authenticate, attendant_idle
 | GET | `/` | `home::show` | — | attendant → their counter; owner as 005 | |
 | GET | `/shops/{shop}/counter` | `counters::show` | — | `Counter` page | |
 | POST | `/shops/{shop}/shifts` | `shifts::store` | `float` | `303` → counter | `409 shift_open` naming who has it (AS1-7); `float` amount errors |
-| POST | `/shifts/{shift}/sales` | `sales::store` | `submit_key`, `payment`, `gcash_ref`, `lines[]` (`item_id`, `machine_id`, `quantity`, `shown_minor`) | `303` → counter, flash "Recorded ₱…" ; a repeated `submit_key` gives the same redirect and stores nothing | `404` shift not the caller's open shift (AS1-6 shows the open form instead); `lines.N.machine_id` missing, wrong kind, inactive (AS1-4); `lines.N.item_id` retired or `price_changed` (R7); `gcash_ref` missing or `gcash_ref_used` naming the sale (AS1-3); `empty` when no line |
+| POST | `/shifts/{shift}/sales` | `sales::store` | `submit_key`, `payment`, `version_id`, `reference`, `lines[]` (`item_id`, `machine_id`, `quantity`, `shown_minor`) | `303` → counter, flash "Recorded ₱…" ; a repeated `submit_key` gives the same redirect and stores nothing | `404` shift not the caller's open shift (AS1-6 shows the open form instead); `lines.N.machine_id` missing, wrong kind, inactive (AS1-4); `lines.N.item_id` retired or `price_changed` (R7); `reference` missing or `reference_used` naming the sale (AS1-3); `empty` when no line |
 | POST | `/shifts/{shift}/closing` | `shift_closings::store` | `counted` | attendant: logged out, `303` → `/login` with the closing summary flashed (AS5-3); owner: `303` → `/shifts/{shift}` | `counted` required (zero allowed); `404` for an attendant on another's shift |
 | POST | `/sales/{sale}/void-requests` | `void_requests::store` | `reason` | `303` back; for the owner the request is approved at once (FR-011) | `reason` required (AS3-4); `409 void_live` (AS3-5); `404` for an attendant outside their open shift (AS3-6) |
+
+`version_id` and `reference` replaced the GCash reference in 015, which also adds the routes of payment methods:
+[its contract](../../015-payment-methods/contracts/owner-web.md).
 
 ## Owner only
 

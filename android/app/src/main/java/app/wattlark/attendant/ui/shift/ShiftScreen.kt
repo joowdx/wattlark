@@ -50,7 +50,7 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
     val shift = shown.shift
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { ShiftHead(shown, shop, viewModel) }
+        item { ShiftHead(shown, state.photosToSend, shop, viewModel) }
         if (shift.sales.isEmpty()) {
             item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
         }
@@ -60,6 +60,10 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
         SaleActions(
             sale,
             shop,
+            onPhoto = {
+                menuFor = null
+                viewModel.showPhoto(sale)
+            },
             onVoid = {
                 menuFor = null
                 viewModel.show(ShiftSheet.Void(sale))
@@ -70,7 +74,7 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
 }
 
 @Composable
-private fun ShiftHead(shown: ShownShift, shop: Shop, viewModel: ShiftViewModel) {
+private fun ShiftHead(shown: ShownShift, photosToSend: Int, shop: Shop, viewModel: ShiftViewModel) {
     val shift = shown.shift
     val waiting = shown.waiting.size
     val sales = shift.sales.size
@@ -83,14 +87,10 @@ private fun ShiftHead(shown: ShownShift, shop: Shop, viewModel: ShiftViewModel) 
         )
         Fact(stringResource(R.string.shift_opened, shift.openedBy.name, formatShopTime(shift.openedMs, shop.timeZone)))
         Fact(pluralStringResource(R.plurals.shift_float_and_sales, sales, formatMoney(shift.floatMinor, shop.currency), sales))
-        Fact(
-            stringResource(
-                R.string.shift_totals,
-                formatMoney(shown.expectedMinor, shop.currency),
-                formatMoney(shown.gcashMinor, shop.currency),
-            ),
-        )
+        val expected = stringResource(R.string.shift_expected_cash, formatMoney(shown.expectedMinor, shop.currency))
+        Fact((listOf(expected) + shown.methods.map { "${it.name} ${formatMoney(it.totalMinor, shop.currency)}" }).joinToString(" · "))
         if (waiting > 0) Fact(pluralStringResource(R.plurals.shift_includes_waiting, waiting, waiting))
+        if (photosToSend > 0) Fact(pluralStringResource(R.plurals.shift_photos_waiting, photosToSend, photosToSend))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -1,11 +1,12 @@
-//! A sale from the counter (003 US1): its lines, the payment, a GCash reference of 6–32 letters
-//! and digits when paid by GCash (research R10), the page's `submit_key` (research R6), and where
-//! the page said the sale would go.
+//! A sale from the counter (003 US1): its lines, cash or the version of a payment
+//! method with a typed reference (015), the page's `submit_key` (research R6), and where the page said
+//! the sale would go.
 
 use laravel::str::Uuid;
 
+use crate::actions::sale_payments::{NewPayment, NewReference};
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::Payment;
+use crate::models::{Payment, RefSource};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -18,11 +19,12 @@ pub struct StoreSale {
     #[validate(required)]
     pub payment: Payment,
     #[validate(
-        required_if(payment, "gcash").message("Type the GCash reference number."),
-        regex(r"\A\s*[A-Za-z0-9]{6,32}\s*\z")
-            .message("A GCash reference is 6 to 32 letters and digits.")
+        required_if(payment, "method").message("Pick a payment method."),
+        prohibited_if(payment, "cash")
     )]
-    pub gcash_ref: Option<String>,
+    pub version_id: Option<Uuid>,
+    #[validate(prohibited_if(payment, "cash"), max_length(64))]
+    pub reference: Option<String>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     pub lines: Vec<SaleLineInput>,
 }
@@ -49,12 +51,28 @@ impl From<SaleLineInput> for NewLine {
     }
 }
 
+/// The browser has no camera, so its reference is always typed.
+fn paid_by(version: Option<Uuid>, reference: Option<String>) -> NewPayment {
+    let Some(version) = version else {
+        return NewPayment::Cash;
+    };
+    let typed = |number| NewReference {
+        number,
+        source: RefSource::Typed,
+        read: None,
+    };
+    NewPayment::Method {
+        version,
+        reference: reference.map(typed),
+        photo: None,
+    }
+}
+
 impl From<StoreSale> for NewSale {
     fn from(input: StoreSale) -> Self {
         Self {
             submit_key: input.submit_key,
-            payment: input.payment,
-            gcash_ref: input.gcash_ref,
+            payment: paid_by(input.version_id, input.reference),
             lines: input.lines.into_iter().map(Into::into).collect(),
         }
     }

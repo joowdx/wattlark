@@ -2,9 +2,11 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.MethodTotal
 import app.wattlark.attendant.api.Payment
-import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.RecordKind
+import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleLine
 import app.wattlark.attendant.api.SaleState
@@ -20,14 +22,20 @@ data class Shown<T>(val value: T, val receivedMs: Long, val own: Boolean)
 
 /** An open shift with this tablet's records in it; [waiting] are the ids of the sales still to be sent. */
 data class ShownShift(val shift: Shift, val waiting: Set<String> = emptySet(), val which: Which = Which(id = shift.id)) {
-    val cashMinor: Long get() = total(Payment.Cash)
-    val gcashMinor: Long get() = total(Payment.Gcash)
+    val cashMinor: Long get() = counted.filter { it.payment == Payment.Cash }.sumOf { it.totalMinor }
+
+    /** What each method used took, by name; the sales are newest first, so the first one names it. */
+    val methods: List<MethodTotal>
+        get() = counted.mapNotNull { sale -> sale.method?.let { it to sale.totalMinor } }
+            .groupBy({ (method, _) -> method.id })
+            .map { (id, sales) -> MethodTotal(id, sales.first().first.name, sales.sumOf { (_, minor) -> minor }) }
+            .sortedBy { it.name.lowercase() }
     val expectedMinor: Long get() = shift.floatMinor + cashMinor
     val pendingVoids: List<String> get() = shift.sales.filter { it.state == SaleState.VoidPending }.map { it.id }
 
     fun which(sale: Sale) = if (sale.id in waiting) Which(key = sale.id) else Which(id = sale.id)
 
-    private fun total(payment: Payment) = shift.sales.filter { it.payment == payment && it.state != SaleState.Voided }.sumOf { it.totalMinor }
+    private val counted get() = shift.sales.filter { it.state != SaleState.Voided }
 }
 
 /**
@@ -129,9 +137,11 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     key = made.key,
     tsMs = time.ms,
     timeCertain = time.certain,
-    payment = payment,
-    gcashRef = gcashRef,
-    totalMinor = lines.sumOf { it.quantity * it.priceMinor },
+    payment = paid.payment,
+    method = (paid as? Paid.By)?.method,
+    reference = (paid as? Paid.By)?.reference?.number,
+    photo = if (photo == null) PhotoState.None else PhotoState.Waiting,
+    totalMinor = totalMinor,
     state = SaleState.Recorded,
     recordedBy = made.attendant.name,
     lines = lines.map { SaleLine(it.item.id, it.item.name, it.kind, it.machine, it.quantity, it.priceMinor, it.quantity * it.priceMinor) },

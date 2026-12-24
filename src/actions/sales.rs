@@ -1,6 +1,6 @@
 //! Recording a sale (003 AS1-2 to AS1-4, AS1-8). A sale is stored once per `submit_key` (research
 //! R6), at the price the counter showed (R7), each machine service on one active machine of its
-//! kind, and a GCash reference on one live sale only (R10). An attendant sells into their open
+//! kind, paid as `sale_payments` allows. An attendant sells into their open
 //! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
@@ -8,20 +8,20 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
+use super::sale_payments::{self, NewPayment};
 use super::sale_pricing::price_lines;
 use super::{Made, Refusal};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, HeldReason, NewAuditEntry, Payment, Sale, SaleLine,
-    SaleState, Shift, Shop, StockEntry, StockType, User, VoidHistory,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleLine, Shift, Shop, StockEntry,
+    StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
-use crate::support::{Money, shop_time, transaction};
+use crate::support::{Money, transaction};
 
 #[derive(Clone)]
 pub struct NewSale {
     pub submit_key: String,
-    pub payment: Payment,
-    pub gcash_ref: Option<String>,
+    pub payment: NewPayment,
     pub lines: Vec<NewLine>,
 }
 
@@ -138,15 +138,7 @@ async fn store(
     let shift = place.shift_for(made).await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
-    let gcash_ref = match new.payment {
-        Payment::Cash => None,
-        Payment::Gcash => new.gcash_ref.as_deref().map(str::trim).map(str::to_owned),
-    };
-    if let Some(reference) = &gcash_ref
-        && !made.accepted_despite(HeldReason::GcashRefUsed)
-    {
-        refuse_used_reference(&shop, reference, made.arrived_ms).await?;
-    }
+    let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()
         .try_fold(Money(0), |sum, line| sum.checked_add(line.total))
@@ -158,8 +150,13 @@ async fn store(
         ts_ms: made.ms,
         arrived_ms: made.arrived_ms,
         time_certain: made.certain,
-        payment: new.payment,
-        gcash_ref: gcash_ref.clone(),
+        payment: paid.payment,
+        payment_version_id: paid.version_id,
+        payment_ref: paid.reference,
+        ref_source: paid.ref_source,
+        ref_read: paid.ref_read,
+        photo_sha256: paid.photo_sha256,
+        amount_read_minor: paid.amount_read_minor,
         total_minor: total.0,
         submit_key: new.submit_key.clone(),
         phone_id: phone,
@@ -220,37 +217,4 @@ async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry
         );
     }
     Ok(entries)
-}
-
-/// A reference may be on one live sale of the shop: one with no pending or approved void.
-async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> laravel::Result<()> {
-    let Some(sale) = live_with_reference(shop.id, reference).await? else {
-        return Ok(());
-    };
-    let when = shop_time::clock_text(sale.ts_ms, now_ms, &shop.time_zone)?;
-    Err(Refusal::conflict(
-        "gcash_ref_used",
-        "gcash_ref",
-        format!(
-            "This reference is already on the {} sale of {when}.",
-            Money(sale.total_minor).format(&shop.currency)
-        ),
-    ))
-}
-
-/// The live sale of `shop` with this GCash reference.
-pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
-    let sales = Sale::query()
-        .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::gcash_ref.eq(Some(reference.to_owned())))
-        .get()
-        .await?;
-    let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
-    let voids = VoidHistory::of(&ids).await?;
-    Ok(sales.into_iter().find(|sale| {
-        let state = voids
-            .get(&sale.id)
-            .map_or(SaleState::Recorded, VoidHistory::state);
-        matches!(state, SaleState::Recorded | SaleState::VoidRejected)
-    }))
 }

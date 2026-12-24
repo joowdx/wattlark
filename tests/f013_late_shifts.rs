@@ -110,7 +110,7 @@ async fn f013_as6_2_late_sales_of_a_closed_shift_are_an_adjustment(app: Applicat
         .await
         .equals("shift.cash.minor", 9_000)
         .equals("shift.cash_at_closing.minor", 3_000)
-        .equals("shift.gcash_at_closing.minor", 0)
+        .equals("shift.methods_at_closing", json!([]))
         .equals("shift.expected.minor", 53_000)
         .equals("shift.difference.minor", 6_000)
         .equals("shift.adjustment.late_count", 2)

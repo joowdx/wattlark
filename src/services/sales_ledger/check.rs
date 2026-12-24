@@ -3,50 +3,41 @@
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
-use serde_json::Value;
 
 use super::data::{
-    line_data, price_data, sale_columns, shift_close_data, shift_open_data, void_decision_data,
-    void_request_data,
+    line_data, method_data, method_total_data, price_data, sale_columns, shift_close_columns,
+    shift_open_data, void_decision_data, void_request_data,
 };
+use super::entries::{Ledger, Slot, broken, unrecorded};
 use crate::models::{
-    AuditEntry, ChainStatus, ItemPrice, Sale, SaleLine, Shift, VoidDecision, VoidRequest,
+    ChainStatus, ItemPrice, PaymentCode, PaymentMethodVersion, Sale, SaleLine, Shift,
+    ShiftMethodTotal, VoidDecision, VoidRequest,
 };
-
-/// Which row an entry records, if it records a POS row.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Slot {
-    Price(Uuid),
-    ShiftOpen(Uuid),
-    ShiftClose(Uuid),
-    Sale(Uuid),
-    VoidRequest(Uuid),
-    VoidDecision(Uuid),
-}
-
-struct Entry {
-    id: Uuid,
-    shop: Option<Uuid>,
-    data: Value,
-}
-
-fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
-    let id = entry.entity_id;
-    Some(match (entry.entity.as_str(), entry.action.as_str()) {
-        ("item", "create" | "set_price") => Slot::Price(data["price_id"].as_str()?.parse().ok()?),
-        ("shift", "open") => Slot::ShiftOpen(id),
-        ("shift", "close") => Slot::ShiftClose(id),
-        ("sale", "record") => Slot::Sale(id),
-        ("void", "request") => Slot::VoidRequest(id),
-        ("void", "approve" | "reject") => Slot::VoidDecision(id),
-        _ => return None,
-    })
-}
 
 /// The first mismatch between the POS rows and their entries, or None when they agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
-    Ok(walk().await?.err())
+    let mut ledger = Ledger::read().await?;
+    let mut found = prices(&mut ledger).await?;
+    if found.is_ok() {
+        found = methods(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = shifts(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = sales(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = voids(&mut ledger).await?;
+    }
+    Ok(match found {
+        Err(status) => Some(status),
+        Ok(()) => ledger.left().map(|entry| broken(entry.id)),
+    })
 }
+
+/// The first mismatch of one kind of row, if any.
+type Checked = Result<(), ChainStatus>;
 
 /// Ends the walk with the first mismatch found.
 macro_rules! found {
@@ -58,156 +49,79 @@ macro_rules! found {
     };
 }
 
-async fn walk() -> laravel::Result<Result<(), ChainStatus>> {
-    let mut ledger = Ledger::default();
-    for entry in AuditEntry::query()
-        .order_by(AuditEntry::ts_ms)
-        .get()
-        .await?
-    {
-        let data: Value = serde_json::from_str(&entry.data).unwrap_or(Value::Null);
-        if let Some(slot) = slot(&entry, &data) {
-            ledger.order.push(slot);
-            let (id, shop) = (entry.id, entry.shop_id);
-            ledger.entries.insert(slot, Entry { id, shop, data });
-        }
+async fn prices(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let prices = ItemPrice::query().order_by(ItemPrice::from_ms);
+    for p in prices.get().await? {
+        let slot = Slot::Price(p.id);
+        found!(ledger.take("item_prices", p.id, p.shop_id, slot, &price_data(&p)));
     }
+    Ok(Ok(()))
+}
 
-    for p in ItemPrice::query()
-        .order_by(ItemPrice::from_ms)
-        .get()
-        .await?
-    {
-        found!(ledger.take(
-            "item_prices",
-            p.id,
-            p.shop_id,
-            Slot::Price(p.id),
-            price_data(&p)
-        ));
+/// Each version of each method, with the code it shows. A code no version shows has no entry.
+async fn methods(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let codes = PaymentCode::query().order_by(PaymentCode::added_ms);
+    let codes = codes.get().await?;
+    let versions = PaymentMethodVersion::query().order_by(PaymentMethodVersion::from_ms);
+    let versions = versions.get().await?;
+    for v in &versions {
+        let code = codes.iter().find(|c| Some(c.id) == v.code_id);
+        let (table, data) = ("payment_method_versions", method_data(v, code));
+        found!(ledger.take(table, v.id, v.shop_id, Slot::Method(v.id), &data));
+    }
+    let shown = |code: &&PaymentCode| versions.iter().any(|v| v.code_id == Some(code.id));
+    let spare = codes.iter().find(|code| !shown(code));
+    Ok(spare.map_or(Ok(()), |code| Err(unrecorded("payment_codes", code.id))))
+}
+
+async fn shifts(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let mut totals: HashMap<Uuid, Vec<ShiftMethodTotal>> = HashMap::new();
+    for total in ShiftMethodTotal::query().get().await? {
+        totals.entry(total.shift_id).or_default().push(total);
     }
     for shift in Shift::query().order_by(Shift::opened_ms).get().await? {
         let (id, shop) = (shift.id, shift.shop_id);
-        found!(ledger.take(
-            "shifts",
-            id,
-            shop,
-            Slot::ShiftOpen(id),
-            shift_open_data(&shift)
-        ));
-        if !shift.is_open() {
-            let data = shift_close_data(&shift);
-            found!(ledger.take("shifts", id, shop, Slot::ShiftClose(id), data));
+        let opened = shift_open_data(&shift);
+        found!(ledger.take("shifts", id, shop, Slot::ShiftOpen(id), &opened));
+        if shift.is_open() {
+            continue;
         }
+        let closed = shift_close_columns(&shift);
+        let entry = found!(ledger.take("shifts", id, shop, Slot::ShiftClose(id), &closed));
+        let rows = totals.remove(&id).unwrap_or_default();
+        let rows = rows.iter().map(|t| (t.id, method_total_data(t))).collect();
+        found!(entry.lists("methods", "method_id", "shift_method_totals", rows));
     }
+    let orphan = totals.into_values().flatten().next();
+    Ok(orphan.map_or(Ok(()), |t| Err(unrecorded("shift_method_totals", t.id))))
+}
+
+async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
     for line in SaleLine::query().order_by(SaleLine::line_no).get().await? {
         lines.entry(line.sale_id).or_default().push(line);
     }
     for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
-        let slot = Slot::Sale(sale.id);
-        let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, sale_columns(&sale)));
-        found!(same_lines(
-            &entry,
-            &lines.remove(&sale.id).unwrap_or_default()
-        ));
+        let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
+        let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
+        let rows = lines.remove(&sale.id).unwrap_or_default();
+        let rows = rows.iter().map(|l| (l.id, line_data(l))).collect();
+        found!(entry.lists("lines", "line_no", "sale_lines", rows));
     }
-    if let Some(orphan) = lines.into_values().flatten().next() {
-        return Ok(Err(unrecorded("sale_lines", orphan.id)));
-    }
-    for r in VoidRequest::query()
-        .order_by(VoidRequest::ts_ms)
-        .get()
-        .await?
-    {
-        let data = void_request_data(&r);
-        found!(ledger.take(
-            "void_requests",
-            r.id,
-            r.shop_id,
-            Slot::VoidRequest(r.id),
-            data
-        ));
-    }
-    for d in VoidDecision::query()
-        .order_by(VoidDecision::ts_ms)
-        .get()
-        .await?
-    {
-        let data = void_decision_data(&d);
-        found!(ledger.take(
-            "void_decisions",
-            d.id,
-            d.shop_id,
-            Slot::VoidDecision(d.id),
-            data
-        ));
-    }
-
-    // An entry still here lost its row.
-    match ledger
-        .order
-        .iter()
-        .find_map(|slot| ledger.entries.get(slot))
-    {
-        Some(entry) => Ok(Err(broken(entry.id))),
-        None => Ok(Ok(())),
-    }
+    let orphan = lines.into_values().flatten().next();
+    Ok(orphan.map_or(Ok(()), |line| Err(unrecorded("sale_lines", line.id))))
 }
 
-#[derive(Default)]
-struct Ledger {
-    entries: HashMap<Slot, Entry>,
-    order: Vec<Slot>,
-}
-
-impl Ledger {
-    /// The row's entry, when it exists and records the row as stored.
-    fn take(
-        &mut self,
-        table: &'static str,
-        id: Uuid,
-        shop: Uuid,
-        slot: Slot,
-        want: Value,
-    ) -> Result<Entry, ChainStatus> {
-        let entry = self.entries.remove(&slot).ok_or(unrecorded(table, id))?;
-        let fields = want.as_object().into_iter().flatten();
-        let same = entry.shop == Some(shop)
-            && fields
-                .into_iter()
-                .all(|(k, v)| entry.data.get(k).unwrap_or(&Value::Null) == v);
-        if same {
-            Ok(entry)
-        } else {
-            Err(broken(entry.id))
-        }
+async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let requests = VoidRequest::query().order_by(VoidRequest::ts_ms);
+    for r in requests.get().await? {
+        let (slot, data) = (Slot::VoidRequest(r.id), void_request_data(&r));
+        found!(ledger.take("void_requests", r.id, r.shop_id, slot, &data));
     }
-}
-
-/// A line the entry does not list is unrecorded; any other difference breaks the sale's entry.
-fn same_lines(entry: &Entry, rows: &[SaleLine]) -> Result<(), ChainStatus> {
-    let recorded = entry.data["lines"].as_array().cloned().unwrap_or_default();
-    if let Some(row) = rows
-        .iter()
-        .find(|r| !recorded.iter().any(|l| l["line_no"] == r.line_no))
-    {
-        return Err(unrecorded("sale_lines", row.id));
+    let decisions = VoidDecision::query().order_by(VoidDecision::ts_ms);
+    for d in decisions.get().await? {
+        let (slot, data) = (Slot::VoidDecision(d.id), void_decision_data(&d));
+        found!(ledger.take("void_decisions", d.id, d.shop_id, slot, &data));
     }
-    let mut recorded = recorded;
-    recorded.sort_by_key(|l| l["line_no"].as_i64());
-    let stored: Vec<Value> = rows.iter().map(line_data).collect();
-    if recorded == stored {
-        Ok(())
-    } else {
-        Err(broken(entry.id))
-    }
-}
-
-fn unrecorded(entity: &'static str, id: Uuid) -> ChainStatus {
-    ChainStatus::Unrecorded { entity, id }
-}
-
-fn broken(first_bad_id: Uuid) -> ChainStatus {
-    ChainStatus::Broken { first_bad_id }
+    Ok(Ok(()))
 }

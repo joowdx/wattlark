@@ -6,7 +6,13 @@ import ShiftSummaryCard from '@/components/ShiftSummary';
 import ItemSales from '@/pages/ItemSales';
 import NoShiftSales from '@/pages/Shifts/NoShift';
 import ShiftsIndex from '@/pages/Shifts/Index';
-import type { Money, NoShiftRow, Sale, ShiftSummary } from '@/types';
+import type {
+    MethodTotal,
+    Money,
+    NoShiftRow,
+    Sale,
+    ShiftSummary,
+} from '@/types';
 
 // The owner's shift list and item totals (003 T079): the totals row, the open shift's flags, and
 // filters that go into the address with the empty ones left out.
@@ -46,6 +52,12 @@ const peso = (minor: number): Money => ({
     text: `₱${(minor / 100).toFixed(2)}`,
 });
 
+const gcash = (minor: number): MethodTotal => ({
+    id: 'm-gcash',
+    name: 'GCash',
+    total: peso(minor),
+});
+
 const open: ShiftSummary = {
     id: 'shift-2',
     attendant: 'ben',
@@ -63,15 +75,15 @@ const open: ShiftSummary = {
     cash: peso(6_000),
     cash_at_closing: null,
     owner_cash: peso(1_500),
-    gcash: peso(0),
-    gcash_at_closing: null,
+    methods: [],
+    methods_at_closing: null,
     voided: peso(5_000),
     pending_count: 0,
     expected: peso(56_000),
     counted: null,
     difference: null,
     adjustment: null,
-    after_closing: { count: 0, cash: peso(0), gcash: peso(0) },
+    after_closing: { count: 0, cash: peso(0), methods: [] },
     overlaps: [],
     offline: [],
     clock_flag: true,
@@ -89,7 +101,7 @@ describe('Shifts/Index', () => {
                 totals={{
                     float: peso(50_000),
                     cash: peso(6_000),
-                    gcash: peso(0),
+                    methods: [],
                     voided: peso(5_000),
                     expected: peso(56_000),
                     counted: null,
@@ -116,7 +128,7 @@ describe('Shifts/Index', () => {
                         after_closing: {
                             count: 2,
                             cash: peso(2_000),
-                            gcash: peso(1_500),
+                            methods: [gcash(1_500)],
                         },
                     },
                 ]}
@@ -124,7 +136,7 @@ describe('Shifts/Index', () => {
                 totals={{
                     float: peso(50_000),
                     cash: peso(8_000),
-                    gcash: peso(1_500),
+                    methods: [gcash(1_500)],
                     voided: peso(5_000),
                     expected: peso(56_000),
                     counted: null,
@@ -147,7 +159,7 @@ describe('Shifts/Index', () => {
             owner: 'jude',
             sales: 3,
             cash: peso(9_500),
-            gcash: peso(2_000),
+            methods: [gcash(2_000)],
             voided: peso(4_000),
             last_ms,
         });
@@ -164,7 +176,7 @@ describe('Shifts/Index', () => {
                 totals={{
                     float: peso(50_000),
                     cash: peso(25_000),
-                    gcash: peso(4_000),
+                    methods: [gcash(4_000)],
                     voided: peso(13_000),
                     expected: peso(56_000),
                     counted: null,
@@ -180,7 +192,7 @@ describe('Shifts/Index', () => {
             '/shops/shop-1/no-shift-sales/2026-12-03?owner=u-jude',
             '/shifts/shift-2',
             '/shops/shop-1/no-shift-sales/2026-12-01?owner=u-jude',
-            undefined,
+            '/payment-methods/m-gcash/sales',
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
             (c) => (c.lastChild as ChildNode).textContent,
@@ -200,6 +212,88 @@ describe('Shifts/Index', () => {
         );
     });
 
+    it('f015 AS4-5 opens the sales behind a figure', () => {
+        const noShift: NoShiftRow = {
+            date: '2026-12-01',
+            owner_id: 'u-jude',
+            owner: 'jude',
+            sales: 1,
+            cash: peso(0),
+            methods: [gcash(1_500)],
+            voided: peso(0),
+            last_ms: open.opened_ms - 86_400_000,
+        };
+        render(
+            <ShiftsIndex
+                filters={{ attendant: null, from: '2026-12-01', to: null }}
+                fields={{}}
+                attendants={[]}
+                shifts={[{ ...open, methods: [gcash(2_000)] }]}
+                no_shift={[noShift]}
+                totals={{
+                    float: peso(50_000),
+                    cash: peso(6_000),
+                    methods: [gcash(3_500)],
+                    voided: peso(5_000),
+                    expected: peso(56_000),
+                    counted: null,
+                    difference: null,
+                }}
+            />,
+        );
+
+        const opens = (figure: string) =>
+            screen.getByRole('link', { name: figure }).getAttribute('href');
+        const sales = '/payment-methods/m-gcash/sales';
+        expect(opens('₱20.00')).toBe(`${sales}?shift=shift-2`);
+        expect(opens('₱15.00')).toBe(`${sales}?day=2026-12-01&owner=u-jude`);
+        expect(opens('₱35.00')).toBe(`${sales}?from=2026-12-01`);
+    });
+
+    it('f015 has one column for each method used, and a dash where a shift has none', () => {
+        const maya = { id: 'm-maya', name: 'Maya', total: peso(3_000) };
+        render(
+            <ShiftsIndex
+                filters={{ attendant: null, from: null, to: null }}
+                fields={{}}
+                attendants={[]}
+                shifts={[
+                    { ...open, methods: [gcash(2_000)] },
+                    { ...open, id: 'shift-1', methods: [maya] },
+                ]}
+                no_shift={[]}
+                totals={{
+                    float: peso(100_000),
+                    cash: peso(12_000),
+                    methods: [gcash(2_000), maya],
+                    voided: peso(10_000),
+                    expected: peso(112_000),
+                    counted: null,
+                    difference: null,
+                }}
+            />,
+        );
+
+        const cells = screen
+            .getAllByRole('row')
+            .map((row) =>
+                [...row.querySelectorAll('th, td')]
+                    .slice(1, 5)
+                    .map((c) => c.textContent),
+            );
+        // On a phone each amount has its column's name before it.
+        const amounts = (...texts: string[]) =>
+            ['Cash', 'GCash', 'Maya', 'Voided'].map(
+                (name, i) => name + texts[i],
+            );
+        expect(cells).toEqual([
+            ['Cash', 'GCash', 'Maya', 'Voided'],
+            amounts('₱60.00', '₱20.00', '—', '₱50.00'),
+            amounts('₱60.00', '—', '₱30.00', '₱50.00'),
+            amounts('₱120.00', '₱20.00', '₱30.00', '₱100.00'),
+        ]);
+    });
+
     it('sends the set filters only and shows a refused date beside its field', () => {
         render(
             <ShiftsIndex
@@ -217,7 +311,7 @@ describe('Shifts/Index', () => {
                 totals={{
                     float: peso(0),
                     cash: peso(0),
-                    gcash: peso(0),
+                    methods: [],
                     voided: peso(0),
                     expected: peso(0),
                     counted: null,
@@ -246,10 +340,11 @@ describe('Shifts/NoShift', () => {
         render(
             <NoShiftSales
                 date="2026-12-03"
+                owner_id="u-jude"
                 sold_by="jude"
                 sales={[]}
                 cash={peso(9_500)}
-                gcash={peso(2_000)}
+                methods={[gcash(2_000)]}
                 voided={peso(4_000)}
             />,
         );
@@ -259,7 +354,9 @@ describe('Shifts/NoShift', () => {
         );
         expect(screen.getByText(/2026-12-03, sold by jude/)).toBeTruthy();
         expect(screen.getByText('₱95.00')).toBeTruthy();
-        expect(screen.getByText('₱20.00')).toBeTruthy();
+        expect(
+            screen.getByRole('link', { name: '₱20.00' }).getAttribute('href'),
+        ).toBe('/payment-methods/m-gcash/sales?day=2026-12-03&owner=u-jude');
         expect(screen.getByText('₱40.00')).toBeTruthy();
     });
 });
@@ -304,7 +401,13 @@ describe('A shift with owner sales', () => {
             place: { shift_id: open.id, attendant: 'ben' },
             device: 'Counter phone',
             payment: 'cash',
-            gcash_ref: null,
+            method: null,
+            reference: null,
+            ref_source: null,
+            ref_read: null,
+            photo: 'none',
+            receipt_amount: null,
+            old_details: false,
             total: peso(1_500),
             lines: [],
             state: 'recorded',

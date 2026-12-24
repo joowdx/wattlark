@@ -18,12 +18,14 @@ mod live_events;
 mod machine_readings;
 mod machines;
 mod money;
+mod payment_methods;
 mod phones;
 mod plug_pages;
 mod plugs;
 mod readings;
 mod readings_window;
 mod reconciliations;
+mod sale_payments;
 mod sales;
 mod shifts;
 mod shop_statuses;
@@ -41,7 +43,7 @@ pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
 pub use catalogue::{CatalogueRow, PictureChoices};
-pub use counters::CounterItem;
+pub use counters::{CounterItem, CounterMethod};
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
 pub use event_rows::EventRow;
 pub use frame::Frame;
@@ -52,6 +54,10 @@ pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
 pub use money::MoneyResource;
+pub use payment_methods::{
+    AppMethodTotal, AppPaymentMethods, CodeReading, MethodRef, MethodTotalResource,
+    PaymentMethodRow,
+};
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
@@ -63,7 +69,8 @@ pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
     TogetherResource,
 };
-pub use sales::{MachineRef, SaleResource, VoidInfo};
+pub use sale_payments::SalePaymentResource;
+pub use sales::{MachineRef, MethodSaleResource, SaleResource, VoidInfo};
 pub use shifts::{NoShiftRow, ShiftSummary};
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;

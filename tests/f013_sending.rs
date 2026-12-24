@@ -23,7 +23,6 @@ fn sale(kit: &Kit) -> Value {
     json!({
         "shift": { "key": key(1) },
         "payment": "cash",
-        "gcash_ref": null,
         "lines": [
             { "item_id": kit.pos.wash.id, "quantity": 1, "machine_id": kit.pos.washer.id,
               "shown_minor": 6_000 },

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
@@ -102,7 +103,12 @@ fun ScreenHeader(title: String, modifier: Modifier = Modifier, account: Account?
 fun BackBar(title: String, spoken: String, onBack: () -> Unit) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
         RoundButton(R.drawable.ic_down, spoken, onBack, Modifier.align(Alignment.CenterStart), filled = false)
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 52.dp).semantics { heading() },
+        )
     }
 }
 

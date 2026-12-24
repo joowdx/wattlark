@@ -4,11 +4,13 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
-    catalogue_items, counters, held_decisions, held_records, home, item_sales, machine_plugs,
-    machine_readings, machine_reconciliations, machines, no_shift_sales, phone_enrolments, phones,
-    plug_enablements, plug_scans, plugs, reconciliations, sales, sessions, setup, shift_closings,
-    shift_reconciliations, shifts, shop_events, shop_live_feeds, shop_statuses, shops, stock,
-    stock_entries, stock_entry_reversals, system, void_decisions, void_requests,
+    catalogue_items, code_trials, counters, held_decisions, held_records, home, item_sales,
+    machine_plugs, machine_readings, machine_reconciliations, machines, method_sales,
+    no_shift_sales, payment_code_readings, payment_method_codes, payment_methods, phone_enrolments,
+    phones, plug_enablements, plug_scans, plugs, receipt_photos, reconciliations, sales, sessions,
+    setup, shift_closings, shift_reconciliations, shifts, shop_events, shop_live_feeds,
+    shop_statuses, shops, stock, stock_entries, stock_entry_reversals, system, void_decisions,
+    void_requests,
 };
 use crate::http::middleware::{
     audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
@@ -51,6 +53,24 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/attendants", attendants::index);
                 route.get("/shops/{shop}/phones", phones::index);
                 route.get("/shops/{shop}/items", catalogue_items::index);
+                route.get("/shops/{shop}/payment-methods", payment_methods::index);
+                route.get(
+                    "/payment-methods/{payment_method}/sales",
+                    method_sales::index,
+                );
+                route.post(
+                    "/shops/{shop}/payment-code-readings",
+                    payment_code_readings::store,
+                );
+                route.get(
+                    "/payment-methods/{payment_method}/code",
+                    payment_method_codes::show,
+                );
+                route.get(
+                    "/payment-methods/{payment_method}/code-trial",
+                    code_trials::show,
+                );
+                route.get("/sales/{sale}/receipt-photo", receipt_photos::show);
                 route.get("/shops/{shop}/void-requests", void_requests::index);
                 route.get("/shops/{shop}/held-records", held_records::index);
                 route.get("/shops/{shop}/shifts", shifts::index);
@@ -101,6 +121,16 @@ pub fn routes(route: &mut Router) {
                     );
                     route.post("/shops/{shop}/items", catalogue_items::store);
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
+                    route.post("/shops/{shop}/payment-methods", payment_methods::store);
+                    route.patch("/payment-methods/{payment_method}", payment_methods::update);
+                    route.put(
+                        "/payment-methods/{payment_method}/code",
+                        payment_method_codes::update,
+                    );
+                    route.post(
+                        "/payment-methods/{payment_method}/code-trial",
+                        code_trials::store,
+                    );
                     route.post(
                         "/void-requests/{void_request}/decision",
                         void_decisions::store,

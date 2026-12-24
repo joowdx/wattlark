@@ -17,7 +17,7 @@ import {
 } from 'vitest';
 import SaleForm from '@/components/SaleForm';
 import Counter from '@/pages/Counter';
-import type { OpenShift, Sale } from '@/types';
+import type { CounterMethod, OpenShift, Sale } from '@/types';
 
 // The sale form (003 T053): the machine select follows the item's kind, a server error shows on
 // its line, and the button cannot be pressed twice while a sale is on its way.
@@ -40,6 +40,7 @@ vi.mock('@inertiajs/react', async () => {
                 role: 'owner',
                 currentShop: {
                     id: 'shop-1',
+                    name: 'Main',
                     time_zone: 'Asia/Manila',
                     currency: 'PHP',
                 },
@@ -128,7 +129,22 @@ const machines = [
     { id: 'd1', name: 'Dryer 1', kind: 'dryer' as const },
 ];
 
-function sale() {
+const gcash: CounterMethod = {
+    id: 'm-gcash',
+    version_id: 'v-gcash',
+    name: 'GCash',
+    asks_reference: true,
+    code: null,
+};
+const debit: CounterMethod = {
+    id: 'm-card',
+    version_id: 'v-card',
+    name: 'Card',
+    asks_reference: false,
+    code: null,
+};
+
+function sale(methods: CounterMethod[] = [debit, gcash]) {
     return render(
         <SaleForm
             shopId="shop-1"
@@ -136,6 +152,7 @@ function sale() {
             items={items}
             machines={machines}
             currency="PHP"
+            methods={methods}
             submitKey="k1"
         />,
     );
@@ -155,6 +172,11 @@ function pick(label: string | RegExp, option: string) {
     fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' });
     fireEvent.click(screen.getByRole('option', { name: option }));
 }
+
+const payBy = (name: string) =>
+    act(() => {
+        fireEvent.click(screen.getByRole('radio', { name }));
+    });
 
 function optionsOf(label: string | RegExp): string[] {
     fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' });
@@ -187,6 +209,22 @@ describe('SaleForm', () => {
         expect(screen.queryByLabelText(/which/i)).toBeNull();
     });
 
+    it('f015 AS2-9 shows the code for the total of the sale', () => {
+        const code = {
+            kind: 'personal' as const,
+            account_name: null,
+            full_name: null,
+            takes_amount: true,
+        };
+        sale([{ ...gcash, code }]);
+        add('Dry');
+        payBy('GCash');
+        const source = () => screen.getByRole('img').getAttribute('src');
+        expect(source()).toContain('amount_minor=5000&');
+        add('Dry');
+        expect(source()).toContain('amount_minor=10000&');
+    });
+
     it('sends the shown price and the machine, and no machine for goods', () => {
         sale();
         add('Wash');
@@ -201,7 +239,8 @@ describe('SaleForm', () => {
                     shift_id: 's1',
                     submit_key: 'k1',
                     payment: 'cash',
-                    gcash_ref: null,
+                    version_id: null,
+                    reference: null,
                     lines: [
                         {
                             item_id: 'wash',
@@ -234,13 +273,44 @@ describe('SaleForm', () => {
         ).toBeTruthy();
     });
 
-    it('asks for the GCash reference only for GCash', () => {
+    it('asks for the reference only for a method that asks for one', () => {
         sale();
-        expect(screen.queryByLabelText(/gcash reference/i)).toBeNull();
-        act(() => {
-            fireEvent.click(screen.getByRole('radio', { name: 'GCash' }));
+        expect(screen.queryByLabelText(/reference/i)).toBeNull();
+        payBy('Card');
+        expect(screen.queryByLabelText(/reference/i)).toBeNull();
+        payBy('GCash');
+        expect(screen.getByLabelText('GCash reference number')).toBeTruthy();
+    });
+
+    it('f015 offers cash first, then the shop’s methods', () => {
+        sale();
+        expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+            'Cash',
+            'Card',
+            'GCash',
+        ]);
+    });
+
+    it('f015 has no payment choice when the shop takes only cash', () => {
+        sale([]);
+        expect(screen.queryByRole('radio')).toBeNull();
+        expect(screen.queryByText('Payment')).toBeNull();
+    });
+
+    it('f015 sends the version it showed, and no reference that was not asked for', () => {
+        sale();
+        add('Detergent');
+        payBy('GCash');
+        fireEvent.change(screen.getByLabelText('GCash reference number'), {
+            target: { value: '10293847' },
         });
-        expect(screen.getByLabelText(/gcash reference/i)).toBeTruthy();
+        payBy('Card');
+        fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
+        expect(state.posted[0].body).toMatchObject({
+            payment: 'method',
+            version_id: 'v-card',
+            reference: null,
+        });
     });
 
     it('f011 AS4-1 adds an item with a tap, one more of goods, another line for another machine', () => {
@@ -304,6 +374,7 @@ describe('SaleForm', () => {
                 ]}
                 machines={machines}
                 currency="PHP"
+                methods={[]}
                 submitKey="k1"
             />,
         );
@@ -331,13 +402,18 @@ const juns: OpenShift = {
 function counter(
     open_shift: OpenShift | null,
     submit_key = 'k1',
-    more: { sales?: Sale[]; recording_stopped?: boolean } = {},
+    more: {
+        sales?: Sale[];
+        methods?: CounterMethod[];
+        recording_stopped?: boolean;
+    } = {},
 ) {
     return (
         <Counter
             open_shift={open_shift}
             items={items}
             machines={machines}
+            methods={more.methods ?? [gcash]}
             sales={more.sales ?? []}
             submit_key={submit_key}
             recording_stopped={more.recording_stopped ?? false}
@@ -358,7 +434,13 @@ const owners: Sale = {
     place: { shift_id: 'shift-9', attendant: 'jun' },
     device: null,
     payment: 'cash',
-    gcash_ref: null,
+    method: null,
+    reference: null,
+    ref_source: null,
+    ref_read: null,
+    photo: 'none',
+    receipt_amount: null,
+    old_details: false,
     total: money(9500),
     lines: [],
     state: 'recorded',
@@ -398,7 +480,7 @@ describe('Counter', () => {
         const { rerender } = render(counter(juns, 'k1'));
         add('Detergent');
         fireEvent.click(screen.getByRole('button', { name: 'One more' }));
-        fireEvent.click(screen.getByRole('radio', { name: 'GCash' }));
+        payBy('GCash');
         fireEvent.change(screen.getByLabelText(/gcash reference/i), {
             target: { value: 'GC20261224' },
         });
@@ -418,11 +500,35 @@ describe('Counter', () => {
         expect(first).toMatchObject({
             shift_id: 'shift-9',
             submit_key: 'k1',
-            payment: 'gcash',
-            gcash_ref: 'GC20261224',
+            payment: 'method',
+            version_id: 'v-gcash',
+            reference: 'GC20261224',
             lines: [{ item_id: 'soap', quantity: 2 }],
         });
         expect(second).toEqual({ ...first, shift_id: null });
+    });
+
+    it('f015 a method changed since is used as it is now, and one switched off must be picked again', () => {
+        const { rerender } = render(counter(null));
+        add('Detergent');
+        payBy('GCash');
+        rerender(
+            counter(null, 'k1', {
+                methods: [{ ...gcash, version_id: 'v-gcash-2' }],
+            }),
+        );
+        record();
+        expect(state.posted[0].body).toMatchObject({
+            version_id: 'v-gcash-2',
+        });
+
+        rerender(counter(null, 'k1', { methods: [] }));
+        const button = screen.getByRole('button', {
+            name: 'Record sale',
+        }) as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+        payBy('Cash');
+        expect(button.disabled).toBe(false);
     });
 
     it('f011 AS1-5 takes a new key only after a sale is stored', () => {

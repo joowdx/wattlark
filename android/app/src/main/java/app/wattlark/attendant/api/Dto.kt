@@ -115,7 +115,8 @@ data class Shift(
     @SerialName("closed_ms") val closedMs: Long? = null,
     @SerialName("counted_minor") val countedMinor: Long? = null,
     @SerialName("expected_minor") val expectedMinor: Long? = null,
-    @SerialName("gcash_minor") val gcashMinor: Long? = null,
+    /** What each method used had taken at the closing. */
+    val methods: List<MethodTotal> = emptyList(),
     val sales: List<Sale> = emptyList(),
 )
 
@@ -126,18 +127,12 @@ data class CloseShiftRequest(@SerialName("counted_minor") val countedMinor: Long
 data class ShiftSummary(
     @SerialName("expected_minor") val expectedMinor: Long,
     @SerialName("difference_minor") val differenceMinor: Long,
-    @SerialName("gcash_minor") val gcashMinor: Long,
+    val methods: List<MethodTotal> = emptyList(),
     @SerialName("pending_voids") val pendingVoids: List<String> = emptyList(),
 )
 
 @Serializable
 data class ShiftClosing(val shift: Shift, val summary: ShiftSummary)
-
-@Serializable
-enum class Payment {
-    @SerialName("cash") Cash,
-    @SerialName("gcash") Gcash,
-}
 
 @Serializable
 data class SaleLineRequest(
@@ -151,7 +146,8 @@ data class SaleLineRequest(
 data class SaleRequest(
     @SerialName("submit_key") val submitKey: String,
     val payment: Payment,
-    @SerialName("gcash_ref") val gcashRef: String? = null,
+    @SerialName("version_id") val versionId: String? = null,
+    val reference: PaymentReference? = null,
     val lines: List<SaleLineRequest>,
 )
 
@@ -179,7 +175,10 @@ data class Sale(
     val id: String,
     @SerialName("ts_ms") val tsMs: Long,
     val payment: Payment,
-    @SerialName("gcash_ref") val gcashRef: String? = null,
+    /** Null for cash; under the name it had then. */
+    val method: Ref? = null,
+    val reference: String? = null,
+    val photo: PhotoState = PhotoState.None,
     @SerialName("total_minor") val totalMinor: Long,
     val state: SaleState,
     val lines: List<SaleLine>,

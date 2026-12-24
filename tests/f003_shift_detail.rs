@@ -32,8 +32,9 @@ async fn f003_as4_3_a_shift_shows_every_sale_and_void(app: Application) {
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("sales.1.payment", "gcash")
-        .equals("sales.1.gcash_ref", "GC20261201")
+        .equals("sales.1.payment", "method")
+        .equals("sales.1.method.name", "GCash")
+        .equals("sales.1.reference", "GC20261201")
         .equals("can_close", false);
 
     // A request still waiting when the shift closed is listed with the close.

@@ -4,8 +4,11 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.MethodTotal
 import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
@@ -50,15 +53,29 @@ class ShownFiguresTest {
         cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 0))
         val cash = made(sale(6_000))
         tablet.elapsed += 60_000
-        val gcash = made(sale(4_000, Payment.Gcash))
+        val maya = made(sale(4_000, by(MAYA)))
 
         val shown = figures.openShift("u1").first()!!
 
-        assertEquals("newest first, as the server lists them", listOf(gcash, cash, "sale1"), shown.shift.sales.map { it.id })
-        assertEquals(setOf(cash, gcash), shown.waiting)
+        assertEquals("newest first, as the server lists them", listOf(maya, cash, "sale1"), shown.shift.sales.map { it.id })
+        assertEquals(setOf(cash, maya), shown.waiting)
         assertEquals(1_160_000, shown.shift.sales.first().tsMs)
-        assertEquals(16_000L to 4_000L, shown.cashMinor to shown.gcashMinor)
+        assertEquals(16_000L to listOf(MethodTotal("maya", "Maya", 4_000)), shown.cashMinor to shown.methods)
         assertEquals(66_000, shown.expectedMinor)
+    }
+
+    @Test
+    fun f015_each_method_used_has_its_total_under_the_name_of_its_newest_sale() = runTest {
+        val renamed = sent.copy(id = "sale2", payment = Payment.Method, method = Ref("maya", "Maya Business"))
+        val voided = sent.copy(id = "sale3", payment = Payment.Method, method = Ref("card", "Card"), state = SaleState.Voided)
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift.copy(sales = listOf(renamed, voided, sent)), through = 0))
+        made(sale(4_000, by(MAYA)))
+        made(sale(2_500, by(Ref("bpi", "bpi"))))
+
+        val shown = figures.openShift("u1").first()!!
+
+        assertEquals(listOf(MethodTotal("bpi", "bpi", 2_500), MethodTotal("maya", "Maya", 14_000)), shown.methods)
+        assertEquals("only cash is in the drawer", 60_000, shown.expectedMinor)
     }
 
     @Test
@@ -151,8 +168,10 @@ class ShownFiguresTest {
         assertTrue(figures.openShift("u1").first()!!.shift.sales.first().timeCertain)
     }
 
-    private fun sale(minor: Long, payment: Payment = Payment.Cash, quantity: Long = 1, shift: Which = Which(id = "shift1")) =
-        Entry.SaleMade(shift, payment, null, listOf(Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, quantity, minor / quantity)))
+    private fun sale(minor: Long, paid: Paid = Paid.Cash, quantity: Long = 1, shift: Which = Which(id = "shift1")) =
+        Entry.SaleMade(shift, paid, listOf(Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, quantity, minor / quantity)))
+
+    private fun by(method: Ref) = Paid.By(method, versionId = "${method.id}-1", PaymentReference("REF123", ReferenceSource.Typed))
 
     private suspend fun made(entry: Entry): String =
         store.add(enrolment, entry.madeBy(Seller("sign-in-1", ana), tablet), RecordState.Waiting).made.key
@@ -160,4 +179,8 @@ class ShownFiguresTest {
     private fun prices(onHand: Long) = Catalogue(listOf(CatalogueItem("soap", "Detergent", ItemKind.Product, 2_000, "sachet", onHand)), emptyList())
 
     private fun units(onHand: Long) = Stock(listOf(StockItem("soap", "Detergent", "sachet", onHand, low = false, belowZero = false)))
+
+    private companion object {
+        val MAYA = Ref("maya", "Maya")
+    }
 }

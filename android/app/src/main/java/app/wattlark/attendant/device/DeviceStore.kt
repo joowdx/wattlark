@@ -110,12 +110,16 @@ class DeviceStore(
     }
 }
 
-/** Seals text for storage; [GeneralSecurityException] when it cannot be opened. */
+/** Seals what is stored; [GeneralSecurityException] when it cannot be opened. */
 interface TokenCipher {
-    fun seal(plain: String): String
+    fun seal(plain: ByteArray): ByteArray
 
-    fun open(sealed: String): String
+    fun open(sealed: ByteArray): ByteArray
 }
+
+fun TokenCipher.seal(plain: String): String = Base64.getEncoder().encodeToString(seal(plain.toByteArray()))
+
+fun TokenCipher.open(sealed: String): String = String(open(Base64.getDecoder().decode(sealed)))
 
 /** AES-256-GCM with a key that lives in the Android Keystore and never leaves it. */
 object KeystoreTokenCipher : TokenCipher {
@@ -125,20 +129,19 @@ object KeystoreTokenCipher : TokenCipher {
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
 
-    override fun seal(plain: String): String {
+    override fun seal(plain: ByteArray): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
         val iv = cipher.iv
         check(iv.size == IV_BYTES) { "Unexpected GCM IV length" }
-        return Base64.getEncoder().encodeToString(iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8)))
+        return iv + cipher.doFinal(plain)
     }
 
-    override fun open(sealed: String): String {
-        val bytes = Base64.getDecoder().decode(sealed)
-        if (bytes.size <= IV_BYTES) throw GeneralSecurityException("Sealed token is too short")
+    override fun open(sealed: ByteArray): ByteArray {
+        if (sealed.size <= IV_BYTES) throw GeneralSecurityException("Too short to be sealed")
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-            init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
+            init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
         }
-        return String(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
+        return cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
     }
 
     private fun key(): SecretKey {

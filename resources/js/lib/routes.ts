@@ -32,6 +32,18 @@ function route<M extends Method>(method: M, path: string): Route<M> {
     };
 }
 
+/** `url` with the filters that are set. */
+export function withFilters(
+    url: string,
+    filters: Record<string, string | null | undefined>,
+): string {
+    const set = Object.entries(filters).filter(
+        (filter): filter is [string, string] => Boolean(filter[1]),
+    );
+
+    return set.length > 0 ? `${url}?${new URLSearchParams(set)}` : url;
+}
+
 export const setup = {
     show: route('get', '/setup'),
     store: route('post', '/setup'),
@@ -41,6 +53,10 @@ export const sessions = {
     create: route('get', '/login'),
     store: route('post', '/login'),
     destroy: route('post', '/logout'),
+};
+
+export const receiptPhotos = {
+    show: route('get', '/sales/{sale}/receipt-photo'),
 };
 
 export const home = {
@@ -125,6 +141,30 @@ export const catalogueItems = {
     index: route('get', '/shops/{shop}/items'),
     store: route('post', '/shops/{shop}/items'),
     update: route('patch', '/items/{catalogue_item}'),
+};
+
+export const paymentMethods = {
+    index: route('get', '/shops/{shop}/payment-methods'),
+    store: route('post', '/shops/{shop}/payment-methods'),
+    update: route('patch', '/payment-methods/{payment_method}'),
+};
+
+export const paymentCodeReadings = {
+    store: route('post', '/shops/{shop}/payment-code-readings'),
+};
+
+export const paymentMethodCodes = {
+    show: route('get', '/payment-methods/{payment_method}/code'),
+    update: route('put', '/payment-methods/{payment_method}/code'),
+};
+
+export const codeTrials = {
+    show: route('get', '/payment-methods/{payment_method}/code-trial'),
+    store: route('post', '/payment-methods/{payment_method}/code-trial'),
+};
+
+export const methodSales = {
+    index: route('get', '/payment-methods/{payment_method}/sales'),
 };
 
 export const counters = {

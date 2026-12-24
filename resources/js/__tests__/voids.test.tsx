@@ -89,7 +89,13 @@ const sale: Sale = {
     place: { shift_id: 'shift-1', attendant: 'ana' },
     device: null,
     payment: 'cash',
-    gcash_ref: null,
+    method: null,
+    reference: null,
+    ref_source: null,
+    ref_read: null,
+    photo: 'none',
+    receipt_amount: null,
+    old_details: false,
     total: money(6_000),
     lines: [
         {

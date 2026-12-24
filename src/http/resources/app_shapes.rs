@@ -3,7 +3,8 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{IDLE_LIMIT_MS, Phone, Shift, Shop, User, VoidRequest};
+use super::AppMethodTotal;
+use crate::models::{IDLE_LIMIT_MS, Phone, Shift, ShiftMethodTotal, Shop, User, VoidRequest};
 
 #[derive(Debug, Serialize)]
 pub struct Named {
@@ -64,12 +65,19 @@ pub struct AppShift {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expected_minor: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub gcash_minor: Option<i64>,
+    pub methods: Option<Vec<AppMethodTotal>>,
 }
 
 impl AppShift {
     pub async fn load(shift: Shift) -> laravel::Result<Self> {
         let opener = User::find_or_fail(shift.opened_by).await?;
+        let methods = if shift.is_open() {
+            None
+        } else {
+            let mut stored = ShiftMethodTotal::of_shifts([shift.id]).await?;
+            let stored = stored.remove(&shift.id).unwrap_or_default();
+            Some(stored.into_iter().map(AppMethodTotal::from).collect())
+        };
         Ok(Self {
             id: shift.id,
             key: shift.opened_key,
@@ -79,7 +87,7 @@ impl AppShift {
             closed_ms: shift.closed_ms,
             counted_minor: shift.counted_minor,
             expected_minor: shift.expected_minor,
-            gcash_minor: shift.gcash_minor,
+            methods,
         })
     }
 }

@@ -1,10 +1,12 @@
 import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { MethodFigure } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
 import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
 import SalesTabs from '@/components/SalesTabs';
 import StatTile from '@/components/StatTile';
-import type { Money, Sale, SharedProps } from '@/types';
+import type { MethodTotal, Money, Sale, SharedProps } from '@/types';
 
 /**
  * The owner's sales of one of the shop's days made with no shift open (011 AS2-6), in the order rung
@@ -12,25 +14,31 @@ import type { Money, Sale, SharedProps } from '@/types';
  */
 export default function NoShiftSales({
     date,
+    owner_id,
     sold_by,
     sales,
     cash,
-    gcash,
+    methods,
     voided,
 }: {
     date: string;
+    /** Whose sales; null for every owner's. */
+    owner_id: string | null;
     /** Not `owner`: that is the shared prop of who is signed in. */
     sold_by: string;
     sales: Sale[];
     cash: Money;
-    gcash: Money;
+    methods: MethodTotal[];
     voided: Money;
 }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
-    const amounts: [string, Money][] = [
-        ['Cash', cash],
-        ['GCash', gcash],
-        ['Voided', voided],
+    const amounts: [string, ReactNode][] = [
+        ['Cash', cash.text],
+        ...methods.map((m): [string, ReactNode] => [
+            m.name,
+            <MethodFigure total={m} within={{ day: date, owner: owner_id }} />,
+        ]),
+        ['Voided', voided.text],
     ];
 
     return (
@@ -42,9 +50,9 @@ export default function NoShiftSales({
             </PageHeader>
             <SalesTabs current="shifts" />
             <OfflineNotice lastDay={date} />
-            <dl className="grid grid-cols-3 gap-3 phone:grid-cols-1">
-                {amounts.map(([label, amount]) => (
-                    <StatTile key={label} label={label} value={amount.text} />
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3 phone:grid-cols-2">
+                {amounts.map(([label, amount], i) => (
+                    <StatTile key={i} label={label} value={amount} />
                 ))}
             </dl>
             <SaleList

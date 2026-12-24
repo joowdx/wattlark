@@ -34,12 +34,12 @@ pub async fn owner_sells(
     app: &Application,
     p: &Pos,
     shift: Option<&Shift>,
-    gcash_ref: Option<&str>,
+    reference: Option<&str>,
     lines: &[Line],
 ) -> Sale {
     let key = submit_key(app, &p.owner, p).await;
     let before = count("sales").await;
-    let form = sale_form(&key, gcash_ref, lines);
+    let form = sale_form(&key, reference, lines);
     post_sale(app, p, shift.map(|s| s.id), form).await;
     assert_eq!(count("sales").await, before + 1);
     Sale::query()

@@ -37,6 +37,10 @@ export type Flash = {
     verify?: VerifyResult;
     /** A one-time phone enrolment code, shown once (010 AS7-1). */
     enrolment?: EnrolmentShown;
+    /** What the picture of a payment code says (015 US1). */
+    reading?: CodeReading;
+    /** The method that just got a code, to be tried next (015 US3). */
+    try_code?: string;
 };
 
 export type EnrolmentShown = {
@@ -293,7 +297,67 @@ export type PictureChoices = {
     colours: { colour: number; name: string }[];
 };
 
-export type Payment = 'cash' | 'gcash';
+export type Payment = 'cash' | 'method';
+
+/** The account that a payment code names (015). */
+export type CodeAccount = {
+    kind: 'personal' | 'business';
+    /** Its name is null for a bank the server does not know. */
+    bank: { id: string; name: string | null };
+    account_name: string | null;
+    account_end: string;
+};
+
+export type CodeReading = CodeAccount & {
+    content: string;
+    other_account: boolean;
+};
+
+export type MethodCode = CodeAccount & {
+    id: string;
+    full_name: string | null;
+    /** Null until the owner tried it. */
+    takes_amount: boolean | null;
+    tried_ms: number | null;
+};
+
+/** A payment method in the owner's list (015 US6). */
+export type PaymentMethodRow = {
+    id: string;
+    name: string;
+    active: boolean;
+    asks_reference: boolean;
+    code: MethodCode | null;
+};
+
+/** A payment method of the shop, as the Counter offers it (015). */
+export type CounterMethod = {
+    id: string;
+    /** What a sale names: the method as this page showed it. */
+    version_id: string;
+    name: string;
+    asks_reference: boolean;
+    code: CounterCode | null;
+};
+
+/** Whom a method's code pays, for the card that shows it. */
+export type CounterCode = {
+    kind: CodeAccount['kind'];
+    account_name: string | null;
+    full_name: string | null;
+    /** Null until the owner tried it. */
+    takes_amount: boolean | null;
+};
+
+/** What one method took, under the name of its newest sale. */
+export type MethodTotal = { id: string; name: string; total: Money };
+
+/** Which of a method's sales: a shift's, a day's with no shift (an owner's), or a period's. */
+export type MethodSalesFilters = Record<
+    'shift' | 'day' | 'owner' | 'from' | 'to' | 'attendant',
+    string | null
+>;
+
 export type SaleState =
     'recorded' | 'void_pending' | 'voided' | 'void_rejected';
 
@@ -326,7 +390,26 @@ export type VoidInfo = {
     after_close: boolean;
 };
 
-export type Sale = {
+/** Where the photo of a sale's receipt is; `waiting` is still on the tablet. */
+export type PhotoState = 'none' | 'waiting' | 'here' | 'missing' | 'erased';
+
+/** How a sale was paid and what its receipt says (015), the same for a held one. */
+export type SalePayment = {
+    payment: Payment;
+    /** Under the name it had then; null for cash. */
+    method: { id: string; name: string } | null;
+    reference: string | null;
+    ref_source: 'typed' | 'read' | 'corrected' | null;
+    /** What the photo said, when the number was corrected. */
+    ref_read: string | null;
+    photo: PhotoState;
+    /** The amount read from the receipt, when it is not the sale's total. */
+    receipt_amount: Money | null;
+    /** The method was changed before the sale was made. */
+    old_details: boolean;
+};
+
+export type Sale = SalePayment & {
     id: string;
     ts_ms: number;
     arrived_ms: number;
@@ -337,13 +420,16 @@ export type Sale = {
     place: { shift_id: string; attendant: string } | null;
     /** The phone it came from; null when made on the web. */
     device: string | null;
-    payment: Payment;
-    gcash_ref: string | null;
     total: Money;
     lines: SaleLine[];
     state: SaleState;
     voids: VoidInfo[];
     can_request_void: boolean;
+};
+
+/** A sale in the list behind a method's total, with the account its customer was shown. */
+export type MethodSale = Sale & {
+    account: { bank: string; end: string } | null;
 };
 
 /** A void request on the owner's list, with its sale. */
@@ -388,8 +474,9 @@ export type ShiftSummary = {
     cash_at_closing: Money | null;
     /** The part of `cash` the owner recorded; null when there is none. */
     owner_cash: Money | null;
-    gcash: Money;
-    gcash_at_closing: Money | null;
+    /** Only those used. */
+    methods: MethodTotal[];
+    methods_at_closing: MethodTotal[] | null;
     voided: Money;
     pending_count: number;
     expected: Money;
@@ -398,7 +485,7 @@ export type ShiftSummary = {
     /** What changed the expected cash since the closing; null when nothing did. */
     adjustment: ShiftAdjustment | null;
     /** Sales made after it closed; in none of its other figures. */
-    after_closing: { count: number; cash: Money; gcash: Money };
+    after_closing: { count: number; cash: Money; methods: MethodTotal[] };
     /** The shifts open at the same time; `to_ms` is null while both are open. */
     overlaps: {
         id: string;
@@ -417,10 +504,10 @@ export type NoShiftRow = {
     date: string;
     owner_id: string;
     owner: string;
-    /** Voided ones too; `cash` and `gcash` leave them out. */
+    /** Voided ones too; `cash` and `methods` leave them out. */
     sales: number;
     cash: Money;
-    gcash: Money;
+    methods: MethodTotal[];
     voided: Money;
     last_ms: number;
 };

@@ -10,11 +10,12 @@ import Row from '@/components/Row';
 import { SalePicture } from '@/components/SaleList';
 import SalesTabs from '@/components/SalesTabs';
 import { VoidNote } from '@/components/SaleVoid';
+import SaleMarks from '@/components/SaleMarks';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PAYMENTS, withDevice } from '@/lib/labels';
+import { paidBy, withDevice } from '@/lib/labels';
 import { voidDecisions } from '@/lib/routes';
 import type { Sale, SharedProps, VoidRequestRow } from '@/types';
 
@@ -109,7 +110,7 @@ function SaleRow({
         >
             <p>
                 Sold <DayTime ms={sale.ts_ms} tz={tz} /> ·{' '}
-                {PAYMENTS[sale.payment]} · by{' '}
+                {paidBy(sale.method?.name)} · by{' '}
                 {withDevice(sale.recorded_by, sale.device)}
                 {sale.by_owner && (
                     <>
@@ -123,6 +124,7 @@ function SaleRow({
                 arrivedMs={sale.arrived_ms}
                 certain={sale.time_certain}
             />
+            <SaleMarks brief sale={sale} id={sale.id} />
             {children}
         </Row>
     );

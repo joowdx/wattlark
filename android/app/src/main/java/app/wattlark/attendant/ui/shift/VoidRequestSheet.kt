@@ -7,7 +7,7 @@ import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.formatMoney
 
-/** A void request needs a reason; the owner decides it in the browser (AS1-8). */
+/** A void request needs a reason; the sale counts until the owner approves (AS1-8). */
 @Composable
 fun VoidRequestSheet(sale: Sale, currency: String, busy: Boolean, problem: String?, onSend: (String) -> Unit, onDismiss: () -> Unit) {
     ConfirmSheet(

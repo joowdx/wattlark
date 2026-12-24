@@ -29,6 +29,7 @@ export default function ConfirmButton({
     processing = false,
     onConfirm,
     variant = 'default',
+    size,
     className,
     ref,
 }: {
@@ -42,6 +43,7 @@ export default function ConfirmButton({
     processing?: boolean;
     onConfirm: () => void;
     variant?: ComponentProps<typeof Button>['variant'];
+    size?: ComponentProps<typeof Button>['size'];
     className?: string;
     ref?: Ref<HTMLButtonElement>;
 }) {
@@ -54,6 +56,7 @@ export default function ConfirmButton({
                     ref={ref}
                     type="button"
                     variant={variant}
+                    size={size}
                     disabled={processing}
                     className={className}
                 >

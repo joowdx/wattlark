@@ -1,0 +1,145 @@
+use std::collections::{HashMap, HashSet};
+
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
+
+use crate::models::{PaymentCode, PaymentMethod, Sale, Shop, User};
+use crate::support::Money;
+
+/// A payment method from `from_ms` until the next version replaced it. A sale names the version
+/// it was made with, so a later change never rewrites it (015 research R5).
+#[model]
+pub struct PaymentMethodVersion {
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub method_id: Uuid,
+    pub name: String,
+    pub active: bool,
+    pub asks_reference: bool,
+    pub code_id: Option<Uuid>,
+    /// The account's full name as the owner typed it.
+    pub full_name: Option<String>,
+    /// Whether apps take an amount in the code; None until the owner tried it.
+    pub takes_amount: Option<bool>,
+    pub from_ms: i64,
+    pub set_by: Uuid,
+    /// None for the current one.
+    pub superseded_ms: Option<i64>,
+
+    #[belongs_to]
+    pub shop: BelongsTo<Shop>,
+    #[belongs_to]
+    pub method: BelongsTo<PaymentMethod>,
+    #[belongs_to(foreign_key = "set_by")]
+    pub setter: BelongsTo<User>,
+}
+
+impl PaymentMethodVersion {
+    /// What `shop` offers besides cash: its methods that are on, by name.
+    pub async fn on_offer(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut versions = Self::current(shop).await?;
+        versions.retain(|v| v.active);
+        Ok(versions)
+    }
+
+    /// Every method of `shop` as it is now, by name, those that are off last.
+    pub async fn current(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut versions = Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::superseded_ms.is_null())
+            .get()
+            .await?;
+        versions.sort_by_cached_key(|v| (!v.active, v.name.to_lowercase(), v.id));
+        Ok(versions)
+    }
+
+    /// Rises by one with every change of a method of `shop` (015 research R7).
+    pub async fn revision(shop: Uuid) -> laravel::Result<i64> {
+        let versions = Self::query().filter(Self::shop_id.eq(shop));
+        Ok(i64::try_from(versions.count().await?)?)
+    }
+
+    pub fn was_current(&self, at_ms: i64) -> bool {
+        self.from_ms <= at_ms && self.superseded_ms.is_none_or(|end| at_ms < end)
+    }
+
+    /// The same to a customer: only its name, its code and whether it is on are shown to them.
+    pub fn shows_the_same_as(&self, other: &Self) -> bool {
+        (&self.name, self.code_id, self.active) == (&other.name, other.code_id, other.active)
+    }
+
+    /// What a customer who owes `total` scans: `code`, this version's, with the total in it once the
+    /// owner saw that apps take one (015 FR-019).
+    pub fn text_for(&self, code: &PaymentCode, total: Option<Money>) -> Option<String> {
+        match total {
+            Some(total) if self.takes_amount == Some(true) => code.with_amount(total),
+            _ => Some(code.content.clone()),
+        }
+    }
+
+    /// Since when the owner's last answer about the amount holds, for each of `versions` with one.
+    pub async fn tried_ms(versions: &[Self]) -> laravel::Result<HashMap<Uuid, i64>> {
+        let tried: Vec<&Self> = versions
+            .iter()
+            .filter(|v| v.takes_amount.is_some())
+            .collect();
+        let codes: Vec<Uuid> = tried.iter().filter_map(|v| v.code_id).collect();
+        let query = Self::query().filter(Self::code_id.is_in(codes));
+        let mut all = query.get().await?;
+        all.sort_by_key(|v| std::cmp::Reverse((v.from_ms, v.id)));
+        let since = |now: &Self| {
+            all.iter()
+                .filter(|v| v.method_id == now.method_id)
+                .take_while(|v| (v.code_id, v.takes_amount) == (now.code_id, now.takes_amount))
+                .last()
+                .map(|v| (now.id, v.from_ms))
+        };
+        Ok(tried.into_iter().filter_map(since).collect())
+    }
+
+    /// The versions that `sales` were made with, by their ids.
+    pub async fn of_sales(
+        sales: impl IntoIterator<Item = &Sale>,
+    ) -> laravel::Result<HashMap<Uuid, Self>> {
+        let sales = sales.into_iter();
+        let ids: HashSet<Uuid> = sales.filter_map(|s| s.payment_version_id).collect();
+        let versions = Self::query().filter(Self::id.is_in(ids)).get().await?;
+        Ok(versions.into_iter().map(|v| (v.id, v)).collect())
+    }
+}
+
+#[factory(PaymentMethodVersion)]
+pub struct PaymentMethodVersionFactory;
+
+impl PaymentMethodVersionFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<PaymentMethodVersion> {
+        create!(PaymentMethodVersion {
+            shop: Shop::factory(),
+            method: PaymentMethod::factory(),
+            name: format!("Method {}", fake.unique().number(1..1_000_000)),
+            active: true,
+            asks_reference: true,
+            from_ms: crate::support::now_ms(),
+            setter: User::factory(),
+        })
+    }
+
+    pub fn named(self, name: &str) -> Self {
+        let name = name.to_owned();
+        self.state(move |version, _| version.name(&name))
+    }
+
+    pub fn off(self) -> Self {
+        self.state(|version, _| version.active(false))
+    }
+
+    pub fn without_reference(self) -> Self {
+        self.state(|version, _| version.asks_reference(false))
+    }
+
+    /// With `code`, a code of the same method.
+    pub fn code(self, code: &PaymentCode) -> Self {
+        let id = code.id;
+        self.state(move |version, _| version.code_id(Some(id)))
+    }
+}

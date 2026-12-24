@@ -129,7 +129,7 @@ async fn f011_as2_6_the_days_no_shift_sales_have_one_row(app: Application) {
     assert_eq!(
         (
             minor(&row["cash"]),
-            minor(&row["gcash"]),
+            taken_by(&row["methods"], "GCash"),
             minor(&row["voided"])
         ),
         (9_500, 6_000, 5_000)
@@ -140,10 +140,11 @@ async fn f011_as2_6_the_days_no_shift_sales_have_one_row(app: Application) {
 
     let totals = page.prop("totals").unwrap();
     assert_eq!(
-        ["float", "cash", "gcash", "voided", "expected"].map(|k| minor(&totals[k])),
-        [50_000, 14_500, 6_000, 5_000, 55_000],
+        ["float", "cash", "voided", "expected"].map(|k| minor(&totals[k])),
+        [50_000, 14_500, 5_000, 55_000],
         "the row's money is in the page's totals and in no shift's"
     );
+    assert_eq!(taken_by(&totals["methods"], "GCash"), 6_000);
     assert!(totals["counted"].is_null() && totals["difference"].is_null());
 
     let choices = page.prop("attendants").unwrap().as_array().unwrap().clone();
@@ -176,7 +177,7 @@ async fn f011_as2_6_the_row_opens_the_days_sales(app: Application) {
         .equals("date", DAY)
         .equals("sold_by", "owner")
         .equals("cash.minor", 9_500)
-        .equals("gcash.minor", 0)
+        .equals("methods", json!([]))
         .equals("voided.minor", 5_000)
         .has_count("sales", 2)
         .equals("sales.0.id", first.id.to_string())

@@ -5,9 +5,10 @@ import FormError from '@/components/FormError';
 import Initial from '@/components/Initial';
 import LateTimes from '@/components/LateTimes';
 import Row from '@/components/Row';
+import SaleMarks from '@/components/SaleMarks';
 import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
-import { PAYMENTS, WRITE_OFF_REASONS } from '@/lib/labels';
+import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
 import { heldDecisions, noShiftSales, shifts } from '@/lib/routes';
 import type {
     HeldContent,
@@ -38,7 +39,7 @@ const parent = (kind: RecordKind | null) =>
     kind === 'shift_open' ? 'shift' : 'sale';
 
 /** Problems the owner can see and still accept the record with. */
-const CAN_ACCEPT_ANYWAY = ['gcash_ref_used', 'unknown_price'];
+const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price'];
 
 function title({ kind, content }: HeldRecordRow): string {
     if (content?.type === 'sale') {
@@ -76,10 +77,10 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
             return `Made after ${who} was disabled`;
         case 'unknown_sign_in':
             return `${who} never signed in on this device`;
-        case 'gcash_ref_used':
+        case 'reference_used':
             return (
                 <>
-                    This GCash reference is already on{' '}
+                    This reference is already on{' '}
                     {record.clash ? (
                         <SaleLink to={record.clash}>another sale</SaleLink>
                     ) : (
@@ -146,7 +147,7 @@ function Content({ content }: { content: HeldContent }) {
             );
         case 'sale':
             return (
-                <>
+                <div className="flex flex-col gap-2">
                     <ul>
                         {content.lines.map((l, i) => (
                             <li key={i}>
@@ -157,11 +158,12 @@ function Content({ content }: { content: HeldContent }) {
                         ))}
                     </ul>
                     <p>
-                        {content.gcash_ref
-                            ? `GCash ref ${content.gcash_ref}`
-                            : PAYMENTS[content.payment]}
+                        {paidBy(content.method?.name)}
+                        {content.reference &&
+                            `, reference ${content.reference}`}
                     </p>
-                </>
+                    <SaleMarks sale={content} id={content.sale_id} />
+                </div>
             );
         case 'stock':
             return (

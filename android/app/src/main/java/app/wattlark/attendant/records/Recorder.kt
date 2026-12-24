@@ -48,23 +48,23 @@ class Recorder(
     private val turn = Mutex()
 
     /** Goes on to its end when the caller, a screen, is closed. */
-    suspend fun record(seller: Seller, entry: Entry): Recorded = scope.async {
+    suspend fun record(seller: Seller, entry: Entry, key: String = newRecordKey()): Recorded = scope.async {
         turn.withLock {
             try {
-                keepAndAsk(entry.madeBy(seller, tablet))
+                keepAndAsk(entry.madeBy(seller, tablet, key), entry.photo?.sha256)
             } catch (_: NotSaved) {
                 Recorded.Full
             }
         }
     }.await()
 
-    private suspend fun keepAndAsk(made: NewRecord): Recorded {
+    private suspend fun keepAndAsk(made: NewRecord, photo: String?): Recorded {
         val enrolment = store.enrolments().last()
         if (serverIsAway() || store.records.first().any { it.enrolmentId == enrolment.id }) {
-            store.add(enrolment, made, RecordState.Waiting)
+            store.add(enrolment, made, RecordState.Waiting, photo)
             return Recorded.Kept
         }
-        val record = store.add(enrolment, made, RecordState.Asking)
+        val record = store.add(enrolment, made, RecordState.Asking, photo)
         val result = answerFor(record)
         return when (result?.result) {
             RecordOutcome.Stored -> {

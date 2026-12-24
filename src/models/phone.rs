@@ -6,9 +6,9 @@ use laravel::auth::{Access, policy};
 use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
-use sha2::{Digest, Sha256};
 
 use crate::models::{Shop, User};
+use crate::support::sha256_hex;
 
 /// How long an enrolment code can be redeemed (research R4).
 pub const ENROLMENT_CODE_MS: i64 = 600_000;
@@ -18,10 +18,7 @@ pub const IDLE_LIMIT_MS: i64 = 900_000;
 
 /// The SHA-256 hex a token or code is stored as.
 pub fn token_hash(token: &str) -> String {
-    Sha256::digest(token.as_bytes())
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    sha256_hex(token.as_bytes())
 }
 
 #[model]

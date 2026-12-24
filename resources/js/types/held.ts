@@ -1,4 +1,4 @@
-import type { Money, Payment, WriteOffReason } from '.';
+import type { Money, SalePayment, WriteOffReason } from '.';
 
 // What a tablet sent that waits for the owner (013 contracts/owner-web.md `held-records`), from
 // src/http/resources/held_records.rs.
@@ -10,7 +10,7 @@ export type HeldReason =
     | 'made_after_revoke'
     | 'made_after_disable'
     | 'unknown_sign_in'
-    | 'gcash_ref_used'
+    | 'reference_used'
     | 'unknown_price'
     | 'shift_already_closed'
     | 'void_live'
@@ -29,10 +29,10 @@ export type SaleRef = {
 export type HeldContent =
     | { type: 'shift_open'; opening_float: Money }
     | { type: 'shift_close'; counted: Money }
-    | {
+    | (SalePayment & {
           type: 'sale';
-          payment: Payment;
-          gcash_ref: string | null;
+          /** The stored sale, once accepted. */
+          sale_id: string | null;
           total: Money;
           lines: {
               name: string;
@@ -40,7 +40,7 @@ export type HeldContent =
               quantity: number;
               unit_price: Money;
           }[];
-      }
+      })
     /** `sale` is null while the sale itself is held. */
     | { type: 'void_request'; reason: string; sale: SaleRef | null }
     | {
@@ -68,7 +68,7 @@ export type HeldRecordRow = {
     /** Null when the server cannot read it; then `raw` is what arrived. */
     content: HeldContent | null;
     raw: string | null;
-    /** The live sale that has its GCash reference. */
+    /** The live sale that has its reference. */
     clash: SaleRef | null;
     wrong_price: { item: string; price: Money } | null;
     belongs_to: { id: string; kind: RecordKind | null } | null;

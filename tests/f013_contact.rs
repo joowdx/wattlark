@@ -48,7 +48,7 @@ async fn f013_contact_tells_everything_the_tablet_needs(app: Application) {
     assert_eq!(
         nobody.json(),
         json!({ "through": 0, "revoked": false, "sign_in": "none", "session": "none",
-                "recording": true })
+                "recording": true, "methods_revision": 1 })
     );
 
     let ana = sign_in(&app, "ana").await;
@@ -61,7 +61,7 @@ async fn f013_contact_tells_everything_the_tablet_needs(app: Application) {
     assert_eq!(
         signed.json(),
         json!({ "through": 7, "revoked": false, "sign_in": "live", "session": "live",
-                "recording": true })
+                "recording": true, "methods_revision": 1 })
     );
 }
 

@@ -13,33 +13,38 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.KeystoreTokenCipher
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.device.open
+import app.wattlark.attendant.device.seal
+import app.wattlark.attendant.photos.KeptPhoto
+import app.wattlark.attendant.photos.PhotoList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.GeneralSecurityException
 
-/** [RecordStore] in the app's private storage: each write is on the disk when it returns (research R8). */
+/** [RecordStore] and [PhotoList] in the app's private storage: each write is on the disk when it returns (research R8). */
 class ShopDb(
     context: Context,
     name: String = "shop.db",
     private val cipher: TokenCipher = KeystoreTokenCipher,
     upgrades: List<(SQLiteDatabase) -> Unit> = UPGRADES,
-) : RecordStore, AutoCloseable {
+) : RecordStore, PhotoList, AutoCloseable {
     private val helper = Helper(context, name, upgrades)
     private val lock = Mutex()
     private var opened = false
-    private val kept = MutableStateFlow<List<KeptRecord>>(emptyList())
+    private val kept = MutableStateFlow(Kept())
 
-    override val records: Flow<List<KeptRecord>> = flow {
-        read { }
-        emitAll(kept)
-    }
+    override val records: Flow<List<KeptRecord>> = kept { it.records }
+
+    override val photos: Flow<List<KeptPhoto>> = kept { it.photos }
 
     override suspend fun enrol(phoneId: String, token: String, shop: Ref, server: ServerAddress) = write { db ->
         val id = db.insertOrThrow(
@@ -74,11 +79,13 @@ class ShopDb(
 
     override suspend fun forget(enrolment: TabletEnrolment) = write { db ->
         val id = enrolment.id.toString()
-        db.delete("enrolments", "id = ? AND NOT EXISTS (SELECT 1 FROM records WHERE enrolment_id = ?)", arrayOf(id, id)) == 1
+        val isEmpty = listOf("records", "photos").joinToString(" AND ") { "NOT EXISTS (SELECT 1 FROM $it WHERE enrolment_id = enrolments.id)" }
+        db.delete("enrolments", "id = ? AND $isEmpty", arrayOf(id)) == 1
     }
 
-    override suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState) =
-        write(after = { all, new -> (all + new).sortedWith(compareBy({ it.enrolmentId }, { it.seq })) }) { db ->
+    override suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState, photo: String?): KeptRecord {
+        val listed = photo?.let { KeptPhoto(record.key, enrolment.id, it, record.boot, record.elapsedMs) }
+        return write(after = { all, new -> all.with(new, listed) }) { db ->
             val seq = db.nextSeq(enrolment.id)
             db.execSQL("UPDATE enrolments SET next_seq = next_seq + 1 WHERE id = ?", arrayOf(enrolment.id))
             db.insertOrThrow(
@@ -98,32 +105,37 @@ class ShopDb(
                     put("content", cipher.seal(record.content))
                 },
             )
+            listed?.let(db::insert)
             KeptRecord(enrolment.id, seq, state, record)
         }
+    }
 
     override suspend fun letWait(record: KeptRecord) = write(
-        after = { all, _ -> all.map { if (it isSameAs record) it.copy(state = RecordState.Waiting) else it } },
+        after = { all, _ -> all.copy(records = all.records.map { if (it isSameAs record) it.copy(state = RecordState.Waiting) else it }) },
     ) { db ->
         db.execSQL("UPDATE records SET state = '${RecordState.Waiting.name}' WHERE $THIS_RECORD", record.id())
     }
 
     override suspend fun takeBack(record: KeptRecord) = write(
-        after = { all, taken -> if (taken) all.filterNot { it isSameAs record } else all },
+        after = { all, taken -> if (taken) all.without(record).withoutPhoto(record.made.key) else all },
     ) { db ->
         val last = db.nextSeq(record.enrolmentId) == record.seq + 1
         val taken = last && db.delete("records", "$THIS_RECORD AND state = '${RecordState.Asking.name}'", record.id()) == 1
         if (taken) {
             db.execSQL("UPDATE enrolments SET next_seq = ? WHERE id = ?", arrayOf(record.seq, record.enrolmentId))
+            db.deletePhoto(record.made.key)
         }
         taken
     }
 
     override suspend fun sent(record: KeptRecord) = write(
-        after = { all, _ -> all.filterNot { it isSameAs record } },
+        after = { all, _ -> all.without(record) },
     ) { db ->
         db.delete("records", THIS_RECORD, record.id())
         Unit
     }
+
+    override suspend fun drop(key: String) = write(after = { all, _ -> all.withoutPhoto(key) }) { it.deletePhoto(key) }
 
     override suspend fun clocks() = read { db ->
         db.rows("SELECT boot, server_ms, elapsed_ms FROM boots ORDER BY boot") {
@@ -172,13 +184,18 @@ class ShopDb(
     @VisibleForTesting
     fun setting(pragma: String): String = helper.writableDatabase.rows("PRAGMA $pragma") { it.getString(0) }.single()
 
+    private fun <T> kept(part: (Kept) -> List<T>): Flow<List<T>> = flow {
+        read { }
+        emitAll(kept.map(part).distinctUntilChanged())
+    }
+
     private suspend fun <T> read(block: (SQLiteDatabase) -> T): T = withContext(Dispatchers.IO) {
         lock.withLock { saving { block(ready()) } }
     }
 
-    /** One transaction; [after] gives the list as it then is, so that nothing has to be unsealed again. */
+    /** One transaction; [after] gives the lists as they then are, so that nothing has to be unsealed again. */
     private suspend fun <T> write(
-        after: (List<KeptRecord>, T) -> List<KeptRecord> = { all, _ -> all },
+        after: (Kept, T) -> Kept = { all, _ -> all },
         block: (SQLiteDatabase) -> T,
     ): T = withContext(Dispatchers.IO) {
         lock.withLock {
@@ -191,7 +208,7 @@ class ShopDb(
         val db = helper.writableDatabase
         if (!opened) {
             db.execSQL("UPDATE records SET state = '${RecordState.Waiting.name}'")
-            kept.value = db.keptRecords()
+            kept.value = Kept(db.keptRecords(), db.keptPhotos())
             opened = true
         }
         return db
@@ -217,6 +234,11 @@ class ShopDb(
             ),
         )
     }
+
+    private fun SQLiteDatabase.keptPhotos() =
+        rows("SELECT record_key, enrolment_id, sha256, boot, elapsed_ms FROM photos ORDER BY rowid") {
+            KeptPhoto(it.getString(0), it.getLong(1), it.getString(2), it.getInt(3), it.getLong(4))
+        }
 
     private fun unsealed(sealed: String): String? = try {
         cipher.open(sealed)
@@ -254,14 +276,26 @@ class ShopDb(
         }
     }
 
-    private companion object {
-        const val THIS_RECORD = "enrolment_id = CAST(? AS INTEGER) AND seq = CAST(? AS INTEGER) AND record_key = ?"
+    internal companion object {
+        private const val THIS_RECORD = "enrolment_id = CAST(? AS INTEGER) AND seq = CAST(? AS INTEGER) AND record_key = ?"
 
         /**
          * The steps from version 1 of the file on, one for each later version. The file may hold records
          * that nobody else has: a step changes tables in place, and never drops or empties one.
          */
-        val UPGRADES = emptyList<(SQLiteDatabase) -> Unit>()
+        val UPGRADES = listOf<(SQLiteDatabase) -> Unit>(
+            { db ->
+                db.execSQL(
+                    """CREATE TABLE photos (
+                        record_key TEXT PRIMARY KEY,
+                        enrolment_id INTEGER NOT NULL REFERENCES enrolments (id),
+                        sha256 TEXT NOT NULL,
+                        boot INTEGER NOT NULL,
+                        elapsed_ms INTEGER NOT NULL
+                    )""",
+                )
+            },
+        )
 
         /** Version 1. Never changed again: a change is a step in [UPGRADES]. */
         val SCHEMA = listOf(
@@ -300,6 +334,22 @@ class ShopDb(
         )
     }
 }
+
+private data class Kept(val records: List<KeptRecord> = emptyList(), val photos: List<KeptPhoto> = emptyList()) {
+    fun with(record: KeptRecord, photo: KeptPhoto?) =
+        Kept((records + record).sortedWith(compareBy({ it.enrolmentId }, { it.seq })), photos + listOfNotNull(photo))
+
+    fun without(record: KeptRecord) = copy(records = records.filterNot { it isSameAs record })
+
+    fun withoutPhoto(key: String) = copy(photos = photos.filterNot { it.key == key })
+}
+
+private fun SQLiteDatabase.insert(photo: KeptPhoto) = execSQL(
+    "INSERT INTO photos (record_key, enrolment_id, sha256, boot, elapsed_ms) VALUES (?, ?, ?, ?, ?)",
+    arrayOf<Any>(photo.key, photo.enrolmentId, photo.sha256, photo.boot, photo.elapsedMs),
+)
+
+private fun SQLiteDatabase.deletePhoto(key: String) = execSQL("DELETE FROM photos WHERE record_key = ?", arrayOf(key))
 
 private infix fun KeptRecord.isSameAs(other: KeptRecord) = made.key == other.made.key
 

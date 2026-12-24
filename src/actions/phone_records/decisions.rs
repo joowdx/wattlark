@@ -127,7 +127,7 @@ async fn accept(
     let user = User::find_or_fail(user).await?;
     let mut despite: Vec<HeldReason> = record.held_reason.into_iter().collect();
     if anyway {
-        despite.extend([HeldReason::GcashRefUsed, HeldReason::UnknownPrice]);
+        despite.extend([HeldReason::ReferenceUsed, HeldReason::UnknownPrice]);
     }
     let made = Made {
         ms: record.made_ms,

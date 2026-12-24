@@ -1,0 +1,43 @@
+import ReceiptPhoto from '@/components/ReceiptPhoto';
+import { Badge } from '@/components/ui/badge';
+import type { SalePayment } from '@/types';
+
+/**
+ * What the owner should know about a sale's payment and its receipt (015 AS7-2, AS8-4, AS8-5, AS8-8).
+ * `brief` leaves out what only helps with one sale in view.
+ */
+export default function SaleMarks({
+    sale,
+    id,
+    brief = false,
+}: {
+    sale: SalePayment;
+    /** The stored sale; null while it is held. */
+    id: string | null;
+    brief?: boolean;
+}) {
+    const marks = [
+        sale.ref_source === 'typed' && 'Typed',
+        !brief &&
+            sale.ref_source === 'corrected' &&
+            `Corrected, read ${sale.ref_read}`,
+        sale.receipt_amount && `Receipt says ${sale.receipt_amount.text}`,
+        sale.old_details && 'Made with old details',
+    ].filter((mark) => typeof mark === 'string');
+    const photo = brief ? sale.photo === 'here' : sale.photo !== 'none';
+
+    if (marks.length === 0 && !photo) {
+        return null;
+    }
+
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            {marks.map((mark) => (
+                <Badge key={mark} variant="outline">
+                    {mark}
+                </Badge>
+            ))}
+            {photo && <ReceiptPhoto state={sale.photo} saleId={id} />}
+        </div>
+    );
+}

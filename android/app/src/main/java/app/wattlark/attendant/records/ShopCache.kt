@@ -3,6 +3,7 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.PaymentMethods
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
@@ -34,6 +35,9 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
 
     /** The shop's name, currency and time zone. */
     data object ThisShop : Answer<Shop>("shop", Shop.serializer())
+
+    /** What the shop takes besides cash, with the payment codes. */
+    data object Methods : Answer<PaymentMethods>("payment_methods", PaymentMethods.serializer())
 
     /** The open shift of one attendant, with its sales. */
     data class OpenShift(val userId: String) : Answer<Shift>("open_shift:$userId", Shift.serializer())

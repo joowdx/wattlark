@@ -71,7 +71,7 @@ class ApiResultTest {
             401 to "disabled", 401 to "password_reset", 401 to "revoked", 401 to "not_enrolled",
             403 to "owner_account", 403 to "wrong_shop", 404 to "not_found",
             409 to "shift_open", 409 to "no_open_shift", 409 to "price_changed",
-            409 to "gcash_ref_used", 409 to "void_live", 409 to "code_used", 409 to "code_expired",
+            409 to "reference_used", 409 to "void_live", 409 to "code_used", 409 to "code_expired",
             422 to "invalid", 429 to "throttled", 503 to "audit_broken",
         )
         contract.forEach { (status, code) -> server.enqueue(apiResponse(status, error(code))) }
@@ -219,12 +219,12 @@ class ApiResultTest {
     @Test
     fun f013_contact_goes_out_with_the_tablets_token() = runTest {
         server.enqueue(
-            apiResponse(200, """{"through":44,"revoked":false,"sign_in":"live","session":"signed_out","recording":true}"""),
+            apiResponse(200, """{"through":44,"revoked":false,"sign_in":"live","session":"signed_out","recording":true,"methods_revision":0}"""),
         )
 
         val result = apiCall { api.contact("phone-token", ContactRequest(waiting = 3, onScreen = true, signInId = null)) }
 
-        assertEquals(ApiResult.Ok(Standing(44, revoked = false, "live", "signed_out", recording = true)), result)
+        assertEquals(ApiResult.Ok(Standing(44, revoked = false, "live", "signed_out", recording = true, methodsRevision = 0)), result)
         val request = server.takeRequest()
         assertEquals("/api/attendant/v1/contact", request.url.encodedPath)
         assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])
@@ -263,6 +263,38 @@ class ApiResultTest {
         assertEquals(setOf("item_id", "quantity", "shown_minor"), body["lines"]!!.jsonArray[0].jsonObject.keys)
     }
 
+    @Test
+    fun f015_a_sale_by_a_method_names_its_version_and_its_reference() = runTest {
+        server.enqueue(apiResponse(409, error("reference_used")))
+        val paid = sale().copy(payment = Payment.Method, versionId = "v1", reference = PaymentReference("G-77", ReferenceSource.Typed))
+
+        apiCall { api.recordSale(paid) }
+
+        val body = ApiJson.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        assertEquals(""""method"""", body["payment"].toString())
+        assertEquals(""""v1"""", body["version_id"].toString())
+        assertEquals("""{"number":"G-77","source":"typed"}""", body["reference"].toString())
+    }
+
+    @Test
+    fun f015_the_methods_are_read_with_the_code_and_the_names_on_it() = runTest {
+        server.enqueue(apiResponse(200, METHODS))
+
+        val result = apiCall { api.paymentMethods() } as ApiResult.Ok
+
+        assertEquals("/api/attendant/v1/payment-methods", server.takeRequest().url.encodedPath)
+        assertEquals(
+            PaymentMethods(
+                revision = 7,
+                methods = listOf(
+                    PaymentMethod("card", "v2", "Card", asksReference = false),
+                    PaymentMethod("maya", "v3", "Maya", asksReference = true, PaymentCode("0002", CodeKind.Business, "ANA R.", "Ana Reyes", takesAmount = true)),
+                ),
+            ),
+            result.value,
+        )
+    }
+
     private fun error(code: String) = """{"message":"Refused: $code","code":"$code"}"""
 
     private fun sale() = SaleRequest(
@@ -272,6 +304,10 @@ class ApiResultTest {
     )
 
     private companion object {
+        const val METHODS = """{"revision":7,"methods":[
+            {"id":"card","version_id":"v2","name":"Card","asks_reference":false},
+            {"id":"maya","version_id":"v3","name":"Maya","asks_reference":true,
+                "code":{"content":"0002","kind":"business","account_name":"ANA R.","full_name":"Ana Reyes","takes_amount":true}}]}"""
         const val STOCK = """{"items":[{"id":"i1","name":"Detergent","unit":"sachet","on_hand":22,"low":true,"below_zero":false}]}"""
     }
 }

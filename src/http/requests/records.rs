@@ -9,11 +9,12 @@ use serde_json::Value;
 
 use crate::actions::Refusal;
 use crate::actions::phone_records::{Reference, Sent, Work};
+use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
 use crate::actions::sales::NewSale;
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::sales::SaleLineInput;
 use crate::http::requests::stock_entries::StockLineInput;
-use crate::models::{Payment, RecordKind};
+use crate::models::{Payment, RecordKind, RefSource};
 use crate::support::Money;
 
 #[laravel::input]
@@ -66,13 +67,61 @@ struct SaleData {
     #[validate(required)]
     payment: Payment,
     #[validate(
-        required_if(payment, "gcash").message("Type the GCash reference number."),
-        regex(r"\A\s*[A-Za-z0-9]{6,32}\s*\z")
-            .message("A GCash reference is 6 to 32 letters and digits.")
+        required_if(payment, "method").message("Pick a payment method."),
+        prohibited_if(payment, "cash")
     )]
-    gcash_ref: Option<String>,
+    version_id: Option<Uuid>,
+    #[validate(prohibited_if(payment, "cash"))]
+    reference: Option<ReferenceInput>,
+    #[validate(prohibited_if(payment, "cash"))]
+    photo: Option<PhotoInput>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     lines: Vec<SaleLineInput>,
+}
+
+fn paid_by(
+    version: Option<Uuid>,
+    reference: Option<ReferenceInput>,
+    photo: Option<PhotoInput>,
+) -> NewPayment {
+    let Some(version) = version else {
+        return NewPayment::Cash;
+    };
+    NewPayment::Method {
+        version,
+        reference: reference.map(|r| NewReference {
+            number: r.number,
+            source: r.source,
+            read: r.read,
+        }),
+        photo: photo.map(|p| NewPhoto {
+            sha256: p.sha256,
+            amount_minor: p.amount_minor,
+        }),
+    }
+}
+
+#[laravel::input]
+struct ReferenceInput {
+    #[validate(required.message("Type the reference number."), max_length(64))]
+    number: String,
+    #[validate(required)]
+    source: RefSource,
+    #[validate(
+        required_if(source, "corrected"),
+        prohibited_unless(source, "corrected"),
+        max_length(64)
+    )]
+    read: Option<String>,
+}
+
+#[laravel::input]
+struct PhotoInput {
+    #[validate(required, regex(r"\A[0-9a-f]{64}\z"))]
+    sha256: String,
+    /// The amount read from the receipt.
+    #[validate(min_value(0))]
+    amount_minor: Option<i64>,
 }
 
 #[laravel::input]
@@ -183,8 +232,7 @@ async fn work(kind: Option<RecordKind>, key: &str, data: Value) -> laravel::Resu
                 shift: data.shift.reference()?,
                 sale: NewSale {
                     submit_key: key.to_owned(),
-                    payment: data.payment,
-                    gcash_ref: data.gcash_ref,
+                    payment: paid_by(data.version_id, data.reference, data.photo),
                     lines: data.lines.into_iter().map(Into::into).collect(),
                 },
             }

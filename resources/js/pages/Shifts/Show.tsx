@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import CloseShift from '@/components/CloseShift';
 import Initial from '@/components/Initial';
+import { tookText } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
 import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
@@ -92,7 +93,7 @@ export default function ShiftShow({
                         >
                             <SectionHeading
                                 id="shift-after"
-                                note={`Not in the expected cash of this shift: ${shift.after_closing.cash.text} cash, ${shift.after_closing.gcash.text} GCash.`}
+                                note={`Not in the expected cash of this shift: ${tookText(shift.after_closing.cash, shift.after_closing.methods)}.`}
                             >
                                 Made after closing
                             </SectionHeading>

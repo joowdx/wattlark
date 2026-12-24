@@ -14,7 +14,7 @@ use f011_common::f010::f003::*;
 use f011_common::f010::{kit, refused, sign_in};
 use f011_common::*;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 const CLOSED: &str = "ana's shift has closed. This sale will go under your name with no shift. \
                       Record it again to confirm.";
@@ -72,7 +72,6 @@ async fn f011_as1_1_the_counter_page_sends_json_with_a_null_shift(app: Applicati
             "shift_id": null,
             "submit_key": "draft-0001-0001-0001",
             "payment": "cash",
-            "gcash_ref": null,
             "lines": [{
                 "item_id": p.detergent.id,
                 "machine_id": null,
@@ -127,7 +126,7 @@ async fn f011_as1_3_a_gcash_sale_leaves_the_expected_cash_alone(app: Application
     assert_eq!(sale.shift_id, Some(shift.id));
     shift_page(&app, &p, &shift)
         .await
-        .equals("shift.gcash.minor", 9_500)
+        .satisfies("shift.methods", |m: Value| taken_by(&m, "GCash") == 9_500)
         .equals("shift.expected.text", "₱1,415.00")
         .equals("shift.owner_cash", json!(null))
         .equals("sales.1.by_owner", true);

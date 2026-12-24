@@ -224,7 +224,9 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
     for (i, hand) in hands.iter().rev().enumerate() {
         let at = |field: &str| format!("shifts.{i}.{field}");
         list.equals(&at("cash.minor"), minor(hand.cash))
-            .equals(&at("gcash.minor"), minor(hand.gcash))
+            .satisfies(&at("methods"), |m: Value| {
+                taken_by(&m, "GCash") == hand.gcash
+            })
             .equals(&at("voided.minor"), minor(hand.voided))
             .equals(&at("expected.minor"), minor(hand.expected))
             .equals(&at("counted.minor"), minor(hand.counted))
@@ -236,7 +238,9 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
     }
     let sum = |f: fn(&Hand) -> i64| minor(hands.iter().map(f).sum());
     list.equals("totals.cash.minor", sum(|h| h.cash))
-        .equals("totals.gcash.minor", sum(|h| h.gcash))
+        .satisfies("totals.methods", |m: Value| {
+            taken_by(&m, "GCash") == hands.iter().map(|h| h.gcash).sum::<i64>()
+        })
         .equals("totals.voided.minor", sum(|h| h.voided))
         .equals("totals.expected.minor", sum(|h| h.expected))
         .equals("totals.counted.minor", sum(|h| h.counted));

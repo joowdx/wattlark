@@ -3,13 +3,14 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
+use super::{MoneyResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    CatalogueItem, ItemKind, Machine, Outcome, Payment, Phone, Sale, SaleLine, SaleState, Shift,
-    ShiftPolicy, User, VoidHistory,
+    CatalogueItem, ItemKind, Machine, Outcome, PaymentCode, PaymentMethodVersion, Phone, Sale,
+    SaleLine, SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
+use crate::support::payment_qr::{self, banks};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct MachineRef {
@@ -77,8 +78,8 @@ pub struct SaleResource {
     pub place: Option<PlaceInfo>,
     /// The phone it came from; none when made on the web.
     pub device: Option<String>,
-    pub payment: Payment,
-    pub gcash_ref: Option<String>,
+    #[serde(flatten)]
+    pub payment: SalePaymentResource,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
     pub state: SaleState,
@@ -113,6 +114,7 @@ impl SaleResource {
             .into_iter()
             .map(|m| (m.id, m.name))
             .collect();
+        let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let pictures = CatalogueItem::pictures(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
@@ -138,7 +140,8 @@ impl SaleResource {
 
         Ok(sales
             .into_iter()
-            .map(|sale| {
+            .filter_map(|sale| {
+                let payment = payments.remove(&sale.id)?;
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
                 let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
@@ -146,7 +149,7 @@ impl SaleResource {
                 let reachable = viewer.is_owner()
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
-                Self {
+                Some(Self {
                     id: sale.id,
                     key: sale.submit_key,
                     ts_ms: sale.ts_ms,
@@ -160,8 +163,7 @@ impl SaleResource {
                         attendant: name(&s.opened_by),
                     }),
                     device: device(sale.phone_id),
-                    payment: sale.payment,
-                    gcash_ref: sale.gcash_ref,
+                    payment,
                     total: money(sale.total_minor),
                     lines: lines
                         .remove(&sale.id)
@@ -209,8 +211,57 @@ impl SaleResource {
                             }),
                         })
                         .collect(),
-                }
+                })
             })
             .collect())
+    }
+}
+
+/// The account a sale's customer was shown (015 contracts/owner-web.md "Method sales").
+#[derive(Clone, Debug, Serialize)]
+pub struct AccountRef {
+    /// Its name, or the code of a bank we have none for.
+    pub bank: String,
+    pub end: String,
+}
+
+impl From<&PaymentCode> for AccountRef {
+    fn from(code: &PaymentCode) -> Self {
+        let bank = banks::suggested_name(&code.bank_id).unwrap_or(&code.bank_id);
+        Self {
+            bank: bank.to_owned(),
+            end: payment_qr::account_end(&code.account).to_owned(),
+        }
+    }
+}
+
+/// A sale in the list behind a method's total.
+#[derive(Clone, Debug, Serialize)]
+pub struct MethodSaleResource {
+    #[serde(flatten)]
+    pub sale: SaleResource,
+    /// None when the method had no payment code.
+    pub account: Option<AccountRef>,
+}
+
+impl MethodSaleResource {
+    pub async fn many(
+        sales: Vec<Sale>,
+        shifts: &[Shift],
+        viewer: &User,
+        currency: &str,
+    ) -> laravel::Result<Vec<Self>> {
+        let versions = PaymentMethodVersion::of_sales(&sales).await?;
+        let codes = PaymentCode::of_versions(versions.values()).await?;
+        let accounts: Vec<Option<AccountRef>> = sales
+            .iter()
+            .map(|sale| {
+                let code = sale.version_in(&versions)?.code_id?;
+                codes.get(&code).map(AccountRef::from)
+            })
+            .collect();
+        let sales = SaleResource::many(sales, shifts, viewer, currency).await?;
+        let rows = sales.into_iter().zip(accounts);
+        Ok(rows.map(|(sale, account)| Self { sale, account }).collect())
     }
 }

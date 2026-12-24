@@ -7,7 +7,7 @@ use crate::actions::contacts::{self, Contact};
 use crate::actions::phone_records;
 use crate::http::guards::{PhoneTokens, SessionState, app_version, session_state};
 use crate::http::requests::contacts::StoreContact;
-use crate::models::{Phone, PhoneSignIn};
+use crate::models::{PaymentMethodVersion, Phone, PhoneSignIn};
 use crate::services::AuditGate;
 use crate::support::now_ms;
 
@@ -21,6 +21,8 @@ pub struct Standing {
     sign_in: &'static str,
     session: &'static str,
     recording: bool,
+    /// Another than the kept list's: the app asks for the payment methods (015 research R7).
+    methods_revision: i64,
 }
 
 pub async fn store(
@@ -47,6 +49,7 @@ pub async fn store(
         sign_in: sign_in_state(&phone, input.sign_in_id).await?,
         session,
         recording: gate.ok(),
+        methods_revision: PaymentMethodVersion::revision(phone.shop_id).await?,
     }))
 }
 

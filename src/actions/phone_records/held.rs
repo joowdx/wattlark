@@ -55,7 +55,7 @@ pub(super) fn why(error: laravel::Error) -> laravel::Result<HeldReason> {
         return Err(error);
     }
     Ok(match error.downcast_ref::<Refusal>().map(|r| r.code) {
-        Some("gcash_ref_used") => HeldReason::GcashRefUsed,
+        Some("reference_used") => HeldReason::ReferenceUsed,
         Some("unknown_price") => HeldReason::UnknownPrice,
         Some("shift_already_closed") => HeldReason::ShiftAlreadyClosed,
         Some("void_live") => HeldReason::VoidLive,

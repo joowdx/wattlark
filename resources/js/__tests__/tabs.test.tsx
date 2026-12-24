@@ -101,6 +101,7 @@ describe('the Setup tabs', () => {
             'Plugs',
             'Accounts',
             'Price list',
+            'Payment methods',
             'Attendants',
             'Phones',
             'Shop',

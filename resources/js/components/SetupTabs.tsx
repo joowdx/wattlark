@@ -4,6 +4,7 @@ import {
     attendants,
     catalogueItems,
     machines,
+    paymentMethods,
     phones,
     plugs,
     shops,
@@ -15,6 +16,10 @@ const PAGES = {
     plugs: { label: 'Plugs', href: plugs.index.url },
     accounts: { label: 'Accounts', href: accounts.index.url },
     items: { label: 'Price list', href: catalogueItems.index.url },
+    'payment-methods': {
+        label: 'Payment methods',
+        href: paymentMethods.index.url,
+    },
     attendants: { label: 'Attendants', href: attendants.index.url },
     phones: { label: 'Phones', href: phones.index.url },
     shop: { label: 'Shop', href: shops.edit.url },

@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.SignIn
 import app.wattlark.attendant.api.Standing
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
+import app.wattlark.attendant.api.receiptPhoto
 import app.wattlark.attendant.api.refusalOf
 import app.wattlark.attendant.contact.ServerContact
 import app.wattlark.attendant.contact.ServerState
@@ -19,6 +20,14 @@ import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.lock.OfflineSignIn
+import app.wattlark.attendant.pay.PaymentMethodList
+import app.wattlark.attendant.photos.PhotoFiles
+import app.wattlark.attendant.photos.PhotoList
+import app.wattlark.attendant.photos.PhotoSender
+import app.wattlark.attendant.photos.PhotoStore
+import app.wattlark.attendant.photos.ReceiptPhoto
+import app.wattlark.attendant.photos.ReceiptRecorder
+import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
@@ -33,6 +42,7 @@ import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
+import app.wattlark.attendant.records.WaitingSales
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
 import java.io.IOException
@@ -61,12 +71,16 @@ class AppContainer(
     val deviceStore: DeviceStore,
     val displayStore: DisplayStore,
     val records: RecordStore,
+    photoList: PhotoList,
+    photoFiles: PhotoFiles,
     private val tablet: TabletClock,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    constructor(context: Context) :
-        this(DeviceStore(context), DisplayStore(context), ShopDb(context), SystemTabletClock(context))
+    constructor(context: Context) : this(context, ShopDb(context))
+
+    private constructor(context: Context, db: ShopDb) :
+        this(DeviceStore(context), DisplayStore(context), db, db, PhotoFiles(context), SystemTabletClock(context))
 
     val session = SessionHolder(scope)
     val clock = MadeClock(records, tablet, scope)
@@ -76,7 +90,12 @@ class AppContainer(
     /** Every record that is still on this tablet, those of earlier enrolments too. */
     val stillKept: Flow<Int> = records.records.map { it.size }.distinctUntilChanged()
 
+    val photos = PhotoStore(photoFiles, photoList, clock)
+
     val figures = ShownFigures(cache, records, clock)
+    val waitingSales = WaitingSales(records, clock)
+
+    val paymentMethods = PaymentMethodList(cache) { call { paymentMethods() } }
 
     val offlineSignIn = OfflineSignIn(deviceStore, tablet)
 
@@ -88,9 +107,15 @@ class AppContainer(
         call { sendRecords(token, request) }
     }
 
+    private val receiptRecorder = ReceiptRecorder(photos, scope, recorder::record)
+
     private val sender = Sender(records, clock, cache) { enrolment, request ->
         apiCall { sendingApi(enrolment.server).sendRecords(enrolment.token, request) }
             .also { if (it !is ApiResult.Ok) contact.tryNow() }
+    }
+
+    private val photoSender = PhotoSender(records, photos) { enrolment, key, jpeg ->
+        apiCallNoContent { sendingApi(enrolment.server).sendReceiptPhoto(enrolment.token, receiptPhoto(key, jpeg)) }
     }
 
     val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
@@ -135,10 +160,15 @@ class AppContainer(
     }
 
     /** Records [entry] for the signed-in attendant, whether or not the server is there. */
-    suspend fun record(entry: Entry): Recorded {
-        val attendant = session.active ?: return Recorded.Refused(refusalOf(401, body = null))
-        return recorder.record(Seller(attendant.signInId, attendant.user), entry)
-    }
+    suspend fun record(entry: Entry): Recorded = seller()?.let { recorder.record(it, entry) } ?: nobodySignedIn()
+
+    /** The same for a sale with the photo of its receipt. */
+    suspend fun record(sale: Entry.SaleMade, photo: ReceiptPhoto): RecordedWithPhoto =
+        seller()?.let { receiptRecorder.record(it, sale, photo) } ?: RecordedWithPhoto(nobodySignedIn(), photoKept = false)
+
+    private fun seller() = session.active?.let { Seller(it.signInId, it.user) }
+
+    private fun nobodySignedIn() = Recorded.Refused(refusalOf(401, body = null))
 
     /** Tells the server when it is there; the tablet does not wait long for it. */
     suspend fun signOut() {
@@ -172,7 +202,9 @@ class AppContainer(
      */
     suspend fun keepContact() = coroutineScope {
         launch { sender.keepSending() }
+        launch { photoSender.keepSending() }
         launch { contact.state.collect { if (it == ServerState.Sending) sender.tryNow() } }
+        launch { serverIsAway.collect { away -> if (!away) photoSender.tryNow() } }
         deviceStore.server.map { it != null }.distinctUntilChanged().collectLatest { enrolled ->
             if (!enrolled) return@collectLatest
             contact.start()
@@ -188,6 +220,7 @@ class AppContainer(
     suspend fun sendInBackground() {
         if (deviceStore.server.first() != null) makeContact(onScreen = false)
         sender.sendWaiting()
+        photoSender.sendWaiting()
     }
 
     /** Without those of an earlier enrolment: its server may be gone for good. */
@@ -202,7 +235,12 @@ class AppContainer(
         val token = deviceStore.deviceToken().orEmpty()
         val api = enrolledApi()
         return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = session.active?.signInId)) }
-            .also { if (it is ApiResult.Ok) scope.launch { resumeSession(api, token) } }
+            .also { if (it is ApiResult.Ok) scope.launch { follow(it.value, api, token) } }
+    }
+
+    private suspend fun follow(standing: Standing, api: AttendantApi, phoneToken: String) {
+        resumeSession(api, phoneToken)
+        if (session.token != null) paymentMethods.follow(standing.methodsRevision)
     }
 
     /** Exchanges the key of a sign-in without the server for a session; tried again at the next contact. */

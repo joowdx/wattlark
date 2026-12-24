@@ -55,7 +55,6 @@ CREATE TABLE shifts (
                        OR (closed_ms IS NOT NULL AND length(closed_key) BETWEEN 16 AND 64)),
     counted_minor  INTEGER CHECK (counted_minor >= 0),
     expected_minor INTEGER,
-    gcash_minor    INTEGER,
     opened_phone_id TEXT,
     closed_phone_id TEXT CHECK (closed_phone_id IS NULL OR closed_ms IS NOT NULL),
     FOREIGN KEY (opened_phone_id, shop_id) REFERENCES phones (id, shop_id),
@@ -63,10 +62,10 @@ CREATE TABLE shifts (
     FOREIGN KEY (overlaps_id, shop_id) REFERENCES shifts (id, shop_id),
     CHECK ((closed_by IS NULL AND closed_ms IS NULL AND closed_arrived_ms IS NULL
             AND closed_certain IS NULL AND counted_minor IS NULL
-            AND expected_minor IS NULL AND gcash_minor IS NULL)
+            AND expected_minor IS NULL)
         OR (closed_by IS NOT NULL AND closed_ms IS NOT NULL AND closed_arrived_ms IS NOT NULL
             AND closed_certain IS NOT NULL AND counted_minor IS NOT NULL
-            AND expected_minor IS NOT NULL AND gcash_minor IS NOT NULL)),
+            AND expected_minor IS NOT NULL)),
     UNIQUE (id, shop_id),
     UNIQUE (shop_id, opened_key),
     UNIQUE (shop_id, closed_key)
@@ -84,19 +83,31 @@ CREATE TABLE sales (
     ts_ms       INTEGER NOT NULL,
     arrived_ms  INTEGER NOT NULL CHECK (arrived_ms >= ts_ms),
     time_certain INTEGER NOT NULL DEFAULT 1 CHECK (time_certain IN (0, 1)),
-    payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'gcash')),
-    gcash_ref   TEXT    CHECK ((payment = 'gcash') = (gcash_ref IS NOT NULL)),
+    payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'method')),
+    payment_version_id TEXT CHECK ((payment = 'method') = (payment_version_id IS NOT NULL)),
+    payment_ref TEXT    CHECK (payment_ref IS NULL OR payment = 'method'),
+    ref_source  TEXT    CHECK (ref_source IN ('typed', 'read', 'corrected')),
+    ref_read    TEXT    CHECK (length(ref_read) BETWEEN 1 AND 64),
+    photo_sha256 TEXT   CHECK (photo_sha256 IS NULL
+                               OR (length(photo_sha256) = 64 AND payment = 'method')),
+    amount_read_minor INTEGER CHECK (amount_read_minor IS NULL
+                               OR (amount_read_minor >= 0 AND photo_sha256 IS NOT NULL)),
     total_minor INTEGER NOT NULL CHECK (total_minor > 0),
     submit_key  TEXT    NOT NULL CHECK (length(submit_key) BETWEEN 16 AND 64),
     phone_id    TEXT,
+    CHECK ((payment_ref IS NULL) = (ref_source IS NULL)),
+    CHECK ((ref_source IS NOT NULL AND ref_source = 'corrected') = (ref_read IS NOT NULL)),
+    CHECK (ref_source IS NULL OR ref_source = 'typed' OR photo_sha256 IS NOT NULL),
     FOREIGN KEY (shift_id, shop_id) REFERENCES shifts (id, shop_id),
     FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id),
+    FOREIGN KEY (payment_version_id, shop_id) REFERENCES payment_method_versions (id, shop_id),
     UNIQUE (shop_id, submit_key),
     UNIQUE (id, shop_id)
 );
 CREATE INDEX sales_shift_ts ON sales (shift_id, ts_ms);
 CREATE INDEX sales_shop_ts ON sales (shop_id, ts_ms);
-CREATE INDEX sales_shop_gcash ON sales (shop_id, gcash_ref);
+CREATE INDEX sales_shop_reference ON sales (shop_id, payment_ref);
+CREATE INDEX sales_version_ts ON sales (payment_version_id, ts_ms);
 
 CREATE TABLE sale_lines (
     id               TEXT    NOT NULL PRIMARY KEY,

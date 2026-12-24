@@ -76,7 +76,7 @@ paper and never entered.
 
 **Independent Test**: Open a shift, cut the connection, record a cash and a GCash sale with a washer,
 a product and a service. Both are shown in the shift's sales as waiting to be sent, and the shift's
-totals include them.
+totals include them. *Changed by 015: with every payment method the tablet knows, showing its code.*
 
 **Acceptance Scenarios**:
 

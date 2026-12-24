@@ -3,7 +3,10 @@ package app.wattlark.attendant.api
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -36,6 +39,9 @@ interface AttendantApi {
     @GET("catalogue")
     suspend fun catalogue(): Response<Catalogue>
 
+    @GET("payment-methods")
+    suspend fun paymentMethods(): Response<PaymentMethods>
+
     @GET("machine-states")
     suspend fun machineStates(): Response<MachineStatesAnswer>
 
@@ -54,6 +60,10 @@ interface AttendantApi {
     @POST("sales/{sale}/void-requests")
     suspend fun requestVoid(@Path("sale") saleId: String, @Body body: VoidRequestBody): Response<VoidRequest>
 
+    /** A JPEG, only for the attendant of the sale while its shift is open. */
+    @GET("sales/{sale}/receipt-photo")
+    suspend fun receiptPhotoOf(@Path("sale") saleId: String): Response<ResponseBody>
+
     @POST("stock-entries")
     suspend fun recordStock(@Body body: StockEntriesRequest): Response<StockEntries>
 
@@ -63,6 +73,10 @@ interface AttendantApi {
     /** Works with nobody signed in, as [contact] does. */
     @POST("records")
     suspend fun sendRecords(@Header(PHONE_HEADER) phoneToken: String, @Body body: RecordsRequest): Response<RecordsAnswer>
+
+    /** The picture of a sale's receipt, after the sale; see [receiptPhoto]. */
+    @POST("receipt-photos")
+    suspend fun sendReceiptPhoto(@Header(PHONE_HEADER) phoneToken: String, @Body body: MultipartBody): Response<Unit>
 
     @POST("contact")
     suspend fun contact(@Header(PHONE_HEADER) phoneToken: String, @Body body: ContactRequest): Response<Standing>
@@ -111,6 +125,13 @@ interface AttendantApi {
         }
     }
 }
+
+/** The body of `POST receipt-photos`: [key] is that of the sale's record. */
+fun receiptPhoto(key: String, jpeg: ByteArray): MultipartBody = MultipartBody.Builder()
+    .setType(MultipartBody.FORM)
+    .addFormDataPart("key", key)
+    .addFormDataPart("photo", "receipt.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+    .build()
 
 val ApiJson = Json {
     ignoreUnknownKeys = true

@@ -8,6 +8,7 @@ import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import Filters from '@/components/Filters';
 import Initial from '@/components/Initial';
+import { MethodFigure, ofMethod, tookText } from '@/components/MethodTotals';
 import Mosaic from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
@@ -23,6 +24,8 @@ import { cn } from '@/lib/utils';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
 import type {
     ItemKind,
+    MethodSalesFilters,
+    MethodTotal,
     Money,
     NoShiftRow,
     SharedProps,
@@ -34,11 +37,8 @@ type FilterValues = {
     from: string | null;
     to: string | null;
 };
-type Totals = Record<
-    'float' | 'cash' | 'gcash' | 'voided' | 'expected',
-    Money
-> &
-    Record<'counted' | 'difference', Money | null>;
+type Totals = Record<'float' | 'cash' | 'voided' | 'expected', Money> &
+    Record<'counted' | 'difference', Money | null> & { methods: MethodTotal[] };
 
 /** Shifts by when they opened and no-shift sales by the last of them, newest first. */
 type Line =
@@ -58,7 +58,8 @@ function query(f: Record<string, string>): Record<string, string> {
 
 /**
  * The shop's shifts, newest first, with what each took and the sum of the listed ones (003 AS4-1,
- * AS4-2), and the owner's sales of each day made with no shift open (011 AS2-6). The filters live in the address, so a filtered list can be bookmarked.
+ * AS4-2), and the owner's sales of each day made with no shift open (011 AS2-6). The filters live in
+ * the address, so a filtered list can be bookmarked.
  */
 export default function ShiftsIndex({
     filters,
@@ -104,6 +105,7 @@ export default function ShiftsIndex({
                     noShift={no_shift}
                     shopId={shop.id}
                     totals={totals}
+                    filters={filters}
                     tz={shop.time_zone}
                 />
             )}
@@ -214,12 +216,14 @@ function ShiftTable({
     noShift,
     shopId,
     totals,
+    filters,
     tz,
 }: {
     shifts: ShiftSummary[];
     noShift: NoShiftRow[];
     shopId: string;
     totals: Totals;
+    filters: FilterValues;
     tz: string;
 }) {
     const rows = lines(shifts, noShift);
@@ -231,6 +235,22 @@ function ShiftTable({
             amount('shift' in l ? l.shift[key] : noShiftAmount(l, key)),
         foot: amount(totals[key]),
     });
+    // The total has every method that any row has.
+    const methods = totals.methods.map((m): Column<Line> => ({
+        key: m.id,
+        label: m.name,
+        align: 'end',
+        cell: (l) => (
+            <MethodFigure
+                total={ofMethod(
+                    ('shift' in l ? l.shift : l.noShift).methods,
+                    m.id,
+                )}
+                within={salesOf(l)}
+            />
+        ),
+        foot: <MethodFigure total={m} within={filters} />,
+    }));
 
     return (
         <DataTable
@@ -254,7 +274,7 @@ function ShiftTable({
                     foot: `Total of ${shifts.length === 1 ? '1 shift' : `${shifts.length} shifts`}${noShift.length > 0 ? ' and sales with no shift' : ''}`,
                 },
                 money('cash', 'Cash'),
-                money('gcash', 'GCash'),
+                ...methods,
                 money('voided', 'Voided'),
                 money('expected', 'Expected'),
                 {
@@ -274,17 +294,20 @@ function ShiftTable({
     );
 }
 
-type Amount =
-    'cash' | 'gcash' | 'voided' | 'expected' | 'counted' | 'difference';
+/** The filters for the sales that a line adds up. */
+const salesOf = (l: Line): Partial<MethodSalesFilters> =>
+    'shift' in l
+        ? { shift: l.shift.id }
+        : { day: l.noShift.date, owner: l.noShift.owner_id };
+
+type Amount = 'cash' | 'voided' | 'expected' | 'counted' | 'difference';
 
 /** No float and no count: this money was never in a drawer (011 AS2-6). */
 function noShiftAmount(
     { noShift }: { noShift: NoShiftRow },
     key: Amount,
 ): Money | null {
-    return key === 'cash' || key === 'gcash' || key === 'voided'
-        ? noShift[key]
-        : null;
+    return key === 'cash' || key === 'voided' ? noShift[key] : null;
 }
 
 function amount(m: Money | null) {
@@ -334,7 +357,7 @@ function ShiftName({ s, tz }: { s: ShiftSummary; tz: string }) {
                     </span>
                     {s.after_closing.count > 0 && (
                         <span>
-                            {`Made after closing, in the total only: ${s.after_closing.cash.text} cash, ${s.after_closing.gcash.text} GCash`}
+                            {`Made after closing, in the total only: ${tookText(s.after_closing.cash, s.after_closing.methods)}`}
                         </span>
                     )}
                     <ShiftLateTimes shift={s} />

@@ -1,9 +1,9 @@
 import { useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import Empty from '@/components/Empty';
-import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import ItemCards from '@/components/ItemCards';
+import PaymentChoice, { CASH } from '@/components/PaymentChoice';
 import Picture from '@/components/Picture';
 import {
     MachineField,
@@ -12,11 +12,9 @@ import {
     soleMachine,
 } from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { PAYMENTS } from '@/lib/labels';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
-import type { CounterItem, CounterMachine, Payment } from '@/types';
+import type { CounterItem, CounterMachine, CounterMethod } from '@/types';
 
 type Draft = {
     key: number;
@@ -29,11 +27,11 @@ const units = (line: Draft) => Number.parseInt(line.quantity, 10) || 0;
 
 /**
  * A sale being rung up (003 AS1-2 to AS1-4, 011 AS4-1): the shop's items as cards to tap, and
- * beside them the sale with its total, the payment and, for GCash, the reference. The server
- * prices every line; the form sends the price it showed so a change since is refused rather than
- * charged, and the shift it showed so a sale never lands elsewhere (011 AS1-5). The `submit_key`
- * makes a retried or double-tapped send one sale: every page brings a new one, but a sale keeps
- * its own until it is stored.
+ * beside them the sale with its total, the payment and, for a method that asks for one, the
+ * reference (015). The server prices every line; the form sends the price it showed so a change
+ * since is refused rather than charged, and the shift it showed so a sale never lands elsewhere
+ * (011 AS1-5). The `submit_key` makes a retried or double-tapped send one sale: every page brings
+ * a new one, but a sale keeps its own until it is stored.
  */
 export default function SaleForm({
     shopId,
@@ -41,6 +39,7 @@ export default function SaleForm({
     currency,
     items,
     machines,
+    methods,
     submitKey,
     stopped = false,
 }: {
@@ -50,6 +49,7 @@ export default function SaleForm({
     currency: string;
     items: CounterItem[];
     machines: CounterMachine[];
+    methods: CounterMethod[];
     submitKey: string;
     stopped?: boolean;
 }) {
@@ -57,19 +57,24 @@ export default function SaleForm({
     const [next, setNext] = useState(0);
     const total = useRef<HTMLParagraphElement>(null);
     const form = useForm({
-        payment: 'cash' as Payment,
-        gcash_ref: '',
+        // `cash` or the id of a method, so that a method keeps its place when it is changed.
+        pay_by: CASH,
+        reference: '',
         lines: [] as Draft[],
     });
-    const { data, errors, processing } = form;
+    const { data, processing } = form;
+    const errors: Partial<Record<string, string>> = form.errors;
+    const cash = data.pay_by === CASH;
+    const method = methods.find((m) => m.id === data.pay_by);
     const byId = new Map(items.map((item) => [item.id, item]));
     const lineError = (i: number, field: string) =>
-        (errors as Record<string, string | undefined>)[`lines.${i}.${field}`];
+        errors[`lines.${i}.${field}`];
     const picked = (item: CounterItem) =>
         data.lines
             .filter((l) => l.item_id === item.id)
             .reduce((sum, l) => sum + units(l), 0);
     const price = (l: Draft) => byId.get(l.item_id)?.price.minor ?? 0;
+    // As shown; the server adds it up again from its own prices.
     const totalMinor = data.lines.reduce(
         (sum, l) => sum + price(l) * units(l),
         0,
@@ -109,8 +114,9 @@ export default function SaleForm({
     form.transform((d) => ({
         shift_id: shiftId,
         submit_key: key,
-        payment: d.payment,
-        gcash_ref: d.payment === 'gcash' ? d.gcash_ref : null,
+        payment: method ? 'method' : CASH,
+        version_id: method?.version_id ?? null,
+        reference: method?.asks_reference ? d.reference : null,
         lines: d.lines.map((l) => ({
             item_id: l.item_id,
             machine_id: l.machine_id || null,
@@ -190,22 +196,14 @@ export default function SaleForm({
                         </p>
                     )}
                     <PaymentChoice
-                        value={data.payment}
-                        onChange={(p) => form.setData('payment', p)}
+                        methods={methods}
+                        payBy={data.pay_by}
+                        onPayBy={(v) => form.setData('pay_by', v)}
+                        reference={data.reference}
+                        onReference={(v) => form.setData('reference', v)}
+                        totalMinor={totalMinor}
+                        errors={errors}
                     />
-                    {data.payment === 'gcash' && (
-                        <Field
-                            id="gcash-ref"
-                            label="GCash reference number"
-                            hint="From the customer's GCash receipt."
-                            autoComplete="off"
-                            value={data.gcash_ref}
-                            onChange={(e) =>
-                                form.setData('gcash_ref', e.target.value)
-                            }
-                            error={errors.gcash_ref}
-                        />
-                    )}
                     <FormError errors={errors} />
                 </div>
                 <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
@@ -226,7 +224,10 @@ export default function SaleForm({
                         type="submit"
                         className="min-[821px]:mt-3 min-[821px]:w-full"
                         disabled={
-                            processing || stopped || data.lines.length === 0
+                            processing ||
+                            stopped ||
+                            data.lines.length === 0 ||
+                            !(cash || method)
                         }
                         aria-busy={processing || undefined}
                     >
@@ -313,34 +314,5 @@ function SaleLine({
                 />
             )}
         </li>
-    );
-}
-
-function PaymentChoice({
-    value,
-    onChange,
-}: {
-    value: Payment;
-    onChange: (payment: Payment) => void;
-}) {
-    return (
-        <ToggleGroup
-            type="single"
-            aria-label="Payment"
-            spacing={2}
-            value={value}
-            onValueChange={(v) => v && onChange(v as Payment)}
-            className="mt-1 grid w-full grid-cols-2 gap-2"
-        >
-            {(['cash', 'gcash'] as const).map((p) => (
-                <ToggleGroupItem
-                    key={p}
-                    value={p}
-                    className="min-h-11.5 rounded-lg bg-[#2e2e2e] text-base font-bold hover:bg-[#383838] hover:text-foreground data-[state=on]:bg-[#2e2e2e] data-[state=on]:text-primary data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-primary"
-                >
-                    {PAYMENTS[p]}
-                </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
     );
 }

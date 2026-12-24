@@ -3,6 +3,8 @@ package app.wattlark.attendant
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.photos.KeptPhoto
+import app.wattlark.attendant.photos.PhotoList
 import app.wattlark.attendant.records.BootClock
 import app.wattlark.attendant.records.Cached
 import app.wattlark.attendant.records.KeptRecord
@@ -133,6 +135,47 @@ abstract class RecordStoreRules {
     }
 
     @Test
+    fun f015_store_keeps_a_photo_with_its_record_and_after_it() = runTest {
+        val store = open()
+        val here = store.enrolled("p1")
+        store.wait(here, "a1")
+        val sale = store.add(here, newRecord("a2", boot = 7, elapsedMs = 60), RecordState.Waiting, photo = "hash")
+        val photo = KeptPhoto("a2", here.id, "hash", boot = 7, elapsedMs = 60)
+
+        assertEquals(listOf(photo), store.photoList.photos.first())
+        store.sent(sale)
+        assertEquals("the server has only the sale", listOf(photo), store.photoList.photos.first())
+        assertEquals(listOf(photo), open().photoList.photos.first())
+
+        open().photoList.drop("a2")
+        assertEquals(emptyList<KeptPhoto>(), open().photoList.photos.first())
+    }
+
+    @Test
+    fun f015_store_keeps_no_photo_of_a_refused_record() = runTest {
+        val store = open()
+        val asked = store.add(store.enrolled("p1"), newRecord("a1"), RecordState.Asking, photo = "hash")
+
+        assertTrue(store.takeBack(asked))
+
+        assertEquals(emptyList<KeptPhoto>(), store.photoList.photos.first())
+        assertEquals(emptyList<KeptPhoto>(), open().photoList.photos.first())
+    }
+
+    @Test
+    fun f015_store_keeps_an_old_enrolment_until_its_photos_are_sent() = runTest {
+        val store = open()
+        val old = store.enrolled("p1")
+        store.sent(store.add(old, newRecord("a1"), RecordState.Waiting, photo = "hash"))
+        store.enrolled("p2")
+
+        assertFalse(store.forget(old))
+
+        store.photoList.drop("a1")
+        assertTrue(store.forget(old))
+    }
+
+    @Test
     fun f013_store_keeps_one_clock_for_each_start_of_the_tablet() = runTest {
         val store = open()
         store.keepClock(BootClock(boot = 7, serverMs = 1_000, elapsedMs = 10))
@@ -170,3 +213,6 @@ suspend fun RecordStore.ask(on: TabletEnrolment, key: String): KeptRecord = add(
 
 fun newRecord(key: String, content: String = "{}", boot: Int = 1, elapsedMs: Long = 0) =
     NewRecord(key, RecordKind.Sale, "sign-in-1", Ref("u1", "Ana"), boot, elapsedMs, content)
+
+/** What keeps the records lists their photos too. */
+val RecordStore.photoList get() = this as PhotoList

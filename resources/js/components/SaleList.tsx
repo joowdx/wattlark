@@ -5,10 +5,11 @@ import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
+import SaleMarks from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
-import { PAYMENTS, SALE_STATES, withDevice } from '@/lib/labels';
+import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
 import type { Sale, SharedProps, SaleLine } from '@/types';
 
 /**
@@ -45,7 +46,7 @@ export default function SaleList({
                         <span className="flex flex-wrap items-center gap-2">
                             {sale.total.text}
                             <Badge variant="outline">
-                                {PAYMENTS[sale.payment]}
+                                {paidBy(sale.method?.name)}
                             </Badge>
                             {sale.state !== 'recorded' && (
                                 <Badge
@@ -102,7 +103,8 @@ export default function SaleList({
                             </p>
                         )
                     )}
-                    {sale.gcash_ref && <p>GCash ref {sale.gcash_ref}</p>}
+                    {sale.reference && <p>Reference {sale.reference}</p>}
+                    <SaleMarks sale={sale} id={sale.id} />
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
                         (v) => (
                             <VoidNote key={v.id} info={v} />

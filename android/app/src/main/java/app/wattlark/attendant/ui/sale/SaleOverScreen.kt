@@ -7,16 +7,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.PaymentMethod
+import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.ui.components.SaleSheet
 import app.wattlark.attendant.ui.components.SaleSheetActions
 import app.wattlark.attendant.ui.components.SaleSheetModel
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.components.formatMoney
+import app.wattlark.attendant.ui.components.formatShopTimeSince
+import app.wattlark.attendant.ui.pay.PayActions
+import app.wattlark.attendant.ui.pay.PayModel
+import app.wattlark.attendant.ui.pay.PayScreen
 
-/** The sale in full screen, in place of the tabs. */
+/** The sale in full screen, in place of the tabs; once a method is chosen, what the customer pays by. */
 @Composable
-fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, currency: String, snackbar: SnackbarHostState) {
-    SaleSheet(state.sheetModel(currency), viewModel.sheetActions(), snackbar)
+fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, snackbar: SnackbarHostState) {
+    val method = state.payment.method
+    if (method == null) {
+        SaleSheet(state.sheetModel(shop), viewModel.sheetActions(), snackbar)
+    } else {
+        PayScreen(state.payModel(method, shop), viewModel.payActions())
+    }
 }
 
 /** The undo message after a line is removed, and the confirmation after a sale is recorded. */
@@ -30,7 +41,8 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
         if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved()
     }
     val recordedText = state.recorded?.let {
-        if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
+        val recorded = if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
+        if (it.photoLost) "$recorded. ${stringResource(R.string.photo_not_saved)}" else recorded
     }
     LaunchedEffect(state.recorded) {
         recordedText ?: return@LaunchedEffect
@@ -40,34 +52,61 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
 }
 
 @Composable
-private fun SaleScreenState.sheetModel(currency: String) = SaleSheetModel(
+private fun SaleScreenState.sheetModel(shop: Shop) = SaleSheetModel(
     lines = lines,
     payment = payment,
-    gcashRef = gcashRef,
     totalMinor = totalMinor,
-    currency = currency,
+    currency = shop.currency,
     busy = busy,
     canConfirm = canConfirm,
-    problem = problem?.let {
+    problem = problemText(shop),
+)
+
+@Composable
+private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop) = PayModel(
+    shopName = shop.name,
+    method = method,
+    code = code,
+    amount = formatMoney(totalMinor, shop.currency),
+    reference = payment.reference,
+    busy = busy,
+    canRecord = canConfirm,
+    problem = problemText(shop),
+)
+
+/** What is wrong with the sale; else the banner on Sell, which the sale hides. */
+@Composable
+private fun SaleScreenState.problemText(shop: Shop): String? =
+    problem?.let {
         when (it) {
             SaleProblem.NoOpenShift -> stringResource(R.string.sale_problem_no_open_shift)
             SaleProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
+            is SaleProblem.ReferenceUsed -> stringResource(
+                R.string.pay_reference_used,
+                formatMoney(it.totalMinor, shop.currency),
+                formatShopTimeSince(it.madeMs, it.nowMs, shop.timeZone),
+            )
             is SaleProblem.Refused -> it.message ?: stringResource(R.string.problem_refused)
         }
     } ?: banner?.let {
-        // The banner is on Sell, so the sale repeats it.
         when (it) {
             Status.Unreachable -> stringResource(R.string.status_unreachable)
             Status.PricesChanged -> stringResource(R.string.status_prices_changed)
         }
-    },
-)
+    }
 
 private fun SaleViewModel.sheetActions() = SaleSheetActions(
     onQuantity = ::setQuantity,
     onRemove = ::remove,
-    onPayment = ::pay,
-    onGcashRef = ::gcashRefChanged,
+    onCash = ::payCash,
+    onMethod = ::payBy,
     onConfirm = ::confirm,
     onDismiss = ::closeSheet,
+)
+
+private fun SaleViewModel.payActions() = PayActions(
+    onBack = ::payCash,
+    onCodeNotAccepted = ::codeNotAccepted,
+    onReference = ::referenceChanged,
+    onRecord = ::confirm,
 )

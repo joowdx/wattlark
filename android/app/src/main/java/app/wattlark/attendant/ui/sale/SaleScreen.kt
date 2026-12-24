@@ -137,7 +137,7 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
                 Skeleton(116, columns = 2)
                 Skeleton(150, 150, columns = 3)
             }
-            state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), viewModel::loadCatalogue)
+            state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), { viewModel.loadCatalogue() })
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
             else -> ServiceCards(state, states, viewModel, shop.currency)
         }

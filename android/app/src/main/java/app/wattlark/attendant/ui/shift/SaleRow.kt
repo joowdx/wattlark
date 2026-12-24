@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
@@ -42,7 +42,7 @@ import app.wattlark.attendant.ui.theme.AppColors
 @Composable
 fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
     val time = saleTime(sale, shop)
-    val payment = stringResource(if (sale.payment == Payment.Cash) R.string.sale_cash else R.string.sale_gcash)
+    val payment = listOfNotNull(sale.method?.name ?: stringResource(R.string.sale_cash), sale.reference).joinToString(" · ")
     val amount = formatMoney(sale.totalMinor, shop.currency)
     val state = listOfNotNull(
         R.string.sale_state_waiting.takeIf { waiting },
@@ -72,7 +72,7 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
                 }
             }
         }
-        if (sale.canAskVoid) {
+        if (sale.canAskVoid || sale.hasPhoto) {
             RoundButton(R.drawable.ic_dots, stringResource(R.string.sale_more, time), onMenu, filled = false)
         } else {
             Spacer(Modifier.width(48.dp))
@@ -82,14 +82,19 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
 
 /** What the row's menu button opens. */
 @Composable
-fun SaleActions(sale: Sale, shop: Shop, onVoid: () -> Unit, onDismiss: () -> Unit) {
+fun SaleActions(sale: Sale, shop: Shop, onPhoto: () -> Unit, onVoid: () -> Unit, onDismiss: () -> Unit) {
+    val photo = SheetAction(R.drawable.ic_photo, stringResource(R.string.sale_photo), onPhoto)
+    val void = SheetAction(R.drawable.ic_void, stringResource(R.string.void_request), onVoid)
     ActionSheet(
         title = sale.words,
-        facts = "${saleTime(sale, shop)} · ${formatMoney(sale.totalMinor, shop.currency)}",
-        actions = listOf(SheetAction(R.drawable.ic_void, stringResource(R.string.void_request), onVoid)),
+        facts = saleFacts(sale, shop),
+        actions = listOfNotNull(photo.takeIf { sale.hasPhoto }, void.takeIf { sale.canAskVoid }),
         onDismiss = onDismiss,
     ) { SalePicture(sale, it) }
 }
+
+@Composable
+internal fun saleFacts(sale: Sale, shop: Shop) = "${saleTime(sale, shop)} · ${formatMoney(sale.totalMinor, shop.currency)}"
 
 /** "about 14:20" when the tablet could not be sure of the time. */
 @Composable
@@ -114,6 +119,9 @@ internal val Sale.ownerName: String? get() = recordedBy.takeIf { byOwner }
 
 /** Only the owner voids the owner's sales (011 AS1-7). */
 internal val Sale.canAskVoid: Boolean get() = !byOwner && (state == SaleState.Recorded || state == SaleState.VoidRejected)
+
+/** Its photo is with the server, or on its way there. */
+private val Sale.hasPhoto: Boolean get() = photo == PhotoState.Here || photo == PhotoState.Waiting
 
 private val SaleState.label: Int
     get() = when (this) {

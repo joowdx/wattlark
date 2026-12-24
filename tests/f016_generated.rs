@@ -46,13 +46,20 @@ async fn kit() -> Kit {
         .create()
         .await
         .unwrap();
-    // The ledger check wants an entry for each price, as the owner's form writes.
+    // The ledger check wants an entry for each price and payment method, as the
+    // owner's forms write.
     let prices = ItemPrice::query().filter(ItemPrice::shop_id.eq(pos.shop.id));
     for price in prices.get().await.unwrap() {
         let (data, act) = (sales_ledger::price_data(&price), AuditAction::Create);
         let item = price.item_id;
         ledger::record(&pos.owner, &pos.shop, AuditEntity::Item, item, act, data).await;
     }
+    let (data, act) = (
+        sales_ledger::method_data(&pos.gcash, None),
+        AuditAction::Create,
+    );
+    let (entity, method) = (AuditEntity::PaymentMethod, pos.gcash.method_id);
+    ledger::record(&pos.owner, &pos.shop, entity, method, act, data).await;
     Kit {
         pos,
         product,

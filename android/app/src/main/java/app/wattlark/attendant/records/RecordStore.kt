@@ -57,15 +57,15 @@ interface RecordStore {
 
     suspend fun enrolments(): List<TabletEnrolment>
 
-    /** False, and nothing is removed, while the enrolment has records. */
+    /** False, and nothing is removed, while the enrolment has records or photos. */
     suspend fun forget(enrolment: TabletEnrolment): Boolean
 
-    /** Keeps [record] under the enrolment's next number. */
-    suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState): KeptRecord
+    /** Keeps [record] under the enrolment's next number, and lists its [photo] by the hash (015). */
+    suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState, photo: String? = null): KeptRecord
 
     suspend fun letWait(record: KeptRecord)
 
-    /** Removes a refused record and frees its number; false unless it is the last one and was asked for. */
+    /** Removes a refused record and its photo, and frees its number; false unless it is the last one and was asked for. */
     suspend fun takeBack(record: KeptRecord): Boolean
 
     /** The server has [record], stored or held. */

@@ -19,11 +19,11 @@ use crate::models::User;
 use crate::routes;
 use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
-use crate::services::retention;
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
     AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, Scans, SecretBox, SystemClock,
 };
+use crate::services::{photo_retention, retention};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
@@ -158,10 +158,17 @@ async fn recorder_tick(recorder: Inject<Recorder>) -> laravel::Result<()> {
     recorder.tick().await
 }
 
+/// Both run every day: a failure of one must not keep what the other erases.
 async fn retention_tick(clock: Inject<dyn Clock>) -> laravel::Result<()> {
-    let r = retention::run(clock.wall_ms()).await?;
+    let readings = retention::run(clock.wall_ms()).await;
+    let photos = photo_retention::run(clock.wall_ms()).await;
+    let r = readings?;
     if r.deleted > 0 {
         tracing::info!(minutes = r.minutes, deleted = r.deleted, "retention");
+    }
+    let erased = photos?;
+    if erased > 0 {
+        tracing::info!(erased, "receipt photos");
     }
     Ok(())
 }

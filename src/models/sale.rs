@@ -1,13 +1,14 @@
 mod totals;
 
+use std::collections::HashMap;
+
 use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ItemKind, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory};
-use crate::support::shop_time;
+use crate::models::{ItemKind, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User};
 
 pub use totals::ItemTotal;
 
@@ -15,7 +16,19 @@ pub use totals::ItemTotal;
 #[serde(rename_all = "snake_case")]
 pub enum Payment {
     Cash,
-    Gcash,
+    /// By a version of one of the shop's payment methods (015).
+    Method,
+}
+
+/// Where a reference number came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum RefSource {
+    Typed,
+    /// Read from the photo of the receipt.
+    Read,
+    /// Read from the photo, then changed by the attendant.
+    Corrected,
 }
 
 /// One recorded sale. Never changed or deleted; a mistake is voided (003 research R4).
@@ -32,7 +45,15 @@ pub struct Sale {
     pub arrived_ms: i64,
     pub time_certain: bool,
     pub payment: Payment,
-    pub gcash_ref: Option<String>,
+    /// The method as it was when the sale was made; None for cash.
+    pub payment_version_id: Option<Uuid>,
+    pub payment_ref: Option<String>,
+    pub ref_source: Option<RefSource>,
+    /// What the photo said, when the number was corrected.
+    pub ref_read: Option<String>,
+    /// The hash of the receipt's photo, which may arrive later or never.
+    pub photo_sha256: Option<String>,
+    pub amount_read_minor: Option<i64>,
     pub total_minor: i64,
     pub submit_key: String,
     /// The phone the sale was recorded on; None at the browser counter.
@@ -63,6 +84,15 @@ pub struct SaleLine {
 }
 
 impl Sale {
+    /// The sale that `phone` recorded under `key`, its record's key.
+    pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
+        Sale::query()
+            .filter(Sale::phone_id.eq(phone))
+            .filter(Sale::submit_key.eq(key.to_owned()))
+            .first()
+            .await
+    }
+
     pub async fn lines(&self) -> laravel::Result<Vec<SaleLine>> {
         SaleLine::query()
             .filter(SaleLine::sale_id.eq(self.id))
@@ -70,59 +100,13 @@ impl Sale {
             .get()
             .await
     }
-}
 
-/// One owner's sales of one of the shop's days made with no shift open (011 data-model.md).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NoShiftDay {
-    /// `YYYY-MM-DD` in the shop's zone.
-    pub date: String,
-    pub owner: Uuid,
-    /// How many were recorded, voided ones too.
-    pub sales: i64,
-    /// Cash and GCash leave voided sales out.
-    pub cash_minor: i64,
-    pub gcash_minor: i64,
-    pub voided_minor: i64,
-    pub last_ms: i64,
-}
-
-impl NoShiftDay {
-    /// `sales` by day and owner, the newest sale's group first.
-    pub async fn of(sales: &[Sale], zone: &str) -> laravel::Result<Vec<Self>> {
-        let voids = VoidHistory::of(&sales.iter().map(|s| s.id).collect::<Vec<_>>()).await?;
-        let mut days: Vec<Self> = Vec::new();
-        for sale in sales {
-            let date = shop_time::local_text(sale.ts_ms, zone)?[..10].to_owned();
-            let found = days
-                .iter()
-                .position(|d| d.owner == sale.recorded_by && d.date == date);
-            let at = found.unwrap_or_else(|| {
-                days.push(Self {
-                    date,
-                    owner: sale.recorded_by,
-                    sales: 0,
-                    cash_minor: 0,
-                    gcash_minor: 0,
-                    voided_minor: 0,
-                    last_ms: sale.ts_ms,
-                });
-                days.len() - 1
-            });
-            let day = &mut days[at];
-            day.sales += 1;
-            day.last_ms = day.last_ms.max(sale.ts_ms);
-            let voided = voids
-                .get(&sale.id)
-                .is_some_and(|h| h.state() == SaleState::Voided);
-            *match (voided, sale.payment) {
-                (true, _) => &mut day.voided_minor,
-                (false, Payment::Cash) => &mut day.cash_minor,
-                (false, Payment::Gcash) => &mut day.gcash_minor,
-            } += sale.total_minor;
-        }
-        days.sort_by_key(|d| std::cmp::Reverse(d.last_ms));
-        Ok(days)
+    /// The one of `versions` this sale was paid by; None for cash.
+    pub fn version_in<'a>(
+        &self,
+        versions: &'a HashMap<Uuid, PaymentMethodVersion>,
+    ) -> Option<&'a PaymentMethodVersion> {
+        versions.get(&self.payment_version_id?)
     }
 }
 
@@ -156,9 +140,15 @@ impl SaleFactory {
         })
     }
 
-    pub fn gcash(self, reference: impl Into<String>) -> Self {
-        let reference = reference.into();
-        self.state(move |sale, _| sale.payment(Payment::Gcash).gcash_ref(Some(&reference)))
+    /// Paid by `version`, with a typed reference.
+    pub fn paid_by(self, version: &PaymentMethodVersion, reference: impl Into<String>) -> Self {
+        let (id, reference) = (version.id, reference.into());
+        self.state(move |sale, _| {
+            sale.payment(Payment::Method)
+                .payment_version_id(Some(id))
+                .payment_ref(Some(&reference))
+                .ref_source(Some(RefSource::Typed))
+        })
     }
 
     /// An owner's sale recorded while no shift was open.

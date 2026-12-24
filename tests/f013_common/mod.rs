@@ -5,9 +5,10 @@
 #[path = "../f010_common/mod.rs"]
 pub mod f010;
 
+use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale, Place};
 use app::actions::{Made, shift_closings};
-use app::models::{Payment, Phone, PhoneSignIn, Sale, Shift};
+use app::models::{PaymentMethodVersion, Phone, PhoneSignIn, Sale, Shift};
 use app::support::{Money, now_ms};
 #[allow(unused_imports)]
 pub use f010::only;
@@ -127,10 +128,21 @@ pub fn sachets(kit: &Kit, shift: i64) -> Value {
     json!({
         "shift": { "key": key(shift) },
         "payment": "cash",
-        "gcash_ref": null,
         "lines": [{ "item_id": kit.product.id, "quantity": 2, "machine_id": null,
                     "shown_minor": 1_500 }],
     })
+}
+
+/// `sale` paid by the shop's `GCash` instead of in cash.
+pub fn by_gcash(kit: &Kit, sale: &mut Value, number: &str) {
+    by_method(sale, &kit.pos.gcash, number);
+}
+
+/// `sale` paid by `method`, with a typed reference.
+pub fn by_method(sale: &mut Value, method: &PaymentMethodVersion, number: &str) {
+    sale["payment"] = json!("method");
+    sale["version_id"] = json!(method.id);
+    sale["reference"] = json!({ "number": number, "source": "typed" });
 }
 
 pub fn closing(shift: i64) -> Value {
@@ -218,8 +230,7 @@ pub async fn owner_sells_line(kit: &Kit, shown: Option<&Shift>, line: NewLine) -
     };
     let new = NewSale {
         submit_key: laravel::str::random(32),
-        payment: Payment::Cash,
-        gcash_ref: None,
+        payment: NewPayment::Cash,
         lines: vec![line],
     };
     let made = Made::now();
