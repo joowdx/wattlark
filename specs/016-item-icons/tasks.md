@@ -205,10 +205,10 @@ picture and the same amounts.
 
 ### Tests for User Story 4
 
-- [ ] T033 [P] [US4] Write failing browser tests in `tests/browser_overlays.rs`, run over a table of the
+- [X] T033 [P] [US4] Write failing browser tests in `tests/browser_overlays.rs`, run over a table of the
   FR-020 forms: AS4-1 with SC-008 (nothing behind changes place, same scroll after closing), SC-006 (axe
   at 360, 768 and 1280 px) and SC-009 (each field and action of today is there)
-- [ ] T034 [P] [US4] Write failing browser tests in `tests/browser_forms.rs` for AS4-2 and AS4-3 (machine
+- [X] T034 [P] [US4] Write failing browser tests in `tests/browser_forms.rs` for AS4-2 and AS4-3 (machine
   and plug), AS4-4 (code stays on Escape and a press beside it), AS4-5 (one press, no second question)
   and AS4-6 (refused password: row says so, no open form);
   and that a refused form keeps everything typed except the password
@@ -218,7 +218,7 @@ picture and the same amounts.
 
 ### Implementation for User Story 4
 
-- [ ] T036 [P] [US4] Move the add, edit and plug forms of `resources/js/pages/Machines.tsx` into
+- [X] T036 [P] [US4] Move the add, edit and plug forms of `resources/js/pages/Machines.tsx` into
   `resources/js/components/MachineForm.tsx` in `FormOverlay`: two parts, each saved alone, Done in the
   footer in place of Cancel, asking first if a part is not saved; the plug move asked over the form
 - [ ] T037 [P] [US4] Create `resources/js/components/PasswordForm.tsx` in `FormOverlay` and use it, with

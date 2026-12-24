@@ -1,7 +1,9 @@
+import type { FormDataConvertible } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, RefObject } from 'react';
+import ConfirmButton from '@/components/ConfirmButton';
 import FormError from '@/components/FormError';
 import type { FormErrors } from '@/components/FormError';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -11,19 +13,36 @@ import { FieldGroup } from '@/components/ui/field';
 import { SheetFooter } from '@/components/ui/sheet';
 import { heldBy, useOverlay } from '@/hooks/useOverlay';
 
+const CONTROL = ':is(input:not([type=hidden]), button)';
+
 type State = { errors: FormErrors; processing: boolean };
+type SentTo = ComponentProps<typeof Form<Record<string, FormDataConvertible>>>;
 type Props = {
     /** Where it is sent: `routes.….form(…)`. */
-    form: Pick<ComponentProps<typeof Form>, 'action' | 'method'>;
+    form: Pick<SentTo, 'action' | 'method' | 'transform'>;
     /** What the save button says, and what it says while it saves. */
     save: string;
     saving: string;
     destructive?: boolean;
-    onSaved?: () => void;
+    /** The fields of its passwords, which are emptied when it is refused. */
+    passwords?: string[];
+    /** Asked before it is sent, over the form. */
+    ask?: Question;
+    /** There is nothing to save. */
+    unchanged?: boolean;
+    onSaved?: SentTo['onSuccess'];
     children: (state: State) => ReactNode;
 };
+export type Question = {
+    title: string;
+    description: string;
+    yes: string;
+};
 
-/** The only form of an overlay: its fields scroll, Save and Cancel stay, and saving closes it. */
+/**
+ * The only form of an overlay: its fields scroll, Save and Cancel stay, and saving closes it,
+ * unless `onSaved` goes on in another way.
+ */
 export function OverlayForm({ onSaved, children, ...part }: Props) {
     const { busy, close } = useOverlay();
 
@@ -31,10 +50,7 @@ export function OverlayForm({ onSaved, children, ...part }: Props) {
         <SentForm
             {...part}
             className="flex min-h-0 flex-col"
-            onSaved={() => {
-                onSaved?.();
-                close();
-            }}
+            onSaved={onSaved ?? close}
         >
             {(state, trouble, save) => (
                 <>
@@ -92,7 +108,12 @@ export function OverlayDone() {
 
     return (
         <Footer>
-            <Button type="button" disabled={busy} onClick={leave}>
+            <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={leave}
+            >
                 Done
             </Button>
         </Footer>
@@ -119,6 +140,9 @@ function SentForm({
     save,
     saving,
     destructive = false,
+    passwords = [],
+    ask,
+    unchanged = false,
     onSaved,
     className,
     children,
@@ -151,6 +175,7 @@ function SentForm({
             {...form}
             noValidate
             disableWhileProcessing
+            resetOnError={passwords}
             options={{ preserveScroll: true }}
             className={className}
             onStart={() => {
@@ -159,9 +184,13 @@ function SentForm({
                 setBusy(true);
             }}
             onFinish={() => setBusy(false)}
-            onSuccess={() => {
-                settle(button.current!.form!, sent.current);
-                onSaved?.();
+            onSuccess={(page) => {
+                // What it was opened from may be gone with the answer, and the form with it.
+                if (button.current) {
+                    settle(button.current.form!, sent.current);
+                }
+
+                return onSaved?.(page);
             }}
             onNetworkError={notReached}
             onHttpException={({ status }) =>
@@ -170,7 +199,11 @@ function SentForm({
         >
             {({ errors, processing }) => (
                 <>
-                    <FocusAfterSending processing={processing} save={button} />
+                    <FocusAfterSending
+                        processing={processing}
+                        unchanged={unchanged}
+                        save={button}
+                    />
                     {children(
                         { errors, processing },
                         unreached ? (
@@ -183,15 +216,34 @@ function SentForm({
                         ) : (
                             <FormError errors={errors} className="mb-4" />
                         ),
-                        <Button
-                            ref={button}
-                            type="submit"
-                            variant={destructive ? 'destructive' : 'default'}
-                            disabled={busy}
-                            aria-busy={processing || undefined}
-                        >
-                            {processing ? saving : save}
-                        </Button>,
+                        ask ? (
+                            <ConfirmButton
+                                ref={button}
+                                title={ask.title}
+                                description={ask.description}
+                                confirmLabel={ask.yes}
+                                busyLabel={saving}
+                                destructive={destructive}
+                                processing={processing}
+                                onConfirm={() =>
+                                    button.current!.form!.requestSubmit()
+                                }
+                            >
+                                {save}
+                            </ConfirmButton>
+                        ) : (
+                            <Button
+                                ref={button}
+                                type="submit"
+                                variant={
+                                    destructive ? 'destructive' : 'default'
+                                }
+                                disabled={busy || unchanged}
+                                aria-busy={processing || undefined}
+                            >
+                                {processing ? saving : save}
+                            </Button>
+                        ),
                     )}
                 </>
             )}
@@ -199,26 +251,33 @@ function SentForm({
     );
 }
 
-/** A form that is being sent loses the focus: it comes back on the first mistake, or on Save. */
+/**
+ * A form that is being sent loses the focus: it comes back on the first mistake, or on Save, or on
+ * the first field when Save has nothing left to do.
+ */
 function FocusAfterSending({
     processing,
+    unchanged,
     save,
 }: {
     processing: boolean;
+    unchanged: boolean;
     save: RefObject<HTMLButtonElement | null>;
 }) {
     const sending = useRef(false);
 
     useEffect(() => {
         if (!processing && sending.current) {
-            const mistake = save.current?.form?.querySelector<HTMLElement>(
-                '[aria-invalid=true]',
-            );
-            (mistake ?? save.current)?.focus();
+            const field = (which: string) =>
+                save.current?.form?.querySelector<HTMLElement>(
+                    `[data-slot=field] ${which}`,
+                );
+            const next = unchanged ? field(CONTROL) : save.current;
+            (field('[aria-invalid=true]') ?? next)?.focus();
         }
 
         sending.current = processing;
-    }, [processing, save]);
+    }, [processing, unchanged, save]);
 
     return null;
 }

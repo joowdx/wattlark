@@ -96,6 +96,14 @@ impl Tab {
         self.type_keys(text).await;
     }
 
+    /// Leaves the field empty.
+    pub async fn clear(&self, selector: &str) {
+        self.fill(selector, "x").await;
+        self.press("Backspace", 8, None, false).await;
+        self.must(format!("{}.value === ''", q(selector)), "not empty")
+            .await;
+    }
+
     pub async fn click(&self, el: &str) {
         self.clicks(el, 1).await;
     }

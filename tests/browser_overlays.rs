@@ -377,3 +377,111 @@ async fn f016_us1_nothing_slides_with_reduced_motion(app: Application) {
     assert_eq!(tab.js(moving).await, 0);
     page.chrome.close().await;
 }
+
+/// Short windows, so that the pages of the other forms scroll as well.
+const SHORT: [(i64, i64); 2] = [(1280, 480), (360, 560)];
+
+/// SC-008 and SC-009 with it: nothing behind a form changes place, and each field, word and
+/// button the form had in the page is in it.
+#[laravel::test(app = browser_common::create)]
+async fn f016_as4_1_every_form_opens_over_the_page(app: Application) {
+    let Some(chrome) = chrome("f016_as4_1").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let forms = owner_forms(&f).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in("/system").await;
+    tab.hold_writes(0).await;
+
+    for (width, height) in SHORT {
+        tab.resize(width, height).await;
+        for form in &forms {
+            let what = format!("{} at {width}", form.title);
+            tab.visit(&form.path).await;
+            assert!(!tab.form_is_open().await, "{what}: opened by itself");
+            tab.bring_to_centre(&form.opener).await;
+            let before = tab.places().await;
+            tab.open_form(&form.opener, &form.title).await;
+            assert_eq!(tab.places().await, before, "{what}: the page moved");
+
+            for field in &form.fields {
+                let there = format!("{} !== null", q(&format!("{OVERLAY} {field}")));
+                assert_eq!(tab.js(there).await, true, "{what}: no {field}");
+            }
+            let words = tab
+                .js(format!("{}.textContent", q(OVERLAY)))
+                .await
+                .to_string();
+            assert!(
+                words.contains(form.says),
+                "{what}: does not say {:?}",
+                form.says
+            );
+            let first = q(&format!("{OVERLAY} {}", form.fields[0]));
+            tab.must(
+                format!("{FOCUS} === ({first})"),
+                &format!("{what}: first field"),
+            )
+            .await;
+
+            // Changed, it asks before it closes; Cancel is the answer itself.
+            let needs = format!("{OVERLAY} {}", form.needs);
+            tab.fill(&needs, form.typed).await;
+            tab.escape().await;
+            tab.asks(THROW_AWAY).await;
+            tab.answer("Keep editing").await;
+            let value = tab.js(format!("{}?.value", q(&needs))).await;
+            assert_eq!(value, form.typed, "{what}");
+            tab.still().await;
+            tab.click(&button(OVERLAY, form.way_out())).await;
+            if form.done {
+                tab.asks(THROW_AWAY).await;
+                tab.answer("Throw away").await;
+            }
+            tab.form_closed().await;
+            assert_eq!(tab.places().await, before, "{what}: moved on closing");
+            tab.must(
+                format!("{FOCUS} === ({})", form.opener),
+                &format!("{what}: the focus did not go back"),
+            )
+            .await;
+        }
+    }
+    assert_eq!(tab.js("window.__writes").await, json!([]));
+    chrome.close().await;
+}
+
+/// AS4-1 as AS1-4: a mistake is told at its field and nothing is written.
+#[laravel::test(app = browser_common::create)]
+async fn f016_as4_1_a_mistake_keeps_every_form(app: Application) {
+    let Some(chrome) = chrome("f016_as4_1_mistake").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let forms = owner_forms(&f).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in("/system").await;
+    for form in &forms {
+        tab.visit(&form.path).await;
+        tab.open_form(&form.opener, &form.title).await;
+        let needs = q(&format!("{OVERLAY} {}", form.needs));
+        tab.clear(&format!("{OVERLAY} {}", form.needs)).await;
+        tab.click(&button(OVERLAY, form.save)).await;
+        tab.must(
+            format!(
+                "{needs}.getAttribute('aria-invalid') === 'true'
+                   && {needs}.closest('[data-slot=field]').querySelector('[role=alert]').textContent.length > 0
+                   && {FOCUS} === {needs}"
+            ),
+            &format!("{}: no message at the field in use", form.title),
+        )
+        .await;
+        assert!(tab.form_is_open().await, "{}: closed", form.title);
+    }
+    chrome.close().await;
+}

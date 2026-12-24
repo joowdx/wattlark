@@ -4,9 +4,6 @@
 
 mod browser_common;
 
-use app::actions::{Made, void_requests};
-use app::models::{CatalogueItem, Phone, Sale, Shift, Shop, User, VoidRequest};
-
 use browser_common::*;
 use laravel::testing::prelude::*;
 
@@ -55,61 +52,6 @@ async fn says(tab: &Tab, text: &str) {
     let there = format!("document.body.innerText.includes({text:?})");
     tab.must(there, &format!("the page does not say {text:?}"))
         .await;
-}
-
-struct Records {
-    shift: Shift,
-    waiting: VoidRequest,
-    product: CatalogueItem,
-}
-
-/// An attendant's open shift with two sales, one of them asked to be voided, and a product.
-async fn records(f: &Fixture) -> Records {
-    let shop = Shop::find(f.shop).await.unwrap().expect("the shop");
-    let ana = User::factory()
-        .attendant(shop.id)
-        .state(|u, _| u.username("ana"))
-        .create()
-        .await
-        .unwrap();
-    let shift = Shift::factory()
-        .recycle(&shop)
-        .recycle(&ana)
-        .create()
-        .await
-        .unwrap();
-    let sale = || {
-        Sale::factory()
-            .recycle(&shop)
-            .recycle(&shift)
-            .recycle(&ana)
-            .create()
-    };
-    let asked = sale().await.unwrap();
-    sale().await.unwrap();
-    let made = Made::at(app::support::now_ms());
-    let waiting = void_requests::request(&ana, &asked, "Wrong item", None, &made)
-        .await
-        .unwrap();
-    let product = CatalogueItem::factory()
-        .recycle(&shop)
-        .product("sachet")
-        .state(|i, _| i.name("Soap"))
-        .priced(1_500, ana.id)
-        .create()
-        .await
-        .unwrap();
-    Phone::factory()
-        .recycle(&shop)
-        .state(|p, _| p.name("Old phone".to_owned()))
-        .create()
-        .await
-        .unwrap();
-    Records {
-        shift,
-        waiting,
-        product,
-    }
 }
 
 /// AS4-7: each page still has the controls of everything that could be done on it.
@@ -262,14 +204,12 @@ async fn f011_sc008_the_sales_pages_work(app: Application) {
         "[...document.querySelectorAll('main a')].find(a => a.textContent.trim() === 'Soap')",
     )
     .await;
-    tab.click(&button("main", "Reverse")).await;
-    tab.fill("main input[id$='-note']", "Counted twice").await;
-    tab.click(
-        "[...document.querySelectorAll('main button')].findLast(b => b.textContent.trim() === 'Reverse')",
-    )
-    .await;
-    confirm(&tab, "Reverse").await;
+    tab.open_form(&button("main", "Reverse"), "Reverse stock entry of Soap")
+        .await;
+    tab.fill("[id^=reverse-][id$=-note]", "Counted twice").await;
+    tab.click(&button(OVERLAY, "Reverse")).await;
     assert_eq!(eventually(entries, 2).await, 2, "not reversed");
+    tab.form_closed().await;
 
     tab.click(&go("Counter")).await;
     tab.click("[...document.querySelectorAll('[aria-label=Items] button')].find(b => b.textContent.includes('Soap'))")
@@ -290,13 +230,12 @@ async fn f011_sc008_the_sales_pages_work(app: Application) {
         r.shift.id
     ))
     .await;
-    tab.click(&button("main", "Void sale")).await;
-    tab.fill("main [id^='void-reason-']", "Rung up twice").await;
-    tab.click(
-        "[...document.querySelectorAll('main [data-slot=collapsible-content] button')].find(b => b.textContent.trim() === 'Void sale')",
-    )
-    .await;
+    tab.open_form(&button("main", "Void sale"), "Void sale")
+        .await;
+    tab.fill("[id^=void-reason-]", "Rung up twice").await;
+    tab.click(&button(OVERLAY, "Void sale")).await;
     assert_eq!(eventually(approved, 2).await, 2, "not voided");
+    tab.form_closed().await;
     tab.fill("#shift-counted", "500").await;
     tab.click(&button("main", "Close shift")).await;
     confirm(&tab, "Close shift").await;
@@ -322,12 +261,13 @@ async fn f011_sc008_the_setup_pages_work(app: Application) {
     tab.click(&button("main", "Add machine")).await;
     tab.fill("#machine-name", "Dryer 9").await;
     tab.choose("machine-kind", "Dryer").await;
-    tab.click(&button("main", "Add the machine")).await;
+    tab.click(&button(OVERLAY, "Add the machine")).await;
+    tab.form_closed().await;
     says(&tab, "Dryer 9 added.").await;
     tab.click(&button("main", "Edit Dryer 9")).await;
-    let named = "main input[id^='machine-'][id$='-name']";
+    let named = "input[id^='machine-'][id$='-name']";
     tab.fill(named, "Dryer 10").await;
-    tab.click(&button("main", "Save")).await;
+    tab.click(&button(OVERLAY, "Save")).await;
     let renamed = "SELECT count(*) FROM machines WHERE name = 'Dryer 10'";
     assert_eq!(eventually(renamed, 1).await, 1, "not renamed");
 
@@ -351,7 +291,8 @@ async fn f011_sc008_the_setup_pages_work(app: Application) {
     tab.fill("#attendant-username", "ben").await;
     tab.fill("#attendant-password", "test-attendant-1").await;
     tab.fill("#attendant-confirm", "test-attendant-1").await;
-    tab.click(&button("main", "Add the attendant")).await;
+    tab.click(&button(OVERLAY, "Add the attendant")).await;
+    tab.form_closed().await;
     let users = "SELECT count(*) FROM users WHERE username = 'ben'";
     assert_eq!(eventually(users, 1).await, 1, "no attendant");
     says(&tab, "ben").await;

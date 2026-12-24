@@ -12,7 +12,7 @@ function openerNow(): HTMLElement | null {
 
 /**
  * Remembers what had the focus when the form opened. The function it returns puts the focus
- * back there, or on the page's Add button (`data-add`) when that is no longer on the page.
+ * back there, or when that is no longer on the page, on its Add button (`data-add`) or the page.
  */
 export function useOpener(): () => void {
     const [opener] = useState(openerNow);
@@ -21,7 +21,8 @@ export function useOpener(): () => void {
         const there = opener?.isConnected && opener !== document.body;
         const back = there
             ? opener
-            : document.querySelector<HTMLElement>('[data-add]');
-        back?.focus();
+            : (document.querySelector<HTMLElement>('[data-add]') ??
+              document.getElementById('main'));
+        back?.focus({ preventScroll: !there });
     };
 }

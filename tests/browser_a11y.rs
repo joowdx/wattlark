@@ -144,6 +144,7 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
     let items = price_list(f.shop, t.owner().id, 3).await;
+    let forms = owner_forms(&f).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
@@ -157,10 +158,14 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
         } else {
             item_button(&items[2], "Edit")
         };
-        for (path, opener, title) in [
+        let price_list = [
             (&list, button("main", "Add item"), "Add item"),
             (&list, edit, "Edit Item 03"),
-        ] {
+        ];
+        let others = forms
+            .iter()
+            .map(|form| (&form.path, form.opener.clone(), form.title.as_str()));
+        for (path, opener, title) in price_list.into_iter().chain(others) {
             tab.visit(path).await;
             if opener.contains("menuitem") {
                 tab.click(&item_menu(&items[2])).await;

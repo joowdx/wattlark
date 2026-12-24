@@ -9,7 +9,9 @@ mod api;
 mod gesture;
 mod input;
 mod overlay;
+mod owner_forms;
 mod price_list;
+mod records;
 mod status;
 mod tab;
 
@@ -30,7 +32,9 @@ pub use api::*;
 pub use gesture::SHIFT;
 pub use input::{button, q};
 pub use overlay::{OVERLAY, QUESTION};
+pub use owner_forms::*;
 pub use price_list::*;
+pub use records::*;
 pub use status::*;
 pub use tab::Tab;
 
