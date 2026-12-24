@@ -41,7 +41,7 @@ All columns between `content` and `added_by` are read from `content` by the serv
 | `number` | null exactly when there is a code; else as typed, trimmed: an optional `+`, then 4 to 30 digits with spaces and hyphens between them, at most 60 characters |
 | `full_name` | 1 to 60 characters or null; only with a code; required when the code has no name |
 | `takes_amount` | null: not tried; 1: worked; 0: did not. Only with a code |
-| `from_ms`, `set_by` | server clock, owner |
+| `from_ms`, `set_by` | server clock, owner; `from_ms` is always later than that of the version before it, also when the clock was set back |
 | `superseded_ms` | null for the current one; set once, by the next version or by deleting |
 
 - Unique: current version per method; current name per shop, ignoring case, turned-off methods included. A deleted

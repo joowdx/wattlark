@@ -258,8 +258,14 @@ describe('payment methods', () => {
         expect(
             within(row('Card')).queryByRole('button', { name: 'Delete' }),
         ).toBeNull();
-        expect(
+        fireEvent.click(
             within(row('Card')).getByRole('button', { name: 'Turn off' }),
-        ).toBeTruthy();
+        );
+        fireEvent.click(
+            within(screen.getByRole('alertdialog')).getByRole('button', {
+                name: 'Turn off',
+            }),
+        );
+        expect(within(row('Card')).queryByRole('alert')).toBeNull();
     });
 });

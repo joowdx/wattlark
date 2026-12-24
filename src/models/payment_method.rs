@@ -32,7 +32,6 @@ impl PaymentMethod {
         PaymentMethodVersion::query()
             .filter(PaymentMethodVersion::method_id.eq(self.id))
             .order_by(PaymentMethodVersion::from_ms.desc())
-            .order_by(PaymentMethodVersion::id.desc())
             .first_or_fail()
             .await
     }

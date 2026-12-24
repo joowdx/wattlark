@@ -29,7 +29,8 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
   null when unknown), `account_end`, `account_name`, `other_account`. After a method got a code, the flash
   `try_code` holds the method's id, and the page opens the trial.
 - After `DELETE` every address of the method answers `404`, except its sales and `…/code` with a `version`: a
-  Counter that still has the method picked can finish the sale.
+  Counter page from before the deleting can finish its sale. Once that page is renewed it no longer offers the
+  method, as with one that is turned off, and the owner picks another.
 - A method in the list has `number` (null when it has a code), `can_delete`, and `code`: null, or `id`, `kind`,
   `bank`, `account_name`, `account_end`, `full_name`, `takes_amount` (null when not tried) and `tried_ms`.
 

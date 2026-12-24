@@ -206,20 +206,21 @@ async fn f015_nothing_is_deleted_while_the_history_check_fails(app: Application)
 }
 
 #[laravel::test]
-async fn f015_sc010_a_sale_keeps_its_method(app: Application) {
-    let p = pos().await;
-    let card = p.method("Card").await;
-    sell_by(&app, &p, card.id, Some(REFERENCE)).await;
-    assert_kept(&app, &p, &card).await;
-}
-
-#[laravel::test]
 async fn f015_sc010_a_sale_with_an_older_version_keeps_its_method(app: Application) {
     let p = pos().await;
     let card = p.method("Card").await;
     sell_by(&app, &p, card.id, Some(REFERENCE)).await;
     let renamed = p.changed(&card, "Debit card", true).await;
     assert_kept(&app, &p, &renamed).await;
+}
+
+/// The page was open before the deleting, and the customer has paid.
+#[laravel::test]
+async fn f015_as9_8_a_counter_that_still_offers_the_method_can_finish_the_sale(app: Application) {
+    let p = pos().await;
+    let card = p.method("Card").await;
+    assert_deleted(&app, &p, &card).await;
+    sell_by(&app, &p, card.id, Some(REFERENCE)).await;
 }
 
 /// A record of a sale by `method` that is held in `shop`, as the tablet sent it.

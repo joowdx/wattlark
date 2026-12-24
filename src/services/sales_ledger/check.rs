@@ -63,9 +63,7 @@ async fn prices(ledger: &mut Ledger) -> laravel::Result<Checked> {
 async fn methods(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let codes = PaymentCode::query().order_by(PaymentCode::added_ms);
     let codes = codes.get().await?;
-    let versions = PaymentMethodVersion::query()
-        .order_by(PaymentMethodVersion::from_ms)
-        .order_by(PaymentMethodVersion::id);
+    let versions = PaymentMethodVersion::query().order_by(PaymentMethodVersion::from_ms);
     let versions = versions.get().await?;
     for (at, v) in versions.iter().enumerate() {
         let code = codes.iter().find(|c| Some(c.id) == v.code_id);

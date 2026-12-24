@@ -1,4 +1,4 @@
-//! The versions of a payment method (015 research R5). A version is never edited: a change ends it
+//! The versions of a payment method (015 research R3). A version is never edited: a change ends it
 //! and adds the next, so a sale keeps what it was made with. Deleting a method ends its last version
 //! and adds none (R16). Every version, and that end, is in the history.
 
@@ -90,8 +90,8 @@ pub async fn next(
         actor,
         shop: old.shop_id,
         method: old.method_id,
-        // A clock set back must not end a version before it began.
-        from_ms: now_ms.max(old.from_ms),
+        // Later than the old one also when the clock was set back: the times tell which came last.
+        from_ms: now_ms.max(old.from_ms + 1),
     };
     transaction::write(async || {
         supersede(&old, by.from_ms).await?;

@@ -59,7 +59,8 @@ impl Paid {
     }
 }
 
-/// Any version of a method of `shop` is taken, also one the owner has replaced or turned off since:
+/// Any version of a method of `shop` is taken, also one the owner has replaced, turned off or
+/// deleted since:
 /// the customer has paid by then (research R6).
 pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Result<Paid> {
     let NewPayment::Method {

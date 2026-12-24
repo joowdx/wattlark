@@ -11,8 +11,8 @@ const FIGURE = 'text-3xl font-bold tabular-nums';
 
 /**
  * What a customer pays by (015 US2): the shop, the method, its code with the amount in it and the
- * account to check, or the number to type. Give it the method's version as its key, so that a refused code is forgotten
- * with the method.
+ * account to check, or the number to type. Give it the method's version as its key, so that a
+ * refused code is forgotten with the method.
  */
 export default function PaymentCard({
     method,

@@ -1,4 +1,5 @@
-//! The payment methods of a shop besides cash (015 US1, US5, US6): list, add, and change one.
+//! The payment methods of a shop besides cash (015 US1, US5, US6, US9): list, add, change and
+//! delete one.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

@@ -6,8 +6,8 @@ use laravel::str::Uuid;
 use crate::models::{PaymentCode, PaymentMethod, Sale, Shop, User};
 use crate::support::Money;
 
-/// A payment method from `from_ms` until the next version replaced it or the method was deleted. A sale names the version
-/// it was made with, so a later change never rewrites it (015 research R5).
+/// A payment method from `from_ms` until the next version replaced it or the method was deleted. A
+/// sale names the version it was made with, so a later change never rewrites it (015 research R3).
 #[model]
 pub struct PaymentMethodVersion {
     pub id: Uuid,

@@ -3,7 +3,7 @@
 
 mod f003_common;
 
-use app::actions::payment_methods;
+use app::actions::payment_methods::{self, MethodChanges};
 use app::models::{
     AuditAction, AuditEntity, ChainStatus, PaymentCode, PaymentMethod, PaymentMethodVersion, Sale,
     ShiftMethodTotal, Shop,
@@ -174,6 +174,25 @@ async fn f015_a_method_deleted_in_the_app_agrees_with_the_history(_app: Applicat
     payment_methods::delete(p.kit.owner.id, &method, spare.from_ms)
         .await
         .unwrap();
+    assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
+}
+
+/// A version that began with the one before it could be taken for the older of the two, and so for the
+/// last one of a deleted method.
+#[laravel::test]
+async fn f015_a_change_after_the_clock_was_set_back_comes_after_the_old_version(_app: Application) {
+    let p = paid().await;
+    let spare = spare(&p).await;
+    let method = PaymentMethod::find_or_fail(spare.method_id).await.unwrap();
+    let renamed = MethodChanges {
+        name: Some("Debit card".to_owned()),
+        ..MethodChanges::default()
+    };
+    let changed = payment_methods::update(p.kit.owner.id, &method, renamed, spare.from_ms - 60_000)
+        .await
+        .unwrap();
+    assert!(changed.from_ms > spare.from_ms);
+    assert_eq!(method.last().await.unwrap().id, changed.id);
     assert!(matches!(verdict().await, ChainStatus::Intact { .. }));
 }
 

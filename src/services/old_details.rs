@@ -42,9 +42,7 @@ impl MethodHistory {
         if self.is_deleted(used) {
             return false;
         }
-        let mut later = self
-            .versions(used)
-            .filter(|v| v.from_ms >= used.from_ms && v.id != used.id);
+        let mut later = self.versions(used).filter(|v| v.from_ms > used.from_ms);
         later.any(|v| v.was_current(at_ms) && !v.shows_the_same_as(used))
     }
 
