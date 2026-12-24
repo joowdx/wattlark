@@ -12,6 +12,7 @@ import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.lock.OfflineSignIn
 import app.wattlark.attendant.lock.PinStore
 import java.io.IOException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.sync.Mutex
 
 /** Keeps the session here in step with the one on the server (013 US7, FR-028). */
@@ -60,7 +61,7 @@ class ServerSession(
         try {
             val result = apiCall { api.resumeSession(phoneToken, ResumeRequest(waiting.signInId, waiting.signInKey)) }
             if (result is ApiResult.Ok) return session.resume(waiting.signInId, result.value.sessionToken)
-            if (result is ApiResult.Refused && result.status == 401) ifRoom { offlineSignIn.forget(waiting.signInId) }
+            if (result is ApiResult.Refused && result.status == 401) ifItCan { offlineSignIn.forget(waiting.signInId) }
             observe(result, waiting)
         } finally {
             resuming.unlock()
@@ -68,27 +69,30 @@ class ServerSession(
     }
 
     /** The server ends the session of [token] at a later contact. */
-    suspend fun endLater(token: String) = ifRoom { store.changeSessionsToEnd { it + token } }
+    suspend fun endLater(token: String) = ifItCan { store.changeSessionsToEnd { it + token } }
 
     /** Ends on the server what ended here while it was away. */
     suspend fun endOld(apiWith: (token: String) -> AttendantApi) = store.sessionsToEnd().forEach { token ->
         val result = apiCallNoContent { apiWith(token).signOut() }
         val over = result is ApiResult.Ok || result is ApiResult.Refused && result.status == 401
-        if (over) ifRoom { store.changeSessionsToEnd { it - token } }
+        if (over) ifItCan { store.changeSessionsToEnd { it - token } }
     }
 
     private suspend fun end(ended: SessionState.Active, reason: ErrorCode) {
         session.end(reason, of = ended)
-        if (reason in SIGN_IN_ENDED) ifRoom {
+        if (reason in SIGN_IN_ENDED) ifItCan {
             offlineSignIn.forget(ended.signInId)
             pins.forget(ended.user.id)
         }
     }
 
     /** What could not be written opens nothing on the server anyway. */
-    private suspend fun ifRoom(write: suspend () -> Unit) = try {
+    private suspend fun ifItCan(write: suspend () -> Unit) = try {
         write()
     } catch (_: IOException) {
+        // No room.
+    } catch (_: GeneralSecurityException) {
+        // No Keystore.
     }
 
     private companion object {

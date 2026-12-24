@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -22,7 +23,9 @@ import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.home.HomeScreen
 import app.wattlark.attendant.ui.lock.ChoosePinScreen
 import app.wattlark.attendant.ui.lock.ChoosePinViewModel
+import app.wattlark.attendant.ui.lock.LocalOnUse
 import app.wattlark.attendant.ui.lock.LockScreen
+import app.wattlark.attendant.ui.lock.WindowUse
 import app.wattlark.attendant.ui.offline.OfflineBarHost
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
@@ -59,34 +62,39 @@ fun AttendantApp(container: AppContainer) {
     val route = screen.route()
     LaunchedEffect(route) { route?.let { navController.show(it, home = screen.home()) } }
 
-    OfflineBarHost(container) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            // Nothing of the shop fades out behind the lock.
-            NavHost(
-                navController = navController,
-                startDestination = LoadingRoute,
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-            ) {
-                composable<LoadingRoute> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        BusyIndicator()
+    CompositionLocalProvider(LocalOnUse provides container.lock::used) {
+        WindowUse()
+        OfflineBarHost(container) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                // Nothing of the shop fades out behind the lock.
+                NavHost(
+                    navController = navController,
+                    startDestination = LoadingRoute,
+                    enterTransition = { EnterTransition.None },
+                    exitTransition = { ExitTransition.None },
+                ) {
+                    composable<LoadingRoute> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            BusyIndicator()
+                        }
                     }
-                }
-                composable<EnrolRoute> {
-                    EnrolScreen(viewModel { EnrolViewModel(container) }, reason = (screen as? Screen.Enrol)?.reason)
-                }
-                composable<SignInRoute> {
-                    SignInScreen(viewModel { SignInViewModel(container) }, reason = (screen as? Screen.SignIn)?.reason)
-                }
-                composable<HomeRoute> {
-                    HomeScreen(container)
-                }
-                composable<LockRoute> {
-                    (screen as? Screen.Locked)?.let { LockScreen(container, it.user) }
-                }
-                composable<ChoosePinRoute> {
-                    ChoosePinScreen(viewModel { ChoosePinViewModel(container) })
+                    composable<EnrolRoute> {
+                        EnrolScreen(viewModel { EnrolViewModel(container) }, reason = (screen as? Screen.Enrol)?.reason)
+                    }
+                    composable<SignInRoute> {
+                        SignInScreen(viewModel { SignInViewModel(container) }, reason = (screen as? Screen.SignIn)?.reason)
+                    }
+                    composable<HomeRoute> {
+                        HomeScreen(container)
+                    }
+                    composable<LockRoute> {
+                        (screen as? Screen.Locked)?.let { LockScreen(container, it.user) }
+                    }
+                    composable<ChoosePinRoute> {
+                        (screen as? Screen.ChoosePin)?.user?.let {
+                            ChoosePinScreen(viewModel(key = it.id) { ChoosePinViewModel(container, it.id) })
+                        }
+                    }
                 }
             }
         }

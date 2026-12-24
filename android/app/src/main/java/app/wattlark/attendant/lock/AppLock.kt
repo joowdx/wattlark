@@ -12,11 +12,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Locks the app when nobody has touched it for the session's idle limit, on a clock that settings cannot
- * change (013 research R7). Only a touch is use: what the app reads and sends by itself is not.
+ * Locks the app when nobody has used it for the session's idle limit, on a clock that settings cannot
+ * change (013 research R7). What the app reads and sends by itself is not use.
  */
 class AppLock(private val session: SessionHolder, private val clock: TabletClock, scope: CoroutineScope) {
-    @Volatile private var lastTouchMs = clock.elapsedMs()
+    @Volatile private var lastUseMs = clock.elapsedMs()
 
     init {
         scope.launch {
@@ -28,10 +28,16 @@ class AppLock(private val session: SessionHolder, private val clock: TabletClock
 
     fun now() = session.move(to = Gate.Locked)
 
-    /** False when the touch came too late: it locks, and is not for the screen behind. */
-    fun touched(): Boolean {
+    /** For the attendant [userId] only, when it is still their session. */
+    fun open(userId: String) {
+        used()
+        session.open(userId)
+    }
+
+    /** Somebody is there. False when that comes too late: it locks, and is not for the screen behind. */
+    fun used(): Boolean {
         val late = whenDue()
-        lastTouchMs = clock.elapsedMs()
+        lastUseMs = clock.elapsedMs()
         return !late
     }
 
@@ -43,7 +49,7 @@ class AppLock(private val session: SessionHolder, private val clock: TabletClock
         return true
     }
 
-    private fun idleMs() = clock.elapsedMs() - lastTouchMs
+    private fun idleMs() = clock.elapsedMs() - lastUseMs
 
     private fun SessionState.unlocked() = (this as? SessionState.Active)?.takeIf { it.gate != Gate.Locked }
 }

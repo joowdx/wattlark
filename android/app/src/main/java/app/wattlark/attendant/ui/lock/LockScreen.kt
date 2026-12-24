@@ -47,13 +47,13 @@ fun LockScreen(container: AppContainer, attendant: Ref) {
     val toPin = { way = Way.Pin }
     when (way) {
         Way.Pin -> PinWay(
-            viewModel { LockViewModel(container) },
+            viewModel(key = "pin ${attendant.id}") { LockViewModel(container, attendant.id) },
             attendant.name,
             onPassword = { way = Way.Password },
             onSomeoneElse = { way = Way.SomeoneElse },
         )
         Way.Password -> PasswordWay(
-            viewModel(key = "password") { SignInViewModel(container, container.session.active?.username) },
+            viewModel(key = "password ${attendant.id}") { SignInViewModel(container, container.session.active?.username) },
             attendant.name,
             onBack = toPin,
         )

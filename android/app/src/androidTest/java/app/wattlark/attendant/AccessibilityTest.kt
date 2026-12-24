@@ -176,7 +176,7 @@ class AccessibilityTest : ScreenTest() {
     @Test
     fun f013_choosing_a_pin() {
         shop.container.session.move(to = Gate.ChangingPin)
-        val choosing = ChoosePinViewModel(shop.container)
+        val choosing = ChoosePinViewModel(shop.container, "u1")
         large { ChoosePinScreen(choosing) }
         see("Type your current PIN")
         check()

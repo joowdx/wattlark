@@ -124,8 +124,11 @@ same derivation with 20,000 rounds, then through an HMAC key that cannot leave t
 the result, the salt and the count of wrong attempts are stored, and the count is saved before the answer
 is shown.
 
-- The app locks 15 minutes after the last touch, measured on a clock that settings cannot change, and
-  always when the process starts.
+- The app locks 15 minutes after the last use, measured on a clock that settings cannot change. Use is a
+  touch, a key or what a screen reader or switch presses, in the app or in a sheet over it, and opening
+  the app. It also locks whenever it is opened anew: Android 8 to 11 keep the process of a closed app.
+- A PIN opens only its own attendant's session. When the Keystore fails there is no PIN to check, and the
+  password opens the app.
 - The lock replaces the screen instead of covering it, so a screen reader cannot reach what is behind.
   Typed data stays in the view models.
 - The session and its token are kept encrypted across restarts. The server no longer ends idle sessions.

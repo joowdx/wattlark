@@ -3,6 +3,7 @@ package app.wattlark.attendant.ui.lock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.lock.ChosenPin
 import app.wattlark.attendant.lock.TriedPin
 import app.wattlark.attendant.session.Gate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,8 +24,7 @@ data class ChoosePinState(
 )
 
 /** A new PIN for the attendant who is signed in, typed twice (013 AS7-1, AS7-5, AS7-10). */
-class ChoosePinViewModel(private val container: AppContainer) : ViewModel() {
-    private val attendantId = container.session.active?.user?.id.orEmpty()
+class ChoosePinViewModel(private val container: AppContainer, private val attendantId: String) : ViewModel() {
     private val changes = container.session.active?.gate == Gate.ChangingPin
 
     private val _state = MutableStateFlow(at(if (changes) PinStep.Current else PinStep.Choose))
@@ -55,21 +55,24 @@ class ChoosePinViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun cancel() {
-        if (changes) container.session.move(to = Gate.Open)
+        if (changes) container.lock.open(attendantId)
     }
 
     private suspend fun tryCurrent(pin: String) {
         when (val tried = container.pins.tryPin(attendantId, pin)) {
             TriedPin.Right -> _state.value = at(PinStep.Choose)
-            TriedPin.Wrong(left = 0) -> container.session.move(to = Gate.Locked)
+            TriedPin.Wrong(left = 0), TriedPin.NoKey -> container.lock.now()
             is TriedPin.Wrong -> _state.value = at(PinStep.Current, PinProblem.Wrong(tried.left))
             TriedPin.Full -> _state.value = at(PinStep.Current, PinProblem.TabletFull)
         }
     }
 
     private suspend fun keep(pin: String) {
-        if (container.pins.choose(attendantId, pin)) container.session.move(to = Gate.Open)
-        else _state.value = at(PinStep.Choose, PinProblem.TabletFull)
+        when (container.pins.choose(attendantId, pin)) {
+            // Without a key there is no PIN, and the lock asks for the password.
+            ChosenPin.Kept, ChosenPin.NoKey -> container.lock.open(attendantId)
+            ChosenPin.Full -> _state.value = at(PinStep.Choose, PinProblem.TabletFull)
+        }
     }
 
     private fun busily(work: suspend () -> Unit) {

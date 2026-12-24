@@ -1,11 +1,13 @@
 package app.wattlark.attendant.lock
 
 import app.wattlark.attendant.MainRule
+import app.wattlark.attendant.PlainCipher
 import app.wattlark.attendant.PlainPinKey
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.SignIn
+import app.wattlark.attendant.device.TokenCipher
 import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.ui.lock.ChoosePinViewModel
@@ -14,6 +16,7 @@ import app.wattlark.attendant.ui.lock.PinProblem
 import app.wattlark.attendant.ui.lock.PinStep
 import app.wattlark.attendant.ui.signin.SignInProblem
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import java.security.GeneralSecurityException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -81,7 +84,34 @@ class PinTest {
         shop.fillSettings()
 
         assertEquals(TriedPin.Full, pins.tryPin("u1", "4826"))
-        assertFalse(pins.choose("u1", "1111"))
+        assertEquals(ChosenPin.Full, pins.choose("u1", "1111"))
+    }
+
+    /** Then the PIN is no use, and the password is: nobody is kept out of the shop by it. */
+    @Test
+    fun f013_a_tablet_whose_key_is_broken_opens_with_the_password() = runTest(timeout = 60.seconds) {
+        pins.choose("u1", "4826")
+        val broken = shop.started(pinKey = { throw GeneralSecurityException("no Keystore") })
+        broken.session.state.first { it is SessionState.Active }
+
+        val lock = LockViewModel(broken, "u1")
+        lock.type("4826")
+        assertEquals(PinProblem.NoPin, lock.state.mapNotNull { it.problem }.first())
+
+        broken.session.move(to = Gate.ChoosingPin)
+        val choosing = ChoosePinViewModel(broken, "u1")
+        repeat(2) { choosing.type("7391") }
+        broken.session.state.first { (it as? SessionState.Active)?.gate == Gate.Open }
+    }
+
+    @Test
+    fun f013_a_tablet_that_can_seal_nothing_opens_with_the_password() = runTest(timeout = 60.seconds) {
+        pins.choose("u1", "4826")
+        val broken = shop.started(cipher = SealsNothing)
+
+        assertEquals(TriedPin.NoKey, broken.pins.tryPin("u1", "4826"))
+        assertEquals(ChosenPin.NoKey, broken.pins.choose("u1", "7391"))
+        broken.serverSession.endLater("a token")
     }
 
     @Test
@@ -93,7 +123,7 @@ class PinTest {
         SignInViewModel(container, attendant = "ana").apply { passwordChanged("secret") }.signIn()
         assertEquals("u1-token", sessionWith(Gate.ChoosingPin).token)
 
-        val choosing = ChoosePinViewModel(container)
+        val choosing = ChoosePinViewModel(container, "u1")
         assertEquals(PinStep.Choose, choosing.state.value.step)
         choosing.type("7391")
         assertEquals(PinStep.Again, choosing.state.value.step)
@@ -119,7 +149,7 @@ class PinTest {
     @Test
     fun f013_two_different_pins_begin_the_choice_again() = runTest(timeout = 60.seconds) {
         container.session.move(to = Gate.ChoosingPin)
-        val choosing = ChoosePinViewModel(container)
+        val choosing = ChoosePinViewModel(container, "u1")
         choosing.type("7391")
         choosing.type("7392")
 
@@ -135,11 +165,11 @@ class PinTest {
         pins.choose("u1", "4826")
         container.lock.now()
         sessionWith(Gate.Locked)
-        LockViewModel(container).type("4826")
+        LockViewModel(container, "u1").type("4826")
         sessionWith(Gate.Open)
 
         container.session.move(to = Gate.ChangingPin)
-        val changing = ChoosePinViewModel(container)
+        val changing = ChoosePinViewModel(container, "u1")
         assertEquals(PinStep.Current, changing.state.value.step)
         changing.type("0000")
         assertEquals(PinProblem.Wrong(left = 4), changing.state.mapNotNull { it.problem }.first())
@@ -159,7 +189,7 @@ class PinTest {
         repeat(4) { pins.tryPin("u1", "0000") }
         container.session.move(to = Gate.ChangingPin)
 
-        ChoosePinViewModel(container).type("0000")
+        ChoosePinViewModel(container, "u1").type("0000")
 
         sessionWith(Gate.Locked)
         assertEquals(0, pins.triesLeft("u1"))
@@ -174,7 +204,7 @@ class PinTest {
 
         for (away in listOf(false, true)) {
             server.away = away
-            val lock = LockViewModel(container)
+            val lock = LockViewModel(container, "u1")
             lock.type("1357")
             assertTrue(lock.state.mapNotNull { it.problem }.first() is PinProblem.Wrong)
             val password = SignInViewModel(container, attendant = "ana").apply { passwordChanged("guess") }
@@ -184,7 +214,7 @@ class PinTest {
             assertEquals("away = $away", Gate.Locked, container.session.active?.gate)
         }
 
-        LockViewModel(container).type("4826")
+        LockViewModel(container, "u1").type("4826")
         sessionWith(Gate.Open)
     }
 
@@ -192,7 +222,7 @@ class PinTest {
     fun f013_no_pin_can_be_read_in_what_is_stored_or_sent() = runTest(timeout = 60.seconds) {
         pins.choose("u1", "4826")
         container.lock.now()
-        LockViewModel(container).type("4826")
+        LockViewModel(container, "u1").type("4826")
         sessionWith(Gate.Open)
 
         val kept = container.deviceStore.pins().single()
@@ -205,8 +235,8 @@ class PinTest {
 
     @Test
     fun f013_two_attendants_may_have_the_same_pin() = runTest(timeout = 60.seconds) {
-        assertTrue(pins.choose("u1", "4826"))
-        assertTrue(pins.choose("u2", "4826"))
+        assertEquals(ChosenPin.Kept, pins.choose("u1", "4826"))
+        assertEquals(ChosenPin.Kept, pins.choose("u2", "4826"))
 
         val (anas, bens) = container.deviceStore.pins()
         assertNotEquals("nor does the tablet show it", anas.check, bens.check)
@@ -222,4 +252,9 @@ class PinTest {
     private fun LockViewModel.type(pin: String) = pin.forEach { digit(it.digitToInt()) }
 
     private fun ChoosePinViewModel.type(pin: String) = pin.forEach { digit(it.digitToInt()) }
+
+    /** What an earlier key sealed is still read. */
+    private object SealsNothing : TokenCipher by PlainCipher {
+        override fun seal(plain: ByteArray): ByteArray = throw GeneralSecurityException("no Keystore")
+    }
 }

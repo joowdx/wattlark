@@ -42,6 +42,9 @@ class SessionHolder(private val store: SessionStore, scope: CoroutineScope) {
 
     fun move(to: Gate) = change { it.copy(gate = to) }
 
+    /** For [userId] only: someone else may have signed in since they typed their PIN. */
+    fun open(userId: String) = change { if (it.user.id == userId) it.copy(gate = Gate.Open) else it }
+
     /** The server ended [of] for another sign-in on this tablet; [resume] brings the next token. */
     fun loseToken(of: SessionState.Active) = change { if (it.isSameAs(of)) it.copy(token = null) else it }
 

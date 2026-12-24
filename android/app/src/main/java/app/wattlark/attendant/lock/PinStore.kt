@@ -2,6 +2,7 @@ package app.wattlark.attendant.lock
 
 import app.wattlark.attendant.device.DeviceStore
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlinx.coroutines.Dispatchers
@@ -25,21 +26,30 @@ sealed interface TriedPin {
 
     /** No room to count the try, so none is allowed. */
     data object Full : TriedPin
+
+    /** The tablet's Keystore does not do its work, so no PIN can be checked. */
+    data object NoKey : TriedPin
 }
+
+enum class ChosenPin { Kept, Full, NoKey }
 
 /** The PIN of each attendant on this tablet (013 FR-024 to FR-027, research R7). */
 class PinStore(private val store: DeviceStore, private val key: PinKey) {
     private val random = SecureRandom()
     private val turn = Mutex()
 
-    /** Takes the place of the attendant's last PIN; false when the tablet has no room for it. */
-    suspend fun choose(userId: String, pin: String): Boolean {
+    /** Takes the place of the attendant's last PIN, unless the tablet cannot keep it. */
+    suspend fun choose(userId: String, pin: String): ChosenPin = withKey(orElse = ChosenPin.NoKey) {
         val salt = random.salt()
         val chosen = KeptPin(userId, salt.toBase64(), check(pin, salt).toBase64())
-        return turn.withLock { change { pins -> pins.filter { it.userId != userId } + chosen } }
+        val kept = turn.withLock { change { pins -> pins.filter { it.userId != userId } + chosen } }
+        if (kept) ChosenPin.Kept else ChosenPin.Full
     }
 
-    suspend fun tryPin(userId: String, pin: String): TriedPin = turn.withLock {
+    suspend fun tryPin(userId: String, pin: String): TriedPin =
+        withKey(orElse = TriedPin.NoKey) { turn.withLock { tried(userId, pin) } }
+
+    private suspend fun tried(userId: String, pin: String): TriedPin {
         val kept = find(userId) ?: return TriedPin.Wrong(left = 0)
         if (kept.left() == 0) return TriedPin.Wrong(left = 0)
         val counted = kept.copy(wrong = kept.wrong + 1)
@@ -48,7 +58,7 @@ class PinStore(private val store: DeviceStore, private val key: PinKey) {
         val right = MessageDigest.isEqual(check(pin, kept.salt.fromBase64()), kept.check.fromBase64())
         if (!right) return TriedPin.Wrong(counted.left())
         replace(kept.copy(wrong = 0))
-        TriedPin.Right
+        return TriedPin.Right
     }
 
     /** Null for an attendant without a PIN here. */
@@ -65,6 +75,12 @@ class PinStore(private val store: DeviceStore, private val key: PinKey) {
     private suspend fun find(userId: String) = store.pins().find { it.userId == userId }
 
     private suspend fun replace(pin: KeptPin) = change { pins -> pins.map { if (it.userId == pin.userId) pin else it } }
+
+    private suspend fun <T> withKey(orElse: T, work: suspend () -> T): T = try {
+        work()
+    } catch (_: GeneralSecurityException) {
+        orElse
+    }
 
     private suspend fun change(change: (List<KeptPin>) -> List<KeptPin>): Boolean = try {
         store.changePins(change)

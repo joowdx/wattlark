@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.lock.TriedPin
-import app.wattlark.attendant.session.Gate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,11 +15,10 @@ data class LockState(val typed: Int = 0, val busy: Boolean = false, val problem:
 }
 
 /** Opens the app again for the attendant who is signed in (013 AS7-3, AS7-4). */
-class LockViewModel(private val container: AppContainer) : ViewModel() {
+class LockViewModel(private val container: AppContainer, private val attendantId: String) : ViewModel() {
     private val _state = MutableStateFlow(LockState())
     val state: StateFlow<LockState> = _state.asStateFlow()
 
-    private val attendantId = container.session.active?.user?.id.orEmpty()
     private val typed = TypedPin()
 
     init {
@@ -46,8 +44,12 @@ class LockViewModel(private val container: AppContainer) : ViewModel() {
 
     private suspend fun tryPin(pin: String) {
         when (val tried = container.pins.tryPin(attendantId, pin)) {
-            TriedPin.Right -> container.session.move(to = Gate.Open)
+            TriedPin.Right -> {
+                _state.value = LockState()
+                container.lock.open(attendantId)
+            }
             is TriedPin.Wrong -> _state.value = LockState(problem = PinProblem.Wrong(tried.left))
+            TriedPin.NoKey -> _state.value = LockState(problem = PinProblem.NoPin)
             TriedPin.Full -> _state.value = LockState(problem = PinProblem.TabletFull)
         }
     }

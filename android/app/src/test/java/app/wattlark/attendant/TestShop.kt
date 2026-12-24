@@ -14,6 +14,8 @@ import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.lock.PinKey
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.FakeTablet
@@ -56,14 +58,14 @@ class TestShop(private val folder: File) : AutoCloseable {
     }
 
     /** The app opened again: only what is stored on the tablet is there. */
-    fun started() = AppContainer(
-        DeviceStore(device, PlainCipher),
+    fun started(cipher: TokenCipher = PlainCipher, pinKey: PinKey = PlainPinKey()) = AppContainer(
+        DeviceStore(device, cipher),
         DisplayStore(display),
         records,
         records,
         PhotoFiles(File(folder, "photos"), PlainCipher),
         tablet,
-        PlainPinKey(),
+        pinKey,
         appVersion = 3,
         scope = scope,
     )

@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -26,12 +25,15 @@ class MainActivity : ComponentActivity() {
     private val localNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // What was typed ends with the activity, so one that is opened anew brings nothing back, and locks.
+        val openedAnew = lastNonConfigurationInstance == null
+        super.onCreate(savedInstanceState.takeUnless { openedAnew })
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         hideFromRecents()
         askForLocalNetwork()
         val container = (application as AttendantApplication).container
+        if (openedAnew) container.lock.now()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.lock.whenDue()
@@ -61,10 +63,5 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < 37) return
         if (checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
         localNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        val inTime = (application as AttendantApplication).container.lock.touched()
-        return !inTime || super.dispatchTouchEvent(event)
     }
 }

@@ -57,7 +57,7 @@ class AppLockTest {
     @Test
     fun f013_as7_2_the_app_locks_after_the_idle_limit_without_a_touch() = runTest(timeout = 20.seconds) {
         shop.tablet.elapsed += LIMIT_MS - 1
-        assertTrue(container.lock.touched())
+        assertTrue(container.lock.used())
         shop.tablet.elapsed += LIMIT_MS - 1
         container.lock.whenDue()
         assertEquals(Screen.Home(ANA), container.shown())
@@ -75,8 +75,41 @@ class AppLockTest {
     fun f013_a_touch_after_the_limit_locks_and_does_nothing_else() = runTest(timeout = 20.seconds) {
         shop.tablet.elapsed += LIMIT_MS
 
-        assertFalse("the screen behind does not get the touch", container.lock.touched())
+        assertFalse("the screen behind does not get the touch", container.lock.used())
         assertEquals(Screen.Locked(ANA), container.shown())
+    }
+
+    /** A screen reader's double tap is no touch, and neither is a keyboard. */
+    @Test
+    fun f013_opening_the_app_is_use_even_without_a_touch() = runTest(timeout = 60.seconds) {
+        container.pins.choose("u1", "4826")
+        server.accepts("u1", "Ana")
+        shop.tablet.elapsed += LIMIT_MS
+        container.lock.whenDue()
+
+        LockViewModel(container, "u1").apply { "4826".forEach { digit(it.digitToInt()) } }
+        container.screen.first { it is Screen.Home }
+        container.lock.whenDue()
+        assertEquals("after the PIN", Screen.Home(ANA), container.shown())
+
+        shop.tablet.elapsed += LIMIT_MS
+        container.lock.whenDue()
+        SignInViewModel(container, attendant = "ana").apply { passwordChanged("secret") }.signIn()
+        container.screen.first { it is Screen.ChoosePin }
+        container.lock.whenDue()
+        assertEquals("after the password", Screen.ChoosePin(ANA), container.shown())
+    }
+
+    @Test
+    fun f013_a_pin_opens_only_the_session_of_its_attendant() = runTest(timeout = 20.seconds) {
+        container.pins.choose("u1", "4826")
+        val anas = LockViewModel(container, "u1")
+        container.session.start(sessionOf(BEN, "ben-token", "sign-in-2").copy(gate = Gate.Locked))
+
+        "4826".forEach { anas.digit(it.digitToInt()) }
+        anas.state.first { !it.busy }
+
+        assertEquals(Screen.Locked(BEN), container.shown())
     }
 
     @Test
@@ -86,7 +119,7 @@ class AppLockTest {
         shop.tablet.elapsed += LIMIT_MS
         container.lock.whenDue()
 
-        LockViewModel(container).apply { "4826".forEach { digit(it.digitToInt()) } }
+        LockViewModel(container, "u1").apply { "4826".forEach { digit(it.digitToInt()) } }
 
         assertEquals(Screen.Home(ANA), container.screen.first { it is Screen.Home })
         assertEquals("session-token", container.session.token)

@@ -34,7 +34,7 @@ class SessionHolderTest {
         session.start(anas.copy(idleLimitMs = 15.minutes.inWholeMilliseconds))
 
         advanceTimeBy(10.minutes)
-        lock.touched()
+        lock.used()
         advanceTimeBy(14.minutes)
         runCurrent()
         assertEquals(Screen.Home(ana), screenOf(server, session.state.value))

@@ -142,6 +142,7 @@ class SignInViewModel(private val container: AppContainer, private val attendant
     private suspend fun start(next: SessionState.Active) {
         val unlocks = container.session.active?.user?.id == next.user.id
         val hasPin = (container.pins.triesLeft(next.user.id) ?: 0) > 0
+        container.lock.used()
         container.serverSession.start(next.copy(gate = if (hasPin && !unlocks) Gate.Open else Gate.ChoosingPin))
     }
 

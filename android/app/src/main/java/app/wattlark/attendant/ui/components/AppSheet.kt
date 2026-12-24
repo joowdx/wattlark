@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.ui.lock.WindowUse
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.PillShape
@@ -57,6 +58,7 @@ fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
             )
         },
     ) {
+        WindowUse()
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(modifier = Modifier.weight(1f, fill = false).padding(bottom = 16.dp), content = content)
             OfflineBar()
