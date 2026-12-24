@@ -189,14 +189,22 @@ amount: the tablet must split the fields for the comparison anyway.
 
 ## R9. Drawing the code
 
-**Decision**: Web: the server's `support/qr.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the pattern,
-drawn on a Compose canvas. Both use error correction M, a 4-module edge, `#121212` on white, and nothing on
-top of the code. A code with an amount is about 180 characters and 49 modules wide. It is at least 280 dp wide
-on a phone (4.4 cm) and 360 dp on a tablet, smaller only if the
-screen is. On the web it is 320 CSS pixels wide (8.5 cm on a usual screen), and never under 280.
+**Decision** (the owner, 2026-12-24: no plain codes): every payment code has the look of the owner's Paayo
+app, in Wattlark's colours. Dark modules (`#04210f`) that run into each other with round ends, eyes with a
+green ring (`#16a34a`) and a dark centre, and the bolt on a light green disc (`#4ade80`) in the middle, a
+twentieth of the code's area. Error correction H (30 %) makes up for the modules under it. The white edge is a
+tenth of the picture on each side, more than the 4 modules a scanner needs.
 
-**Rationale**: A scanner needs about a tenth of the distance as width: 3 cm for 30 cm (FR-016). ZXing is plain
-Java, so unit tests can read back what was drawn (SC-003).
+Web: the server's `support/payment_qr/drawing.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the
+pattern, `pay/QrPattern.kt`, drawn on a Compose canvas. The picture with its edge is at least 320 dp wide on a
+phone (the code itself 4 cm) and 440 dp on a tablet, smaller only if the screen is. On the web it is 352 CSS
+pixels wide, and never under 280. The code that enrols a phone is not a payment code and stays plain.
+
+**Rationale**: A scanner needs about a tenth of the distance as width: 3 cm for 30 cm (FR-016). The owner
+scanned this look with GCash and Maya: the payment screen had the amount. The plain drawing of the same text
+failed in GCash. ZXing is plain Java, so unit tests can read back what was drawn (SC-003). Readers in
+libraries (`rqrr`, ZXing) look for sharp corners of the eyes and may not find this look, so the tests read the
+modules where they stand; the search is proven with real apps (quickstart M2).
 
 **Alternatives considered**: ML Kit, already in the app, only reads. An own encoder: hard to get right.
 

@@ -57,7 +57,7 @@ export default function CodeTrial({
                         code_id: codeId,
                     })}
                     alt={`Code for ₱1.00, ${name}`}
-                    className="mx-auto w-80 max-w-full rounded-lg"
+                    className="mx-auto w-88 max-w-full rounded-lg"
                 />
                 <SheetFooter className="mt-0">
                     {refusal && (

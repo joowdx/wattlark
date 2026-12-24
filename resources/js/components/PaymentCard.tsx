@@ -99,7 +99,7 @@ function CodePicture({
             src={src}
             alt={alt}
             onError={() => setFailed(src)}
-            className="aspect-square w-80 max-w-full"
+            className="aspect-square w-88 max-w-full"
         />
     );
 }

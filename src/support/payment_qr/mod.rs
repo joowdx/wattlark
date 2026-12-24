@@ -4,6 +4,7 @@
 
 pub mod banks;
 mod code;
+pub mod drawing;
 mod fields;
 pub mod picture;
 

@@ -7,6 +7,7 @@ use std::io::Cursor;
 
 use image::{DynamicImage, GrayImage, ImageFormat, Luma};
 use qrcode::QrCode;
+use resvg::{tiny_skia, usvg};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -81,33 +82,30 @@ pub fn png(text: &str) -> Vec<u8> {
     encoded(&drawn(text, 6), ImageFormat::Png)
 }
 
-/// The text of a code the server drew as SVG, read back from its picture.
+/// The text of a code the server drew as SVG, read back from what it shows: is the middle of each
+/// module dark? The reader's own search for a code goes by sharp corners of the eyes, and the
+/// shop's look has round ones, which phones find (research R9).
 pub fn read_back(svg: &str) -> String {
-    let (picture, _) = rendered(svg);
-    let bytes = encoded(&picture, ImageFormat::Png);
-    app::support::payment_qr::picture::read(&bytes).expect("a code that can be read")
+    let picture = rendered(svg);
+    let texts = (21..=177).step_by(4).filter_map(|modules| {
+        let place = |n: usize| (RENDERED as usize * (8 * n + 4 + modules) / (10 * modules)) as u32;
+        let is_dark = |x, y| picture.get_pixel(place(x), place(y)).0[0] < 140;
+        let code = rqrr::Grid::new(rqrr::SimpleGrid::from_func(modules, is_dark));
+        code.decode().ok().map(|(_, text)| text)
+    });
+    texts.last().expect("a code that can be read")
 }
 
-/// What an SVG of the server shows, and the size of its edge in units: rectangles on a ground.
-pub fn rendered(svg: &str) -> (GrayImage, u32) {
-    let numbers = |text: &str| -> Vec<u32> {
-        text.split(|c: char| !c.is_ascii_digit())
-            .filter_map(|n| n.parse().ok())
-            .collect()
-    };
-    let view = svg.split("viewBox=\"").nth(1).expect("a view box");
-    let view = numbers(view.split('"').next().unwrap());
-    let mut picture = GrayImage::from_pixel(view[2], view[3], Luma([255]));
-    let dark = svg.rsplit(" d=\"").next().expect("the dark modules");
-    let mut edge = u32::MAX;
-    for part in dark.split('"').next().unwrap().split('M').skip(1) {
-        let rect = numbers(part);
-        edge = edge.min(rect[0]).min(rect[1]);
-        for y in rect[1]..rect[1] + rect[3] {
-            for x in rect[0]..rect[0] + rect[2] {
-                picture.put_pixel(x, y, Luma([0]));
-            }
-        }
-    }
-    (picture, edge)
+/// The side of the pictures of [`rendered`], in pixels.
+pub const RENDERED: u32 = 640;
+
+/// What a browser shows of an SVG of the server, in shades of grey.
+pub fn rendered(svg: &str) -> GrayImage {
+    let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).expect("a picture");
+    let mut shown = tiny_skia::Pixmap::new(RENDERED, RENDERED).expect("a pixmap");
+    let scale = RENDERED as f32 / tree.size().width();
+    let scale = tiny_skia::Transform::from_scale(scale, scale);
+    resvg::render(&tree, scale, &mut shown.as_mut());
+    let rgba = image::RgbaImage::from_raw(RENDERED, RENDERED, shown.take()).expect("pixels");
+    DynamicImage::ImageRgba8(rgba).to_luma8()
 }

@@ -379,8 +379,8 @@ or the attendant types it, and the owner sees the photo with the sale.
 
 - **FR-015**: A code MUST be drawn again from its checked content, in the app's design, with the shop's name,
   the method's name, the account name and the amount. The owner's picture MUST NOT be shown to customers.
-- **FR-016**: The design MUST keep the code easy to scan: dark on light, with a clear edge, nothing covering
-  it, and large enough to be read from 30 cm.
+- **FR-016**: The design MUST keep the code easy to scan: dark on light, with a clear edge, and large enough to
+  be read from 30 cm. Only the shop's mark may cover a part of it, small enough that the code still reads.
 - **FR-017**: When a method's code takes an amount, the shown code MUST hold the exact total and MUST be
   marked as for one payment.
 - **FR-018**: Adding the amount MUST NOT change the bank, account or account name. Each code MUST be compared

@@ -49,6 +49,7 @@ hyper-util = { version = "0.1", features = ["tokio", "server", "client-legacy", 
 
 [dev-dependencies]
 chromiumoxide = "0.9"
+resvg = { version = "0.47", default-features = false }
 tempfile = "3"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
@@ -92,6 +93,13 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.zune-jpeg]
+opt-level = 3
+
+# The tests look at 1,000 drawn codes.
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.tiny-skia-path]
 opt-level = 3
 
 # Line tables keep panic locations while making builds faster (skeleton default).

@@ -275,13 +275,13 @@ A code that takes an amount comes from a factory until US3.
 - [ ] T057 [US2] `$APP/ui/pay/PaymentCard.kt` and `$APP/ui/pay/PayScreen.kt` with the texts of
   `contracts/app-ui.md`; the screen stays on while it shows; its way in and back in
   `$APP/ui/sale/SaleOverScreen.kt` and `$APP/ui/sale/SalePayment.kt`. Needs T054 to T056
-- [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total, `src/support/qr.rs` draws it by
+- [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total, `src/support/payment_qr/drawing.rs` draws it by
   research R9, `show` in `src/http/handlers/payment_method_codes.rs`, `src/routes/web.rs`,
   `resources/js/lib/routes.ts`. Needs T053
 - [X] T059 [US2] `resources/js/components/PaymentCard.tsx` and `resources/js/components/PaymentChoice.tsx` in
   `resources/js/components/SaleForm.tsx`, with failing tests first in
-  `resources/js/__tests__/payment-choice.test.tsx` and `counter.test.tsx` (AS2-9: code follows the total, `Code not accepted`, no choice
-  with only cash)
+  `resources/js/__tests__/payment-choice.test.tsx` and `counter.test.tsx` (AS2-9: code follows
+  the total, `Code not accepted`, no choice with only cash)
 - [X] T060 [US2] Selling with a code on the Counter in `tests/browser_counter.rs`, with `f015_sc006_…` (code
   there in under 1 second) and the size of research R9
 

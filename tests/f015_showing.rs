@@ -81,7 +81,7 @@ async fn f015_sc003_a_scanner_reads_the_exact_total(_app: Application) {
                     let text = code.with_amount(Money(*total)).unwrap();
                     let amount = format!("{}.{:02}", total / 100, total % 100);
                     let field = format!("54{:02}{amount}", amount.len());
-                    let scanned = read_back(&app::support::qr::svg(&text));
+                    let scanned = read_back(&app::support::payment_qr::drawing::svg(&text));
                     assert_eq!(scanned, text);
                     assert!(scanned.contains(&field), "{amount} is not in {scanned}");
                 }
@@ -90,17 +90,33 @@ async fn f015_sc003_a_scanner_reads_the_exact_total(_app: Application) {
     });
 }
 
-/// FR-018: an edge of four modules, dark on white, and nothing on top of the code.
+/// FR-015 and FR-016 (research R9): the shop's own look, dark on white, with an edge of a tenth of
+/// the picture on every side, and a mark that covers no more than a twentieth of the code.
 #[laravel::test]
-async fn f015_the_picture_can_be_scanned_from_a_phone(app: Application) {
+async fn f015_the_code_is_drawn_in_the_shops_look(app: Application) {
     let p = pos().await;
     let method = method(&app, &p, true).await;
     let svg = svg(&app, &p, code_url(&method, "?amount_minor=14000")).await;
-    let (picture, edge) = rendered(&svg);
-    let modules = picture.width() * 4 / edge - 8;
-    assert_eq!((modules - 17) % 4, 0, "the edge is four modules wide");
-    assert!(svg.contains("#121212") && svg.contains("#fff"), "{svg}");
+    for color in ["#fff", "#04210f", "#16a34a", "#4ade80"] {
+        assert!(svg.contains(color), "{color} is missing");
+    }
     assert!(!svg.contains("<image") && !svg.contains("<text"));
+
+    let picture = rendered(&svg);
+    let edge = RENDERED / 10;
+    let inside = edge - 1..=RENDERED - edge;
+    for (x, y, shade) in picture.enumerate_pixels() {
+        let in_edge = !inside.contains(&x) || !inside.contains(&y);
+        assert!(!in_edge || shade.0[0] == 255, "something is at {x}, {y}");
+    }
+    let side = f64::from(RENDERED) * 0.8;
+    let mark = picture
+        .pixels()
+        .filter(|shade| (182..=186).contains(&shade.0[0]));
+    assert!(
+        mark.count() as f64 <= side * side / 20.0,
+        "the mark is too large"
+    );
 }
 
 #[laravel::test]

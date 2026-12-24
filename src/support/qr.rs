@@ -1,5 +1,5 @@
-//! QR codes drawn on the server as SVG, so nothing about them needs the internet (010 research R3,
-//! 015 research R9): error correction M, an edge of four modules, dark on white.
+//! Plain QR codes drawn on the server as SVG, so nothing about them needs the internet (010 research
+//! R3): for a phone to enrol. Payment codes have their own look in `payment_qr::drawing`.
 
 use qrcode::QrCode;
 use qrcode::render::svg;
