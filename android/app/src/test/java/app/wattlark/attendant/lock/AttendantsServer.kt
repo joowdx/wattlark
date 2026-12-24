@@ -24,8 +24,9 @@ class AttendantsServer : Dispatcher() {
 
     fun count(call: String) = asked.count { "${it.method} ${it.url.encodedPath.substringAfter("/v1/")}" == call }
 
+    override fun peek(): MockResponse = if (away) CUT_OFF else super.peek()
+
     override fun dispatch(request: RecordedRequest): MockResponse {
-        if (away) return MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
         asked += request
         return when (request.url.encodedPath.substringAfter("/v1/")) {
             "sessions" -> signIn
@@ -39,4 +40,8 @@ class AttendantsServer : Dispatcher() {
 
     private fun signedIn(id: String, name: String, token: String) =
         """{"session_token":"$token","user":{"id":"$id","name":"$name"},"idle_limit_ms":900000,"sign_in_id":"$id-sign-in","sign_in_key":"$id-key"}"""
+
+    private companion object {
+        val CUT_OFF = MockResponse.Builder().onRequestStart(SocketEffect.CloseStream()).build()
+    }
 }

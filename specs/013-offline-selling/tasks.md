@@ -428,26 +428,26 @@ it was. Repeat with no connection.
 
 ### Implementation for User Story 7
 
-- [ ] T088 [US7] `$APP/lock/PinStore.kt`: the PIN of each attendant (research R7) with the keys of T058 and
+- [X] T088 [US7] `$APP/lock/PinStore.kt`: the PIN of each attendant (research R7) with the keys of T058 and
   the rounds measured in T005
-- [ ] T089 [US7] Keep the session sealed across restarts and lock instead of ending it:
+- [X] T089 [US7] Keep the session sealed across restarts and lock instead of ending it:
   `$APP/lock/AppLock.kt`, `$APP/session/SessionHolder.kt`, `$APP/MainActivity.kt`; change the 010 AS1-9
   tests in `$UNIT/session/SessionHolderTest.kt` under their names
-- [ ] T090 [US7] End the session here on the news of `POST /contact`, and end a replaced or signed-out one on
+- [X] T090 [US7] End the session here on the news of `POST /contact`, and end a replaced or signed-out one on
   the server later, in `$APP/session/SessionHolder.kt` and `$APP/contact/ServerContact.kt`
-- [ ] T091 [P] [US7] `$APP/ui/lock/PinPad.kt`, `$APP/ui/lock/ChoosePinScreen.kt` and
+- [X] T091 [P] [US7] `$APP/ui/lock/PinPad.kt`, `$APP/ui/lock/ChoosePinScreen.kt` and
   `$APP/ui/lock/LockScreen.kt`, with the bar of T041 and nothing of the shop in Android's recent apps
-- [ ] T092 [US7] Add the locked and choose-a-PIN states to `$APP/Screen.kt` and `$APP/AttendantApp.kt`,
+- [X] T092 [US7] Add the locked and choose-a-PIN states to `$APP/Screen.kt` and `$APP/AttendantApp.kt`,
   keeping the view models behind the lock; "Someone else" with its question in
   `$APP/ui/signin/SignInScreen.kt`
-- [ ] T093 [US7] `Lock` and `Change PIN` in `$APP/ui/components/AccountSheet.kt` and
+- [X] T093 [US7] `Lock` and `Change PIN` in `$APP/ui/components/AccountSheet.kt` and
   `$APP/ui/home/HomeAccountSheet.kt`
 
 **Checkpoint**: quickstart steps 7, 8 and 12 work. `cargo test parity` finds a test for every 013 ID.
 
 ## Phase 10: Polish
 
-- [ ] T094 [P] Bring `specs/010-attendant-android-pos/contracts/attendant-api.md` and `app-ui.md` up to date
+- [X] T094 [P] Bring `specs/010-attendant-android-pos/contracts/attendant-api.md` and `app-ui.md` up to date
   with a line to 013 at each change
 - [ ] T095 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and the new web pages
   against the contracts; run both large-text and screen-reader checks in `$DEVICE/AccessibilityTest.kt`

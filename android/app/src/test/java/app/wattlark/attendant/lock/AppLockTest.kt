@@ -18,6 +18,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -93,7 +95,7 @@ class AppLockTest {
     @Test
     fun f013_as7_7_days_later_ana_is_still_signed_in_and_types_her_pin() = runTest(timeout = 20.seconds) {
         container.pins.choose("u1", "4826")
-        while (container.deviceStore.session() == null) Thread.sleep(20)
+        container.waitUntil { container.deviceStore.session() != null }
         shop.tablet.restart()
 
         val opened = shop.started()
@@ -242,7 +244,10 @@ class AppLockTest {
     }
 
     private suspend fun AppContainer.waitUntil(done: suspend () -> Boolean) {
-        while (!done()) Thread.sleep(20)
+        while (!done()) {
+            currentCoroutineContext().ensureActive()
+            Thread.sleep(20)
+        }
     }
 
     private companion object {

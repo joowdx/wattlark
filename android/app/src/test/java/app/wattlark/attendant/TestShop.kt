@@ -84,8 +84,8 @@ class TestShop(private val folder: File) : AutoCloseable {
         container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000), through = 0))
     }
 
-    /** No room for the settings: DataStore writes a second file first, whose place a folder takes. */
-    fun fillSettings() = check(File(folder, "device.preferences_pb.tmp").mkdirs())
+    /** No room for the settings: DataStore writes a second file first, whose place a folder takes that it cannot delete. */
+    fun fillSettings() = check(File(folder, "device.preferences_pb.tmp/full").mkdirs())
 
     @Volatile private var recordAnswer: ((String, String) -> MockResponse)? = null
 

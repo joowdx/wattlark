@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.R
+import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
@@ -57,16 +58,16 @@ internal val LocalOfflineBar = compositionLocalOf { ShownBar(state = null, onOpe
 fun OfflineBarHost(container: AppContainer, content: @Composable () -> Unit) {
     val state by remember(container) { container.offlineBars() }.collectAsStateWithLifecycle(null)
     val session by container.session.state.collectAsStateWithLifecycle()
-    val signedIn = session is SessionState.Active
+    val inTheShop = (session as? SessionState.Active)?.gate == Gate.Open
     var open by rememberSaveable { mutableStateOf(false) }
     val onOpen = remember { { open = true } }
-    CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen.takeIf { signedIn })) {
+    CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen.takeIf { inTheShop })) {
         Box {
             content()
             SpokenChanges(state)
         }
     }
-    if (open && signedIn) {
+    if (open && inTheShop) {
         CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen = null)) {
             WaitingSheet(container, onDismiss = { open = false })
         }

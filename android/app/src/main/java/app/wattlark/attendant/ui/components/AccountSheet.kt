@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,13 +30,15 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.theme.Highlight
 
-/** Who is signed in and where, the phone's highlight colour, and Sign out. */
+/** Who is signed in and where, the phone's highlight colour, the PIN lock, and Sign out. */
 @Composable
 fun AccountSheet(
     name: String,
     place: String,
     highlight: Highlight,
     onHighlight: (Highlight) -> Unit,
+    onLock: () -> Unit,
+    onChangePin: () -> Unit,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -50,14 +53,16 @@ fun AccountSheet(
             Column(modifier = Modifier.selectableGroup()) {
                 Highlight.entries.forEach { HighlightRow(it, it == highlight, onSelect = { onHighlight(it) }) }
             }
-            OutlinedPill(
-                stringResource(R.string.sign_out),
-                onSignOut,
-                Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 12.dp),
-            )
+            Action(R.string.account_lock, onLock)
+            Action(R.string.account_change_pin, onChangePin)
+            Action(R.string.sign_out, onSignOut)
         }
     }
 }
+
+@Composable
+private fun Action(@StringRes label: Int, onClick: () -> Unit) =
+    OutlinedPill(stringResource(label), onClick, Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 12.dp))
 
 @Composable
 private fun HighlightRow(highlight: Highlight, selected: Boolean, onSelect: () -> Unit) {

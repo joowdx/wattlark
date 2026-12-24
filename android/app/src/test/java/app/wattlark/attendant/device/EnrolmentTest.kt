@@ -196,6 +196,7 @@ class EnrolmentTest {
     @Test
     fun signed_in_attendant_reaches_home() = runTest(timeout = 20.seconds) {
         enrolled()
+        container.pins.choose("u1", "4826")
         server.enqueue(apiResponse(201, """{"session_token":"s1","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000,
             "sign_in_id":"si1","sign_in_key":"k1"}"""))
 

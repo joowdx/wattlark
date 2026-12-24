@@ -27,28 +27,50 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.device.EnrolledPhone
+import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.StillKeptText
+import app.wattlark.attendant.ui.components.WayBack
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
+import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.components.waitText
 import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** Attendant sign-in on an enrolled phone (AS1-1, AS7-2..4); [reason] is why the last session ended. */
+/**
+ * Attendant sign-in on an enrolled phone (AS1-1, AS7-2..4); [reason] is why the last session ended.
+ * [onBack] leads back to the lock of the attendant who is still signed in (013 AS7-6).
+ */
 @Composable
-fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?) {
+fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?, onBack: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val phone by viewModel.phone.collectAsStateWithLifecycle()
     val stillKept by viewModel.stillKept.collectAsStateWithLifecycle()
     WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
         Form(state, phone, reason, stillKept, viewModel)
+        onBack?.let {
+            WayBack(stringResource(R.string.lock_back), Modifier.topInset().padding(8.dp), enabled = !state.busy) {
+                viewModel.startAgain()
+                it()
+            }
+        }
     }
+    state.clearsSaleOf?.let { ClearSaleSheet(it, viewModel) }
 }
+
+@Composable
+private fun ClearSaleSheet(name: String, viewModel: SignInViewModel) = ConfirmSheet(
+    title = stringResource(R.string.lock_clear_sale, name),
+    confirmLabel = stringResource(R.string.lock_clear_and_sign_in),
+    onConfirm = { viewModel.clearSale() },
+    onDismiss = viewModel::keepSale,
+    cancelLabel = stringResource(R.string.lock_keep_sale),
+)
 
 @Composable
 private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, stillKept: Int, viewModel: SignInViewModel) {
@@ -73,7 +95,7 @@ private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, 
             reasonText(reason)?.let { NoticeText(it) }
             if (stillKept > 0) StillKeptText(stillKept)
             Fields(state, viewModel)
-            state.problem?.let { ProblemText(problemText(it), spoken = it !is SignInProblem.Wait || it.left == it.of) }
+            state.problem?.let { SignInProblemText(it) }
             WideButton(
                 stringResource(R.string.signin_submit),
                 viewModel::signIn,
@@ -94,6 +116,11 @@ private fun Fields(state: SignInState, viewModel: SignInViewModel) {
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         modifier = Modifier.semantics { contentType = ContentType.Username },
     )
+    PasswordField(state, viewModel)
+}
+
+@Composable
+internal fun PasswordField(state: SignInState, viewModel: SignInViewModel) {
     FormField(
         value = state.password,
         onValueChange = viewModel::passwordChanged,
@@ -116,6 +143,10 @@ private fun reasonText(reason: ErrorCode?): String? = when (reason) {
     ErrorCode.PasswordReset -> stringResource(R.string.signin_reason_password_reset)
     else -> stringResource(R.string.signin_reason_ended)
 }
+
+@Composable
+internal fun SignInProblemText(problem: SignInProblem) =
+    ProblemText(problemText(problem), spoken = problem !is SignInProblem.Wait || problem.left == problem.of)
 
 @Composable
 private fun problemText(problem: SignInProblem): String = when (problem) {

@@ -12,7 +12,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.lock.KeptPin
 import app.wattlark.attendant.lock.KnownAttendant
+import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.session.SessionStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -33,13 +36,14 @@ data class EnrolledPhone(val id: String, val name: String, val shop: Ref)
 private val Context.deviceData: DataStore<Preferences> by preferencesDataStore(name = "device")
 
 /**
- * The enrolment in use: the server address, its pin, the device token, and who may sign in without the
- * server. The last two are stored encrypted under a non-exportable Android Keystore key.
+ * The enrolment in use: the server address and its pin, and, encrypted under a non-exportable Android
+ * Keystore key, the device token, who may sign in without the server, their PINs, and the session. What
+ * that key no longer opens is as if it was never kept: the attendant signs in with the server once more.
  */
 class DeviceStore(
     private val data: DataStore<Preferences>,
     private val cipher: TokenCipher = KeystoreTokenCipher,
-) {
+) : SessionStore {
     constructor(context: Context) : this(context.applicationContext.deviceData)
 
     val server: Flow<ServerAddress?> = data.data.map { prefs ->
@@ -60,15 +64,36 @@ class DeviceStore(
     /** The device token, or null when not enrolled or when the Keystore key is gone. */
     suspend fun deviceToken(): String? = data.data.first()[TOKEN]?.let(::opened)
 
-    /** None when the Keystore key is gone: each then signs in with the server once more. */
-    suspend fun attendants(): List<KnownAttendant> = data.data.first().attendants()
+    suspend fun attendants(): List<KnownAttendant> = listOf(ATTENDANTS)
 
-    suspend fun changeAttendants(change: (List<KnownAttendant>) -> List<KnownAttendant>) {
-        data.edit { it[ATTENDANTS] = cipher.seal(ApiJson.encodeToString(change(it.attendants()))) }
+    suspend fun changeAttendants(change: (List<KnownAttendant>) -> List<KnownAttendant>) = change(ATTENDANTS, change)
+
+    suspend fun pins(): List<KeptPin> = listOf(PINS)
+
+    suspend fun changePins(change: (List<KeptPin>) -> List<KeptPin>) = change(PINS, change)
+
+    /** Tokens of sessions that are over here, and not yet on the server. */
+    suspend fun sessionsToEnd(): List<String> = listOf(SESSIONS_TO_END)
+
+    suspend fun changeSessionsToEnd(change: (List<String>) -> List<String>) = change(SESSIONS_TO_END, change)
+
+    override suspend fun session(): SessionState.Active? = data.data.first().unsealed(SESSION)
+
+    override suspend fun keepSession(session: SessionState.Active?) {
+        data.edit { if (session == null) it.remove(SESSION) else it[SESSION] = sealed(session) }
     }
 
-    private fun Preferences.attendants(): List<KnownAttendant> =
-        this[ATTENDANTS]?.let(::opened)?.let { ApiJson.decodeFromString<List<KnownAttendant>>(it) }.orEmpty()
+    private suspend inline fun <reified T> listOf(key: Preferences.Key<String>): List<T> =
+        data.data.first().unsealed<List<T>>(key).orEmpty()
+
+    private suspend inline fun <reified T> change(key: Preferences.Key<String>, crossinline change: (List<T>) -> List<T>) {
+        data.edit { it[key] = sealed(change(it.unsealed<List<T>>(key).orEmpty())) }
+    }
+
+    private inline fun <reified T> sealed(value: T): String = cipher.seal(ApiJson.encodeToString(value))
+
+    private inline fun <reified T> Preferences.unsealed(key: Preferences.Key<String>): T? =
+        this[key]?.let(::opened)?.let { ApiJson.decodeFromString<T>(it) }
 
     private fun opened(sealed: String): String? = try {
         cipher.open(sealed)
@@ -103,6 +128,9 @@ class DeviceStore(
         val PIN = stringPreferencesKey("pin")
         val TOKEN = stringPreferencesKey("device_token")
         val ATTENDANTS = stringPreferencesKey("attendants")
+        val PINS = stringPreferencesKey("pins")
+        val SESSION = stringPreferencesKey("session")
+        val SESSIONS_TO_END = stringPreferencesKey("sessions_to_end")
         val PHONE_ID = stringPreferencesKey("phone_id")
         val PHONE_NAME = stringPreferencesKey("phone_name")
         val SHOP_ID = stringPreferencesKey("shop_id")

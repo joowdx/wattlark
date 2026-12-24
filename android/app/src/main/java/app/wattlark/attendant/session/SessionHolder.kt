@@ -1,102 +1,80 @@
 package app.wattlark.attendant.session
 
-import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
-import app.wattlark.attendant.api.Ref
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.TimeSource
+import java.io.IOException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-sealed interface SessionState {
-    /**
-     * [signInId] is the sign-in under which the tablet keeps this attendant's records. After a sign-in
-     * without the server there is no [token] until [signInKey] is exchanged for one.
-     */
-    data class Active(val token: String?, val user: Ref, val signInId: String, val signInKey: String? = null) : SessionState
+/** Where the session outlives the app. */
+interface SessionStore {
+    suspend fun session(): SessionState.Active?
 
-    /** No session; [reason] is why the last one ended (null before the first sign-in). */
-    data class Ended(val reason: ErrorCode?) : SessionState
+    suspend fun keepSession(session: SessionState.Active?)
 }
 
-/**
- * The attendant's session token, in memory only. It ends on any 401 from the server, keeping the
- * server's reason, and after the server's idle limit without touch input (research R12).
- */
-class SessionHolder(
-    private val scope: CoroutineScope,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
-) {
-    private val _state = MutableStateFlow<SessionState>(SessionState.Ended(reason = null))
+/** The attendant's session, kept across restarts, after which it is always locked (013 research R7). */
+class SessionHolder(private val store: SessionStore, scope: CoroutineScope) {
+    private val _state = MutableStateFlow<SessionState>(SessionState.Unread)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
     val active: SessionState.Active? get() = _state.value as? SessionState.Active
 
     val token: String? get() = active?.token
 
-    @Volatile private var lastTouch = timeSource.markNow()
-    private var idleLimit: Duration = DEFAULT_IDLE_LIMIT
-    private var idleWatch: Job? = null
-
-    fun start(token: String, user: Ref, signInId: String, idleLimitMs: Long) =
-        start(SessionState.Active(token, user, signInId), idleLimitMs)
-
-    /** A sign-in that the tablet checked by itself. */
-    fun startOffline(user: Ref, signInId: String, signInKey: String) =
-        start(SessionState.Active(token = null, user, signInId, signInKey), idleLimitMs = 0)
-
-    /** The server's token for a session that began without it, unless that one is over. */
-    @Synchronized
-    fun resume(signInId: String, token: String) {
-        active?.takeIf { it.token == null && it.signInId == signInId }?.let {
-            _state.value = it.copy(token = token, signInKey = null)
+    init {
+        scope.launch {
+            val kept = store.session()?.copy(gate = Gate.Locked) ?: SessionState.Ended(reason = null)
+            _state.compareAndSet(SessionState.Unread, kept)
+            state.map { (it as? SessionState.Active)?.copy(gate = Gate.Open) }.distinctUntilChanged().collect(::keep)
         }
     }
 
     @Synchronized
-    private fun start(session: SessionState.Active, idleLimitMs: Long) {
-        idleLimit = idleLimitMs.takeIf { it > 0 }?.milliseconds ?: DEFAULT_IDLE_LIMIT
-        lastTouch = timeSource.markNow()
+    fun start(session: SessionState.Active) {
         _state.value = session
-        idleWatch?.cancel()
-        idleWatch = scope.launch {
-            while (true) {
-                val left = idleLimit - lastTouch.elapsedNow()
-                if (left <= Duration.ZERO) break
-                delay(left)
-            }
-            synchronized(this@SessionHolder) {
-                if (idleWatch === coroutineContext[Job]) end(ErrorCode.Idle)
-            }
-        }
     }
 
-    /** Any touch on the screen restarts the idle clock. */
-    fun touch() {
-        lastTouch = timeSource.markNow()
+    fun move(to: Gate) = change { it.copy(gate = to) }
+
+    /** The server ended [of] for another sign-in on this tablet; [resume] brings the next token. */
+    fun loseToken(of: SessionState.Active) = change { if (it.isSameAs(of)) it.copy(token = null) else it }
+
+    /** The server's token for a session that has none, unless that one is over. */
+    fun resume(signInId: String, token: String) = change {
+        if (it.token == null && it.signInId == signInId) it.copy(token = token) else it
     }
 
     @Synchronized
     fun end(reason: ErrorCode) {
-        idleWatch?.cancel()
-        idleWatch = null
         _state.value = SessionState.Ended(reason)
     }
 
-    /** Ends the session on any 401, with the server's reason. A refused sign-in ends none. */
+    /** Ends [of], unless another session has taken its place since. */
     @Synchronized
-    fun observe(result: ApiResult<*>) {
-        if (active != null && result is ApiResult.Refused && result.status == 401) end(result.code)
+    fun end(reason: ErrorCode, of: SessionState.Active) {
+        if (active?.isSameAs(of) == true) end(reason)
     }
 
-    private companion object {
-        val DEFAULT_IDLE_LIMIT = 15.minutes
+    @Synchronized
+    private fun change(change: (SessionState.Active) -> SessionState.Active) {
+        active?.let { _state.value = change(it) }
+    }
+
+    private fun SessionState.Active.isSameAs(other: SessionState.Active) = signInId == other.signInId && token == other.token
+
+    private suspend fun keep(session: SessionState.Active?) {
+        try {
+            store.keepSession(session)
+        } catch (_: IOException) {
+            // No room: it lasts until the app closes, and then the password is asked for.
+        } catch (_: GeneralSecurityException) {
+            // No Keystore: the same.
+        }
     }
 }
