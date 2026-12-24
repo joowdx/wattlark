@@ -55,7 +55,7 @@ app asks for the list.
 | `reference` | required when that version asks for one; forbidden for `cash` |
 | `reference.source` | `typed`, `read`, `corrected`; the last two only with a photo |
 | `reference.read` | required for `corrected`, else forbidden; 1 to 64 characters |
-| `photo` | optional, only for `method`; `amount_minor` optional |
+| `photo` | optional, only when that version asks for a reference; `amount_minor` optional |
 
 | Case | Attended | Waited |
 |---|---|---|

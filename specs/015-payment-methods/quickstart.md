@@ -40,7 +40,7 @@ On an emulator only, as it removes the app afterwards:
 cd android && ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ```
 
-SC-003, SC-004, SC-007 and SC-009 are part of these.
+SC-002, SC-003, SC-004, SC-006, SC-007 and SC-009 are part of these.
 
 ## Measure first (research R14)
 

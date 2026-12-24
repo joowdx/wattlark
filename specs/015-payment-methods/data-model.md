@@ -73,8 +73,8 @@ Only `erased_ms` can change, once. No delete.
 | `payment_version_id` | set exactly for `method`; a version of a method of the same shop |
 | `payment_ref` | was `gcash_ref`; only for `method`; required by the action when the version asks for one |
 | `ref_source` | `typed`, `read` or `corrected`; set exactly when `payment_ref` is |
-| `ref_read` | what was read; set exactly for `corrected` |
-| `photo_sha256` | 64 characters or null; only for `method` |
+| `ref_read` | what was read, 1 to 64 characters; set exactly for `corrected` |
+| `photo_sha256` | 64 characters or null; only for a method whose version asks for a reference |
 | `amount_read_minor` | null or `>= 0`; only with a photo |
 
 Indexes: `(shop_id, payment_ref)`, `(payment_version_id, ts_ms)`. `read` and `corrected` need a photo.
@@ -124,6 +124,7 @@ erased.
 | End of the account | last four characters of part 04, else of part 03 |
 | Bank's name | from the table in `support/payment_qr/banks`; suggestion only |
 | Made with old details | the version current at the sale's `ts_ms` has another name, code or on/off |
+| Date of the try-out answer | `from_ms` of the first version since which code and `takes_amount` are unchanged; the same answer again adds no version |
 | Name of a method's total | that of the newest sale in it |
 | Methods revision | number of versions of the shop |
 | Photo state of a sale | none; `waiting` (hash, no row); `here`; `missing` (row, no file); `erased` (`erased_ms`, or the sale is over 90 days old) |

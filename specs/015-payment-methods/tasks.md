@@ -47,8 +47,8 @@ and every other story needs one.
 - [ ] T003 [P] Add `rqrr` 0.11 and `image` 0.25 (no default features; `png`, `jpeg`, `webp`) to `Cargo.toml`
 - [ ] T004 [P] Add `com.google.zxing:core` 3.6.0 and `com.google.mlkit:text-recognition` 16.0.1 to
   `android/gradle/libs.versions.toml` and `android/app/build.gradle.kts`
-- [ ] T005 [P] Split `src/models/audit_entry.rs` (300 lines) into `src/models/audit_entry/mod.rs` and
-  `src/models/audit_entry/kinds.rs` (entity and action), with no change in behaviour
+- [ ] T005 [P] Move entity and action from `src/models/audit_entry.rs` (300 lines) into
+  `src/models/audit_entry/kinds.rs`, beside `canonical.rs`, with no change in behaviour
 - [ ] T006 Failing test in `$DEVICE/OnlyTheShopsServerTest.kt`: no component of
   `com.google.android.datatransport` is in the installed app, and the QR scanner and the text recogniser each
   read a made-up picture. Then remove the components in `android/app/src/main/AndroidManifest.xml` with
@@ -72,8 +72,8 @@ and every other story needs one.
   `payment_codes.account_name`), the end of the account, and the amount with its comparison. Needs T009
 - [ ] T011 [P] `src/support/payment_qr/banks.rs`: suggested names for known identification codes
 - [ ] T012 Failing tests, then `src/support/payment_qr/picture.rs`: PNG, JPEG and WebP; full screenshot,
-  turned, light on dark, logo in the middle; no code; two codes; not a picture; over 8 MB or 40 megapixels.
-  Pictures are drawn by the test in `tests/f015_payment_picture.rs`
+  turned, light on dark, logo in the middle; no code; two codes; `bad_picture` for another file, over 8 MB or
+  40 megapixels. Pictures are drawn by the test in `tests/f015_payment_picture.rs`
 - [ ] T013 An ignored test in `tests/f015_real_codes.rs` that reads the pictures in the folder named by
   `WATTLARK_REAL_CODES`, prints bank, kind and last four characters only, and writes each code with ₱1.00 as
   SVG into that folder. Needs T010 and T012
@@ -101,11 +101,13 @@ and every other story needs one.
   `sales.ref_read`, `sales.photo_sha256`, `sales.amount_read_minor` with their indexes
 - [ ] T018 New `database/migrations/2026_12_24_000012_create_payment_tables.rs`: `payment_methods`,
   `payment_codes`, `payment_method_versions`, `shift_method_totals`, `receipt_photos` with the rules and
-  triggers of `data-model.md`: `payment_codes.content`, `payment_codes.kind`, `payment_method_versions.name`,
-  `payment_method_versions.active`, `payment_method_versions.asks_reference`,
-  `payment_method_versions.code_id`, `payment_method_versions.full_name`,
-  `payment_method_versions.takes_amount`, `payment_method_versions.superseded_ms`,
-  `shift_method_totals.total_minor`, `receipt_photos.sale_id`, `receipt_photos.erased_ms`
+  triggers of `data-model.md`: `payment_codes.content`, `payment_codes.kind`, `payment_codes.added_by`,
+  `payment_codes.added_ms`, `payment_method_versions.name`, `payment_method_versions.active`,
+  `payment_method_versions.asks_reference`, `payment_method_versions.code_id`,
+  `payment_method_versions.full_name`, `payment_method_versions.takes_amount`,
+  `payment_method_versions.from_ms`, `payment_method_versions.set_by`,
+  `payment_method_versions.superseded_ms`, `shift_method_totals.total_minor`, `receipt_photos.sale_id`,
+  `receipt_photos.arrived_ms`, `receipt_photos.erased_ms`
 - [ ] T019 Models `src/models/payment_method.rs` (with `PaymentMethodPolicy`: owner of the shop, and factory),
   `src/models/payment_method_version.rs`, `src/models/payment_code.rs` (factory with a made-up code),
   `src/models/shift_method_total.rs`; `Payment` as cash or method and the new columns in `src/models/sale.rs`,
@@ -116,20 +118,24 @@ and every other story needs one.
 
 - [ ] T020 Failing tests in `tests/f015_sales.rs`: a sale names a version and keeps it; a version of another
   shop is refused; the reference is required when the version asks for one, forbidden for cash, and has the
-  form of 003; a version that is no longer current is accepted (research R6)
+  form of 003; AS2-8 on the server (one number pays one sale whatever the method, and is free again after a
+  void); a version that is no longer current is accepted (research R6)
 - [ ] T021 `src/actions/sale_payments.rs` (version, reference and photo details of a sale, moved out of
   `src/actions/sales.rs`), the fields of `contracts/attendant-api.md` in `src/http/requests/sales.rs` and
   `src/http/requests/records.rs`, and `reference_used` in `src/actions/phone_records/held.rs` and
   `src/actions/phone_records/decisions.rs`. Needs T020
-- [ ] T022 `src/services/method_totals.rs` (research R10), used by `src/services/shift_totals.rs`;
-  `src/actions/shift_closings.rs` stores one `shift_method_totals` row for each method used
+- [ ] T022 Failing tests first in `tests/f015_closing.rs` (one stored total for each method used, none for
+  cash or a method whose sales were all voided); then `src/services/method_totals.rs` (research R10), used by
+  `src/services/shift_totals.rs`; `src/actions/shift_closings.rs` stores one `shift_method_totals` row for
+  each method used
 - [ ] T023 `src/services/sales_ledger/data.rs` and `src/services/sales_ledger/check.rs`: the new columns of a
   sale, `methods` of a closing, versions, codes and stored totals checked against the history, with failing
   tests first in `tests/f015_history.rs`
-- [ ] T024 Shapes of `contracts/attendant-api.md` "Changed shapes" in `src/http/resources/app_sales.rs`,
-  `src/http/resources/app_shapes.rs`, and the same for the web in `src/http/resources/sales.rs`,
-  `src/http/resources/shifts.rs`, `src/http/resources/held_contents.rs`, `src/http/resources/held_records.rs`,
-  `src/http/handlers/shifts.rs`, `src/http/handlers/no_shift_sales.rs`
+- [ ] T024 Failing tests first in `tests/f015_shapes.rs`; then the shapes of `contracts/attendant-api.md`
+  "Changed shapes" in `src/http/resources/app_sales.rs`, `src/http/resources/app_shapes.rs`, and the same for
+  the web in `src/http/resources/sales.rs`, `src/http/resources/shifts.rs`,
+  `src/http/resources/held_contents.rs`, `src/http/resources/held_records.rs`, `src/http/handlers/shifts.rs`,
+  `src/http/handlers/no_shift_sales.rs`
 - [ ] T025 `GET /payment-methods` with its revision: failing tests in `tests/f015_app_methods.rs`, then
   `src/http/resources/payment_methods.rs`, `src/http/handlers/api/attendant/payment_methods.rs` and
   `src/routes/api.rs`; only methods that are on, by name; only the attendant's shop
@@ -139,26 +145,28 @@ and every other story needs one.
 
 ### Web and app
 
-- [ ] T027 [P] Web without fixed GCash: `resources/js/types/index.ts`, `resources/js/types/held.ts`,
-  `resources/js/lib/labels.ts`, `resources/js/components/SaleForm.tsx`,
-  `resources/js/components/SaleList.tsx`, `resources/js/components/HeldRecordCard.tsx`, new
-  `resources/js/components/MethodTotals.tsx` used in `resources/js/components/ShiftSummary.tsx` and
-  `resources/js/pages/Shifts/{Index,Show,NoShift}.tsx`; their tests in `resources/js/__tests__/`. The methods
-  reach the Counter through `src/http/handlers/counters.rs` and `src/http/resources/counters.rs`
-- [ ] T028 [P] App data: `$APP/api/Dto.kt`, `$APP/api/Records.kt`, `$APP/api/AttendantApi.kt`,
-  `$APP/api/ApiResult.kt`, new answer `PaymentMethods` in `$APP/records/ShopCache.kt`,
-  `$APP/records/Entry.kt`, and totals by method with waiting sales in `$APP/records/ShownFigures.kt`; tests in
-  `$UNIT/api/ApiResultTest.kt`, `$UNIT/records/ShopCacheTest.kt` and `$UNIT/records/ShownFiguresTest.kt`
-- [ ] T029 App screens: payment state moved from `$APP/ui/sale/SaleViewModel.kt` into new
+- [ ] T027 [P] Web without fixed GCash, failing tests first in `resources/js/__tests__/`:
+  `resources/js/types/index.ts`, `resources/js/types/held.ts`, `resources/js/lib/labels.ts`,
+  `resources/js/components/SaleForm.tsx`, `resources/js/components/SaleList.tsx`,
+  `resources/js/components/HeldRecordCard.tsx`, new `resources/js/components/MethodTotals.tsx` used in
+  `resources/js/components/ShiftSummary.tsx` and `resources/js/pages/Shifts/{Index,Show,NoShift}.tsx`. The
+  methods reach the Counter through `src/http/handlers/counters.rs` and `src/http/resources/counters.rs`
+- [ ] T028 [P] App data, failing tests first in `$UNIT/api/ApiResultTest.kt`, `$UNIT/records/ShopCacheTest.kt`
+  and `$UNIT/records/ShownFiguresTest.kt`: `$APP/api/Dto.kt`, `$APP/api/Records.kt`,
+  `$APP/api/AttendantApi.kt`, `$APP/api/ApiResult.kt`, new answer `PaymentMethods` in
+  `$APP/records/ShopCache.kt`, `$APP/records/Entry.kt`, and totals by method with waiting sales in
+  `$APP/records/ShownFigures.kt`
+- [ ] T029 App screens, failing tests first in `$UNIT/sale/SaleViewModelTest.kt` and
+  `$UNIT/shift/ShiftViewModelTest.kt`: payment state moved from `$APP/ui/sale/SaleViewModel.kt` into new
   `$APP/ui/sale/SalePayment.kt`; choice of methods in `$APP/ui/components/SaleSheet.kt`, none when the shop
   has only cash; rows for each method in `$APP/ui/shift/ShiftScreen.kt`, `$APP/ui/shift/ShiftClosedScreen.kt`,
   `$APP/ui/shift/ShiftViewModel.kt`, `$APP/ui/shift/SaleRow.kt`; texts in
-  `android/app/src/main/res/values/strings.xml`; their tests. Needs T028
+  `android/app/src/main/res/values/strings.xml`. Needs T028
 - [ ] T030 `MIN_APP_VERSION` 3 in `src/http/middleware/app_version.rs` and `versionCode` 3 in
   `android/app/build.gradle.kts`
 
-**Checkpoint**: no `gcash` in `src/`, `database/`, `resources/js/` and `android/app/src/main/` except a suggested
-bank name. All suites are green except the parity check.
+**Checkpoint**: no `gcash` in `src/`, `database/`, `resources/js/` and `android/app/src/main/` except a
+suggested bank name. All suites are green except the parity check.
 
 ## Phase 4: US6 - A Method Without a Code (P2)
 
@@ -273,7 +281,8 @@ A code that takes an amount comes from a factory until US3.
   `resources/js/components/SaleForm.tsx`, with failing tests first in
   `resources/js/__tests__/counter.test.tsx` (AS2-9: code follows the total, `Code not accepted`, no choice
   with only cash)
-- [ ] T060 [US2] Selling with a code on the Counter in `tests/browser_counter.rs`
+- [ ] T060 [US2] Selling with a code on the Counter in `tests/browser_counter.rs`, with `f015_sc006_…` (code
+  there in under 1 second) and the size of research R9
 
 **Checkpoint**: quickstart steps 4, 6 and 15 work.
 
@@ -286,7 +295,7 @@ A code that takes an amount comes from a factory until US3.
 - [ ] T061 [P] [US3] Failing tests in `tests/f015_trials.rs`: AS3-1, AS3-2, AS3-3, AS3-4, an answer for a
   replaced code is refused, the try-out code holds ₱1.00, the history entry, and `takes_amount` in the app's
   list
-- [ ] T062 [P] [US3] Failing tests of the question, the three answers and the kept answer in
+- [ ] T062 [P] [US3] Failing tests of the question, the three answers and the kept answer with its date in
   `resources/js/__tests__/payment-methods.test.tsx`
 - [ ] T063 [US3] `src/actions/code_trials.rs` (`data-model.md` `payment_method_versions.takes_amount`),
   `src/http/handlers/code_trials.rs`, its request in `src/http/requests/payment_codes.rs`,
@@ -379,7 +388,8 @@ sees the photo with the sale.
   `src/config/mod.rs`; `src/models/receipt_photo.rs` with its policy
 - [ ] T085 [US8] `src/actions/receipt_photos.rs` (hash compared, row and file stored: `data-model.md`
   `receipt_photos.path`, `receipt_photos.bytes`), `src/http/requests/receipt_photos.rs`,
-  `src/http/handlers/api/attendant/receipt_photos.rs`, `src/routes/api.rs`. Needs T081 and T084
+  `src/http/handlers/api/attendant/receipt_photos.rs` with `store` and, for AS8-9, `show`,
+  `src/routes/api.rs`. Needs T081 and T084
 - [ ] T086 [US8] Checks of `data-model.md` `sales.ref_source`, `sales.ref_read`, `sales.photo_sha256` and
   `sales.amount_read_minor` in `src/http/requests/records.rs` and `src/actions/sale_payments.rs`. Needs T082
 - [ ] T087 [US8] `src/services/photo_retention.rs`, called by `retention_tick` in `src/app.rs`. Needs T083
@@ -414,8 +424,10 @@ sees the photo with the sale.
 - [ ] T096 [US8] `$APP/ui/pay/CheckNumberScreen.kt` and its state in `$APP/ui/sale/SalePayment.kt`, the button
   and the small picture in `$APP/ui/pay/PayScreen.kt`; source, what was read, amount and hash in the record,
   `$APP/records/Entry.kt`. Needs T092, T093 and T095
-- [ ] T097 [US8] `Photo` on a sale of the open shift in `$APP/ui/shift/SaleRow.kt` with new
-  `$APP/ui/shift/ReceiptPhotoSheet.kt`, and photos not sent yet in `$APP/ui/shift/ShiftScreen.kt`. Needs T094
+- [ ] T097 [US8] Failing tests of AS8-9 first in `$UNIT/shift/ShiftViewModelTest.kt` (photo from the tablet,
+  from the server, not available offline, none after closing); then `Photo` on a sale of the open shift in
+  `$APP/ui/shift/SaleRow.kt` with new `$APP/ui/shift/ReceiptPhotoSheet.kt`, its download in
+  `$APP/api/AttendantApi.kt`, and photos not sent yet in `$APP/ui/shift/ShiftScreen.kt`. Needs T094
 - [ ] T098 [US8] `$DEVICE/ReceiptPhotoTest.kt`: AS8-11 (permission refused, typing works), AS8-1 and AS8-7
   from photo to the server with a made-up picture in place of the camera, largest text
 
@@ -425,8 +437,11 @@ emulator with a made-up receipt.
 ## Phase 12: Polish
 
 - [ ] T099 [P] Bring `specs/010-attendant-android-pos/contracts/attendant-api.md`,
-  `specs/010-attendant-android-pos/contracts/app-ui.md` and
-  `specs/013-offline-selling/contracts/device-records.md` up to date with a line to 015 at each change
+  `specs/010-attendant-android-pos/contracts/app-ui.md`
+  `specs/013-offline-selling/contracts/device-records.md`, `specs/013-offline-selling/contracts/owner-web.md`,
+  `specs/011-owner-web-look/contracts/web-ui.md`, `specs/011-owner-web-look/contracts/routes.md`,
+  `specs/003-pos-sales/contracts/ui-props.md` and `specs/003-pos-sales/contracts/routes.md` up to date with a
+  line to 015 at each change
 - [ ] T100 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and
   `resources/js/pages/PaymentMethods/` against the contracts: what it means for the reader, not how it works
 - [ ] T101 [P] Look for `match` or comparison on a bank or method name in `src/`, `resources/js/` and `$APP`
@@ -464,8 +479,8 @@ Setup → format module (T007–T013) → M1, M2 (T014) ────────
 
 ## Implementation Strategy
 
-1. **Smallest useful version**: up to US3. The owner adds accounts by their codes, and customers scan the amount.
-   Without US7 a sale with a changed method is stored but not marked.
+1. **Smallest useful version**: up to US3. The owner adds accounts by their codes, and customers scan the
+   amount. Without US7 a sale with a changed method is stored but not marked.
 2. **US5 and US7** before the shop uses it.
 3. **US8** last. Everything before it works without photos, so weak results at M3 delay nothing.
 4. The owner's data is rebuilt once, at T104. 014 is planned after this.

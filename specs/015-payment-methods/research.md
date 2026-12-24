@@ -41,7 +41,7 @@ is one unofficial report. **Nothing was found for Maya, for BPI, or for changed 
 codes are the bigger unknown: they carry the bank's own data in field 62, and some banks may accept an amount
 only in codes they made. This is why the spec asks for a try-out (US3) and a fallback (AS2-4, AS2-5).
 
-To do before building US2: try real codes of the owner's own accounts, each scanned from at least two other
+To do before building US1: try real codes of the owner's own accounts, each scanned from at least two other
 apps.
 
 ## Reading a receipt photo
@@ -95,7 +95,7 @@ fields and computes the check digits, `code` applies FR-009 and puts an amount i
 identification codes to suggested names, `picture` is R1. Checks run in this order, and the first that fails
 is the refusal:
 
-1. `unreadable`, `two_codes` (picture)
+1. `bad_picture` (not one of the three kinds, or too large), `unreadable`, `two_codes` (picture)
 2. `not_payment_code`: the text does not start with `000201`
 3. `damaged`: check digits differ, or the fields do not add up
 4. `not_philippine`: field 58 is not `PH` or field 53 is not `608`
@@ -192,7 +192,8 @@ amount: the tablet must split the fields for the comparison anyway.
 **Decision**: Web: the server's `support/qr.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the pattern,
 drawn on a Compose canvas. Both use error correction M, a 4-module edge, `#121212` on white, and nothing on
 top of the code. A code with an amount is about 180 characters and 49 modules wide. It is at least 280 dp wide
-on a phone (4.4 cm) and 360 dp on a tablet, smaller only if the screen is.
+on a phone (4.4 cm) and 360 dp on a tablet, smaller only if the
+screen is. On the web it is 320 CSS pixels wide (8.5 cm on a usual screen), and never under 280.
 
 **Rationale**: A scanner needs about a tenth of the distance as width: 3 cm for 30 cm (FR-016). ZXing is plain
 Java, so unit tests can read back what was drawn (SC-003).
@@ -269,4 +270,4 @@ check.
 | M3 | At least 30 photos of receipts from at least 4 apps, taken with the shop's tablet | The words in `ReceiptReader`, the reference form, and SC-008 |
 
 Real codes and receipts are personal data: they stay in `data/` (not in git). Tests use made-up accounts and
-numbers. M1 and M2 come before US2, M3 before US8.
+numbers. M1 and M2 come before US1, M3 before US8.

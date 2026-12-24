@@ -56,7 +56,7 @@ No open clarifications. Three points are measured with real codes and receipts b
 | II. Append-only, tamper-evident | Methods, versions and codes are only added. A sale's new columns, the photo's hash included, are in its history entry. Erasing photos: see below | Pass |
 | III. Machines are the witness | Not touched | Pass |
 | IV. Adapters and profiles | Not touched | Pass |
-| V. Test-first | 55 scenarios, each with a test named after it, written first | Pass |
+| V. Test-first | 53 scenarios, each with a test named after it, written first | Pass |
 | VI. Shop-local, multi-shop | No internet used. Every new table is keyed by shop | Pass |
 | VII. Laravel structure and SOLID | See "Design principles" | Pass |
 | Security constraints | Photos and codes only through a policy; uploads limited in type and size; app files sealed | Pass |
@@ -115,12 +115,14 @@ src/
 │                             #      payment_code, shift_method_total, receipt_photo
 ├── actions/
 │   ├── payment_methods.rs    # new: add, change
-│   ├── payment_codes.rs      # new: read a picture, replace a code, answer a try-out
+│   ├── payment_codes.rs      # new: read a picture, replace a code, draw one
+│   ├── code_trials.rs        # new: answer a try-out
 │   ├── sale_payments.rs      # new: version, reference and photo of a sale; moved out of sales.rs
 │   ├── receipt_photos.rs     # new: take a photo in
 │   └── sales.rs, shift_closings.rs, phone_records/   # use them
 ├── services/
 │   ├── method_totals.rs      # new: sales added up by method
+│   ├── old_details.rs        # new: sales made with an older version
 │   ├── photo_retention.rs    # new: 90 days
 │   └── shift_totals.rs, sales_ledger/                # use it; check the new tables
 ├── http/requests/            # new: payment_methods, payment_codes, receipt_photos; sales, records
@@ -130,12 +132,13 @@ src/
 └── http/handlers/api/attendant/   # new: payment_methods, receipt_photos; contacts
 resources/js/
 ├── pages/PaymentMethods/     # new: Index, Sales
-└── components/               # new: PaymentCard, PaymentChoice, MethodTotals, SaleMarks
+└── components/               # new: CodeReader, CodeTrial, MethodChanges, PaymentCard,
+                              #      PaymentChoice, MethodTotals, SaleMarks, ReceiptPhoto
 android/app/src/main/java/app/wattlark/attendant/
 ├── pay/                      # new, without screens: PaymentQr, QrPattern, ReceiptReader
 ├── photos/                   # new: PhotoStore, PhotoSender, TextRecognizer
 ├── ui/pay/                   # new: PayScreen, PaymentCard, ReceiptCamera, CheckNumberScreen
-└── ui/sale/, ui/shift/, records/, contact/, api/
+└── ui/sale/ (new: SalePayment), ui/shift/ (new: ReceiptPhotoSheet), records/, contact/, api/
 tests/f015_*.rs, tests/fixtures/payment_qr.json
 ```
 

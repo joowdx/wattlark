@@ -25,6 +25,7 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
 
 | Refusal | Field | Text |
 |---|---|---|
+| `bad_picture` | `picture` | Use a PNG, JPEG or WebP picture of at most 8 MB. |
 | `unreadable` | `picture` | No QR code could be read from this picture. |
 | `two_codes` | `picture` | This picture has more than one QR code. Use a picture with one. |
 | `not_payment_code` | `picture` | This is not a payment code. If it is an old GCash or Maya code, get the newer one from the app. |
