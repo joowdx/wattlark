@@ -14,8 +14,10 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 mod canonical;
+mod kinds;
 
 pub use canonical::canonical_json;
+pub use kinds::{AuditAction, AuditEntity};
 
 pub const GENESIS: [u8; 32] = [0; 32];
 
@@ -34,58 +36,6 @@ pub struct AuditEntry {
     pub prev_hash: Vec<u8>,
     #[serde(skip)]
     pub hash: Vec<u8>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AuditEntity {
-    Shop,
-    Machine,
-    Account,
-    Device,
-    Assignment,
-    User,
-    Profile,
-    Item,
-    Shift,
-    Sale,
-    Void,
-    /// A shop's Android phone (spec 010); `Device` is a metering plug.
-    Phone,
-    Stock,
-    /// What a phone sent after waiting (spec 013); only a held one has entries of its own.
-    PhoneRecord,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AuditAction {
-    Create,
-    Update,
-    Enable,
-    Disable,
-    SetPassword,
-    Assign,
-    Unassign,
-    StatusChange,
-    AddressChange,
-    SetPrice,
-    Open,
-    Close,
-    Record,
-    Request,
-    Approve,
-    Reject,
-    Enrol,
-    Revoke,
-    StockIn,
-    WriteOff,
-    Count,
-    Reverse,
-    Opening,
-    Hold,
-    Accept,
-    Refuse,
 }
 
 /// One change to record. `actor` is None for changes the server makes itself.

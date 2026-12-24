@@ -39,17 +39,17 @@ and every other story needs one.
 
 ## Phase 1: Setup
 
-- [ ] T001 Merge `master` (`600f011`, 011's new look) into this branch and run every automated check of
+- [X] T001 Merge `master` (`600f011`, 011's new look) into this branch and run every automated check of
   `specs/015-payment-methods/quickstart.md`; write down what is red before this feature
-- [ ] T002 [P] Add `("015", "015")` to `SPECS` and the owner gates `015/SC-001` (quickstart step 2),
+- [X] T002 [P] Add `("015", "015")` to `SPECS` and the owner gates `015/SC-001` (quickstart step 2),
   `015/SC-005` (M2, step 5) and `015/SC-008` (M3) in `src/support/parity.rs`, with their check in
   `tests/parity.rs`
-- [ ] T003 [P] Add `rqrr` 0.11 and `image` 0.25 (no default features; `png`, `jpeg`, `webp`) to `Cargo.toml`
-- [ ] T004 [P] Add `com.google.zxing:core` 3.6.0 and `com.google.mlkit:text-recognition` 16.0.1 to
+- [X] T003 [P] Add `rqrr` 0.11 and `image` 0.25 (no default features; `png`, `jpeg`, `webp`) to `Cargo.toml`
+- [X] T004 [P] Add `com.google.zxing:core` 3.6.0 and `com.google.mlkit:text-recognition` 16.0.1 to
   `android/gradle/libs.versions.toml` and `android/app/build.gradle.kts`
-- [ ] T005 [P] Move entity and action from `src/models/audit_entry.rs` (300 lines) into
+- [X] T005 [P] Move entity and action from `src/models/audit_entry.rs` (300 lines) into
   `src/models/audit_entry/kinds.rs`, beside `canonical.rs`, with no change in behaviour
-- [ ] T006 Failing test in `$DEVICE/OnlyTheShopsServerTest.kt`: no component of
+- [X] T006 Failing test in `$DEVICE/OnlyTheShopsServerTest.kt`: no component of
   `com.google.android.datatransport` is in the installed app, and the QR scanner and the text recogniser each
   read a made-up picture. Then remove the components in `android/app/src/main/AndroidManifest.xml` with
   `tools:node="remove"` (research R11). Needs T004

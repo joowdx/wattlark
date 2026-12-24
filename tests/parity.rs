@@ -89,6 +89,12 @@ fn parity_every_010_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
+fn parity_every_015_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "015", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "015", false, missing), Vec::<String>::new());
+}
+
+#[test]
 fn parity_kotlin_tests_carry_010_ids_unless_they_name_a_spec() {
     let source = [
         "class SaleTest {",
@@ -274,7 +280,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 11] = [
+const SPECS: [(&str, &str); 12] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -286,6 +292,7 @@ const SPECS: [(&str, &str); 11] = [
     ("010-app", "# Fixture spec 010\n"),
     ("011-look", "# Fixture spec 011\n"),
     ("013-offline", "# Fixture spec 013\n"),
+    ("015-payment", "# Fixture spec 015\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {
