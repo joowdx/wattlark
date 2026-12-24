@@ -1,23 +1,23 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
-import ConnectionBanner from '@/components/ConnectionBanner';
 import CycleHistory from '@/components/CycleHistory';
-import Heading from '@/components/Heading';
 import MachineStatusBadge, {
     OfflineDetail,
 } from '@/components/MachineStatusBadge';
+import PageHeader from '@/components/PageHeader';
+import { colours, MachinePicture } from '@/components/Picture';
 import PowerChart, { wattsText } from '@/components/PowerChart';
 import ReadingStats from '@/components/ReadingStats';
 import ReadingsTable from '@/components/ReadingsTable';
 import type { Row } from '@/components/ReadingsTable';
 import ReadingsWindowBar from '@/components/ReadingsWindowBar';
 import type { WindowFields, WindowLinks } from '@/components/ReadingsWindowBar';
+import SectionHeading from '@/components/SectionHeading';
 import { useLiveShop } from '@/hooks/useLiveShop';
 import type { DeviceLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
 import { useShownWindow } from '@/hooks/useShownWindow';
 import type { ReadingWindow, Series, Totals } from '@/hooks/useReadingsView';
-import AppLayout from '@/layouts/AppLayout';
 import { cycleText, useLabels } from '@/lib/labels';
 import { machineReadings, shopStatuses } from '@/lib/routes';
 import { fmtInZone } from '@/lib/time';
@@ -138,33 +138,38 @@ export default function MachineReadings(props: {
             { preserveState: true, preserveScroll: true },
         );
 
-    const description = [
-        labels.machine_kinds[machine.kind] ?? machine.kind,
-        device ? `Plug ${device.mac}` : 'No plug on this machine',
-    ].join(' · ');
+    const kind = machine.kind === 'dryer' ? 'dryer' : 'washer';
 
     return (
-        <AppLayout title={machine.name} section="status">
-            <div className="space-y-3">
+        <>
+            <div className="mb-3">
                 <Link
                     href={`${shopStatuses.show.url(shopId)}${device ? `#device-${device.id}` : ''}`}
-                    className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-[#e2e2e2] underline-offset-4 hover:text-foreground hover:underline"
                 >
                     ← All machines
                 </Link>
-                <Heading title={machine.name} description={description}>
+                <PageHeader
+                    label={labels.machine_kinds[machine.kind] ?? machine.kind}
+                    title={machine.name}
+                    picture={<MachinePicture kind={kind} status={status} />}
+                >
                     <MachineStatusBadge
                         status={status}
                         nowMs={live.now}
                         tz={tz}
                     />
-                </Heading>
-                {status.code === 'offline' && (
-                    <div className="text-sm text-muted-foreground">
-                        <OfflineDetail status={status} />
-                    </div>
-                )}
-                <ConnectionBanner connected={live.connected} />
+                    <p className="mt-1 text-sm">
+                        {device
+                            ? `Plug ${device.mac}`
+                            : 'No plug on this machine'}
+                    </p>
+                    {status.code === 'offline' && (
+                        <div className="mt-1 text-sm">
+                            <OfflineDetail status={status} />
+                        </div>
+                    )}
+                </PageHeader>
             </div>
 
             <ReadingsWindowBar
@@ -185,16 +190,17 @@ export default function MachineReadings(props: {
 
             <section
                 aria-labelledby="chart-heading"
-                className="rounded-xl border bg-card p-4 shadow-xs"
+                className="rounded-[10px] bg-[#1a1a1a] p-4"
             >
-                <Heading
-                    variant="small"
+                <SectionHeading
                     id="chart-heading"
-                    title="Power"
-                    description={`${count.toLocaleString('en-US')} readings`}
-                />
+                    note={`${count.toLocaleString('en-US')} readings`}
+                >
+                    Power
+                </SectionHeading>
                 <div className="mt-4">
                     <PowerChart
+                        colour={colours(kind)[0]}
                         points={points}
                         fromMs={fromMs}
                         toMs={toMs}
@@ -216,14 +222,14 @@ export default function MachineReadings(props: {
 
             <section
                 aria-labelledby="cycles-heading"
-                className="rounded-xl border bg-card p-4 shadow-xs"
+                className="rounded-[10px] bg-[#1a1a1a] p-4"
             >
-                <Heading
-                    variant="small"
+                <SectionHeading
                     id="cycles-heading"
-                    title="Cycles"
-                    description={`${live.machine(machine.id).cycles_today} today. Shaded on the chart above.`}
-                />
+                    note={`${live.machine(machine.id).cycles_today} today. Shaded on the chart above.`}
+                >
+                    Cycles
+                </SectionHeading>
                 <div className="mt-4">
                     <CycleHistory
                         history={history}
@@ -239,6 +245,12 @@ export default function MachineReadings(props: {
             </section>
 
             <ReadingsTable rows={view.latest} tz={tz} />
-        </AppLayout>
+        </>
     );
 }
+
+MachineReadings.layout = ({ machine }: { machine: StatusMachine }) => ({
+    title: machine.name,
+    section: 'status',
+    tint: machine.kind === 'dryer' ? '#7D2013' : '#0B2C70',
+});

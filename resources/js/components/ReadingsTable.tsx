@@ -1,4 +1,4 @@
-import Heading from '@/components/Heading';
+import SectionHeading from '@/components/SectionHeading';
 import { wattsText } from '@/components/PowerChart';
 import { ShopTime } from '@/components/ShopTime';
 
@@ -21,15 +21,15 @@ export default function ReadingsTable({
     return (
         <section
             aria-labelledby="list-heading"
-            className="rounded-xl border bg-card shadow-xs"
+            className="rounded-[10px] bg-[#1a1a1a]"
         >
             <div className="p-4 pb-2">
-                <Heading
-                    variant="small"
+                <SectionHeading
                     id="list-heading"
-                    title="Latest readings"
-                    description="The newest in this window, one a second while it records."
-                />
+                    note="The newest in this window, one a second while it records."
+                >
+                    Latest readings
+                </SectionHeading>
             </div>
             {rows.length === 0 ? (
                 <p className="px-4 pb-4 text-sm text-muted-foreground">

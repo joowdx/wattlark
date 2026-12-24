@@ -7,7 +7,6 @@ import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
 import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import { cn } from '@/lib/utils';
 import { machinePlugs, machines as machineRoutes } from '@/lib/routes';
 import type { FormErrors, Machine, ProfileOption, SharedProps } from '@/types';
@@ -39,7 +38,7 @@ export default function Machines({
     const noPlug = inUse.filter((m) => m.device_id === null).length;
 
     return (
-        <AppLayout title="Machines" section="setup">
+        <>
             <SetupNav shopId={shopId} current="machines" />
 
             <div className="max-w-2xl space-y-4">
@@ -83,9 +82,11 @@ export default function Machines({
                     events.
                 </p>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+Machines.layout = { title: 'Machines', section: 'setup' };
 
 function AddMachine({
     shopId,

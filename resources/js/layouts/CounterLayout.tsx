@@ -2,9 +2,8 @@ import { AlertCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import SalesNav from '@/components/SalesNav';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import AppLayout from '@/layouts/AppLayout';
 
-/** The counter's frame: the app frame on the Sales section, and a stop notice while sales cannot be recorded. */
+/** What stands above the counter: the sales pages, and a stop notice while sales cannot be recorded. */
 export default function CounterLayout({
     recordingStopped,
     children,
@@ -13,7 +12,7 @@ export default function CounterLayout({
     children: ReactNode;
 }) {
     return (
-        <AppLayout title="Counter" section="sales">
+        <>
             <SalesNav current="counter" />
             {recordingStopped && (
                 <Alert variant="destructive">
@@ -26,6 +25,6 @@ export default function CounterLayout({
                 </Alert>
             )}
             {children}
-        </AppLayout>
+        </>
     );
 }

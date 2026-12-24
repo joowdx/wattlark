@@ -1,11 +1,22 @@
-import { router } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import {
+    createContext,
+    createElement,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+    useSyncExternalStore,
+} from 'react';
+import type { ReactNode } from 'react';
+import { refresh } from '@/lib/refresh';
 import { shopLiveFeeds } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';
 import type { Cycle, MachineStatus } from '@/types';
 
-// Live values on the status page (research R21) from `GET /shops/{id}/live`.
-// This hook is the only client of that stream.
+// Live values of a shop's machines (research R21) from `GET /shops/{id}/live`. This file is the
+// only client of that stream: the frame opens it once with `LiveShopProvider`, and the side
+// list, the bottom bar and the page all read from it (011 R6).
 
 /**
  * A `state` event: `recording`, `gap`, `relay_off` or `disabled` since `since_ms`, with the
@@ -49,10 +60,20 @@ export type LiveCycle = MachineLive & {
     machine_id: string;
 };
 
+/** What the stream said about a device; `state_at` is this browser's clock when it did. */
+type StreamedDevice = DeviceLive & { state_at?: number };
+type StreamedMachine = MachineLive & { at: number };
+
 type Snapshot = {
     connected: boolean;
-    devices: Readonly<Record<string, DeviceLive>>;
-    machines: Readonly<Record<string, MachineLive>>;
+    devices: Readonly<Record<string, StreamedDevice>>;
+    machines: Readonly<Record<string, StreamedMachine>>;
+};
+
+/** What the server's props say, for the components that show it. */
+type Seeds = {
+    devices: Record<string, DeviceLive>;
+    machines: Record<string, MachineLive>;
 };
 
 /** The machine after a `cycle` event; a late event for an older cycle keeps the open one. */
@@ -80,19 +101,16 @@ export function crossesNoReading(
 /** A browser that gave up on the stream (CLOSED) is reconnected after this long. */
 export const RECONNECT_MS = 3000;
 
+/** Props this much newer than what was streamed are believed instead of it. */
+const PROPS_WIN_MS = 5000;
+
 const NOTHING: DeviceLive = Object.freeze({});
 const NO_CYCLE: MachineLive = Object.freeze({ cycle: null, cycles_today: 0 });
 
-function createLiveStore(
-    url: string,
-    initial: Record<string, DeviceLive>,
-    initialMachines: Record<string, MachineLive>,
-) {
-    let snapshot: Snapshot = {
-        connected: true,
-        devices: { ...initial },
-        machines: { ...initialMachines },
-    };
+function createLiveStore(url: string) {
+    let snapshot: Snapshot = { connected: true, devices: {}, machines: {} };
+    // Only to tell what an event changed; the components show their seeds themselves.
+    const seeds: Seeds = { devices: {}, machines: {} };
     const listeners = new Set<() => void>();
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -123,18 +141,23 @@ function createLiveStore(
         }
 
         const id = data.device_id;
-        const before = snapshot.devices[id]?.state?.status;
+        const before = (snapshot.devices[id]?.state ?? seeds.devices[id]?.state)
+            ?.status;
         emit({
             ...snapshot,
             devices: {
                 ...snapshot.devices,
-                [id]: { ...snapshot.devices[id], [key]: data },
+                [id]: {
+                    ...snapshot.devices[id],
+                    [key]: data,
+                    ...(key === 'state' && { state_at: Date.now() }),
+                },
             },
         });
 
         // The shop notice for a server-side outage is a banner the server builds (009 R6).
         if (key === 'state' && crossesNoReading(before, data.status)) {
-            router.reload({ only: ['banners'] });
+            refresh(['banners']);
         }
     };
 
@@ -156,7 +179,13 @@ function createLiveStore(
             ...snapshot,
             machines: {
                 ...snapshot.machines,
-                [id]: applyCycle(snapshot.machines[id], data),
+                [id]: {
+                    ...applyCycle(
+                        snapshot.machines[id] ?? seeds.machines[id],
+                        data,
+                    ),
+                    at: Date.now(),
+                },
             },
         });
     };
@@ -164,7 +193,7 @@ function createLiveStore(
     const connect = () => {
         timer = null;
 
-        if (!running) {
+        if (!running || typeof EventSource === 'undefined') {
             return;
         }
 
@@ -200,6 +229,10 @@ function createLiveStore(
             };
         },
         getSnapshot: () => snapshot,
+        seed(devices: Seeds['devices'], machines: Seeds['machines']) {
+            Object.assign(seeds.devices, devices);
+            Object.assign(seeds.machines, machines);
+        },
         start() {
             running = true;
 
@@ -232,27 +265,72 @@ export type LiveShopOptions = {
     initialMachines?: Record<string, MachineLive>;
 };
 
+type LiveStore = ReturnType<typeof createLiveStore>;
+
+const LiveShopContext = createContext<{
+    shopId: string;
+    store: LiveStore;
+} | null>(null);
+
+function useRunning(store: LiveStore | null) {
+    useEffect(() => {
+        store?.start();
+
+        return () => store?.stop();
+    }, [store]);
+}
+
+/** One live connection for everything inside, however many pages come and go. */
+export function LiveShopProvider({
+    shopId,
+    children,
+}: {
+    shopId: string;
+    children?: ReactNode;
+}) {
+    const live = useMemo(
+        () => ({
+            shopId,
+            store: createLiveStore(shopLiveFeeds.show.url(shopId)),
+        }),
+        [shopId],
+    );
+    useRunning(live.store);
+
+    return createElement(LiveShopContext, { value: live }, children);
+}
+
+const NO_STORE = {
+    subscribe: () => () => {},
+    connected: () => true,
+};
+
+/** Whether the surrounding provider's stream is up; true where there is none. */
+export function useLiveConnected(): boolean {
+    const store = useContext(LiveShopContext)?.store;
+
+    return useSyncExternalStore(
+        store?.subscribe ?? NO_STORE.subscribe,
+        store ? () => store.getSnapshot().connected : NO_STORE.connected,
+    );
+}
+
 export function useLiveShop(
     shopId: string,
     { serverNowMs, thresholdMs, initial, initialMachines }: LiveShopOptions,
 ) {
-    // A new store only for another shop; `initial` seeds it once.
-    const store = useMemo(
-        () =>
-            createLiveStore(
-                shopLiveFeeds.show.url(shopId),
-                initial ?? {},
-                initialMachines ?? {},
-            ),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [shopId],
+    const shared = useContext(LiveShopContext);
+    const outer = shared?.shopId === shopId ? shared.store : null;
+    const own = useMemo(
+        () => (outer ? null : createLiveStore(shopLiveFeeds.show.url(shopId))),
+        [outer, shopId],
     );
+    const store = (outer ?? own)!;
+    useRunning(own);
 
     useEffect(() => {
-        store.start();
-
-        return () => store.stop();
-    }, [store]);
+        store.seed(initial ?? {}, initialMachines ?? {});
+    }, [store, initial, initialMachines]);
 
     const snapshot = useSyncExternalStore(
         store.subscribe,
@@ -260,22 +338,58 @@ export function useLiveShop(
         store.getSnapshot,
     );
     const now = useNow(serverNowMs);
+    // The server's clock against this browser's, as the first props told it.
+    const [offset] = useState(() => serverNowMs - Date.now());
+
+    const believesProps = useCallback(
+        (streamedAt: number) =>
+            serverNowMs > streamedAt + offset + PROPS_WIN_MS,
+        [serverNowMs, offset],
+    );
 
     const device = useCallback(
-        (id: string): DeviceLive => snapshot.devices[id] ?? NOTHING,
-        [snapshot],
+        (id: string): DeviceLive => {
+            const seed = initial?.[id];
+            const streamed = snapshot.devices[id];
+
+            if (!streamed) {
+                return seed ?? NOTHING;
+            }
+
+            const older =
+                seed?.state !== undefined &&
+                believesProps(streamed.state_at ?? -Infinity);
+            const behind =
+                seed?.reading !== undefined &&
+                seed.reading.ts_ms > (streamed.reading?.ts_ms ?? -Infinity);
+
+            return {
+                state: older ? seed.state : (streamed.state ?? seed?.state),
+                reading: behind ? seed.reading : streamed.reading,
+            };
+        },
+        [snapshot, initial, believesProps],
     );
     const machine = useCallback(
-        (id: string): MachineLive => snapshot.machines[id] ?? NO_CYCLE,
-        [snapshot],
+        (id: string): MachineLive => {
+            const seed = initialMachines?.[id];
+            const streamed = snapshot.machines[id];
+
+            if (!streamed || (seed && believesProps(streamed.at))) {
+                return seed ?? NO_CYCLE;
+            }
+
+            return streamed;
+        },
+        [snapshot, initialMachines, believesProps],
     );
     const ageMs = useCallback(
         (id: string): number | null => {
-            const ts = snapshot.devices[id]?.reading?.ts_ms;
+            const ts = device(id).reading?.ts_ms;
 
             return ts === undefined ? null : Math.max(0, now - ts);
         },
-        [snapshot, now],
+        [device, now],
     );
     const isStale = useCallback(
         (id: string): boolean => {
@@ -288,7 +402,6 @@ export function useLiveShop(
 
     return {
         connected: snapshot.connected,
-        devices: snapshot.devices,
         now,
         device,
         machine,

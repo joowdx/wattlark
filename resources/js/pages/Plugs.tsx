@@ -11,7 +11,6 @@ import SetupNav from '@/components/SetupNav';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import AppLayout from '@/layouts/AppLayout';
 import { accountPasswords, plugEnablements, plugs } from '@/lib/routes';
 import type { Account, FormErrors, Machine, SharedProps } from '@/types';
 
@@ -61,7 +60,7 @@ export default function Plugs({
     const byId = new Map(machines.map((m) => [m.id, m]));
 
     return (
-        <AppLayout title="Plugs" section="setup">
+        <>
             <SetupNav shopId={shopId} current="plugs" />
 
             <div className="max-w-2xl space-y-6">
@@ -132,9 +131,11 @@ export default function Plugs({
                     errors={old.mac !== undefined ? errors : {}}
                 />
             )}
-        </AppLayout>
+        </>
     );
 }
+
+Plugs.layout = { title: 'Plugs', section: 'setup' };
 
 /** One registered plug, anchored `#plug-{id}` (the Rust page's row). */
 function PlugItem({ plug, machine }: { plug: PlugRow; machine?: Machine }) {

@@ -55,6 +55,22 @@ impl Tab {
         (at[0].as_f64().unwrap(), at[1].as_f64().unwrap())
     }
 
+    /// Scrolls `el` to the middle, after the page has put its own scroll position back (a frame
+    /// after it renders), and waits until that is painted: until then a wheel or a finger lands on
+    /// what was at that point before.
+    pub async fn bring_to_centre(&self, el: &str) {
+        self.js(format!(
+            "(async () => {{
+                const frames = () => new Promise(done =>
+                    requestAnimationFrame(() => requestAnimationFrame(done)));
+                await frames();
+                {el}.scrollIntoView({{ block: 'center' }});
+                await frames();
+            }})()"
+        ))
+        .await;
+    }
+
     /// One wheel step of `dx`, `dy` pixels at `(x, y)`.
     pub async fn wheel(&self, (x, y): (f64, f64), dx: f64, dy: f64, modifiers: i64) {
         let ev = DispatchMouseEventParams::builder()

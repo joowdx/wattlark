@@ -19,7 +19,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import AppLayout from '@/layouts/AppLayout';
 import { WRITE_OFF_REASONS, withDevice } from '@/lib/labels';
 import { stock, stockEntryReversals } from '@/lib/routes';
 import type {
@@ -62,7 +61,7 @@ export default function StockShow({
     const newest = [...entries].reverse();
 
     return (
-        <AppLayout title={`${item.name} stock`} section="sales">
+        <>
             <SalesNav current="stock" />
             <div>
                 <Link
@@ -115,9 +114,14 @@ export default function StockShow({
                     </Table>
                 </div>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+StockShow.layout = ({ item }: { item: { name: string } }) => ({
+    title: `${item.name} stock`,
+    section: 'sales',
+});
 
 function RangeForm({
     action,

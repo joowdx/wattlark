@@ -39,6 +39,7 @@ Error text for a changed place:
 
 ```text
 frame: {
+  server_now_ms,
   machines: [{ id, name, kind, device_id | null, status: MachineStatus | null }],  // active, by name
   open_shift: { id, attendant, opened_ms, expected: Money } | null
 }

@@ -6,8 +6,8 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{AppShift, MachineRef, SaleResource, ShiftSummary};
-use crate::actions::machine_statuses::{self, StatusCode, StatusInputs};
-use crate::actions::plug_states;
+use crate::actions::machine_statuses::{StatusCode, StoredCycles};
+use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
     CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, SaleState, Shop, StockEntry,
 };
@@ -108,24 +108,18 @@ impl AppMachineStates {
         live: &HashMap<Uuid, PlugLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
-        let mut machines = Vec::new();
-        for entry in plug_states::of_shop(shop, live, now_ms).await?.machines {
-            let inputs = StatusInputs {
-                state: entry.state.state,
-                gap_cause: entry.state.gap_cause,
-                since_ms: entry.state.since_ms,
-                last_reading_ms: entry.state.last_reading.as_ref().map(|r| r.ts_ms),
-                run_start_ms: None,
-                open_cycle: None,
-                last_ended: None,
-            }
-            .with_stored(entry.machine.id)
-            .await?;
-            machines.push(AppMachineState {
-                id: entry.machine.id,
-                running: machine_statuses::derive(&inputs, now_ms).code == StatusCode::Running,
-            });
-        }
+        let cycles = StoredCycles::of(shop.id).await?;
+        let (fitted, _) = plug_states::fitted(shop, live, now_ms).await?;
+        let running = |machine: &Machine, plug: &PlugState| {
+            cycles.status(machine, None, plug, now_ms).code == StatusCode::Running
+        };
+        let machines = fitted
+            .into_iter()
+            .map(|(machine, plug)| AppMachineState {
+                id: machine.id,
+                running: plug.is_some_and(|(_, state)| running(&machine, &state)),
+            })
+            .collect();
         Ok(Self { machines })
     }
 }

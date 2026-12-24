@@ -48,6 +48,18 @@ impl Reading {
         .await
     }
 
+    /// [`Self::latest`] for every plug of the shop at once.
+    pub async fn latest_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT r.* FROM devices d
+             JOIN readings r ON r.device_id = d.id
+              AND r.ts_ms = (SELECT max(l.ts_ms) FROM readings l WHERE l.device_id = d.id)
+             WHERE d.shop_id = {shop}"
+        )
+        .select_as()
+        .await
+    }
+
     /// Samples of one plug in `[from_ms, to_ms)`, oldest first.
     pub async fn between(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
         db::query!(

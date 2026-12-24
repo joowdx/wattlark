@@ -8,7 +8,6 @@ import SetupNav from '@/components/SetupNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import { attendantPasswords, attendants as routes } from '@/lib/routes';
 import type { Attendant, SharedProps } from '@/types';
 
@@ -22,7 +21,7 @@ export default function Attendants({
     const [adding, setAdding] = useState(attendants.length === 0);
 
     return (
-        <AppLayout title="Attendants" section="setup">
+        <>
             <SetupNav shopId={shopId} current="attendants" />
 
             <div className="max-w-2xl space-y-4">
@@ -52,9 +51,11 @@ export default function Attendants({
                     <AttendantItem key={a.id} attendant={a} />
                 ))}
             </ul>
-        </AppLayout>
+        </>
     );
 }
+
+Attendants.layout = { title: 'Attendants', section: 'setup' };
 
 function PasswordFields({
     id,

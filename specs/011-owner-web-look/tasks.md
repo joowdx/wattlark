@@ -193,51 +193,52 @@ can be named from Status and from the side list on any page.
 
 ### Tests for User Story 3
 
-- [ ] T038 [P] [US3] Failing tests in `tests/f011_frame.rs`: `frame` as in contracts/routes.md for an
+- [X] T038 [P] [US3] Failing tests in `tests/f011_frame.rs`: `frame` as in contracts/routes.md for an
   owner with a shop, null when signed out or without a shop, active machines only, by name, the open
   shift's expected cash with owner sales in it, a partial reload of `frame` alone, and no query per
   machine
-- [ ] T039 [P] [US3] Failing vitest in `resources/js/__tests__/picture.test.tsx`: `f011 AS3-2`,
+- [X] T039 [P] [US3] Failing vitest in `resources/js/__tests__/picture.test.tsx`: `f011 AS3-2`,
   `f011 AS3-3` and `f011 AS3-4` (moves only for Running, still for every other code, dimmed when
   Offline, hidden from screen readers with the word beside it)
-- [ ] T040 [P] [US3] Failing vitest in `resources/js/__tests__/status.test.tsx`: `f011 AS3-1` order,
+- [X] T040 [P] [US3] Failing vitest in `resources/js/__tests__/status.test.tsx`: `f011 AS3-1` order,
   groups, cause and next step, and the text when nothing runs
-- [ ] T041 [P] [US3] Failing browser tests in `tests/browser_frame.rs`: AS3-5 with
+- [X] T041 [P] [US3] Failing browser tests in `tests/browser_frame.rs`: AS3-5 with
   `f011_sc005_…` (starts and stops within 2 s of the reading, on Status and in the side list, no
   reload), AS3-6 (reduced motion: no running animation, the word stays), AS3-7 (side list opens the
   machine), and that visiting another page keeps one live connection and the list's scroll
-- [ ] T042 [P] [US3] Failing browser test `f011_sc006_…` in `tests/browser_motion.rs`: 10 running
+- [X] T042 [P] [US3] Failing browser test `f011_sc006_…` in `tests/browser_motion.rs`: 10 running
   machines, the page's own frame times while scrolling and typing
 
 ### Implementation for User Story 3
 
-- [ ] T043 [US3] Put the tokens, Inter, type sizes, focus ring and motion keyframes of
+- [X] T043 [US3] Put the tokens, Inter, type sizes, focus ring and motion keyframes of
   contracts/web-ui.md into `resources/css/app.css`; print a fixed `class="dark"` with a black first
   paint in `resources/views/app.html`; delete `resources/views/app.blade.php`
-- [ ] T044 [P] [US3] Create `resources/js/components/Picture.tsx` with the mock-up's washer, dryer,
+- [X] T044 [P] [US3] Create `resources/js/components/Picture.tsx` with the mock-up's washer, dryer,
   product (12 colour pairs) and service shapes, each moving layer its own `<svg>` (research R12, R13),
   and `resources/js/components/Mosaic.tsx`
-- [ ] T045 [P] [US3] Create `resources/js/components/PageHeader.tsx`, `Tabs.tsx`, `StatTile.tsx`,
+- [X] T045 [P] [US3] Create `resources/js/components/PageHeader.tsx`, `Tabs.tsx`, `StatTile.tsx`,
   `DataTable.tsx` (cards up to 820 px, still a table to a screen reader) and `Empty.tsx`, with a vitest
   in `resources/js/__tests__/parts.test.tsx`
-- [ ] T046 [US3] Share `frame` from `src/http/middleware/handle_inertia_requests.rs` through a new
+- [X] T046 [US3] Share `frame` from `src/http/middleware/handle_inertia_requests.rs` through a new
   `src/http/resources/frame.rs`, using the state derivation in `src/actions/machine_statuses.rs`
   without cycle counts
-- [ ] T047 [US3] Split `resources/js/layouts/AppLayout.tsx` into
-  `resources/js/layouts/{AppLayout,SidePanel,BottomBar,PhoneTabs,AccountMenu}.tsx` for the three widths,
+- [X] T047 [US3] Split `resources/js/layouts/AppLayout.tsx` into
+  `resources/js/layouts/{AppLayout,SidePanel,BottomBar,SectionNav,MachineList,ShopSwitcher,AccountMenu}.tsx`
+  for the three widths (`SectionNav` is also the phone's tabs),
   keeping "Skip to content", notices, the connection banner and the failed-history banner
-- [ ] T048 [US3] Make it a persistent layout in `resources/js/app.tsx` for all pages but Login, Setup
+- [X] T048 [US3] Make it a persistent layout in `resources/js/app.tsx` for all pages but Login, Setup
   and Error, with title, section and header colour as layout props, and remove the wrapper from each
   page in `resources/js/pages/` and `resources/js/layouts/CounterLayout.tsx`
-- [ ] T049 [US3] Open the one live connection in the frame with `resources/js/hooks/useLiveShop.ts`,
+- [X] T049 [US3] Open the one live connection in the frame with `resources/js/hooks/useLiveShop.ts`,
   hand it to Status, and reload `frame` every 30 s while the page is visible; extend
   `resources/js/__tests__/useLiveShop.test.ts`
-- [ ] T050 [US3] Rebuild `resources/js/pages/Status.tsx`, `resources/js/components/MachineCard.tsx` and
+- [X] T050 [US3] Rebuild `resources/js/pages/Status.tsx`, `resources/js/components/MachineCard.tsx` and
   `resources/js/components/MachineStatusBadge.tsx`: large running cards, small ready cards, machines
   that need attention with cause and next step, live regions kept as they are
-- [ ] T051 [US3] Rebuild `resources/js/pages/MachineReadings.tsx` with the machine's picture and header
+- [X] T051 [US3] Rebuild `resources/js/pages/MachineReadings.tsx` with the machine's picture and header
   colour, and the chart colours in `resources/js/components/PowerChart.tsx`
-- [ ] T052 [US3] Update `resources/js/__tests__/layouts.test.tsx`, `tests/browser_live.rs`,
+- [X] T052 [US3] Update `resources/js/__tests__/layouts.test.tsx`, `tests/browser_live.rs`,
   `tests/browser_states.rs` and `tests/browser_readings.rs` for the new markup, without dropping a check
 
 **Checkpoint**: Status, the machine page and the frame have the new look; other pages work inside it.
@@ -270,10 +271,12 @@ the contracts/web-ui.md table works.
   `resources/js/components/{Field,FormError,Choice,DateField,DateTimeField,ConfirmButton,SearchList,Notices,Heading}.tsx`
   to the contract's one look
 - [ ] T058 [US4] Replace `resources/js/components/SalesNav.tsx` and `SetupNav.tsx` with `Tabs`, in the
-  spec's order, and point Sales at Shifts in `resources/js/lib/nav.ts`
+  spec's order with Held records after Voids once there was one, and point Sales at Shifts in
+  `resources/js/lib/nav.ts`
 - [ ] T059 [P] [US4] Sales, Shifts: `resources/js/pages/Shifts/{Index,Show,NoShift}.tsx`,
-  `resources/js/components/{ShiftSummary,CloseShift,SaleList,SaleVoid}.tsx`
-- [ ] T060 [P] [US4] Sales, Voids: `resources/js/pages/VoidRequests.tsx`
+  `resources/js/components/{ShiftSummary,CloseShift,SaleList,SaleVoid,ShiftAdjustment,ShiftNotes,CountedTogether,LateTimes,OfflineNotice}.tsx`
+- [ ] T060 [P] [US4] Sales, Voids and Held records: `resources/js/pages/{VoidRequests,HeldRecords}.tsx`,
+  `resources/js/components/HeldRecordCard.tsx`
 - [ ] T061 [P] [US4] Sales, Item totals and Stock: `resources/js/pages/ItemSales.tsx`,
   `resources/js/pages/Stock/{Index,Show}.tsx`, with `colour` added in `src/http/handlers/item_sales.rs`
   and `src/http/handlers/stock.rs`

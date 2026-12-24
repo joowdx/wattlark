@@ -9,7 +9,6 @@ import ShiftSummary from '@/components/ShiftSummary';
 import { VoidNote } from '@/components/SaleVoid';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import { withDevice } from '@/lib/labels';
 import { shiftReconciliations } from '@/lib/routes';
 import type {
@@ -41,7 +40,7 @@ export default function ShiftShow({
     const open = shift.closed_ms === null;
 
     return (
-        <AppLayout title={`${shift.attendant}'s shift`} section="sales">
+        <>
             <SalesNav current="shifts" />
             <Heading
                 title={`${shift.attendant}'s shift`}
@@ -128,6 +127,11 @@ export default function ShiftShow({
                     )}
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+ShiftShow.layout = ({ shift }: { shift: Summary }) => ({
+    title: `${shift.attendant}'s shift`,
+    section: 'sales',
+});

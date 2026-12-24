@@ -21,6 +21,7 @@ mod server_run;
 mod shift;
 mod shop;
 mod stock_entry;
+mod unrecognised_activity;
 mod user;
 mod void;
 
@@ -34,8 +35,7 @@ pub use catalogue_item::{
     CatalogueItem, CatalogueItemFactory, CatalogueItemPolicy, ItemKind, ItemPrice,
 };
 pub use cycle::{
-    Closing as CycleClosing, Cycle, CycleFlag, CycleGap, CycleStatus, IncompleteReason,
-    UnrecognisedActivity, Witness,
+    Closing as CycleClosing, Cycle, CycleFlag, CycleGap, CycleStatus, IncompleteReason, Witness,
 };
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
@@ -59,5 +59,6 @@ pub use server_run::ServerRun;
 pub use shift::{Adjustment, AfterClosing, Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shop::{Shop, ShopFactory};
 pub use stock_entry::{StockEntry, StockEntryFactory, StockEntryPolicy, StockType, WriteOffReason};
+pub use unrecognised_activity::UnrecognisedActivity;
 pub use user::{Role, User, UserFactory};
 pub use void::{Outcome, SaleState, VoidDecision, VoidHistory, VoidRequest, VoidRequestPolicy};

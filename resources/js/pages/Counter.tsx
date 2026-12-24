@@ -90,3 +90,5 @@ export default function Counter({
         </CounterLayout>
     );
 }
+
+Counter.layout = { title: 'Counter', section: 'sales' };

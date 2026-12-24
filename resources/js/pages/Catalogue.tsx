@@ -9,7 +9,6 @@ import SetupNav from '@/components/SetupNav';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import { ITEM_KINDS } from '@/lib/labels';
 import { catalogueItems as routes } from '@/lib/routes';
 import type { CatalogueItem, ItemKind, SharedProps } from '@/types';
@@ -26,7 +25,7 @@ export default function Catalogue({
     const [adding, setAdding] = useState(items.length === 0);
 
     return (
-        <AppLayout title="Price list" section="setup">
+        <>
             <SetupNav shopId={shop.id} current="items" />
 
             <div className="max-w-2xl space-y-4">
@@ -55,9 +54,11 @@ export default function Catalogue({
                     <ItemRow key={item.id} item={item} />
                 ))}
             </ul>
-        </AppLayout>
+        </>
     );
 }
+
+Catalogue.layout = { title: 'Price list', section: 'setup' };
 
 function AddItem({
     shopId,

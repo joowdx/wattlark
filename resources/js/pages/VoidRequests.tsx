@@ -16,7 +16,6 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import AppLayout from '@/layouts/AppLayout';
 import { PAYMENTS, withDevice } from '@/lib/labels';
 import { voidDecisions } from '@/lib/routes';
 import type { SharedProps, VoidRequestRow } from '@/types';
@@ -32,7 +31,7 @@ export default function VoidRequests({
     const decided = requests.filter((r) => r.decision);
 
     return (
-        <AppLayout title="Voids" section="sales">
+        <>
             <SalesNav current="voids" />
             <section
                 aria-labelledby="voids-pending"
@@ -75,9 +74,11 @@ export default function VoidRequests({
                     </ul>
                 </section>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+VoidRequests.layout = { title: 'Voids', section: 'sales' };
 
 function SaleLine({ request, tz }: { request: VoidRequestRow; tz: string }) {
     const { sale, decision } = request;

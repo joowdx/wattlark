@@ -13,7 +13,6 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import AppLayout from '@/layouts/AppLayout';
 import { phoneEnrolments, phones as routes } from '@/lib/routes';
 import type {
     EnrolmentShown,
@@ -42,7 +41,7 @@ export default function Phones({
     const [adding, setAdding] = useState(false);
 
     return (
-        <AppLayout title="Phones" section="setup">
+        <>
             <SetupNav shopId={shopId} current="phones" />
 
             <div className="max-w-2xl space-y-4">
@@ -80,9 +79,11 @@ export default function Phones({
                     <PhoneItem key={p.id} phone={p} />
                 ))}
             </ul>
-        </AppLayout>
+        </>
     );
 }
+
+Phones.layout = { title: 'Phones', section: 'setup' };
 
 function EnrolPhone({
     shopId,

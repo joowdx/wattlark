@@ -4,7 +4,6 @@ import FormError from '@/components/FormError';
 import Heading from '@/components/Heading';
 import Choice from '@/components/Choice';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
 import { shops as shopRoutes } from '@/lib/routes';
 import type { SharedProps } from '@/types';
@@ -75,14 +74,14 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
     }
 
     return (
-        <AppLayout title="Add a shop" section="setup">
-            <div className="max-w-2xl space-y-6">
-                <Heading
-                    title="Add a shop"
-                    description="Plugs, machines and accounts all belong to a shop."
-                />
-                {form}
-            </div>
-        </AppLayout>
+        <div className="max-w-2xl space-y-6">
+            <Heading
+                title="Add a shop"
+                description="Plugs, machines and accounts all belong to a shop."
+            />
+            {form}
+        </div>
     );
 }
+
+ShopsCreate.layout = { title: 'Add a shop', section: 'setup' };

@@ -140,7 +140,8 @@ impl Tab {
     /// Whether the page fits the window's width with no sideways scroll.
     pub async fn fits(&self, path: &str, width: i64) {
         assert_eq!(self.js("window.innerWidth").await, width, "{path}");
-        let fits = "document.documentElement.scrollWidth <= document.documentElement.clientWidth";
+        // `main` scrolls inside the frame, so it hides its own overflow from the document.
+        let fits = "[document.documentElement, document.querySelector('main')].every(e => e.scrollWidth <= e.clientWidth)";
         assert_eq!(
             self.js(fits).await,
             true,

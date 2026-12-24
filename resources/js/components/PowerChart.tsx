@@ -103,6 +103,7 @@ export default function PowerChart({
     gaps,
     tz,
     label,
+    colour,
     bands = [],
     onGesture = () => {},
 }: {
@@ -112,6 +113,8 @@ export default function PowerChart({
     gaps: readonly Gap[];
     tz: string;
     label: string;
+    /** The line's colour: the machine's own. */
+    colour: string;
     bands?: readonly ChartBand[];
     /** Wheel, trackpad and pinch steps over the plot (008). */
     onGesture?: (g: Gesture) => void;
@@ -245,11 +248,16 @@ export default function PowerChart({
                     ))}
                     {paths.map((p, i) => (
                         <g key={i} clipPath={`url(#${clip})`}>
-                            <path d={p.area} className="fill-primary/10" />
+                            <path
+                                d={p.area}
+                                style={{ fill: colour }}
+                                className="opacity-28"
+                            />
                             <path
                                 d={p.line}
-                                className="fill-none stroke-primary"
-                                strokeWidth={1.5}
+                                className="fill-none"
+                                style={{ stroke: colour }}
+                                strokeWidth={2.5}
                                 strokeLinejoin="round"
                                 vectorEffect="non-scaling-stroke"
                             />
@@ -289,7 +297,7 @@ export default function PowerChart({
                 {Array.from({ length: TICKS + 1 }, (_, i) => (
                     <span
                         key={i}
-                        className="absolute"
+                        className="absolute whitespace-nowrap"
                         style={{
                             left: pct(i, TICKS),
                             transform:
