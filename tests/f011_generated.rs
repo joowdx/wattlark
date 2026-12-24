@@ -10,6 +10,7 @@ use app::actions::reconciliations::{MachineRow, Period, Reconciliation, reconcil
 use app::models::{Outcome, ReconciliationInputs, Sale, Shift, StockEntry};
 use app::services::Clock;
 use app::support::fake::ManualClock;
+use f011_common::f010::f003::queue::put_in;
 use f011_common::f010::f003::shifts::{at, set};
 use f011_common::f010::f003::*;
 use f011_common::f010::kit;
@@ -148,6 +149,9 @@ async fn f011_sc003_every_owner_sale_is_counted_once(app: Application) {
                 let lines = [p.line(item, quantity).await];
                 let sale = owner_sells(&app, p, open.as_ref(), None, &lines).await;
                 assert_eq!(sale.shift_id, open.as_ref().map(|s| s.id));
+                for machine in [&p.washer, &p.dryer] {
+                    put_in(&sale, machine.id, sale.ts_ms).await;
+                }
                 let voided = dice.roll(4) == 0;
                 if voided {
                     app.post(format!("/sales/{}/void-requests", sale.id))

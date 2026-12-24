@@ -5,16 +5,17 @@
 mod f013_common;
 
 use app::actions::reconciliations::{
-    CycleIn, Inputs, LineIn, MachineIn, MachineRow, Period, Reconciliation, ShiftIn, reconcile,
+    CycleIn, Inputs, MachineIn, MachineRow, Period, Reconciliation, RunIn, ShiftIn, reconcile,
 };
 use app::actions::sales::NewLine;
 use app::actions::void_decisions;
 use app::models::{
     ApplianceProfile, Assignment, Cycle, CycleStatus, Machine, MachineKind, Outcome, Plug,
-    ReconciliationInputs, SaleState, StockEntry, StockType, VoidRequest,
+    ReconciliationInputs, Sale, SaleState, Shift, StockEntry, StockType, VoidRequest,
 };
 use app::services::{shift_totals, stock_figures};
 use app::support::now_ms;
+use f013_common::f010::f003::queue::put_in;
 use f013_common::f010::{Kit, kit};
 use f013_common::{
     MINUTE, Signed, ask, by_gcash, counted, key, opening, outcomes, owner_sells_line, shift_of,
@@ -129,8 +130,8 @@ enum Step {
 /// A day in the numbers of a tablet whose next record is `first`: the same for the same dice.
 fn day(kit: &Kit, dice: &mut Dice, first: i64) -> Vec<Step> {
     let soap = kit.product.id;
-    let line = |item: Uuid, machine: Option<Uuid>, quantity: i64, price: i64| {
-        json!([{ "item_id": item, "quantity": quantity, "machine_id": machine,
+    let line = |item: Uuid, quantity: i64, price: i64| {
+        json!([{ "item_id": item, "quantity": quantity,
                  "shown_minor": price }])
     };
     let mut seq = first;
@@ -147,15 +148,9 @@ fn day(kit: &Kit, dice: &mut Dice, first: i64) -> Vec<Step> {
             0..=6 => {
                 let quantity = 1 + dice.roll(3);
                 let (lines, machine) = match dice.roll(3) {
-                    0 => (
-                        line(kit.pos.wash.id, Some(kit.pos.washer.id), quantity, 6_000),
-                        Some(0),
-                    ),
-                    1 => (
-                        line(kit.pos.dry.id, Some(kit.pos.dryer.id), quantity, 5_000),
-                        Some(1),
-                    ),
-                    _ => (line(soap, None, quantity, 1_500), None),
+                    0 => (line(kit.pos.wash.id, quantity, 6_000), Some(0)),
+                    1 => (line(kit.pos.dry.id, quantity, 5_000), Some(1)),
+                    _ => (line(soap, quantity, 1_500), None),
                 };
                 // Mostly the machine runs as often as it was sold.
                 if let Some(machine) = machine {
@@ -206,8 +201,19 @@ struct Read {
     machines: Verdicts,
 }
 
+/// What was sold in the shift goes into its machine at once.
+async fn put_in_all(kit: &Kit, shift: &Shift) {
+    let sales = Sale::query().filter(Sale::shift_id.eq(shift.id));
+    for sale in sales.get().await.unwrap() {
+        for machine in [&kit.pos.washer, &kit.pos.dryer] {
+            put_in(&sale, machine.id, sale.ts_ms).await;
+        }
+    }
+}
+
 async fn read(kit: &Kit, first: i64) -> Read {
     let shift = shift_of(first).await;
+    put_in_all(kit, &shift).await;
     let totals = shift_totals::of(std::slice::from_ref(&shift)).await;
     let totals = &totals.unwrap()[&shift.id];
     let expected = totals
@@ -343,17 +349,15 @@ fn crowded(dice: &mut Dice) -> Inputs {
             }
         })
         .collect();
-    let lines = (0..30)
+    let runs = (0..30)
         .map(|_| {
             let shift = &shifts[dice.roll(5) as usize];
             let length = shift.closed_ms.unwrap() - shift.opened_ms;
-            LineIn {
-                sale_id: uuid7(),
-                shift_id: Some(shift.id),
+            RunIn {
+                order_id: uuid7(),
                 machine_id: machine.id,
-                quantity: 1,
                 ts_ms: shift.opened_ms + dice.roll((length / MINUTE) as u64) * MINUTE,
-                recorded_by: shift.opened_by,
+                put_in_by: shift.opened_by,
                 item_name: "Wash".to_owned(),
                 state: SaleState::Recorded,
                 approved_ms: None,
@@ -378,7 +382,7 @@ fn crowded(dice: &mut Dice) -> Inputs {
         .collect();
     Inputs {
         shifts,
-        lines,
+        runs,
         cycles,
         machines: vec![machine],
         ..Inputs::default()
@@ -415,8 +419,10 @@ fn f013_as6_7_shifts_open_at_once_are_checked_as_one() {
             let ids = group(&inputs.shifts, shift.id);
             let of = |id: Uuid| reconcile(&inputs, &Period::Shift(id), GRACE, now);
             let found = of(shift.id);
-            let sold = inputs.lines.iter();
-            let sold = sold.filter(|l| l.shift_id.is_some_and(|id| ids.contains(&id)));
+            let sold = inputs.runs.iter().filter(|r| {
+                let mut shifts = inputs.shifts.iter().filter(|s| ids.contains(&s.id));
+                shifts.any(|s| s.opened_ms <= r.ts_ms && s.closed_ms.is_none_or(|c| r.ts_ms < c))
+            });
             assert_eq!(found.rows[0].sold, sold.count() as i64, "round {round}");
             let mut others = found.together.clone();
             others.sort();
@@ -448,8 +454,7 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
     let plugs = metered(&kit).await;
     let wash = |shift: i64, quantity: i64| {
         json!({ "shift": { "key": key(shift) }, "payment": "cash",
-                "lines": [{ "item_id": kit.pos.wash.id, "quantity": quantity,
-                            "machine_id": kit.pos.washer.id, "shown_minor": 6_000 }] })
+                "lines": [{ "item_id": kit.pos.wash.id, "quantity": quantity, "shown_minor": 6_000 }] })
     };
     // Two washes in each shift; the machine cannot tell whose were whose.
     for minute in [3, 8, 14, 17] {
@@ -469,9 +474,12 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
     let second = f013_common::outcomes_from(&app, f013_common::SECOND_TOKEN, &other).await;
     assert_eq!(second, ["stored"; 3]);
 
+    for shift in [1, 101] {
+        put_in_all(&kit, &shift_of(shift).await).await;
+    }
     for (shift, name) in [(1, "ben"), (101, "ana")] {
-        let id = shift_of(shift).await.id;
-        app.get(format!("/shifts/{id}/reconciliation"))
+        let shift = shift_of(shift).await;
+        app.get(format!("/shifts/{}/reconciliation", shift.id))
             .acting_as(&kit.pos.owner)
             .await
             .assert_inertia()
@@ -497,11 +505,11 @@ async fn f013_as6_7_a_sale_made_after_closing_goes_by_its_time(app: Application)
     let wash = async || {
         let line = NewLine {
             item_id: kit.pos.wash.id,
-            machine_id: Some(kit.pos.washer.id),
             quantity: 1,
             shown_minor: 6_000,
         };
-        owner_sells_line(&kit, Some(&shift), line).await;
+        let sale = owner_sells_line(&kit, Some(&shift), line).await;
+        put_in(&sale, kit.pos.washer.id, now_ms()).await;
         cycle(&plugs[0], now_ms()).await;
     };
     // One in the shift, one inside the grace window after it, one past that window.

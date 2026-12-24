@@ -63,7 +63,6 @@ pub async fn two_days(app: &Application) -> Days {
     create!(Event {
         shop_id: p.shop.id,
         device_id: None,
-        machine_id: None,
         kind: EventKind::ClockAdjusted,
         cause: None,
         started_ms: jumped,

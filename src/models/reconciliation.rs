@@ -13,7 +13,7 @@ pub struct ReconciliationInputs;
 
 impl ReconciliationInputs {
     /// The rows of `shop` for `period`: its shifts with those open at the same time and those
-    /// beside them, the machine sale lines of that time, and what the plugs witnessed from the
+    /// beside them, the runs put in a machine in that time, and what the plugs witnessed from the
     /// first opening to the last close plus `grace_ms` (or to now while open).
     pub async fn load(
         shop: Uuid,
@@ -29,7 +29,7 @@ impl ReconciliationInputs {
             .iter()
             .map(|s| s.closed_ms.map_or(after_now, |c| c + grace_ms + 1))
             .max();
-        // Days read every sale and cycle of the days, for the ones no shift owns (011 R5).
+        // Days read every run and cycle of the days, for the ones no shift owns (011 R5).
         let (start_ms, end_ms) = match *period {
             Period::Shift(_) => (first.unwrap_or(0), last.unwrap_or(after_now)),
             Period::Days { from_ms, to_ms, .. } => {
@@ -37,10 +37,9 @@ impl ReconciliationInputs {
                 (first.unwrap_or(from).min(from), last.unwrap_or(to).max(to))
             }
         };
-        let sale_shifts: Vec<Uuid> = chosen.iter().map(|s| s.id).collect();
         let shifts = touching(shop, start_ms - grace_ms, end_ms).await?;
         Ok(Inputs {
-            lines: activity::lines(shop, &sale_shifts, start_ms, end_ms).await?,
+            runs: activity::runs(shop, start_ms, end_ms).await?,
             cycles: activity::cycles(shop, start_ms, end_ms).await?,
             unrecognised: activity::unrecognised(shop, start_ms, end_ms).await?,
             events: events(shop, start_ms, end_ms).await?,

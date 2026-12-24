@@ -141,7 +141,6 @@ pub(super) fn line_data(line: &SaleLine) -> Value {
         "item_id": line.item_id,
         "item_name": line.item_name,
         "item_kind": line.item_kind,
-        "machine_id": line.machine_id,
         "quantity": line.quantity,
         "unit_price_minor": line.unit_price_minor,
         "line_total_minor": line.line_total_minor,

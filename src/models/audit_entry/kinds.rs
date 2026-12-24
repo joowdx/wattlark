@@ -22,6 +22,12 @@ pub enum AuditEntity {
     /// What a phone sent after waiting (spec 013); only a held one has entries of its own.
     PhoneRecord,
     PaymentMethod,
+    /// What a sale of a wash or a dry made (spec 014).
+    Order,
+    QueueEntry,
+    /// A payment of a sale to be paid later.
+    Payment,
+    PaymentUndo,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

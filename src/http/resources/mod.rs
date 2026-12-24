@@ -17,7 +17,9 @@ pub mod labels;
 mod live_events;
 mod machine_readings;
 mod machines;
+mod method_sales;
 mod money;
+mod no_shift_rows;
 mod payment_methods;
 mod phones;
 mod plug_pages;
@@ -53,7 +55,9 @@ pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
+pub use method_sales::MethodSaleResource;
 pub use money::MoneyResource;
+pub use no_shift_rows::NoShiftRow;
 pub use payment_methods::{
     AppMethodTotal, AppPaymentMethods, CodeReading, MethodRef, MethodTotalResource,
     PaymentMethodRow,
@@ -70,8 +74,8 @@ pub use reconciliations::{
     TogetherResource,
 };
 pub use sale_payments::SalePaymentResource;
-pub use sales::{MachineRef, MethodSaleResource, SaleResource, VoidInfo};
-pub use shifts::{NoShiftRow, ShiftSummary};
+pub use sales::{SaleResource, VoidInfo};
+pub use shifts::ShiftSummary;
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use status_pages::{StatusDevice, StatusMachine, StatusPage};

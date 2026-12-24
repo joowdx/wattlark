@@ -1,5 +1,5 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 015 and 016 against the test functions named after
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015 and 016 against the test functions named after
 //! it, in Rust, vitest and the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 pub use test_names::{js_test_names, kotlin_test_names, test_names};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 13] = [
+pub const SPECS: [(&str, &str); 14] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -30,13 +30,14 @@ pub const SPECS: [(&str, &str); 13] = [
     ("010", "010"),
     ("011", "011"),
     ("013", "013"),
+    ("014", "014"),
     ("015", "015"),
     ("016", "016"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 28] = [
+pub const OWNER_GATES: [(&str, &str); 30] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -59,6 +60,8 @@ pub const OWNER_GATES: [(&str, &str); 28] = [
     ("013/SC-004", "measured on the shop's tablet: 100 waiting records sent, app open and closed (quickstart M1)"),
     ("013/SC-008", "walk-through: an attendant says what the offline app means (quickstart step 14)"),
     ("013/SC-009", "walk-through: an attendant timed unlocking with a PIN (quickstart step 7)"),
+    ("014/SC-001", "walk-through: an attendant timed selling a wash and a dry with a name (quickstart step 1)"),
+    ("014/SC-003", "walk-through: an attendant timed finding an order by name and by number (quickstart step 10)"),
     ("015/SC-001", "walk-through: the owner timed adding a method with its code (quickstart step 2)"),
     ("015/SC-005", "measured with real codes: three banks' apps read them with the amount (quickstart M2)"),
     ("015/SC-008", "measured with real receipts: how many numbers are read right (quickstart M3)"),

@@ -128,7 +128,7 @@ pub fn sachets(kit: &Kit, shift: i64) -> Value {
     json!({
         "shift": { "key": key(shift) },
         "payment": "cash",
-        "lines": [{ "item_id": kit.product.id, "quantity": 2, "machine_id": null,
+        "lines": [{ "item_id": kit.product.id, "quantity": 2,
                     "shown_minor": 1_500 }],
     })
 }
@@ -216,7 +216,6 @@ pub async fn second_tablet(kit: &Kit) -> Phone {
 pub async fn owner_sells(kit: &Kit, shown: Option<&Shift>) -> Sale {
     let sachet = NewLine {
         item_id: kit.product.id,
-        machine_id: None,
         quantity: 1,
         shown_minor: 1_500,
     };

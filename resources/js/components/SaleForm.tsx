@@ -5,21 +5,15 @@ import FormError from '@/components/FormError';
 import ItemCards from '@/components/ItemCards';
 import PaymentChoice, { CASH } from '@/components/PaymentChoice';
 import Picture from '@/components/Picture';
-import {
-    MachineField,
-    QuantityField,
-    needsMachine,
-    soleMachine,
-} from '@/components/SaleLineFields';
+import { QuantityField } from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
-import type { CounterItem, CounterMachine, CounterMethod } from '@/types';
+import type { CounterItem, CounterMethod } from '@/types';
 
 type Draft = {
     key: number;
     item_id: string;
-    machine_id: string;
     quantity: string;
 };
 
@@ -38,7 +32,6 @@ export default function SaleForm({
     shiftId,
     currency,
     items,
-    machines,
     methods,
     submitKey,
     stopped = false,
@@ -48,7 +41,6 @@ export default function SaleForm({
     shiftId: string | null;
     currency: string;
     items: CounterItem[];
-    machines: CounterMachine[];
     methods: CounterMethod[];
     submitKey: string;
     stopped?: boolean;
@@ -93,12 +85,10 @@ export default function SaleForm({
         // The button that was pressed is gone, so the keyboard goes on from the total.
         total.current?.focus();
     };
-    /** One more of the item; a wash that could go into another machine is a line of its own. */
     const pick = (item: CounterItem) => {
-        const machine_id = soleMachine(item, machines);
-        const line = data.lines.findLast((l) => l.item_id === item.id);
+        const line = data.lines.find((l) => l.item_id === item.id);
 
-        if (line && (machine_id !== '' || !needsMachine(item))) {
+        if (line) {
             setLine(line.key, { quantity: String(units(line) + 1) });
 
             return;
@@ -106,7 +96,7 @@ export default function SaleForm({
 
         form.setData('lines', [
             ...data.lines,
-            { key: next, item_id: item.id, machine_id, quantity: '1' },
+            { key: next, item_id: item.id, quantity: '1' },
         ]);
         setNext(next + 1);
     };
@@ -119,7 +109,6 @@ export default function SaleForm({
         reference: method?.asks_reference ? d.reference : null,
         lines: d.lines.map((l) => ({
             item_id: l.item_id,
-            machine_id: l.machine_id || null,
             quantity: units(l),
             shown_minor: price(l),
         })),
@@ -177,7 +166,6 @@ export default function SaleForm({
                                         price(line) * units(line),
                                         currency,
                                     )}
-                                    machines={machines}
                                     error={(field) => lineError(i, field)}
                                     onChange={(change) =>
                                         setLine(line.key, change)
@@ -243,7 +231,6 @@ function SaleLine({
     line,
     item,
     amount,
-    machines,
     error,
     onChange,
     onRemove,
@@ -252,7 +239,6 @@ function SaleLine({
     /** Missing once it left the price list. */
     item: CounterItem | undefined;
     amount: string;
-    machines: CounterMachine[];
     error: (field: string) => string | undefined;
     onChange: (change: Partial<Draft>) => void;
     onRemove: () => void;
@@ -301,17 +287,6 @@ function SaleLine({
                             {message}
                         </p>
                     ),
-            )}
-            {item && needsMachine(item) && (
-                <MachineField
-                    id={`${id}-machine`}
-                    kind={item.kind}
-                    itemName={item.name}
-                    machines={machines}
-                    value={line.machine_id}
-                    onChange={(machine_id) => onChange({ machine_id })}
-                    error={error('machine_id')}
-                />
             )}
         </li>
     );

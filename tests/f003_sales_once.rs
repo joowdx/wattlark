@@ -1,11 +1,12 @@
 //! 003 AS1-8, SC-005, SC-006 and FR-021: a sale is stored once however often it is sent, every
-//! machine-service line names exactly one machine of its kind, and nothing is recorded while the
+//! wash and dry put in names exactly one machine of its kind, and nothing is recorded while the
 //! change history is broken.
 
 mod f003_common;
 
-use app::models::{AuditEntry, ItemKind, Machine, MachineKind, SaleLine, Shift};
+use app::models::{AuditEntry, Machine, QueueEntry, Shift};
 use app::services::AuditGate;
+use f003_common::queue::put_in;
 use f003_common::*;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -55,7 +56,7 @@ async fn f003_sc005_a_retried_submission_stores_one_sale(app: Application) {
 }
 
 #[laravel::test]
-async fn f003_sc006_every_machine_line_names_one_machine(app: Application) {
+async fn f003_sc006_every_wash_and_dry_put_in_names_one_machine(app: Application) {
     let p = pos().await;
     let shift = open_shift(&app, &p.ana, &p).await;
     let items = [&p.wash, &p.dry, &p.detergent];
@@ -70,26 +71,18 @@ async fn f003_sc006_every_machine_line_names_one_machine(app: Application) {
             let item = items[next(3) as usize];
             lines.push(p.line(item, 1 + next(4) as i64).await);
         }
-        sell(&app, &p.owner, &p, &shift, None, &lines).await;
+        let sale = sell(&app, &p.owner, &p, &shift, None, &lines).await;
+        put_in(&sale, p.washer.id, sale.ts_ms).await;
+        put_in(&sale, p.dryer.id, sale.ts_ms).await;
     }
 
     let machines = Machine::query().get().await.unwrap();
-    let lines = SaleLine::query().get().await.unwrap();
-    assert!(lines.len() >= 25);
-    for line in lines {
-        let kind = line
-            .machine_id
-            .map(|id| machines.iter().find(|m| m.id == id).unwrap().kind);
-        let expected = match line.item_kind {
-            ItemKind::Washer => Some(MachineKind::Washer),
-            ItemKind::Dryer => Some(MachineKind::Dryer),
-            ItemKind::Product | ItemKind::Service => None,
-        };
-        assert_eq!(
-            kind, expected,
-            "line {} of sale {}",
-            line.line_no, line.sale_id
-        );
+    let entries = QueueEntry::query().get().await.unwrap();
+    assert!(entries.len() >= 25);
+    for entry in entries {
+        let machine = machines.iter().find(|m| Some(m.id) == entry.machine_id);
+        assert_eq!(machine.map(|m| m.kind), entry.run_kind);
+        assert!(entry.run_kind.is_some());
     }
 }
 

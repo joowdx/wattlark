@@ -21,6 +21,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
+use crate::f003_common::queue::put_in;
 use crate::f003_common::{Pos, pos};
 
 pub struct Kit {
@@ -203,6 +204,7 @@ pub async fn close_shift(shift: &Shift, closed_ms: i64) -> Shift {
     Shift::find(id).await.unwrap().unwrap()
 }
 
+/// A sale of `quantity` of `item`, all put in `machine` when it was sold.
 pub async fn sale(
     shift: &Shift,
     item: &CatalogueItem,
@@ -214,12 +216,11 @@ pub async fn sale(
         item_id: item.id,
         item_name: item.name.clone(),
         item_kind: item.kind,
-        machine_id: machine.filter(|_| item.kind.machine().is_some()),
         quantity,
         unit_price_minor: 6_000,
     };
     let (shop, shift_id, by) = (shift.shop_id, shift.id, shift.opened_by);
-    Sale::factory()
+    let sale = Sale::factory()
         .state(move |s, _| {
             s.shop_id(shop)
                 .shift_id(shift_id)
@@ -230,7 +231,11 @@ pub async fn sale(
         .lines(vec![line])
         .create()
         .await
-        .unwrap()
+        .unwrap();
+    if let Some(machine) = machine.filter(|_| item.kind.machine().is_some()) {
+        put_in(&sale, machine, ts_ms).await;
+    }
+    sale
 }
 
 /// The machine rows of a reconciliation page.

@@ -5,7 +5,7 @@
 mod f010;
 mod f016_common;
 
-use app::models::{CatalogueItem, ItemKind, LineSpec, Machine, Sale, Shift};
+use app::models::{CatalogueItem, LineSpec, Sale, Shift};
 use app::support::{now_ms, shop_time};
 use f016_common::*;
 use laravel::testing::prelude::*;
@@ -29,12 +29,10 @@ fn pictures(value: &Value, found: &mut Vec<(String, Value, Value)>) {
 
 /// A sale of one of each item, in `shift` or in none.
 async fn sold(fx: &Fx, items: &[&CatalogueItem], shift: Option<&Shift>) -> Sale {
-    let washer = Machine::factory().recycle(&fx.shop).create().await.unwrap();
     let lines = items.iter().map(|item| LineSpec {
         item_id: item.id,
         item_name: item.name.clone(),
         item_kind: item.kind,
-        machine_id: (item.kind == ItemKind::Washer).then_some(washer.id),
         quantity: 1,
         unit_price_minor: 1_500,
     });

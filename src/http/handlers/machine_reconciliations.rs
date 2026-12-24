@@ -68,7 +68,7 @@ pub async fn show(
         let inputs = ReconciliationInputs::load(shop.id, &period, grace, now).await?;
         let whole = reconcile(&inputs, &period, grace, now);
         let line = timeline(&inputs, &period, machine.id, grace, now).or_abort(404)?;
-        let recorders: Vec<Uuid> = inputs.lines.iter().map(|l| l.recorded_by).collect();
+        let recorders: Vec<Uuid> = inputs.runs.iter().map(|r| r.put_in_by).collect();
         let names = User::names(recorders).await?;
         row = Some(RowResource::new(&line.row, &resource));
         no_shift = line

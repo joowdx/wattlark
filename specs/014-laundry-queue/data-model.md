@@ -152,7 +152,7 @@ Written with each row, in the same save. No entry holds a name.
 
 | Entity, action | Data |
 |---|---|
-| `order`, create | sale, number, washes, dries |
+| `order`, create | sale, number given, number, washes, dries |
 | `queue_entry`, record | all columns; `named` says only that a name was set |
 | `payment`, record | sale, shift, amount, payment fields as for a sale, made times, tablet's record |
 | `payment_undo`, request, approve, reject | as for `void` |

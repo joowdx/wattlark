@@ -19,8 +19,8 @@ import SaleForm from '@/components/SaleForm';
 import Counter from '@/pages/Counter';
 import type { CounterMethod, OpenShift, Sale } from '@/types';
 
-// The sale form (003 T053): the machine select follows the item's kind, a server error shows on
-// its line, and the button cannot be pressed twice while a sale is on its way.
+// The sale form (003 T053): a server error shows on its line, and the button cannot be
+// pressed twice while a sale is on its way.
 
 const state = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -123,12 +123,6 @@ const items = [
         ...unstocked,
     },
 ];
-const machines = [
-    { id: 'w1', name: 'Washer 1', kind: 'washer' as const },
-    { id: 'w2', name: 'Washer 2', kind: 'washer' as const },
-    { id: 'd1', name: 'Dryer 1', kind: 'dryer' as const },
-];
-
 const gcash: CounterMethod = {
     id: 'm-gcash',
     version_id: 'v-gcash',
@@ -150,7 +144,6 @@ function sale(methods: CounterMethod[] = [debit, gcash]) {
             shopId="shop-1"
             shiftId="s1"
             items={items}
-            machines={machines}
             currency="PHP"
             methods={methods}
             submitKey="k1"
@@ -168,47 +161,12 @@ const lines = () =>
         'listitem',
     );
 
-function pick(label: string | RegExp, option: string) {
-    fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' });
-    fireEvent.click(screen.getByRole('option', { name: option }));
-}
-
 const payBy = (name: string) =>
     act(() => {
         fireEvent.click(screen.getByRole('radio', { name }));
     });
 
-function optionsOf(label: string | RegExp): string[] {
-    fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' });
-    const names = screen.getAllByRole('option').map((o) => o.textContent ?? '');
-    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
-
-    return names;
-}
-
 describe('SaleForm', () => {
-    it('offers only the machines of the item’s kind, and none for goods', () => {
-        sale();
-        add('Wash');
-        expect(optionsOf(/which washer/i)).toEqual([
-            'Pick the washer',
-            'Washer 1',
-            'Washer 2',
-        ]);
-
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Wash' }));
-        add('Dry');
-        expect(screen.queryByLabelText(/which washer/i)).toBeNull();
-        // The only dryer is picked for the attendant.
-        expect(screen.getByLabelText(/which dryer/i).textContent).toContain(
-            'Dryer 1',
-        );
-
-        fireEvent.click(screen.getByRole('button', { name: 'Remove Dry' }));
-        add('Detergent');
-        expect(screen.queryByLabelText(/which/i)).toBeNull();
-    });
-
     it('f015 AS2-9 shows the code for the total of the sale', () => {
         const code = {
             kind: 'personal' as const,
@@ -225,10 +183,9 @@ describe('SaleForm', () => {
         expect(source()).toContain('amount_minor=10000&');
     });
 
-    it('sends the shown price and the machine, and no machine for goods', () => {
+    it('sends the shown price and quantity of each item, and no machine', () => {
         sale();
         add('Wash');
-        pick(/which washer/i, 'Washer 2');
         add('Detergent');
         fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
 
@@ -244,13 +201,11 @@ describe('SaleForm', () => {
                     lines: [
                         {
                             item_id: 'wash',
-                            machine_id: 'w2',
                             quantity: 1,
                             shown_minor: 6000,
                         },
                         {
                             item_id: 'soap',
-                            machine_id: null,
                             quantity: 1,
                             shown_minor: 1500,
                         },
@@ -313,7 +268,7 @@ describe('SaleForm', () => {
         });
     });
 
-    it('f011 AS4-1 adds an item with a tap, one more of goods, another line for another machine', () => {
+    it('f011 AS4-1 adds an item with a tap, and one more of it with the next', () => {
         sale();
         expect(screen.getByText('Pick an item to start.')).toBeTruthy();
         add('Detergent');
@@ -326,11 +281,8 @@ describe('SaleForm', () => {
 
         add('Wash');
         add('Wash');
-        expect(lines()).toHaveLength(3);
-        // The one dryer can only be used again.
-        add('Dry');
-        add('Dry');
-        expect(lines()).toHaveLength(4);
+        expect(lines()).toHaveLength(2);
+        expect(card('Wash').textContent).toContain('2');
     });
 
     it('f011 AS4-1 shows the total of what is in the sale', () => {
@@ -372,7 +324,6 @@ describe('SaleForm', () => {
                         low: true,
                     },
                 ]}
-                machines={machines}
                 currency="PHP"
                 methods={[]}
                 submitKey="k1"
@@ -412,7 +363,6 @@ function counter(
         <Counter
             open_shift={open_shift}
             items={items}
-            machines={machines}
             methods={more.methods ?? [gcash]}
             sales={more.sales ?? []}
             submit_key={submit_key}

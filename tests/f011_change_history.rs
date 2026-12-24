@@ -3,7 +3,7 @@
 
 mod f003_common;
 
-use f003_common::{Line, Pos, open_shift, phone, pos, sell, voids};
+use f003_common::{Pos, open_shift, phone, pos, sell, voids};
 use laravel::testing::prelude::*;
 
 /// Who and what of each entry, newest first.
@@ -24,13 +24,7 @@ async fn history(app: &Application, p: &Pos) -> Vec<(String, String)> {
 async fn f005_as5_3_the_history_reads_in_the_owners_words(app: Application) {
     let p = pos().await;
     let shift = open_shift(&app, &p.ana, &p).await;
-    let lines = [
-        p.line(&p.detergent, 2).await,
-        Line {
-            machine: Some(p.washer.id),
-            ..p.line(&p.wash, 1).await
-        },
-    ];
+    let lines = [p.line(&p.detergent, 2).await, p.line(&p.wash, 1).await];
     let sale = sell(&app, &p.ana, &p, &shift, None, &lines).await;
     phone::request_void(&p.ana, &sale, "Customer changed their mind")
         .await

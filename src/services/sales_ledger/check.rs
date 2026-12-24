@@ -8,15 +8,18 @@ use super::data::{
     line_data, method_data, method_total_data, price_data, sale_columns, shift_close_columns,
     shift_open_data, void_decision_data, void_request_data,
 };
-use super::entries::{Ledger, Slot, broken, unrecorded};
+use super::entries::{Slot, slot};
 use crate::models::{
     ChainStatus, ItemPrice, PaymentCode, PaymentMethodVersion, Sale, SaleLine, Shift,
     ShiftMethodTotal, VoidDecision, VoidRequest,
 };
+use crate::services::ledger::{self, broken, unrecorded};
+
+type Ledger = ledger::Ledger<Slot>;
 
 /// The first mismatch between the POS rows and their entries, or None when they agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
-    let mut ledger = Ledger::read().await?;
+    let mut ledger = Ledger::read(slot).await?;
     let mut found = prices(&mut ledger).await?;
     if found.is_ok() {
         found = methods(&mut ledger).await?;

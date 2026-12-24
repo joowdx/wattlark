@@ -91,11 +91,11 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
             inputs.shifts.iter().map(|s| s.id).collect::<Vec<_>>(),
             [s.id]
         );
-        assert_eq!(inputs.lines.len(), 1);
+        assert_eq!(inputs.runs.len(), 1);
         assert_eq!(inputs.cycles.len(), 1);
         assert_eq!(inputs.unrecognised.len(), 1);
         assert_eq!(inputs.events.len(), 1);
-        assert!(inputs.lines.iter().all(|l| ours.contains(&l.machine_id)));
+        assert!(inputs.runs.iter().all(|r| ours.contains(&r.machine_id)));
         assert!(inputs.cycles.iter().all(|c| ours.contains(&c.machine_id)));
         assert!(inputs.events.iter().all(|e| e.device_id != plug.id));
         assert_eq!(inputs.assignments.len(), 3);

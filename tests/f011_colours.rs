@@ -100,7 +100,6 @@ async fn f011_colours_reach_every_list_of_products(app: Application) {
         item_id: item.id,
         item_name: item.name.clone(),
         item_kind: item.kind,
-        machine_id: None,
         quantity: 1,
         unit_price_minor: 1_500,
     };

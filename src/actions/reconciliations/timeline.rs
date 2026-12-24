@@ -85,12 +85,12 @@ pub fn timeline(
 fn entries(scope: &Scope, row: &MachineRow, no_shift: bool) -> Vec<Listed> {
     let machine = row.machine.id;
     let stretches = row.stretches.iter().cloned().map(Entry::Stretch);
-    let sales = scope.lines(machine).map(|l| Entry::Sale {
-        ts_ms: l.ts_ms,
-        recorded_by: l.recorded_by,
-        item: l.item_name.clone(),
-        quantity: l.quantity,
-        state: l.state,
+    let sales = scope.runs(machine).map(|r| Entry::Sale {
+        ts_ms: r.ts_ms,
+        recorded_by: r.put_in_by,
+        item: r.item_name.clone(),
+        quantity: 1,
+        state: r.state,
     });
     let cycles = scope.cycles(machine).map(|(c, in_grace)| Entry::Cycle {
         cycle: c.clone(),

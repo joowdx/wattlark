@@ -13,7 +13,7 @@ use crate::actions::sale_payments;
 use crate::actions::sales::NewSale;
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::records::read_back;
-use crate::models::{CatalogueItem, HeldReason, Machine, PhoneRecord, Sale, Shop, WriteOffReason};
+use crate::models::{CatalogueItem, HeldReason, PhoneRecord, Sale, Shop, WriteOffReason};
 use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
@@ -47,7 +47,6 @@ pub enum HeldContent {
 #[derive(Debug, Serialize)]
 pub struct HeldSaleLine {
     pub name: String,
-    pub machine: Option<String>,
     pub quantity: i64,
     pub unit_price: MoneyResource,
 }
@@ -118,15 +117,6 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
 
 async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel::Result<Read> {
     let items = items(shop, sale.lines.iter().map(|l| l.item_id).collect()).await?;
-    let machines = sale.lines.iter().filter_map(|l| l.machine_id);
-    let machines: HashMap<Uuid, String> = Machine::query()
-        .filter(Machine::shop_id.eq(shop.id))
-        .filter(Machine::id.is_in(machines.collect::<Vec<_>>()))
-        .get()
-        .await?
-        .into_iter()
-        .map(|m| (m.id, m.name))
-        .collect();
     let mut wrong_price = None;
     if record.held_reason == Some(HeldReason::UnknownPrice) {
         for line in &sale.lines {
@@ -159,7 +149,6 @@ async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel:
     };
     let lines = sale.lines.into_iter().map(|l| HeldSaleLine {
         name: name(&items, l.item_id),
-        machine: l.machine_id.and_then(|id| machines.get(&id).cloned()),
         quantity: l.quantity,
         unit_price: money(l.shown_minor, shop),
     });

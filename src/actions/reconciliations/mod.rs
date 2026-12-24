@@ -27,17 +27,14 @@ pub struct ShiftIn {
     pub closed_ms: Option<i64>,
 }
 
-/// A sale line that names a machine, with its sale's state (003 `VoidHistory`).
+/// A sold wash or dry that was put in a machine, with its sale's state (003 `VoidHistory`). It goes
+/// by the time it was first put in, as a cycle does (014 research R13).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LineIn {
-    pub sale_id: Uuid,
-    /// None for a sale made with no shift open, or after its shift closed; it goes by its time
-    /// (011 R5, 013 research R13).
-    pub shift_id: Option<Uuid>,
+pub struct RunIn {
+    pub order_id: Uuid,
     pub machine_id: Uuid,
-    pub quantity: i64,
     pub ts_ms: i64,
-    pub recorded_by: Uuid,
+    pub put_in_by: Uuid,
     pub item_name: String,
     pub state: SaleState,
     pub approved_ms: Option<i64>,
@@ -97,7 +94,7 @@ pub struct MachineIn {
 #[derive(Clone, Debug, Default)]
 pub struct Inputs {
     pub shifts: Vec<ShiftIn>,
-    pub lines: Vec<LineIn>,
+    pub runs: Vec<RunIn>,
     pub cycles: Vec<CycleIn>,
     pub unrecognised: Vec<SpanIn>,
     pub events: Vec<EventIn>,

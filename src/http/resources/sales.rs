@@ -6,17 +6,10 @@ use serde::Serialize;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    CatalogueItem, ItemKind, Machine, Outcome, PaymentCode, PaymentMethodVersion, Phone, Sale,
-    SaleLine, SaleState, Shift, ShiftPolicy, User, VoidHistory,
+    CatalogueItem, ItemKind, Outcome, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy, User,
+    VoidHistory,
 };
 use crate::support::Money;
-use crate::support::payment_qr::{self, banks};
-
-#[derive(Clone, Debug, Serialize)]
-pub struct MachineRef {
-    pub id: Uuid,
-    pub name: String,
-}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleLineResource {
@@ -26,7 +19,6 @@ pub struct SaleLineResource {
     /// The item's picture as it is now; None for a washer or dryer item.
     pub icon: Option<String>,
     pub colour: Option<i64>,
-    pub machine: Option<MachineRef>,
     pub quantity: i64,
     pub unit_price: MoneyResource,
     pub line_total: MoneyResource,
@@ -88,7 +80,7 @@ pub struct SaleResource {
 }
 
 impl SaleResource {
-    /// `sales`, whose shifts are among `shifts`, with their lines, machines, voids and names.
+    /// `sales`, whose shifts are among `shifts`, with their lines, voids and names.
     /// `viewer` decides `can_request_void`: a sale with no pending or approved void, within the
     /// viewer's reach (003 research R12) and, for an attendant, their own (011 AS1-7).
     pub async fn many(
@@ -107,13 +99,6 @@ impl SaleResource {
         {
             lines.entry(line.sale_id).or_default().push(line);
         }
-        let machines: HashMap<Uuid, String> = Machine::query()
-            .filter(Machine::id.is_in(lines.values().flatten().filter_map(|l| l.machine_id)))
-            .get()
-            .await?
-            .into_iter()
-            .map(|m| (m.id, m.name))
-            .collect();
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let pictures = CatalogueItem::pictures(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
@@ -174,10 +159,6 @@ impl SaleResource {
                             item_id: l.item_id,
                             icon,
                             colour,
-                            machine: l.machine_id.map(|id| MachineRef {
-                                id,
-                                name: machines.get(&id).cloned().unwrap_or_default(),
-                            }),
                             item_name: l.item_name,
                             item_kind: l.item_kind,
                             quantity: l.quantity,
@@ -214,54 +195,5 @@ impl SaleResource {
                 })
             })
             .collect())
-    }
-}
-
-/// The account a sale's customer was shown (015 contracts/owner-web.md "Method sales").
-#[derive(Clone, Debug, Serialize)]
-pub struct AccountRef {
-    /// Its name, or the code of a bank we have none for.
-    pub bank: String,
-    pub end: String,
-}
-
-impl From<&PaymentCode> for AccountRef {
-    fn from(code: &PaymentCode) -> Self {
-        let bank = banks::suggested_name(&code.bank_id).unwrap_or(&code.bank_id);
-        Self {
-            bank: bank.to_owned(),
-            end: payment_qr::account_end(&code.account).to_owned(),
-        }
-    }
-}
-
-/// A sale in the list behind a method's total.
-#[derive(Clone, Debug, Serialize)]
-pub struct MethodSaleResource {
-    #[serde(flatten)]
-    pub sale: SaleResource,
-    /// None when the method had no payment code.
-    pub account: Option<AccountRef>,
-}
-
-impl MethodSaleResource {
-    pub async fn many(
-        sales: Vec<Sale>,
-        shifts: &[Shift],
-        viewer: &User,
-        currency: &str,
-    ) -> laravel::Result<Vec<Self>> {
-        let versions = PaymentMethodVersion::of_sales(&sales).await?;
-        let codes = PaymentCode::of_versions(versions.values()).await?;
-        let accounts: Vec<Option<AccountRef>> = sales
-            .iter()
-            .map(|sale| {
-                let code = sale.version_in(&versions)?.code_id?;
-                codes.get(&code).map(AccountRef::from)
-            })
-            .collect();
-        let sales = SaleResource::many(sales, shifts, viewer, currency).await?;
-        let rows = sales.into_iter().zip(accounts);
-        Ok(rows.map(|(sale, account)| Self { sale, account }).collect())
     }
 }

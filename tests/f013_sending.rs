@@ -24,9 +24,9 @@ fn sale(kit: &Kit) -> Value {
         "shift": { "key": key(1) },
         "payment": "cash",
         "lines": [
-            { "item_id": kit.pos.wash.id, "quantity": 1, "machine_id": kit.pos.washer.id,
+            { "item_id": kit.pos.wash.id, "quantity": 1,
               "shown_minor": 6_000 },
-            { "item_id": kit.product.id, "quantity": 2, "machine_id": null, "shown_minor": 1_500 },
+            { "item_id": kit.product.id, "quantity": 2, "shown_minor": 1_500 },
         ],
     })
 }
@@ -153,7 +153,7 @@ async fn f013_as3_5_a_sale_of_a_retired_item_on_a_retired_machine_is_stored(app:
     assert_eq!(results(&body), ["stored"; 3], "{body}");
     let (sale, lines) = only_sale().await;
     assert_eq!(sale.total_minor, 9_000);
-    assert_eq!(lines[0].machine_id, Some(kit.pos.washer.id));
+    assert_eq!(lines[0].item_id, kit.pos.wash.id);
     assert_eq!(StockEntry::on_hand(kit.product.id).await.unwrap(), 27);
 }
 

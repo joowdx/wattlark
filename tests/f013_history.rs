@@ -159,7 +159,6 @@ impl Shoppe {
             payment: NewPayment::Cash,
             lines: vec![NewLine {
                 item_id: self.item.id,
-                machine_id: None,
                 quantity: 1,
                 shown_minor: 1_500,
             }],

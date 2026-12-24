@@ -85,14 +85,15 @@ async fn f004_as4_1_six_entries_in_time_order(app: Application) {
 }
 
 #[laravel::test]
-async fn f004_as4_2_wash_times_two_is_one_entry_of_two(app: Application) {
+async fn f004_as4_2_wash_times_two_is_an_entry_for_each_put_in(app: Application) {
     let k = kit(&app).await;
     let s = k.shift(&k.p.ana, "08:00").await;
     k.sell(&s, &k.washer1, 2, "08:10").await;
     let s = k.close(&s, "14:00").await;
 
     let list = entries(&timeline(&app, &k, &k.washer1, &s).await);
-    assert_eq!(list.len(), 1, "{list:?}");
+    assert_eq!(list.len(), 2, "{list:?}");
+    assert_eq!(list[0], list[1]);
     assert_eq!(
         list[0],
         json!({
@@ -100,7 +101,7 @@ async fn f004_as4_2_wash_times_two_is_one_entry_of_two(app: Application) {
             "ts_ms": k.at("08:10"),
             "attendant": k.p.ana.username,
             "item": k.p.wash.name,
-            "quantity": 2,
+            "quantity": 1,
             "state": "recorded",
             "state_label": "Recorded",
         })

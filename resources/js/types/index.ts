@@ -366,7 +366,6 @@ export type SaleLine = {
     item_kind: ItemKind;
     icon: string | null;
     colour: number | null;
-    machine: { id: string; name: string } | null;
     quantity: number;
     unit_price: Money;
     line_total: Money;
@@ -534,12 +533,6 @@ export type CounterItem = {
     on_hand: number | null;
     low: boolean | null;
 };
-export type CounterMachine = {
-    id: string;
-    name: string;
-    kind: 'washer' | 'dryer';
-};
-
 export type * from './reconciliation';
 export type * from './held';
 

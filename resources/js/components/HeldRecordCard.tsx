@@ -153,9 +153,8 @@ function Content({ content }: { content: HeldContent }) {
                     <ul>
                         {content.lines.map((l, i) => (
                             <li key={i}>
-                                {l.quantity} × {l.name}
-                                {l.machine && ` on ${l.machine}`},{' '}
-                                {l.unit_price.text} each
+                                {l.quantity} × {l.name}, {l.unit_price.text}{' '}
+                                each
                             </li>
                         ))}
                     </ul>

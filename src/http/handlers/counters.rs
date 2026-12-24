@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::resources::{CounterItem, CounterMethod, SaleResource};
-use crate::models::{Machine, Sale, Shift, Shop, User};
+use crate::models::{Sale, Shift, Shop, User};
 use crate::services::{AuditGate, Clock, shift_totals};
 use crate::support::shop_time;
 
@@ -17,21 +17,11 @@ pub async fn show(
     audit: Inject<AuditGate>,
 ) -> laravel::Result<Page> {
     let open_shift = open_shift(&shop).await?;
-    let machines: Vec<_> = Machine::query()
-        .filter(Machine::shop_id.eq(shop.id))
-        .filter(Machine::active.eq(true))
-        .order_by(Machine::name)
-        .get()
-        .await?
-        .into_iter()
-        .map(|m| json!({ "id": m.id, "name": m.name, "kind": m.kind }))
-        .collect();
     Ok(inertia::render(
         "Counter",
         props! {
             open_shift,
             items => CounterItem::for_shop(&shop).await?,
-            machines,
             methods => CounterMethod::for_shop(&shop).await?,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             submit_key => laravel::str::random(32),

@@ -8,12 +8,14 @@ use crate::models::{Sale, SalePolicy, User};
 /// How long after its sale a photo is kept and shown: 90 days (015 FR-036).
 pub const PHOTO_KEPT_MS: i64 = 90 * 86_400_000;
 
-/// The stored photo of a sale's receipt. The file is erased after [`PHOTO_KEPT_MS`]; this row stays.
+/// The stored photo of the receipt of a sale, or of a later payment for it. The file is erased after [`PHOTO_KEPT_MS`]; this row stays.
 #[model]
 pub struct ReceiptPhoto {
-    #[key]
-    pub sale_id: Uuid,
+    pub id: Uuid,
     pub shop_id: Uuid,
+    pub sale_id: Uuid,
+    /// The `LaterPayment` it shows; None for the sale itself.
+    pub payment_id: Option<Uuid>,
     /// On the disk `receipts`.
     pub path: String,
     /// The size of the file.

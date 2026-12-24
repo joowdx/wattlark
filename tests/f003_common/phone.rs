@@ -64,7 +64,6 @@ pub async fn sell(
             .iter()
             .map(|line| NewLine {
                 item_id: line.item,
-                machine_id: line.machine,
                 quantity: line.quantity,
                 shown_minor: line.shown_minor,
             })

@@ -103,7 +103,6 @@ const sale: Sale = {
             item_kind: 'washer',
             icon: null,
             colour: null,
-            machine: null,
             quantity: 1,
             unit_price: money(6_000),
             line_total: money(6_000),

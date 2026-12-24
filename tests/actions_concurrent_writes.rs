@@ -10,10 +10,8 @@ use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale, Place};
 use app::actions::{Made, catalogue_items, shift_closings, shifts};
 use app::http::resources::AppPaymentMethods;
-use app::models::{
-    AuditAction, AuditEntity, AuditEntry, ChainStatus, PaymentMethod, Plug, Reading, Sale, Shift,
-};
-use app::services::{AuditGate, receipt_photos, sales_ledger};
+use app::models::{AuditEntry, ChainStatus, PaymentMethod, Plug, Reading, Sale, Shift};
+use app::services::{AuditGate, receipt_photos};
 use app::support::{Money, now_ms};
 use f003_common::*;
 use laravel::db;
@@ -70,7 +68,6 @@ async fn keep_recording(plug: &Plug) {
 async fn sell_detergent(p: &Pos, shift: &Shift, key: String) -> laravel::Result<Sale> {
     let line = NewLine {
         item_id: p.detergent.id,
-        machine_id: None,
         quantity: 1,
         shown_minor: 1_500,
     };
@@ -138,25 +135,12 @@ async fn the_audit_chain_stays_whole_when_actions_run_together(app: Application)
     );
 }
 
-/// Gives the factory's prices and method the entries that adding them would have written.
-async fn audit_factories(p: &Pos) {
-    for item in [&p.wash, &p.dry, &p.detergent] {
-        let price = item.current_price().await.unwrap().unwrap();
-        let data = sales_ledger::price_data(&price);
-        let (entity, action) = (AuditEntity::Item, AuditAction::Create);
-        ledger::record(&p.owner, &p.shop, entity, item.id, action, data).await;
-    }
-    let data = sales_ledger::method_data(&p.gcash, None);
-    let (entity, action) = (AuditEntity::PaymentMethod, AuditAction::Create);
-    ledger::record(&p.owner, &p.shop, entity, p.gcash.method_id, action, data).await;
-}
-
 /// A check that read the entries before a sale and the rows after it would call the sale
 /// unrecorded, and configuration changes would be refused.
 #[laravel::test(app = on_its_own_file)]
 async fn the_audit_check_raises_no_alarm_while_sales_are_saved(app: Application) {
     let p = migrated_pos(&app).await;
-    audit_factories(&p).await;
+    ledger::audit_catalogue(&p.owner, &p.shop).await;
     let gate = AuditGate::default();
     let keep_checking = async {
         loop {

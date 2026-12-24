@@ -110,13 +110,11 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
         lines: [
             {
                 name: 'Wash',
-                machine: 'Washer 1',
                 quantity: 1,
                 unit_price: peso(6_000),
             },
             {
                 name: 'Soap',
-                machine: null,
                 quantity: 2,
                 unit_price: peso(1_500),
             },
@@ -139,7 +137,7 @@ describe('held records', () => {
         expect(page).toContain('Sale of ₱90.00');
         expect(page).toContain('ana · Counter tablet');
         expect(page).toContain('Made 2:05 PM · arrived 4:40 PM');
-        expect(page).toContain('1 × Wash on Washer 1, ₱60.00 each');
+        expect(page).toContain('1 × Wash, ₱60.00 each');
         expect(page).toContain('2 × Soap, ₱15.00 each');
         expect(page).toContain('GCash, reference GC-1');
         expect(page).toContain('Made after ana was disabled');

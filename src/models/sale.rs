@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ItemKind, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User};
+use crate::models::{ItemKind, MachineKind, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User};
 
 pub use totals::ItemTotal;
 
@@ -18,6 +18,8 @@ pub enum Payment {
     Cash,
     /// By a version of one of the shop's payment methods (015).
     Method,
+    /// By a `LaterPayment`, up to the release of the order (014).
+    Later,
 }
 
 /// Where a reference number came from.
@@ -77,7 +79,6 @@ pub struct SaleLine {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
-    pub machine_id: Option<Uuid>,
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
@@ -110,13 +111,12 @@ impl Sale {
     }
 }
 
-/// A line a factory-made sale gets: item, machine (None for goods), quantity and unit price.
+/// A line a factory-made sale gets: item, quantity and unit price.
 #[derive(Clone, Debug)]
 pub struct LineSpec {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
-    pub machine_id: Option<Uuid>,
     pub quantity: i64,
     pub unit_price_minor: i64,
 }
@@ -171,7 +171,6 @@ impl SaleFactory {
                             item_id: line.item_id,
                             item_name: line.item_name,
                             item_kind: line.item_kind,
-                            machine_id: line.machine_id,
                             quantity: line.quantity,
                             unit_price_minor: line.unit_price_minor,
                             line_total_minor: line.quantity * line.unit_price_minor,
@@ -206,5 +205,13 @@ impl SalePolicy {
     /// An attendant voids only in their own open shift; the owner voids any sale (AS3-6).
     pub async fn request_void(user: &User, sale: &Sale) -> laravel::Result<Access> {
         Self::view(user, sale).await
+    }
+}
+
+impl SaleLine {
+    /// How many washes, or dries, `lines` sold.
+    pub fn runs(lines: &[Self], kind: MachineKind) -> i64 {
+        let of_kind = lines.iter().filter(|l| l.item_kind.machine() == Some(kind));
+        of_kind.map(|l| l.quantity).sum()
     }
 }

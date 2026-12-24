@@ -2,6 +2,8 @@
 //! 360 px phone with 44 px targets and no serious axe finding, and load nothing from another host.
 
 mod browser_common;
+#[path = "f003_common/queue.rs"]
+mod queue;
 
 use app::models::{
     CatalogueItem, Cycle, CycleStatus, ItemKind, LineSpec, Machine, Sale, Shift, Shop, User,
@@ -50,12 +52,11 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
         item_id: wash.id,
         item_name: wash.name.clone(),
         item_kind: wash.kind,
-        machine_id: Some(machine.id),
         quantity: 2,
         unit_price_minor: 6_000,
     };
     let (shop_id, shift_id, by) = (shop.id, shift.id, attendant.id);
-    Sale::factory()
+    let sale = Sale::factory()
         .state(move |s, _| {
             s.shop_id(shop_id)
                 .shift_id(shift_id)
@@ -67,6 +68,7 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
         .create()
         .await
         .unwrap();
+    queue::put_in(&sale, machine.id, sale.ts_ms).await;
     create!(Cycle {
         shop_id: shop.id,
         machine_id: machine.id,
@@ -129,7 +131,7 @@ async fn f004_as4_5_reconciliation_and_timeline_at_360_px(app: Application) {
     }
     tab.visit(&pages[2]).await;
     let shown = "[...document.querySelectorAll('[data-entry]')].map(e => e.dataset.entry).filter(k => k !== 'stretch')";
-    assert_eq!(tab.js(shown).await, json!(["sale", "cycle"]));
+    assert_eq!(tab.js(shown).await, json!(["sale", "sale", "cycle"]));
     chrome.close().await;
 }
 

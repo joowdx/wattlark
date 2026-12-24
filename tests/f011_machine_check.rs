@@ -5,6 +5,7 @@ mod f003_common;
 mod f004_common;
 
 use app::models::{GapCause, Machine, Sale, Shift};
+use f003_common::queue::put_in;
 use f003_common::{count, sale_form, submit_key};
 use f004_common::*;
 use laravel::inertia::AssertablePage;
@@ -20,8 +21,7 @@ async fn owner_sells(
     at: &str,
 ) -> Sale {
     k.set_clock(at);
-    let mut line = k.p.line(&k.p.wash, 1).await;
-    line.machine = Some(m.id);
+    let line = k.p.line(&k.p.wash, 1).await;
     let key = submit_key(app, &k.p.owner, &k.p).await;
     let mut form = sale_form(&key, None, &[line]);
     let shown = shift.map(|s| s.id.to_string()).unwrap_or_default();
@@ -39,6 +39,7 @@ async fn owner_sells(
         .await
         .unwrap()
         .expect("the sale is stored");
+    put_in(&sale, m.id, sale.ts_ms).await;
     k.set_clock("20:00");
     sale
 }

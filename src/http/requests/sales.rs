@@ -33,7 +33,6 @@ pub struct StoreSale {
 pub struct SaleLineInput {
     #[validate(required.message("Pick an item."))]
     pub item_id: Uuid,
-    pub machine_id: Option<Uuid>,
     #[validate(required, min_value(1), max_value(999))]
     pub quantity: i64,
     #[validate(required)]
@@ -44,7 +43,6 @@ impl From<SaleLineInput> for NewLine {
     fn from(line: SaleLineInput) -> Self {
         Self {
             item_id: line.item_id,
-            machine_id: line.machine_id,
             quantity: line.quantity,
             shown_minor: line.shown_minor,
         }

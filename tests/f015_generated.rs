@@ -35,7 +35,7 @@ fn sale(kit: &Kit, shift: i64, quantity: usize) -> Value {
     json!({
         "shift": { "key": key(shift) },
         "payment": "cash",
-        "lines": [{ "item_id": kit.product.id, "quantity": quantity, "machine_id": null,
+        "lines": [{ "item_id": kit.product.id, "quantity": quantity,
                     "shown_minor": 1_500 }],
     })
 }

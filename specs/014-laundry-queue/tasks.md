@@ -39,17 +39,17 @@ screens (Phase 11). Phase 11 waits for 013 US7, the PIN lock, on `master`. US7 (
 
 ## Phase 1: Setup
 
-- [ ] T001 Merge `master`, with 015, 016 and the save fixes, into `claude/014-laundry-queue`; run every automated
+- [X] T001 Merge `master`, with 015, 016 and the save fixes, into `claude/014-laundry-queue`; run every automated
   check of `specs/014-laundry-queue/quickstart.md` and write down what is red before this feature
-- [ ] T002 Compare the merged code with `specs/014-laundry-queue/plan.md`, `specs/014-laundry-queue/data-model.md`
+- [X] T002 Compare the merged code with `specs/014-laundry-queue/plan.md`, `specs/014-laundry-queue/data-model.md`
   and `specs/014-laundry-queue/contracts/`, and correct the documents and this file where names, sizes or shapes
   differ. Needs T001
-- [ ] T003 [P] Add `("014", "014")` to `SPECS` and the owner gates `014/SC-001` (quickstart step 1) and `014/SC-003`
+- [X] T003 [P] Add `("014", "014")` to `SPECS` and the owner gates `014/SC-001` (quickstart step 1) and `014/SC-003`
   (step 10) in `src/support/parity.rs`, with their check in `tests/parity.rs`
-- [ ] T004 [P] Split without a change in behaviour: `src/actions/phone_records/mod.rs` (who signed and when it was
+- [X] T004 [P] Split without a change in behaviour: `src/actions/phone_records/mod.rs` (who signed and when it was
   made into `src/actions/phone_records/signed.rs`) and `src/http/requests/records.rs` (one file per kind under
   `src/http/requests/records/`)
-- [ ] T005 [P] Split without a change in behaviour, where 016 has not done it: `src/models/sale.rs`,
+- [X] T005 [P] Split without a change in behaviour, where 016 has not done it: `src/models/sale.rs`,
   `src/http/resources/shifts.rs` and `src/http/resources/sales.rs`, each by its largest group of functions
 
 **Checkpoint**: all green except the parity check.
@@ -59,17 +59,17 @@ screens (Phase 11). Phase 11 waits for 013 US7, the PIN lock, on `master`. US7 (
 **Purpose**: the tables, the one rule that gives a stage, and the check reading runs. A sale loses its machine
 and the check gets its runs in the same step, so nothing is red in between.
 
-- [ ] T006 [P] Write `tests/fixtures/queue_orders.json`: runs sold, entries, and the expected state of each run,
+- [X] T006 [P] Write `tests/fixtures/queue_orders.json`: runs sold, entries, and the expected state of each run,
   stage, time in it, what would be undone next and entries without effect. Cases: each row of the step table in
   `data-model.md` "Order"; wash only; dry only; two of each; two washes and one dry (R3); correction; undo of each
   step; early release and its undo; the same run put in twice; two releases; entries given in another order than
   made
-- [ ] T007 Failing tests in `tests/f014_replay.rs` over that file, then `src/services/order_replay.rs`, without
+- [X] T007 Failing tests in `tests/f014_replay.rs` over that file, then `src/services/order_replay.rs`, without
   database code (research R2, R3, R4). Needs T006
-- [ ] T008 Failing schema tests in `tests/f014_schema.rs`: every rule of `data-model.md` that the database holds,
+- [X] T008 Failing schema tests in `tests/f014_schema.rs`: every rule of `data-model.md` that the database holds,
   for new tables and changed columns; no update or delete except on `order_names` and `held_names`; nothing across
   shops
-- [ ] T009 New `database/migrations/2026_12_24_000013_create_queue_tables.rs` by `data-model.md`:
+- [X] T009 New `database/migrations/2026_12_24_000013_create_queue_tables.rs` by `data-model.md`:
   `order_numbers.number`, `order_numbers.phone_id`, `order_numbers.given_ms`, `orders.sale_id`, `orders.number_id`,
   `orders.number`, `queue_entries.step`, `queue_entries.run_kind`, `queue_entries.run_no`,
   `queue_entries.machine_id`, `queue_entries.reason`, `queue_entries.undoes_id`, `queue_entries.user_id`,
@@ -79,28 +79,28 @@ and the check gets its runs in the same step, so nothing is red in between.
   `later_payments.ref_read`, `later_payments.photo_sha256`, `later_payments.amount_read_minor`,
   `later_payments.amount_minor`, `later_payments.user_id`, `payment_undo_requests.payment_id` and
   `payment_undo_decisions`, with their triggers. Needs T008
-- [ ] T010 The changed tables of `data-model.md`: `audit_log.entity` in
+- [X] T010 The changed tables of `data-model.md`: `audit_log.entity` in
   `database/migrations/2026_12_04_000004_create_audit_log_table.rs` and `src/models/audit_entry/kinds.rs`;
   `sale_lines.machine_id` gone and `sales.payment` with `later` in
   `database/migrations/2026_12_06_000009_create_pos_tables.rs`; `phone_records.kind` and `phone_records.held_reason`
   in `database/migrations/2026_12_24_000011_create_phone_record_tables.rs`, `src/models/phone_record.rs` and
   `src/models/held_decision.rs`; `receipt_photos.payment_id` in
   `database/migrations/2026_12_24_000012_create_payment_tables.rs`. Needs T008
-- [ ] T011 Models with factories: `src/models/order.rs` (with `OrderPolicy`), `src/models/order_number.rs`,
+- [X] T011 Models: `src/models/order.rs` (with `OrderPolicy`), `src/models/order_number.rs`,
   `src/models/queue_entry.rs`, `src/models/order_name.rs`, `src/models/held_name.rs`, `src/models/later_payment.rs`,
-  `src/models/payment_undo.rs`; and `tests/f014_common/mod.rs` that makes an order with entries. Needs T009 and T010
-- [ ] T012 Take the machine out of a sale's lines: `src/models/sale.rs`, `src/actions/sales.rs`,
+  `src/models/payment_undo.rs`; and `tests/f003_common/queue.rs` that makes an order with entries. Needs T009 and T010
+- [X] T012 Take the machine out of a sale's lines: `src/models/sale.rs`, `src/actions/sales.rs`,
   `src/actions/sale_pricing.rs`, `src/http/requests/sales.rs`, `src/http/resources/sales.rs`,
   `src/http/resources/held_contents.rs`, `src/services/sales_ledger/data.rs`, `src/http/requests/records/` and the
   machine field of `resources/js/components/SaleLineFields.tsx`. An active machine of the kind is still needed to
   sell it. Needs T011
-- [ ] T013 In the same commit as T012: `lines` becomes `runs` in `src/models/reconciliation/activity.rs`, from the
+- [X] T013 In the same commit as T012: `lines` becomes `runs` in `src/models/reconciliation/activity.rs`, from the
   replay, placed by the time first put in, with `src/actions/reconciliations/scope.rs`,
   `src/actions/reconciliations/mod.rs` and `src/actions/reconciliations/timeline.rs` (research R13); the helpers of
   `tests/f003_common/`, `tests/f004_common/`, `tests/f010_common/`, `tests/f011_common/` and `tests/f013_common/`
   put a sold wash or dry in its machine by an entry, so that the tests of 003, 004, 010, 011 and 013 keep their
   meaning. Needs T007
-- [ ] T014 Failing tests in `tests/f014_history.rs` (a changed, removed or added order or entry is found; a run
+- [X] T014 Failing tests in `tests/f014_history.rs` (a changed, removed or added order or entry is found; a run
   number above what was sold; no name in any entry), then `src/services/queue_ledger.rs` called in
   `src/services/audit_gate.rs`. Needs T011
 

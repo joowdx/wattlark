@@ -13,6 +13,15 @@ fn disk() -> laravel::Result<Disk> {
     storage::disk("receipts")
 }
 
+/// The stored photo of the sale itself, not of a later payment for it.
+async fn of_sale(sale: Uuid) -> laravel::Result<Option<ReceiptPhoto>> {
+    ReceiptPhoto::query()
+        .filter(ReceiptPhoto::sale_id.eq(sale))
+        .filter(ReceiptPhoto::payment_id.is_null())
+        .first()
+        .await
+}
+
 /// Stores the photo of `sale`: the file first, so that a row always had one. False when it was
 /// here already, also when it arrives twice at once.
 pub async fn keep(sale: &Sale, photo: Bytes, now_ms: i64) -> laravel::Result<bool> {
@@ -20,7 +29,7 @@ pub async fn keep(sale: &Sale, photo: Bytes, now_ms: i64) -> laravel::Result<boo
     let bytes = photo.len() as i64;
     disk()?.put(&path, photo).await?;
     transaction::write(async || {
-        if ReceiptPhoto::find(sale.id).await?.is_some() {
+        if of_sale(sale.id).await?.is_some() {
             return Ok(false);
         }
         create!(ReceiptPhoto {
@@ -41,7 +50,7 @@ pub async fn shown(sale: &Sale, now_ms: i64) -> laravel::Result<Option<Bytes>> {
     if sale.is_past_photos(now_ms) {
         return Ok(None);
     }
-    let Some(photo) = ReceiptPhoto::find(sale.id).await? else {
+    let Some(photo) = of_sale(sale.id).await? else {
         return Ok(None);
     };
     match disk()?.get(&photo.path).await {
@@ -54,7 +63,7 @@ pub async fn shown(sale: &Sale, now_ms: i64) -> laravel::Result<Option<Bytes>> {
 /// Erases the file of `photo` and notes when.
 pub async fn erase(photo: &ReceiptPhoto, now_ms: i64) -> laravel::Result<()> {
     disk()?.delete(&photo.path).await?;
-    let row = ReceiptPhoto::query().filter(ReceiptPhoto::sale_id.eq(photo.sale_id));
+    let row = ReceiptPhoto::query().filter(ReceiptPhoto::id.eq(photo.id));
     update!(row {
         erased_ms: Some(now_ms)
     })
@@ -66,6 +75,7 @@ pub async fn erase(photo: &ReceiptPhoto, now_ms: i64) -> laravel::Result<()> {
 pub async fn states(sales: &[Sale], now_ms: i64) -> laravel::Result<HashMap<Uuid, PhotoState>> {
     let with_photo = sales.iter().filter(|s| s.photo_sha256.is_some());
     let photos: HashMap<Uuid, ReceiptPhoto> = ReceiptPhoto::query()
+        .filter(ReceiptPhoto::payment_id.is_null())
         .filter(ReceiptPhoto::sale_id.is_in(with_photo.map(|s| s.id).collect::<Vec<_>>()))
         .get()
         .await?

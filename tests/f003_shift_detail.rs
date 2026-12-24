@@ -20,7 +20,6 @@ async fn f003_as4_3_a_shift_shows_every_sale_and_void(app: Application) {
         .equals("shift.id", json!(d.bens.id))
         .has_count("sales", 2)
         .equals("sales.0.lines.0.item_name", "Wash")
-        .equals("sales.0.lines.0.machine.name", "Washer 1")
         .equals("sales.0.lines.0.unit_price.minor", 6_000)
         .equals("sales.0.state", "recorded")
         .equals("sales.1.id", json!(d.voided.id))

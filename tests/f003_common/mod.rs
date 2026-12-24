@@ -5,7 +5,9 @@
 
 pub mod ledger;
 pub mod phone;
+pub mod queue;
 pub mod shifts;
+pub mod sql;
 pub mod voids;
 
 use app::models::{
@@ -172,11 +174,6 @@ pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> 
         item_id: item.id,
         item_name: item.name.clone(),
         item_kind: item.kind,
-        machine_id: match item.kind {
-            ItemKind::Washer => Some(p.washer.id),
-            ItemKind::Dryer => Some(p.dryer.id),
-            ItemKind::Product | ItemKind::Service => None,
-        },
         quantity: 1,
         unit_price_minor,
     };
@@ -194,7 +191,6 @@ pub async fn past_sale(p: &Pos, item: &CatalogueItem, unit_price_minor: i64) -> 
 #[derive(Clone)]
 pub struct Line {
     pub item: Uuid,
-    pub machine: Option<Uuid>,
     pub quantity: i64,
     pub shown_minor: i64,
     /// The shop's `GCash`, which pays a sale that has a reference.
@@ -206,16 +202,11 @@ impl Pos {
         self.path("/counter")
     }
 
-    /// `quantity` of `item` at its current price, on the shop's machine of its kind.
+    /// `quantity` of `item` at its current price.
     pub async fn line(&self, item: &CatalogueItem, quantity: i64) -> Line {
         let price = item.current_price().await.unwrap().unwrap();
         Line {
             item: item.id,
-            machine: match item.kind {
-                ItemKind::Washer => Some(self.washer.id),
-                ItemKind::Dryer => Some(self.dryer.id),
-                ItemKind::Product | ItemKind::Service => None,
-            },
             quantity,
             shown_minor: price.price_minor,
             gcash: self.gcash.id,
@@ -252,9 +243,6 @@ pub fn paid_form(
             form.push((format!("lines[{i}][{name}]"), value));
         };
         field("item_id", line.item.to_string());
-        if let Some(machine) = line.machine {
-            field("machine_id", machine.to_string());
-        }
         field("quantity", line.quantity.to_string());
         field("shown_minor", line.shown_minor.to_string());
     }

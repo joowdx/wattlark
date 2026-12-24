@@ -39,7 +39,6 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
             (
                 l.line_no,
                 l.item_name,
-                l.machine_id,
                 l.quantity,
                 l.unit_price_minor,
                 l.line_total_minor,
@@ -49,8 +48,8 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
     assert_eq!(
         stored,
         [
-            (1, "Wash".to_owned(), Some(p.washer.id), 1, 6_000, 6_000),
-            (2, "Detergent".to_owned(), None, 2, 1_500, 3_000),
+            (1, "Wash".to_owned(), 1, 6_000, 6_000),
+            (2, "Detergent".to_owned(), 2, 1_500, 3_000),
         ]
     );
 
@@ -83,10 +82,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
                 .equals("payment", "cash")
                 .equals("recorded_by", "owner")
                 .equals("state", "recorded")
-                .equals(
-                    "lines.0.machine",
-                    json!({ "id": p.washer.id, "name": "Washer 1" }),
-                )
+                .missing("lines.0.machine")
                 .equals("lines.1.line_total.minor", 3_000)
                 .etc()
         })
@@ -224,19 +220,10 @@ async fn f003_as1_3_a_used_gcash_reference_is_refused(app: Application) {
 }
 
 #[laravel::test]
-async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: Application) {
+async fn f003_as1_4_a_wash_needs_an_active_washer_in_the_shop(app: Application) {
     let p = pos().await;
     let shift = open_shift(&app, &p.ana, &p).await;
-    let retired = Machine::factory()
-        .recycle(&p.shop)
-        .state(|m, _| m.name("Washer 9"))
-        .create()
-        .await
-        .unwrap();
-    update!(Machine::query().filter(Machine::id.eq(retired.id)) { active: false })
-        .await
-        .unwrap();
-    let elsewhere = Machine::factory()
+    Machine::factory()
         .recycle(&p.other_shop)
         .create()
         .await
@@ -244,36 +231,21 @@ async fn f003_as1_4_a_machine_service_needs_an_active_machine_of_its_kind(app: A
     let goods = p.line(&p.detergent, 1).await;
     let wash = p.line(&p.wash, 1).await;
     let key = submit_key(&app, &p.owner, &p).await;
-    for machine in [None, Some(p.dryer.id), Some(retired.id), Some(elsewhere.id)] {
-        let line = Line {
-            machine,
-            ..wash.clone()
-        };
-        let form = sale_form(&key, None, &[goods.clone(), line]);
-        let page = record_page(&app, &p.owner, &p, &shift, form).await;
-        assert!(line_error(&page, "lines.1.machine_id").is_some());
-        assert!(line_error(&page, "lines.0.machine_id").is_none());
-    }
-    // Goods name no machine.
-    let on_washer = Line {
-        machine: Some(p.washer.id),
-        ..goods.clone()
+    let set_washer = async |active: bool| {
+        update!(Machine::query().filter(Machine::id.eq(p.washer.id)) { active: active })
+            .await
+            .unwrap();
     };
-    let page = record_page(
-        &app,
-        &p.owner,
-        &p,
-        &shift,
-        sale_form(&key, None, &[on_washer]),
-    )
-    .await;
-    assert!(line_error(&page, "lines.0.machine_id").is_some());
+    set_washer(false).await;
+    let form = sale_form(&key, None, &[goods.clone(), wash.clone()]);
+    let page = record_page(&app, &p.owner, &p, &shift, form).await;
+    assert_eq!(
+        line_error(&page, "lines.1.item_id").as_deref(),
+        Some("This shop has no active washer.")
+    );
+    assert!(line_error(&page, "lines.0.item_id").is_none());
     assert_eq!(count("sales").await, 0);
 
-    app.get(p.counter())
-        .acting_as(&p.owner)
-        .await
-        .assert_inertia()
-        .has_count("machines", 2);
+    set_washer(true).await;
     sell(&app, &p.owner, &p, &shift, None, &[goods, wash]).await;
 }

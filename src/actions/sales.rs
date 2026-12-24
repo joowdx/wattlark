@@ -1,6 +1,5 @@
 //! Recording a sale (003 AS1-2 to AS1-4, AS1-8). A sale is stored once per `submit_key` (research
-//! R6), at the price the counter showed (R7), each machine service on one active machine of its
-//! kind, paid as `sale_payments` allows. An attendant sells into their open
+//! R6), at the price the counter showed (R7), paid as `sale_payments` allows. An attendant sells into their open
 //! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
@@ -28,7 +27,6 @@ pub struct NewSale {
 #[derive(Clone)]
 pub struct NewLine {
     pub item_id: Uuid,
-    pub machine_id: Option<Uuid>,
     pub quantity: i64,
     pub shown_minor: i64,
 }
@@ -172,7 +170,6 @@ async fn store(
                 item_id: line.item.id,
                 item_name: line.item.name,
                 item_kind: line.item.kind,
-                machine_id: line.machine_id,
                 quantity: line.quantity,
                 unit_price_minor: line.unit.0,
                 line_total_minor: line.total.0,

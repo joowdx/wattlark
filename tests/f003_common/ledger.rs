@@ -2,8 +2,9 @@
 //! AS3-9, SC-003).
 
 use app::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, ChainStatus, ItemKind, LineSpec,
-    NewAuditEntry, Outcome, Sale, Shift, Shop, User, VoidDecision, VoidRequest,
+    AuditAction, AuditEntity, AuditEntry, CatalogueItem, ChainStatus, ItemKind, ItemPrice,
+    LineSpec, NewAuditEntry, Outcome, PaymentMethodVersion, Sale, Shift, Shop, User, VoidDecision,
+    VoidRequest,
 };
 use app::services::{AuditGate, sales_ledger};
 use laravel::db;
@@ -35,6 +36,25 @@ pub async fn record(
     })
     .await
     .unwrap();
+}
+
+/// Gives every price and method of `shop`, as the factories stored them, the entry that adding it
+/// would have written.
+pub async fn audit_catalogue(owner: &User, shop: &Shop) {
+    let prices = ItemPrice::query().filter(ItemPrice::shop_id.eq(shop.id));
+    for price in prices.get().await.unwrap() {
+        let (data, act) = (sales_ledger::price_data(&price), AuditAction::Create);
+        record(owner, shop, AuditEntity::Item, price.item_id, act, data).await;
+    }
+    let methods = PaymentMethodVersion::query().filter(PaymentMethodVersion::shop_id.eq(shop.id));
+    for method in methods.get().await.unwrap() {
+        let (data, act) = (
+            sales_ledger::method_data(&method, None),
+            AuditAction::Create,
+        );
+        let entity = AuditEntity::PaymentMethod;
+        record(owner, shop, entity, method.method_id, act, data).await;
+    }
 }
 
 /// A shop with a priced item, an open shift and one sale, each with its audit entry; plus a
@@ -81,7 +101,6 @@ pub async fn kit() -> Kit {
         item_id: item.id,
         item_name: item.name.clone(),
         item_kind: ItemKind::Service,
-        machine_id: None,
         quantity: 2,
         unit_price_minor: 1_500,
     };

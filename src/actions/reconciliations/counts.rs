@@ -1,6 +1,6 @@
 //! What was sold and what was counted, per machine (data-model.md `MachineRow`, research R8).
 
-use super::{CycleIn, LineIn};
+use super::{CycleIn, RunIn};
 use crate::models::{CycleStatus, SaleState};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -11,24 +11,24 @@ pub struct Sold {
     pub pending: i64,
 }
 
-/// Voided lines are left out; pending and rejected voids still count. `closed_ms` gives the
-/// close of a line's shift, to tell a void approved after the close.
+/// Voided runs are left out; pending and rejected voids still count. `closed_ms` gives the
+/// close of a run's shift, to tell a void approved after the close.
 pub fn sold<'a>(
-    lines: impl IntoIterator<Item = &'a LineIn>,
-    closed_ms: impl Fn(&LineIn) -> Option<i64>,
+    runs: impl IntoIterator<Item = &'a RunIn>,
+    closed_ms: impl Fn(&RunIn) -> Option<i64>,
 ) -> Sold {
-    lines.into_iter().fold(Sold::default(), |mut t, line| {
-        match line.state {
-            SaleState::Recorded | SaleState::VoidRejected => t.sold += line.quantity,
+    runs.into_iter().fold(Sold::default(), |mut t, run| {
+        match run.state {
+            SaleState::Recorded | SaleState::VoidRejected => t.sold += 1,
             SaleState::VoidPending => {
-                t.sold += line.quantity;
-                t.pending += line.quantity;
+                t.sold += 1;
+                t.pending += 1;
             }
             SaleState::Voided => {
-                t.voided += line.quantity;
-                let after = line
+                t.voided += 1;
+                let after = run
                     .approved_ms
-                    .zip(closed_ms(line))
+                    .zip(closed_ms(run))
                     .is_some_and(|(a, c)| a > c);
                 t.voided_after_close |= after;
             }

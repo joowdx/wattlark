@@ -1,8 +1,7 @@
-//! What a sale's lines cost: each at the price the seller saw (003 research R7), each machine
-//! service on one active machine of its kind. A sale that waited on a tablet is priced as it was
+//! What a sale's lines cost: each at the price the seller saw (003 research R7). A wash or a dry is
+//! sold only by a shop with an active machine for it, which is chosen later (014). A sale that waited on a tablet is priced as it was
 //! paid: the item had that price before, and what was retired since still counts (013 research R4).
 
-use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 
 use super::sales::NewLine;
@@ -13,7 +12,6 @@ use crate::support::Money;
 /// A line that passed every check, ready to store.
 pub struct Priced {
     pub item: CatalogueItem,
-    pub machine_id: Option<Uuid>,
     pub quantity: i64,
     pub unit: Money,
     pub total: Money,
@@ -50,25 +48,27 @@ pub async fn price_lines(
             }
         } else {
             let Some(price) = item.current_price().await? else {
-                errors.add(item_field, format!("{} has no price.", item.name));
+                errors.add(item_field.clone(), format!("{} has no price.", item.name));
                 continue;
             };
             if price.price_minor != unit.0 {
                 let shown = unit.format(&shop.currency);
                 let now = Money(price.price_minor).format(&shop.currency);
-                errors.add(item_field, format!("Price changed from {shown} to {now}."));
+                errors.add(
+                    item_field.clone(),
+                    format!("Price changed from {shown} to {now}."),
+                );
                 price_changed = true;
             }
         }
-        if let Err(message) = check_machine(shop, &item, line.machine_id, made).await? {
-            errors.add(format!("lines.{i}.machine_id"), message);
+        if let Err(message) = check_machine(shop, &item, made).await? {
+            errors.add(item_field, message);
         }
         let Some(total) = unit.checked_mul(line.quantity) else {
             errors.add(format!("lines.{i}.quantity"), "This quantity is too large.");
             continue;
         };
         priced.push(Priced {
-            machine_id: line.machine_id,
             quantity: line.quantity,
             unit,
             total,
@@ -96,32 +96,26 @@ fn unknown_price(shop: &Shop, item: &CatalogueItem, price: Money) -> laravel::Er
     )
 }
 
-/// `Ok(Err(message))` when the line's machine does not fit its item.
+/// `Err(message)` when the shop has no active machine to do `item` on. One sold on a tablet had it
+/// then, so it is not asked again.
 async fn check_machine(
     shop: &Shop,
     item: &CatalogueItem,
-    machine: Option<Uuid>,
     made: &Made,
 ) -> laravel::Result<Result<(), String>> {
-    let Some(kind) = item.kind.machine() else {
-        return Ok(match machine {
-            None => Ok(()),
-            Some(_) => Err(format!("{} is not a machine service.", item.name)),
-        });
+    let Some(kind) = item.kind.machine().filter(|_| !made.waited()) else {
+        return Ok(Ok(()));
     };
+    let machines = Machine::query()
+        .filter(Machine::shop_id.eq(shop.id))
+        .filter(Machine::kind.eq(kind))
+        .filter(Machine::active.eq(true));
+    if machines.exists().await? {
+        return Ok(Ok(()));
+    }
     let name = match kind {
         MachineKind::Washer => "washer",
         MachineKind::Dryer => "dryer",
     };
-    let Some(id) = machine else {
-        return Ok(Err(format!("Pick the {name} for {}.", item.name)));
-    };
-    let fits = Machine::find(id)
-        .await?
-        .is_some_and(|m| m.shop_id == shop.id && (m.active || made.waited()) && m.kind == kind);
-    Ok(if fits {
-        Ok(())
-    } else {
-        Err(format!("Pick an active {name} of this shop."))
-    })
+    Ok(Err(format!("This shop has no active {name}.")))
 }

@@ -25,9 +25,9 @@ async fn f013_sc001_a_whole_day_offline_arrives_in_one_delivery(app: Application
         json!({
             "shift": shift, "payment": "cash",
             "lines": [
-                { "item_id": kit.pos.wash.id, "quantity": 1, "machine_id": kit.pos.washer.id,
+                { "item_id": kit.pos.wash.id, "quantity": 1,
                   "shown_minor": 6_000 },
-                { "item_id": soap, "quantity": soaps, "machine_id": null, "shown_minor": 1_500 },
+                { "item_id": soap, "quantity": soaps, "shown_minor": 1_500 },
             ],
         })
     };

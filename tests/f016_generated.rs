@@ -6,11 +6,8 @@ mod f011_common;
 use std::sync::Arc;
 
 use app::actions::reconciliations::{Period, reconcile};
-use app::models::{
-    AuditAction, AuditEntity, CatalogueItem, ChainStatus, ItemPrice, ReconciliationInputs, Shift,
-    item_picture,
-};
-use app::services::{AuditGate, Clock, sales_ledger};
+use app::models::{CatalogueItem, ChainStatus, ReconciliationInputs, Shift, item_picture};
+use app::services::{AuditGate, Clock};
 use app::support::fake::ManualClock;
 use f011_common::f010::f003::shifts::{at, set};
 use f011_common::f010::f003::voids::request_void;
@@ -48,18 +45,7 @@ async fn kit() -> Kit {
         .unwrap();
     // The ledger check wants an entry for each price and payment method, as the
     // owner's forms write.
-    let prices = ItemPrice::query().filter(ItemPrice::shop_id.eq(pos.shop.id));
-    for price in prices.get().await.unwrap() {
-        let (data, act) = (sales_ledger::price_data(&price), AuditAction::Create);
-        let item = price.item_id;
-        ledger::record(&pos.owner, &pos.shop, AuditEntity::Item, item, act, data).await;
-    }
-    let (data, act) = (
-        sales_ledger::method_data(&pos.gcash, None),
-        AuditAction::Create,
-    );
-    let (entity, method) = (AuditEntity::PaymentMethod, pos.gcash.method_id);
-    ledger::record(&pos.owner, &pos.shop, entity, method, act, data).await;
+    ledger::audit_catalogue(&pos.owner, &pos.shop).await;
     Kit {
         pos,
         product,

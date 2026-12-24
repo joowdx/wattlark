@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppMethodTotal, AppShift, MachineRef, MethodRef, SaleResource, ShiftSummary};
+use super::{AppMethodTotal, AppShift, MethodRef, SaleResource, ShiftSummary};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
@@ -161,8 +161,6 @@ pub struct AppSaleLine {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub machine: Option<MachineRef>,
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
@@ -193,7 +191,6 @@ impl From<SaleResource> for AppSale {
                     item_id: l.item_id,
                     item_name: l.item_name,
                     item_kind: l.item_kind,
-                    machine: l.machine,
                     quantity: l.quantity,
                     unit_price_minor: l.unit_price.minor,
                     line_total_minor: l.line_total.minor,

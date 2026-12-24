@@ -13,7 +13,7 @@ import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
 import type { Sale, SharedProps, SaleLine } from '@/types';
 
 /**
- * Sales in the order given (003 AS1-2): what was sold, on which machine, and how paid, with the
+ * Sales in the order given (003 AS1-2): what was sold and how it was paid, with the
  * latest void, or every void with `allVoids` (003 AS4-3), and a way to ask for one (003 AS3-1). An
  * owner's sale is marked (011 AS1-6), or with `showPlace` says which shift it is in.
  */
@@ -77,9 +77,7 @@ export default function SaleList({
                     <ul className="text-foreground">
                         {sale.lines.map((line, i) => (
                             <li key={i}>
-                                {line.quantity} × {line.item_name}
-                                {line.machine &&
-                                    ` on ${line.machine.name}`},{' '}
+                                {line.quantity} × {line.item_name},{' '}
                                 {line.line_total.text}
                             </li>
                         ))}

@@ -4,10 +4,11 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
-use app::models::{Sale, SaleLine, Shift, StockEntry, VoidRequest};
+use app::models::{Machine, Sale, SaleLine, Shift, StockEntry, VoidRequest};
 use app::services::AuditGate;
 use common::{Kit, api_get, kit, record, refused, sign_in, stored};
 use laravel::http::client;
+use laravel::model::update;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -29,8 +30,8 @@ fn every_kind(kit: &Kit, key: &str) -> Value {
         "submit_key": key,
         "payment": "cash",
         "lines": [
-            { "item_id": p.wash.id, "quantity": 1, "machine_id": p.washer.id, "shown_minor": 6_000 },
-            { "item_id": p.dry.id, "quantity": 1, "machine_id": p.dryer.id, "shown_minor": 5_000 },
+            { "item_id": p.wash.id, "quantity": 1, "shown_minor": 6_000 },
+            { "item_id": p.dry.id, "quantity": 1, "shown_minor": 5_000 },
             { "item_id": kit.product.id, "quantity": 2, "shown_minor": 1_500 },
             { "item_id": kit.service.id, "quantity": 1, "shown_minor": 25_000 },
         ],
@@ -71,10 +72,6 @@ async fn f010_as1_2_a_sale_of_every_kind_is_a_003_sale_naming_the_phone(app: App
     let response = stored(&app, &token, "sale", every_kind(&kit, KEY)).await;
     assert_eq!(response["total_minor"], json!(39_000));
     assert_eq!(response["state"], json!("recorded"));
-    assert_eq!(
-        response["lines"][0]["machine"]["name"],
-        json!(kit.pos.washer.name)
-    );
     let sale = Sale::find_or_fail(
         response["id"]
             .as_str()
@@ -94,18 +91,24 @@ async fn f010_as1_2_a_sale_of_every_kind_is_a_003_sale_naming_the_phone(app: App
 }
 
 #[laravel::test]
-async fn f010_as1_3_a_machine_is_required_for_washer_and_dryer_only(app: Application) {
+async fn f010_as1_3_a_wash_or_a_dry_needs_an_active_machine_only(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
     open(&app, &token).await;
     let line = |item: &app::models::CatalogueItem, price: i64| {
-        json!({ "submit_key": format!("draft-{}-0000-0000", item.id), "payment": "cash",
+        json!({ "submit_key": laravel::str::random(32), "payment": "cash",
                 "lines": [{ "item_id": item.id, "quantity": 1, "shown_minor": price }] })
     };
 
     for (item, price) in [(&kit.pos.wash, 6_000), (&kit.pos.dry, 5_000)] {
+        stored(&app, &token, "sale", line(item, price)).await;
+    }
+    update!(Machine::query().filter(Machine::shop_id.eq(kit.pos.shop.id)) { active: false })
+        .await
+        .unwrap();
+    for (item, price) in [(&kit.pos.wash, 6_000), (&kit.pos.dry, 5_000)] {
         let response = refused(&app, &token, "sale", line(item, price), "invalid").await;
-        assert!(response["errors"]["lines.0.machine_id"].is_array());
+        assert!(response["errors"]["lines.0.item_id"].is_array());
     }
     for (item, price) in [(&kit.product, 1_500), (&kit.service, 25_000)] {
         stored(&app, &token, "sale", line(item, price)).await;

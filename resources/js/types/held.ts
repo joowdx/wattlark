@@ -36,7 +36,6 @@ export type HeldContent =
           total: Money;
           lines: {
               name: string;
-              machine: string | null;
               quantity: number;
               unit_price: Money;
           }[];

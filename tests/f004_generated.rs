@@ -2,8 +2,8 @@
 //! here from the spec (R3 attribution, R5 stretches, R6 ranges, R7 verdicts), never from the core.
 
 use app::actions::reconciliations::{
-    AssignmentIn, CycleIn, EventIn, Inputs, LineIn, MachineIn, MachineRow, Period, ShiftIn,
-    Verdict, reconcile,
+    AssignmentIn, CycleIn, EventIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, Verdict,
+    reconcile,
 };
 use app::models::{CycleStatus, EventKind, GapCause, IncompleteReason, MachineKind, SaleState};
 use laravel::str::{Uuid, uuid7};
@@ -116,19 +116,17 @@ fn generate(seed: u64, gaps: usize) -> Shop {
         });
     }
 
-    let mut lines = Vec::new();
+    let mut runs = Vec::new();
     for s in &shifts {
         let end = s.closed_ms.unwrap_or(now);
         for _ in 0..rng.random_range(0..7) {
             let state = pick(rng, &STATES);
             let ts = rng.random_range(s.opened_ms / MIN..end / MIN) * MIN;
-            lines.push(LineIn {
-                sale_id: uuid7(),
-                shift_id: Some(s.id),
+            runs.push(RunIn {
+                order_id: uuid7(),
                 machine_id: one(rng, &machines).id,
-                quantity: rng.random_range(1..=3),
                 ts_ms: ts,
-                recorded_by: s.opened_by,
+                put_in_by: s.opened_by,
                 item_name: "Wash".to_owned(),
                 state,
                 approved_ms: (state == SaleState::Voided)
@@ -174,7 +172,7 @@ fn generate(seed: u64, gaps: usize) -> Shop {
     Shop {
         inputs: Inputs {
             shifts,
-            lines,
+            runs,
             cycles,
             unrecognised: Vec::new(),
             events,
@@ -200,7 +198,7 @@ fn overlaps(a: (i64, i64), b: (i64, i64)) -> bool {
     a.0.max(b.0) < a.1.min(b.1)
 }
 
-/// The shift a cycle starting at `t` belongs to: the one open then, else one that closed at most
+/// The shift a cycle starting, or a run put in, at `t` belongs to: the one open then, else one that closed at most
 /// the grace window before with no shift opened since.
 fn owner(t: i64, shifts: &[ShiftIn]) -> Option<Uuid> {
     if let Some(s) = shifts
@@ -231,15 +229,15 @@ fn naive(shop: &Shop, chosen: &[&ShiftIn], m: &MachineIn) -> Naive {
 
     let mut sold = 0;
     let mut voided = 0;
-    for l in i
-        .lines
+    for r in i
+        .runs
         .iter()
-        .filter(|l| l.machine_id == m.id && l.shift_id.is_some_and(ours))
+        .filter(|r| r.machine_id == m.id && owner(r.ts_ms, &i.shifts).is_some_and(ours))
     {
-        if l.state == SaleState::Voided {
-            voided += l.quantity;
+        if r.state == SaleState::Voided {
+            voided += 1;
         } else {
-            sold += l.quantity;
+            sold += 1;
         }
     }
 

@@ -5,12 +5,11 @@ mod f003_common;
 
 use app::models::{Shift, Shop, User};
 use f003_common::ledger::{refused, run};
+use f003_common::sql::{Values, accepted, insert, quoted};
 use laravel::str::{Uuid, uuid7};
 use laravel::testing::prelude::*;
 
 const HASH: &str = "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'";
-
-type Values = Vec<(&'static str, String)>;
 
 /// Two shops of one owner; the first has the method `bpi`, which has a code and asks for a
 /// reference.
@@ -26,31 +25,6 @@ struct Method {
     id: Uuid,
     code: Uuid,
     version: Uuid,
-}
-
-fn quoted(value: impl std::fmt::Display) -> String {
-    format!("'{value}'")
-}
-
-/// `INSERT` of `row` with `changes` in place of its values.
-fn insert(table: &str, row: &Values, changes: &[(&str, &str)]) -> String {
-    let mut row: Vec<(&str, String)> = row.clone();
-    for (column, value) in changes {
-        row.retain(|(c, _)| c != column);
-        row.push((column, (*value).to_owned()));
-    }
-    let (columns, values): (Vec<_>, Vec<_>) = row.into_iter().unzip();
-    format!(
-        "INSERT INTO {table} ({}) VALUES ({})",
-        columns.join(", "),
-        values.join(", ")
-    )
-}
-
-async fn accepted(sql: &str) {
-    if let Err(error) = run(sql).await {
-        panic!("the database refused: {sql}\n{error}");
-    }
 }
 
 async fn rows() -> Rows {
@@ -170,6 +144,7 @@ impl Rows {
 
     fn photo(&self, sale: Uuid, changes: &[(&str, &str)]) -> String {
         let row = vec![
+            ("id", quoted(uuid7())),
             ("sale_id", quoted(sale)),
             ("shop_id", quoted(self.shop.id)),
             ("path", "'a.jpg'".to_owned()),

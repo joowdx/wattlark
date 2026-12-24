@@ -65,14 +65,19 @@ CREATE TABLE shift_method_totals (
 );
 
 CREATE TABLE receipt_photos (
-    sale_id    TEXT    NOT NULL PRIMARY KEY,
+    id         TEXT    NOT NULL PRIMARY KEY,
     shop_id    TEXT    NOT NULL,
+    sale_id    TEXT    NOT NULL,
+    -- the payment it shows, for a sale paid later (014); null for the sale itself
+    payment_id TEXT    UNIQUE,
     path       TEXT    NOT NULL CHECK (length(path) > 0),
     bytes      INTEGER NOT NULL CHECK (bytes > 0),
     arrived_ms INTEGER NOT NULL,
     erased_ms  INTEGER CHECK (erased_ms IS NULL OR erased_ms >= arrived_ms),
-    FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id)
+    FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
+    FOREIGN KEY (payment_id, sale_id, shop_id) REFERENCES later_payments (id, sale_id, shop_id)
 );
+CREATE UNIQUE INDEX receipt_photos_one_of_sale ON receipt_photos (sale_id) WHERE payment_id IS NULL;
 CREATE INDEX receipt_photos_kept ON receipt_photos (arrived_ms) WHERE erased_ms IS NULL;
 
 CREATE TRIGGER payment_methods_no_update BEFORE UPDATE ON payment_methods
@@ -108,7 +113,8 @@ BEGIN SELECT RAISE(ABORT, 'the totals of a closed shift are append-only'); END;
 
 CREATE TRIGGER receipt_photos_erase_only BEFORE UPDATE ON receipt_photos
 WHEN OLD.erased_ms IS NOT NULL OR NEW.erased_ms IS NULL
-  OR NEW.sale_id IS NOT OLD.sale_id OR NEW.shop_id IS NOT OLD.shop_id
+  OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
+  OR NEW.sale_id IS NOT OLD.sale_id OR NEW.payment_id IS NOT OLD.payment_id
   OR NEW.path IS NOT OLD.path OR NEW.bytes IS NOT OLD.bytes
   OR NEW.arrived_ms IS NOT OLD.arrived_ms
 BEGIN SELECT RAISE(ABORT, 'a receipt photo can only be marked erased, once'); END;

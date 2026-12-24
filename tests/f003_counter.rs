@@ -60,10 +60,7 @@ async fn f003_as1_1_opening_a_shift(app: Application) {
                 .equals("price", json!({ "minor": 6_000, "text": "₱60.00" }))
                 .etc()
         })
-        .has_count("machines", 2)
-        .first("machines", |m| {
-            m.equals("name", "Dryer 1").equals("kind", "dryer").etc()
-        })
+        .missing("machines")
         .has_count("sales", 0)
         .has("submit_key");
     app.get(format!("/shifts/{}", shift.id))

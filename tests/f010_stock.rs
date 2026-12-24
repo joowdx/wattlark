@@ -33,7 +33,7 @@ fn products(kit: &Kit, key: &str, quantity: i64) -> Value {
         "lines": [
             { "item_id": kit.product.id, "quantity": quantity, "shown_minor": 1_500 },
             { "item_id": kit.service.id, "quantity": 1, "shown_minor": 25_000 },
-            { "item_id": kit.pos.wash.id, "quantity": 1, "machine_id": kit.pos.washer.id,
+            { "item_id": kit.pos.wash.id, "quantity": 1,
               "shown_minor": 6_000 },
         ],
     })

@@ -14,8 +14,7 @@ use serde_json::{Value, json};
 const NUMBER: &str = "0012345678901";
 
 fn sale_of(kit: &Kit) -> Value {
-    json!({ "payment": "cash", "lines": [{ "item_id": kit.product.id, "quantity": 2,
-            "machine_id": null, "shown_minor": 1_500 }] })
+    json!({ "payment": "cash", "lines": [{ "item_id": kit.product.id, "quantity": 2, "shown_minor": 1_500 }] })
 }
 
 fn paid_by(kit: &Kit, method: &PaymentMethodVersion, number: &str) -> Value {

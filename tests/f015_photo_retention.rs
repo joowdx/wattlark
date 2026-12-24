@@ -43,7 +43,8 @@ async fn days_later(app: &Application, days: i64) {
 }
 
 async fn photo_of(sale: &Sale) -> ReceiptPhoto {
-    ReceiptPhoto::find_or_fail(sale.id).await.unwrap()
+    let of_sale = ReceiptPhoto::query().filter(ReceiptPhoto::sale_id.eq(sale.id));
+    of_sale.first_or_fail().await.unwrap()
 }
 
 #[laravel::test]

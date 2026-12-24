@@ -1,67 +1,57 @@
-//! What was sold and what the machines did: the sale lines, cycles and unrecognised activity.
+//! What was sold and what the machines did: the runs put in, cycles and unrecognised activity.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::actions::reconciliations::{CycleIn, LineIn, SpanIn};
-use crate::models::{Cycle, Sale, SaleLine, UnrecognisedActivity, VoidHistory};
-use crate::services::shift_totals::{self, Placed};
+use crate::actions::reconciliations::{CycleIn, RunIn, SpanIn};
+use crate::models::{Cycle, Order, QueueEntry, QueueStep, UnrecognisedActivity, VoidHistory};
+use crate::services::order_states::{self, OrderState};
 
-/// The machine lines sold in `shifts`, and all those sold from `from_ms` to `to_ms`, each with the
-/// shift it counts in; none when it was made after that shift closed.
-pub async fn lines(
-    shop: Uuid,
-    shifts: &[Uuid],
-    from_ms: i64,
-    to_ms: i64,
-) -> laravel::Result<Vec<LineIn>> {
-    let mut sales = Sale::query()
-        .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::ts_ms.ge(from_ms))
-        .filter(Sale::ts_ms.lt(to_ms))
+/// The runs of `shop` first put in a machine from `from_ms` to `to_ms`, each in the machine it is
+/// said to have been in.
+pub async fn runs(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<RunIn>> {
+    let put_in = QueueEntry::query()
+        .filter(QueueEntry::shop_id.eq(shop))
+        .filter(QueueEntry::step.eq(QueueStep::PutIn))
+        .filter(QueueEntry::ts_ms.ge(from_ms))
+        .filter(QueueEntry::ts_ms.lt(to_ms))
         .get()
         .await?;
-    let seen: HashSet<Uuid> = sales.iter().map(|s| s.id).collect();
-    let stored = Sale::query()
-        .filter(Sale::shift_id.is_in(shifts.iter().copied()))
+    let mut order_ids: Vec<Uuid> = put_in.iter().map(|e| e.order_id).collect();
+    order_ids.sort_unstable();
+    order_ids.dedup();
+    let orders = Order::query()
+        .filter(Order::id.is_in(order_ids))
         .get()
         .await?;
-    sales.extend(stored.into_iter().filter(|s| !seen.contains(&s.id)));
-    let sales: HashMap<Uuid, Placed> = shift_totals::place(sales, &[])
-        .await?
-        .into_iter()
-        .map(|p| (p.sale.id, p))
-        .collect();
-    let ids: Vec<Uuid> = sales.keys().copied().collect();
-    let voids = VoidHistory::of(&ids).await?;
+    let sales: Vec<Uuid> = orders.iter().map(|o| o.sale_id).collect();
+    let voids = VoidHistory::of(&sales).await?;
+    let by: HashMap<Uuid, Uuid> = put_in.iter().map(|e| (e.id, e.user_id)).collect();
     let none = VoidHistory::default();
-    let lines = SaleLine::query()
-        .filter(SaleLine::sale_id.is_in(ids.iter().copied()))
-        .filter(SaleLine::machine_id.is_not_null())
-        .get()
-        .await?;
-    Ok(lines
-        .into_iter()
-        .filter_map(|l| {
-            let Placed {
-                sale,
-                after_closing,
-            } = sales.get(&l.sale_id)?;
-            let history = voids.get(&sale.id).unwrap_or(&none);
-            Some(LineIn {
-                sale_id: sale.id,
-                shift_id: sale.shift_id.filter(|_| !after_closing),
-                machine_id: l.machine_id?,
-                quantity: l.quantity,
-                ts_ms: sale.ts_ms,
-                recorded_by: sale.recorded_by,
-                item_name: l.item_name,
-                state: history.state(),
-                approved_ms: history.approved_ms(),
-            })
-        })
+    Ok(order_states::of(orders)
+        .await?
+        .iter()
+        .flat_map(|o| runs_of(o, voids.get(&o.sale.id).unwrap_or(&none), &by))
         .collect())
+}
+
+/// Those runs of `order` that one of the entries in `by` first put in.
+fn runs_of(order: &OrderState, history: &VoidHistory, by: &HashMap<Uuid, Uuid>) -> Vec<RunIn> {
+    let runs = order.now.runs.iter();
+    runs.filter_map(|run| {
+        let put_in = run.put_in?;
+        Some(RunIn {
+            order_id: order.order.id,
+            machine_id: run.machine?,
+            ts_ms: put_in.ms,
+            put_in_by: *by.get(&put_in.entry)?,
+            item_name: order.item(run.run)?.to_owned(),
+            state: history.state(),
+            approved_ms: history.approved_ms(),
+        })
+    })
+    .collect()
 }
 
 pub async fn cycles(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<CycleIn>> {

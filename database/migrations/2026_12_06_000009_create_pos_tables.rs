@@ -5,6 +5,7 @@ use laravel::db::AnyTransaction;
 // each sale, void request and shift came from (`phones` is created in 000010). Spec 011 lets the
 // owner sell with no shift. Spec 016 gives each product and service an icon and a colour. Spec 013 keeps two times for what a
 // tablet may send later: when it was made (`ts_ms`, `opened_ms`, `closed_ms`) and when it arrived.
+// Spec 014 takes the machine out of a sale and lets a sale be paid later.
 const SQL: &str = r#"
 ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
 
@@ -83,7 +84,7 @@ CREATE TABLE sales (
     ts_ms       INTEGER NOT NULL,
     arrived_ms  INTEGER NOT NULL CHECK (arrived_ms >= ts_ms),
     time_certain INTEGER NOT NULL DEFAULT 1 CHECK (time_certain IN (0, 1)),
-    payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'method')),
+    payment     TEXT    NOT NULL CHECK (payment IN ('cash', 'method', 'later')),
     payment_version_id TEXT CHECK ((payment = 'method') = (payment_version_id IS NOT NULL)),
     payment_ref TEXT    CHECK (payment_ref IS NULL OR payment = 'method'),
     ref_source  TEXT    CHECK (ref_source IN ('typed', 'read', 'corrected')),
@@ -118,16 +119,13 @@ CREATE TABLE sale_lines (
     item_name        TEXT    NOT NULL,
     item_kind        TEXT    NOT NULL
                      CHECK (item_kind IN ('washer', 'dryer', 'product', 'service')),
-    machine_id       TEXT    CHECK ((item_kind IN ('washer', 'dryer')) = (machine_id IS NOT NULL)),
     quantity         INTEGER NOT NULL CHECK (quantity >= 1),
     unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
     line_total_minor INTEGER NOT NULL CHECK (line_total_minor = quantity * unit_price_minor),
     FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
     FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
-    FOREIGN KEY (machine_id, shop_id) REFERENCES machines (id, shop_id),
     UNIQUE (sale_id, line_no)
 );
-CREATE INDEX sale_lines_machine_sale ON sale_lines (machine_id, sale_id);
 
 CREATE TABLE void_requests (
     id           TEXT    NOT NULL PRIMARY KEY,

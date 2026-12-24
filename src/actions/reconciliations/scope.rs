@@ -1,4 +1,4 @@
-//! What a period covers for each machine: the sale lines and cycles of the chosen shifts, or those
+//! What a period covers for each machine: the runs and cycles of the chosen shifts, or those
 //! no shift owns, its unrecognised activity and what its plug could not see. Shared by the rows and
 //! the machine timeline so both read the same things.
 
@@ -10,7 +10,7 @@ use super::attribution::{Attributed, attribute, together};
 use super::stretches::{self, Span};
 use super::verdict::{Facts, decide};
 use super::{
-    CycleIn, Inputs, LineIn, MachineIn, MachineRow, Period, ShiftIn, SpanIn, Stretch, counts,
+    CycleIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, SpanIn, Stretch, counts,
 };
 
 enum Owner {
@@ -98,9 +98,13 @@ impl<'a> Scope<'a> {
         stretches::shop(&self.inputs.events, &windows, self.now_ms)
     }
 
+    fn attributed(&self, ts_ms: i64) -> Attributed {
+        attribute(ts_ms, &self.inputs.shifts, self.grace_ms)
+    }
+
     /// `Some(in_grace)` when something at `ts_ms` belongs here.
     fn ours(&self, ts_ms: i64) -> Option<bool> {
-        let attributed = attribute(ts_ms, &self.inputs.shifts, self.grace_ms);
+        let attributed = self.attributed(ts_ms);
         match (&self.owner, attributed) {
             (Owner::Shifts(ids), Attributed::Shift { id, in_grace }) if ids.contains(&id) => {
                 Some(in_grace)
@@ -112,20 +116,19 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// A line with a shift is that shift's; one without goes by its time, as a cycle does.
-    fn has_line(&self, line: &LineIn) -> bool {
-        match (line.shift_id, &self.owner) {
-            (Some(id), Owner::Shifts(ids)) => ids.contains(&id),
-            (Some(_), Owner::NoShift(_)) => false,
-            (None, _) => self.ours(line.ts_ms).is_some(),
+    /// When the shift that `run` counts in closed.
+    fn closed_ms(&self, run: &RunIn) -> Option<i64> {
+        match self.attributed(run.ts_ms) {
+            Attributed::Shift { id, .. } => self.closed.get(&id).copied().flatten(),
+            Attributed::NoShift => None,
         }
     }
 
-    pub fn lines(&self, machine: Uuid) -> impl Iterator<Item = &'a LineIn> + '_ {
+    pub fn runs(&self, machine: Uuid) -> impl Iterator<Item = &'a RunIn> + '_ {
         self.inputs
-            .lines
+            .runs
             .iter()
-            .filter(move |l| l.machine_id == machine && self.has_line(l))
+            .filter(move |r| r.machine_id == machine && self.ours(r.ts_ms).is_some())
     }
 
     pub fn cycles(&self, machine: Uuid) -> impl Iterator<Item = (&'a CycleIn, bool)> + '_ {
@@ -145,9 +148,7 @@ impl<'a> Scope<'a> {
 
     /// The machine's sold and counted over the period, and the verdict on them.
     pub fn row(&self, m: &MachineIn) -> MachineRow {
-        let sold = counts::sold(self.lines(m.id), |l| {
-            self.closed.get(&l.shift_id?).copied().flatten()
-        });
+        let sold = counts::sold(self.runs(m.id), |r| self.closed_ms(r));
         let counted = counts::counted(self.cycles(m.id));
         let unrecognised_ms: Vec<i64> = self.unrecognised(m.id).map(|u| u.started_ms).collect();
         let own = stretches::machine(
@@ -186,12 +187,12 @@ impl<'a> Scope<'a> {
     }
 }
 
-/// The shop's first shift, sale without one, or cycle: nothing before it is blind time.
+/// The shop's first shift, run or cycle: nothing before it is blind time.
 fn first_record(inputs: &Inputs) -> Option<i64> {
     let shifts = inputs.shifts.iter().map(|s| s.opened_ms);
-    let lines = inputs.lines.iter().map(|l| l.ts_ms);
+    let runs = inputs.runs.iter().map(|r| r.ts_ms);
     let cycles = inputs.cycles.iter().map(|c| c.started_ms);
-    shifts.chain(lines).chain(cycles).min()
+    shifts.chain(runs).chain(cycles).min()
 }
 
 /// The shifts the period is about; `inputs.shifts` also holds their neighbours.

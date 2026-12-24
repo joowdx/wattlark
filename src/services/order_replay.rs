@@ -1,0 +1,179 @@
+//! What its steps have made of an order (014 research R2 to R4). No database: the app works out the
+//! same from the same entries, and both are tested over `tests/fixtures/queue_orders.json`.
+
+mod applying;
+
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+use serde::Serialize;
+
+use crate::models::MachineKind;
+use applying::Replay;
+
+/// One wash or one dry of an order, by its number among those sold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Run {
+    pub kind: MachineKind,
+    pub no: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    PutIn { run: Run, machine: Uuid },
+    Move { run: Run, machine: Uuid },
+    TakeOut { run: Run },
+    StillIn { run: Run },
+    NotDone { run: Run, reason: String },
+    Packed,
+    Released { reason: Option<String> },
+    Named,
+    Undo { undoes: Uuid },
+}
+
+/// A step as it was saved. Entries of one submission are taken back together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub id: Uuid,
+    pub submission: String,
+    pub position: i64,
+    pub step: Step,
+    pub ts_ms: i64,
+    pub arrived_ms: i64,
+}
+
+/// What was sold: how many washes and dries, and when.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sold {
+    pub washes: i64,
+    pub dries: i64,
+    pub ms: i64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunState {
+    Waiting,
+    In,
+    Out,
+    NotDone,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stage {
+    ToWash,
+    Washing,
+    ToDry,
+    Drying,
+    ToFold,
+    Ready,
+    Released,
+}
+
+/// Why a step changed nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NoEffect {
+    AlreadyPutIn,
+    NotPutIn,
+    NotInMachine,
+    NotWaiting,
+    RunsWaiting,
+    Packed,
+    Released,
+    NotLast,
+    NoSuchRun,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Stands,
+    TakenBack,
+    NoEffect(NoEffect),
+}
+
+/// The step that first put a run in a machine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PutIn {
+    pub entry: Uuid,
+    pub ms: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunNow {
+    pub run: Run,
+    pub state: RunState,
+    pub machine: Option<Uuid>,
+    pub put_in: Option<PutIn>,
+    /// From when its machine's cycles are watched: put in, or said to be still in it (R5).
+    pub watched_ms: Option<i64>,
+    pub reason: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OrderNow {
+    /// Washes first, by number.
+    pub runs: Vec<RunNow>,
+    pub stage: Stage,
+    pub since_ms: i64,
+    /// The last step that did something; its submission is what an undo takes back.
+    pub undoes_next: Option<Uuid>,
+    /// A run was put in or the order was packed, and that was not taken back.
+    pub handled: bool,
+    /// What came of each entry, in the order they were made.
+    pub outcomes: Vec<(Uuid, Outcome)>,
+}
+
+impl OrderNow {
+    pub fn outcome(&self, entry: Uuid) -> Option<Outcome> {
+        let (_, outcome) = self.outcomes.iter().find(|(id, _)| *id == entry)?;
+        Some(*outcome)
+    }
+
+    pub fn run(&self, run: Run) -> Option<&RunNow> {
+        self.runs.iter().find(|r| r.run == run)
+    }
+}
+
+/// The entries in the order they were made, however late a tablet sent them.
+pub fn in_order(entries: &[Entry]) -> Vec<&Entry> {
+    let mut sorted: Vec<_> = entries.iter().collect();
+    sorted.sort_by_key(|e| (e.ts_ms, e.arrived_ms, &e.submission, e.position));
+    sorted
+}
+
+pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
+    let sorted = in_order(entries);
+    let mut standing: Vec<&Entry> = Vec::new();
+    let mut undos = HashMap::new();
+    for entry in &sorted {
+        let Step::Undo { undoes } = entry.step else {
+            standing.push(entry);
+            continue;
+        };
+        let last = Replay::of(sold, &standing).last;
+        let submission = |id| standing.iter().find(|e| e.id == id).map(|e| &e.submission);
+        let named = submission(undoes);
+        if named.is_some() && named == last.and_then(submission) {
+            let named = named.cloned();
+            standing.retain(|e| Some(&e.submission) != named.as_ref());
+            undos.insert(entry.id, Outcome::Stands);
+        } else {
+            undos.insert(entry.id, Outcome::NoEffect(NoEffect::NotLast));
+        }
+    }
+    let replayed = Replay::of(sold, &standing);
+    let outcome = |id| {
+        let found = undos.get(&id).or_else(|| replayed.outcomes.get(&id));
+        *found.unwrap_or(&Outcome::TakenBack)
+    };
+    OrderNow {
+        outcomes: sorted.iter().map(|e| (e.id, outcome(e.id))).collect(),
+        stage: replayed.stage(),
+        since_ms: replayed.since_ms,
+        undoes_next: replayed.last,
+        handled: replayed.handled,
+        runs: replayed.runs,
+    }
+}

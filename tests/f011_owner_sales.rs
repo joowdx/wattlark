@@ -74,7 +74,6 @@ async fn f011_as1_1_the_counter_page_sends_json_with_a_null_shift(app: Applicati
             "payment": "cash",
             "lines": [{
                 "item_id": p.detergent.id,
-                "machine_id": null,
                 "quantity": 1,
                 "shown_minor": 1_500,
             }],

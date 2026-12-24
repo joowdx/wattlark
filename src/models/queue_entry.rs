@@ -1,0 +1,91 @@
+use laravel::model::model;
+use laravel::prelude::*;
+use laravel::str::Uuid;
+use serde::{Deserialize, Serialize};
+
+use crate::models::MachineKind;
+use crate::services::order_replay::{Entry, Run, Step};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum QueueStep {
+    PutIn,
+    Move,
+    TakeOut,
+    StillIn,
+    NotDone,
+    Packed,
+    Released,
+    Named,
+    Undo,
+}
+
+/// One step somebody marked on an order. Never changed or deleted; a mistake is undone by another.
+#[model]
+pub struct QueueEntry {
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub order_id: Uuid,
+    pub step: QueueStep,
+    pub run_kind: Option<MachineKind>,
+    /// Which of the washes or dries sold, from 1.
+    pub run_no: Option<i64>,
+    pub machine_id: Option<Uuid>,
+    pub reason: Option<String>,
+    pub undoes_id: Option<Uuid>,
+    pub user_id: Uuid,
+    /// When it was made.
+    pub ts_ms: i64,
+    /// When the server got it.
+    pub arrived_ms: i64,
+    pub time_certain: bool,
+    pub phone_id: Option<Uuid>,
+    pub submit_key: String,
+    /// Its place in its submission, from 1.
+    pub position: i64,
+}
+
+impl QueueEntry {
+    /// As the replay reads it; None for a row that lacks what its step needs, which the database
+    /// refuses.
+    pub fn to_replay(&self) -> Option<Entry> {
+        let run = || {
+            Some(Run {
+                kind: self.run_kind?,
+                no: self.run_no?,
+            })
+        };
+        let step = match self.step {
+            QueueStep::PutIn => Step::PutIn {
+                run: run()?,
+                machine: self.machine_id?,
+            },
+            QueueStep::Move => Step::Move {
+                run: run()?,
+                machine: self.machine_id?,
+            },
+            QueueStep::TakeOut => Step::TakeOut { run: run()? },
+            QueueStep::StillIn => Step::StillIn { run: run()? },
+            QueueStep::NotDone => Step::NotDone {
+                run: run()?,
+                reason: self.reason.clone()?,
+            },
+            QueueStep::Packed => Step::Packed,
+            QueueStep::Released => Step::Released {
+                reason: self.reason.clone(),
+            },
+            QueueStep::Named => Step::Named,
+            QueueStep::Undo => Step::Undo {
+                undoes: self.undoes_id?,
+            },
+        };
+        Some(Entry {
+            id: self.id,
+            submission: self.submit_key.clone(),
+            position: self.position,
+            step,
+            ts_ms: self.ts_ms,
+            arrived_ms: self.arrived_ms,
+        })
+    }
+}
