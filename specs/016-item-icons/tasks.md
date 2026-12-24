@@ -81,28 +81,28 @@ each; nothing behind moves.
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Write failing browser tests in `tests/browser_overlays.rs` for AS1-1 (dimmed, nothing
+- [X] T010 [P] [US1] Write failing browser tests in `tests/browser_overlays.rs` for AS1-1 (dimmed, nothing
   moves), AS1-2 (middle at 1280, bottom sheet at 360), AS1-3 (saved, closed, same scroll place), AS1-4,
   AS1-5, AS1-6 (each way out), AS1-7 (title and buttons in view on a short window), and these edges:
   the field in use and Save both in view at a visible height of 320 px, as with a phone's keyboard;
   Save pressed twice sends once, Enter saves, Back goes to the page before, a live refresh behind keeps
   what was typed, focus returns to the opener, no motion when reduced motion is on
-- [ ] T011 [P] [US1] Write failing browser tests in `tests/browser_price_list.rs` for AS1-8 (empty list, no
+- [X] T011 [P] [US1] Write failing browser tests in `tests/browser_price_list.rs` for AS1-8 (empty list, no
   open form, focus on Add item after the first item) and AS1-9 (one row per item below 821 px, menu with
   Edit, Retire or Put back and since when, at least 6 rows in 400 px, no sideways scrolling at 360, 480,
   660 and 820 px; columns and buttons at 821 px)
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] Move the add and edit forms out of `resources/js/pages/Catalogue.tsx` into
+- [X] T012 [US1] Move the add and edit forms out of `resources/js/pages/Catalogue.tsx` into
   `resources/js/components/ItemForm.tsx` inside `FormOverlay`, with Name and Price beside the picture as
   in the mock-up and all present fields, messages and routes
-- [ ] T013 [P] [US1] Create `resources/js/components/ItemRows.tsx` (shadcn `Item` rows, one
+- [X] T013 [P] [US1] Create `resources/js/components/ItemRows.tsx` (shadcn `Item` rows, one
   `DropdownMenu` each) and `resources/js/components/ItemTable.tsx` (shadcn `Table`) to contracts/web-ui.md
   "Price list"; Retire and Put back ask as today, with one `AlertDialog` for the list
-- [ ] T014 [US1] Use them in `resources/js/pages/Catalogue.tsx`: one "which form is open" value, `useWide`
+- [X] T014 [US1] Use them in `resources/js/pages/Catalogue.tsx`: one "which form is open" value, `useWide`
   to mount one of the two lists, the empty list with its Add item button, no form open on arrival
-- [ ] T015 [US1] Change the Price list steps in `tests/browser_actions.rs`, `tests/browser_forms.rs` and
+- [X] T015 [US1] Change the Price list steps in `tests/browser_actions.rs`, `tests/browser_forms.rs` and
   `tests/browser_a11y.rs` to the new form, and take the Price list out of `f011_as4_5…` in
   `tests/browser_layout.rs` (research R11)
 

@@ -133,6 +133,52 @@ async fn every_page_in(app: Application, accent: &str) {
     chrome.close().await;
 }
 
+/// 016 SC-006, FR-018: every form at each width, as it opens, has no serious axe finding, no control
+/// under 44 px and nothing past the side of the window.
+#[laravel::test(app = browser_common::create)]
+async fn f016_sc006_every_form_at_three_widths(app: Application) {
+    let Some(chrome) = chrome("f016_sc006").await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let items = price_list(f.shop, t.owner().id, 3).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    tab.sign_in("/system").await;
+
+    let list = format!("/shops/{}/items", f.shop);
+    let mut wrong = Vec::new();
+    for (width, height) in [PHONE, (768, 1024), DESKTOP] {
+        tab.resize(width, height).await;
+        let edit = if width < 821 {
+            menu_item("Edit")
+        } else {
+            item_button(&items[2], "Edit")
+        };
+        for (path, opener, title) in [
+            (&list, button("main", "Add item"), "Add item"),
+            (&list, edit, "Edit Item 03"),
+        ] {
+            tab.visit(path).await;
+            if opener.contains("menuitem") {
+                tab.click(&item_menu(&items[2])).await;
+            }
+            tab.open_form(&opener, title).await;
+            tab.still().await;
+            tab.fits(title, width).await;
+            tab.axe_clean(title, &axe).await;
+            let small = tab.small_targets().await;
+            if small != json!([]) {
+                wrong.push(format!("{title} at {width}: controls under 44 px: {small}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    chrome.close().await;
+}
+
 /// FR-019: a machine's state changes and the disconnected banner are announced.
 #[laravel::test(app = browser_common::create)]
 async fn f005_fr019_live_regions(app: Application) {

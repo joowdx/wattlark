@@ -336,7 +336,8 @@ async fn f011_sc008_the_setup_pages_work(app: Application) {
     tab.fill("#item-name", "Fold").await;
     tab.choose("item-kind", "Service").await;
     tab.fill("#item-price", "40").await;
-    tab.click(&button("main", "Add the item")).await;
+    tab.click(&button(OVERLAY, "Add the item")).await;
+    tab.form_closed().await;
     says(&tab, "Fold").await;
     press_in(&tab, "Fold", "Retire").await;
     confirm(&tab, "Retire").await;
