@@ -3,6 +3,7 @@ package app.wattlark.attendant.ui.queue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -99,7 +100,7 @@ private fun OrderSheet(
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
             Released(order, nowMs, shop.timeZone, enabled, onNotReleased = { viewModel.show(QueueSheet.PutBack(order.which)) })
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SaleSteps(order, mayAskVoid, enabled, viewModel) }
+            Pills { SaleSteps(order, mayAskVoid, enabled, viewModel) }
         } else {
             Steps(order, mayAskVoid, enabled, viewModel)
         }
@@ -143,13 +144,17 @@ private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, view
         }
         HorizontalDivider(color = AppColors.Divider)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Pills {
         if (canPack && !packIsNext) OutlinedPill(stringResource(R.string.order_packed), viewModel::pack, enabled = enabled)
         if (canPack) OutlinedPill(stringResource(R.string.order_release_now), viewModel::release, enabled = enabled)
         if (order.now.undoesNext != null) OutlinedPill(stringResource(R.string.order_undo_last), viewModel::undoLast, enabled = enabled)
         SaleSteps(order, mayAskVoid, enabled, viewModel)
     }
 }
+
+@Composable
+private fun Pills(content: @Composable FlowRowScope.() -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 
 /** What can be done about the order's sale, at any stage. */
 @Composable
@@ -180,7 +185,7 @@ private fun BagSteps(order: ShownOrder, bag: Bag, main: Boolean, enabled: Boolea
     if (inside != null && waiting == null && !again) {
         next(stringResource(R.string.order_taken_out)) { viewModel.mark(QueueStep.TakeOut, inside.run) }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Pills {
         if (inside != null && waiting != null && !again) {
             other(stringResource(R.string.order_taken_out)) { viewModel.mark(QueueStep.TakeOut, inside.run) }
         }
@@ -200,7 +205,7 @@ private fun BagSteps(order: ShownOrder, bag: Bag, main: Boolean, enabled: Boolea
 private fun StartedAgain(run: RunNow, enabled: Boolean, viewModel: QueueViewModel) = Column {
     val machine = run.machine?.name.orEmpty()
     Text(stringResource(R.string.queue_again, machine), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Pills {
         OutlinedPill(stringResource(R.string.order_taken_out), { viewModel.mark(QueueStep.TakeOut, run.run) }, enabled = enabled)
         OutlinedPill(stringResource(R.string.order_still_in), { viewModel.mark(QueueStep.StillIn, run.run) }, enabled = enabled)
     }

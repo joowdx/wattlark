@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.api.Ref
@@ -194,6 +195,75 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
+    fun f014_sc009_the_number_of_a_new_order() {
+        shop.answer("POST records/sale", TestShop.SALE)
+        home()
+        tap(spoken("Regular wash"))
+        tap(button("Pay"))
+        find(button("Pay later"))
+        check()
+        tap(button("Pay later"))
+        tap(button("Record, not paid"))
+        see("Write 27 on the bag")
+        check()
+    }
+
+    @Test
+    fun f014_sc009_the_queue_says_each_stage_in_words() {
+        queue()
+        see(spoken("Washing, 1"))
+        see(spoken("Order 28, Ben, washing, Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
+        check()
+        type("Number or name", "99")
+        see("No order found.")
+        check()
+    }
+
+    @Test
+    fun f014_sc009_an_order_its_machines_and_its_early_release() {
+        queue()
+        tap(spoken("Order 28"))
+        check()
+        see(button("Request void")).performScrollTo()
+        check()
+        tap(button("Release now"))
+        see("Why is it released now?")
+        check()
+        goBackFrom(field("Why is it released now?"))
+        tap(button("Wrong washer"))
+        see(spoken("Washer 1"))
+        check()
+    }
+
+    @Test
+    fun f014_sc009_taking_a_payment() {
+        queue()
+        tap(spoken("Order 28"))
+        tap(button("Take payment"))
+        see(button("Take ₱ 140.00"))
+        check()
+        tap(button("GCash"))
+        see("Pay with GCash")
+        check()
+    }
+
+    @Test
+    fun f014_sc009_the_orders_on_the_shift() {
+        shop.answer("GET shifts/current", PayLaterTest.SHIFT)
+        home()
+        openTab("Shift")
+        see(spoken("Order 12, "))
+        check()
+        find(spoken("Order 15, ₱ 70.00"))
+        find(spoken("More for order 12"))
+        tap(spoken("More for order 12"))
+        check()
+        tap(button("Undo payment"))
+        see("still counts until the request is approved")
+        check()
+    }
+
+    @Test
     fun sc009_the_bar_and_what_waits() {
         shop.keepContact()
         shop.answer("POST contact", TestShop.NOT_RECORDING)
@@ -201,6 +271,14 @@ class AccessibilityTest : ScreenTest() {
         tap(button("The server is not recording"))
         see("Everything is sent by itself.")
         check()
+    }
+
+    private fun queue() {
+        val now = System.currentTimeMillis()
+        shop.container.clock.heard(now)
+        shop.hasInQueue(PayLaterTest.washing(now))
+        home()
+        openTab("Queue")
     }
 
     private fun home() = large { HomeScreen(shop.container) }

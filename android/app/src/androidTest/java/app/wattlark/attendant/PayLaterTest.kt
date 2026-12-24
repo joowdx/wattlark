@@ -26,11 +26,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PayLaterTest : ScreenTest() {
     private val now = System.currentTimeMillis()
-    private val washing = Order(
-        "o28", saleId = "sale28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
-        entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), Ref("w2", "Washer 2"), tsMs = now - 50 * MINUTE)),
-        machines = listOf(Load("w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
-    )
+    private val washing = washing(now)
     private val ready = washing.copy(entries = washing.entries + OrderEntry("e2", "k2", QueueStep.Packed, tsMs = now - 5 * MINUTE))
 
     @Test
@@ -190,6 +186,14 @@ class PayLaterTest : ScreenTest() {
 
     companion object {
         private const val MINUTE = 60_000L
+
+        /** Its wash is over, and nothing of it is paid. */
+        fun washing(now: Long) = Order(
+            "o28", saleId = "sale28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
+            entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), Ref("w2", "Washer 2"), tsMs = now - 50 * MINUTE)),
+            machines = listOf(Load("w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
+        )
+
         private const val EARLIER = """"earlier":[{"id":"pay1","key":"pay-key","order":{"id":"o12","number":12},"ts_ms":1765803000000,"amount_minor":14000,"photo":"here"}]"""
         private const val NOT_PAID = """"not_paid":[{"order":{"id":"o15","number":15},"total_minor":7000}]"""
         const val SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[],$EARLIER,$NOT_PAID}"""

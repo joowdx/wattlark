@@ -45,13 +45,13 @@ fun ShiftClosedScreen(closing: ShiftClosing, kept: Boolean, shop: Shop, onDone: 
         Figure(stringResource(R.string.shift_expected), formatMoney(summary.expectedMinor, shop.currency))
         closing.shift.countedMinor?.let { Figure(stringResource(R.string.shift_counted), formatMoney(it, shop.currency)) }
         summary.methods.forEach { Figure(it.name, formatMoney(it.totalMinor, shop.currency)) }
+        Figure(stringResource(R.string.shift_pending_voids), pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
         OrderFigures(stringResource(R.string.shift_earlier), summary.earlier.filter { it.undo != UndoState.Undone }) {
             Figure("${stringResource(R.string.order_spoken, it.order.number)} · ${paidBy(it.method, reference = null)}", formatMoney(it.amountMinor, shop.currency))
         }
         OrderFigures(stringResource(R.string.shift_not_paid), summary.notPaid) {
             Figure(stringResource(R.string.order_spoken, it.order.number), formatMoney(it.totalMinor, shop.currency))
         }
-        Figure(stringResource(R.string.shift_pending_voids), pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
         if (kept) {
             Text(
                 stringResource(R.string.shift_can_still_change),

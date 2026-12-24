@@ -391,10 +391,10 @@ money and check as the same day sent at once.
   (FR-037), a payment's photo; then `Pay later` in `$APP/ui/sale/`, `$APP/ui/queue/TakePaymentScreen.kt` on 015's
   payment screen, both lists and `Undo payment` in `$APP/ui/shift/ShiftScreen.kt` and
   `$APP/ui/shift/ShiftClosedScreen.kt`. Needs T084
-- [ ] T086 [US6] Failing tests in `$DEVICE/OfflineSaleTest.kt`: AS6-1, AS6-2 and AS8-13 from sale to release with
+- [X] T086 [US6] Failing tests in `$DEVICE/OfflineSaleTest.kt`: AS6-1, AS6-2 and AS8-13 from sale to release with
   the server stopped, then sent once; then the offline line, waiting marks in `$APP/ui/offline/WaitingRows.kt`.
   Needs T085
-- [ ] T087 [US2] Queue, order, machine, release and payment in `$DEVICE/AccessibilityTest.kt`: spoken rows, touch
+- [X] T087 [US2] Queue, order, machine, release and payment in `$DEVICE/AccessibilityTest.kt`: spoken rows, touch
   sizes, 200 % text, stages without colour
 - [ ] T088 `MIN_APP_VERSION` 5 in `src/http/middleware/app_version.rs` and `versionCode` 5 in
   `android/app/build.gradle.kts`, with their tests. Needs T086

@@ -1,5 +1,6 @@
 package app.wattlark.attendant
 
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.serialization.json.jsonObject
@@ -112,6 +113,47 @@ class OfflineSaleTest : ScreenTest() {
         see("These can still change when everything is sent.")
         see(button("Sign out"))
         gone(button("Done"))
+    }
+
+    @Test
+    fun f014_as6_1_and_as8_13_an_order_goes_from_the_sale_to_its_release_without_the_server() {
+        openShiftThenCutOff()
+
+        tap(spoken("Regular wash"))
+        tap(button("Pay"))
+        tap(button("Pay later"))
+        tap(button("Record, not paid"))
+        see("Write 27 on the bag")
+        see("Saved on this tablet")
+        tap(button("Put in a machine"))
+        see("Machine states are not available while offline.")
+        tap(spoken("Washer 1"))
+        see("27 is in Washer 1")
+
+        see("Changes from other tablets may be missing.")
+        see(spoken("Order 27, washing, ")).assertContentDescriptionContains("Waiting to send", substring = true)
+        tap(spoken("Order 27"))
+        tap(button("Packed"))
+        tap(spoken("Order 27, ready"))
+        tap(button("Released"))
+        tap(button("Take ₱ 60.00 and release"))
+        see("27 is released")
+        see("Nothing in the queue.")
+        openTab("Shift")
+        see("Expected cash ₱ 560.00")
+        assertEquals("nothing reached the server", 0, shop.count("POST records/sale"))
+
+        shop.answer("POST records/sale", TestShop.SALE)
+        shop.answer("POST records/queue", "{}")
+        shop.answer("POST records/payment", """{"id":"pay1"}""")
+        shop.comeBack()
+        sent("POST records/queue", times = 3)
+        compose.waitForIdle()
+        assertEquals("each is sent once", listOf(1, 3, 1), listOf("sale", "queue", "payment").map { shop.count("POST records/$it") })
+        val payment = shop.sent("POST records/payment")
+        assertEquals("6000", payment["amount_minor"]!!.jsonPrimitive.content)
+        assertEquals("by the sale's key, as the tablet knew no id", payment["order"], shop.sent("POST records/queue")["order"])
+        assertEquals(setOf("key"), payment["order"]!!.jsonObject.keys)
     }
 
     private fun openShiftThenCutOff() {
