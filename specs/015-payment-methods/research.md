@@ -2,7 +2,7 @@
 
 Read on 2026-12-24 for spec 015. The official technical specification is kept by the Philippine Payments
 Management, Inc. and was not found in public. The layout below comes from real codes decoded by others, so it
-is **observed, not official**. `/speckit-plan` adds its technical decisions to this file.
+is **observed, not official**. The technical decisions (R1 to R14) follow the findings.
 
 ## What a code holds
 
@@ -69,3 +69,204 @@ To do before building US8: collect receipts of the apps customers use, with name
 - [PayMongo](https://www.paymongo.com/blog/bsp-updates-2026), a payment company, says a business should use a
   QR Ph business code, and that its fees are paid by the merchant.
 - No public rule was found on drawing a code again, or on using the QR Ph and InstaPay marks.
+
+# Technical Decisions
+
+## R1. Reading the picture on the server
+
+**Decision**: The page uploads the picture. The server finds the QR code with `rqrr` 0.11 and `image` 0.25
+(PNG, JPEG and WebP only, at most 8 MB and 40 megapixels). It tries the picture as it is, then with light and
+dark swapped. No code and two codes are refused. The picture is never stored.
+
+**Rationale**: The checks are rules, so they belong on the server (constitution I), and nothing leaves the
+shop. Both crates are pure Rust. Tried on 2026-12-24 with made-up codes: a 1080 x 2400 screenshot, half size
+as JPEG, turned by 90 degrees, blurred, and with 24 % of the width covered in the middle were all read in
+under 0.12 seconds; two codes in one picture were both found. A code drawn light on dark was only read once
+swapped, hence the second try.
+
+**Alternatives considered**: Reading in the browser: needs a JavaScript library, and the server must check
+the text anyway. `rxing`: many code types that are not needed. A live camera on the web page: the spec makes
+it optional; the file field already opens the camera on a phone.
+
+## R2. One module that knows the format
+
+**Decision**: `src/support/payment_qr/`, without database or framework: `fields` splits and joins the numbered
+fields and computes the check digits, `code` applies FR-009 and puts an amount in, `banks` maps
+identification codes to suggested names, `picture` is R1. Checks run in this order, and the first that fails
+is the refusal:
+
+1. `unreadable`, `two_codes` (picture)
+2. `not_payment_code`: the text does not start with `000201`
+3. `damaged`: check digits differ, or the fields do not add up
+4. `not_philippine`: field 58 is not `PH` or field 53 is not `608`
+5. `unknown_kind`: not exactly one of fields 27 (`com.p2pqrpay`) and 28 (`ph.ppmi.p2m`)
+6. `no_account`: no bank code, or neither part 03 nor part 04
+7. `one_payment`: field 01 is not `11`, or field 54 exists
+
+Lengths count characters, and the text must be UTF-8. Fields that are not named here stay as they are.
+**The account** is the bank code with parts 03 and 04 together. Its end is the last four characters of part
+04, or of part 03 when there is no part 04.
+
+**Rationale**: One place per reason to change. The table of banks is a suggestion for a text field and is used
+by no rule (FR-003, FR-011).
+
+**Alternatives considered**: An EMV library: none for Rust is maintained, and the needed part is about 150
+lines. Bank names in the database: nobody would maintain them, and the owner can type any name.
+
+## R3. A method is an identity with versions
+
+**Decision**: `payment_methods` holds only which shop a method belongs to. Everything that can change is in
+append-only `payment_method_versions`: name, on or off, asks for a reference, code, full name, try-out answer,
+from when and by whom. Any change ends the current version and adds one. A sale names the **version** it was
+made with.
+
+**Rationale**: `item_prices` already works like this. AS5-1, FR-024, FR-020 (a new code starts without an
+answer), FR-028 (R6) and "the page keeps the answer" need no rule of their own.
+
+**Alternatives considered**: Columns changed in place, with name and account copied into each sale: the same
+facts in three places, and no way to tell what a tablet knew. A table of its own for try-outs: only its last
+answer is ever used, and older versions keep the others.
+
+## R4. Cash is not a row
+
+**Decision**: `sales.payment` is `cash` or `method`; `payment_version_id` is set exactly for `method`. Cash is
+shown first in every list by the server, and the name "Cash" is taken.
+
+**Rationale**: What is no row cannot be renamed, turned off or missing (FR-001, AS5-6), a new shop needs no
+preparation, and the drawer rules keep asking `payment == cash`.
+
+**Alternatives considered**: A cash row for each shop: needs creating with every shop, four rules to protect
+it, and a lookup before each cash figure.
+
+## R5. Reference numbers
+
+**Decision**: `gcash_ref` becomes `payment_ref`, with 003's form (6 to 32 letters and digits, no spaces). It is
+required when the version used asks for one. A number on a live sale of the shop is refused whatever the
+method. The code `gcash_ref_used` becomes `reference_used`, also as a reason for holding a record.
+
+**Rationale**: FR-005. The sale's own version decides, so an offline sale is judged by what the tablet knew.
+
+**Alternatives considered**: One number per method: the same receipt could pay two sales.
+
+## R6. Sales with old details
+
+**Decision**: The server accepts any version that the method ever had, online too, and never refuses a sale
+because a method changed. The owner sees "Made with old details" when the version's name, code or on/off was
+no longer the current one at the time the sale was made. This is worked out when read.
+
+**Rationale**: The customer has already paid by then, so refusing would lose a real payment (FR-028). The same
+holds in the few seconds before a tablet hears of a change. The app offers only methods that are on (FR-006).
+
+**Alternatives considered**: Holding such sales for a decision as in 013: the spec says stored. Refusing them
+online only: two rules for one case, and the customer has paid there too.
+
+## R7. Tablets learn of a change in 5 seconds
+
+**Decision**: The answer to `POST /contact`, asked every 3 seconds, gains `methods_revision`: how many versions
+the shop has. When it differs from the kept list's, the app fetches `GET /payment-methods` at once. The list
+is a new `Answer` in `ShopCache`.
+
+**Rationale**: Versions are only added, so the count changes with every change. No new polling: 3 seconds plus
+one small request (AS7-3).
+
+**Alternatives considered**: Methods inside `/catalogue`: it is fetched when a screen opens, not on change. A
+push connection for the app: a new mechanism for a rare event.
+
+## R8. Putting the amount in, on the server and on the tablet
+
+**Decision**: Both do it the same way: split the text into fields, set 01 to `12`, put 54 in its place
+(between 53 and 58), join, compute 63. Then every field except 01, 54 and 63 is compared with the owner's
+code, and any difference means that nothing is shown (FR-018). The amount is written `140.00`, always with two
+decimals. The server's module draws the owner's Counter and the try-out; `pay/PaymentQr.kt` draws on the
+tablet. Both are tested against one file, `tests/fixtures/payment_qr.json`.
+
+**Rationale**: A tablet must do it offline (FR-027), and doing it the same way online makes AS7-1 true by
+itself. It is a text format, not a business rule: whether a code takes an amount is decided by the server and
+sent as `takes_amount`.
+
+**Alternatives considered**: The server sends codes for all amounts: impossible. A text with a gap for the
+amount: the tablet must split the fields for the comparison anyway.
+
+## R9. Drawing the code
+
+**Decision**: Web: the server's `support/qr.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the pattern,
+drawn on a Compose canvas. Both use error correction M, a 4-module edge, `#121212` on white, and nothing on
+top of the code. A code with an amount is about 180 characters and 49 modules wide. It is at least 280 dp wide
+on a phone (4.4 cm) and 360 dp on a tablet, smaller only if the screen is.
+
+**Rationale**: A scanner needs about a tenth of the distance as width: 3 cm for 30 cm (FR-016). ZXing is plain
+Java, so unit tests can read back what was drawn (SC-003).
+
+**Alternatives considered**: ML Kit, already in the app, only reads. An own encoder: hard to get right.
+
+## R10. Totals by method
+
+**Decision**: A service `method_totals` adds up any set of sales by method; `shift_totals`, periods and days
+without a shift use it. Closing a shift stores its totals in `shift_method_totals` in place of
+`shifts.gcash_minor`. A total has the name that its newest sale was made with.
+
+**Rationale**: One place adds up money (SC-007). Totals follow the method, as the spec says, so a method whose
+account was replaced during a shift has one total; its list of sales shows the account of each.
+
+**Alternatives considered**: JSON in the `shifts` row: cannot be checked by the database.
+
+## R11. The receipt photo on the tablet
+
+**Decision**: CameraX (`ImageCapture`, in memory) takes it; ML Kit text recognition 16.0.1, the version inside
+the app, reads it at full size. Then it is made smaller (long side 1600 px, at most 300 KB, a new JPEG without
+place or device data), hashed, and written sealed with the key of `shop.db` before the sale is recorded. If
+writing fails, the sale has no photo. Nothing goes to the gallery.
+
+`pay/ReceiptReader.kt` gets lines with their positions and gives numbers and an amount. Numbers count when
+they fit the reference form and stand beside or below general words (`ref`, `reference`, `trace`,
+`transaction`, `confirmation`). One is filled in; several are offered with their words. Bank names are not
+looked for (FR-003).
+
+ML Kit reads on the device and does not send picture or text, but it reports
+[figures about its own use](https://developers.google.com/ml-kit/terms) to Google. The QR scanner already in
+the app does so too. The app must talk only to the shop's server (constitution I), so the part that sends them
+(`com.google.android.datatransport`) is taken out in the app's manifest. A test on the emulator checks that it
+is gone and that both readers still work.
+
+**Rationale**: FR-030, FR-034. The reader works on text only, so it is tested without a camera.
+
+**Alternatives considered**: Tesseract: larger and weaker on photos. Reading on the server: not possible
+offline.
+
+## R12. The photo travels after the sale
+
+**Decision**: The sale's record carries the photo's SHA-256, how the number was obtained, what was read, and
+the amount read. These are columns of the sale and part of its history entry. The picture goes later to
+`POST /receipt-photos`, named by the sale's key, one at a time and only when no record waits. The server
+stores it only if its hash is the one in the sale. The tablet erases its copy once the server has it, when the
+server says that it is not needed, or after 90 days.
+
+**Rationale**: The history then proves which photo belongs to the sale (FR-035), and a slow upload cannot hold
+back sales (FR-037). Sending needs only the tablet's token, as records do, so it goes on after sign-out.
+
+**Alternatives considered**: The picture inside the record: 50 records with pictures are 15 MB. Keeping the
+tablet's copy for the shift: a second place for personal data, needed only when offline.
+
+## R13. Photos on the server
+
+**Decision**: Files on a disk `receipts` under the data directory; `receipt_photos` has one row for each photo.
+The daily task erases files of sales older than 90 days and notes when. From day 90 a photo is no longer
+served, even if the server was off when it should have been erased. Owner and attendant get it only through
+addresses with a policy.
+
+**Rationale**: About 100 photos a day are 2.7 GB for 90 days, too much for the database file. The existing
+check of free space covers the disk.
+
+**Alternatives considered**: In SQLite: every backup copies gigabytes. The framework's public disk: no access
+check.
+
+## R14. Measure before building
+
+| # | What | Decides |
+|---|------|---------|
+| M1 | Real codes of the owner's accounts (at least GCash, BPI, Maya and one business code), as screenshot and as photo of a stand | Whether R1 and R2 read them; whether the shown end of the account is one the owner knows; whether a second code of one account has the same parts 03 and 04 |
+| M2 | The same codes with ₱1.00 put in, scanned from 30 cm with at least three other apps | Which take an amount. If one does not, nothing changes: FR-019 covers it |
+| M3 | At least 30 photos of receipts from at least 4 apps, taken with the shop's tablet | The words in `ReceiptReader`, the reference form, and SC-008 |
+
+Real codes and receipts are personal data: they stay in `data/` (not in git). Tests use made-up accounts and
+numbers. M1 and M2 come before US2, M3 before US8.

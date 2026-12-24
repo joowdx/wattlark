@@ -1,0 +1,71 @@
+# Quickstart: Checking Payment Methods
+
+Shapes and texts: [attendant-api.md](contracts/attendant-api.md), [app-ui.md](contracts/app-ui.md),
+[owner-web.md](contracts/owner-web.md). Data rules: [data-model.md](data-model.md).
+
+## Prepare
+
+- While building, use a check server with its own data and an emulator.
+- Tables change in place. Before the owner's data is rebuilt: let the tablet send everything that waits, and
+  back up `data/`. Then `laravel migrate:fresh`, setup, a price list with a ₱140.00 wash and dry, attendants
+  Jun and Ana, the tablet enrolled again with app version 3.
+- Saved codes of the owner's own accounts, and a second phone with another bank or e-wallet app. Real codes
+  and receipts stay in `data/`, never in git.
+
+## Automated checks
+
+```bash
+cargo test f015
+```
+
+```bash
+cargo test
+```
+
+```bash
+cargo clippy --all-targets
+```
+
+```bash
+npm run types && npm run lint && npm run format:check && npm test && npm run build
+```
+
+```bash
+cd android && ./gradlew lint testDebugUnitTest
+```
+
+On an emulator only, as it removes the app afterwards:
+
+```bash
+cd android && ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
+```
+
+SC-003, SC-004, SC-007 and SC-009 are part of these.
+
+## Measure first (research R14)
+
+| # | Do | Record |
+|---|----|--------|
+| M1 | Give each real code to the reading module, as screenshot and as photo of a stand | read or not; bank, name, end of the account; the same for a second code of one account |
+| M2 | Put ₱1.00 in each, show it on a screen, scan it from 30 cm with three other apps | for each pair: name right, ₱1.00 filled in, or refused |
+| M3 | Photograph 30 receipts of 4 apps with the shop's tablet | right number filled in, offered, or missed; seconds |
+
+## By hand
+
+| # | Do | Expect | Covers |
+|---|----|--------|--------|
+| 1 | Open Payment methods in a new shop | Only Cash, nothing to change on it | FR-001, AS5-6 |
+| 2 | Add a method from a saved code; time it | Right details, name filled in, `Add`; under 2 minutes | US1, SC-001 |
+| 3 | Give a web link's code, a one-payment code and a photo without a code | Each refused with its own reason | AS1-4, AS1-5, AS1-7 |
+| 4 | Sell on the tablet before trying the code | Plain code, `The customer types ₱140.00.` | AS3-1, AS2-4 |
+| 5 | Try the code with the second phone, answer Yes, sell again | ₱140.00 is filled in on the second phone, with the right name; the code is there in under 1 second | US2, US3, SC-005, SC-006 |
+| 6 | Tap `Code not accepted`, then Back | Plain code; then the sale with all items, nothing recorded | AS2-5, AS2-7 |
+| 7 | Add `Card` by name; sell with it, by cash and with the bank method; void one; close the shift | One total for each method, cash only in the drawer; each total opens its sales | US4, US6 |
+| 8 | Rename the method with the tablet on the sale screen; count seconds | The new name in 5 seconds or less; the old sale keeps the old one | AS5-1, AS7-3 |
+| 9 | Cut the tablet off at the router; sell with the code; turn the method off on the web; sell again; reconnect | Both stored; the second says `Made with old details` | US7 |
+| 10 | Take a photo of a receipt; compare; record | Number filled in; the owner sees the photo; the gallery does not | AS8-1, AS8-8, FR-034 |
+| 11 | Correct one digit of a read number; photograph a receipt of another amount | The owner sees `Corrected, read …` and `Receipt says …`; the app warned before | AS8-4, AS8-5 |
+| 12 | Refuse the camera, sell | Typing works | AS8-11 |
+| 13 | Offline, sell with a photo, reconnect | The sale arrives first, the photo after it | AS8-7, FR-037 |
+| 14 | Close the shift, sign in again, look for the photo | Not visible to the attendant; still visible to the owner | AS8-9 |
+| 15 | Sell on the owner's Counter with the method | The same code and the same rules, no photo | AS2-9, FR-023 |
