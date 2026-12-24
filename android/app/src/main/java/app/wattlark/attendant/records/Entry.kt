@@ -119,7 +119,7 @@ sealed interface Entry {
         val name: String? = null,
     ) : Entry {
         @Serializable
-        data class Line(val item: Ref, val kind: ItemKind, val machine: Ref?, val quantity: Long, val priceMinor: Long)
+        data class Line(val item: Ref, val kind: ItemKind, val quantity: Long, val priceMinor: Long)
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }
@@ -195,7 +195,7 @@ fun Entry.data(): JsonObject = buildJsonObject {
         }
         is Entry.SaleMade -> {
             set("shift", Which.serializer(), entry.shift)
-            put("lines", ApiJson.encodeToJsonElement(entry.lines.map { SaleLineRequest(it.item.id, it.quantity, it.machine?.id, it.priceMinor) }))
+            put("lines", ApiJson.encodeToJsonElement(entry.lines.map { SaleLineRequest(it.item.id, it.quantity, it.priceMinor) }))
             pay(entry.paid)
             entry.number?.let { put("order_number", it) }
         }

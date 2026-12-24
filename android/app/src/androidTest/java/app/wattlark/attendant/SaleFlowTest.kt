@@ -19,9 +19,7 @@ class SaleFlowTest : ScreenTest() {
         showHome()
 
         count(spoken("Regular wash"))
-        count(spoken("Washer 1"))
         count(spoken("Regular dry"))
-        count(spoken("Dryer 2"))
         count(spoken("Detergent"))
         count(spoken("Softener"))
         count(button("Pay"))

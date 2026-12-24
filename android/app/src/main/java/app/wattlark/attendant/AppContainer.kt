@@ -293,6 +293,12 @@ class AppContainer(
         keptReleased.follow(standing.releasedRevision)
     }
 
+    /** For an attendant who asks: what the machines do changes without a new contact. */
+    suspend fun refreshQueue() {
+        keptQueue.refresh()
+        keptReleased.refresh()
+    }
+
     /** Drops the enrolment and the session; the app shows the enrolment screen with [reason]. */
     suspend fun forgetDevice(reason: ErrorCode) {
         deviceStore.forget()

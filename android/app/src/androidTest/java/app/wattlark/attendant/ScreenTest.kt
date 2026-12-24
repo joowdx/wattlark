@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -26,11 +28,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.then
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -76,6 +80,12 @@ abstract class ScreenTest(enrolled: Boolean = true) {
 
     protected fun openTab(name: String) = tap(tab(name))
 
+    protected fun openShift(float: String = "500") {
+        openTab("Sell")
+        type("Cash in the drawer (₱)", float)
+        tap(button("Open shift"))
+    }
+
     protected fun tab(name: String) =
         hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
@@ -105,6 +115,20 @@ abstract class ScreenTest(enrolled: Boolean = true) {
     protected fun tap(matcher: SemanticsMatcher) {
         reach(matcher).performClick()
         compose.waitForIdle()
+    }
+
+    /** Scrolls the list of the open tab until [matcher] is in it: only what is near the screen is there. */
+    protected fun find(matcher: SemanticsMatcher) {
+        compose.waitUntil(WAIT_MS) {
+            runCatching { compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(matcher) }.isSuccess
+        }
+        compose.waitForIdle()
+    }
+
+    /** How a written text is laid out. */
+    protected fun layoutOf(matcher: SemanticsMatcher): TextLayoutResult {
+        val node = compose.onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
+        return mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
     }
 
     protected fun type(label: String, text: String) = reach(field(label)).performTextInput(text)

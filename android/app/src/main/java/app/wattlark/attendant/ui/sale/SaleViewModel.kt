@@ -9,7 +9,7 @@ import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
-import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.pay.ReadReceipt
 import app.wattlark.attendant.pay.ShownCode
@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,8 +46,8 @@ enum class KindFilter(val kind: ItemKind?) {
 }
 
 /** One line of the sale on screen, at the price shown when it was added. */
-data class DraftLine(val item: CatalogueItem, val machine: Machine?, val quantity: Long) {
-    val key: String get() = "${item.id}/${machine?.id.orEmpty()}"
+data class DraftLine(val item: CatalogueItem, val quantity: Long) {
+    val key: String get() = item.id
     val totalMinor: Long get() = item.priceMinor * quantity
 }
 
@@ -63,8 +64,11 @@ sealed interface SaleProblem {
     data class Refused(val message: String?) : SaleProblem
 }
 
-/** [kept] when the sale is on the tablet and still has to be sent. */
-data class RecordedSale(val totalMinor: Long, val kept: Boolean, val photoLost: Boolean = false)
+/** [kept] when the sale is on the tablet and still has to be sent; [order] when it had a wash or a dry. */
+data class RecordedSale(val totalMinor: Long, val kept: Boolean, val photoLost: Boolean = false, val order: NewOrder? = null)
+
+/** What the attendant writes on the bag; [owedMinor] when the order is to be paid later. */
+data class NewOrder(val number: Long, val name: String?, val owedMinor: Long?)
 
 data class SaleScreenState(
     val catalogue: Catalogue? = null,
@@ -78,8 +82,10 @@ data class SaleScreenState(
     val filter: KindFilter = KindFilter.All,
     val lines: List<DraftLine> = emptyList(),
     val payment: SalePayment = SalePayment(),
-    /** The washer or dryer item whose machine is being chosen. */
-    val choosingMachineFor: CatalogueItem? = null,
+    /** As typed, for the bag of the order that this sale makes. */
+    val name: String = "",
+    private val namesInQueue: List<String> = emptyList(),
+    private val nextNumber: Long? = null,
     val sheetOpen: Boolean = false,
     val busy: Boolean = false,
     val banner: Status? = null,
@@ -95,15 +101,25 @@ data class SaleScreenState(
     val code: ShownCode? get() = payment.code(totalMinor)
     val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && payment.isComplete
 
-    fun machinesFor(item: CatalogueItem): List<Machine> {
-        val kind = when (item.kind) {
-            ItemKind.Washer -> MachineKind.Washer
-            ItemKind.Dryer -> MachineKind.Dryer
-            else -> return emptyList()
-        }
-        return catalogue?.machines.orEmpty().filter { it.kind == kind }
-    }
+    /** Only washes and dries make an order (014 FR-001). */
+    val makesOrder: Boolean get() = lines.any { it.item.isLaundry }
+
+    /** Names in the queue that hold what is typed: a customer who buys one more dry is there already. */
+    val offeredNames: List<String>
+        get() = if (name.isBlank()) emptyList() else namesInQueue.filter { it.contains(name.trim(), ignoreCase = true) && it != name.trim() }.take(NAMES_OFFERED)
+
+    /** An order needs its number before the sale is recorded. */
+    fun canAdd(item: CatalogueItem): Boolean = !item.isLaundry || nextNumber != null
+
+    fun machinesFor(item: CatalogueItem): List<Machine> = catalogue?.machines.orEmpty().filter { it.kind == item.kind.machine }
 }
+
+private const val NAMES_OFFERED = 3
+
+/** On a bag, in letters. */
+const val LONGEST_NAME = 40
+
+private val CatalogueItem.isLaundry: Boolean get() = kind.machine != null
 
 /** The sale being built, from the last prices the tablet has, with or without the server (013 US1). */
 class SaleViewModel(private val container: AppContainer) : ViewModel() {
@@ -125,6 +141,15 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             container.paymentMethods.methods.filterNotNull().collect { methods ->
                 _state.update { it.copy(payment = it.payment.offering(methods)) }
             }
+        }
+        viewModelScope.launch {
+            container.orderNumbers.next.collect { next ->
+                _state.update { it.copy(nextNumber = next, banner = it.banner.takeUnless { banner -> banner == Status.NoNumbers && next != null }) }
+            }
+        }
+        viewModelScope.launch {
+            container.queue.orders.map { orders -> orders.queue.mapNotNull { it.order.name }.distinct() }
+                .collect { names -> _state.update { it.copy(namesInQueue = names) } }
         }
         viewModelScope.launch { state.collect { container.unfinishedSale.value = it.lines.isNotEmpty() } }
         load()
@@ -172,22 +197,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun filter(filter: KindFilter) = _state.update { it.copy(filter = filter) }
 
-    /** One tap adds one; washers and dryers ask for the machine first (AS1-3). */
-    fun tap(item: CatalogueItem) {
-        if (item.kind == ItemKind.Washer || item.kind == ItemKind.Dryer) {
-            _state.update { it.copy(choosingMachineFor = item) }
-        } else {
-            add(item, machine = null)
-        }
-    }
-
-    fun chooseMachine(machine: Machine) {
-        val item = _state.value.choosingMachineFor ?: return
-        _state.update { it.copy(choosingMachineFor = null) }
-        add(item, machine)
-    }
-
-    fun dismissMachines() = _state.update { it.copy(choosingMachineFor = null) }
+    /** One tap adds one. */
+    fun tap(item: CatalogueItem) = _state.update { if (it.canAdd(item)) it.with(item) else it.copy(banner = Status.NoNumbers) }
 
     fun setQuantity(line: DraftLine, quantity: Long) {
         if (quantity < 1) return remove(line)
@@ -205,6 +216,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun forgetRemoved() = _state.update { it.copy(removed = null) }
+
+    fun nameChanged(name: String) = _state.update { if (it.busy) it else it.copy(name = name.take(LONGEST_NAME)) }
 
     fun openSheet() = _state.update { it.copy(sheetOpen = it.lines.isNotEmpty()) }
 
@@ -241,14 +254,15 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         if (!draft.canConfirm || paid == null) return
         _state.update { it.copy(busy = true, problem = null, banner = null) }
         viewModelScope.launch {
-            val sale = draft.sale(paid) ?: return@launch problem(SaleProblem.NoOpenShift)
+            val number = if (draft.makesOrder) container.orderNumbers.next.first() ?: return@launch noNumbers() else null
+            val sale = draft.sale(paid, number) ?: return@launch problem(SaleProblem.NoOpenShift)
             usedReference(draft.payment)?.let { return@launch problem(it) }
             val photo = draft.payment.receipt?.photo?.takeIf { sale.photo != null }
             val (result, photoKept) = if (photo == null) RecordedWithPhoto(container.record(sale), photoKept = false) else container.record(sale, photo)
             val photoLost = photo != null && !photoKept
             when (result) {
-                is Recorded.Stored -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = false, photoLost)) }
-                Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true, photoLost)) }
+                is Recorded.Stored -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = false, photoLost, sale.newOrder())) }
+                Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true, photoLost, sale.newOrder())) }
                 Recorded.Full -> problem(SaleProblem.TabletFull)
                 is Recorded.Refused -> when (result.why.code) {
                     ErrorCode.PriceChanged -> pricesRefused()
@@ -273,8 +287,10 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
 
+    private fun noNumbers() = _state.update { it.copy(busy = false, banner = Status.NoNumbers) }
+
     /** Null without an open shift to sell in. */
-    private suspend fun SaleScreenState.sale(paid: Paid): Entry.SaleMade? {
+    private suspend fun SaleScreenState.sale(paid: Paid, number: Long?): Entry.SaleMade? {
         val attendant = container.session.active?.user ?: return null
         val shift = container.figures.openShift(attendant.id).first() ?: return null
         return Entry.SaleMade(
@@ -284,29 +300,31 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
                 Entry.SaleMade.Line(
                     item = Ref(line.item.id, line.item.name),
                     kind = line.item.kind,
-                    machine = line.machine?.let { Ref(it.id, it.name) },
                     quantity = line.quantity,
                     priceMinor = line.item.priceMinor,
                 )
             },
+            number = number,
+            name = name.trim().takeIf { number != null && it.isNotEmpty() },
         )
     }
 
-    private fun add(item: CatalogueItem, machine: Machine?) = _state.update { state ->
-        val line = DraftLine(item, machine, 1)
-        val existing = state.lines.find { it.key == line.key }
-        val lines = if (existing == null) {
-            state.lines + line
+    private fun Entry.SaleMade.newOrder() = number?.let { NewOrder(it, name, totalMinor.takeIf { paid == Paid.Later }) }
+
+    private fun SaleScreenState.with(item: CatalogueItem): SaleScreenState {
+        val line = DraftLine(item, 1)
+        val more = if (lines.none { it.key == line.key }) {
+            lines + line
         } else {
-            state.lines.map { if (it.key == line.key) it.copy(quantity = it.quantity + 1) else it }
+            lines.map { if (it.key == line.key) it.copy(quantity = it.quantity + 1) else it }
         }
-        val payment = if (state.lines.isEmpty()) state.payment.forNextSale() else state.payment
-        state.copy(lines = lines, payment = payment, removed = null, recorded = null)
+        return copy(lines = more, payment = if (lines.isEmpty()) payment.forNextSale() else payment, removed = null, recorded = null)
     }
 
     private fun SaleScreenState.after(sale: RecordedSale) = copy(
         lines = emptyList(),
         payment = payment.forNextSale(),
+        name = "",
         sheetOpen = false,
         busy = false,
         banner = null,
@@ -322,7 +340,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             pricesFromMs = prices.receivedMs.takeIf { away || old },
             offline = away,
             unitsAreOwn = away || prices.own,
-            banner = banner.takeIf { it == Status.PricesChanged },
+            banner = banner.takeUnless { it == Status.Unreachable },
         ).withPricesOfNow()
     }
 

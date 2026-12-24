@@ -77,6 +77,14 @@ enum class MachineKind {
     @SerialName("dryer") Dryer,
 }
 
+/** What it is done in; null for what needs no machine. */
+val ItemKind.machine: MachineKind?
+    get() = when (this) {
+        ItemKind.Washer -> MachineKind.Washer
+        ItemKind.Dryer -> MachineKind.Dryer
+        ItemKind.Product, ItemKind.Service -> null
+    }
+
 @Serializable
 data class CatalogueItem(
     val id: String,
@@ -147,7 +155,6 @@ data class ShiftClosing(val shift: Shift, val summary: ShiftSummary)
 data class SaleLineRequest(
     @SerialName("item_id") val itemId: String,
     val quantity: Long,
-    @SerialName("machine_id") val machineId: String? = null,
     @SerialName("shown_minor") val shownMinor: Long,
 )
 
@@ -173,7 +180,6 @@ data class SaleLine(
     @SerialName("item_id") val itemId: String,
     @SerialName("item_name") val itemName: String,
     @SerialName("item_kind") val itemKind: ItemKind,
-    val machine: Ref? = null,
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
     @SerialName("line_total_minor") val lineTotalMinor: Long,

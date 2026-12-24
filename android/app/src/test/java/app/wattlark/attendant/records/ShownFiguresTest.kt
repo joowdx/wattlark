@@ -246,7 +246,7 @@ class ShownFiguresTest {
     private fun paid(order: Which, number: Long, minor: Long, paid: Paid = Paid.Cash) = Entry.OrderPaid(order, number, Which(id = "shift1"), paid, minor)
 
     private fun sale(minor: Long, paid: Paid = Paid.Cash, quantity: Long = 1, shift: Which = Which(id = "shift1")) =
-        Entry.SaleMade(shift, paid, listOf(Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, quantity, minor / quantity)))
+        Entry.SaleMade(shift, paid, listOf(Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, quantity, minor / quantity)))
 
     private fun by(method: Ref) = Paid.By(method, versionId = "${method.id}-1", PaymentReference("REF123", ReferenceSource.Typed))
 

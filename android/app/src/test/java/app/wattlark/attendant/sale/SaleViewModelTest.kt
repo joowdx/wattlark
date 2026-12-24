@@ -2,6 +2,7 @@ package app.wattlark.attendant.sale
 
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.apiResponse
@@ -13,6 +14,7 @@ import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.components.Status
+import app.wattlark.attendant.ui.sale.NewOrder
 import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.SaleProblem
@@ -66,7 +68,7 @@ class SaleViewModelTest {
         sale.confirm()
         val recorded = sale.state.mapNotNull { it.recorded }.first()
 
-        assertEquals(RecordedSale(7_500, kept = true), recorded)
+        assertEquals(RecordedSale(7_500, kept = true, order = NewOrder(27, name = null, owedMinor = null)), recorded)
         val kept = shop.records.records.first().single()
         assertEquals(RecordState.Waiting, kept.state)
         assertEquals(kept.made.key, shop.taken("/records").record()["key"]!!.jsonPrimitive.content)
@@ -110,7 +112,7 @@ class SaleViewModelTest {
 
         sale.confirm()
 
-        assertEquals(RecordedSale(7_500, kept = false), sale.state.mapNotNull { it.recorded }.first())
+        assertEquals(RecordedSale(7_500, kept = false, order = NewOrder(27, name = null, owedMinor = null)), sale.state.mapNotNull { it.recorded }.first())
         val request = shop.taken("/records")
         assertEquals("phone-token", request.headers["X-Wattlark-Phone"])
         assertEquals("sale", request.record()["kind"]!!.jsonPrimitive.content)
@@ -144,6 +146,74 @@ class SaleViewModelTest {
 
         assertEquals(SaleProblem.TabletFull, state.problem)
         assertEquals(lines, state.lines)
+    }
+
+    @Test
+    fun f014_as1_1_a_sale_with_a_wash_makes_the_order_with_the_next_number() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+        server.close()
+
+        sale.nameChanged(" Ana ")
+        sale.confirm()
+        val state = sale.state.first { it.recorded != null }
+
+        assertEquals(NewOrder(27, "Ana", owedMinor = null), state.recorded!!.order)
+        val kept = shop.records.records.first().single().entry() as Entry.SaleMade
+        assertEquals(27L to "Ana", kept.number to kept.name)
+        assertEquals("the next bag gets its own name", "", state.name)
+    }
+
+    @Test
+    fun f014_as1_5_products_alone_make_no_order() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+        sale.remove(sale.state.value.lines.first())
+        server.close()
+
+        assertFalse(sale.state.value.makesOrder)
+        sale.confirm()
+
+        assertNull(sale.state.first { it.recorded != null }.recorded!!.order)
+        assertNull((shop.records.records.first().single().entry() as Entry.SaleMade).number)
+    }
+
+    @Test
+    fun f014_as1_4_two_washes_are_one_line_of_one_order() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+
+        sale.tap(sale.state.value.catalogue!!.items.first())
+
+        assertEquals(listOf(2L, 1L), sale.state.value.lines.map { it.quantity })
+    }
+
+    @Test
+    fun f014_without_a_number_left_no_wash_is_sold() = runTest(timeout = 20.seconds) {
+        shop.hasOpenShift()
+        server.enqueue(apiResponse(200, CATALOGUE))
+        val sale = SaleViewModel(shop.container)
+        val (wash, soap) = sale.state.first { it.catalogue != null }.catalogue!!.items
+
+        sale.tap(wash)
+        sale.tap(soap)
+
+        assertEquals(Status.NoNumbers, sale.state.value.banner)
+        assertEquals(listOf("soap"), sale.state.value.lines.map { it.item.id })
+        shop.hasNumbers(27)
+        assertNull(sale.state.first { it.canAdd(wash) }.banner)
+    }
+
+    @Test
+    fun f014_the_names_in_the_queue_are_offered_while_one_is_typed() = runTest(timeout = 20.seconds) {
+        shop.hasInQueue(
+            Order("o1", number = 11, name = "Ana Cruz", soldMs = 1_000, washes = 1, dries = 0),
+            Order("o2", number = 12, name = "Ben", soldMs = 2_000, washes = 1, dries = 0),
+        )
+        val sale = drafted()
+
+        assertEquals(emptyList<String>(), sale.state.value.offeredNames)
+        sale.nameChanged("an")
+        assertEquals(listOf("Ana Cruz"), sale.state.first { it.offeredNames.isNotEmpty() }.offeredNames)
+        sale.nameChanged("Ana Cruz")
+        assertEquals(emptyList<String>(), sale.state.value.offeredNames)
     }
 
     @Test
@@ -189,7 +259,7 @@ class SaleViewModelTest {
         sale.confirm()
         sale.state.first { it.recorded != null }
 
-        assertEquals(setOf("shift", "lines", "payment", "version_id"), shop.taken("/records").record()["data"]!!.jsonObject.keys)
+        assertEquals(setOf("shift", "lines", "payment", "version_id", "order_number"), shop.taken("/records").record()["data"]!!.jsonObject.keys)
     }
 
     @Test
@@ -240,14 +310,14 @@ class SaleViewModelTest {
         assertEquals("v2", shop.taken("/records").record()["data"]!!.jsonObject["version_id"]!!.jsonPrimitive.content)
     }
 
-    /** A wash on Washer 1 and a sachet, from a freshly loaded catalogue. */
+    /** A wash and a sachet, from a freshly loaded catalogue. */
     private suspend fun drafted(): SaleViewModel {
         shop.hasOpenShift()
+        shop.hasNumbers(27, 28)
         server.enqueue(apiResponse(200, CATALOGUE))
         val sale = SaleViewModel(shop.container)
-        val catalogue = sale.state.first { it.catalogue != null }.catalogue!!
+        val catalogue = sale.state.first { state -> state.catalogue?.items?.all { state.canAdd(it) } == true }.catalogue!!
         sale.tap(catalogue.items.first { it.id == "wash" })
-        sale.chooseMachine(catalogue.machines.first())
         sale.tap(catalogue.items.first { it.id == "soap" })
         return sale
     }
@@ -262,7 +332,7 @@ class SaleViewModelTest {
         ],"machines":[{"id":"w1","name":"Washer 1","kind":"washer"}]}"""
         const val RECORDED = """{"id":"sale1","ts_ms":1765800000000,"payment":"cash","total_minor":7500,"state":"recorded",
             "lines":[
-                {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","machine":{"id":"w1","name":"Washer 1"},"quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
+                {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
                 {"item_id":"soap","item_name":"Detergent","item_kind":"product","quantity":1,"unit_price_minor":1500,"line_total_minor":1500}
             ],"on_hand":{"soap":21}}"""
     }

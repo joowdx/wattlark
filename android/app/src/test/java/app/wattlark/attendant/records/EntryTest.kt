@@ -21,7 +21,7 @@ class EntryTest {
         val sold = Entry.SaleMade(
             Which(id = "shift1"),
             Paid.Later,
-            listOf(Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, null, 1, 7_000)),
+            listOf(Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, 1, 7_000)),
             number = 27,
             name = "Ana",
         )

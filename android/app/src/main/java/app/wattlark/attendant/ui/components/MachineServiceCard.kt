@@ -42,7 +42,7 @@ import app.wattlark.attendant.ui.theme.pressEffect
 
 /**
  * A washer or dryer service. Its picture moves while at least one of the shop's [machines] of that
- * kind runs, and a line says how many. Opens the machine choice.
+ * kind runs, and a line says how many.
  */
 @Composable
 fun MachineServiceCard(

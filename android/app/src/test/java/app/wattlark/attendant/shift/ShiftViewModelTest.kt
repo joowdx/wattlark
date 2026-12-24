@@ -250,7 +250,7 @@ class ShiftViewModelTest {
     private fun paidWithReceipt() = Entry.SaleMade(
         Which(id = "shift1"),
         Paid.By(Ref("bpi", "BPI"), "v1", PaymentReference("7012345678901", ReferenceSource.Read), PhotoNote(RECEIPT.sha256)),
-        listOf(Entry.SaleMade.Line(Ref("soap", "Soap"), ItemKind.Product, machine = null, quantity = 1, priceMinor = 14_000)),
+        listOf(Entry.SaleMade.Line(Ref("soap", "Soap"), ItemKind.Product, quantity = 1, priceMinor = 14_000)),
     )
 
     private suspend fun offline(): ShiftViewModel {

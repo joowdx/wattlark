@@ -50,11 +50,16 @@ import app.wattlark.attendant.ui.components.StatusBanner
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.offline.WithOfflineBar
+import app.wattlark.attendant.ui.queue.QueueScreen
+import app.wattlark.attendant.ui.queue.QueueViewModel
+import app.wattlark.attendant.ui.sale.NewOrder
+import app.wattlark.attendant.ui.sale.OrderNumberScreen
+import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SaleOverScreen
 import app.wattlark.attendant.ui.sale.SaleScreen
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import app.wattlark.attendant.ui.sale.UndoAndRecorded
-import app.wattlark.attendant.ui.shift.OpenShiftScreen
+import app.wattlark.attendant.ui.shift.OpenShiftForm
 import app.wattlark.attendant.ui.shift.ShiftClosedScreen
 import app.wattlark.attendant.ui.shift.ShiftScreen
 import app.wattlark.attendant.ui.shift.ShiftScreenState
@@ -68,7 +73,7 @@ import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
 import app.wattlark.attendant.ui.theme.MOTION_MS
 
-/** After sign-in: open a shift if there is none, then the Sell, Shift and Stock tabs. */
+/** After sign-in: the tabs. Without a shift only the queue works; the others open one (014 research R18). */
 @Composable
 fun HomeScreen(container: AppContainer) {
     val shiftViewModel = viewModel { ShiftViewModel(container) }
@@ -79,34 +84,49 @@ fun HomeScreen(container: AppContainer) {
         when (val view = state.view) {
             ShiftView.Loading -> WithOfflineBar { Skeleton(48, 116, 72, 72, modifier = Modifier.topInset().padding(ScreenMargin)) }
             ShiftView.Unreachable -> WithOfflineBar { Unreachable(onRetry = shiftViewModel::load) }
-            ShiftView.NoShift -> OpenShiftScreen(state, shiftViewModel)
             is ShiftView.Closed -> ShiftClosedScreen(view.closing, view.kept, checkNotNull(state.shop), onDone = shiftViewModel::finishClosed)
-            is ShiftView.Open -> OpenShiftHome(container, view.shown, state, shiftViewModel)
+            ShiftView.NoShift, is ShiftView.Open -> Home(container, (view as? ShiftView.Open)?.shown, state, shiftViewModel)
         }
     }
 }
 
 /** A full screen over the tabs. */
-private enum class Over { Sale, Count }
+private sealed interface Over {
+    data object Sale : Over
+
+    data object Count : Over
+
+    /** Right after a sale with a wash or a dry. */
+    data class Number(val sale: RecordedSale, val order: NewOrder) : Over
+}
 
 /** The tabs, or the sale or a count over all of them; nothing behind an open one reads or moves. */
 @Composable
-private fun OpenShiftHome(container: AppContainer, shown: ShownShift, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
+private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
     val shop = state.shop ?: return
     val saleViewModel = viewModel { SaleViewModel(container) }
     val sale by saleViewModel.state.collectAsStateWithLifecycle()
     val stockViewModel = viewModel { StockViewModel(container) }
     val stock by stockViewModel.state.collectAsStateWithLifecycle()
+    val queueViewModel = viewModel { QueueViewModel(container) }
+    val queue by queueViewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val grid = rememberLazyGridState()
     val products = rememberLazyListState()
-    var tab by rememberSaveable { mutableStateOf(Tab.Sell) }
+    val orders = rememberLazyListState()
+    val attendant = remember { container.session.active?.user?.name.orEmpty() }
+    // The shift may still be on its way from the server, so the first tab follows it until one is picked.
+    var picked by rememberSaveable { mutableStateOf<Tab?>(null) }
+    val tab = picked ?: if (shown == null) Tab.Queue else Tab.Sell
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     val motion = LocalMotionAllowed.current
+    val numbered = sale.recorded?.run { order?.let { Over.Number(this, it) } }
     UndoAndRecorded(sale, saleViewModel, shop.currency, snackbar)
 
     AnimatedContent(
         targetState = when {
+            numbered != null -> numbered
+            shown == null -> null
             sale.sheetOpen -> Over.Sale
             stock.counting -> Over.Count
             else -> null
@@ -123,12 +143,35 @@ private fun OpenShiftHome(container: AppContainer, shown: ShownShift, state: Shi
         when (over) {
             Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, snackbar) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
-            null -> Tabs(tab, onTab = { tab = it }, state, shiftViewModel, saleViewModel, stockViewModel) {
-                val account = Account(shown.shift.openedBy.name) { accountOpen = true }
-                when (tab) {
-                    Tab.Sell -> SaleScreen(saleViewModel, shop, account, grid, snackbar)
-                    Tab.Shift -> ShiftScreen(shown, state, shiftViewModel)
-                    Tab.Stock -> StockScreen(stockViewModel, shop.timeZone, account, products)
+            is Over.Number -> WithOfflineBar {
+                OrderNumberScreen(
+                    over.sale,
+                    over.order,
+                    shop.currency,
+                    onPutIn = {
+                        picked = Tab.Queue
+                        queueViewModel.putInMachine(over.order.number)
+                        saleViewModel.dismissRecorded()
+                    },
+                    onLeave = saleViewModel::dismissRecorded,
+                )
+            }
+            null -> {
+                val asking = when {
+                    tab == Tab.Queue -> Asking(queue.refreshing, queueViewModel::refresh)
+                    shown == null || tab == Tab.Shift -> Asking(state.refreshing, shiftViewModel::refresh, shiftViewModel::load)
+                    tab == Tab.Stock -> Asking(stock.refreshing, stockViewModel::refresh, stockViewModel::load)
+                    else -> Asking(sale.refreshing, saleViewModel::refresh)
+                }
+                Tabs(tab, onTab = { picked = it }, asking) {
+                    val account = Account(attendant) { accountOpen = true }
+                    when {
+                        tab == Tab.Queue -> QueueScreen(queue, queueViewModel, shop, account, orders, snackbar)
+                        shown == null -> OpenShiftForm(state, shiftViewModel)
+                        tab == Tab.Shift -> ShiftScreen(shown, state, shiftViewModel)
+                        tab == Tab.Stock -> StockScreen(stockViewModel, shop.timeZone, account, products)
+                        else -> SaleScreen(saleViewModel, shop, account, grid, snackbar)
+                    }
                 }
             }
         }
@@ -146,45 +189,21 @@ private fun OpenShiftHome(container: AppContainer, shown: ShownShift, state: Shi
     ShiftSheets(state, shop, shiftViewModel)
 }
 
+/** How a tab asks the server again: when it is [pulled] down, and each time it is [opened]. */
+private class Asking(val now: Boolean, val pulled: () -> Unit, val opened: () -> Unit = {})
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Tabs(
-    tab: Tab,
-    onTab: (Tab) -> Unit,
-    shift: ShiftScreenState,
-    shiftViewModel: ShiftViewModel,
-    saleViewModel: SaleViewModel,
-    stockViewModel: StockViewModel,
-    content: @Composable () -> Unit,
-) {
-    val sale by saleViewModel.state.collectAsStateWithLifecycle()
-    val stock by stockViewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(tab) {
-        when (tab) {
-            Tab.Sell -> Unit
-            Tab.Shift -> shiftViewModel.load()
-            Tab.Stock -> stockViewModel.load()
-        }
-    }
-    val refreshing = when (tab) {
-        Tab.Sell -> sale.refreshing
-        Tab.Shift -> shift.refreshing
-        Tab.Stock -> stock.refreshing
-    }
+private fun Tabs(tab: Tab, onTab: (Tab) -> Unit, asking: Asking, content: @Composable () -> Unit) {
+    LaunchedEffect(tab) { asking.opened() }
     val pull = rememberPullToRefreshState()
     Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { BarAndTabs(tab, onTab) }) { padding ->
         PullToRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = {
-                when (tab) {
-                    Tab.Sell -> saleViewModel.refresh()
-                    Tab.Shift -> shiftViewModel.refresh()
-                    Tab.Stock -> stockViewModel.refresh()
-                }
-            },
+            isRefreshing = asking.now,
+            onRefresh = asking.pulled,
             state = pull,
             indicator = {
-                PullToRefreshDefaults.Indicator(pull, refreshing, Modifier.align(Alignment.TopCenter).topInset())
+                PullToRefreshDefaults.Indicator(pull, asking.now, Modifier.align(Alignment.TopCenter).topInset())
             },
             modifier = Modifier.padding(padding).fillMaxSize(),
         ) {

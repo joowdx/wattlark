@@ -108,11 +108,9 @@ private fun SalePicture(sale: Sale, pictures: PriceListPictures, modifier: Modif
     sale.lines.firstOrNull()?.let { Picture(pictures.of(it.itemId, it.itemKind), modifier) }
 }
 
-/** "Wash · Washer 2, Dry · Dryer 1, Detergent ×2" */
+/** "Wash, Dry, Detergent ×2" */
 private val Sale.words: String
-    get() = lines.joinToString { line ->
-        listOfNotNull(line.itemName, line.machine?.name).joinToString(" · ") + if (line.quantity > 1) " ×${line.quantity}" else ""
-    }
+    get() = lines.joinToString { if (it.quantity > 1) "${it.itemName} ×${it.quantity}" else it.itemName }
 
 /** Who sold it when that is the owner. */
 internal val Sale.ownerName: String? get() = recordedBy.takeIf { byOwner }

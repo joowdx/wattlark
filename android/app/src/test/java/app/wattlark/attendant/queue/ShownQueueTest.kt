@@ -222,7 +222,7 @@ class ShownQueueTest {
     private fun marked(order: Which, mark: Mark) = Entry.OrderMarked(order, after = null, steps = listOf(mark))
 
     private fun sold(number: Long, name: String? = null, paid: Paid = Paid.Cash) =
-        Entry.SaleMade(Which(id = "shift1"), paid, listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, null, 1, 6_000)), number, name)
+        Entry.SaleMade(Which(id = "shift1"), paid, listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, 1, 6_000)), number, name)
 
     private suspend fun record(entry: Entry, state: RecordState): KeptRecord {
         tablet.elapsed += 1_000

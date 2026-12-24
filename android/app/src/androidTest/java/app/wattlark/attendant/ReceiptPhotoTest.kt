@@ -70,7 +70,7 @@ class ReceiptPhotoTest : ScreenTest() {
     private fun sellWithPhoto() = runBlocking {
         val photo = ReceiptPhoto(receiptPicture())
         val paid = Paid.By(Ref("gcash", "GCash"), "gcash-1", PaymentReference("7012345678901", ReferenceSource.Read), PhotoNote(photo.sha256))
-        val soap = Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, machine = null, quantity = 1, priceMinor = 1_500)
+        val soap = Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, quantity = 1, priceMinor = 1_500)
         shop.container.record(Entry.SaleMade(Which(id = "shift1"), paid, listOf(soap)), photo)
     }
 

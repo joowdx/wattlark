@@ -43,12 +43,13 @@ object CardColors {
 /** What a header fades from, at [HEADER_ALPHA]. Sell with a chip uses the kind's dark colour. */
 object HeaderColors {
     val Sell = Color(0xFF27479C)
+    val Queue = Color(0xFF7A3E0A)
     val Shift = Color(0xFF4B2A86)
     val Stock = Color(0xFF0D5A4D)
     val Closed = Color(0xFF7A1E2C)
     val Neutral = Color(0xFF333333)
 
-    val all = listOf(Sell, Shift, Stock, Closed, Neutral)
+    val all = listOf(Sell, Queue, Shift, Stock, Closed, Neutral)
 }
 
 const val HEADER_ALPHA = 0.75f

@@ -6,7 +6,6 @@ import android.view.inspector.WindowInspector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -139,6 +138,7 @@ class PayScreenTest : ScreenTest() {
         val numbers = listOf(digits, groups.joinToString(" "), groups.joinToString("-"))
         shop.answer("GET payment-methods", numbered(numbers))
         showSmallest { HomeScreen(shop.container) }
+        find(spoken("Detergent"))
         tap(spoken("Detergent"))
         tap(button("Pay"))
 
@@ -200,6 +200,7 @@ class PayScreenTest : ScreenTest() {
     }
 
     private fun payBy(method: String) {
+        find(spoken("Detergent"))
         tap(spoken("Detergent"))
         tap(button("Pay"))
         tap(button(method))
@@ -212,11 +213,8 @@ class PayScreenTest : ScreenTest() {
     private fun sizeOf(text: String) = layoutOf(text).layoutInput.style.fontSize
 
     /** How a text of the card is laid out. */
-    private fun layoutOf(text: String): TextLayoutResult {
-        val card = hasAnyAncestor(hasTestTag(PAYMENT_CARD))
-        val node = compose.onNode(hasText(text, substring = true) and card, useUnmergedTree = true).fetchSemanticsNode()
-        return mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
-    }
+    private fun layoutOf(text: String): TextLayoutResult =
+        layoutOf(hasText(text, substring = true) and hasAnyAncestor(hasTestTag(PAYMENT_CARD)))
 
     private fun assertPictureOf(least: Dp, screen: DpSize) {
         showAt(screen) { HomeScreen(shop.container) }

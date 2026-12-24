@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -33,6 +35,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
@@ -55,6 +59,9 @@ data class SaleSheetModel(
     val busy: Boolean,
     val canConfirm: Boolean,
     val problem: String?,
+    /** Null when the sale makes no order, so there is no bag to write on. */
+    val name: String? = null,
+    val offeredNames: List<String> = emptyList(),
 )
 
 class SaleSheetActions(
@@ -62,6 +69,7 @@ class SaleSheetActions(
     val onRemove: (DraftLine) -> Unit,
     val onCash: () -> Unit,
     val onMethod: (String) -> Unit,
+    val onName: (String) -> Unit,
     val onConfirm: () -> Unit,
     val onDismiss: () -> Unit,
 )
@@ -78,6 +86,9 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item { Total(model) }
                 items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, actions) }
+                model.name?.let { name ->
+                    item { NameOnBag(name, model.offeredNames, !model.busy, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
+                }
                 if (scrolls) item { Foot(model, actions, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
             }
             SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
@@ -90,6 +101,23 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
                 enabled = model.canConfirm,
                 busy = model.busy,
             )
+        }
+    }
+}
+
+/** The names of customers who have an order in the queue are one tap away. */
+@Composable
+private fun NameOnBag(name: String, offered: List<String>, enabled: Boolean, onName: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
+        FormField(
+            value = name,
+            onValueChange = onName,
+            label = stringResource(R.string.order_name),
+            enabled = enabled,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            offered.forEach { ChoiceChip(it, selected = false, onSelect = { onName(it) }) }
         }
     }
 }

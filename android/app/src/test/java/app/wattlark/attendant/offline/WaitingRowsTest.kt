@@ -79,8 +79,8 @@ class WaitingRowsTest {
         Which(id = "shift1"),
         Paid.Cash,
         lines = listOf(
-            Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, Ref("w1", "Washer 1"), 1, 6_000),
-            Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, null, 2, 750),
+            Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, 1, 6_000),
+            Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, 2, 750),
         ),
     )
 

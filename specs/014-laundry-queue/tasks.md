@@ -373,18 +373,18 @@ money and check as the same day sent at once.
 
 - [X] T080 Merge `master` with the PIN lock into `claude/014-laundry-queue`, run every automated check, and correct
   the paths below where it moved something
-- [ ] T081 [US2] Tabs without a shift, tests first in `$DEVICE/TabsTest.kt`: `Queue` in `$APP/ui/home/TabBar.kt`,
+- [X] T081 [US2] Tabs without a shift, tests first in `$DEVICE/TabsTest.kt`: `Queue` in `$APP/ui/home/TabBar.kt`,
   `$APP/ui/home/HomeScreen.kt` with the opening form, `$APP/ui/shift/OpenShiftForm.kt`, on the others (research R18).
   Needs T080
-- [ ] T082 [US1] Failing tests in `$UNIT/sale/SaleViewModelTest.kt` and `$DEVICE/SaleFlowTest.kt`: AS1-1 to AS1-5,
+- [X] T082 [US1] Failing tests in `$UNIT/sale/SaleViewModelTest.kt` and `$DEVICE/SaleFlowTest.kt`: AS1-1 to AS1-5,
   no numbers left, and names offered; then `$APP/ui/sale/SaleViewModel.kt`, `$APP/ui/sale/SaleScreen.kt`,
   `$APP/ui/components/SaleSheet.kt` and new `$APP/ui/sale/OrderNumberScreen.kt`; `MachineSheet` leaves the sale.
   Needs T081
-- [ ] T083 [US2] Failing tests in `$UNIT/queue/QueueViewModelTest.kt` and `$DEVICE/QueueTest.kt`: AS2-1 to AS2-12,
+- [X] T083 [US2] Failing tests in `$UNIT/queue/QueueViewModelTest.kt` and `$DEVICE/QueueTest.kt`: AS2-1 to AS2-12,
   the name changed, and `f014_sc002_…` that counts steps and taps; then `$APP/ui/queue/QueueScreen.kt`,
   `OrderRow.kt`, `OrderSheet.kt`, `MachinePicker.kt`, `PackedSheet.kt` and `QueueViewModel.kt` in the same folder.
   Needs T081
-- [ ] T084 [US3] Failing tests in `$UNIT/queue/ReleaseTest.kt` and `$DEVICE/QueueTest.kt`: AS3-1 to AS3-6; then
+- [X] T084 [US3] Failing tests in `$UNIT/queue/ReleaseTest.kt` and `$DEVICE/QueueTest.kt`: AS3-1 to AS3-6; then
   `$APP/ui/queue/ReleaseSheet.kt` and the search. Needs T083
 - [ ] T085 [US8] Failing tests in `$UNIT/queue/TakePaymentTest.kt` and `$UNIT/shift/ShiftViewModelTest.kt`: AS8-1 to
   AS8-6, AS8-8, AS8-11, payment and release after one tap, no open shift, `Request void` on an unpaid order

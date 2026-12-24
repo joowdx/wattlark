@@ -33,7 +33,7 @@ class OfflineBarTest : ScreenTest() {
     @Test
     fun f013_as2_1_the_bar_is_on_the_tabs_and_what_opens_over_them() {
         showSmallest { HomeScreen(shop.container) }
-        see(spoken("Detergent"))
+        see(spoken("Regular wash"))
         shop.cutOff()
         coversNothing()
 
@@ -41,8 +41,6 @@ class OfflineBarTest : ScreenTest() {
         coversNothing(inSheet = true)
         goBackFrom(isDialog())
         tap(spoken("Regular wash"))
-        coversNothing(inSheet = true)
-        tap(spoken("Washer 1"))
         tap(button("Pay"))
         coversNothing()
         tap(spoken("Back to items"))
@@ -67,12 +65,12 @@ class OfflineBarTest : ScreenTest() {
     fun f013_as2_1_the_bar_is_there_before_and_after_a_shift() {
         shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
         showSmallest { HomeScreen(shop.container) }
+        openTab("Sell")
         see("Open your shift")
         shop.cutOff()
         coversNothing()
 
-        type("Cash in the drawer (₱)", "500")
-        tap(button("Open shift"))
+        openShift()
         openTab("Shift")
         tap(button("Close shift"))
         type("Counted cash", "500")
@@ -176,7 +174,7 @@ class OfflineBarTest : ScreenTest() {
     }
 
     private fun sell() = runBlocking {
-        val wash = Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, Ref("w1", "Washer 1"), 1, 6_000)
+        val wash = Entry.SaleMade.Line(Ref("wash", "Regular wash"), ItemKind.Washer, 1, 6_000)
         shop.container.record(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, lines = listOf(wash)))
         Unit
     }

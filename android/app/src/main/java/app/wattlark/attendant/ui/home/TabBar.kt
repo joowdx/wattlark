@@ -18,6 +18,7 @@ import app.wattlark.attendant.ui.theme.AppColors
 
 enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int, @DrawableRes val openIcon: Int) {
     Sell(R.string.tab_sell, R.drawable.ic_tab_sell, R.drawable.ic_tab_sell_filled),
+    Queue(R.string.tab_queue, R.drawable.ic_tab_queue, R.drawable.ic_tab_queue_filled),
     Shift(R.string.tab_shift, R.drawable.ic_tab_shift, R.drawable.ic_tab_shift_filled),
     Stock(R.string.tab_stock, R.drawable.ic_tab_stock, R.drawable.ic_tab_stock_filled),
 }
@@ -31,7 +32,7 @@ fun TabBar(open: Tab, onTab: (Tab) -> Unit) {
                 selected = tab == open,
                 onClick = { onTab(tab) },
                 icon = { Icon(painterResource(if (tab == open) tab.openIcon else tab.icon), contentDescription = null) },
-                label = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge) },
+                label = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = AppColors.Text,
                     selectedTextColor = AppColors.Text,

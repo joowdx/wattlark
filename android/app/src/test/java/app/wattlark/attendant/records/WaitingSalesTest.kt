@@ -23,7 +23,7 @@ class WaitingSalesTest {
     @Test
     fun f014_as8_8_a_reference_of_a_payment_that_waits_is_found_until_it_is_taken_back() = runTest {
         clock.heard(1_000_000)
-        made(Entry.SaleMade(SHIFT, by("REF111"), listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, null, 1, 6_000))))
+        made(Entry.SaleMade(SHIFT, by("REF111"), listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, 1, 6_000))))
         val payment = made(Entry.OrderPaid(Which(id = "o1"), 27, SHIFT, by("REF222"), 14_000))
 
         assertEquals(6_000L, waiting.withReference("REF111")?.totalMinor)

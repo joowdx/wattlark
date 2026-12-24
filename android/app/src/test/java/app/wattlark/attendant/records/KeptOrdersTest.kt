@@ -157,7 +157,7 @@ class KeptOrdersTest {
         assertEquals(OrderVoid.Requested, queue().single().void)
     }
 
-    private fun line(kind: ItemKind, quantity: Long, minor: Long) = Entry.SaleMade.Line(Ref("i-$kind", "$kind"), kind, null, quantity, minor)
+    private fun line(kind: ItemKind, quantity: Long, minor: Long) = Entry.SaleMade.Line(Ref("i-$kind", "$kind"), kind, quantity, minor)
 
     private suspend fun record(entry: Entry) = store.add(enrolment, entry.madeBy(Seller("sign-in-1", ana), tablet), RecordState.Waiting)
 

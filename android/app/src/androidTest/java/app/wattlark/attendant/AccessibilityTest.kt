@@ -36,12 +36,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AccessibilityTest : ScreenTest() {
     @Test
-    fun sc009_sell_and_the_machine_choice() {
+    fun sc009_sell() {
         home()
+        find(spoken("Detergent"))
         see(spoken("Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock"))
-        check()
-        tap(spoken("Regular wash"))
-        see(spoken("Washer 2, Running"))
         check()
     }
 
@@ -49,7 +47,7 @@ class AccessibilityTest : ScreenTest() {
     fun sc009_the_sale() {
         home()
         tap(spoken("Regular wash"))
-        tap(spoken("Washer 2"))
+        find(spoken("Detergent"))
         tap(spoken("Detergent"))
         check()
         tap(button("Pay"))
@@ -107,14 +105,14 @@ class AccessibilityTest : ScreenTest() {
     fun sc009_open_shift_and_shift_closed() {
         shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
         home()
+        openTab("Sell")
         see("Open your shift")
         check()
 
         shop.answer("POST records/shift_open", TestShop.SHIFT)
         shop.answer("GET shifts/current", TestShop.SHIFT)
         shop.answer("POST records/shift_close", TestShop.CLOSING)
-        type("Cash in the drawer (₱)", "12345.50")
-        tap(button("Open shift"))
+        openShift(float = "12345.50")
         openTab("Shift")
         tap(button("Close shift"))
         type("Counted cash", "655")

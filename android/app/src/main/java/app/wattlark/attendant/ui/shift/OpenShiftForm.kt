@@ -28,7 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.ui.components.FormScreen
+import app.wattlark.attendant.ui.components.Form
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.WideButton
@@ -37,10 +37,10 @@ import app.wattlark.attendant.ui.components.fitting
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 
-/** No own open shift: open one with a float (AS1-1). The server stamps the time. */
+/** On a tab that needs a shift while there is none: open one with a float (AS1-1). The server stamps the time. */
 @Composable
-fun OpenShiftScreen(state: ShiftScreenState, viewModel: ShiftViewModel) {
-    FormScreen(
+fun OpenShiftForm(state: ShiftScreenState, viewModel: ShiftViewModel) {
+    Form(
         header = HeaderColors.Sell,
         foot = {
             state.problem?.let { ProblemText(shiftProblemText(it)) }
@@ -77,7 +77,6 @@ fun OpenShiftScreen(state: ShiftScreenState, viewModel: ShiftViewModel) {
             enabled = !state.busy,
         )
     }
-    state.shop?.let { ShiftSheets(state, it, viewModel) }
 }
 
 /** Large figures over a line, shrinking to 28 sp before they would scroll out of sight. */

@@ -1,0 +1,241 @@
+package app.wattlark.attendant
+
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.Load
+import app.wattlark.attendant.api.LoadState
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Run
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The orders on their way through the shop, on the Queue tab (014 US1, US2). */
+@RunWith(AndroidJUnit4::class)
+class QueueTest : ScreenTest() {
+    private val now = System.currentTimeMillis()
+    private val washer2 = Ref("w2", "Washer 2")
+    private val ana = Order("o27", number = 27, name = "Ana", soldMs = now - 25 * MINUTE, washes = 1, dries = 1, machines = emptyList())
+    private val ben = Order(
+        "o28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
+        entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), washer2, tsMs = now - 50 * MINUTE)),
+        machines = listOf(Load("w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
+    )
+
+    @Test
+    fun f014_as1_2_after_a_sale_the_number_is_shown_and_the_wash_can_be_put_in_a_machine() {
+        shop.answer("POST records/sale", TestShop.SALE)
+        showHome()
+        tap(spoken("Regular wash"))
+        tap(button("Pay"))
+        type("Name on the bag (optional)", "Carla")
+        tap(button("Confirm ₱ 60.00"))
+
+        see("Write 27 on the bag")
+        see("Carla")
+        tap(button("Put in a machine"))
+
+        see(tab("Queue")).assertIsSelected()
+        see("Put in a washer")
+        see(spoken("Washer 1"))
+        see("27 Carla")
+    }
+
+    @Test
+    fun f014_as2_1_the_orders_are_by_stage_and_each_says_how_it_is() {
+        openQueue(ana, ben)
+
+        see(spoken("To wash, 1"))
+        see(spoken("Order 27, Ana, to wash, Waiting 25 minutes"))
+        see(spoken("Washing, 1"))
+        see(spoken("Order 28, Ben, washing, Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
+        gone(spoken("To dry"))
+    }
+
+    /** One wash and one dry from bag to customer: four steps, each in at most three taps. */
+    @Test
+    fun f014_sc002_an_order_is_through_the_shop_in_four_steps() {
+        openQueue(ana)
+        shop.cutOff()
+        see("Changes from other tablets may be missing.")
+
+        step("27 is in Washer 1", spoken("Order 27"), button("Put in a washer"), spoken("Washer 1"))
+        see(spoken("Order 27, Ana, washing, Washer 1"))
+        step("27 is in Dryer 2", spoken("Order 27"), button("Put in a dryer"), spoken("Dryer 2"))
+        see(spoken("Order 27, Ana, drying, Dryer 2"))
+        step("27 is packed", spoken("Order 27"), button("Packed"))
+        see(spoken("Order 27, Ana, ready"))
+        step("27 is released", spoken("Order 27"), button("Released"))
+
+        see("Nothing in the queue.")
+    }
+
+    @Test
+    fun f014_as2_7_an_order_that_is_in_the_machine_is_asked_about() {
+        openQueue(ana, ben)
+        shop.cutOff()
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+        tap(spoken("Washer 2, "))
+
+        see("28 Ben is in Washer 2.")
+        see(button("Both are in it"))
+        tap(button("Ben's clothes were taken out"))
+
+        see(spoken("Order 27, Ana, washing, Washer 2"))
+        see(spoken("To fold and pack, 1"))
+    }
+
+    @Test
+    fun f014_as2_12_a_machine_that_was_started_again_is_asked_about() {
+        openQueue(ben.copy(machines = listOf(Load("w2", LoadState.Running, sinceMs = now - MINUTE, again = true))))
+
+        see(spoken("Order 28, Ben, washing, Taken out of Washer 2, or still in it?"))
+        shop.cutOff()
+        tap(spoken("Order 28"))
+        see(sheetButton("Taken out"))
+        tap(button("Still in it"))
+        see("28 is in Washer 2")
+    }
+
+    @Test
+    fun f014_packing_asks_for_what_was_not_marked() {
+        openQueue(ana)
+        shop.cutOff()
+        tap(spoken("Order 27"))
+        tap(button("Packed"))
+        see("Which washer was order 27 in?")
+        tap(spoken("Washer 1"))
+        see("Which dryer was order 27 in?")
+        tap(button("It was not dried"))
+        see(button("Save")).assertIsNotEnabled()
+        type("Reason", "Hung outside")
+        tap(button("Save"))
+
+        see("27 is packed")
+        see(spoken("Order 27, Ana, ready"))
+    }
+
+    @Test
+    fun f014_as2_10_each_load_of_an_order_has_its_own_steps() {
+        openQueue(ana.copy(washes = 2, dries = 2))
+        shop.cutOff()
+        tap(spoken("Order 27"))
+        see("Load 1: waiting")
+        tap(spoken("Put in a washer, load 2"))
+        tap(spoken("Washer 1"))
+
+        see(spoken("Order 27, Ana, to wash, 1 of 2 washes started, Washer 1"))
+    }
+
+    @Test
+    fun f014_a_step_is_taken_back_from_its_message_and_from_the_order() {
+        openQueue(ana)
+        shop.cutOff()
+        repeat(2) { again ->
+            tap(spoken("Order 27"))
+            tap(button("Put in a washer"))
+            tap(spoken("Washer 1"))
+            see("27 is in Washer 1")
+            if (again == 0) {
+                tap(button("Undo"))
+            } else {
+                tap(spoken("Order 27"))
+                tap(button("Undo last step"))
+            }
+            see(spoken("Order 27, Ana, to wash"))
+        }
+    }
+
+    @Test
+    fun f014_as1_3_a_name_is_written_later() {
+        openQueue(ana.copy(name = null))
+        shop.cutOff()
+        tap(spoken("Order 27, to wash"))
+        tap(button("Add a name"))
+        see(button("Save")).assertIsNotEnabled()
+        type("Name on bag 27", "Ana Cruz")
+        tap(button("Save"))
+
+        see(spoken("Order 27, Ana Cruz, to wash"))
+    }
+
+    @Test
+    fun f014_as6_2_offline_the_machines_are_listed_without_states() {
+        openQueue(ana)
+        shop.cutOff()
+        see("Changes from other tablets may be missing.")
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+
+        see("Machine states are not available while offline.")
+        gone(spoken("Washer 2, "))
+        goBackFrom(isDialog())
+        gone(hasText("Put in a washer"))
+    }
+
+    @Test
+    fun f014_as3_3_an_order_that_is_not_ready_is_released_for_a_reason() {
+        openQueue(ana)
+        shop.cutOff()
+        tap(spoken("Order 27"))
+        tap(button("Release now"))
+        see("Not done yet: Wash, Dry.")
+        type("Why is it released now?", "Customer in a hurry")
+        tap(button("Release anyway"))
+
+        see("27 is released")
+        see("Nothing in the queue.")
+        type("Number or name", "ana")
+        tap(spoken("Order 27, Ana, Released today"))
+        see("Reason: Customer in a hurry")
+        see("Not done: Wash, Dry")
+    }
+
+    @Test
+    fun f014_as3_2_a_released_order_is_found_and_put_back() {
+        val packed = OrderEntry("e2", "k2", QueueStep.Packed, tsMs = now - 40 * MINUTE)
+        val released = OrderEntry("e3", "k3", QueueStep.Released, tsMs = now - 3 * DAY, by = "Carla")
+        shop.hasReleased(ben.copy(entries = ben.entries.map { it.copy(tsMs = now - 4 * DAY) } + packed.copy(tsMs = now - 4 * DAY + 1) + released, machines = null))
+        openQueue(ana)
+        type("Number or name", "28")
+        gone(spoken("Order 27"))
+        shop.cutOff()
+        tap(spoken("Order 28, Ben, Released"))
+        see(", by Carla.")
+        tap(button("Not released"))
+        see("Why is it back?")
+        type("Reason", "Wrong bag")
+        tap(button("Put back in the queue"))
+
+        see(spoken("Order 28, Ben, ready"))
+        retype("Number or name", "99")
+        see("No order found.")
+    }
+
+    private fun openQueue(vararg orders: Order) {
+        shop.container.clock.heard(now)
+        shop.hasInQueue(*orders)
+        showHome()
+        openTab("Queue")
+    }
+
+    private fun step(done: String, vararg taps: SemanticsMatcher) {
+        assertTrue(taps.size <= 3)
+        taps.forEach { tap(it) }
+        see(done)
+    }
+
+    private companion object {
+        const val MINUTE = 60_000L
+        const val DAY = 24 * 60 * MINUTE
+    }
+}

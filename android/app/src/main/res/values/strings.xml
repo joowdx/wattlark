@@ -5,6 +5,7 @@
     <string name="confirm_sheet_reason_required">A reason is required</string>
     <string name="status_unreachable">Can\'t reach the shop server — nothing was recorded</string>
     <string name="status_prices_changed">Prices changed — check the sale</string>
+    <string name="status_no_numbers">Connect this tablet to sell washes and dries.</string>
     <string name="saved_on_tablet">Saved on this tablet</string>
     <string name="problem_tablet_full">Not saved. This tablet is full.</string>
     <string name="time_about">about %1$s</string>
@@ -71,6 +72,7 @@
     <string name="busy">Please wait</string>
     <string name="try_again">Try again</string>
     <string name="tab_sell">Sell</string>
+    <string name="tab_queue">Queue</string>
     <string name="tab_shift">Shift</string>
     <string name="tab_stock">Stock</string>
     <string name="sign_out">Sign out</string>
@@ -128,12 +130,10 @@
     <string name="item_below_zero_by">Below zero · %1$s</string>
     <string name="item_in_sale">%1$d in the sale</string>
     <string name="machine_sheet_empty">No machines of this kind yet. Ask the owner to add them.</string>
-    <string name="machine_choose_washer">Choose a washer</string>
-    <string name="machine_choose_dryer">Choose a dryer</string>
     <string name="machine_running">Running</string>
     <string name="machine_no_cycle">No cycle seen</string>
     <string name="machine_state_unknown">State not known</string>
-    <string name="machine_states_offline">Machine states are not known while offline.</string>
+    <string name="machine_states_offline">Machine states are not available while offline.</string>
     <plurals name="machines_running">
         <item quantity="one">%d running</item>
         <item quantity="other">%d running</item>

@@ -115,7 +115,7 @@ class OrderNumbersTest {
 
     private suspend fun sold(number: Long): KeptRecord {
         val enrolment = store.enrolments().lastOrNull() ?: store.enrol("p1", "phone-token", Ref("s1", "Main St"), ServerAddress("192.168.1.20", 8731, "pin"))
-        val sale = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, null, 1, 6_000)), number)
+        val sale = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, 1, 6_000)), number)
         return store.add(enrolment, sale.madeBy(Seller("sign-in-1", Ref("u1", "Ana")), tablet), RecordState.Waiting)
     }
 

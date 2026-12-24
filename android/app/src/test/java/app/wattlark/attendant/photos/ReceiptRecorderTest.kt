@@ -112,6 +112,6 @@ class ReceiptRecorderTest {
     private fun sale(reference: PaymentReference = PaymentReference("7012345678901", ReferenceSource.Read)) = Entry.SaleMade(
         Which(id = "shift1"),
         Paid.By(Ref("bpi", "BPI"), versionId = "v1", reference = reference, photo = PhotoNote(photo.sha256, amountMinor = 10_400)),
-        listOf(Entry.SaleMade.Line(Ref("soap", "Soap"), ItemKind.Product, machine = null, quantity = 1, priceMinor = 14_000)),
+        listOf(Entry.SaleMade.Line(Ref("soap", "Soap"), ItemKind.Product, quantity = 1, priceMinor = 14_000)),
     )
 }

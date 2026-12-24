@@ -50,8 +50,7 @@ class ActionsTest : ScreenTest() {
         shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
         shop.answer("POST records/shift_open", TestShop.SHIFT)
         showHome()
-        type("Cash in the drawer (₱)", "500")
-        tap(button("Open shift"))
+        openShift()
         see(tab("Sell"))
         assertEquals("50000", shop.sent("POST records/shift_open")["opening_float_minor"]!!.jsonPrimitive.content)
     }
@@ -70,11 +69,6 @@ class ActionsTest : ScreenTest() {
         tap(button("All"))
 
         tap(spoken("Regular wash"))
-        goBackFrom(hasText("Choose a washer"))
-        compose.onNode(button("Pay")).assertDoesNotExist()
-
-        tap(spoken("Regular wash"))
-        tap(spoken("Washer 1"))
         tap(spoken("Detergent"))
         tap(spoken("Shoe cleaning"))
         see("3 items")
@@ -166,6 +160,7 @@ class ActionsTest : ScreenTest() {
         shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
         shop.answer("DELETE sessions/current", "", 204)
         showHome()
+        openTab("Sell")
         see("Open your shift")
         tap(button("Sign out"))
         see("needs their own password")

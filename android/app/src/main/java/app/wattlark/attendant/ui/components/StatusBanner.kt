@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** The two top-of-screen states from contracts/app-ui.md. The text always carries the meaning. */
-enum class Status { Unreachable, PricesChanged }
+/** The top-of-screen states from contracts/app-ui.md. The text always carries the meaning. */
+enum class Status { Unreachable, PricesChanged, NoNumbers }
 
 @Composable
 fun StatusBanner(status: Status, modifier: Modifier = Modifier) {
@@ -25,6 +25,7 @@ fun StatusBanner(status: Status, modifier: Modifier = Modifier) {
     val (container, content, text) = when (status) {
         Status.Unreachable -> Triple(colors.error, colors.onError, R.string.status_unreachable)
         Status.PricesChanged -> Triple(AppColors.Warning, AppColors.OnBanner, R.string.status_prices_changed)
+        Status.NoNumbers -> Triple(AppColors.Warning, AppColors.OnBanner, R.string.status_no_numbers)
     }
     Surface(
         color = container,

@@ -30,7 +30,7 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
     }
 }
 
-/** The undo message after a line is removed, and the confirmation after a sale is recorded. */
+/** The undo message after a line is removed, and the confirmation after a sale without an order is recorded. */
 @Composable
 fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: String, snackbar: SnackbarHostState) {
     val removedText = state.removed?.let { stringResource(R.string.sale_removed, it.item.name) }
@@ -40,11 +40,12 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
         val result = snackbar.showSnackbar(removedText, actionLabel = undo, duration = SnackbarDuration.Short)
         if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved()
     }
-    val recordedText = state.recorded?.let {
-        val recorded = if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
-        if (it.photoLost) "$recorded. ${stringResource(R.string.photo_not_saved)}" else recorded
+    val recorded = state.recorded?.takeIf { it.order == null }
+    val recordedText = recorded?.let {
+        val said = if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
+        if (it.photoLost) "$said. ${stringResource(R.string.photo_not_saved)}" else said
     }
-    LaunchedEffect(state.recorded) {
+    LaunchedEffect(recorded) {
         recordedText ?: return@LaunchedEffect
         snackbar.showSnackbar(recordedText, duration = SnackbarDuration.Short)
         viewModel.dismissRecorded()
@@ -60,6 +61,8 @@ private fun SaleScreenState.sheetModel(shop: Shop) = SaleSheetModel(
     busy = busy,
     canConfirm = canConfirm,
     problem = problemText(shop),
+    name = name.takeIf { makesOrder },
+    offeredNames = offeredNames,
 )
 
 @Composable
@@ -92,6 +95,7 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
         when (it) {
             Status.Unreachable -> stringResource(R.string.status_unreachable)
             Status.PricesChanged -> stringResource(R.string.status_prices_changed)
+            Status.NoNumbers -> stringResource(R.string.status_no_numbers)
         }
     }
 
@@ -100,6 +104,7 @@ private fun SaleViewModel.sheetActions() = SaleSheetActions(
     onRemove = ::remove,
     onCash = ::payCash,
     onMethod = ::payBy,
+    onName = ::nameChanged,
     onConfirm = ::confirm,
     onDismiss = ::closeSheet,
 )

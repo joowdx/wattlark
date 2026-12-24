@@ -191,7 +191,7 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     recordedBy = made.attendant.name,
     order = number?.let { OrderRef(made.key, it) },
     paid = if (paid == Paid.Later) PaidWhen.NotPaid else PaidWhen.AtOnce,
-    lines = lines.map { SaleLine(it.item.id, it.item.name, it.kind, it.machine, it.quantity, it.priceMinor, it.quantity * it.priceMinor) },
+    lines = lines.map { SaleLine(it.item.id, it.item.name, it.kind, it.quantity, it.priceMinor, it.quantity * it.priceMinor) },
 )
 
 /** Under the id that its order has in [shift], which the server may have given after the payment was made. */

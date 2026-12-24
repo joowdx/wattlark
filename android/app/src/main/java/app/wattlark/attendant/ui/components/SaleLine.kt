@@ -78,18 +78,17 @@ private fun RowScope.Uncovered(swipe: SwipeToDismissBoxState) {
 @Composable
 private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions) {
     val item = line.item
-    val detail = listOfNotNull(line.machine?.name, formatMoney(line.totalMinor, currency))
-    val spoken = (listOf(item.name) + detail).joinToString(", ")
+    val total = formatMoney(line.totalMinor, currency)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = ScreenMargin, vertical = 6.dp),
     ) {
         if (!largeFont()) Picture(item.picture, Modifier.size(52.dp))
-        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken }) {
+        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${item.name}, $total" }) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clearAndSetSemantics {})
             Text(
-                detail.joinToString(" · "),
+                total,
                 style = MaterialTheme.typography.bodySmall,
                 color = AppColors.SecondaryOnColor,
                 modifier = Modifier.clearAndSetSemantics {},

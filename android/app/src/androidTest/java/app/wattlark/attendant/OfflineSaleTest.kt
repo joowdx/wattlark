@@ -16,12 +16,11 @@ class OfflineSaleTest : ScreenTest() {
         openShiftThenCutOff()
 
         tap(spoken("Regular wash"))
-        see("Machine states are not known while offline.")
-        tap(spoken("Washer 1"))
         tap(spoken("Detergent"))
         tap(button("Pay"))
         tap(button("Confirm ₱ 75.00"))
         see("Saved on this tablet")
+        tap(button("Leave it waiting"))
         see(spoken("Detergent, product, ₱ 15.00, 21 on hand, sachet, low stock, this tablet"))
 
         tap(spoken("Shoe cleaning"))
@@ -119,8 +118,7 @@ class OfflineSaleTest : ScreenTest() {
         shop.answer("GET shifts/current", TestShop.refusal("not_found"), 404)
         shop.answer("POST records/shift_open", EMPTY_SHIFT)
         showHome()
-        type("Cash in the drawer (₱)", "500")
-        tap(button("Open shift"))
+        openShift()
         see(spoken("Regular wash"))
         shop.cutOff()
         see(hasText("Prices from", substring = true))

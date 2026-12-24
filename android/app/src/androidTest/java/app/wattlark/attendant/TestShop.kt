@@ -4,15 +4,21 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.api.API_VERSION_HEADER
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.PinnedTls
+import app.wattlark.attendant.api.Queue
+import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.lock.KeystorePinKey
 import app.wattlark.attendant.photos.PhotoFiles
+import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
 import java.io.File
@@ -67,6 +73,9 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answer("GET machine-states", MACHINE_STATES)
         answer("GET shifts/current", SHIFT)
         answer("GET stock", STOCK)
+        answer("GET queue", """{"revision":0,"orders":[]}""")
+        answer("GET released-orders", """{"released_revision":0,"orders":[]}""")
+        answer("POST order-numbers", """{"numbers":[27,28,29,30]}""")
         answer("POST contact", standing(recording = true))
         server.start(InetAddress.getByName(HOST), 0)
         container = AppContainer(
@@ -91,7 +100,24 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             )
         }
         container.session.start(sessionOf(Ref("u1", "Ana"), "session-token", "sign-in-1"))
+        keep(Answer.OrderNumbers, OrderNumberList(listOf(27, 28, 29, 30)))
+        hasInQueue()
     }
+
+    /** What the server last told of the queue, and tells when it is asked. */
+    fun hasInQueue(vararg orders: Order) {
+        val queue = Queue(revision = 0, orders = orders.toList())
+        answer("GET queue", ApiJson.encodeToString(queue))
+        keep(Answer.InQueue, queue)
+    }
+
+    fun hasReleased(vararg orders: Order) {
+        val released = ReleasedOrders(releasedRevision = 0, orders = orders.toList())
+        answer("GET released-orders", ApiJson.encodeToString(released))
+        keep(Answer.Released, released)
+    }
+
+    private fun <T : Any> keep(answer: Answer<T>, value: T) = runBlocking { container.cache.keep(answer, ApiResult.Ok(value, through = 0)) }
 
     /** The answer to every [call], such as "GET catalogue", until it is set again. */
     fun answer(call: String, body: String, code: Int = 200) {
@@ -205,7 +231,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         const val MACHINE_STATES = """{"machines":[{"id":"w1","running":false},{"id":"w2","running":true},{"id":"d2","running":false}]}"""
         const val SHIFT = """{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[
             {"id":"sale3","ts_ms":1765803000000,"payment":"method","method":{"id":"gcash","name":"GCash"},"reference":"G1","total_minor":7500,"state":"recorded","lines":[
-                {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","machine":{"id":"w1","name":"Washer 1"},"quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
+                {"item_id":"wash","item_name":"Regular wash","item_kind":"washer","quantity":1,"unit_price_minor":6000,"line_total_minor":6000},
                 {"item_id":"soap","item_name":"Detergent","item_kind":"product","quantity":2,"unit_price_minor":750,"line_total_minor":1500}]},
             {"id":"sale2","ts_ms":1765802000000,"payment":"cash","total_minor":25000,"state":"void_pending","lines":[
                 {"item_id":"shoe","item_name":"Shoe cleaning","item_kind":"service","quantity":1,"unit_price_minor":25000,"line_total_minor":25000}]},
@@ -216,7 +242,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             {"id":"soap","name":"Detergent","unit":"sachet","on_hand":22,"low":true,"below_zero":false,"last_count_ms":1765800000000},
             {"id":"bleach","name":"Bleach","unit":"bottle","on_hand":-2,"low":true,"below_zero":true}
         ]}"""
-        const val SALE = """{"id":"sale9","ts_ms":1765804000000,"payment":"cash","total_minor":7500,"state":"recorded","lines":[],"on_hand":{"soap":21}}"""
+        const val SALE = """{"id":"sale9","ts_ms":1765804000000,"payment":"cash","total_minor":7500,"state":"recorded","lines":[],"on_hand":{"soap":21},"order":{"id":"o9","number":27}}"""
         const val CLOSING = """{"shift":{"id":"shift1","opened_ms":1765800000000,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"counted_minor":65500},
             "summary":{"expected_minor":66500,"difference_minor":-1000,"methods":[{"id":"gcash","name":"GCash","total_minor":7600}],"pending_voids":["sale2"]}}"""
         const val STOCKED = """{"entries":[],"on_hand":{"soap":26}}"""

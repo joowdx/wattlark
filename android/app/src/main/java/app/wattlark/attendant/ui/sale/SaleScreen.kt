@@ -45,7 +45,6 @@ import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.ItemCard
 import app.wattlark.attendant.ui.components.KindChips
 import app.wattlark.attendant.ui.components.MachineServiceCard
-import app.wattlark.attendant.ui.components.MachineSheet
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.SaleBar
 import app.wattlark.attendant.ui.components.ScreenHeader
@@ -97,10 +96,6 @@ fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: Laz
         ) {
             SaleBar(state.lines, state.count, state.totalMinor, currency, viewModel::openSheet, Modifier.padding(8.dp))
         }
-    }
-
-    state.choosingMachineFor?.let { item ->
-        MachineSheet(item, state.machinesFor(item), states, viewModel::chooseMachine, viewModel::dismissMachines)
     }
 }
 

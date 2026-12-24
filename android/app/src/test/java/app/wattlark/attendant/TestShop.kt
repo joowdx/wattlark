@@ -5,6 +5,10 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.HOST
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderNumberList
+import app.wattlark.attendant.api.Queue
+import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.apiResponse
@@ -84,6 +88,20 @@ class TestShop(private val folder: File) : AutoCloseable {
     /** The shift that Ana has open, as the server last told the tablet. */
     fun hasOpenShift() = runBlocking {
         container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(Shift("shift1", openedMs = 1_000, openedBy = Ref("u1", "Ana"), floatMinor = 50_000), through = 0))
+    }
+
+    /** The numbers that the server gave the tablet for its next orders. */
+    fun hasNumbers(vararg numbers: Long) = runBlocking {
+        container.cache.keep(Answer.OrderNumbers, ApiResult.Ok(OrderNumberList(numbers.toList()), through = 0))
+    }
+
+    /** The queue as the server last told it. */
+    fun hasInQueue(vararg orders: Order) = runBlocking {
+        container.cache.keep(Answer.InQueue, ApiResult.Ok(Queue(1, orders.toList()), through = 0))
+    }
+
+    fun hasReleased(vararg orders: Order) = runBlocking {
+        container.cache.keep(Answer.Released, ApiResult.Ok(ReleasedOrders(1, orders.toList()), through = 0))
     }
 
     /** No room for the settings: DataStore writes a second file first, whose place a folder takes that it cannot delete. */
