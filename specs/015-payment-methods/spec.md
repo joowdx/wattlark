@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-24
 
-**Status**: Approved 2026-12-24
+**Status**: Approved 2026-12-24. Changed 2026-12-25: US6 (name and number) and US9 (delete) are new and not yet
+planned or built.
 
 **Input**: User description: "why are we limited to gcash? [...] can you keep open? like can we add anytime?
 like let's say, BPI, Gcash, Maya. But it should not be hardcoded. We can have option to display QR. Inorder
@@ -15,11 +16,15 @@ bank? idk. please research and confirm. [...] If we can SPECIFY the amount the b
 able to identify if personal or business. Also, is it possible that we can snap a photo of receipt instead
 of manually typing it?"
 
+**Input, 2026-12-25**: "1. we should be able to delete payment methods IF it has not been used. i.e. no payment
+received for that method. 2. Without code should be Name and Number."
+
 ## Overview
 
 Today a sale is paid by cash or GCash, and those two are fixed. With this feature the owner keeps the
 shop's list of **payment methods** and changes it at any time. Cash is always there. Every other method is
-one the owner added, usually by giving the QR code of the account that receives the money.
+one the owner added, usually by giving the QR code of the account that receives the money. Without a code, it
+is a name and a number: the number the customer sends the money to.
 
 The owner does not pick a bank from a list. The code itself says which bank or e-wallet holds the account,
 and whose it is. The system reads the code, checks it, shows what it found, and keeps its content. The
@@ -73,6 +78,12 @@ one sale. This feature is built before 014.
 - Q: Must personal and business codes be told apart? → A: Yes.
 - Q: Must the reference number be typed? → A: No. The attendant can take a photo of the receipt instead.
 
+### Session 2026-12-25
+
+- Q: Can a method be deleted? → A: Yes, while no payment was received with it. After that it can only be turned
+  off.
+- Q: What is a method without a code? → A: A name and a number, not a name alone.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The owner adds a method by its QR code (Priority: P1)
@@ -109,8 +120,8 @@ three become methods with the right details.
    personal and business accounts apart and may ask a shop for a business code. It can still be added.
 10. **AS1-10** **Given** methods with personal and business codes, **When** the owner opens the list,
     **Then** each one says "Personal" or "Business", as marked in its code. The owner cannot change it.
-11. **AS1-11** **Given** an attendant, **When** they try to add, change or turn off a method, **Then** it is
-    refused.
+11. **AS1-11** **Given** an attendant, **When** they try to add, change, turn off or delete a method, **Then**
+    it is refused.
 
 ---
 
@@ -221,30 +232,41 @@ changes.
    shown, not yet tried (AS3-1).
 5. **AS5-5** **Given** any change to a method, **When** the change history is read, **Then** it says who
    changed what and when.
-6. **AS5-6** **Given** Cash, **When** the owner opens the list, **Then** it cannot be renamed, removed or
+6. **AS5-6** **Given** Cash, **When** the owner opens the list, **Then** it cannot be renamed, deleted or
    turned off.
 
 ---
 
 ### User Story 6 - A method without a code (Priority: P2)
 
-The shop gets a card terminal. The owner adds "Card" by name. Attendants pick it and type the number on the
-slip.
+The owner has a Maya account but no QR code at hand. They add "Maya" and its number, 0917 555 0123. Jun picks
+Maya for a sale of ₱140. The tablet shows the number and ₱140.00 in large figures, and Mia types both in her own
+app. Jun types the reference number from her screen.
 
-**Why this priority**: Not every payment uses a QR code, and the list should not depend on one.
+**Why this priority**: Not every account has a code. With only a name, the customer does not know where to send
+the money.
 
-**Independent Test**: Add a method by name only, sell with it, and see its total.
+**Independent Test**: Add a method by name and number, sell with it on the tablet and on the owner's Counter,
+and see its number on both screens and its total.
 
 **Acceptance Scenarios**:
 
-1. **AS6-1** **Given** only a name, **When** the owner adds a method, **Then** it can be used for sales, and
-   no code is shown.
+1. **AS6-1** **Given** a name and a number, **When** the owner adds a method, **Then** it can be used for sales
+   at once, and the list shows both.
 2. **AS6-2** **Given** any method except cash, **When** the owner turns off its reference number, **Then**
    later sales with it ask for none.
 3. **AS6-3** **Given** a name another method of the shop has, **When** it is used again, **Then** it is
    refused.
-4. **AS6-4** **Given** a method without a code, **When** the owner gives it one, **Then** US1 applies and its
-   sales stay with it.
+4. **AS6-4** **Given** a method without a code, **When** the owner gives it one, **Then** US1 applies, its
+   sales stay with it, and the code is shown instead of the number.
+5. **AS6-5** **Given** the name or the number left empty, or a number that FR-040 does not allow, **When** the
+   owner adds the method, **Then** it is refused, the page says which field is wrong, and what was typed stays.
+6. **AS6-6** **Given** a method with a number, **When** it is picked for a sale, **Then** the screen shows the
+   method's name, the number and the sale's total in large figures, and no code.
+7. **AS6-7** **Given** a method with sales, **When** the owner changes its number, **Then** later sales show the
+   new number, old sales keep the old one, and the change history has both.
+8. **AS6-8** **Given** no connection, **When** the method is picked on the tablet, **Then** the same number is
+   shown as online.
 
 ---
 
@@ -310,6 +332,39 @@ or the attendant types it, and the owner sees the photo with the sale.
 
 ---
 
+### User Story 9 - Delete a method that was never used (Priority: P2)
+
+The owner added "BPI" twice, once with a wrong name. No sale was paid with the wrong one. They delete it, and it
+is gone from every list.
+
+**Why this priority**: A mistake should not stay in the list forever. Turning it off only hides it from
+attendants.
+
+**Independent Test**: Add two methods and sell with one. The unused one can be deleted, the used one cannot.
+
+**Acceptance Scenarios**:
+
+1. **AS9-1** **Given** a method no payment was received with, **When** the owner deletes it and confirms,
+   **Then** it is gone from the owner's list, the Counter and the tablets.
+2. **AS9-2** **Given** the question whether to delete, **When** the owner cancels, **Then** nothing changes.
+3. **AS9-3** **Given** a method with at least one sale, **When** the owner opens the list, **Then** it offers
+   turning off and no deleting.
+4. **AS9-4** **Given** a method whose only sale was voided, **When** the owner opens the list, **Then** it still
+   cannot be deleted.
+5. **AS9-5** **Given** the owner's page still offers deleting, **When** a sale with the method is recorded before
+   the owner confirms, **Then** deleting is refused and the page says the method has been used.
+6. **AS9-6** **Given** a deleted method, **When** the owner adds one with the same name or the same account,
+   **Then** it is accepted as a new method.
+7. **AS9-7** **Given** a deleted method, **When** the change history is read, **Then** it says who deleted it and
+   when, and what it was.
+8. **AS9-8** **Given** a tablet that was offline and sold with a method deleted meanwhile, **When** the sale
+   arrives, **Then** it is stored with the name and account the tablet showed, counts in the totals under that
+   name, and is marked for the owner as made with a deleted method.
+9. **AS9-9** **Given** a method that is turned off and was never used, **When** the owner deletes it, **Then**
+   it is deleted as in AS9-1.
+
+---
+
 ### Edge Cases
 
 - A picture holds two QR codes: refused, and the page asks for a picture with one.
@@ -335,6 +390,12 @@ or the attendant types it, and the owner sees the photo with the sale.
 - A photo cannot be sent: it is tried again, and never holds back sales.
 - A sale voided by mistake is recorded again with the same reference: allowed, as in 003.
 - Two shops on one server: each has its own methods.
+- Two methods have the same number, such as GCash and Maya on one mobile number: allowed.
+- A typed number is wrong: the system cannot know it. The page asks the owner to compare it with their account
+  before it is added.
+- The owner's code is tried (US3) but no sale was made: the method was not used, and can be deleted.
+- A sale with the method was sent by a tablet and waits for the owner's decision: the method counts as used.
+- A method is deleted while an attendant has it picked: the sale is recorded and marked as in AS9-8.
 
 ## Requirements *(mandatory)*
 
@@ -344,15 +405,24 @@ or the attendant types it, and the owner sees the photo with the sale.
 
 - **FR-001**: Each shop MUST have its own list of payment methods. Cash MUST always be in it. A new shop MUST
   have only cash.
-- **FR-002**: Only the owner MUST be able to add, rename, replace the code of, turn off and turn on a method,
-  at any time and without a new version of the app or server.
+- **FR-002**: Only the owner MUST be able to add, rename, replace the code or the number of, turn off, turn on
+  and delete a method, at any time and without a new version of the app or server.
 - **FR-003**: No bank, e-wallet or other method except cash MUST be built into any rule. A bank the system has
   never heard of MUST work like any other.
-- **FR-004**: A method MUST have a name that no other method of the shop has. It MAY have a payment code.
+- **FR-004**: A method MUST have a name that no other method of the shop has, and either a payment code or a
+  number. Cash has neither.
+- **FR-040**: A number MUST have 4 to 30 digits. Spaces, hyphens and a leading "+" MAY be typed between them and
+  MUST be shown as typed. The page MUST say that the number is not checked with any bank.
+- **FR-041**: When a method with a number is picked, the app and the owner's Counter MUST show its name, the
+  number and the amount to send, online and offline. FR-021 and FR-022 apply to it.
 - **FR-005**: Every method except cash MUST ask for a reference number unless the owner turned that off. The
   rules of 003 for a reference number apply to all of them, and one number MUST pay only one sale, whatever
   the method.
-- **FR-006**: Methods MUST NOT be deleted. One that is turned off MUST NOT be offered for new sales.
+- **FR-006**: The owner MUST be able to delete a method only while no payment was received with it, after a
+  confirmation. A sale counts even when it was voided or waits for the owner's decision. The server MUST decide
+  this at the moment of deleting. One that is turned off or deleted MUST NOT be offered for new sales.
+- **FR-039**: A deleted method MUST free its name and account for a new one, and MUST stay in the change history
+  with what it was.
 - **FR-007**: Every change to a method MUST be in the hash-chained change history with the owner and the
   server's time.
 
@@ -405,7 +475,8 @@ or the attendant types it, and the owner sees the photo with the sale.
 
 - **FR-027**: A tablet MUST keep the shop's methods and codes, and MUST show codes with amounts while offline.
 - **FR-028**: A sale made offline with a method that has changed since MUST be stored as it was made and
-  marked for the owner. It MUST NOT be refused for that reason.
+  marked for the owner. It MUST NOT be refused for that reason, also when the
+  method was deleted meanwhile (AS9-8).
 
 **Receipt photos**
 
@@ -430,11 +501,11 @@ or the attendant types it, and the owner sees the photo with the sale.
 ### Key Entities
 
 - **Payment method**: the shop's name for one way to be paid: name, on or off, asks for a reference number or
-  not, and its current payment code if any.
+  not, and its current payment code or number. Can be deleted until its first sale.
 - **Payment code**: the checked content of an account's QR code: bank identification code, account, account
   name, personal or business, who added it and when, and the result of the try-out. Replaced by a new one,
   never changed.
-- **Sale** (003): names its payment method instead of cash or GCash, and the payment code shown, if any.
+- **Sale** (003): names its payment method instead of cash or GCash, and the payment code or number shown.
 - **Receipt photo**: belongs to one sale: the picture, when it was taken, what was read from it, and when it
   was erased.
 - **Shift** (003): its closing figures hold one total for each method.
@@ -458,6 +529,10 @@ or the attendant types it, and the owner sees the photo with the sale.
 - **SC-008**: From a set of at least 30 photographed receipts of at least 4 bank or e-wallet apps, the right
   number is filled in or offered for 90% of them, and in under 3 seconds.
 - **SC-009**: 91 days after a sale, its receipt photo cannot be found on the server or the tablet.
+- **SC-010**: In 100% of tested cases a method with a sale, voided ones included, cannot be deleted, and one
+  without a sale can.
+- **SC-011**: An owner adds a method by name and number in under 30 seconds, and in 100% of tested sales with it
+  the number shown is the one the owner typed.
 
 ## Assumptions
 
@@ -477,4 +552,7 @@ or the attendant types it, and the owner sees the photo with the sale.
 - No shop uses the system yet, so older GCash sales need no conversion, and GCash is added like any other
   method.
 - A person cannot swap a code unnoticed: only the owner can change one, and each change is in the history.
+- "Name" is the method's name, such as Maya, and "Number" is the account or mobile number that receives the money.
+  Both are needed. For a card terminal the owner types the terminal's own number.
+- The shop's server holds no methods with only a name, so none has to be converted.
 - Depends on 003, 010, 011 and 013. 014 is built after this and uses its methods.

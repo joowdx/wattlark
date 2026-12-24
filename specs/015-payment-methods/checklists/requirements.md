@@ -36,3 +36,5 @@
 - The "Changed by 015" notes in 003, 010, 011, 013 and 014 were added on approval, 2026-12-24.
 - 2026-12-24: added telling personal and business codes apart in the list (AS1-10, FR-038) and receipt photos
   (US8, FR-029 to FR-037). Rechecked; all items pass.
+- 2026-12-25: a method without a code has a name and a number (US6, FR-040, FR-041), and an unused method can be
+  deleted (US9, FR-006, FR-039). Rechecked; all items pass.
