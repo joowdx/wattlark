@@ -405,13 +405,16 @@ async fn f016_as4_6_a_refused_account_says_so_in_its_row(app: Application) {
     };
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
-    accounts::change_status(f.account, AccountStatus::NeedsPassword, "auth_failed")
+    // No plug signs in with it, so nothing takes the refusal back.
+    let refused = "refused@example.com";
+    let account = t.create_account(f.shop, refused, TAPO_PASSWORD).await;
+    accounts::change_status(account, AccountStatus::NeedsPassword, "auth_failed")
         .await
         .unwrap();
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in(&format!("/shops/{}/accounts", f.shop)).await;
-    let row = format!("#account-{}", f.account);
+    let row = format!("[id=\"account-{account}\"]");
     let said = format!(
         "{}.textContent.includes('Password needs re-entry')",
         q(&row)
@@ -423,7 +426,7 @@ async fn f016_as4_6_a_refused_account_says_so_in_its_row(app: Application) {
         true,
         "a form opened by itself"
     );
-    let title = format!("New password for {TAPO_USERNAME}");
+    let title = format!("New password for {refused}");
     tab.open_form(&button(&row, "New password"), &title).await;
     chrome.close().await;
 }

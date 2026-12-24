@@ -394,13 +394,13 @@ async fn f016_as4_1_every_form_opens_over_the_page(app: Application) {
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
-    tab.hold_writes(0).await;
 
     for (width, height) in SHORT {
         tab.resize(width, height).await;
         for form in &forms {
             let what = format!("{} at {width}", form.title);
             tab.visit(&form.path).await;
+            tab.hold_writes(0).await;
             assert!(!tab.form_is_open().await, "{what}: opened by itself");
             tab.bring_to_centre(&form.opener).await;
             let before = tab.places().await;
@@ -448,9 +448,9 @@ async fn f016_as4_1_every_form_opens_over_the_page(app: Application) {
                 &format!("{what}: the focus did not go back"),
             )
             .await;
+            assert_eq!(tab.js("window.__writes").await, json!([]), "{what}: wrote");
         }
     }
-    assert_eq!(tab.js("window.__writes").await, json!([]));
     chrome.close().await;
 }
 

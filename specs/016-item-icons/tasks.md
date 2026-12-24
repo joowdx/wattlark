@@ -221,13 +221,13 @@ picture and the same amounts.
 - [X] T036 [P] [US4] Move the add, edit and plug forms of `resources/js/pages/Machines.tsx` into
   `resources/js/components/MachineForm.tsx` in `FormOverlay`: two parts, each saved alone, Done in the
   footer in place of Cancel, asking first if a part is not saved; the plug move asked over the form
-- [ ] T037 [P] [US4] Create `resources/js/components/PasswordForm.tsx` in `FormOverlay` and use it, with
+- [X] T037 [P] [US4] Create `resources/js/components/PasswordForm.tsx` in `FormOverlay` and use it, with
   the add forms, in `resources/js/pages/Accounts.tsx` and `resources/js/pages/Attendants.tsx`; empty
   lists offer the Add button; a refused account's row says so
-- [ ] T038 [P] [US4] Move enrolling out of `resources/js/pages/Phones.tsx` into
+- [X] T038 [P] [US4] Move enrolling out of `resources/js/pages/Phones.tsx` into
   `resources/js/components/EnrolPhone.tsx` in `FormOverlay`, with the code, its picture and the
   fingerprint shown in the same overlay
-- [ ] T039 [P] [US4] Open Reverse in `resources/js/pages/Stock/Show.tsx` and Void sale in
+- [X] T039 [P] [US4] Open Reverse in `resources/js/pages/Stock/Show.tsx` and Void sale in
   `resources/js/components/SaleVoid.tsx` in `FormOverlay`, saying what will happen, without the second
   question
 - [ ] T040 [P] [US4] Rebuild `resources/js/components/SearchList.tsx` on `Command` in `Popover`; it keeps

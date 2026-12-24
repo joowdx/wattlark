@@ -1,20 +1,21 @@
-import { Form, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import Field from '@/components/Field';
-import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
+import Empty from '@/components/Empty';
+import Field from '@/components/Field';
+import FormOverlay from '@/components/FormOverlay';
 import Initial from '@/components/Initial';
+import { OverlayForm } from '@/components/OverlayForm';
 import PageHeader from '@/components/PageHeader';
+import PasswordForm, { PASSWORDS } from '@/components/PasswordForm';
 import Row from '@/components/Row';
-import SectionHeading from '@/components/SectionHeading';
 import SetupTabs from '@/components/SetupTabs';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
-import { PANEL } from '@/lib/look';
-import { cn } from '@/lib/utils';
 import { accountPasswords, accounts as accountRoutes } from '@/lib/routes';
 import type { Account, SharedProps } from '@/types';
 
+const ADD = 'Add account';
 const VENDOR: Record<string, string> = { tplink: 'TP-Link (Tapo app)' };
 
 /** The shop's plug accounts: add one, enter its password again (005 AS3-5). */
@@ -27,7 +28,10 @@ export default function Accounts({
 }) {
     const { currentShop } = usePage<SharedProps>().props;
     const shopId = currentShop!.id;
-    const [adding, setAdding] = useState(accounts.length === 0);
+    /** The form over the page: for a new account, or for this one's password. */
+    const [open, setOpen] = useState<'add' | Account | null>(null);
+    const add = () => setOpen('add');
+    const close = () => setOpen(null);
     const refused = accounts.filter(isRefused).length;
 
     return (
@@ -47,26 +51,33 @@ export default function Accounts({
             </PageHeader>
             <SetupTabs shopId={shopId} current="accounts" />
 
-            {adding ? (
-                <AddAccount
-                    shopId={shopId}
-                    vendors={vendors}
-                    onDone={() => setAdding(false)}
-                    onCancel={
-                        accounts.length > 0 ? () => setAdding(false) : undefined
-                    }
-                />
+            {accounts.length === 0 ? (
+                <Empty action={{ label: ADD, onClick: add }}>
+                    There are no accounts yet. Add the one the Tapo app signs in
+                    with, then the shop’s plugs can be found.
+                </Empty>
             ) : (
-                <Button className="self-start" onClick={() => setAdding(true)}>
-                    Add account
-                </Button>
+                <>
+                    <Button data-add className="self-start" onClick={add}>
+                        {ADD}
+                    </Button>
+                    <ul className="flex flex-col gap-3">
+                        {accounts.map((a) => (
+                            <AccountItem
+                                key={a.id}
+                                account={a}
+                                onNewPassword={() => setOpen(a)}
+                            />
+                        ))}
+                    </ul>
+                </>
             )}
-
-            <ul className="flex flex-col gap-3 empty:hidden">
-                {accounts.map((a) => (
-                    <AccountItem key={a.id} account={a} />
-                ))}
-            </ul>
+            {open === 'add' && (
+                <AddAccount shopId={shopId} vendors={vendors} onClose={close} />
+            )}
+            {open !== null && open !== 'add' && (
+                <NewPassword account={open} onClose={close} />
+            )}
         </>
     );
 }
@@ -81,87 +92,99 @@ function isRefused(account: Account): boolean {
 function AddAccount({
     shopId,
     vendors,
-    onDone,
-    onCancel,
+    onClose,
 }: {
     shopId: string;
     vendors: string[];
-    onDone: () => void;
-    onCancel?: () => void;
+    onClose: () => void;
 }) {
     return (
-        <Form
-            {...accountRoutes.store.form(shopId)}
-            onSuccess={onDone}
-            resetOnError={['password']}
-            disableWhileProcessing
-            className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
-        >
-            {({ processing, errors }) => (
-                <>
-                    <SectionHeading>New account</SectionHeading>
-                    <FormError errors={errors} />
-                    <Field
-                        id="account-vendor"
-                        label="Plug maker"
-                        error={errors.vendor}
-                    >
-                        <Choice
+        <FormOverlay title={ADD} onClose={onClose}>
+            <OverlayForm
+                form={accountRoutes.store.form(shopId)}
+                save="Add the account"
+                saving="Adding…"
+                passwords={PASSWORDS}
+            >
+                {({ errors }) => (
+                    <>
+                        <Field
                             id="account-vendor"
-                            name="vendor"
-                            options={vendors.map((v) => ({
-                                value: v,
-                                label: VENDOR[v] ?? v,
-                            }))}
-                        />
-                    </Field>
-                    <Field
-                        id="account-username"
-                        name="username"
-                        inputMode="email"
-                        label="Username"
-                        hint="The email the Tapo app signs in with."
-                        autoComplete="off"
-                        error={errors.username}
-                    />
-                    <Field
-                        id="account-password"
-                        name="password"
-                        type="password"
-                        label="Password"
-                        autoComplete="off"
-                        error={errors.password}
-                    />
-                    <div className="flex gap-3">
-                        <Button
-                            type="submit"
-                            disabled={processing}
-                            aria-busy={processing || undefined}
+                            label="Plug maker"
+                            error={errors.vendor}
                         >
-                            {processing ? 'Adding…' : 'Add the account'}
-                        </Button>
-                        {onCancel && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={onCancel}
-                            >
-                                Cancel
-                            </Button>
-                        )}
-                    </div>
-                </>
+                            <Choice
+                                id="account-vendor"
+                                name="vendor"
+                                aria-invalid={errors.vendor ? true : undefined}
+                                options={vendors.map((v) => ({
+                                    value: v,
+                                    label: VENDOR[v] ?? v,
+                                }))}
+                            />
+                        </Field>
+                        <Field
+                            id="account-username"
+                            name="username"
+                            inputMode="email"
+                            label="Username"
+                            hint="The email the Tapo app signs in with."
+                            autoComplete="off"
+                            error={errors.username}
+                        />
+                        <Field
+                            id="account-password"
+                            name="password"
+                            type="password"
+                            label="Password"
+                            autoComplete="off"
+                            error={errors.password}
+                        />
+                    </>
+                )}
+            </OverlayForm>
+        </FormOverlay>
+    );
+}
+
+function NewPassword({
+    account,
+    onClose,
+}: {
+    account: Account;
+    onClose: () => void;
+}) {
+    return (
+        <PasswordForm
+            username={account.username}
+            form={accountPasswords.update.form(account.id)}
+            onClose={onClose}
+        >
+            {({ errors }) => (
+                <Field
+                    id={`account-${account.id}-password`}
+                    name="password"
+                    type="password"
+                    autoComplete="off"
+                    label="Password"
+                    hint="The one set in the Tapo app for this account."
+                    error={errors.password}
+                />
             )}
-        </Form>
+        </PasswordForm>
     );
 }
 
 /** One account, anchored `#account-{id}` (the needs-password banner links here). */
-function AccountItem({ account }: { account: Account }) {
+function AccountItem({
+    account,
+    onNewPassword,
+}: {
+    account: Account;
+    onNewPassword: () => void;
+}) {
     const { labels, currentShop } = usePage<SharedProps>().props;
     const refused = isRefused(account);
-    const [open, setOpen] = useState(refused);
-    const field = `account-${account.id}-password`;
 
     return (
         <Row
@@ -174,50 +197,10 @@ function AccountItem({ account }: { account: Account }) {
             actions={
                 <Button
                     variant={refused ? 'default' : 'outline'}
-                    aria-expanded={open}
-                    aria-controls={`${field}-form`}
-                    onClick={() => setOpen(!open)}
+                    onClick={onNewPassword}
                 >
-                    {open ? 'Close' : 'New password'}
+                    New password
                 </Button>
-            }
-            below={
-                open && (
-                    <Form
-                        id={`${field}-form`}
-                        {...accountPasswords.update.form(account.id)}
-                        options={{ preserveScroll: true }}
-                        resetOnError={['password']}
-                        resetOnSuccess
-                        disableWhileProcessing
-                        className="flex max-w-md flex-col gap-5"
-                    >
-                        {({ errors, processing }) => (
-                            <>
-                                <FormError errors={errors} />
-                                <Field
-                                    id={field}
-                                    name="password"
-                                    type="password"
-                                    autoComplete="off"
-                                    label={`Password for ${account.username}`}
-                                    hint="The one set in the Tapo app for this account."
-                                    error={errors.password}
-                                />
-                                <Button
-                                    type="submit"
-                                    className="self-start"
-                                    disabled={processing}
-                                    aria-busy={processing || undefined}
-                                >
-                                    {processing
-                                        ? 'Saving…'
-                                        : 'Save the password'}
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                )
             }
         >
             <p>
