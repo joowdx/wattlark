@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Approved (2026-12-24)
 
 **Input**: User description: "I like the washer and dryer icon which is animated. But for products and
 services, I'd like us to have preset icons. Like we have shoe cleaning, a shoe icon." After seeing the
