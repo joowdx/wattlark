@@ -3,8 +3,13 @@ import { CalendarClockIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
+import {
+    Field,
+    FieldContent,
+    FieldError,
+    FieldLabel,
+} from '@/components/ui/field';
 import { fieldClass } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Popover,
     PopoverContent,
@@ -59,78 +64,80 @@ export default function DateTimeField({
         : 'Pick a day and time';
 
     return (
-        <div className={cn('flex flex-col gap-1.5', className)}>
-            <Label id={`${id}-label`}>{label}</Label>
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button
-                        id={id}
-                        variant="outline"
-                        aria-labelledby={`${id}-label ${id}`}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? errorId : undefined}
-                        className={cn(
-                            fieldClass,
-                            'justify-start gap-2 font-normal hover:bg-input sm:w-auto sm:min-w-64',
-                        )}
-                    >
-                        <CalendarClockIcon data-icon="inline-start" />
-                        {shown}
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                    <div className="flex flex-col sm:h-[19rem] sm:flex-row">
-                        <Calendar
-                            mode="single"
-                            selected={day}
-                            defaultMonth={day}
-                            onSelect={(d) =>
-                                d &&
-                                onChange(`${format(d, 'yyyy-MM-dd')}T${time}`)
-                            }
-                        />
-                        <Separator className="sm:hidden" />
-                        <Separator
-                            orientation="vertical"
-                            className="hidden sm:block"
-                        />
-                        <div className="flex w-0 min-w-full flex-col sm:w-auto sm:min-w-0 sm:flex-row">
-                            <TimeColumn
-                                label="Hour"
-                                options={HOURS}
-                                selected={h % 12 || 12}
-                                text={String}
-                                onPick={(v) =>
-                                    setTime((v % 12) + (pm ? 12 : 0), m)
+        <Field
+            data-invalid={error ? true : undefined}
+            className={cn('w-auto gap-1.5', className)}
+        >
+            <FieldLabel id={`${id}-label`}>{label}</FieldLabel>
+            <FieldContent>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button
+                            id={id}
+                            variant="outline"
+                            aria-labelledby={`${id}-label ${id}`}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorId : undefined}
+                            className={cn(
+                                fieldClass,
+                                'justify-start gap-2 font-normal hover:bg-input sm:w-auto sm:min-w-64',
+                            )}
+                        >
+                            <CalendarClockIcon data-icon="inline-start" />
+                            {shown}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                        <div className="flex flex-col sm:h-[19rem] sm:flex-row">
+                            <Calendar
+                                mode="single"
+                                selected={day}
+                                defaultMonth={day}
+                                onSelect={(d) =>
+                                    d &&
+                                    onChange(
+                                        `${format(d, 'yyyy-MM-dd')}T${time}`,
+                                    )
                                 }
                             />
-                            <TimeColumn
-                                label="Minute"
-                                options={MINUTES}
-                                selected={m}
-                                text={pad}
-                                onPick={(v) => setTime(h, v)}
+                            <Separator className="sm:hidden" />
+                            <Separator
+                                orientation="vertical"
+                                className="hidden sm:block"
                             />
-                            <TimeColumn
-                                label="AM or PM"
-                                options={[0, 12]}
-                                selected={pm ? 12 : 0}
-                                text={(v) => (v ? 'PM' : 'AM')}
-                                onPick={(v) => setTime((h % 12) + v, m)}
-                            />
+                            <div className="flex w-0 min-w-full flex-col sm:w-auto sm:min-w-0 sm:flex-row">
+                                <TimeColumn
+                                    label="Hour"
+                                    options={HOURS}
+                                    selected={h % 12 || 12}
+                                    text={String}
+                                    onPick={(v) =>
+                                        setTime((v % 12) + (pm ? 12 : 0), m)
+                                    }
+                                />
+                                <TimeColumn
+                                    label="Minute"
+                                    options={MINUTES}
+                                    selected={m}
+                                    text={pad}
+                                    onPick={(v) => setTime(h, v)}
+                                />
+                                <TimeColumn
+                                    label="AM or PM"
+                                    options={[0, 12]}
+                                    selected={pm ? 12 : 0}
+                                    text={(v) => (v ? 'PM' : 'AM')}
+                                    onPick={(v) => setTime((h % 12) + v, m)}
+                                />
+                            </div>
                         </div>
-                    </div>
-                </PopoverContent>
-            </Popover>
-            {error && (
-                <p
-                    id={errorId}
-                    className="text-sm font-semibold text-destructive"
-                >
+                    </PopoverContent>
+                </Popover>
+                <FieldError id={errorId} className="font-semibold">
                     {error}
-                </p>
-            )}
-        </div>
+                </FieldError>
+            </FieldContent>
+        </Field>
     );
 }
 

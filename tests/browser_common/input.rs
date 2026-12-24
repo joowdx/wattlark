@@ -42,6 +42,10 @@ impl Tab {
         self.press("Enter", 13, Some("\r"), false).await;
     }
 
+    pub async fn escape(&self) {
+        self.press("Escape", 27, None, false).await;
+    }
+
     /// Types into whatever has the focus.
     pub async fn type_keys(&self, text: &str) {
         self.page
@@ -100,7 +104,11 @@ impl Tab {
             panic!("nothing to click: {el}");
         }
         self.bring_to_centre(el).await;
-        let (x, y) = self.centre(el).await;
+        self.press_at(self.centre(el).await, times).await;
+    }
+
+    /// Presses the mouse at this point of the window, whatever is there.
+    pub(super) async fn press_at(&self, (x, y): (f64, f64), times: i64) {
         for count in 1..=times {
             for kind in [
                 DispatchMouseEventType::MousePressed,

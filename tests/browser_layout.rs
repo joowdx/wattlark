@@ -169,3 +169,28 @@ async fn f011_as4_5_a_phone_has_cards_and_the_sections_at_the_bottom(app: Applic
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     chrome.close().await;
 }
+
+/// 016 FR-030: with every field a shadcn one, From and To still stand side by side in a wide window.
+#[laravel::test(app = browser_common::create)]
+async fn f016_fr030_the_days_of_a_filter_share_a_line_when_wide(app: Application) {
+    let Some(chrome) = chrome("f016_fr030").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in("/system").await;
+    for page in ["item-sales", "shifts", "stock", "reconciliations"] {
+        tab.visit(&format!("/shops/{}/{page}", f.shop)).await;
+        let lines = tab
+            .js(
+                "new Set([...document.querySelectorAll('main form [data-slot=field]')]
+                   .filter(e => /^(From|To)/.test(e.textContent))
+                   .map(e => Math.round(e.getBoundingClientRect().top))).size",
+            )
+            .await;
+        assert_eq!(lines, 1, "{page}");
+    }
+    chrome.close().await;
+}

@@ -50,23 +50,23 @@
 
 **Purpose**: the one part that opens every form. US1, US2 and US4 stand on it.
 
-- [ ] T005 Write failing vitests in `resources/js/__tests__/overlay.test.tsx` for `FormOverlay`: dialog
+- [X] T005 Write failing vitests in `resources/js/__tests__/overlay.test.tsx` for `FormOverlay`: dialog
   when wide and sheet when narrow; keeps its shape and its
   typing when the window changes; Done asks when another part has changes; closes at once when nothing
   changed; asks when a hidden field set by React changed; Cancel never asks; nothing closes it while
   saving; Escape and a press beside it can be turned off; a failed connection shows "Not saved. The
   server could not be reached." and keeps what was typed
-- [ ] T006 [P] Add `useWide` (821 px, `matchMedia`) and `useOpener` (the button that opened the form, its
+- [X] T006 [P] Add `useWide` (821 px, `matchMedia`) and `useOpener` (the button that opened the form, its
   menu's button, or the page's Add button) in `resources/js/hooks/useWide.ts` and `useOpener.ts`
-- [ ] T007 Build `resources/js/components/FormOverlay.tsx` to contracts/web-ui.md `FormOverlay`
+- [X] T007 Build `resources/js/components/FormOverlay.tsx` to contracts/web-ui.md `FormOverlay`
   (research R7, R8, R9), from the pattern in `mockups/icon-picker/main.tsx`: header, scrolling fields,
   footer that stays, height from `visualViewport`, comparison by `FormData`, `AlertDialog` before
   throwing away, network and server fault message, focus on the first mistake
-- [ ] T008 [P] Rebuild `resources/js/components/Field.tsx` on shadcn `Field` (`data-invalid` and
+- [X] T008 [P] Rebuild `resources/js/components/Field.tsx` on shadcn `Field` (`data-invalid` and
   `aria-invalid` included) and `resources/js/components/Empty.tsx` on shadcn `Empty`, letting it take a
   button as well as a link; take the label and error of `DateField.tsx`, `DateTimeField.tsx` and
   `Choice.tsx` from `Field` too; pages that use them do not change
-- [ ] T009 Add browser helpers in `tests/browser_common/overlay.rs`: open a form by its button, press
+- [X] T009 Add browser helpers in `tests/browser_common/overlay.rs`: open a form by its button, press
   inside the open overlay, note the place of the page's parts and its scroll position before and after
 
 **Checkpoint**: vitest and the existing browser tests pass; no page looks different.

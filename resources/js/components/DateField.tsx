@@ -3,8 +3,13 @@ import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
+import {
+    Field,
+    FieldContent,
+    FieldError,
+    FieldLabel,
+} from '@/components/ui/field';
 import { fieldClass } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Popover,
     PopoverContent,
@@ -41,66 +46,66 @@ export default function DateField({
     const errorId = `${id}-error`;
 
     return (
-        <div className={cn('flex flex-col gap-1.5', className)}>
-            <Label id={`${id}-label`}>{label}</Label>
+        <Field
+            data-invalid={error ? true : undefined}
+            className={cn('w-auto gap-1.5', className)}
+        >
+            <FieldLabel id={`${id}-label`}>{label}</FieldLabel>
             <input type="hidden" name={name} value={value} />
-            <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild>
-                    <Button
-                        id={id}
-                        type="button"
-                        variant="outline"
-                        aria-labelledby={`${id}-label ${id}`}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? errorId : undefined}
-                        className={cn(
-                            fieldClass,
-                            'justify-start gap-2 font-normal hover:bg-input min-[821px]:w-48',
+            <FieldContent>
+                <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                            id={id}
+                            type="button"
+                            variant="outline"
+                            aria-labelledby={`${id}-label ${id}`}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorId : undefined}
+                            className={cn(
+                                fieldClass,
+                                'justify-start gap-2 font-normal hover:bg-input min-[821px]:w-48',
+                            )}
+                        >
+                            <CalendarIcon data-icon="inline-start" />
+                            {day
+                                ? format(day, 'EEE, MMM d, yyyy')
+                                : value || placeholder}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                            mode="single"
+                            selected={day}
+                            defaultMonth={day}
+                            onSelect={(d) => {
+                                onChange(d ? format(d, 'yyyy-MM-dd') : '');
+                                setOpen(false);
+                            }}
+                        />
+                        {value && (
+                            <div className="border-t p-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full"
+                                    onClick={() => {
+                                        onChange('');
+                                        setOpen(false);
+                                    }}
+                                >
+                                    {placeholder}
+                                </Button>
+                            </div>
                         )}
-                    >
-                        <CalendarIcon data-icon="inline-start" />
-                        {day
-                            ? format(day, 'EEE, MMM d, yyyy')
-                            : value || placeholder}
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                        mode="single"
-                        selected={day}
-                        defaultMonth={day}
-                        onSelect={(d) => {
-                            onChange(d ? format(d, 'yyyy-MM-dd') : '');
-                            setOpen(false);
-                        }}
-                    />
-                    {value && (
-                        <div className="border-t p-2">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="w-full"
-                                onClick={() => {
-                                    onChange('');
-                                    setOpen(false);
-                                }}
-                            >
-                                {placeholder}
-                            </Button>
-                        </div>
-                    )}
-                </PopoverContent>
-            </Popover>
-            {error && (
-                <p
-                    id={errorId}
-                    className="text-sm font-semibold text-destructive"
-                >
+                    </PopoverContent>
+                </Popover>
+                <FieldError id={errorId} className="font-semibold">
                     {error}
-                </p>
-            )}
-        </div>
+                </FieldError>
+            </FieldContent>
+        </Field>
     );
 }
 

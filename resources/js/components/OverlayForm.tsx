@@ -1,0 +1,224 @@
+import { Form } from '@inertiajs/react';
+import { AlertCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { ComponentProps, ReactNode, RefObject } from 'react';
+import FormError from '@/components/FormError';
+import type { FormErrors } from '@/components/FormError';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
+import { SheetFooter } from '@/components/ui/sheet';
+import { heldBy, useOverlay } from '@/hooks/useOverlay';
+
+type State = { errors: FormErrors; processing: boolean };
+type Props = {
+    /** Where it is sent: `routes.….form(…)`. */
+    form: Pick<ComponentProps<typeof Form>, 'action' | 'method'>;
+    /** What the save button says, and what it says while it saves. */
+    save: string;
+    saving: string;
+    destructive?: boolean;
+    onSaved?: () => void;
+    children: (state: State) => ReactNode;
+};
+
+/** The only form of an overlay: its fields scroll, Save and Cancel stay, and saving closes it. */
+export function OverlayForm({ onSaved, children, ...part }: Props) {
+    const { busy, close } = useOverlay();
+
+    return (
+        <SentForm
+            {...part}
+            className="flex min-h-0 flex-col"
+            onSaved={() => {
+                onSaved?.();
+                close();
+            }}
+        >
+            {(state, trouble, save) => (
+                <>
+                    <OverlayBody>{children(state)}</OverlayBody>
+                    <div className="shrink-0 px-6 empty:hidden phone:px-3.5">
+                        {trouble}
+                    </div>
+                    <Footer>
+                        {save}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={close}
+                        >
+                            Cancel
+                        </Button>
+                    </Footer>
+                </>
+            )}
+        </SentForm>
+    );
+}
+
+/** One of several forms in an overlay, saved by itself; the overlay stays open. */
+export function OverlayPart({ children, ...part }: Props) {
+    return (
+        <SentForm {...part}>
+            {(state, trouble, save) => (
+                <FieldGroup className="gap-5">
+                    {children(state)}
+                    {trouble}
+                    <div>{save}</div>
+                </FieldGroup>
+            )}
+        </SentForm>
+    );
+}
+
+/** What scrolls between the title and the buttons. */
+export function OverlayBody({ children }: { children: ReactNode }) {
+    return (
+        <FieldGroup
+            data-overlay-body
+            className="min-h-0 flex-1 gap-5 overflow-y-auto overscroll-contain px-6 py-5 phone:px-3.5"
+        >
+            {children}
+        </FieldGroup>
+    );
+}
+
+/** The only button of an overlay with nothing left to send, or with parts saved by themselves. */
+export function OverlayDone() {
+    const { busy, leave } = useOverlay();
+
+    return (
+        <Footer>
+            <Button type="button" disabled={busy} onClick={leave}>
+                Done
+            </Button>
+        </Footer>
+    );
+}
+
+function Footer({ children }: { children: ReactNode }) {
+    const { wide } = useOverlay();
+    const Parts = wide ? DialogFooter : SheetFooter;
+
+    return (
+        <Parts className="mt-0 shrink-0 flex-row justify-start gap-3 border-t px-6 py-4 sm:justify-start phone:px-3.5 phone:*:flex-1">
+            {children}
+        </Parts>
+    );
+}
+
+/**
+ * An Inertia form in an overlay: sent once, kept with everything typed when it is refused or does
+ * not arrive, and compared with what was last saved when the overlay is asked to close.
+ */
+function SentForm({
+    form,
+    save,
+    saving,
+    destructive = false,
+    onSaved,
+    className,
+    children,
+}: Omit<Props, 'children'> & {
+    className?: string;
+    children: (state: State, trouble: ReactNode, save: ReactNode) => ReactNode;
+}) {
+    const { busy, setBusy, settle, forget } = useOverlay();
+    const button = useRef<HTMLButtonElement>(null);
+    const sent = useRef('');
+    const [unreached, setUnreached] = useState(false);
+    const notReached = () => {
+        setUnreached(true);
+
+        // The form says it, so Inertia need not.
+        return false;
+    };
+
+    useEffect(() => {
+        const element = button.current!.form!;
+        settle(element);
+
+        return () => forget(element);
+        // What a form holds is noted once, when it appears.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return (
+        <Form
+            {...form}
+            noValidate
+            disableWhileProcessing
+            options={{ preserveScroll: true }}
+            className={className}
+            onStart={() => {
+                sent.current = heldBy(button.current!.form!);
+                setUnreached(false);
+                setBusy(true);
+            }}
+            onFinish={() => setBusy(false)}
+            onSuccess={() => {
+                settle(button.current!.form!, sent.current);
+                onSaved?.();
+            }}
+            onNetworkError={notReached}
+            onHttpException={({ status }) =>
+                status >= 500 ? notReached() : undefined
+            }
+        >
+            {({ errors, processing }) => (
+                <>
+                    <FocusAfterSending processing={processing} save={button} />
+                    {children(
+                        { errors, processing },
+                        unreached ? (
+                            <Alert variant="destructive" className="mb-4">
+                                <AlertCircle />
+                                <AlertDescription>
+                                    Not saved. The server could not be reached.
+                                </AlertDescription>
+                            </Alert>
+                        ) : (
+                            <FormError errors={errors} className="mb-4" />
+                        ),
+                        <Button
+                            ref={button}
+                            type="submit"
+                            variant={destructive ? 'destructive' : 'default'}
+                            disabled={busy}
+                            aria-busy={processing || undefined}
+                        >
+                            {processing ? saving : save}
+                        </Button>,
+                    )}
+                </>
+            )}
+        </Form>
+    );
+}
+
+/** A form that is being sent loses the focus: it comes back on the first mistake, or on Save. */
+function FocusAfterSending({
+    processing,
+    save,
+}: {
+    processing: boolean;
+    save: RefObject<HTMLButtonElement | null>;
+}) {
+    const sending = useRef(false);
+
+    useEffect(() => {
+        if (!processing && sending.current) {
+            const mistake = save.current?.form?.querySelector<HTMLElement>(
+                '[aria-invalid=true]',
+            );
+            (mistake ?? save.current)?.focus();
+        }
+
+        sending.current = processing;
+    }, [processing, save]);
+
+    return null;
+}
