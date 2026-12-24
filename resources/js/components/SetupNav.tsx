@@ -5,6 +5,7 @@ import {
     attendants,
     catalogueItems,
     machines,
+    paymentMethods,
     phones,
     plugs,
     shops,
@@ -16,6 +17,7 @@ export type SetupPage =
     | 'plugs'
     | 'accounts'
     | 'items'
+    | 'payment-methods'
     | 'attendants'
     | 'phones'
     | 'shop';
@@ -41,6 +43,11 @@ const PAGES: {
         page: 'items',
         label: 'Price list',
         href: (shop) => catalogueItems.index.url(shop),
+    },
+    {
+        page: 'payment-methods',
+        label: 'Payment methods',
+        href: (shop) => paymentMethods.index.url(shop),
     },
     {
         page: 'attendants',

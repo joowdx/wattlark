@@ -51,7 +51,9 @@ pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
 pub use money::MoneyResource;
-pub use payment_methods::{AppMethodTotal, AppPaymentMethods, MethodRef, MethodTotalResource};
+pub use payment_methods::{
+    AppMethodTotal, AppPaymentMethods, MethodRef, MethodTotalResource, PaymentMethodRow,
+};
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;

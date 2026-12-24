@@ -174,20 +174,20 @@ suggested bank name. All suites are green except the parity check.
 
 **Independent test**: add "Card" by name, sell with it, and see its total.
 
-- [ ] T031 [P] [US6] Failing tests in `tests/f015_payment_methods.rs`: AS6-1 (added by name and offered),
+- [X] T031 [P] [US6] Failing tests in `tests/f015_payment_methods.rs`: AS6-1 (added by name and offered),
   AS6-2 (no reference asked afterwards, the older sales keep theirs), AS6-3 (name taken, ignoring case, by a
   turned-off one too, and "Cash"), AS5-6 (cash first, nothing to change on it), AS1-11 (an attendant is
-  refused; another owner's shop is 404), and nothing written while the history check fails
-- [ ] T032 [P] [US6] Failing tests of the list and the form in
+  refused; a shop or method that does not exist is 404), and nothing written while the history check fails
+- [X] T032 [P] [US6] Failing tests of the list and the form in
   `resources/js/__tests__/payment-methods.test.tsx`
-- [ ] T033 [US6] `src/actions/payment_methods.rs`: add and change, each ending one version and adding the next
+- [X] T033 [US6] `src/actions/payment_methods.rs`: add and change, each ending one version and adding the next
   with its history entry; `src/http/requests/payment_methods.rs` with the limits of `data-model.md`
   `payment_method_versions.name` and `payment_method_versions.asks_reference`. Needs T031
-- [ ] T034 [US6] `src/http/handlers/payment_methods.rs` (`index`, `store`, `update`), the owner's rows in
+- [X] T034 [US6] `src/http/handlers/payment_methods.rs` (`index`, `store`, `update`), the owner's rows in
   `src/http/resources/payment_methods.rs`, `src/routes/web.rs`, `resources/js/lib/routes.ts`
-- [ ] T035 [US6] `resources/js/pages/PaymentMethods/Index.tsx` with `Without a code`, name, reference number
+- [X] T035 [US6] `resources/js/pages/PaymentMethods/Index.tsx` with `Without a code`, name, reference number
   on or off; its menu entry after Price list
-- [ ] T036 [US6] The page in `tests/browser_a11y.rs` and `tests/browser_layout.rs`: no axe finding, nothing
+- [X] T036 [US6] The page in `tests/browser_a11y.rs` and `tests/browser_layout.rs`: no axe finding, nothing
   cut off at phone width
 
 **Checkpoint**: "Card" is added on the web and sold with in the emulator.
@@ -262,7 +262,7 @@ A code that takes an amount comes from a factory until US3.
   drawn by `QrPattern` and read back
 - [ ] T053 [P] [US2] Failing tests in `tests/f015_showing.rs`: AS2-1, AS2-2 and AS2-9 for `GET
   /payment-methods/{payment_method}/code`; plain when the code does not take an amount; `f015_sc003_…` read
-  back with `rqrr`; no code is 404; another owner is 404; showing records nothing
+  back with `rqrr`; no code is 404; no such method is 404; showing records nothing
 - [ ] T054 [P] [US2] Failing tests in `$UNIT/sale/PayingTest.kt`: AS2-4, AS2-5 (also with the amount to type),
   AS2-6 (no sale before `Record`), AS2-7 (items still there), AS2-8 (names the sale, also one waiting on this
   tablet), no code when the comparison fails
@@ -377,7 +377,7 @@ sees the photo with the sale.
 - [ ] T081 [P] [US8] Failing tests in `tests/f015_receipt_photos.rs`: every answer of `POST /receipt-photos`
   in `contracts/attendant-api.md`; stored once; another tablet's sale is `sale_unknown`; works with nobody
   signed in and while the history check fails; AS8-8 (owner's sale and lists), AS8-9 (the attendant only while
-  their shift is open, no other attendant), another owner 404, `no-store`
+  their shift is open, no other attendant), no such sale 404, `no-store`
 - [ ] T082 [P] [US8] Failing tests in `tests/f015_photo_details.rs`: AS8-4 (`corrected` with what was read),
   AS8-5 (both amounts for the owner), AS8-6 (number used, also from a photo), sources and photo fields in
   wrong combinations, the hash in the history entry

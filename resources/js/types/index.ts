@@ -286,6 +286,14 @@ export type CycleHistory = {
 
 export type Payment = 'cash' | 'method';
 
+/** A payment method in the owner's list (015 US6). */
+export type PaymentMethodRow = {
+    id: string;
+    name: string;
+    active: boolean;
+    asks_reference: boolean;
+};
+
 /** A payment method of the shop, as the Counter offers it (015). */
 export type CounterMethod = {
     id: string;

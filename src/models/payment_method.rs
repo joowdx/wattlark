@@ -5,7 +5,7 @@ use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
-use crate::models::{Shop, User};
+use crate::models::{PaymentMethodVersion, Shop, User};
 
 #[model]
 pub struct PaymentMethod {
@@ -15,6 +15,17 @@ pub struct PaymentMethod {
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
+}
+
+impl PaymentMethod {
+    /// What the method is now.
+    pub async fn current(&self) -> laravel::Result<PaymentMethodVersion> {
+        PaymentMethodVersion::query()
+            .filter(PaymentMethodVersion::method_id.eq(self.id))
+            .filter(PaymentMethodVersion::superseded_ms.is_null())
+            .first_or_fail()
+            .await
+    }
 }
 
 #[factory(PaymentMethod)]

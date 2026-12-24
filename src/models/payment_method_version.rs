@@ -36,13 +36,19 @@ pub struct PaymentMethodVersion {
 impl PaymentMethodVersion {
     /// What `shop` offers besides cash: its methods that are on, by name.
     pub async fn on_offer(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut versions = Self::current(shop).await?;
+        versions.retain(|v| v.active);
+        Ok(versions)
+    }
+
+    /// Every method of `shop` as it is now, by name, those that are off last.
+    pub async fn current(shop: Uuid) -> laravel::Result<Vec<Self>> {
         let mut versions = Self::query()
             .filter(Self::shop_id.eq(shop))
             .filter(Self::superseded_ms.is_null())
-            .filter(Self::active.eq(true))
             .get()
             .await?;
-        versions.sort_by_cached_key(|v| (v.name.to_lowercase(), v.id));
+        versions.sort_by_cached_key(|v| (!v.active, v.name.to_lowercase(), v.id));
         Ok(versions)
     }
 

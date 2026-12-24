@@ -1,7 +1,7 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
-use crate::models::{PaymentMethod, Shop, User};
+use crate::models::{PaymentMethod, PaymentMethodVersion, Shop, User};
 use crate::support::payment_qr::CodeKind;
 
 /// The checked content of one account's payment code. Never changed: another code is another row.
@@ -25,6 +25,16 @@ pub struct PaymentCode {
     pub method: BelongsTo<PaymentMethod>,
     #[belongs_to(foreign_key = "added_by")]
     pub adder: BelongsTo<User>,
+}
+
+impl PaymentCode {
+    /// The code `version` shows, if it has one.
+    pub async fn of(version: &PaymentMethodVersion) -> laravel::Result<Option<Self>> {
+        match version.code_id {
+            Some(id) => Self::find(id).await,
+            None => Ok(None),
+        }
+    }
 }
 
 /// A personal code of an account that does not exist.

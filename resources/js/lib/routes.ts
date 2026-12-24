@@ -127,6 +127,12 @@ export const catalogueItems = {
     update: route('patch', '/items/{catalogue_item}'),
 };
 
+export const paymentMethods = {
+    index: route('get', '/shops/{shop}/payment-methods'),
+    store: route('post', '/shops/{shop}/payment-methods'),
+    update: route('patch', '/payment-methods/{payment_method}'),
+};
+
 export const counters = {
     show: route('get', '/shops/{shop}/counter'),
 };

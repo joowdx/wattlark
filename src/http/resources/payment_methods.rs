@@ -8,6 +8,28 @@ use crate::models::{PaymentCode, PaymentMethodVersion, ShiftMethodTotal, Shop};
 use crate::services::method_totals::MethodTotals;
 use crate::support::Money;
 
+/// A method in the owner's list.
+#[derive(Debug, Serialize)]
+pub struct PaymentMethodRow {
+    pub id: Uuid,
+    pub name: String,
+    pub active: bool,
+    pub asks_reference: bool,
+}
+
+impl PaymentMethodRow {
+    pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
+        let versions = PaymentMethodVersion::current(shop.id).await?.into_iter();
+        let rows = versions.map(|v| Self {
+            id: v.method_id,
+            name: v.name,
+            active: v.active,
+            asks_reference: v.asks_reference,
+        });
+        Ok(rows.collect())
+    }
+}
+
 /// The method of a sale, under the name it had then.
 #[derive(Clone, Debug, Serialize)]
 pub struct MethodRef {

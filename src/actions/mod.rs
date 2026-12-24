@@ -12,6 +12,7 @@ pub mod machine_profiles;
 pub mod machine_statuses;
 pub mod machines;
 mod made;
+pub mod payment_methods;
 pub mod phone_records;
 pub mod phone_sessions;
 pub mod phones;

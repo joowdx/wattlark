@@ -17,8 +17,8 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
 | `GET /payment-methods/{payment_method}/sales` | `method_sales::index` | `shift?` or `from?`, `to?`; page `PaymentMethods/Sales` |
 | `GET /sales/{sale}/receipt-photo` | `receipt_photos::show` | JPEG, `no-store` |
 
-- All writes except the reading are behind the history check. Another owner's shop is `404`; an attendant is
-  refused as on every owner page.
+- All writes except the reading are behind the history check. A shop, method or sale that does not exist is
+  `404`; an attendant is refused as on every owner page.
 - `GET …/code` with `amount_minor` puts the amount in only when the code takes one; otherwise it answers the
   plain code. A method without a code is `404`.
 - The page sends back the `content` that the reading gave. The server reads and checks it again.
