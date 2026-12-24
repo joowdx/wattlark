@@ -6,6 +6,7 @@ pub mod enrolments;
 pub mod machine_states;
 pub mod me;
 pub mod records;
+pub mod resumed_sessions;
 pub mod sessions;
 pub mod shifts;
 pub mod stock;

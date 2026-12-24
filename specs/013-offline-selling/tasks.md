@@ -291,9 +291,9 @@ with everything in it.
 
 ### Tests for User Story 4
 
-- [ ] T052 [P] [US4] Failing tests in `tests/f013_whole_day.rs`: `f013_sc001_…` (sign-in, opening, 100
+- [x] T052 [P] [US4] Failing tests in `tests/f013_whole_day.rs`: `f013_sc001_…` (sign-in, opening, 100
   sales, stock in, a count, a void request and closing in one delivery)
-- [ ] T053 [P] [US4] Failing tests in `tests/f013_resumed_sessions.rs` for `POST /sessions/resumed`: every
+- [x] T053 [P] [US4] Failing tests in `tests/f013_resumed_sessions.rs` for `POST /sessions/resumed`: every
   row of its table, and no new `phone_sign_ins` row
 - [ ] T054 [P] [US4] Failing tests in `$UNIT/lock/OfflineSignInTest.kt`: `f013_as4_1_…`, `f013_as4_2_…`, the
   growing wait after 5 wrong passwords, and that neither the password nor a hash of it is stored
@@ -303,7 +303,7 @@ with everything in it.
 
 ### Implementation for User Story 4
 
-- [ ] T057 [US4] `src/http/handlers/api/attendant/resumed_sessions.rs`, its action in
+- [x] T057 [US4] `src/http/handlers/api/attendant/resumed_sessions.rs`, its action in
   `src/actions/phone_sessions.rs` and its route
 - [ ] T058 [US4] `$APP/lock/SecretKeys.kt`: the derivation of research R6 with the Keystore key, on a
   background thread

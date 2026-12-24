@@ -123,6 +123,7 @@ Exchanges the key opened by the password offline for a session, in the shape of 
 | Status | code | When |
 |---|---|---|
 | 401 | `password_reset`, `disabled`, `revoked`, `signed_out` | the sign-in has ended; `signed_out` when it was renewed |
+| 401 | `bad_credentials` | the key is not that of a sign-in on this tablet |
 | 429 | `throttled` | as for `POST /sessions` |
 
 Resuming, like sending, is by the machine: it writes no new sign-in, only a session row.

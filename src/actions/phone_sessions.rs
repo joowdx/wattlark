@@ -8,6 +8,7 @@ use laravel::db;
 use laravel::hash::{self, Password};
 use laravel::model::create;
 use laravel::rate_limit::{self, Limit};
+use laravel::str::Uuid;
 
 use super::Refusal;
 use crate::models::{EndReason, Phone, PhoneSession, PhoneSignIn, SignInEnd, User, token_hash};
@@ -57,9 +58,8 @@ pub async fn sign_in(
             "this account works in another shop",
         ));
     }
-    let (token, sign_in_key) = (laravel::str::random(48), laravel::str::random(48));
-    let session = db::transaction(async |_| {
-        PhoneSession::end_on_phone(phone.id, EndReason::Replaced, now_ms).await?;
+    let sign_in_key = laravel::str::random(48);
+    let (session, token) = db::transaction(async |_| {
         PhoneSignIn::end_on(phone.id, user.id, SignInEnd::Renewed, now_ms).await?;
         let sign_in = create!(PhoneSignIn {
             shop_id: phone.shop_id,
@@ -69,16 +69,7 @@ pub async fn sign_in(
             from_ms: now_ms,
         })
         .await?;
-        create!(PhoneSession {
-            shop_id: phone.shop_id,
-            phone_id: phone.id,
-            user_id: user.id,
-            sign_in_id: Some(sign_in.id),
-            token_hash: token_hash(&token),
-            started_ms: now_ms,
-            last_active_ms: now_ms,
-        })
-        .await
+        open(&sign_in, now_ms).await
     })
     .await?;
     Ok(SignedIn {
@@ -87,6 +78,55 @@ pub async fn sign_in(
         user,
         sign_in_key,
     })
+}
+
+/// A session for an attendant whom the tablet signed in without the server, by the key that their
+/// password opened (013 research R6).
+pub async fn resume(
+    phone: &Phone,
+    id: Uuid,
+    sign_in_key: String,
+    ip: IpAddr,
+    now_ms: i64,
+) -> laravel::Result<SignedIn> {
+    let key = format!("resume:{}|{ip}", phone.id);
+    let limit = Limit::per_minute(5);
+    rate_limit::check(&key, limit).await??;
+    let named = PhoneSignIn::find(id).await?.filter(|sign_in| {
+        sign_in.phone_id == phone.id && sign_in.key_hash == token_hash(&sign_in_key)
+    });
+    let Some(sign_in) = named else {
+        rate_limit::hit(&key, limit).await?;
+        return Err(Refusal::unauthorized("bad_credentials", "sign in again"));
+    };
+    if let Some(reason) = sign_in.end_reason {
+        return Err(Refusal::unauthorized(reason.told(), "sign in again"));
+    }
+    let user = User::find_or_fail(sign_in.user_id).await?;
+    let (session, token) = db::transaction(async |_| open(&sign_in, now_ms).await).await?;
+    Ok(SignedIn {
+        session,
+        token,
+        user,
+        sign_in_key,
+    })
+}
+
+/// The tablet's one session, in place of the one before.
+async fn open(sign_in: &PhoneSignIn, now_ms: i64) -> laravel::Result<(PhoneSession, String)> {
+    PhoneSession::end_on_phone(sign_in.phone_id, EndReason::Replaced, now_ms).await?;
+    let token = laravel::str::random(48);
+    let session = create!(PhoneSession {
+        shop_id: sign_in.shop_id,
+        phone_id: sign_in.phone_id,
+        user_id: sign_in.user_id,
+        sign_in_id: Some(sign_in.id),
+        token_hash: token_hash(&token),
+        started_ms: now_ms,
+        last_active_ms: now_ms,
+    })
+    .await?;
+    Ok((session, token))
 }
 
 pub async fn sign_out(session: &PhoneSession, now_ms: i64) -> laravel::Result<()> {
