@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use laravel::model::model;
 use laravel::str::Uuid;
 
-use crate::models::{Payment, PaymentUndoRequest, RefSource};
+use crate::models::{Payment, RefSource, Shift, UndoHistory};
 
 /// Money taken for a sale that was to be paid later (014 research R10). Never changed or deleted;
 /// a mistake is undone. The payment fields follow the rules of `Sale`.
@@ -31,24 +31,62 @@ pub struct LaterPayment {
 }
 
 impl LaterPayment {
-    /// The payment that counts for each of `sales`: the first one made that was not undone
-    /// (014 research R11).
+    /// The payment that counts for each of `sales`.
     pub async fn counted(
         sales: impl IntoIterator<Item = Uuid>,
     ) -> laravel::Result<HashMap<Uuid, Self>> {
-        let mut payments = Self::query()
-            .filter(Self::sale_id.is_in(sales))
-            .order_by(Self::ts_ms.asc())
-            .order_by(Self::arrived_ms.asc())
-            .order_by(Self::id.asc())
+        let payments = Payments::of(sales).await?;
+        let counted =
+            |(sale, payments): (Uuid, Payments)| Some((sale, payments.counted()?.clone()));
+        Ok(payments.into_iter().filter_map(counted).collect())
+    }
+}
+
+/// What was paid for one sale, the first payment made first, each with the history of undoing it.
+#[derive(Clone, Debug, Default)]
+pub struct Payments(pub Vec<(LaterPayment, UndoHistory)>);
+
+impl Payments {
+    /// Those of `sales`, read with three queries; a sale with no later payment has none.
+    pub async fn of(sales: impl IntoIterator<Item = Uuid>) -> laravel::Result<HashMap<Uuid, Self>> {
+        let payments = LaterPayment::query()
+            .filter(LaterPayment::sale_id.is_in(sales))
+            .order_by(LaterPayment::ts_ms.asc())
+            .order_by(LaterPayment::arrived_ms.asc())
+            .order_by(LaterPayment::id.asc())
             .get()
             .await?;
-        let undone = PaymentUndoRequest::approved_of(payments.iter().map(|p| p.id)).await?;
-        payments.retain(|p| !undone.contains(&p.id));
-        let mut counted = HashMap::new();
+        let mut undos = UndoHistory::of(payments.iter().map(|p| p.id)).await?;
+        let mut by_sale: HashMap<Uuid, Self> = HashMap::new();
         for payment in payments {
-            counted.entry(payment.sale_id).or_insert(payment);
+            let undo = undos.remove(&payment.id).unwrap_or_default();
+            let payments = by_sale.entry(payment.sale_id).or_default();
+            payments.0.push((payment, undo));
         }
-        Ok(counted)
+        Ok(by_sale)
+    }
+
+    /// The one that pays the sale: the first one made that was not undone (014 research R11).
+    pub fn counted(&self) -> Option<&LaterPayment> {
+        let mut standing = self.0.iter().filter(|(_, undo)| undo.undone_ms().is_none());
+        standing.next().map(|(payment, _)| payment)
+    }
+
+    /// The one that paid the sale when `shift` closed, by what the server had then (R12); while the
+    /// shift is open, the one that pays it now.
+    pub fn counted_at_closing(&self, shift: &Shift) -> Option<&LaterPayment> {
+        let (Some(closed), Some(arrived)) = (shift.closed_ms, shift.closed_arrived_ms) else {
+            return self.counted();
+        };
+        let mut standing = self.0.iter().filter(|(payment, undo)| {
+            let undone = undo.undone_ms().is_some_and(|ms| ms <= arrived);
+            payment.ts_ms <= closed && payment.arrived_ms <= arrived && !undone
+        });
+        standing.next().map(|(payment, _)| payment)
+    }
+
+    pub fn undo_of(&self, payment: Uuid) -> Option<&UndoHistory> {
+        let found = self.0.iter().find(|(p, _)| p.id == payment);
+        found.map(|(_, undo)| undo)
     }
 }

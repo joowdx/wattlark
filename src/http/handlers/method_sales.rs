@@ -18,8 +18,8 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     let shop = Shop::find(method.shop_id).await?.or_abort(404)?;
     let within = filters.within(&shop).await?.or_abort(404)?;
-    let (sales, shifts) = within.sales(&shop).await?;
-    let took = MethodSales::of(&method, sales).await?;
+    let (taken, shifts) = within.taken(&shop).await?;
+    let took = MethodSales::of(&method, taken).await?;
     let at_closing = match &within {
         Within::Shift(shift) => ShiftMethodTotal::at_closing(shift, method.id).await?,
         _ => None,
@@ -37,7 +37,7 @@ pub async fn index(
         attendant,
         total => money(took.total_minor),
         at_closing => at_closing.map(money),
-        sales => MethodSaleResource::many(took.sales, &shifts, &user, &shop.currency).await?,
+        sales => MethodSaleResource::many(took.taken, &shifts, &user, &shop.currency).await?,
     };
     Ok(inertia::render("PaymentMethods/Sales", page))
 }

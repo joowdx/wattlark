@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::http::resources::{CounterItem, CounterMethod, SaleResource};
 use crate::models::{OrderName, Sale, Shift, Shop, User};
-use crate::services::{AuditGate, Clock, order_states, shift_totals};
+use crate::services::{AuditGate, Clock, order_states, shift_places};
 use crate::support::shop_time;
 
 pub async fn show(
@@ -65,7 +65,7 @@ async fn sales_today(shop: &Shop, user: &User, now_ms: i64) -> laravel::Result<V
         .order_by(Sale::id.desc())
         .get()
         .await?;
-    let placed = shift_totals::place(rows, &[]).await?.into_iter();
+    let placed = shift_places::place(rows, &[]).await?.into_iter();
     let rows: Vec<Sale> = placed.map(|p| p.sale).collect();
     let shifts = Shift::query()
         .filter(Shift::id.is_in(rows.iter().filter_map(|s| s.shift_id)))

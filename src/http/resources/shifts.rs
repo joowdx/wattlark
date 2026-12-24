@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::{MethodTotalResource, MoneyResource};
 use crate::models::{Event, EventKind, Phone, Shift, ShiftMethodTotal, ShiftTotals, User};
 use crate::services::method_totals::MethodTotals;
-use crate::services::shift_totals;
+use crate::services::shift_places;
 use crate::services::tablet_contact::{self, Absence};
 use crate::support::Money;
 
@@ -61,6 +61,9 @@ pub struct AdjustmentInfo {
     pub late: MoneyResource,
     pub voided_count: i64,
     pub voided: MoneyResource,
+    /// Payments for Pay later orders, taken back (014).
+    pub undone_count: i64,
+    pub undone: MoneyResource,
     /// The owner's sales that turned out to belong to this shift (or, below zero, to another).
     pub moved: Option<MoneyResource>,
     pub expected_now: MoneyResource,
@@ -119,6 +122,8 @@ impl ShiftSummary {
             late: money(a.late_minor),
             voided_count: a.voided_count,
             voided: money(a.voided_minor),
+            undone_count: a.undone_count,
+            undone: money(a.undone_minor),
             moved: (a.moved_minor != 0).then(|| money(a.moved_minor)),
             expected_now: money(a.expected_now_minor),
             difference_now: shift.counted_minor.map(|c| money(c - a.expected_now_minor)),
@@ -185,7 +190,7 @@ impl ShiftSummary {
     /// when the shop's wall clock was adjusted while it was open (003 AS4-1).
     pub async fn many(shifts: &[Shift], currency: &str, now_ms: i64) -> laravel::Result<Vec<Self>> {
         let mut totals = Shift::totals(shifts).await?;
-        let overlaps = shift_totals::overlaps(shifts).await?;
+        let overlaps = shift_places::overlaps(shifts).await?;
         let absences = tablet_contact::absences(shifts).await?;
         let people: Vec<Uuid> = shifts
             .iter()

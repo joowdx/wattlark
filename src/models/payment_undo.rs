@@ -1,7 +1,8 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use laravel::model::model;
 use laravel::str::Uuid;
+use serde::Serialize;
 
 use crate::models::Outcome;
 
@@ -32,24 +33,61 @@ pub struct PaymentUndoDecision {
     pub ts_ms: i64,
 }
 
-impl PaymentUndoRequest {
-    /// Which of `payments` were undone.
-    pub async fn approved_of(
+/// Whether a payment was taken back, derived from its newest request and that request's decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UndoState {
+    None,
+    Pending,
+    Undone,
+    Rejected,
+}
+
+/// A payment's undo requests with their decisions, newest first.
+#[derive(Clone, Debug, Default)]
+pub struct UndoHistory(pub Vec<(PaymentUndoRequest, Option<PaymentUndoDecision>)>);
+
+impl UndoHistory {
+    /// The histories of `payments`, read with two queries; a payment with no request has none.
+    pub async fn of(
         payments: impl IntoIterator<Item = Uuid>,
-    ) -> laravel::Result<HashSet<Uuid>> {
-        let requests = Self::query()
-            .filter(Self::payment_id.is_in(payments))
+    ) -> laravel::Result<HashMap<Uuid, Self>> {
+        let requests = PaymentUndoRequest::query()
+            .filter(PaymentUndoRequest::payment_id.is_in(payments))
+            .order_by(PaymentUndoRequest::ts_ms.desc())
+            .order_by(PaymentUndoRequest::id.desc())
             .get()
             .await?;
-        let approved: HashSet<Uuid> = PaymentUndoDecision::query()
+        let mut decisions: HashMap<Uuid, PaymentUndoDecision> = PaymentUndoDecision::query()
             .filter(PaymentUndoDecision::request_id.is_in(requests.iter().map(|r| r.id)))
-            .filter(PaymentUndoDecision::outcome.eq(Outcome::Approve))
             .get()
             .await?
             .into_iter()
-            .map(|d| d.request_id)
+            .map(|d| (d.request_id, d))
             .collect();
-        let undone = requests.into_iter().filter(|r| approved.contains(&r.id));
-        Ok(undone.map(|r| r.payment_id).collect())
+        let mut histories: HashMap<Uuid, Self> = HashMap::new();
+        for request in requests {
+            let decision = decisions.remove(&request.id);
+            let history = histories.entry(request.payment_id).or_default();
+            history.0.push((request, decision));
+        }
+        Ok(histories)
+    }
+
+    pub fn state(&self) -> UndoState {
+        match self.0.first() {
+            None => UndoState::None,
+            Some((_, None)) => UndoState::Pending,
+            Some((_, Some(d))) if d.outcome == Outcome::Approve => UndoState::Undone,
+            Some(_) => UndoState::Rejected,
+        }
+    }
+
+    /// When the undo was approved, for a payment taken back.
+    pub fn undone_ms(&self) -> Option<i64> {
+        match self.0.first() {
+            Some((_, Some(d))) if d.outcome == Outcome::Approve => Some(d.ts_ms),
+            _ => None,
+        }
     }
 }

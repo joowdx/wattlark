@@ -101,8 +101,13 @@ impl PaymentMethodVersion {
     pub async fn of_sales(
         sales: impl IntoIterator<Item = &Sale>,
     ) -> laravel::Result<HashMap<Uuid, Self>> {
-        let sales = sales.into_iter();
-        let ids: HashSet<Uuid> = sales.filter_map(|s| s.payment_version_id).collect();
+        Self::by_ids(sales.into_iter().filter_map(|s| s.payment_version_id)).await
+    }
+
+    pub async fn by_ids(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashMap<Uuid, Self>> {
+        let ids: HashSet<Uuid> = ids.into_iter().collect();
         let versions = Self::query().filter(Self::id.is_in(ids)).get().await?;
         Ok(versions.into_iter().map(|v| (v.id, v)).collect())
     }

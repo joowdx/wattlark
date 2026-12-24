@@ -1,10 +1,11 @@
-//! Money by payment method (015 research R10): the one place that adds it up, for any set of sales.
+//! Money by payment method (015 research R10): the one place that adds it up, for any money taken.
 
 use laravel::str::Uuid;
 
-use crate::models::{PaymentMethod, PaymentMethodVersion, Sale, SaleState, VoidHistory};
+use crate::models::{PaymentMethod, PaymentMethodVersion};
+use crate::services::money_taken::Taken;
 
-/// What one method took, under the name it had in the newest of the sales.
+/// What one method took, under the name it had when it last took money.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MethodTotal {
     pub method_id: Uuid,
@@ -18,7 +19,7 @@ pub struct MethodTotal {
 pub struct MethodTotals(Vec<MethodTotal>);
 
 impl MethodTotals {
-    /// Adds a sale of `total_minor` made at `ts_ms` with `version`.
+    /// Adds `total_minor` taken at `ts_ms` with `version`.
     pub fn add(&mut self, version: &PaymentMethodVersion, ts_ms: i64, total_minor: i64) {
         self.put(MethodTotal {
             method_id: version.method_id,
@@ -59,33 +60,30 @@ impl MethodTotals {
     }
 }
 
-/// The sales behind one method's total, newest first.
+/// The money behind one method's total, the last taken first.
 pub struct MethodSales {
-    /// As the total has it, or the method's name now when nothing was sold by it.
+    /// As the total has it, or the method's name now when it took nothing.
     pub name: String,
     pub total_minor: i64,
-    pub sales: Vec<Sale>,
+    pub taken: Vec<Taken>,
 }
 
 impl MethodSales {
-    /// Those of `sales` that were paid by `method` and are not voided.
-    pub async fn of(method: &PaymentMethod, mut sales: Vec<Sale>) -> laravel::Result<Self> {
-        let versions = PaymentMethodVersion::of_sales(&sales).await?;
-        let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
-        let voids = VoidHistory::of(&ids).await?;
-        let voided = |s: &Sale| {
-            let history = voids.get(&s.id);
-            history.is_some_and(|h| h.state() == SaleState::Voided)
-        };
+    /// What of `taken` was paid by `method` and counts.
+    pub async fn of(method: &PaymentMethod, mut taken: Vec<Taken>) -> laravel::Result<Self> {
+        taken.retain(Taken::counts);
+        let used = taken.iter().filter_map(Taken::version_id);
+        let versions = PaymentMethodVersion::by_ids(used).await?;
         let mut totals = MethodTotals::default();
-        sales.retain(|sale| match sale.version_in(&versions) {
-            Some(version) if version.method_id == method.id && !voided(sale) => {
-                totals.add(version, sale.ts_ms, sale.total_minor);
-                true
-            }
-            _ => false,
+        taken.retain(|money| {
+            let version = money.version_id().and_then(|id| versions.get(&id));
+            let Some(version) = version.filter(|v| v.method_id == method.id) else {
+                return false;
+            };
+            totals.add(version, money.ts_ms(), money.amount_minor());
+            true
         });
-        sales.sort_by_key(|s| std::cmp::Reverse((s.ts_ms, s.id)));
+        taken.sort_by_key(|t| std::cmp::Reverse((t.ts_ms(), t.sale.id)));
         let name = match totals.by_name().first() {
             Some(total) => total.name.clone(),
             None => method.current().await?.name,
@@ -93,7 +91,7 @@ impl MethodSales {
         Ok(Self {
             name,
             total_minor: totals.of(method.id),
-            sales,
+            taken,
         })
     }
 }

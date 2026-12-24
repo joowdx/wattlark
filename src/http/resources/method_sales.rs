@@ -1,7 +1,8 @@
 use serde::Serialize;
 
 use super::SaleResource;
-use crate::models::{PaymentCode, PaymentMethodVersion, Sale, Shift, User};
+use crate::models::{PaymentCode, PaymentMethodVersion, Shift, User};
+use crate::services::money_taken::Taken;
 use crate::support::payment_qr::{self, banks};
 
 /// The account a sale's customer was shown (015 contracts/owner-web.md "Method sales").
@@ -33,20 +34,22 @@ pub struct MethodSaleResource {
 
 impl MethodSaleResource {
     pub async fn many(
-        sales: Vec<Sale>,
+        taken: Vec<Taken>,
         shifts: &[Shift],
         viewer: &User,
         currency: &str,
     ) -> laravel::Result<Vec<Self>> {
-        let versions = PaymentMethodVersion::of_sales(&sales).await?;
+        let used = taken.iter().filter_map(Taken::version_id);
+        let versions = PaymentMethodVersion::by_ids(used).await?;
         let codes = PaymentCode::of_versions(versions.values()).await?;
-        let accounts: Vec<Option<AccountRef>> = sales
+        let accounts: Vec<Option<AccountRef>> = taken
             .iter()
-            .map(|sale| {
-                let code = sale.version_in(&versions)?.code_id?;
+            .map(|money| {
+                let code = versions.get(&money.version_id()?)?.code_id?;
                 codes.get(&code).map(AccountRef::from)
             })
             .collect();
+        let sales = taken.into_iter().map(|t| t.sale).collect();
         let sales = SaleResource::many(sales, shifts, viewer, currency).await?;
         let rows = sales.into_iter().zip(accounts);
         Ok(rows.map(|(sale, account)| Self { sale, account }).collect())

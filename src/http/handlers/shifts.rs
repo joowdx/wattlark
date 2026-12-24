@@ -11,9 +11,10 @@ use crate::http::resources::{
     MethodTotalResource, MoneyResource, NoShiftRow, SaleResource, ShiftSummary, VoidInfo,
 };
 use crate::models::{NoShiftDay, Shift, Shop, User};
+use crate::services::Clock;
 use crate::services::method_totals::MethodTotals;
 use crate::services::sales_periods::SalesPeriod;
-use crate::services::{Clock, shift_totals};
+use crate::services::shift_places::{self, Placed};
 use crate::support::Money;
 
 pub async fn index(
@@ -59,9 +60,9 @@ pub async fn show(
     let shop = Shop::find(shift.shop_id).await?.or_abort(404)?;
     let shifts = [shift];
     let summary = ShiftSummary::many(&shifts, &shop.currency, clock.wall_ms()).await?;
-    let placed = shift_totals::sales_of(&shifts).await?.into_iter();
+    let placed = shift_places::sales_of(&shifts).await?.into_iter();
     let (after, within): (Vec<_>, Vec<_>) = placed.partition(|p| p.after_closing);
-    let rows = |placed: Vec<shift_totals::Placed>| placed.into_iter().map(|p| p.sale).collect();
+    let rows = |placed: Vec<Placed>| placed.into_iter().map(|p| p.sale).collect();
     let sales = SaleResource::many(rows(within), &shifts, &user, &shop.currency).await?;
     let after_closing = SaleResource::many(rows(after), &shifts, &user, &shop.currency).await?;
     let pending_at_close: Vec<VoidInfo> = match shifts[0].closed_ms {

@@ -8,7 +8,7 @@ use crate::http::requests::shifts::NoShiftFilter;
 use crate::http::resources::{MethodTotalResource, MoneyResource, NoShiftRow, SaleResource};
 use crate::models::{NoShiftDay, Shop, User};
 use crate::services::method_totals::MethodTotals;
-use crate::services::sales_periods;
+use crate::services::sales_periods::NoShift;
 use crate::support::{Money, shop_time};
 
 #[derive(serde::Deserialize)]
@@ -24,9 +24,9 @@ pub async fn show(
 ) -> laravel::Result<Page> {
     let day = shop_time::date(&date).or_abort(404)?;
     let owner = filter.owner().or_abort(404)?;
-    let sales = sales_periods::no_shift_on(&shop, day, owner).await?;
+    let found = NoShift::on(&shop, day, owner).await?;
 
-    let days = NoShiftDay::of(&sales, &shop.time_zone).await?;
+    let days = NoShiftDay::of(&found, &shop.time_zone).await?;
     let rows = NoShiftRow::many(days, &shop.currency).await?;
     let mut owners: Vec<&str> = rows.iter().map(|r| r.owner.as_str()).collect();
     owners.sort_unstable();
@@ -42,7 +42,7 @@ pub async fn show(
         cash => sum(|r| r.cash.minor),
         methods => MethodTotalResource::many(&methods, &shop.currency),
         voided => sum(|r| r.voided.minor),
-        sales => SaleResource::many(sales, &[], &user, &shop.currency).await?,
+        sales => SaleResource::many(found.sales, &[], &user, &shop.currency).await?,
     };
     Ok(inertia::render("Shifts/NoShift", page))
 }

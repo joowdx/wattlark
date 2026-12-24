@@ -44,6 +44,11 @@ impl Shift {
         self.closed_ms.is_none()
     }
 
+    /// The time it closed, or the end of time.
+    pub fn end_ms(&self) -> i64 {
+        self.closed_ms.unwrap_or(i64::MAX)
+    }
+
     /// The shop's open shifts, the one its sales go into first: the one that overlapped no other
     /// when it arrived, else the one opened first. More than one is open only when a tablet opened
     /// one without the server (013 research R13).
@@ -78,8 +83,8 @@ impl Shift {
     }
 }
 
-/// What a shift took (003 data-model.md "Derived states and totals"). Voided sales count in
-/// `voided_minor` only; a pending void still counts.
+/// What a shift took (003 data-model.md "Derived states and totals"): the money, also for sales of
+/// another shift (014 FR-033). Voided sales count in `voided_minor` only; a pending void still counts.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ShiftTotals {
     pub cash_minor: i64,
@@ -88,7 +93,7 @@ pub struct ShiftTotals {
     pub methods: MethodTotals,
     pub voided_minor: i64,
     pub pending_count: i64,
-    /// Sales of the shift made after it closed; in no other figure here but the voids.
+    /// Sales made and money taken after it closed; in no other figure here but the voids.
     pub after_closing: AfterClosing,
     /// While open: float plus cash. Once closed: the amount stored at the close.
     pub expected_minor: i64,
@@ -103,15 +108,18 @@ pub struct AfterClosing {
     pub methods: MethodTotals,
 }
 
-/// What changed a closed shift's expected cash after its closing arrived (013 research R12): cash
-/// sales that came later, voids approved later (003 AS3-7), and the owner's sales that turned out
-/// to belong to it or to another shift.
+/// What changed a closed shift's expected cash after its closing arrived (013 research R12): cash that
+/// came later, voids approved later (003 AS3-7), payments undone later (014 FR-035), and money that
+/// turned out to belong to it or to another shift.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Adjustment {
     pub late_count: i64,
     pub late_minor: i64,
     pub voided_count: i64,
     pub voided_minor: i64,
+    /// Later payments taken back.
+    pub undone_count: i64,
+    pub undone_minor: i64,
     pub moved_minor: i64,
     pub expected_now_minor: i64,
 }
@@ -120,7 +128,8 @@ impl ShiftTotals {
     /// None when nothing changed since the closing.
     pub fn adjustment(&self) -> Option<Adjustment> {
         let c = self.changes;
-        (c.late_count > 0 || c.voided_count > 0 || c.moved_minor != 0).then_some(c)
+        let changed = c.late_count + c.voided_count + c.undone_count > 0 || c.moved_minor != 0;
+        changed.then_some(c)
     }
 }
 

@@ -1,19 +1,49 @@
-//! Which sales a period or a day has: the one choice behind the owner's totals and behind the lists
+//! Which sales and which money a period or a day has: the one choice behind the owner's totals and behind the lists
 //! those totals open (015 US4).
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 
 use crate::models::{Sale, Shift, Shop};
-use crate::services::shift_totals;
+use crate::services::money_taken::{self, Taken};
+use crate::services::shift_places;
 use crate::support::shop_time;
 
-/// The shifts opened in a range of a shop's days, newest first, and the sales made in it with no
-/// shift open. One attendant's period has no such sales: only the owner makes them.
+/// The shifts opened in a range of a shop's days, newest first, and what was sold and taken in it
+/// with no shift open. One attendant's period has none of that: only the owner works with no shift.
 #[derive(Default)]
 pub struct SalesPeriod {
     pub shifts: Vec<Shift>,
-    pub no_shift: Vec<Sale>,
+    pub no_shift: NoShift,
+}
+
+/// The sales made and the money taken with no shift open, the first first.
+#[derive(Default)]
+pub struct NoShift {
+    pub sales: Vec<Sale>,
+    pub taken: Vec<Taken>,
+}
+
+impl NoShift {
+    async fn between(
+        shop: Uuid,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+    ) -> laravel::Result<Self> {
+        let sales = shift_places::no_shift(shop, from_ms, to_ms).await?;
+        let taken = money_taken::no_shift(shop, from_ms, to_ms, &sales).await?;
+        Ok(Self { sales, taken })
+    }
+
+    /// That of `day`: `owner`'s, or everyone's.
+    pub async fn on(shop: &Shop, day: Date, owner: Option<Uuid>) -> laravel::Result<Self> {
+        let (from_ms, to_ms) = shop_time::local_range_ms(Some(day), Some(day), &shop.time_zone)?;
+        let mut found = Self::between(shop.id, from_ms, to_ms).await?;
+        let theirs = |by: Uuid| owner.is_none_or(|id| id == by);
+        found.sales.retain(|s| theirs(s.recorded_by));
+        found.taken.retain(|t| theirs(t.by()));
+        Ok(found)
+    }
 }
 
 impl SalesPeriod {
@@ -24,33 +54,14 @@ impl SalesPeriod {
     ) -> laravel::Result<Self> {
         let (from_ms, to_ms) = shop_time::local_range_ms(from, to, &shop.time_zone)?;
         let no_shift = match attendant {
-            Some(_) => Vec::new(),
-            None => shift_totals::no_shift(shop.id, from_ms, to_ms).await?,
+            Some(_) => NoShift::default(),
+            None => NoShift::between(shop.id, from_ms, to_ms).await?,
         };
         Ok(Self {
             shifts: opened(shop.id, attendant, from_ms, to_ms).await?,
             no_shift,
         })
     }
-
-    /// Every sale of the period, those made after a shift's closing too.
-    async fn sales(&self) -> laravel::Result<Vec<Sale>> {
-        let placed = shift_totals::sales_of(&self.shifts).await?.into_iter();
-        let in_shifts = placed.map(|p| p.sale);
-        Ok(in_shifts.chain(self.no_shift.iter().cloned()).collect())
-    }
-}
-
-/// The sales of `day` made with no shift open: `owner`'s, or everyone's.
-pub async fn no_shift_on(
-    shop: &Shop,
-    day: Date,
-    owner: Option<Uuid>,
-) -> laravel::Result<Vec<Sale>> {
-    let (from_ms, to_ms) = shop_time::local_range_ms(Some(day), Some(day), &shop.time_zone)?;
-    let mut sales = shift_totals::no_shift(shop.id, from_ms, to_ms).await?;
-    sales.retain(|s| owner.is_none_or(|id| s.recorded_by == id));
-    Ok(sales)
 }
 
 /// What a figure adds up: a shift, a day's sales with no shift, or a period.
@@ -67,22 +78,33 @@ pub enum Within {
 }
 
 impl Within {
-    /// The sales the figure is of, and the shifts they are in.
-    pub async fn sales(&self, shop: &Shop) -> laravel::Result<(Vec<Sale>, Vec<Shift>)> {
+    /// The money the figure is of, and the shifts that took it. That of a shift leaves out what was
+    /// taken after it closed, as its closing did; a period has it too.
+    pub async fn taken(&self, shop: &Shop) -> laravel::Result<(Vec<Taken>, Vec<Shift>)> {
         match self {
             Self::Shift(shift) => {
                 let shifts = vec![Shift::clone(shift)];
-                let placed = shift_totals::sales_of(&shifts).await?.into_iter();
-                let counted = placed.filter(|p| !p.after_closing).map(|p| p.sale);
-                Ok((counted.collect(), shifts))
+                let mut taken = in_shifts(&shifts).await?;
+                taken.retain(|t| !t.after_closing);
+                Ok((taken, shifts))
             }
-            Self::Day { day, owner } => Ok((no_shift_on(shop, *day, *owner).await?, Vec::new())),
+            Self::Day { day, owner } => {
+                let found = NoShift::on(shop, *day, *owner).await?;
+                Ok((found.taken, Vec::new()))
+            }
             Self::Period { days, attendant } => {
                 let period = SalesPeriod::load(shop, *days, *attendant).await?;
-                Ok((period.sales().await?, period.shifts))
+                let mut taken = in_shifts(&period.shifts).await?;
+                taken.extend(period.no_shift.taken);
+                Ok((taken, period.shifts))
             }
         }
     }
+}
+
+async fn in_shifts(shifts: &[Shift]) -> laravel::Result<Vec<Taken>> {
+    let sales = shift_places::sales_of(shifts).await?;
+    money_taken::in_shifts(shifts, &sales).await
 }
 
 async fn opened(

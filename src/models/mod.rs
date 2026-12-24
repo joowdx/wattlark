@@ -54,7 +54,7 @@ pub use cycle::{
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use held_name::HeldName;
-pub use later_payment::LaterPayment;
+pub use later_payment::{LaterPayment, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
@@ -63,7 +63,7 @@ pub use order_number::OrderNumber;
 pub use payment_code::{PaymentCode, PaymentCodeFactory};
 pub use payment_method::{PaymentMethod, PaymentMethodFactory, PaymentMethodPolicy};
 pub use payment_method_version::{PaymentMethodVersion, PaymentMethodVersionFactory};
-pub use payment_undo::{PaymentUndoDecision, PaymentUndoRequest};
+pub use payment_undo::{PaymentUndoDecision, PaymentUndoRequest, UndoHistory, UndoState};
 pub use phone::{
     ENROLMENT_CODE_MS, EnrolmentCode, EnrolmentCodeFactory, IDLE_LIMIT_MS, Phone, PhoneFactory,
     PhonePolicy, token_hash,

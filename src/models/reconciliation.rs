@@ -8,7 +8,7 @@ use laravel::str::Uuid;
 
 use crate::actions::reconciliations::{AssignmentIn, EventIn, Inputs, MachineIn, Period, ShiftIn};
 use crate::models::{ApplianceProfile, Assignment, Event, Machine, Shift};
-use crate::services::shift_totals;
+use crate::services::shift_places;
 
 pub struct ReconciliationInputs;
 
@@ -78,7 +78,7 @@ async fn with_overlapping(mut shifts: Vec<Shift>) -> laravel::Result<Vec<Shift>>
     let mut new = shifts.clone();
     while !new.is_empty() {
         let mut found: Vec<Shift> = Vec::new();
-        for other in shift_totals::overlaps(&new).await?.into_values().flatten() {
+        for other in shift_places::overlaps(&new).await?.into_values().flatten() {
             if shifts.iter().chain(&found).all(|s| s.id != other.id) {
                 found.push(other);
             }
