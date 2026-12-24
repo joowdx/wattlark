@@ -410,14 +410,14 @@ sees the photo with the sale.
   record; in `$UNIT/photos/PhotoStoreTest.kt`: sealed file, smaller picture without place or device data, hash
   of what is sent, no room gives no photo and the sale goes on, leftovers without a sale erased at start,
   `f015_sc009_…` older than 90 days erased, nothing in the gallery
-- [ ] T091 [P] [US8] Failing tests in `$UNIT/photos/PhotoSenderTest.kt`: AS8-7 (after the sale), only while no
+- [X] T091 [P] [US8] Failing tests in `$UNIT/photos/PhotoSenderTest.kt`: AS8-7 (after the sale), only while no
   record waits, one at a time, a slow or failing upload does not hold back a new sale, what happens to the
   copy for each answer of the contract, also after sign-out
 - [ ] T092 [P] [US8] Failing tests in `$UNIT/sale/PayingTest.kt`: AS8-1, AS8-2, AS8-3, AS8-4, AS8-5, AS8-6 as
   the screen shows them; `Take again` replaces the photo only before the sale is recorded; back erases it
 - [X] T093 [US8] `photos` table as an upgrade step in `$APP/records/ShopDb.kt`, `$APP/photos/PhotoStore.kt`.
   Needs T090
-- [ ] T094 [US8] `$APP/photos/PhotoSender.kt`, the upload in `$APP/api/AttendantApi.kt`, its place after
+- [X] T094 [US8] `$APP/photos/PhotoSender.kt`, the upload in `$APP/api/AttendantApi.kt`, its place after
   records in `$APP/records/SendWork.kt` and `$APP/AppContainer.kt`. Needs T085, T091 and T093
 - [ ] T095 [US8] `$APP/ui/pay/ReceiptCamera.kt` (one photo, in memory, permission asked at the first tap).
   Needs T080

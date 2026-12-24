@@ -3,7 +3,9 @@ package app.wattlark.attendant.api
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -67,6 +69,10 @@ interface AttendantApi {
     @POST("records")
     suspend fun sendRecords(@Header(PHONE_HEADER) phoneToken: String, @Body body: RecordsRequest): Response<RecordsAnswer>
 
+    /** The picture of a sale's receipt, after the sale; see [receiptPhoto]. */
+    @POST("receipt-photos")
+    suspend fun sendReceiptPhoto(@Header(PHONE_HEADER) phoneToken: String, @Body body: MultipartBody): Response<Unit>
+
     @POST("contact")
     suspend fun contact(@Header(PHONE_HEADER) phoneToken: String, @Body body: ContactRequest): Response<Standing>
 
@@ -114,6 +120,13 @@ interface AttendantApi {
         }
     }
 }
+
+/** The body of `POST receipt-photos`: [key] is that of the sale's record. */
+fun receiptPhoto(key: String, jpeg: ByteArray): MultipartBody = MultipartBody.Builder()
+    .setType(MultipartBody.FORM)
+    .addFormDataPart("key", key)
+    .addFormDataPart("photo", "receipt.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+    .build()
 
 val ApiJson = Json {
     ignoreUnknownKeys = true

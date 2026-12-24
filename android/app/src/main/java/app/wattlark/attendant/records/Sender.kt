@@ -4,11 +4,9 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.RecordOutcome
 import app.wattlark.attendant.api.RecordsAnswer
 import app.wattlark.attendant.api.RecordsRequest
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -23,26 +21,21 @@ class Sender(
 ) {
     /** One at a time: the app on screen and the background job may both want to send. */
     private val turn = Mutex()
-    private val sooner = Channel<Unit>(Channel.CONFLATED)
+    private val pause = RetryPause(LONGEST_PAUSE)
 
     /** Sends each record as soon as it waits, while this runs. */
     suspend fun keepSending(): Nothing {
-        var pause = SHORTEST
         while (true) {
             val before = store.records.first { all -> all.any(::isWaiting) }.filter(::isWaiting)
             sendWaiting()
             val left = store.records.first().filter(::isWaiting)
             if (left.isEmpty()) continue
-            if (!left.containsAll(before)) pause = SHORTEST
-            val found = withTimeoutOrNull(pause) { sooner.receive() } != null
-            pause = if (found) SHORTEST else minOf(pause * 2, LONGEST)
+            if (!left.containsAll(before)) pause.startAgain()
+            pause.pass()
         }
     }
 
-    /** The server was found again, so there is no reason to wait longer. */
-    fun tryNow() {
-        sooner.trySend(Unit)
-    }
+    fun tryNow() = pause.end()
 
     /** Tries once, and goes on while the server takes records; true when none waits any more. */
     suspend fun sendWaiting(): Boolean = turn.withLock {
@@ -91,8 +84,7 @@ class Sender(
 
     private companion object {
         const val AT_ONCE = 50
-        val SHORTEST = 1.seconds
-        val LONGEST = 30.seconds
+        val LONGEST_PAUSE = 30.seconds
 
         fun isWaiting(record: KeptRecord) = record.state == RecordState.Waiting
     }

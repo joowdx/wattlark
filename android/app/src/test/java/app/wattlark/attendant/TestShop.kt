@@ -14,6 +14,7 @@ import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.MemoryRecordStore
@@ -44,7 +45,16 @@ class TestShop(private val folder: File) : AutoCloseable {
     init {
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, tablet, appVersion = 3, scope = scope)
+        container = AppContainer(
+            DeviceStore(data, PlainCipher),
+            DisplayStore(display),
+            records,
+            records,
+            PhotoFiles(File(folder, "photos"), PlainCipher),
+            tablet,
+            appVersion = 3,
+            scope = scope,
+        )
         runBlocking {
             container.enrol(
                 ServerAddress(HOST, server.port, certificate.pin()),

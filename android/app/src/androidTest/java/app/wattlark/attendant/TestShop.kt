@@ -11,6 +11,7 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
 import java.io.File
@@ -71,6 +72,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             DeviceStore(preferences(context, "device"), PlainCipher),
             DisplayStore(preferences(context, "display")),
             records,
+            records,
+            PhotoFiles(File(context.cacheDir, "photos-${UUID.randomUUID()}"), PlainCipher),
             SystemTabletClock(context),
             appVersion = 1,
             scope = scope,

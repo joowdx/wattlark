@@ -3,6 +3,7 @@ package app.wattlark.attendant.photos
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.NotSaved
 import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -17,7 +18,12 @@ class ReceiptPhoto(val jpeg: ByteArray) {
 }
 
 /** The tablet's copies of receipts, each until the server has it and for 90 days at most (015 research R12). */
-class PhotoStore(private val files: PhotoFiles, private val list: PhotoList, private val clock: MadeClock) {
+class PhotoStore(
+    private val files: PhotoFiles,
+    private val list: PhotoList,
+    private val clock: MadeClock,
+    private val disk: CoroutineDispatcher = Dispatchers.IO,
+) {
     private val turn = Mutex()
     private var opened = false
 
@@ -43,7 +49,7 @@ class PhotoStore(private val files: PhotoFiles, private val list: PhotoList, pri
     }
 
     /** At the first use, a picture without a sale is left from an app that was closed before the sale was kept. */
-    private suspend fun <T> onDisk(use: () -> T): T = withContext(Dispatchers.IO) {
+    private suspend fun <T> onDisk(use: () -> T): T = withContext(disk) {
         turn.withLock {
             if (!opened) {
                 (files.keys - list.photos.first().map { it.key }.toSet()).forEach(files::erase)

@@ -1,5 +1,7 @@
 package app.wattlark.attendant.photos
 
+import android.content.Context
+import app.wattlark.attendant.device.KeystoreTokenCipher
 import app.wattlark.attendant.device.TokenCipher
 import java.io.File
 import java.io.FileOutputStream
@@ -8,6 +10,9 @@ import java.security.GeneralSecurityException
 
 /** One sealed file for each photo, in the app's private storage. */
 class PhotoFiles(private val folder: File, private val cipher: TokenCipher) {
+    /** Sealed with the key of the shop's records. */
+    constructor(context: Context) : this(File(context.filesDir, "photos"), KeystoreTokenCipher)
+
     val keys: List<String> get() = folder.list().orEmpty().toList()
 
     /** False, and nothing is left, when it could not be written. */

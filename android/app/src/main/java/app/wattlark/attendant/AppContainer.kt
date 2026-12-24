@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.SignIn
 import app.wattlark.attendant.api.Standing
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
+import app.wattlark.attendant.api.receiptPhoto
 import app.wattlark.attendant.api.refusalOf
 import app.wattlark.attendant.contact.ServerContact
 import app.wattlark.attendant.contact.ServerState
@@ -19,6 +20,10 @@ import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.lock.OfflineSignIn
+import app.wattlark.attendant.photos.PhotoFiles
+import app.wattlark.attendant.photos.PhotoList
+import app.wattlark.attendant.photos.PhotoSender
+import app.wattlark.attendant.photos.PhotoStore
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
@@ -61,12 +66,16 @@ class AppContainer(
     val deviceStore: DeviceStore,
     val displayStore: DisplayStore,
     val records: RecordStore,
+    photoList: PhotoList,
+    photoFiles: PhotoFiles,
     private val tablet: TabletClock,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    constructor(context: Context) :
-        this(DeviceStore(context), DisplayStore(context), ShopDb(context), SystemTabletClock(context))
+    constructor(context: Context) : this(context, ShopDb(context))
+
+    private constructor(context: Context, db: ShopDb) :
+        this(DeviceStore(context), DisplayStore(context), db, db, PhotoFiles(context), SystemTabletClock(context))
 
     val session = SessionHolder(scope)
     val clock = MadeClock(records, tablet, scope)
@@ -75,6 +84,8 @@ class AppContainer(
 
     /** Every record that is still on this tablet, those of earlier enrolments too. */
     val stillKept: Flow<Int> = records.records.map { it.size }.distinctUntilChanged()
+
+    val photos = PhotoStore(photoFiles, photoList, clock)
 
     val figures = ShownFigures(cache, records, clock)
 
@@ -91,6 +102,10 @@ class AppContainer(
     private val sender = Sender(records, clock, cache) { enrolment, request ->
         apiCall { sendingApi(enrolment.server).sendRecords(enrolment.token, request) }
             .also { if (it !is ApiResult.Ok) contact.tryNow() }
+    }
+
+    private val photoSender = PhotoSender(records, photos) { enrolment, key, jpeg ->
+        apiCallNoContent { sendingApi(enrolment.server).sendReceiptPhoto(enrolment.token, receiptPhoto(key, jpeg)) }
     }
 
     val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
@@ -172,7 +187,9 @@ class AppContainer(
      */
     suspend fun keepContact() = coroutineScope {
         launch { sender.keepSending() }
+        launch { photoSender.keepSending() }
         launch { contact.state.collect { if (it == ServerState.Sending) sender.tryNow() } }
+        launch { serverIsAway.collect { away -> if (!away) photoSender.tryNow() } }
         deviceStore.server.map { it != null }.distinctUntilChanged().collectLatest { enrolled ->
             if (!enrolled) return@collectLatest
             contact.start()
@@ -188,6 +205,7 @@ class AppContainer(
     suspend fun sendInBackground() {
         if (deviceStore.server.first() != null) makeContact(onScreen = false)
         sender.sendWaiting()
+        photoSender.sendWaiting()
     }
 
     /** Without those of an earlier enrolment: its server may be gone for good. */

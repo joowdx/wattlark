@@ -19,6 +19,7 @@ import app.wattlark.attendant.api.pin
 import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.contact.ServerState
 import app.wattlark.attendant.newRecord
+import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.MadeTime
 import app.wattlark.attendant.records.MemoryRecordStore
@@ -78,7 +79,9 @@ class EnrolmentTest {
         address = ServerAddress(HOST, server.port, certificate.pin())
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), MemoryRecordStore(disk), tablet, appVersion = 3, scope = scope)
+        val records = MemoryRecordStore(disk)
+        val photoFiles = PhotoFiles(File(folder.root, "photos"), PlainCipher)
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, records, photoFiles, tablet, appVersion = 3, scope = scope)
     }
 
     @After
