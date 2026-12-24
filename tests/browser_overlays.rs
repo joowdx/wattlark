@@ -489,6 +489,35 @@ async fn f016_sc008_nothing_behind_a_form_changes_place(app: Application) {
     .await;
 }
 
+/// A button that the page's edge cuts off stays cut off: giving it the focus back scrolls nothing.
+#[laravel::test(app = browser_common::create)]
+async fn f016_sc008_a_button_cut_off_by_the_edge_stays_there(app: Application) {
+    let Some(page) = open_price_list(&app, "f016_sc008_edge", DESKTOP).await else {
+        return;
+    };
+    let tab = &page.tab;
+    let (_, edit, _) = page.halfway();
+    tab.bring_to_centre(&edit).await;
+    tab.js(format!(
+        "(main => main.scrollTop += {edit}.getBoundingClientRect().top
+             - main.getBoundingClientRect().bottom + 10)(document.querySelector('main'))"
+    ))
+    .await;
+    tab.still().await;
+    let before = tab.places().await;
+    // A press by the mouse would first bring the button into view.
+    tab.js(format!("{edit}.focus({{ preventScroll: true }})"))
+        .await;
+    tab.js(format!("{edit}.click()")).await;
+    tab.must(format!("{} !== null", q(OVERLAY)), "no form")
+        .await;
+    tab.click(&button(OVERLAY, "Cancel")).await;
+    tab.form_closed().await;
+    page.focused(&edit, "Edit").await;
+    assert_eq!(tab.places().await, before, "moved on closing");
+    page.chrome.close().await;
+}
+
 /// One press opens it, and each field, word and button the form had in the page is in it.
 #[laravel::test(app = browser_common::create)]
 async fn f016_sc009_a_form_has_all_it_had_in_the_page(app: Application) {

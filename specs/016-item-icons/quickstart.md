@@ -72,10 +72,9 @@ measured at the six widths: no sideways scrolling, nothing to press under 44 px,
 Name and Price. Beside `mockups/icon-picker.html` it has the same layout; the one difference seen is the
 chosen icon's and colour's name beside the label, which contracts/web-ui.md asks for.
 
-- **Found, not fixed (SC-008)**: when a form closes and the button that opened it is partly cut off at the
-  page's edge, the page scrolls to show it whole (23.5 px in the trial). `resources/js/hooks/useOpener.ts`
-  gives the focus back with `preventScroll: !there`. The browser test puts the button in the middle first,
-  so it does not see this.
+- **Found and fixed the same day (SC-008)**: when a form closed and the button that opened it was partly
+  cut off at the page's edge, the page scrolled to show it whole. `resources/js/hooks/useOpener.ts` now
+  gives the focus back without scrolling; `f016_sc008_a_button_cut_off_by_the_edge_stays_there` covers it.
 - Step 6 by hand: add and edit a machine, add an account, add an attendant, enrol a device, reverse, void,
   each opened and closed without saving, but for the device's code. A new password, saving a plug and
   moving one were left to the browser tests, which pass: the test shop had no plug and no account.

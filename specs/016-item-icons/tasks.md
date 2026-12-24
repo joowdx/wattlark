@@ -294,7 +294,7 @@ and AS8-11 of 015. On an emulator with a test shop, the app showed the website's
 one with the next price list, and kept them without the server. Open:
 
 - T051: step 8, on a real phone, is not done. Steps 1 to 7 and the mock-up were gone through by hand on
-  2026-12-25; the results, with one fault found and not fixed, are in quickstart.md.
+  2026-12-25; the results, with one fault found and fixed, are in quickstart.md.
 - "By hand, on the tablet" in quickstart.md, on the shop's own tablet: when the owner says so.
 - T053: the owner's.
 
