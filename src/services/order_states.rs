@@ -33,6 +33,13 @@ impl OrderState {
         order_replay::replay(sold, &steps(self.entries.iter().chain(added)))
     }
 
+    /// The step it was released by; None while it is not.
+    pub fn release(&self) -> Option<&QueueEntry> {
+        let last = self.now.undoes_next?;
+        let entry = self.entries.iter().find(|e| e.id == last)?;
+        (self.now.stage == Stage::Released).then_some(entry)
+    }
+
     /// When it left the queue; None while it is in it. A voided one stays while clothes of it are
     /// in the shop (research R15).
     pub fn left_ms(&self) -> Option<i64> {
@@ -61,6 +68,22 @@ pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
     .await?;
     let mut states = of(orders).await?;
     states.retain(|o| o.left_ms().is_none());
+    Ok(states)
+}
+
+/// The orders of `shop` released at `since_ms` or later, the last one first.
+pub async fn released(shop: Uuid, since_ms: i64) -> laravel::Result<Vec<OrderState>> {
+    let orders: Vec<Order> = db::query!(
+        "SELECT o.* FROM orders o
+         WHERE o.shop_id = {shop} AND EXISTS (
+             SELECT 1 FROM queue_entries e
+             WHERE e.order_id = o.id AND e.step = 'released' AND e.ts_ms >= {since_ms})"
+    )
+    .select_as()
+    .await?;
+    let mut states = of(orders).await?;
+    states.retain(|o| o.release().is_some_and(|e| e.ts_ms >= since_ms));
+    states.sort_by_key(|o| std::cmp::Reverse((o.now.since_ms, o.order.id)));
     Ok(states)
 }
 

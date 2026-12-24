@@ -1,6 +1,12 @@
 import { queues } from '@/lib/routes';
 import { statusText } from '@/lib/labels';
-import { shortSpanText, spanText } from '@/lib/time';
+import {
+    dayText,
+    localDate,
+    shortSpanText,
+    spanText,
+    timeOfDay,
+} from '@/lib/time';
 import type {
     Labels,
     OrderRow,
@@ -27,15 +33,56 @@ export const stageText = (stage: Stage) => NAMES[stage];
 
 export type QueueGroup = { stage: Stage; name: string; orders: OrderRow[] };
 
-/** The queue by stage, the longest waiting first; a stage with no order is left out. */
+/**
+ * The queue by stage, the longest waiting first; a stage with no order is left out. Of released
+ * orders the last one is first.
+ */
 export function queueGroups(orders: OrderRow[]): QueueGroup[] {
     return GROUPS.map(([stage, name]) => ({
         stage,
         name,
         orders: orders
             .filter((o) => o.stage === stage)
-            .toSorted((a, b) => a.since_ms - b.since_ms),
+            .toSorted((a, b) =>
+                stage === 'released'
+                    ? b.since_ms - a.since_ms
+                    : a.since_ms - b.since_ms,
+            ),
     })).filter((group) => group.orders.length > 0);
+}
+
+/** Whether a search finds the order: by how its number starts, or by any part of its name. */
+export function isFound(
+    { number, name }: Pick<OrderRow, 'number' | 'name'>,
+    query: string,
+): boolean {
+    const sought = query.trim().toLocaleLowerCase();
+
+    return (
+        String(number).startsWith(sought) ||
+        (name ?? '').toLocaleLowerCase().includes(sought)
+    );
+}
+
+/** `today, 2:05 PM`, or `Dec 3, 2:05 PM`. */
+export function releasedAt(ms: number, now: number, tz: string): string {
+    const day =
+        localDate(ms, tz) === localDate(now, tz) ? 'today' : dayText(ms, tz);
+
+    return `${day}, ${timeOfDay(ms, tz, false)}`;
+}
+
+/** What was sold of these runs: `Wash, 2 × Dry`. */
+export function soldText(runs: RunRow[]): string {
+    const items = [...new Set(runs.map((r) => r.item))];
+
+    return items
+        .map((item) => {
+            const n = runs.filter((r) => r.item === item).length;
+
+            return n === 1 ? item : `${n} × ${item}`;
+        })
+        .join(', ');
 }
 
 /** The queue with this order's sheet open. */
@@ -143,7 +190,14 @@ export function statusLines(
     machines: QueueMachine[],
     labels: Labels,
     now: number,
+    tz: string,
 ): Said[] {
+    if (order.released) {
+        const at = releasedAt(order.released.ms, now, tz);
+
+        return [{ shown: `Released ${at}`, spoken: `released ${at}` }];
+    }
+
     const inside = order.runs.filter((r) => r.state === 'in');
     const waited = now - order.since_ms;
 
@@ -169,7 +223,7 @@ export function spokenOrder(order: OrderRow, lines: Said[]): string {
     return [
         `Order ${order.number}`,
         order.name,
-        stageText(order.stage).toLowerCase(),
+        !order.released && stageText(order.stage).toLowerCase(),
         ...lines.map((line) => line.spoken),
         order.void && VOID_TEXT[order.void].toLowerCase(),
     ]

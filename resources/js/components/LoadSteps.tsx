@@ -28,19 +28,24 @@ export default function LoadSteps({
     order,
     machines,
     now,
+    tz,
     onPacked,
+    onRelease,
     ...does
 }: Does & {
     order: Order;
     machines: QueueMachine[];
     now: number;
+    tz: string;
     onPacked: () => void;
+    /** Asks why, for an order that is not ready. */
+    onRelease: () => void;
 }) {
     const { disabled, onStep } = does;
-    const lines = statusLines(order, machines, useLabels(), now);
+    const lines = statusLines(order, machines, useLabels(), now, tz);
     const loads = loadsOf(order);
     const done = order.stage === 'drying' || order.stage === 'to_fold';
-    const packed = !['ready', 'released'].includes(order.stage) && (
+    const packed = order.stage !== 'ready' && (
         <Button
             variant={done ? 'default' : 'outline'}
             disabled={disabled}
@@ -109,6 +114,15 @@ export default function LoadSteps({
                         }
                     >
                         Undo last step
+                    </Button>
+                )}
+                {order.stage !== 'ready' && (
+                    <Button
+                        variant="outline"
+                        disabled={disabled}
+                        onClick={onRelease}
+                    >
+                        Release now
                     </Button>
                 )}
             </div>

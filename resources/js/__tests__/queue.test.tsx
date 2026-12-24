@@ -103,6 +103,7 @@ const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
     undoes_next: null,
     runs: [run('washer', 1), run('dryer', 1)],
     void: null,
+    released: null,
     ...more,
 });
 const machine = (

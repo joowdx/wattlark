@@ -196,20 +196,20 @@ shows each stage and machine without a reload.
 
 **Independent test**: release a ready order; it leaves the queue, and its number finds who released it and when.
 
-- [ ] T036 [P] [US3] Failing tests in `tests/f014_release.rs`: AS3-1, AS3-2 (the page gets orders released 29 days
+- [X] T036 [P] [US3] Failing tests in `tests/f014_release.rs`: AS3-1, AS3-2 (the page gets orders released 29 days
   ago with their names, not 31), AS3-3, AS3-4, AS3-5 (stage as before, `not_done` of the release gone, reason
   required), AS3-6; a voided order that stayed is released without payment
-- [ ] T037 [P] [US3] Failing tests in `tests/f014_names.rs`: `f014_sc008_…` searches every table and the log after
+- [X] T037 [P] [US3] Failing tests in `tests/f014_names.rs`: `f014_sc008_…` searches every table and the log after
   31 days for released and paid, for voided, and for a held record never decided; an unpaid one keeps its name; a
   release undone starts the wait again
-- [ ] T038 [P] [US3] Failing tests in `resources/js/__tests__/queue-release.test.tsx`: what is not done with the
+- [X] T038 [P] [US3] Failing tests in `resources/js/__tests__/queue-release.test.tsx`: what is not done with the
   reason, `Released … by …`, `Not released`, and search by number and part of a name in the queue and in released
   orders, with no request that carries the name
-- [ ] T039 [US3] `released` and its `undo` in `src/actions/queue_steps.rs`, and released orders in
+- [X] T039 [US3] `released` and its `undo` in `src/actions/queue_steps.rs`, and released orders in
   `src/services/queue_view.rs` and `src/http/handlers/queues.rs`. Needs T036
-- [ ] T040 [US3] `src/services/name_retention.rs`, run daily in `src/app.rs` beside `photo_retention`, by
+- [X] T040 [US3] `src/services/name_retention.rs`, run daily in `src/app.rs` beside `photo_retention`, by
   `data-model.md` "Names to delete". Needs T037
-- [ ] T041 [US3] `resources/js/components/ReleaseForm.tsx` and the search in `resources/js/pages/Queue/Index.tsx`.
+- [X] T041 [US3] `resources/js/components/ReleaseForm.tsx` and the search in `resources/js/pages/Queue/Index.tsx`.
   Needs T038 and T039
 
 **Checkpoint**: US1 to US3 work on the web.

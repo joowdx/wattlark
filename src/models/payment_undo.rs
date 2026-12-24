@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use laravel::model::model;
 use laravel::str::Uuid;
 
@@ -28,4 +30,26 @@ pub struct PaymentUndoDecision {
     pub note: Option<String>,
     pub decided_by: Uuid,
     pub ts_ms: i64,
+}
+
+impl PaymentUndoRequest {
+    /// Which of `payments` were undone.
+    pub async fn approved_of(
+        payments: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashSet<Uuid>> {
+        let requests = Self::query()
+            .filter(Self::payment_id.is_in(payments))
+            .get()
+            .await?;
+        let approved: HashSet<Uuid> = PaymentUndoDecision::query()
+            .filter(PaymentUndoDecision::request_id.is_in(requests.iter().map(|r| r.id)))
+            .filter(PaymentUndoDecision::outcome.eq(Outcome::Approve))
+            .get()
+            .await?
+            .into_iter()
+            .map(|d| d.request_id)
+            .collect();
+        let undone = requests.into_iter().filter(|r| approved.contains(&r.id));
+        Ok(undone.map(|r| r.payment_id).collect())
+    }
 }

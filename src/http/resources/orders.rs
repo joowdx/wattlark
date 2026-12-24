@@ -8,13 +8,14 @@ use serde::Serialize;
 
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
-use crate::models::{
-    Machine, MachineKind, Order, OrderName, QueueEntry, QueueStep, SaleState, Shop,
-};
+use crate::models::{Machine, MachineKind, OrderName, SaleState, Shop, User};
 use crate::services::PlugLive;
 use crate::services::order_replay::{RunNow, RunState, Stage};
 use crate::services::order_states::OrderState;
 use crate::services::queue_view::QueueView;
+
+/// How long a released order can be found (014 FR-017).
+const FOUND_MS: i64 = 30 * 86_400_000;
 
 #[derive(Debug, Serialize)]
 pub struct QueuePage {
@@ -38,6 +39,16 @@ pub struct OrderRow {
     pub undoes_next: Option<Uuid>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
+    /// Once it left the queue by a release.
+    pub released: Option<ReleaseNote>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ReleaseNote {
+    pub ms: i64,
+    pub by: String,
+    /// Why it was released before it was ready.
+    pub reason: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -79,16 +90,6 @@ pub struct QueueMachine {
     pub orders: Vec<Uuid>,
 }
 
-/// A step just marked, for the message with its `Undo`.
-#[derive(Debug, Serialize)]
-pub struct MarkedStep {
-    pub order: Uuid,
-    pub text: String,
-    /// The entry an undo takes back; None after an undo.
-    pub undoes: Option<Uuid>,
-    pub released: bool,
-}
-
 impl QueuePage {
     pub async fn load(
         shop: &Shop,
@@ -97,7 +98,7 @@ impl QueuePage {
     ) -> laravel::Result<Self> {
         let view = QueueView::of(shop.id).await?;
         let machines = machines_of(shop, live, &view, now_ms).await?;
-        let orders = OrderRow::many(shop.id, view.orders.iter(), &view).await?;
+        let orders = OrderRow::many(shop.id, &view).await?;
         Ok(Self {
             orders,
             machines,
@@ -133,13 +134,17 @@ async fn machines_of(
 }
 
 impl OrderRow {
-    pub async fn many(
-        shop: Uuid,
-        orders: impl Iterator<Item = &OrderState> + Clone,
-        view: &QueueView,
-    ) -> laravel::Result<Vec<Self>> {
-        let ids: Vec<Uuid> = orders.clone().map(|o| o.order.id).collect();
-        let mut names = OrderName::of(ids).await?;
+    /// Those released in the last 30 days, the last one first.
+    pub async fn released(shop: Uuid, now_ms: i64) -> laravel::Result<Vec<Self>> {
+        let view = QueueView::released(shop, now_ms - FOUND_MS).await?;
+        Self::many(shop, &view).await
+    }
+
+    async fn many(shop: Uuid, view: &QueueView) -> laravel::Result<Vec<Self>> {
+        let orders = view.orders.iter();
+        let mut names = OrderName::of(orders.clone().map(|o| o.order.id)).await?;
+        let releases = orders.clone().filter_map(OrderState::release);
+        let people = User::names(releases.map(|e| e.user_id)).await?;
         // A machine no longer in use is named too.
         let machines = Machine::query().filter(Machine::shop_id.eq(shop));
         let machines = machines.get().await?.into_iter();
@@ -160,6 +165,11 @@ impl OrderRow {
                 .map(|now| RunRow::new(state, now, view, &machines))
                 .collect(),
             void: VoidNote::of(state.void),
+            released: state.release().map(|entry| ReleaseNote {
+                ms: entry.ts_ms,
+                by: people.get(&entry.user_id).cloned().unwrap_or_default(),
+                reason: entry.reason.clone(),
+            }),
         });
         Ok(rows.collect())
     }
@@ -197,39 +207,5 @@ impl VoidNote {
             SaleState::Voided => Some(Self::Voided),
             SaleState::Recorded | SaleState::VoidRejected => None,
         }
-    }
-}
-
-impl MarkedStep {
-    /// Says the last of `entries` that is about `order`.
-    pub async fn of(order: &Order, entries: &[QueueEntry]) -> laravel::Result<Option<Self>> {
-        let Some(last) = entries.last() else {
-            return Ok(None);
-        };
-        let machine = match last.machine_id {
-            Some(id) => Machine::find_or_fail(id).await?.name,
-            None => String::new(),
-        };
-        let number = order.number;
-        let run = match last.run_kind {
-            Some(MachineKind::Dryer) => "dry",
-            _ => "wash",
-        };
-        let text = match last.step {
-            QueueStep::PutIn | QueueStep::Move => format!("{number} is in {machine}"),
-            QueueStep::TakeOut => format!("{number} was taken out"),
-            QueueStep::StillIn => format!("{number} is still in it"),
-            QueueStep::NotDone => format!("The {run} of {number} was not done"),
-            QueueStep::Packed => format!("{number} is ready"),
-            QueueStep::Released => format!("{number} was released"),
-            QueueStep::Named => format!("The name of {number} was changed"),
-            QueueStep::Undo => format!("The last step of {number} was taken back"),
-        };
-        Ok(Some(Self {
-            order: order.id,
-            text,
-            undoes: (last.step != QueueStep::Undo).then_some(last.id),
-            released: last.step == QueueStep::Released,
-        }))
     }
 }

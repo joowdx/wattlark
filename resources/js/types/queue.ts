@@ -40,6 +40,12 @@ export type OrderRow = {
     undoes_next: string | null;
     runs: RunRow[];
     void: 'requested' | 'voided' | null;
+    released: {
+        ms: number;
+        by: string;
+        /** Why it was released before it was ready. */
+        reason: string | null;
+    } | null;
 };
 
 export type QueueMachine = {
@@ -55,6 +61,8 @@ export type QueuePage = {
     orders: OrderRow[];
     machines: QueueMachine[];
     server_now_ms: number;
+    /** Those of the last 30 days, the last one first; there once the page asked for them. */
+    released?: OrderRow[];
 };
 
 export type RunSent = Pick<RunRow, 'kind' | 'no'>;

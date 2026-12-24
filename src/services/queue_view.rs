@@ -25,6 +25,14 @@ struct Work {
 }
 
 impl QueueView {
+    /// The orders released at `since_ms` or later, the last one first. No machine holds them.
+    pub async fn released(shop: Uuid, since_ms: i64) -> laravel::Result<Self> {
+        Ok(Self {
+            orders: order_states::released(shop, since_ms).await?,
+            work: HashMap::new(),
+        })
+    }
+
     /// Read with a fixed number of queries.
     pub async fn of(shop: Uuid) -> laravel::Result<Self> {
         let orders = order_states::in_queue(shop).await?;

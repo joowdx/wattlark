@@ -17,6 +17,7 @@ pub mod labels;
 mod live_events;
 mod machine_readings;
 mod machines;
+mod marked_steps;
 mod method_sales;
 mod money;
 mod no_shift_rows;
@@ -56,10 +57,11 @@ pub use labels::Labels;
 pub use live_events::{LiveEvent, LiveReading, LiveState};
 pub use machine_readings::MachineReadingsPage;
 pub use machines::{MachineResource, ProfileOption};
+pub use marked_steps::MarkedStep;
 pub use method_sales::MethodSaleResource;
 pub use money::MoneyResource;
 pub use no_shift_rows::NoShiftRow;
-pub use orders::{MarkedStep, OrderRow, QueuePage};
+pub use orders::{OrderRow, QueuePage};
 pub use payment_methods::{
     AppMethodTotal, AppPaymentMethods, CodeReading, MethodRef, MethodTotalResource,
     PaymentMethodRow,

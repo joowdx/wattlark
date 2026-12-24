@@ -10,14 +10,16 @@ export default function OrderRow({
     order,
     machines,
     now,
+    tz,
     onOpen,
 }: {
     order: Order;
     machines: QueueMachine[];
     now: number;
+    tz: string;
     onOpen: () => void;
 }) {
-    const lines = statusLines(order, machines, useLabels(), now);
+    const lines = statusLines(order, machines, useLabels(), now, tz);
 
     return (
         <Button

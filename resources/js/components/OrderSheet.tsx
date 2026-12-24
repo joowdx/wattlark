@@ -15,6 +15,8 @@ import {
 import { VoidBadge } from '@/components/OrderRow';
 import PackedQuestions from '@/components/PackedQuestions';
 import ReasonForm from '@/components/ReasonForm';
+import ReleasedOrder from '@/components/ReleasedOrder';
+import ReleaseForm from '@/components/ReleaseForm';
 import SheetView from '@/components/SheetView';
 import StageSign from '@/components/StageSign';
 import { Button } from '@/components/ui/button';
@@ -32,7 +34,7 @@ type Queue = {
     tz: string;
 };
 
-type View = Asked | { ask: 'packed' } | { ask: 'name' } | null;
+type View = Asked | { ask: 'packed' | 'release' | 'name' } | null;
 
 /** An order of the queue, over the page: where it is, its next step, and what else can be done. */
 export default function OrderSheet({
@@ -76,20 +78,35 @@ function Steps({ order, ...queue }: Queue & { order: Order }) {
                             disabled={sending}
                             onRename={() => setView({ ask: 'name' })}
                         />
-                        <LoadSteps
-                            order={order}
-                            machines={queue.machines}
-                            now={queue.now}
-                            disabled={sending}
-                            onAsk={setView}
-                            onStep={send}
-                            onPacked={() =>
-                                unmarkedRuns(order).length > 0
-                                    ? setView({ ask: 'packed' })
-                                    : send({ step: 'packed' })
-                            }
-                        />
+                        {order.released && (
+                            <ReleasedOrder
+                                order={order}
+                                released={order.released}
+                                now={queue.now}
+                                tz={queue.tz}
+                                error={reasonError(errors)}
+                                disabled={sending}
+                                onStep={send}
+                            />
+                        )}
                     </>
+                )}
+                {view === null && !order.released && (
+                    <LoadSteps
+                        order={order}
+                        machines={queue.machines}
+                        now={queue.now}
+                        tz={queue.tz}
+                        disabled={sending}
+                        onAsk={setView}
+                        onStep={send}
+                        onPacked={() =>
+                            unmarkedRuns(order).length > 0
+                                ? setView({ ask: 'packed' })
+                                : send({ step: 'packed' })
+                        }
+                        onRelease={() => setView({ ask: 'release' })}
+                    />
                 )}
                 {view?.ask === 'machine' && (
                     <MachinePicker
@@ -138,6 +155,15 @@ function Steps({ order, ...queue }: Queue & { order: Order }) {
                             </Button>
                         </ReasonForm>
                     </SheetView>
+                )}
+                {view?.ask === 'release' && (
+                    <ReleaseForm
+                        order={order}
+                        error={reasonError(errors)}
+                        disabled={sending}
+                        onStep={send}
+                        onBack={back}
+                    />
                 )}
                 {view?.ask === 'packed' && (
                     <PackedQuestions

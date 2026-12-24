@@ -1,9 +1,9 @@
 //! The queue of a shop (014 US2): what waits, what is in which machine, and what is ready.
 
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::http::resources::QueuePage;
+use crate::http::resources::{OrderRow, QueuePage};
 use crate::models::Shop;
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
@@ -14,6 +14,18 @@ pub async fn show(
     recorder: Inject<Recorder>,
 ) -> laravel::Result<Page> {
     let live = recorder.live().snapshot();
-    let page = QueuePage::load(&shop, &live, clock.wall_ms()).await?;
+    let now_ms = clock.wall_ms();
+    let QueuePage {
+        orders,
+        machines,
+        server_now_ms,
+    } = QueuePage::load(&shop, &live, now_ms).await?;
+    let page = props! {
+        orders,
+        machines,
+        server_now_ms,
+        // Read at the first search.
+        released => inertia::optional(async move || OrderRow::released(shop.id, now_ms).await),
+    };
     Ok(inertia::render("Queue/Index", page))
 }

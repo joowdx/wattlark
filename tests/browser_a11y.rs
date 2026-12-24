@@ -257,6 +257,9 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
     let axe = axe_source();
     let f = floor(&app).await;
     an_order_in_every_stage(&f).await;
+    let gone = f.sell(1, 1, Some("Mrs. Reyes")).await;
+    f.marked(&gone, &[because(step("released"), "Taken home wet")])
+        .await;
     let queue = f.p.path("/queue");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
@@ -290,6 +293,17 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
         tab.open_form(&row(3), "Order 3").await;
         tab.click(&button(sheet, "Packed")).await;
         clean("a load nobody marked").await;
+        tab.open(&queue).await;
+        tab.open_form(&row(3), "Order 3").await;
+        tab.click(&button(sheet, "Release now")).await;
+        clean("why an order leaves before it is ready").await;
+        tab.open(&queue).await;
+        tab.fill("#search", &gone.number.to_string()).await;
+        tab.open_form(&row(gone.number), &format!("Order {}", gone.number))
+            .await;
+        clean("a released order").await;
+        tab.click(&button(sheet, "Not released")).await;
+        clean("why an order is not released").await;
     }
     assert_eq!(tab.csp_violations(), Vec::<String>::new());
     chrome.close().await;

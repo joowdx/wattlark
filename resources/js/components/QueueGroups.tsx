@@ -8,11 +8,13 @@ export default function QueueGroups({
     orders,
     machines,
     now,
+    tz,
     onOpen,
 }: {
     orders: Order[];
     machines: QueueMachine[];
     now: number;
+    tz: string;
     onOpen: (order: Order) => void;
 }) {
     return (
@@ -43,6 +45,7 @@ export default function QueueGroups({
                                     order={order}
                                     machines={machines}
                                     now={now}
+                                    tz={tz}
                                     onOpen={() => onOpen(order)}
                                 />
                             </li>
