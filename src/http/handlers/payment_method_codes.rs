@@ -17,7 +17,10 @@ pub async fn show(
     payment_method: PaymentMethod,
     Query(filter): Query<CodeFilter>,
 ) -> laravel::Result<Response> {
-    let version = payment_method.current().await?;
+    let version = match filter.version {
+        Some(id) => payment_method.version(id).await?.or_abort(404)?,
+        None => payment_method.current().await?,
+    };
     let code = PaymentCode::of(&version).await?.or_abort(404)?;
     let text = version.text_for(&code, filter.total()).or_abort(404)?;
     Ok(picture(&text))

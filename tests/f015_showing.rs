@@ -25,6 +25,19 @@ async fn method(app: &Application, p: &Pos, takes_amount: bool) -> PaymentMethod
     method
 }
 
+/// The fields of a code's text, in their order.
+fn fields(mut text: &str) -> Vec<(String, String)> {
+    let mut fields = Vec::new();
+    while !text.is_empty() {
+        let (id, rest) = text.split_at(2);
+        let (length, rest) = rest.split_at(2);
+        let (value, rest) = rest.split_at(length.parse().unwrap());
+        fields.push((id.to_owned(), value.to_owned()));
+        text = rest;
+    }
+    fields
+}
+
 async fn svg(app: &Application, p: &Pos, url: String) -> String {
     let response = app.get(url).acting_as(&p.owner).await;
     response
@@ -49,11 +62,42 @@ async fn f015_as2_2_only_the_amount_differs_from_the_owners_code(app: Applicatio
     let p = pos().await;
     let method = method(&app, &p, true).await;
     let url = code_url(&method, "?amount_minor=14000");
-    let shown = PaymentCode::read(&read_back(&svg(&app, &p, url).await));
-    // A code with an amount is for one payment, so the shop itself would refuse it.
-    assert!(shown.is_err());
-    let plain = svg(&app, &p, code_url(&method, "")).await;
-    assert_eq!(read_back(&plain), example(BUSINESS).content);
+    let shown = read_back(&svg(&app, &p, url).await);
+    let plain = read_back(&svg(&app, &p, code_url(&method, "")).await);
+    assert_eq!(plain, example(BUSINESS).content);
+
+    // Bank, account and name are among the fields that stay.
+    let changing = ["01", "54", "63"];
+    let same = |text: &str| -> Vec<(String, String)> {
+        let mut all = fields(text);
+        all.retain(|(id, _)| !changing.contains(&id.as_str()));
+        all
+    };
+    assert_eq!(same(&shown), same(&plain));
+    let amount = fields(&shown).into_iter().find(|(id, _)| id == "54");
+    assert_eq!(amount.unwrap().1, "140.00");
+}
+
+/// The Counter's page may be older than the owner's last change: the account under the name on it
+/// is still the one of that time (FR-018, FR-024).
+#[laravel::test]
+async fn f015_as5_1_an_older_page_shows_the_code_it_names(app: Application) {
+    let p = pos().await;
+    let old = method(&app, &p, true).await;
+    let form = [("content", &*example(BPI).content), ("other_account", "1")];
+    give_code(&app, &p, &old, &form).await;
+    let new = current(&p, "Maya").await;
+
+    let of = |version: &PaymentMethodVersion| {
+        let url = code_url(&old, &format!("?version={}", version.id));
+        async { read_back(&svg(&app, &p, url).await) }
+    };
+    assert_eq!(of(&old).await, example(BUSINESS).content);
+    assert_eq!(of(&new).await, example(BPI).content);
+
+    let elsewhere = add_code(&app, &p, "Bank", &example(SAME_BUSINESS).content).await;
+    let url = code_url(&old, &format!("?version={}", elsewhere.id));
+    app.get(url).acting_as(&p.owner).await.assert_status(404);
 }
 
 #[laravel::test]

@@ -158,12 +158,15 @@ async fn recorder_tick(recorder: Inject<Recorder>) -> laravel::Result<()> {
     recorder.tick().await
 }
 
+/// Both run every day: a failure of one must not keep what the other erases.
 async fn retention_tick(clock: Inject<dyn Clock>) -> laravel::Result<()> {
-    let r = retention::run(clock.wall_ms()).await?;
+    let readings = retention::run(clock.wall_ms()).await;
+    let photos = photo_retention::run(clock.wall_ms()).await;
+    let r = readings?;
     if r.deleted > 0 {
         tracing::info!(minutes = r.minutes, deleted = r.deleted, "retention");
     }
-    let erased = photo_retention::run(clock.wall_ms()).await?;
+    let erased = photos?;
     if erased > 0 {
         tracing::info!(erased, "receipt photos");
     }

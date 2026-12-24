@@ -9,6 +9,7 @@ use crate::models::{
 };
 use crate::support::{Money, shop_time};
 
+#[derive(Clone)]
 pub enum NewPayment {
     Cash,
     Method {
@@ -18,6 +19,7 @@ pub enum NewPayment {
     },
 }
 
+#[derive(Clone)]
 pub struct NewReference {
     pub number: String,
     pub source: RefSource,
@@ -26,6 +28,7 @@ pub struct NewReference {
 }
 
 /// The photo of a receipt, which arrives after its sale.
+#[derive(Clone)]
 pub struct NewPhoto {
     pub sha256: String,
     pub amount_minor: Option<i64>,

@@ -7,8 +7,8 @@ use super::MoneyResource;
 use crate::actions::payment_codes::Reading;
 use crate::models::{PaymentCode, PaymentMethodVersion, ShiftMethodTotal, Shop};
 use crate::services::method_totals::MethodTotals;
-use crate::support::Money;
 use crate::support::payment_qr::{CodeKind, account_end, banks};
+use crate::support::{Money, transaction};
 
 /// A method in the owner's list.
 #[derive(Debug, Serialize)]
@@ -198,7 +198,12 @@ pub struct AppPaymentCode {
 }
 
 impl AppPaymentMethods {
+    /// The methods and their revision as they are at one moment, so that no change is missed.
     pub async fn load(shop: &Shop) -> laravel::Result<Self> {
+        transaction::read(async || Self::now(shop).await).await
+    }
+
+    async fn now(shop: &Shop) -> laravel::Result<Self> {
         let versions = PaymentMethodVersion::on_offer(shop.id).await?;
         let shown = versions.iter().filter_map(|v| v.code_id);
         let mut codes = PaymentCode::query()

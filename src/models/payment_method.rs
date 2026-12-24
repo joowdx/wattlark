@@ -26,6 +26,15 @@ impl PaymentMethod {
             .first_or_fail()
             .await
     }
+
+    /// Its version `id`, also one that was replaced; None when that is another method's.
+    pub async fn version(&self, id: Uuid) -> laravel::Result<Option<PaymentMethodVersion>> {
+        PaymentMethodVersion::query()
+            .filter(PaymentMethodVersion::method_id.eq(self.id))
+            .filter(PaymentMethodVersion::id.eq(id))
+            .first()
+            .await
+    }
 }
 
 #[factory(PaymentMethod)]

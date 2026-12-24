@@ -54,10 +54,13 @@ impl From<StoreCodeTrial> for Answer {
     }
 }
 
-/// For which total the code is shown; none for the code as the owner gave it.
+/// Which of the method's codes is shown, and for which total.
 #[laravel::query]
 pub struct CodeFilter {
+    /// None for the code as the owner gave it.
     pub amount_minor: Option<i64>,
+    /// The version on the page that asks; None for the current one.
+    pub version: Option<Uuid>,
 }
 
 impl CodeFilter {

@@ -112,3 +112,19 @@ async fn f015_a_photo_is_erased_once(app: Application) {
     days_later(&app, 1).await;
     assert_eq!(photo_of(&sale).await.erased_ms, erased);
 }
+
+/// What goes wrong with the plugs' readings does not keep photos for longer.
+#[laravel::test]
+async fn f015_sc009_photos_are_erased_when_the_readings_task_fails(app: Application) {
+    let disk = storage::fake("receipts").unwrap();
+    let (_, [sale, _]) = two_with_photos(&app).await;
+    let path = photo_of(&sale).await.path;
+    app.travel(91.days());
+    app.swap_as(Arc::new(ManualClock::new(now_ms())) as Arc<dyn Clock>);
+    laravel::db::query!("ALTER TABLE readings RENAME TO readings_away")
+        .statement()
+        .await
+        .unwrap();
+    assert!(app.tick("retention").await.is_err());
+    disk.assert_missing(&path).await;
+}
