@@ -130,7 +130,7 @@ async fn f005_as5_1_low_storage_shows_on_the_system_page_and_as_a_banner(app: Ap
     page.assert_inertia()
         .component("System")
         .equals("storage.low", false)
-        .satisfies("storage.days_left", |d: String| d.starts_with("About "));
+        .equals("storage.days_left", "More than 10 years");
     assert!(banner(&page.assert_inertia(), "storage_low").is_none());
 
     let per_day: u64 = 120 * 96 * 24;

@@ -3,6 +3,7 @@ import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
+import { fieldClass } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Popover,
@@ -52,7 +53,10 @@ export default function DateField({
                         aria-labelledby={`${id}-label ${id}`}
                         aria-invalid={error ? true : undefined}
                         aria-describedby={error ? errorId : undefined}
-                        className="min-h-11 w-full justify-start font-normal md:min-h-9 md:w-44"
+                        className={cn(
+                            fieldClass,
+                            'justify-start gap-2 font-normal hover:bg-input min-[821px]:w-48',
+                        )}
                     >
                         <CalendarIcon data-icon="inline-start" />
                         {day
@@ -91,7 +95,7 @@ export default function DateField({
             {error && (
                 <p
                     id={errorId}
-                    className="text-sm text-red-600 dark:text-red-400"
+                    className="text-sm font-semibold text-destructive"
                 >
                     {error}
                 </p>

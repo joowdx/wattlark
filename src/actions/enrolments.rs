@@ -3,7 +3,6 @@
 
 use std::net::IpAddr;
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
 use laravel::str::Uuid;
@@ -14,6 +13,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, ENROLMENT_CODE_MS, EnrolmentCode, NewAuditEntry, Phone,
     token_hash,
 };
+use crate::support::transaction;
 
 /// Crockford's base32: no I, L, O or U, so a typed code is never misread.
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -74,7 +74,7 @@ pub async fn redeem(
         return Err(Refusal::conflict("code_expired", "code", EXPIRED));
     }
     let token = laravel::str::random(48);
-    db::transaction(async |_| {
+    transaction::write(async || {
         // Another code for the same name may have been used since this one was made.
         ensure_free(code.shop_id, &code.phone_name, "code").await?;
         let phone = create!(Phone {

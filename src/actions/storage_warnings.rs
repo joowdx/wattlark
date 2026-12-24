@@ -1,14 +1,14 @@
 //! The low-storage warning (001 FR-031): one open `storage_low` event per shop while free space
 //! is low.
 
-use laravel::db;
 use laravel::model::create;
 
 use crate::models::{Event, EventKind};
+use crate::support::transaction;
 
 /// Opens a `storage_low` event for every shop without an open one; returns how many it opened.
 pub async fn raise(now_ms: i64, detail: &str) -> laravel::Result<usize> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let shops = Event::shops_without_open(EventKind::StorageLow).await?;
         for shop_id in &shops {
             create!(Event {

@@ -121,7 +121,7 @@ pub async fn show(
         "Stock/Show",
         props! {
             shop => json!({ "id": shop.id, "name": shop.name, "time_zone": shop.time_zone }),
-            item => json!({ "id": catalogue_item.id, "name": catalogue_item.name, "unit": catalogue_item.unit }),
+            item => json!({ "id": catalogue_item.id, "name": catalogue_item.name, "unit": catalogue_item.unit, "colour": catalogue_item.colour }),
             filters, fields, entries,
             report => json!({
                 "opening": report.opening,

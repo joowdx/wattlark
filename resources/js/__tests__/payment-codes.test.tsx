@@ -22,7 +22,7 @@ const state = vi.hoisted(() => ({
     succeed: null as ((page: Answer) => void) | null,
 }));
 
-vi.mock('@/components/SetupNav', () => ({ default: () => null }));
+vi.mock('@/components/SetupTabs', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => {
     const keep = (sent: Sent, onSuccess?: (page: Answer) => void) => {
@@ -119,7 +119,7 @@ const reading = (more: Partial<CodeReading> = {}): CodeReading => ({
 });
 
 const row = (name: string) =>
-    within(screen.getByRole('heading', { name }).closest('li')!);
+    within(screen.getByText(name, { selector: 'li *' }).closest('li')!);
 const press = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
 const answer = (flash: Record<string, unknown>) =>

@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
     patched: [] as { url: string; body: unknown }[],
 }));
 
-vi.mock('@/components/SetupNav', () => ({ default: () => null }));
+vi.mock('@/components/SetupTabs', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => ({
     Form: ({
@@ -60,17 +60,14 @@ const method = (
 
 const rows = () => screen.getAllByRole('listitem');
 const row = (name: string) =>
-    screen.getByRole('heading', { name }).closest('li')!;
+    screen.getByText(name, { selector: 'li *' }).closest('li')!;
 const sent = (form: HTMLFormElement) =>
     Object.fromEntries(new FormData(form).entries());
 
 describe('payment methods', () => {
     it('f015 AS5-6 lists cash first, with nothing to change on it', () => {
         render(<PaymentMethods methods={[method('BPI'), method('GCash')]} />);
-        const names = screen
-            .getAllByRole('heading', { level: 2 })
-            .map((h) => h.textContent);
-        expect(names).toEqual(['Cash', 'BPI', 'GCash']);
+        expect(rows()).toEqual([row('Cash'), row('BPI'), row('GCash')]);
         expect(within(rows()[0]).queryAllByRole('button')).toEqual([]);
         expect(within(rows()[1]).queryAllByRole('button')).not.toEqual([]);
     });

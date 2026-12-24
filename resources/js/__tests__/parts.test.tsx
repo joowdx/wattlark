@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
+import Mosaic from '@/components/Mosaic';
 import PageHeader from '@/components/PageHeader';
 import StatTile from '@/components/StatTile';
 import Tabs from '@/components/Tabs';
@@ -39,6 +40,27 @@ describe('PageHeader', () => {
         ).toEqual(['2 running']);
         expect(screen.getByText('Status')).toBeTruthy();
         expect(screen.getByText('3 ready · 1 offline')).toBeTruthy();
+    });
+});
+
+describe('Mosaic', () => {
+    const tiles = (count: number) => {
+        const of = Array.from({ length: count }, (_, colour) => ({
+            kind: 'product' as const,
+            colour,
+        }));
+        const { container } = render(<Mosaic of={of} />);
+
+        return container.firstElementChild!.childElementCount;
+    };
+
+    it.each([
+        [1, 1],
+        [2, 4],
+        [3, 4],
+        [6, 4],
+    ])('leaves no empty square with %i pictures', (count, shown) => {
+        expect(tiles(count)).toBe(shown);
     });
 });
 

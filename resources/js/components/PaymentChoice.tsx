@@ -1,6 +1,5 @@
 import Field from '@/components/Field';
 import PaymentCard from '@/components/PaymentCard';
-import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { paidBy } from '@/lib/labels';
 import type { CounterMethod } from '@/types';
@@ -34,29 +33,24 @@ export default function PaymentChoice({
     return (
         <>
             {(methods.length > 0 || payBy !== CASH) && (
-                <div className="grid gap-1.5">
-                    <Label id="payment-label">Payment</Label>
-                    <ToggleGroup
-                        type="single"
-                        variant="outline"
-                        aria-labelledby="payment-label"
-                        value={payBy}
-                        onValueChange={(v) => v && onPayBy(v)}
-                        className="flex-wrap self-start"
-                    >
-                        {[{ id: CASH, name: paidBy(null) }, ...methods].map(
-                            (p) => (
-                                <ToggleGroupItem
-                                    key={p.id}
-                                    value={p.id}
-                                    className="min-h-11 px-5"
-                                >
-                                    {p.name}
-                                </ToggleGroupItem>
-                            ),
-                        )}
-                    </ToggleGroup>
-                </div>
+                <ToggleGroup
+                    type="single"
+                    aria-label="Payment"
+                    spacing={2}
+                    value={payBy}
+                    onValueChange={(v) => v && onPayBy(v)}
+                    className="mt-1 grid w-full grid-cols-2 gap-2"
+                >
+                    {[{ id: CASH, name: paidBy(null) }, ...methods].map((p) => (
+                        <ToggleGroupItem
+                            key={p.id}
+                            value={p.id}
+                            className="h-auto min-h-11.5 rounded-lg bg-[#2e2e2e] text-base font-bold wrap-anywhere whitespace-normal hover:bg-[#383838] hover:text-foreground data-[state=on]:bg-[#2e2e2e] data-[state=on]:text-primary data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-primary"
+                        >
+                            {p.name}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
             )}
             {errors.version_id && (
                 <p className="text-sm text-destructive" role="alert">

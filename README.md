@@ -4,8 +4,8 @@ Meters laundromat washers and dryers through smart plugs on the shop LAN, keeps 
 record of readings and gaps, and serves the owner's screens. No internet and no cloud service.
 
 One Rust application on Laravel for Rust (crate `laravel-rust`), with Inertia + React screens.
-Specs live in `specs/` (001 metering core, 005 owner screens, 007 this stack). The Python in
-`labs/` is bench tooling only and never runs in a shop.
+Specs live in `specs/` (001 metering core, 007 this stack, 010 the attendant app, 011 the owner's
+screens, 013 selling offline). The Python in `labs/` is bench tooling only and never runs in a shop.
 
 ## Running
 
@@ -61,13 +61,18 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 8. Under Setup → Price list, add services and products; a product gets an opening stock count. Sales,
    approved voids, deliveries, write-offs and counts move stock; Sales → Stock shows what is on
    hand and what went missing over a range.
+9. Sales → Counter records a sale you make yourself. You need no shift: while an attendant's shift is
+   open the sale and its cash join that shift, otherwise Shifts and Machines show it under "No shift".
+   Only you can void it.
+10. The round button at the top right signs you out and sets the highlight, green or amber. Each
+    browser keeps its own choice.
 
 From other devices on the LAN (a phone at the shop works), open `http://<server-ip>:8720/` after
 setup.
 
 ## Commands
 
-- `wattlark:parity` lists every acceptance ID of specs 001, 005 and 007 with its tests.
+- `wattlark:parity` lists every acceptance ID of the specs with its tests.
 
 See `specs/007-laravel-rust/contracts/cli.md`.
 

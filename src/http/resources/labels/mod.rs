@@ -1,6 +1,7 @@
 //! The words the owner reads for codes (005 contracts/ui-pages.md). The screens get the shared
 //! part as the `labels` prop so the live view uses the same words.
 
+mod history;
 mod reconciliation;
 
 use std::collections::BTreeMap;
@@ -11,6 +12,7 @@ use crate::actions::machine_statuses::StatusCode;
 use crate::actions::plug_states::StatusState;
 use crate::models::{EventKind, GapCause};
 
+pub use history::{audit_action, audit_entity, audit_field};
 pub use reconciliation::{
     IN_GRACE, counted, cycle_flags, sale_state, stretch_cause, verdict, verdict_causes,
 };
@@ -214,32 +216,6 @@ pub fn vendor(v: &str) -> &'static str {
     match v {
         "tplink" => "TP-Link (Tapo)",
         _ => "Other vendor",
-    }
-}
-
-pub fn audit_entity(e: &str) -> &'static str {
-    match e {
-        "shop" => "Shop",
-        "machine" => "Machine",
-        "account" => "Account",
-        "device" => "Plug",
-        "assignment" => "Plug on machine",
-        "user" => "Owner",
-        _ => "Item",
-    }
-}
-
-pub fn audit_action(a: &str) -> &'static str {
-    match a {
-        "create" => "added",
-        "enable" => "enabled",
-        "disable" => "disabled",
-        "set_password" => "password re-entered",
-        "assign" => "put on",
-        "unassign" => "taken off",
-        "status_change" => "status changed",
-        "address_change" => "address changed",
-        _ => "changed",
     }
 }
 

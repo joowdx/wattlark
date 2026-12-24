@@ -11,7 +11,9 @@ use laravel::session::StartSession;
 use laravel::{Application, inertia, model};
 
 use crate::config::Wattlark;
-use crate::http::middleware::{HandleInertiaRequests, security_headers, shop_hosts};
+use crate::http::middleware::{
+    HIGHLIGHT_COOKIE, HandleInertiaRequests, security_headers, share_highlight, shop_hosts,
+};
 use crate::http::{api_errors, web_errors};
 use crate::models::User;
 use crate::routes;
@@ -132,8 +134,10 @@ pub fn configure() -> ApplicationBuilder {
             middleware.remove::<TrustHosts>().prepend(shop_hosts);
             // Only the TLS front on this machine may say who the client is.
             middleware.trust_proxies(["127.0.0.1/32", "::1/128"]);
+            middleware.replace(EncryptCookies::except([HIGHLIGHT_COOKIE]));
             middleware.web(|web| {
                 web.prepend(security_headers);
+                web.append(share_highlight);
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
             // The 001 API is the owner's, behind the same session as the screens; it takes no

@@ -2,7 +2,6 @@
 //! its unit and opening stock; rename, retire or reactivate it, and change its price or low-stock
 //! level. A price is never edited; a change appends one (003 research R8). The kind never changes.
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
@@ -13,7 +12,7 @@ use crate::models::{
     StockEntry, StockType,
 };
 use crate::services::{sales_ledger, stock_ledger};
-use crate::support::Money;
+use crate::support::{Money, transaction};
 
 /// How many picture colours a product can have.
 const COLOURS: i64 = 12;
@@ -62,7 +61,7 @@ pub async fn create(
         ));
     }
     let unit = unit.map(str::to_owned);
-    db::transaction(async |_| {
+    transaction::write(async || {
         refuse_taken_name(shop, &new.name, None).await?;
         let name = new.name.trim().to_owned();
         let colour = if product {
@@ -174,7 +173,7 @@ pub async fn update(
         ));
     }
     let name = name.map(|n| n.trim().to_owned());
-    db::transaction(async |_| {
+    transaction::write(async || {
         if let Some(n) = &name {
             refuse_taken_name(item.shop_id, n, Some(item.id)).await?;
         }

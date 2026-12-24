@@ -1,10 +1,10 @@
 //! A tablet telling the server that it is there (013 research R15). What the owner sees as offline is
 //! a tablet whose next contact is overdue; the time it was away is kept once it is back.
 
-use laravel::db;
 use laravel::model::create;
 
 use crate::models::{Phone, PhoneStretch};
+use crate::support::transaction;
 
 const DUE_ON_SCREEN_MS: i64 = 60_000;
 const DUE_IN_BACKGROUND_MS: i64 = 35 * 60_000;
@@ -23,7 +23,7 @@ pub async fn record(phone: &Phone, contact: Contact, now_ms: i64) -> laravel::Re
         } else {
             DUE_IN_BACKGROUND_MS
         };
-    db::transaction(async |_| {
+    transaction::write(async || {
         let phone = Phone::find_or_fail(phone.id).await?;
         if let (Some(from_ms), Some(missed)) = (phone.last_seen_ms, phone.contact_due_ms)
             && now_ms > missed

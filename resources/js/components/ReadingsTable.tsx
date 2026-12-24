@@ -1,5 +1,7 @@
-import SectionHeading from '@/components/SectionHeading';
+import DataTable from '@/components/DataTable';
+import Empty from '@/components/Empty';
 import { wattsText } from '@/components/PowerChart';
+import SectionHeading from '@/components/SectionHeading';
 import { ShopTime } from '@/components/ShopTime';
 
 export type Row = {
@@ -15,83 +17,70 @@ export default function ReadingsTable({
     rows,
     tz,
 }: {
-    rows: readonly Row[];
+    rows: Row[];
     tz: string;
 }) {
     return (
         <section
             aria-labelledby="list-heading"
-            className="rounded-[10px] bg-[#1a1a1a]"
+            className="mt-2 flex flex-col gap-4 tabular-nums"
         >
-            <div className="p-4 pb-2">
-                <SectionHeading
-                    id="list-heading"
-                    note="The newest in this window, one a second while it records."
-                >
-                    Latest readings
-                </SectionHeading>
-            </div>
+            <SectionHeading
+                id="list-heading"
+                note="The newest in this window, one a second while it records."
+            >
+                Latest readings
+            </SectionHeading>
             {rows.length === 0 ? (
-                <p className="px-4 pb-4 text-sm text-muted-foreground">
-                    No readings in this window.
-                </p>
+                <Empty>No readings in this window.</Empty>
             ) : (
-                <div
-                    className="overflow-x-auto"
-                    tabIndex={0}
-                    role="region"
-                    aria-label="Latest readings"
-                >
-                    <table className="w-full text-sm tabular-nums">
-                        <thead className="text-left text-muted-foreground">
-                            <tr className="border-b">
-                                <th className="px-4 py-2 font-medium">Time</th>
-                                <th className="px-4 py-2 text-right font-medium">
-                                    Power
-                                </th>
-                                <th className="px-4 py-2 text-right font-medium">
-                                    Voltage
-                                </th>
-                                <th className="px-4 py-2 text-right font-medium">
-                                    Current
-                                </th>
-                                <th className="px-4 py-2 font-medium">Relay</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((r) => (
-                                <tr
-                                    key={r.ts_ms}
-                                    className="border-b last:border-0"
-                                >
-                                    <td className="px-4 py-2">
-                                        <ShopTime
-                                            ms={r.ts_ms}
-                                            tz={tz}
-                                            showZone={false}
-                                        />
-                                    </td>
-                                    <td className="px-4 py-2 text-right">
-                                        {wattsText(r.power_w)}
-                                    </td>
-                                    <td className="px-4 py-2 text-right">
-                                        {r.voltage_v != null
-                                            ? `${r.voltage_v.toFixed(1)} V`
-                                            : '—'}
-                                    </td>
-                                    <td className="px-4 py-2 text-right">
-                                        {r.current_a != null
-                                            ? `${r.current_a.toFixed(2)} A`
-                                            : '—'}
-                                    </td>
-                                    <td className="px-4 py-2">
-                                        {r.relay_on ? 'On' : 'Off'}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable
+                    label="Latest readings"
+                    rows={rows}
+                    rowKey={(r) => String(r.ts_ms)}
+                    columns={[
+                        {
+                            key: 'time',
+                            label: 'Time',
+                            cell: (r) => (
+                                <ShopTime
+                                    ms={r.ts_ms}
+                                    tz={tz}
+                                    showZone={false}
+                                />
+                            ),
+                        },
+                        {
+                            key: 'power',
+                            label: 'Power',
+                            align: 'end',
+                            cell: (r) => wattsText(r.power_w),
+                        },
+                        {
+                            key: 'voltage',
+                            label: 'Voltage',
+                            align: 'end',
+                            cell: (r) =>
+                                r.voltage_v != null
+                                    ? `${r.voltage_v.toFixed(1)} V`
+                                    : '—',
+                        },
+                        {
+                            key: 'current',
+                            label: 'Current',
+                            align: 'end',
+                            cell: (r) =>
+                                r.current_a != null
+                                    ? `${r.current_a.toFixed(2)} A`
+                                    : '—',
+                        },
+                        {
+                            key: 'relay',
+                            label: 'Relay',
+                            cell: (r) => (r.relay_on ? 'On' : 'Off'),
+                        },
+                    ]}
+                />
             )}
         </section>
     );

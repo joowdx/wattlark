@@ -7,7 +7,8 @@ use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    ItemKind, PaymentMethodVersion, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory,
+    CatalogueItem, ItemKind, PaymentMethodVersion, SaleState, Shift, ShiftPolicy, Shop, User,
+    VoidHistory,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -115,6 +116,8 @@ pub struct ItemTotal {
     /// The name on the item's newest line in the range.
     pub name: String,
     pub kind: ItemKind,
+    /// The colour of a product's picture.
+    pub colour: Option<i64>,
     pub quantity: i64,
     pub amount_minor: i64,
 }
@@ -162,10 +165,15 @@ impl Sale {
                     item_id: line.item_id,
                     name: line.item_name,
                     kind: line.item_kind,
+                    colour: None,
                     quantity: line.quantity,
                     amount_minor: line.line_total_minor,
                 }),
             }
+        }
+        let colours = CatalogueItem::colours(totals.iter().map(|t| t.item_id)).await?;
+        for t in &mut totals {
+            t.colour = colours.get(&t.item_id).copied();
         }
         totals.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(totals)

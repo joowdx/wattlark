@@ -13,7 +13,7 @@ export default function Setup({ loopback }: { loopback: boolean }) {
     if (!loopback) {
         return (
             <AuthLayout title="Set up Wattlark">
-                <p className="text-center text-sm text-muted-foreground">
+                <p className="text-muted-foreground">
                     The owner account is made on the server machine itself. Open
                     this page in a browser on the server machine, then sign in
                     from here.
@@ -31,7 +31,7 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                 {...setup.store.form()}
                 resetOnError={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-4 [&_input]:min-h-12.5"
             >
                 {({ errors, processing }) => (
                     <>

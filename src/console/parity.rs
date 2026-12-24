@@ -4,7 +4,7 @@ use laravel::console::{Console, command};
 
 use crate::support::parity::{Coverage, read};
 
-/// List every acceptance ID of specs 001 to 010 with the tests named after it, and fail on any
+/// List every acceptance ID of specs 001 to 013 with the tests named after it, and fail on any
 /// that has none.
 #[command("wattlark:parity")]
 pub async fn parity(

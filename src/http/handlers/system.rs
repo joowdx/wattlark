@@ -20,7 +20,6 @@ pub struct HistoryQuery {
 }
 
 pub async fn show(
-    Authenticated(me): Authenticated<User>,
     storage: Inject<StorageMonitor>,
     gate: Inject<AuditGate>,
     clock: Inject<dyn Clock>,
@@ -41,7 +40,8 @@ pub async fn show(
         .last()
         .filter(|_| entries.len() as u64 == PAGE)
         .map(|last| last.id);
-    let history = HistoryRow::list(entries, &shops, &me);
+    let names = User::names(entries.iter().filter_map(|e| e.actor_user_id)).await?;
+    let history = HistoryRow::list(entries, &shops, &names);
     Ok(inertia::render(
         "System",
         props! {

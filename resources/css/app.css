@@ -158,6 +158,15 @@
     color-scheme: dark;
 }
 
+/*
+ * The owner's other highlight (011 FR-020). Only what is highlighted changes: good, warning and
+ * problem keep their own colours above.
+ */
+:root[data-accent='amber'] {
+    --primary: #ffc247;
+    --primary-foreground: #1a1200;
+}
+
 @layer base {
     * {
         @apply border-border;
@@ -180,16 +189,14 @@
     }
 }
 
-/* Touch targets: on a phone every control is at least 44px tall (research R23, T093). */
+/* Touch targets: every control is at least 44px tall, at every width (011 FR-017). */
 @layer components {
-    @media (max-width: 820px) {
-        [data-slot='button'],
-        [data-slot='input'],
-        button[data-slot$='-trigger'],
-        select,
-        [data-slot='select-item'] {
-            min-height: 2.75rem;
-        }
+    [data-slot='button'],
+    [data-slot='input'],
+    button[data-slot$='-trigger'],
+    select,
+    [data-slot='select-item'] {
+        min-height: 2.75rem;
     }
 }
 

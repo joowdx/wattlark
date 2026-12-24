@@ -2,7 +2,6 @@
 //! (spec 002 US5). A change applies from the
 //! machine's next activity: an open cycle keeps the profile it started on (US5-AS3).
 
-use laravel::db;
 use laravel::model::update;
 use laravel::str::Uuid;
 use serde_json::json;
@@ -13,6 +12,7 @@ use crate::models::{
     NewAuditEntry,
 };
 use crate::services::recorder::Recorder;
+use crate::support::transaction;
 
 /// The profile a machine of `kind` is created with: the chosen one, or the latest general one.
 pub async fn for_new(kind: MachineKind, chosen: Option<Uuid>) -> laravel::Result<ApplianceProfile> {
@@ -40,7 +40,7 @@ pub async fn change(
     } else {
         for_new(kind, profile).await?
     };
-    let machine = db::transaction(async |_| {
+    let machine = transaction::write(async || {
         update!(Machine::query().filter(Machine::id.eq(machine.id)) {
             kind: kind,
             profile_id: to.id,

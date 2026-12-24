@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -98,6 +100,19 @@ impl CatalogueItem {
             .filter(ItemPrice::from_ms.le(ms))
             .exists()
             .await
+    }
+
+    /// The picture colours of those of `ids` that are products.
+    pub async fn colours(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashMap<Uuid, i64>> {
+        Ok(Self::query()
+            .filter(Self::id.is_in(ids))
+            .get()
+            .await?
+            .into_iter()
+            .filter_map(|item| Some((item.id, item.colour?)))
+            .collect())
     }
 
     /// The shop's active items with their current prices, by kind and then name: what the

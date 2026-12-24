@@ -20,7 +20,7 @@ export default function PaymentCard({
     const shop = usePage<SharedProps>().props.currentShop!;
     const [refused, setRefused] = useState(false);
     const { code } = method;
-    const amount = moneyText(totalMinor);
+    const amount = moneyText(totalMinor, shop.currency);
     const inCode = code?.takes_amount === true && !refused;
 
     return (

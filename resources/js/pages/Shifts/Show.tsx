@@ -1,17 +1,21 @@
 import { Link, usePage } from '@inertiajs/react';
 import CloseShift from '@/components/CloseShift';
-import Heading from '@/components/Heading';
+import Initial from '@/components/Initial';
 import { tookText } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
+import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
-import SalesNav from '@/components/SalesNav';
+import SalesTabs from '@/components/SalesTabs';
+import SectionHeading from '@/components/SectionHeading';
 import ShiftNotes from '@/components/ShiftNotes';
 import ShiftSummary from '@/components/ShiftSummary';
 import { VoidNote } from '@/components/SaleVoid';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { PANEL } from '@/lib/look';
 import { withDevice } from '@/lib/labels';
 import { shiftReconciliations } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type {
     Sale,
     SharedProps,
@@ -42,15 +46,21 @@ export default function ShiftShow({
 
     return (
         <>
-            <SalesNav current="shifts" />
-            <Heading
+            <PageHeader
+                label="Sales"
                 title={`${shift.attendant}'s shift`}
-                description={
-                    open
-                        ? 'Still open. Sales rung up at the counter appear here.'
-                        : `Closed by ${withDevice(shift.closed_by ?? '', shift.closed_device)}.`
+                picture={
+                    <Initial
+                        name={shift.attendant}
+                        className="aspect-square size-auto w-full text-7xl"
+                    />
                 }
-            />
+            >
+                {open
+                    ? 'Still open. Sales rung up at the counter appear here.'
+                    : `Closed by ${withDevice(shift.closed_by ?? '', shift.closed_device)}.`}
+            </PageHeader>
+            <SalesTabs current="shifts" />
             <OfflineNotice endMs={shift.closed_ms} />
             <ShiftNotes shift={shift} tz={tz} />
             {shift.clock_flag && (
@@ -62,17 +72,18 @@ export default function ShiftShow({
                     </AlertDescription>
                 </Alert>
             )}
-            <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-                <div className="flex flex-col gap-6">
+            <ShiftSummary
+                shift={shift}
+                tz={tz}
+                title={open ? 'So far' : 'At the close'}
+            />
+            <div className="grid items-start gap-x-6 gap-y-8 min-[1181px]:grid-cols-[minmax(0,1fr)_23rem]">
+                <div className="flex min-w-0 flex-col gap-8">
                     <section
                         aria-labelledby="shift-sales"
                         className="flex flex-col gap-4"
                     >
-                        <Heading
-                            id="shift-sales"
-                            variant="small"
-                            title="Sales"
-                        />
+                        <SectionHeading id="shift-sales">Sales</SectionHeading>
                         <SaleList sales={sales} tz={tz} allVoids />
                     </section>
                     {after_closing.length > 0 && (
@@ -80,38 +91,31 @@ export default function ShiftShow({
                             aria-labelledby="shift-after"
                             className="flex flex-col gap-4"
                         >
-                            <Heading
+                            <SectionHeading
                                 id="shift-after"
-                                variant="small"
-                                title="Made after closing"
-                                description={`Not in the expected cash of this shift: ${tookText(shift.after_closing.cash, shift.after_closing.methods)}.`}
-                            />
+                                note={`Not in the expected cash of this shift: ${tookText(shift.after_closing.cash, shift.after_closing.methods)}.`}
+                            >
+                                Made after closing
+                            </SectionHeading>
                             <SaleList sales={after_closing} tz={tz} allVoids />
                         </section>
                     )}
                 </div>
                 <div className="flex flex-col gap-6">
-                    <Button variant="outline" asChild className="min-h-11">
+                    <Button variant="outline" asChild>
                         <Link href={shiftReconciliations.show.url(shift.id)}>
                             Check against the machines
                         </Link>
                     </Button>
-                    <ShiftSummary
-                        shift={shift}
-                        tz={tz}
-                        title={open ? 'So far' : 'At the close'}
-                    />
                     {pending_at_close.length > 0 && (
                         <section
                             aria-labelledby="shift-pending"
                             className="flex flex-col gap-2"
                         >
-                            <Heading
-                                id="shift-pending"
-                                variant="small"
-                                title="Waiting when it closed"
-                            />
-                            <ul className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-xs">
+                            <SectionHeading id="shift-pending">
+                                Waiting when it closed
+                            </SectionHeading>
+                            <ul className={cn(PANEL, 'flex flex-col gap-3')}>
                                 {pending_at_close.map((v) => (
                                     <li key={v.id}>
                                         <VoidNote info={v} />
@@ -135,4 +139,5 @@ export default function ShiftShow({
 ShiftShow.layout = ({ shift }: { shift: Summary }) => ({
     title: `${shift.attendant}'s shift`,
     section: 'sales',
+    tint: '#4B2A86',
 });

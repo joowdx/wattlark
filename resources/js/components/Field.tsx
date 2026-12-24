@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 /**
- * A labelled field with its message underneath, as in the starter kit's forms: the label above,
+ * A labelled field with its message underneath, the label above,
  * the error below and tied to the input with `aria-describedby`.
  */
 export default function Field({
@@ -27,7 +27,7 @@ export default function Field({
         .join(' ');
 
     return (
-        <div className={cn('grid gap-1.5', className)}>
+        <div className={cn('grid content-start gap-1.5', className)}>
             <Label htmlFor={id}>{label}</Label>
             {children ?? (
                 <Input
@@ -45,7 +45,7 @@ export default function Field({
             {error && (
                 <p
                     id={`${id}-error`}
-                    className="text-sm text-red-600 dark:text-red-400"
+                    className="text-sm font-semibold text-destructive"
                 >
                     {error}
                 </p>

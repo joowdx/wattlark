@@ -1,7 +1,6 @@
 //! The versions of a payment method (015 research R5). A version is never edited: a change ends it
 //! and adds the next, so a sale keeps what it was made with. Every version is in the history.
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
@@ -10,6 +9,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, PaymentCode, PaymentMethodVersion,
 };
 use crate::services::sales_ledger;
+use crate::support::transaction;
 
 /// What the owner set on a method.
 #[derive(Clone)]
@@ -61,7 +61,7 @@ pub struct Setting {
 }
 
 pub async fn first(by: Setting, settings: Settings) -> laravel::Result<PaymentMethodVersion> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let version = add(by, settings).await?;
         let data = data(&version).await?;
         audit(&version, AuditAction::Create, data).await?;
@@ -88,7 +88,7 @@ pub async fn next(
         // A clock set back must not end a version before it began.
         from_ms: now_ms.max(old.from_ms),
     };
-    db::transaction(async |_| {
+    transaction::write(async || {
         update!(PaymentMethodVersion::query().filter(PaymentMethodVersion::id.eq(old.id)) {
             superseded_ms: Some(by.from_ms)
         })

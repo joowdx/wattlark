@@ -95,7 +95,7 @@ export default function ReadingsWindowBar({
                     Show
                 </Button>
             </form>
-            <nav aria-label="Steps" className="flex gap-2">
+            <nav aria-label="Steps" className="flex flex-wrap gap-2">
                 <ButtonGroup>
                     <Step href={links.day_back} label="A day earlier" icon>
                         <ChevronsLeftIcon />
@@ -112,7 +112,7 @@ export default function ReadingsWindowBar({
                         <ChevronsRightIcon />
                     </Step>
                 </ButtonGroup>
-                <Button variant="outline" className="min-h-11" asChild>
+                <Button variant="outline" size="sm" asChild>
                     <Link href={links.now} preserveState preserveScroll>
                         Now
                     </Link>
@@ -134,25 +134,19 @@ function Step({
     icon?: boolean;
     children: ReactNode;
 }) {
-    const className = icon ? 'min-h-11 min-w-11' : 'min-h-11';
+    const size = icon ? 'icon' : 'sm';
     const button =
         href === null ? (
             <Button
                 variant="outline"
-                size={icon ? 'icon' : 'default'}
-                className={className}
+                size={size}
                 aria-label={icon ? label : undefined}
                 disabled
             >
                 {children}
             </Button>
         ) : (
-            <Button
-                variant="outline"
-                size={icon ? 'icon' : 'default'}
-                className={className}
-                asChild
-            >
+            <Button variant="outline" size={size} asChild>
                 <Link
                     href={href}
                     preserveState

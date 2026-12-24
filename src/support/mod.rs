@@ -11,6 +11,7 @@ pub mod qr;
 pub mod shop_time;
 pub mod tls_front;
 pub mod tplink;
+pub mod transaction;
 
 use sha2::{Digest, Sha256};
 

@@ -6,8 +6,8 @@ use serde::Serialize;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    ItemKind, Machine, Outcome, PaymentCode, PaymentMethodVersion, Phone, Sale, SaleLine,
-    SaleState, Shift, ShiftPolicy, User, VoidHistory,
+    CatalogueItem, ItemKind, Machine, Outcome, PaymentCode, PaymentMethodVersion, Phone, Sale,
+    SaleLine, SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
 use crate::support::payment_qr::{self, banks};
@@ -23,6 +23,8 @@ pub struct SaleLineResource {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
+    /// The colour of a product's picture.
+    pub colour: Option<i64>,
     pub machine: Option<MachineRef>,
     pub quantity: i64,
     pub unit_price: MoneyResource,
@@ -112,6 +114,7 @@ impl SaleResource {
             .map(|m| (m.id, m.name))
             .collect();
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
+        let colours = CatalogueItem::colours(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -167,6 +170,7 @@ impl SaleResource {
                         .into_iter()
                         .map(|l| SaleLineResource {
                             item_id: l.item_id,
+                            colour: colours.get(&l.item_id).copied(),
                             machine: l.machine_id.map(|id| MachineRef {
                                 id,
                                 name: machines.get(&id).cloned().unwrap_or_default(),

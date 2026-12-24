@@ -1,7 +1,6 @@
 //! Closing a shift with the counted cash (003 AS1-5). The expected cash and each method's total
 //! are fixed at the close; what changes them later shows as an adjustment, never a change (AS3-7).
 
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -14,7 +13,7 @@ use crate::models::{
 };
 use crate::services::method_totals::MethodTotals;
 use crate::services::sales_ledger;
-use crate::support::Money;
+use crate::support::{Money, transaction};
 
 pub async fn close(
     actor: &User,
@@ -23,7 +22,7 @@ pub async fn close(
     phone: Option<Uuid>,
     made: &Made,
 ) -> laravel::Result<Shift> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let mut shift = Shift::find(shift.id)
             .await?
             .filter(Shift::is_open)

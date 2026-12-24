@@ -5,20 +5,30 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useInitials } from '@/hooks/use-initials';
+import { useHighlight } from '@/hooks/useHighlight';
+import type { Highlight } from '@/hooks/useHighlight';
 import { ShopItems } from '@/layouts/ShopSwitcher';
 import type { ShopChoice } from '@/layouts/ShopSwitcher';
 import { logoutHref } from '@/lib/nav';
 
-/** The round button at the top right: who is signed in, the shops on a phone, and Log out. */
+const HIGHLIGHTS: { value: Highlight; label: string; dot: string }[] = [
+    { value: 'green', label: 'Green', dot: 'bg-[#4ade80]' },
+    { value: 'amber', label: 'Amber', dot: 'bg-[#ffc247]' },
+];
+
+/** The round button at the top right: who is signed in, the shops on a phone, the highlight and Log out. */
 export default function AccountMenu({
     username,
     ...choice
 }: ShopChoice & { username: string }) {
     const logout = logoutHref();
+    const [highlight, setHighlight] = useHighlight();
     const initials = useInitials()(username);
 
     return (
@@ -36,6 +46,34 @@ export default function AccountMenu({
                     Signed in as {username}
                 </DropdownMenuLabel>
                 <ShopItems {...choice} className="hidden phone:flex" />
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel
+                    id="highlight-label"
+                    className="font-normal text-muted-foreground"
+                >
+                    Highlight
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                    aria-labelledby="highlight-label"
+                    value={highlight}
+                    onValueChange={(next) => setHighlight(next as Highlight)}
+                >
+                    {HIGHLIGHTS.map(({ value, label, dot }) => (
+                        <DropdownMenuRadioItem
+                            key={value}
+                            value={value}
+                            className="min-h-11"
+                            // The menu stays open, so the owner sees the colour change and can go back.
+                            onSelect={(e) => e.preventDefault()}
+                        >
+                            <span
+                                aria-hidden
+                                className={`size-4 rounded-full ${dot}`}
+                            />
+                            {label}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
                 {logout && (
                     <>
                         <DropdownMenuSeparator />

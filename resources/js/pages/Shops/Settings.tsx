@@ -1,11 +1,13 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
+import PageHeader from '@/components/PageHeader';
 import Choice from '@/components/Choice';
-import SetupNav from '@/components/SetupNav';
+import SetupTabs from '@/components/SetupTabs';
 import { Button } from '@/components/ui/button';
+import { PANEL } from '@/lib/look';
 import { shops } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
 type Old = Partial<
@@ -45,129 +47,128 @@ export default function ShopsSettings({
 
     return (
         <>
-            <SetupNav shopId={shop.id} current="shop" />
-
-            <div className="max-w-2xl space-y-6">
-                <Heading
-                    title={shop.name}
-                    description="Shop settings. Changes are kept in the change history."
-                />
-                <Form
-                    key={key}
-                    {...shops.update.form(shop.id)}
-                    options={{ preserveScroll: true }}
-                    disableWhileProcessing
-                    className="flex max-w-md flex-col gap-6"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <FormError errors={errors} />
-                            <Field
-                                id="settings-name"
-                                name="name"
-                                label="Shop name"
-                                defaultValue={old.name ?? shop.name}
-                                error={errors.name}
-                            />
-                            <Field
+            <PageHeader label="Setup" title={shop.name}>
+                Shop settings. Changes are kept in the change history.
+            </PageHeader>
+            <SetupTabs shopId={shop.id} current="shop" />
+            <Form
+                key={key}
+                {...shops.update.form(shop.id)}
+                options={{ preserveScroll: true }}
+                disableWhileProcessing
+                className={cn(
+                    PANEL,
+                    'grid grid-cols-1 gap-5 min-[821px]:grid-cols-2',
+                )}
+            >
+                {({ errors, processing }) => (
+                    <>
+                        <FormError errors={errors} className="col-span-full" />
+                        <Field
+                            id="settings-name"
+                            name="name"
+                            label="Shop name"
+                            defaultValue={old.name ?? shop.name}
+                            error={errors.name}
+                        />
+                        <Field
+                            id="settings-zone"
+                            label="Time zone"
+                            hint="Times on every page of this shop are shown in this zone."
+                            error={errors.time_zone}
+                        >
+                            <Choice
                                 id="settings-zone"
-                                label="Time zone"
-                                hint="Times on every page of this shop are shown in this zone."
-                                error={errors.time_zone}
-                            >
-                                <Choice
-                                    id="settings-zone"
-                                    searchable
-                                    name="time_zone"
-                                    defaultValue={
-                                        old.time_zone ?? shop.time_zone
-                                    }
-                                    aria-invalid={
-                                        errors.time_zone ? true : undefined
-                                    }
-                                    aria-describedby="settings-zone-hint"
-                                    options={time_zones.map((z) => ({
-                                        value: z,
-                                        label: z,
-                                    }))}
-                                />
-                            </Field>
-                            <Field
-                                id="settings-gap"
-                                name="gap_threshold_s"
-                                label="Gap after (seconds)"
-                                hint="A plug silent this long is recorded as a gap. 5 to 300 seconds."
-                                inputMode="numeric"
-                                defaultValue={
-                                    old.gap_threshold_s ??
-                                    String(shop.gap_threshold_s)
+                                searchable
+                                name="time_zone"
+                                defaultValue={old.time_zone ?? shop.time_zone}
+                                aria-invalid={
+                                    errors.time_zone ? true : undefined
                                 }
-                                error={errors.gap_threshold_s}
+                                aria-describedby="settings-zone-hint"
+                                options={time_zones.map((z) => ({
+                                    value: z,
+                                    label: z,
+                                }))}
                             />
-                            <Field
-                                id="settings-currency"
-                                label="Currency"
-                                hint={
-                                    currency_locked
-                                        ? 'Fixed: this shop has sales in it.'
-                                        : 'Prices and sales are in this currency. It is fixed once the shop has a sale.'
-                                }
-                                error={errors.currency}
-                            >
-                                {currency_locked ? (
-                                    <>
-                                        <input
-                                            type="hidden"
-                                            name="currency"
-                                            value={shop.currency}
-                                        />
-                                        <p
-                                            id="settings-currency"
-                                            className="text-sm font-medium"
-                                        >
-                                            {shop.currency} —{' '}
-                                            {currencyName.of(shop.currency)}
-                                        </p>
-                                    </>
-                                ) : (
-                                    <Choice
-                                        id="settings-currency"
-                                        searchable
+                        </Field>
+                        <Field
+                            id="settings-gap"
+                            name="gap_threshold_s"
+                            label="Gap after (seconds)"
+                            hint="A plug silent this long is recorded as a gap. 5 to 300 seconds."
+                            inputMode="numeric"
+                            defaultValue={
+                                old.gap_threshold_s ??
+                                String(shop.gap_threshold_s)
+                            }
+                            error={errors.gap_threshold_s}
+                        />
+                        <Field
+                            id="settings-currency"
+                            label="Currency"
+                            hint={
+                                currency_locked
+                                    ? 'Fixed: this shop has sales in it.'
+                                    : 'Prices and sales are in this currency. It is fixed once the shop has a sale.'
+                            }
+                            error={errors.currency}
+                        >
+                            {currency_locked ? (
+                                <>
+                                    <input
+                                        type="hidden"
                                         name="currency"
-                                        defaultValue={
-                                            old.currency ?? shop.currency
-                                        }
-                                        aria-invalid={
-                                            errors.currency ? true : undefined
-                                        }
-                                        aria-describedby="settings-currency-hint"
-                                        options={currencyOptions(shop.currency)}
+                                        value={shop.currency}
                                     />
-                                )}
-                            </Field>
-                            <Button
-                                type="submit"
-                                className="self-start"
-                                disabled={processing}
-                                aria-busy={processing || undefined}
-                            >
-                                {processing ? 'Saving…' : 'Save the settings'}
-                            </Button>
-                        </>
-                    )}
-                </Form>
-                <p className="text-sm text-muted-foreground">
-                    Another shop?{' '}
-                    <Link
-                        href={shops.create.url()}
-                        className="font-medium text-foreground underline underline-offset-4"
-                    >
-                        Add a shop
-                    </Link>
-                </p>
-            </div>
+                                    <p
+                                        id="settings-currency"
+                                        className="font-semibold"
+                                    >
+                                        {shop.currency} —{' '}
+                                        {currencyName.of(shop.currency)}
+                                    </p>
+                                </>
+                            ) : (
+                                <Choice
+                                    id="settings-currency"
+                                    searchable
+                                    name="currency"
+                                    defaultValue={old.currency ?? shop.currency}
+                                    aria-invalid={
+                                        errors.currency ? true : undefined
+                                    }
+                                    aria-describedby="settings-currency-hint"
+                                    options={currencyOptions(shop.currency)}
+                                />
+                            )}
+                        </Field>
+                        <Button
+                            type="submit"
+                            className="col-span-full justify-self-start"
+                            disabled={processing}
+                            aria-busy={processing || undefined}
+                        >
+                            {processing ? 'Saving…' : 'Save the settings'}
+                        </Button>
+                    </>
+                )}
+            </Form>
+            <p className="text-muted-foreground">
+                Another shop?{' '}
+                <Link
+                    href={shops.create.url()}
+                    className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
+                >
+                    Add a shop
+                </Link>
+            </p>
         </>
     );
 }
 
-ShopsSettings.layout = { title: 'Shop settings', section: 'setup' };
+ShopsSettings.layout = {
+    title: 'Shop settings',
+    section: 'setup',
+    tint: '#333333',
+};

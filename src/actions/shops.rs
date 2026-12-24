@@ -1,4 +1,3 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
@@ -6,6 +5,7 @@ use serde_json::{Map, Value, json};
 use super::Refusal;
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Plug, Sale, Shop};
 use crate::services::recorder::Recorder;
+use crate::support::transaction;
 
 /// A shop to open; the input rules have already checked the name and time zone.
 #[derive(Debug, Clone)]
@@ -25,7 +25,7 @@ pub struct ShopChanges {
 }
 
 pub async fn create(actor: Uuid, new: NewShop, now_ms: i64) -> laravel::Result<Shop> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         refuse_taken_name(&new.name, None).await?;
         let shop = create!(Shop {
             name: new.name.clone(),
@@ -61,7 +61,7 @@ pub async fn update(
         currency,
     } = changes;
     let currency = currency.filter(|c| *c != shop.currency);
-    let shop = db::transaction(async |_| {
+    let shop = transaction::write(async || {
         if let Some(n) = &name {
             refuse_taken_name(n, Some(shop.id)).await?;
         }

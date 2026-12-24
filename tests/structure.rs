@@ -91,3 +91,19 @@ fn cycle_detection_uses_no_durations_or_wall_clock() {
         }
     }
 }
+
+/// A plain `db::transaction` that reads before it writes fails when another connection writes.
+#[test]
+fn transactions_go_through_the_shared_helpers() {
+    for file in rust_files(&root().join("src")) {
+        if file.ends_with("src/support/transaction.rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(
+            !text.contains("db::transaction"),
+            "{} opens its own transaction; use support::transaction",
+            file.display()
+        );
+    }
+}

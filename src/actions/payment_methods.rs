@@ -2,7 +2,6 @@
 //! payment code, and change its name, whether it is offered, whether it asks for a reference
 //! number, and the account's full name.
 
-use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 
@@ -10,6 +9,7 @@ use super::Refusal;
 use super::method_versions::{self, Setting, Settings};
 use super::payment_codes::{self, NewCode};
 use crate::models::{PaymentCode, PaymentMethod, PaymentMethodVersion};
+use crate::support::transaction;
 
 /// Cash is not in the list of methods, and no method may look like it (015 research R4).
 const CASH: &str = "Cash";
@@ -37,7 +37,7 @@ pub async fn create(
     now_ms: i64,
 ) -> laravel::Result<PaymentMethodVersion> {
     let name = new.name.trim();
-    db::transaction(async |_| {
+    transaction::write(async || {
         refuse_taken_name(shop, name, None).await?;
         let method = create!(PaymentMethod {
             shop_id: shop,
@@ -77,7 +77,7 @@ pub async fn update(
     changes: MethodChanges,
     now_ms: i64,
 ) -> laravel::Result<PaymentMethodVersion> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let old = method.current().await?;
         let mut settings = Settings::from(&old);
         if let Some(name) = &changes.name {

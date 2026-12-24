@@ -27,7 +27,6 @@ export default function MethodChanges({
     const opens = (what: 'edit' | 'code', label: string) => (
         <Button
             variant="outline"
-            size="sm"
             aria-expanded={open === what}
             aria-controls={panel}
             onClick={() => setOpen(open === what ? null : what)}
@@ -42,14 +41,14 @@ export default function MethodChanges({
                 {opens('edit', 'Edit')}
                 {opens('code', method.code ? 'New code' : 'Add a code')}
                 {method.code && (
-                    <Button variant="outline" size="sm" onClick={onTry}>
+                    <Button variant="outline" onClick={onTry}>
                         Try the code
                     </Button>
                 )}
                 <OnOff method={method} />
             </div>
             {open && (
-                <div id={panel} className="w-full pt-1 pb-2">
+                <div id={panel}>
                     {open === 'edit' ? (
                         <EditForm method={method} onSaved={close} />
                     ) : (
@@ -136,7 +135,6 @@ function OnOff({ method }: { method: PaymentMethodRow }) {
     if (!method.active) {
         return (
             <Button
-                size="sm"
                 disabled={busy}
                 aria-busy={busy || undefined}
                 onClick={() => setActive('1')}
@@ -154,7 +152,6 @@ function OnOff({ method }: { method: PaymentMethodRow }) {
             busyLabel="Turning off…"
             processing={busy}
             variant="outline"
-            size="sm"
             onConfirm={() => setActive('0')}
         >
             Turn off

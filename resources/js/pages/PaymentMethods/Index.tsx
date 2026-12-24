@@ -3,15 +3,20 @@ import { useState } from 'react';
 import CodeReader from '@/components/CodeReader';
 import CodeTrial from '@/components/CodeTrial';
 import FormError from '@/components/FormError';
-import Heading from '@/components/Heading';
+import Initial from '@/components/Initial';
 import MethodChanges from '@/components/MethodChanges';
 import MethodFields from '@/components/MethodFields';
-import SetupNav from '@/components/SetupNav';
+import PageHeader from '@/components/PageHeader';
+import Row from '@/components/Row';
+import SectionHeading from '@/components/SectionHeading';
+import SetupTabs from '@/components/SetupTabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { accountText } from '@/lib/labels';
+import { accountText, paidBy } from '@/lib/labels';
+import { PANEL } from '@/lib/look';
 import { paymentMethods as routes } from '@/lib/routes';
 import { dayText, zone } from '@/lib/time';
+import { cn } from '@/lib/utils';
 import type { MethodCode, PaymentMethodRow, SharedProps } from '@/types';
 
 /** How customers can pay (015 US1, US3, US5, US6). A change applies to new sales only. */
@@ -28,63 +33,69 @@ export default function PaymentMethods({
 
     return (
         <>
-            <SetupNav shopId={shop.id} current="payment-methods" />
+            <PageHeader label="Setup" title="Payment methods">
+                <p>How customers can pay.</p>
+                <p className="mt-1 text-sm">
+                    A change applies to sales from then on; past sales keep what
+                    they were made with.
+                </p>
+            </PageHeader>
+            <SetupTabs shopId={shop.id} current="payment-methods" />
 
-            <div className="max-w-2xl space-y-4">
-                <Heading
-                    title="Payment methods"
-                    description="How customers can pay. A change applies to sales from then on; past sales keep what they were made with."
-                />
-                {adding === null && (
-                    <div className="flex flex-wrap gap-3">
-                        <Button onClick={() => setAdding('code')}>
-                            From a QR code
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() => setAdding('name')}
-                        >
-                            Without a code
-                        </Button>
-                    </div>
-                )}
-                {adding === 'code' && (
-                    <div className="max-w-md rounded-xl border p-4">
-                        <CodeReader
-                            shopId={shop.id}
-                            onClose={close}
-                            onSaved={(id) => {
-                                close();
-                                setTrying(id ?? null);
-                            }}
-                        />
-                    </div>
-                )}
-                {adding === 'name' && (
-                    <AddMethod shopId={shop.id} onClose={close} />
-                )}
-            </div>
+            {adding === null && (
+                <div className="flex flex-wrap gap-3">
+                    <Button onClick={() => setAdding('code')}>
+                        From a QR code
+                    </Button>
+                    <Button variant="outline" onClick={() => setAdding('name')}>
+                        Without a code
+                    </Button>
+                </div>
+            )}
+            {adding === 'code' && (
+                <div className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}>
+                    <SectionHeading>New payment method</SectionHeading>
+                    <CodeReader
+                        shopId={shop.id}
+                        onClose={close}
+                        onSaved={(id) => {
+                            close();
+                            setTrying(id ?? null);
+                        }}
+                    />
+                </div>
+            )}
+            {adding === 'name' && (
+                <AddMethod shopId={shop.id} onClose={close} />
+            )}
 
-            <ul className="max-w-2xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
-                <li className="space-y-1 px-4 py-3">
-                    <h2 className="text-sm font-medium">Cash</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Always offered
-                    </p>
-                </li>
+            <ul className="flex flex-col gap-3">
+                <Row picture={<MethodPicture name={CASH} />} title={CASH}>
+                    Always offered
+                </Row>
                 {methods.map((method) => (
-                    <li
+                    <Row
                         key={method.id}
                         id={`method-${method.id}`}
-                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                        picture={<MethodPicture name={method.name} />}
+                        title={
+                            <span className="flex flex-wrap items-center gap-2">
+                                {method.name}
+                                {!method.active && (
+                                    <Badge variant="secondary">Off</Badge>
+                                )}
+                            </span>
+                        }
+                        below={
+                            <MethodChanges
+                                shopId={shop.id}
+                                method={method}
+                                onTry={() => setTrying(method.id)}
+                            />
+                        }
                     >
                         <MethodDetails method={method} tz={shop.time_zone} />
-                        <MethodChanges
-                            shopId={shop.id}
-                            method={method}
-                            onTry={() => setTrying(method.id)}
-                        />
-                    </li>
+                    </Row>
                 ))}
             </ul>
 
@@ -100,7 +111,17 @@ export default function PaymentMethods({
     );
 }
 
-PaymentMethods.layout = { title: 'Payment methods', section: 'setup' };
+PaymentMethods.layout = {
+    title: 'Payment methods',
+    section: 'setup',
+    tint: '#333333',
+};
+
+const CASH = paidBy(null);
+
+const MethodPicture = ({ name }: { name: string }) => (
+    <Initial name={name} className="size-16 self-start text-2xl" />
+);
 
 function AddMethod({
     shopId,
@@ -114,10 +135,11 @@ function AddMethod({
             {...routes.store.form(shopId)}
             onSuccess={onClose}
             disableWhileProcessing
-            className="flex max-w-md flex-col gap-6 rounded-xl border p-4"
+            className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
         >
             {({ processing, errors }) => (
                 <>
+                    <SectionHeading>New payment method</SectionHeading>
                     <FormError errors={errors} />
                     <MethodFields id="method" errors={errors} />
                     <div className="flex gap-3">
@@ -150,11 +172,7 @@ function MethodDetails({
     tz: string;
 }) {
     return (
-        <div className="min-w-0 space-y-1 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2 text-foreground">
-                <h2 className="truncate font-medium">{method.name}</h2>
-                {!method.active && <Badge variant="secondary">Off</Badge>}
-            </div>
+        <>
             <p>{method.code ? accountText(method.code) : 'No code'}</p>
             {method.code && <p>{amountText(method.code, tz)}</p>}
             <p>
@@ -162,7 +180,7 @@ function MethodDetails({
                     ? 'Reference number needed'
                     : 'No reference number'}
             </p>
-        </div>
+        </>
     );
 }
 

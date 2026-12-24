@@ -1,9 +1,9 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::models::{AuditAction, AuditEntity, AuditEntry, Event, EventKind, NewAuditEntry, Plug};
+use crate::support::transaction;
 
 /// Where a plug is and what it belongs to, for the changes the recorder makes on its own.
 #[derive(Debug, Clone, Copy)]
@@ -15,7 +15,7 @@ pub struct PlugRef {
 
 /// Fills a plug's unknown model from its own report, audited as the server's `device/update`.
 pub async fn fill_model(at: PlugRef, model: &str) -> laravel::Result<bool> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let filled = update!(
             Plug::query()
                 .filter(Plug::id.eq(at.plug))
@@ -48,7 +48,7 @@ pub async fn move_address(
     new: &str,
     now_ms: i64,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         update!(Plug::query().filter(Plug::id.eq(at.plug)) {
             last_ip: Some(new.to_owned()),
         })

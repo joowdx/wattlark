@@ -102,3 +102,24 @@ impl Fixture {
         (self.shop, self.machine, self.device)
     }
 }
+
+/// `count` machines of `shop`, each with its plug and in a cycle that began now.
+pub async fn running_machines(t: &Api, shop: Uuid, count: usize) -> Vec<Uuid> {
+    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
+    let macs: Vec<String> = (1..=count)
+        .map(|i| format!("AA:BB:CC:DD:EF:{i:02X}"))
+        .collect();
+    for (i, mac) in macs.iter().enumerate() {
+        t.add_plug(&format!("192.168.1.{}", 101 + i), mac);
+    }
+    t.scan(shop, account).await.assert_ok();
+    let mut machines = Vec::new();
+    for (i, mac) in macs.iter().enumerate() {
+        let machine = t.create_machine(shop, &format!("Washer {}", i + 1)).await;
+        let plug = t.register(shop, account, mac, Some(machine)).await;
+        plug.assert_status(201);
+        start_run(t, (shop, machine, id(&plug)), t.now()).await;
+        machines.push(machine);
+    }
+    machines
+}

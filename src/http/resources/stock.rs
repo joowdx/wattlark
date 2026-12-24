@@ -70,6 +70,7 @@ pub struct StockRow {
     pub id: Uuid,
     pub name: String,
     pub unit: Option<String>,
+    pub colour: Option<i64>,
     pub low_stock: Option<i64>,
     pub on_hand: i64,
     pub low: bool,
@@ -101,6 +102,7 @@ impl StockRow {
                     id: item.id,
                     name: item.name,
                     unit: item.unit,
+                    colour: item.colour,
                     low_stock: item.low_stock,
                 }
             })

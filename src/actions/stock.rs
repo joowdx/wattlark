@@ -12,6 +12,7 @@ use crate::models::{
     StockType, User, WriteOffReason,
 };
 use crate::services::stock_ledger;
+use crate::support::transaction;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -21,12 +22,14 @@ pub enum Submission {
     Count,
 }
 
+#[derive(Clone)]
 pub struct NewStock {
     pub submit_key: String,
     pub kind: Submission,
     pub lines: Vec<NewStockLine>,
 }
 
+#[derive(Clone)]
 pub struct NewStockLine {
     pub item_id: Uuid,
     pub quantity: Option<i64>,
@@ -50,7 +53,7 @@ pub async fn record(
     if let Some(recorded) = known(shop.id, &new.submit_key).await? {
         return Ok(recorded);
     }
-    let stored = db::transaction(async |_| store(actor, shop, &new, phone, made).await).await;
+    let stored = transaction::write(async || store(actor, shop, &new, phone, made).await).await;
     match stored {
         Ok(entries) => Ok(Recorded {
             entries,
@@ -147,7 +150,7 @@ pub async fn reverse(
     let Some(note) = note(&Some(note_text.to_owned())) else {
         return Err(Refusal::invalid("note", "Say why this entry is wrong."));
     };
-    let stored = db::transaction(async |_| {
+    let stored = transaction::write(async || {
         let reversal = create!(StockEntry {
             shop_id: entry.shop_id,
             item_id: entry.item_id,

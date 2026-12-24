@@ -15,7 +15,9 @@ import type { CounterMethod } from '@/types';
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
-        props: { currentShop: { id: 'shop-1', name: 'Main' } },
+        props: {
+            currentShop: { id: 'shop-1', name: 'Main', currency: 'PHP' },
+        },
     }),
 }));
 

@@ -1,7 +1,6 @@
 //! Stores what each machine's detector decides (contracts/detector.md, Journal). Every write is
 //! idempotent, so replaying stored readings never duplicates or loses a record (FR-011).
 
-use laravel::db;
 use laravel::str::Uuid;
 
 use super::{Detector, OpenCycle, Output, Sample};
@@ -9,6 +8,7 @@ use crate::models::{
     ApplianceProfile, Cycle, CycleClosing, CycleGap, Event, Machine, ProfileParams, Reading, Shop,
     UnrecognisedActivity, Witness,
 };
+use crate::support::transaction;
 
 /// How far back a restart replays stored readings.
 pub const RESUME_MAX_MS: i64 = 86_400_000;
@@ -117,7 +117,7 @@ pub async fn apply(w: Witness, outputs: &[Output]) -> laravel::Result<()> {
     if outputs.is_empty() {
         return Ok(());
     }
-    db::transaction(async |_| {
+    transaction::write(async || {
         for o in outputs {
             apply_one(w, *o).await?;
         }

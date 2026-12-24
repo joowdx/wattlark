@@ -1,7 +1,6 @@
 //! First run: the owner account (001 FR-021). Allowed once; the loopback rule for the setup
 //! screen is middleware.
 
-use laravel::db;
 use laravel::http::StatusCode;
 use laravel::model::create;
 use serde_json::json;
@@ -9,6 +8,7 @@ use serde_json::json;
 use super::Refusal;
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Role, User};
 use crate::services::Secret;
+use crate::support::transaction;
 
 pub async fn create_owner(
     username: String,
@@ -17,7 +17,7 @@ pub async fn create_owner(
 ) -> laravel::Result<User> {
     // Hashed before the transaction so the slow part holds no lock.
     let hash = laravel::hash::make(password.expose()).await?;
-    db::transaction(async |_| {
+    transaction::write(async || {
         if User::query().exists().await? {
             return Err(Refusal::error(
                 StatusCode::CONFLICT,

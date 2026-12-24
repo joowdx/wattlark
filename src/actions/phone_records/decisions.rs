@@ -13,7 +13,7 @@ use crate::models::{
     Phone, PhoneRecord, RecordKind, Shop, User,
 };
 use crate::services::phone_ledger;
-use crate::support::shop_time;
+use crate::support::{shop_time, transaction};
 
 const CANNOT: &str = "The server cannot store it.";
 
@@ -34,7 +34,7 @@ pub async fn decide(
     now_ms: i64,
 ) -> laravel::Result<HeldDecision> {
     refuse_second(record, now_ms).await?;
-    let store = db::transaction(async |_| {
+    let store = transaction::write(async || {
         let decision = write(owner, record, answer, now_ms).await?;
         if answer.outcome == HeldOutcome::Accept {
             Box::pin(accept(owner, record, work, answer.anyway)).await?;

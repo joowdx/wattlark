@@ -1,12 +1,20 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Fragment, useState } from 'react';
-import Field from '@/components/Field';
-import Heading from '@/components/Heading';
+import { PlugIcon, StoreIcon, WashingMachineIcon } from 'lucide-react';
+import { useState } from 'react';
+import CauseText from '@/components/CauseText';
 import Choice from '@/components/Choice';
+import DataTable from '@/components/DataTable';
+import DateField from '@/components/DateField';
+import Empty from '@/components/Empty';
+import Field from '@/components/Field';
+import FiltersForm from '@/components/Filters';
+import Named from '@/components/Named';
+import PageHeader from '@/components/PageHeader';
+import Picture from '@/components/Picture';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/useNow';
-import { causeText, useLabels } from '@/lib/labels';
+import { useLabels } from '@/lib/labels';
 import {
     durationText,
     fmtInZone,
@@ -60,7 +68,7 @@ function eventsUrl(shopId: string, q: Record<string, string> = {}): string {
 }
 
 /**
- * The shop's events, newest first, grouped by local day (005 AS4-1 to AS4-3). The filters are a
+ * The shop's events, newest first, each with its local day (005 AS4-1 to AS4-3). The filters are a
  * `GET` form, so the address keeps the view; "Older events" carries `before_id`.
  */
 export default function Events({
@@ -80,38 +88,30 @@ export default function Events({
 
     return (
         <>
-            <div className="space-y-4">
-                <Heading
-                    title="Events"
-                    description={`Every gap and plug event, with its cause. Times in ${time_zone}.`}
-                />
-                <FilterForm
-                    shopId={shopId}
-                    filters={filters}
-                    fields={fields}
-                    machines={machines}
-                />
-            </div>
+            <PageHeader label="Events" title="Events">
+                What went wrong, and when. Times in {time_zone}.
+            </PageHeader>
+            <FilterForm
+                key={JSON.stringify(filters)}
+                shopId={shopId}
+                filters={filters}
+                fields={fields}
+                machines={machines}
+            />
 
             {newest && (
-                <p className="text-sm">
-                    <Link
-                        href={eventsUrl(shopId, query(filters))}
-                        className="font-medium underline underline-offset-4"
-                    >
-                        Newest events
-                    </Link>
-                </p>
+                <Link
+                    href={eventsUrl(shopId, query(filters))}
+                    className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+                >
+                    Newest events
+                </Link>
             )}
 
             {events.length === 0 ? (
-                !refused && (
-                    <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-                        No events match.
-                    </p>
-                )
+                !refused && <Empty>No events match.</Empty>
             ) : (
-                <EventList events={events} tz={tz} now={now} />
+                <EventTable events={events} tz={tz} now={now} />
             )}
 
             {older_before_id !== null && (
@@ -136,7 +136,7 @@ export default function Events({
     );
 }
 
-Events.layout = { title: 'Events', section: 'events' };
+Events.layout = { title: 'Events', section: 'events', tint: '#7D2013' };
 
 function FilterForm({
     shopId,
@@ -150,14 +150,14 @@ function FilterForm({
     machines: Props['machines'];
 }) {
     const labels = useLabels();
+    const [days, setDays] = useState({ from: filters.from, to: filters.to });
     const [processing, setProcessing] = useState(false);
     const action = shopEvents.index.url(shopId);
 
     return (
         // A GET form: without script the browser sends it as is; with script the empty
         // filters are left out of the address.
-        <form
-            key={JSON.stringify(filters)}
+        <FiltersForm
             action={action}
             method="get"
             onSubmit={(e) => {
@@ -170,9 +170,12 @@ function FilterForm({
                     onFinish: () => setProcessing(false),
                 });
             }}
-            className="grid grid-cols-2 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs md:flex md:flex-wrap md:items-end"
         >
-            <Field id="filter-machine" label="Machine">
+            <Field
+                id="filter-machine"
+                label="Machine"
+                className="min-[821px]:w-44"
+            >
                 <Choice
                     id="filter-machine"
                     name="machine_id"
@@ -186,7 +189,7 @@ function FilterForm({
                     ]}
                 />
             </Field>
-            <Field id="filter-kind" label="Kind">
+            <Field id="filter-kind" label="Kind" className="min-[821px]:w-44">
                 <Choice
                     id="filter-kind"
                     name="kind"
@@ -200,7 +203,11 @@ function FilterForm({
                     ]}
                 />
             </Field>
-            <Field id="filter-cause" label="Cause" className="col-span-2">
+            <Field
+                id="filter-cause"
+                label="Cause"
+                className="col-span-2 min-[821px]:w-64"
+            >
                 <Choice
                     id="filter-cause"
                     name="cause"
@@ -214,20 +221,20 @@ function FilterForm({
                     ]}
                 />
             </Field>
-            <Field
+            <DateField
                 id="filter-from"
                 name="from"
-                type="date"
                 label="From"
-                defaultValue={filters.from}
+                value={days.from}
+                onChange={(from) => setDays({ ...days, from })}
                 error={fields.from}
             />
-            <Field
+            <DateField
                 id="filter-to"
                 name="to"
-                type="date"
                 label="To"
-                defaultValue={filters.to}
+                value={days.to}
+                onChange={(to) => setDays({ ...days, to })}
                 error={fields.to}
             />
             <div className="col-span-2 flex items-center gap-3">
@@ -241,12 +248,12 @@ function FilterForm({
                 </Button>
                 <Link
                     href={shopEvents.index.url(shopId)}
-                    className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 md:min-h-9"
+                    className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
                 >
                     Clear
                 </Link>
             </div>
-        </form>
+        </FiltersForm>
     );
 }
 
@@ -270,29 +277,27 @@ function dayLabel(ms: number, tz: string, now: number): string {
     return day === yesterday ? `Yesterday, ${words}` : words;
 }
 
-/** `14:02:11 – now`, `11:45:27 – 11:46:05`, or one time for an instant event. */
-function span(e: Event, tz: string): string {
-    const start = timeOfDay(e.started_ms, tz);
-
+/** How long it took, or has taken so far; an instant event has no length. */
+function Lasted({ e, tz, now }: { e: Event; tz: string; now: number }) {
     if (e.ended_ms === null) {
-        return `${start} – now`;
+        return <>{durationText(now - e.started_ms)} so far</>;
     }
 
-    return e.ended_ms === e.started_ms
-        ? start
-        : `${start} – ${timeOfDay(e.ended_ms, tz)}`;
-}
-
-function length(e: Event, now: number): string | null {
     if (e.ended_ms === e.started_ms) {
-        return null;
+        return <>—</>;
     }
 
-    return durationText((e.ended_ms ?? now) - e.started_ms);
+    return (
+        <>
+            {durationText(e.ended_ms - e.started_ms)}
+            <div className="text-sm text-muted-foreground">
+                until {timeOfDay(e.ended_ms, tz)}
+            </div>
+        </>
+    );
 }
 
-/** One list grouped by day on a phone, a table on a wide screen (the mock-ups). */
-function EventList({
+function EventTable({
     events,
     tz,
     now,
@@ -301,147 +306,112 @@ function EventList({
     tz: string;
     now: number;
 }) {
-    const labels = useLabels();
-    const days: { label: string; events: Event[] }[] = [];
+    return (
+        <DataTable
+            label="Events"
+            rows={events}
+            rowKey={(e) => e.id}
+            rowProps={eventMarks}
+            columns={[
+                {
+                    key: 'machine',
+                    label: 'Machine',
+                    cell: (e) => (
+                        <Named picture={<PlacePicture event={e} />}>
+                            {e.place}
+                        </Named>
+                    ),
+                },
+                {
+                    key: 'what',
+                    label: 'What happened',
+                    cell: (e) => <What e={e} />,
+                },
+                {
+                    key: 'started',
+                    label: 'Started',
+                    cell: (e) => (
+                        <div
+                            title={fmtInZone(e.started_ms, tz)}
+                            className="tabular-nums"
+                        >
+                            {timeOfDay(e.started_ms, tz)}
+                            <div className="text-sm text-muted-foreground">
+                                {dayLabel(e.started_ms, tz, now)}
+                            </div>
+                        </div>
+                    ),
+                },
+                {
+                    key: 'lasted',
+                    label: 'Lasted',
+                    align: 'end',
+                    cell: (e) => (
+                        <div className="tabular-nums">
+                            <Lasted e={e} tz={tz} now={now} />
+                        </div>
+                    ),
+                },
+            ]}
+        />
+    );
+}
 
-    for (const e of events) {
-        const label = dayLabel(e.started_ms, tz, now);
-        const last = days.at(-1);
+function eventMarks(e: Event) {
+    return { id: `event-${e.id}`, 'data-event': e.id };
+}
 
-        if (last?.label === label) {
-            last.events.push(e);
-        } else {
-            days.push({ label, events: [e] });
-        }
-    }
+/** What it was, in the warning colour while it lasts, with its cause and detail. */
+function What({ e }: { e: Event }) {
+    const ongoing = e.ended_ms === null;
 
     return (
         <>
-            <div className="space-y-4 md:hidden">
-                {days.map((d) => (
-                    <Fragment key={d.label}>
-                        <section className="space-y-2">
-                            <h2 className="text-sm font-medium text-muted-foreground">
-                                {d.label}
-                            </h2>
-                            <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
-                                {d.events.map((e) => (
-                                    <li
-                                        key={e.id}
-                                        data-event={e.id}
-                                        className={cn(
-                                            'space-y-1 px-4 py-3 text-sm',
-                                            e.ended_ms === null &&
-                                                'border-l-2 border-l-destructive',
-                                        )}
-                                    >
-                                        <div className="flex justify-between gap-3">
-                                            <strong className="font-medium">
-                                                {e.word} · {e.place}
-                                            </strong>
-                                            <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                                                {span(e, tz)}
-                                            </span>
-                                        </div>
-                                        {e.cause && (
-                                            <p>{causeText(labels, e.cause)}</p>
-                                        )}
-                                        {e.ended_ms === null && (
-                                            <Badge variant="destructive">
-                                                Ongoing
-                                            </Badge>
-                                        )}
-                                        <div className="text-muted-foreground">
-                                            {[e.detail, length(e, now)]
-                                                .filter(Boolean)
-                                                .join('. ')}
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    </Fragment>
-                ))}
+            <div className="flex flex-wrap items-center gap-2">
+                <span
+                    className={cn(
+                        'font-semibold',
+                        ongoing && 'text-destructive',
+                    )}
+                >
+                    {e.word}
+                </span>
+                {ongoing && <Badge variant="destructive">Ongoing</Badge>}
             </div>
-
-            <div className="hidden overflow-hidden rounded-xl border bg-card shadow-xs md:block">
-                <table className="w-full caption-bottom text-left text-sm">
-                    <thead className="[&_tr]:border-b">
-                        <tr className="text-muted-foreground">
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                When
-                            </th>
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                Machine
-                            </th>
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                Event
-                            </th>
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                Cause and detail
-                            </th>
-                            <th
-                                scope="col"
-                                className="h-10 px-4 text-right font-medium"
-                            >
-                                Length
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="[&_tr:last-child]:border-0">
-                        {events.map((e) => (
-                            <tr
-                                key={e.id}
-                                id={`event-${e.id}`}
-                                data-event={e.id}
-                                className={cn(
-                                    'border-b align-top transition-colors hover:bg-muted/50',
-                                    e.ended_ms === null &&
-                                        'bg-destructive/5 dark:bg-destructive/10',
-                                )}
-                            >
-                                <td className="p-4">
-                                    <span title={fmtInZone(e.started_ms, tz)}>
-                                        {
-                                            dayLabel(
-                                                e.started_ms,
-                                                tz,
-                                                now,
-                                            ).split(',')[0]
-                                        }
-                                    </span>
-                                    <br />
-                                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                                        {span(e, tz)}
-                                    </span>
-                                </td>
-                                <td className="p-4 font-medium">{e.place}</td>
-                                <td className="p-4">
-                                    {e.word}
-                                    {e.ended_ms === null && (
-                                        <Badge
-                                            variant="destructive"
-                                            className="ml-2"
-                                        >
-                                            Ongoing
-                                        </Badge>
-                                    )}
-                                </td>
-                                <td className="p-4">
-                                    {e.cause && causeText(labels, e.cause)}
-                                    {e.cause && e.detail && <br />}
-                                    <span className="text-muted-foreground">
-                                        {e.detail}
-                                    </span>
-                                </td>
-                                <td className="p-4 text-right whitespace-nowrap tabular-nums">
-                                    {length(e, now) ?? '—'}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            {e.cause && <CauseText code={e.cause} className="block text-sm" />}
+            {e.detail && (
+                <div className="text-sm wrap-anywhere text-muted-foreground">
+                    {e.detail}
+                </div>
+            )}
         </>
+    );
+}
+
+/**
+ * The machine's picture. The frame knows the kind of the machines in use only, so one taken out
+ * of use, a plug and the whole shop get a sign instead.
+ */
+function PlacePicture({ event }: { event: Event }) {
+    const { frame } = usePage<SharedProps>().props;
+    const machine = frame?.machines.find((m) => m.id === event.machine_id);
+
+    if (machine) {
+        return <Picture kind={machine.kind} size={42} />;
+    }
+
+    const Sign = event.machine_id
+        ? WashingMachineIcon
+        : event.device_id
+          ? PlugIcon
+          : StoreIcon;
+
+    return (
+        <span
+            aria-hidden="true"
+            className="grid size-10.5 shrink-0 place-items-center rounded-md bg-[#333]"
+        >
+            <Sign className="size-5" />
+        </span>
     );
 }

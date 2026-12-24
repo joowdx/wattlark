@@ -1,0 +1,137 @@
+//! The System page's change-history rows (005 AS5-3), in the owner's words: people by name, amounts
+//! as money, and none of the times, ids and codes an entry keeps for the server's own checks.
+
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+use serde::Serialize;
+use serde_json::{Map, Value};
+
+use super::labels;
+use crate::models::{AuditEntry, Shop};
+use crate::support::Money;
+
+/// Parts of a key never shown, whatever an entry holds.
+const SECRET: [&str; 3] = ["password", "ciphertext", "nonce"];
+/// Keys that say nothing to the owner, or repeat the row's own words.
+const INTERNAL: [&str; 7] = [
+    "key", "seq", "payload", "record", "pending", "outcome", "type",
+];
+const INTERNAL_ENDS: [&str; 3] = ["_ms", "_key", "_certain"];
+
+/// "Machine #3f9a0c1e added — kind: washer; name: Washer 60", in its shop's time zone.
+#[derive(Debug, Serialize)]
+pub struct HistoryRow {
+    pub id: Uuid,
+    pub ts_ms: i64,
+    pub time_zone: String,
+    pub who: String,
+    pub what: String,
+}
+
+impl HistoryRow {
+    /// `shops` gives each entry its zone and currency; an entry of no shop takes the first shop's.
+    pub fn list(
+        entries: Vec<AuditEntry>,
+        shops: &[Shop],
+        names: &HashMap<Uuid, String>,
+    ) -> Vec<Self> {
+        entries
+            .into_iter()
+            .map(|e| {
+                let shop = shops
+                    .iter()
+                    .find(|s| Some(s.id) == e.shop_id)
+                    .or(shops.first());
+                Self {
+                    id: e.id,
+                    ts_ms: e.ts_ms,
+                    time_zone: shop.map_or("UTC", |s| &s.time_zone).to_owned(),
+                    who: match e.actor_user_id {
+                        None => "Server".to_owned(),
+                        Some(id) => names
+                            .get(&id)
+                            .cloned()
+                            .unwrap_or_else(|| format!("User #{}", short(id))),
+                    },
+                    what: what(&e, shop.map_or("PHP", |s| &s.currency)),
+                }
+            })
+            .collect()
+    }
+}
+
+fn what(e: &AuditEntry, currency: &str) -> String {
+    let done = format!(
+        "{} #{} {}",
+        labels::audit_entity(&e.entity),
+        short(e.entity_id),
+        labels::audit_action(&e.action)
+    );
+    match e.data_json() {
+        Value::Object(data) => match details(&data, currency) {
+            none if none.is_empty() => done,
+            some => format!("{done} — {some}"),
+        },
+        _ => done,
+    }
+}
+
+fn details(data: &Map<String, Value>, currency: &str) -> String {
+    let mut shown: Vec<_> = data.iter().filter(|(k, _)| tells(k)).collect();
+    shown.sort_by_key(|(k, _)| *k);
+    shown
+        .into_iter()
+        .filter_map(|(k, v)| {
+            Some(format!(
+                "{}: {}",
+                labels::audit_field(k),
+                text(k, v, currency)?
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn tells(key: &str) -> bool {
+    !SECRET.iter().any(|s| key.contains(s))
+        && !INTERNAL.contains(&key)
+        && !INTERNAL_ENDS.iter().any(|end| key.ends_with(end))
+}
+
+/// The value as the owner reads it; None for an empty one and for an id.
+fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
+    match value {
+        Value::Null => None,
+        Value::Bool(yes) => Some(if *yes { "yes" } else { "no" }.to_owned()),
+        Value::Number(n) if key.ends_with("_minor") => Some(Money(n.as_i64()?).format(currency)),
+        Value::Number(n) => Some(n.to_string()),
+        Value::String(s) if s.parse::<Uuid>().is_ok() => None,
+        Value::String(s) if key == "held_reason" => Some(s.replace('_', " ")),
+        Value::String(s) => Some(s.clone()),
+        Value::Array(lines) => {
+            let lines: Vec<_> = lines.iter().filter_map(sale_line).collect();
+            (!lines.is_empty()).then(|| lines.join(", "))
+        }
+        Value::Object(change) => Some(format!(
+            "{} to {}",
+            change.get("from")?.as_str()?,
+            change.get("to")?.as_str()?
+        )),
+    }
+}
+
+/// `2 × Detergent`, for one line of a recorded sale.
+fn sale_line(line: &Value) -> Option<String> {
+    Some(format!(
+        "{} × {}",
+        line.get("quantity")?,
+        line.get("item_name")?.as_str()?
+    ))
+}
+
+/// The random tail of a UUIDv7; its head is a timestamp shared by records made together.
+fn short(id: Uuid) -> String {
+    let s = id.to_string();
+    s[s.len() - 8..].to_owned()
+}

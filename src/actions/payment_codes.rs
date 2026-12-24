@@ -2,7 +2,6 @@
 //! and give a method the code the owner confirmed. The content is read again then, and everything
 //! known about the account comes from it.
 
-use laravel::db;
 use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -10,7 +9,10 @@ use laravel::str::Uuid;
 use super::Refusal;
 use super::method_versions::{self, Setting, Settings};
 use crate::models::{self, PaymentMethod, PaymentMethodVersion};
-use crate::support::payment_qr::{CodeRefusal, PaymentCode, picture};
+use crate::support::{
+    payment_qr::{CodeRefusal, PaymentCode, picture},
+    transaction,
+};
 
 /// What the owner confirmed.
 pub struct NewCode {
@@ -62,7 +64,7 @@ pub async fn replace(
     other_account: bool,
     now_ms: i64,
 ) -> laravel::Result<PaymentMethodVersion> {
-    db::transaction(async |_| {
+    transaction::write(async || {
         let version = method.current().await?;
         let mut settings = Settings::from(&version);
         let old = models::PaymentCode::of(&version).await?;

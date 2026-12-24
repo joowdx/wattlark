@@ -1,17 +1,19 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import Heading from '@/components/Heading';
+import type { ComponentProps } from 'react';
+import DataTable from '@/components/DataTable';
+import Empty from '@/components/Empty';
+import Initial from '@/components/Initial';
+import Named from '@/components/Named';
+import PageHeader from '@/components/PageHeader';
+import SectionHeading from '@/components/SectionHeading';
+import StatTile from '@/components/StatTile';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { PANEL } from '@/lib/look';
 import { auditVerifications, system } from '@/lib/routes';
 import { fmtInZone, zone } from '@/lib/time';
+import { cn } from '@/lib/utils';
 import type { VerifyResult } from '@/types';
 
 type HistoryRow = {
@@ -45,39 +47,35 @@ export default function System({
 
     return (
         <>
-            <Heading
-                title="System"
-                description="Storage, the change-history check and every change made."
-            />
+            <PageHeader label="System" title="System">
+                Storage, the change-history check and every change made.
+            </PageHeader>
 
-            <div className="grid max-w-4xl gap-4 md:grid-cols-2">
-                <Storage storage={storage} />
-                <Verify auditOk={audit_ok} result={verify ?? null} />
-            </div>
+            <Figures storage={storage} auditOk={audit_ok} />
+            <Verify result={verify ?? null} />
 
-            <section aria-labelledby="history" className="space-y-4">
-                <Heading
+            <section
+                aria-labelledby="history"
+                className="mt-2 flex flex-col gap-4"
+            >
+                <SectionHeading
                     id="history"
-                    variant="small"
-                    title="Change history"
-                    description="Newest first. Passwords are never shown."
-                />
+                    note="Newest first. Passwords are never shown."
+                >
+                    Change history
+                </SectionHeading>
 
                 {newest && (
-                    <p className="text-sm">
-                        <Link
-                            href={system.show.url()}
-                            className="font-medium underline underline-offset-4"
-                        >
-                            Newest changes
-                        </Link>
-                    </p>
+                    <Link
+                        href={system.show.url()}
+                        className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+                    >
+                        Newest changes
+                    </Link>
                 )}
 
                 {history.length === 0 ? (
-                    <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-                        No changes recorded yet.
-                    </p>
+                    <Empty>No changes recorded yet.</Empty>
                 ) : (
                     <History rows={history} />
                 )}
@@ -102,9 +100,15 @@ export default function System({
     );
 }
 
-System.layout = { title: 'System', section: 'system' };
+System.layout = { title: 'System', section: 'system', tint: '#0D5A4D' };
 
-function Storage({ storage }: { storage: Props['storage'] }) {
+function Figures({
+    storage,
+    auditOk,
+}: {
+    storage: Props['storage'];
+    auditOk: boolean;
+}) {
     const rows: [string, string][] = [
         ['Free space', storage.free],
         ['Readings use', storage.per_day],
@@ -112,78 +116,71 @@ function Storage({ storage }: { storage: Props['storage'] }) {
     ];
 
     return (
-        <Card className="gap-4">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+        <section aria-labelledby="storage" className="flex flex-col gap-4">
+            <SectionHeading
+                id="storage"
+                note="Estimated from the readings of the last day."
+            >
+                <span className="flex items-center gap-2">
                     Storage
                     {storage.low && <Badge variant="destructive">Low</Badge>}
-                </CardTitle>
-                <CardDescription>
-                    Estimated from the readings of the last day.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <dl className="divide-y text-sm">
-                    {rows.map(([label, value]) => (
-                        <div
-                            key={label}
-                            className="flex justify-between gap-4 py-2 first:pt-0 last:pb-0"
+                </span>
+            </SectionHeading>
+            <dl className="grid grid-cols-2 gap-3 wide:grid-cols-4">
+                {rows.map(([label, value]) => (
+                    <StatTile
+                        key={label}
+                        label={label}
+                        value={<span data-storage={label}>{value}</span>}
+                    />
+                ))}
+                <StatTile
+                    label="History check"
+                    value={
+                        <span
+                            className={
+                                auditOk ? 'text-good' : 'text-destructive'
+                            }
                         >
-                            <dt className="text-muted-foreground">{label}</dt>
-                            <dd
-                                className="text-right font-medium tabular-nums"
-                                data-storage={label}
-                            >
-                                {value}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            </CardContent>
-        </Card>
+                            {auditOk ? 'Intact' : 'Broken'}
+                        </span>
+                    }
+                />
+            </dl>
+        </section>
     );
 }
 
-function Verify({
-    auditOk,
-    result,
-}: {
-    auditOk: boolean;
-    result: VerifyResult | null;
-}) {
+function Verify({ result }: { result: VerifyResult | null }) {
     return (
-        <Card className="gap-4">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    History check
-                    <Badge variant={auditOk ? 'secondary' : 'destructive'}>
-                        {auditOk ? 'Intact' : 'Broken'}
-                    </Badge>
-                </CardTitle>
-                <CardDescription>
+        <section
+            aria-label="History check"
+            className={cn(PANEL, 'flex flex-col gap-4')}
+        >
+            {result && (
+                <Alert
+                    role="status"
+                    variant={result.ok ? 'default' : 'destructive'}
+                    className={cn(result.ok && 'bg-muted')}
+                    data-verify={result.ok ? 'intact' : 'broken'}
+                >
+                    <AlertTitle className="line-clamp-none">
+                        {result.ok ? 'Intact' : 'Broken'}
+                    </AlertTitle>
+                    <AlertDescription>
+                        {result.ok
+                            ? `All ${result.entries} entries check out.`
+                            : result.unrecorded
+                              ? `A ${result.unrecorded.what} (${result.unrecorded.id.slice(-8)}) is stored with no history entry. Changes are refused until it is repaired.`
+                              : `The chain breaks at entry ${result.first_bad_id?.slice(-8)}. Changes are refused until it is repaired.`}
+                    </AlertDescription>
+                </Alert>
+            )}
+            <div className="flex flex-wrap items-center gap-4">
+                <p className="min-w-50 flex-1 text-muted-foreground">
                     Every change is chained to the one before it. Checking walks
                     the whole chain.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                {result && (
-                    <Alert
-                        role="status"
-                        variant={result.ok ? 'default' : 'destructive'}
-                        data-verify={result.ok ? 'intact' : 'broken'}
-                    >
-                        <AlertTitle className="line-clamp-none">
-                            {result.ok ? 'Intact' : 'Broken'}
-                        </AlertTitle>
-                        <AlertDescription>
-                            {result.ok
-                                ? `All ${result.entries} entries check out.`
-                                : result.unrecorded
-                                  ? `A ${result.unrecorded.what} (${result.unrecorded.id.slice(-8)}) is stored with no history entry. Changes are refused until it is repaired.`
-                                  : `The chain breaks at entry ${result.first_bad_id?.slice(-8)}. Changes are refused until it is repaired.`}
-                        </AlertDescription>
-                    </Alert>
-                )}
+                </p>
                 <Form
                     {...auditVerifications.store.form()}
                     disableWhileProcessing
@@ -199,59 +196,46 @@ function Verify({
                         </Button>
                     )}
                 </Form>
-            </CardContent>
-        </Card>
+            </div>
+        </section>
     );
 }
 
 function History({ rows }: { rows: HistoryRow[] }) {
     return (
-        <>
-            <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs md:hidden">
-                {rows.map((r) => (
-                    <li key={r.id} data-id={r.id} className="space-y-1 p-4">
-                        <p className="text-sm">{r.what}</p>
-                        <p className="text-xs text-muted-foreground">
-                            {fmtInZone(r.ts_ms, zone(r.time_zone))} · {r.who}
-                        </p>
-                    </li>
-                ))}
-            </ul>
-
-            <div className="hidden overflow-hidden rounded-xl border bg-card shadow-xs md:block">
-                <table className="w-full caption-bottom text-left text-sm">
-                    <thead className="[&_tr]:border-b">
-                        <tr className="text-muted-foreground">
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                When
-                            </th>
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                Who
-                            </th>
-                            <th scope="col" className="h-10 px-4 font-medium">
-                                What
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="[&_tr:last-child]:border-0">
-                        {rows.map((r) => (
-                            <tr
-                                key={r.id}
-                                data-id={r.id}
-                                className="border-b align-top transition-colors hover:bg-muted/50"
-                            >
-                                <td className="p-4 whitespace-nowrap tabular-nums">
-                                    {fmtInZone(r.ts_ms, zone(r.time_zone))}
-                                </td>
-                                <td className="p-4 whitespace-nowrap">
-                                    {r.who}
-                                </td>
-                                <td className="p-4">{r.what}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </>
+        <DataTable
+            label="Change history"
+            rows={rows}
+            rowKey={(r) => r.id}
+            rowProps={(r) => ({ 'data-id': r.id }) as ComponentProps<'tr'>}
+            columns={[
+                {
+                    key: 'who',
+                    label: 'Who',
+                    cell: (r) => (
+                        <Named picture={<Initial name={r.who} />}>
+                            {r.who}
+                        </Named>
+                    ),
+                },
+                {
+                    key: 'what',
+                    label: 'Change',
+                    long: true,
+                    cell: (r) => (
+                        <span className="wrap-anywhere">{r.what}</span>
+                    ),
+                },
+                {
+                    key: 'when',
+                    label: 'When',
+                    cell: (r) => (
+                        <span className="whitespace-nowrap tabular-nums phone:whitespace-normal">
+                            {fmtInZone(r.ts_ms, zone(r.time_zone))}
+                        </span>
+                    ),
+                },
+            ]}
+        />
     );
 }
