@@ -3,16 +3,14 @@ package app.wattlark.attendant.ui.shift
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.ui.components.ConfirmSheet
-import app.wattlark.attendant.ui.components.formatMoney
 
-/** A void request needs a reason; the sale counts until the owner approves (AS1-8). */
+/** A void request needs a reason; [message] says what stays as it is until it is approved (AS1-8). */
 @Composable
-fun VoidRequestSheet(sale: Sale, currency: String, busy: Boolean, problem: String?, onSend: (String) -> Unit, onDismiss: () -> Unit) {
+fun VoidRequestSheet(message: String, busy: Boolean, problem: String?, onSend: (String) -> Unit, onDismiss: () -> Unit) {
     ConfirmSheet(
         title = stringResource(R.string.void_title),
-        message = stringResource(R.string.void_message, formatMoney(sale.totalMinor, currency)),
+        message = message,
         confirmLabel = stringResource(R.string.void_confirm),
         reasonLabel = stringResource(R.string.void_reason),
         busy = busy,

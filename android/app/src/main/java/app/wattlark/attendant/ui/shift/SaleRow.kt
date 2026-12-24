@@ -20,7 +20,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.PaidWhen
 import app.wattlark.attendant.api.PhotoState
+import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
@@ -42,11 +44,12 @@ import app.wattlark.attendant.ui.theme.PriceListPictures
 @Composable
 fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPictures, onMenu: () -> Unit) {
     val time = saleTime(sale, shop)
-    val payment = listOfNotNull(sale.method?.name ?: stringResource(R.string.sale_cash), sale.reference).joinToString(" · ")
+    val payment = paymentText(sale)
     val amount = formatMoney(sale.totalMinor, shop.currency)
     val state = listOfNotNull(
         R.string.sale_state_waiting.takeIf { waiting },
         sale.state.label.takeIf { !waiting || sale.state != SaleState.Recorded },
+        sale.taken?.undo?.label,
     ).map { stringResource(it) }.joinToString(" · ")
     val owner = sale.ownerName?.let { stringResource(R.string.sale_by_owner, it) }
     val spoken = listOfNotNull(sale.words, "$time, $payment", owner, amount, state).joinToString(", ")
@@ -67,12 +70,12 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPicture
                 }
                 Text("$time · $payment", style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
                 owner?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryText) }
-                if (waiting || sale.state != SaleState.Recorded) {
+                if (waiting || sale.state != SaleState.Recorded || sale.taken?.undo != null) {
                     Text(state, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning)
                 }
             }
         }
-        if (sale.canAskVoid || sale.hasPhoto) {
+        if (sale.canAskVoid || sale.hasPhoto || sale.taken != null) {
             RoundButton(R.drawable.ic_dots, stringResource(R.string.sale_more, time), onMenu, filled = false)
         } else {
             Spacer(Modifier.width(48.dp))
@@ -80,15 +83,24 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPicture
     }
 }
 
-/** What the row's menu button opens. */
+/** What the row's menu button opens; for money taken later, [onUndo] takes it back. */
 @Composable
-fun SaleActions(sale: Sale, shop: Shop, pictures: PriceListPictures, onPhoto: () -> Unit, onVoid: () -> Unit, onDismiss: () -> Unit) {
+fun SaleActions(
+    sale: Sale,
+    shop: Shop,
+    pictures: PriceListPictures,
+    onPhoto: () -> Unit,
+    onUndo: () -> Unit,
+    onVoid: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val photo = SheetAction(R.drawable.ic_photo, stringResource(R.string.sale_photo), onPhoto)
+    val undo = SheetAction(R.drawable.ic_void, stringResource(R.string.payment_undo), onUndo)
     val void = SheetAction(R.drawable.ic_void, stringResource(R.string.void_request), onVoid)
     ActionSheet(
         title = sale.words,
         facts = saleFacts(sale, shop),
-        actions = listOfNotNull(photo.takeIf { sale.hasPhoto }, void.takeIf { sale.canAskVoid }),
+        actions = listOfNotNull(photo.takeIf { sale.hasPhoto }, undo.takeIf { sale.taken?.canBeTakenBack == true }, void.takeIf { sale.canAskVoid }),
         onDismiss = onDismiss,
     ) { SalePicture(sale, pictures, it) }
 }
@@ -115,11 +127,32 @@ private val Sale.words: String
 /** Who sold it when that is the owner. */
 internal val Sale.ownerName: String? get() = recordedBy.takeIf { byOwner }
 
-/** Only the owner voids the owner's sales (011 AS1-7). */
-internal val Sale.canAskVoid: Boolean get() = !byOwner && (state == SaleState.Recorded || state == SaleState.VoidRejected)
+/** Only the owner voids the owner's sales (011 AS1-7), and only the shift that took an order's money asks for it (014 FR-037). */
+internal val Sale.canAskVoid: Boolean
+    get() = !byOwner && (state == SaleState.Recorded || state == SaleState.VoidRejected) && !isPaidElsewhere
 
-/** Its photo is with the server, or on its way there. */
-private val Sale.hasPhoto: Boolean get() = photo == PhotoState.Here || photo == PhotoState.Waiting
+private val Sale.isPaidElsewhere: Boolean get() = paid == PaidWhen.Later && taken == null
+
+private val Sale.hasPhoto: Boolean get() = (taken?.photo ?: photo).canBeShown
+
+/** The photo is with the server, or on its way there. */
+internal val PhotoState.canBeShown: Boolean get() = this == PhotoState.Here || this == PhotoState.Waiting
+
+/** "Cash", "Maya · 7012", or that an order is not paid, or was paid in another shift. */
+@Composable
+private fun paymentText(sale: Sale): String {
+    val taken = sale.taken
+    return when {
+        taken != null -> paidBy(taken.method, taken.reference)
+        sale.paid == PaidWhen.NotPaid -> stringResource(R.string.shift_not_paid)
+        sale.paid == PaidWhen.Later -> stringResource(R.string.payment_later)
+        else -> paidBy(sale.method, sale.reference)
+    }
+}
+
+@Composable
+internal fun paidBy(method: Ref?, reference: String?): String =
+    listOfNotNull(method?.name ?: stringResource(R.string.sale_cash), reference).joinToString(" · ")
 
 private val SaleState.label: Int
     get() = when (this) {

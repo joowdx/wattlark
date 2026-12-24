@@ -60,7 +60,8 @@ async fn f014_as6_1_the_queue_has_each_order_with_its_steps(app: Application) {
     assert_eq!(
         body["orders"],
         json!([{
-            "id": state.order.id, "key": key(2), "number": 1, "name": "Mrs. Reyes",
+            "id": state.order.id, "sale_id": state.sale.id, "key": key(2),
+            "number": 1, "name": "Mrs. Reyes",
             "sold_ms": sold_ms, "washes": 1, "dries": 1,
             "entries": [{
                 "id": state.entries[0].id, "key": state.entries[0].submit_key,

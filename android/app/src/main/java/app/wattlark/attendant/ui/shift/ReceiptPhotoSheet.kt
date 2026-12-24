@@ -23,10 +23,13 @@ import app.wattlark.attendant.ui.components.BusyIndicator
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SheetHead
 
-/** The photo of one sale's receipt, as wide as the sheet so that its text can be read (015 AS8-9). */
+/** The photo of one receipt, as wide as the sheet so that its text can be read (015 AS8-9). */
 @Composable
 fun ReceiptPhotoSheet(sheet: ShiftSheet.Photo, shop: Shop, onDismiss: () -> Unit) {
-    val facts = listOfNotNull(saleFacts(sheet.sale, shop), sheet.sale.reference).joinToString(" · ")
+    val facts = when (val of = sheet.of) {
+        is PhotoOf.ASale -> listOfNotNull(saleFacts(of.sale, shop), of.sale.reference)
+        is PhotoOf.APayment -> listOfNotNull(paymentFacts(of.payment, shop), of.payment.reference)
+    }.joinToString(" · ")
     AppSheet(onDismiss) {
         SheetHead(stringResource(R.string.photo_title), facts)
         Column(

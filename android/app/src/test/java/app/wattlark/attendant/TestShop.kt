@@ -8,8 +8,8 @@ import app.wattlark.attendant.api.HOST
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.Queue
-import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.api.httpsServer
@@ -83,6 +83,15 @@ class TestShop(private val folder: File) : AutoCloseable {
     /** Every record after this gets [outcome] with [body]; calls other than for the methods take the queued answers in turn. */
     fun answerRecords(body: String, outcome: String = "stored") {
         recordAnswer = { key, seq -> apiResponse(200, """{"results":[{"seq":$seq,"key":"$key","result":"$outcome","body":$body}],"through":$seq}""") }
+    }
+
+    /** As [answerRecords], for the next records one after another. */
+    fun answerInTurn(vararg answers: Pair<String, String>) {
+        val left = ArrayDeque(answers.toList())
+        recordAnswer = { key, seq ->
+            val (outcome, body) = left.removeFirst()
+            apiResponse(200, """{"results":[{"seq":$seq,"key":"$key","result":"$outcome","body":$body}],"through":$seq}""")
+        }
     }
 
     /** The shift that Ana has open, as the server last told the tablet. */

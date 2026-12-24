@@ -43,18 +43,29 @@ import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 import app.wattlark.attendant.ui.theme.PriceListPictures
 
-/** The Shift tab: the shift's facts, Close shift and Sign out, then own sales with their state. */
+/** The Shift tab: the shift's facts, Close shift and Sign out, the orders paid or owed, then own sales with their state. */
 @Composable
 fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftViewModel) {
     val shop = state.shop ?: return
     val shift = shown.shift
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val closeMenu = { menuFor = null }
+    val menu = { id: String -> { menuFor = id } }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item { ShiftHead(shown, state, shop, viewModel) }
+        if (shift.earlier.isNotEmpty()) item { ListHead(stringResource(R.string.shift_earlier)) }
+        items(shift.earlier, key = { it.id }) { PaymentRow(it, it.id in shown.waiting, shop, onMenu = menu(it.id)) }
+        if (shift.notPaid.isNotEmpty()) {
+            item { ListHead(stringResource(R.string.shift_not_paid)) }
+            items(shift.notPaid, key = { "unpaid ${it.order.id}" }) { UnpaidRow(it, shop) }
+        }
+        if (shift.sales.isNotEmpty() && (shift.earlier.isNotEmpty() || shift.notPaid.isNotEmpty())) {
+            item { ListHead(stringResource(R.string.shift_sales)) }
+        }
         if (shift.sales.isEmpty()) {
             item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
         }
-        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, state.pictures, onMenu = { menuFor = sale.id }) }
+        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, state.pictures, onMenu = menu(sale.id)) }
     }
     shift.sales.find { it.id == menuFor }?.let { sale ->
         SaleActions(
@@ -62,14 +73,33 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
             shop,
             state.pictures,
             onPhoto = {
-                menuFor = null
-                viewModel.showPhoto(sale)
+                closeMenu()
+                sale.taken?.let(viewModel::showPhoto) ?: viewModel.showPhoto(sale)
+            },
+            onUndo = {
+                closeMenu()
+                sale.taken?.let { viewModel.show(ShiftSheet.UndoPayment(it)) }
             },
             onVoid = {
-                menuFor = null
+                closeMenu()
                 viewModel.show(ShiftSheet.Void(sale))
             },
-            onDismiss = { menuFor = null },
+            onDismiss = closeMenu,
+        )
+    }
+    shift.earlier.find { it.id == menuFor }?.let { payment ->
+        PaymentActions(
+            payment,
+            shop,
+            onPhoto = {
+                closeMenu()
+                viewModel.showPhoto(payment)
+            },
+            onUndo = {
+                closeMenu()
+                viewModel.show(ShiftSheet.UndoPayment(payment))
+            },
+            onDismiss = closeMenu,
         )
     }
 }

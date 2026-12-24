@@ -7,6 +7,7 @@ import app.wattlark.attendant.api.RecordResult
 import app.wattlark.attendant.api.RecordsAnswer
 import app.wattlark.attendant.api.RecordsRequest
 import app.wattlark.attendant.api.refusalOf
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -14,7 +15,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
-import kotlin.time.Duration.Companion.seconds
 
 /** What came of recording something while the attendant looks on. */
 sealed interface Recorded {
@@ -30,6 +30,8 @@ sealed interface Recorded {
     /** The tablet has no room. Nothing is kept. */
     data object Full : Recorded
 }
+
+val Recorded.isOnRecord: Boolean get() = this is Recorded.Stored || this == Recorded.Kept
 
 /**
  * The one way to record anything (research R1): on the tablet first, then to the server. Only a clear

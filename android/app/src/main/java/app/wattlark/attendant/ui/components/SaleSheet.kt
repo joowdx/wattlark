@@ -2,24 +2,18 @@ package app.wattlark.attendant.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -27,27 +21,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.ui.sale.DraftLine
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.picture
 
-/** More would leave the lines no room above them. */
+/** Of the ways to pay other than cash: more would leave the lines no room above them. */
 private const val METHODS_IN_PLACE = 3
 
 /** What the sale needs; the view model owns all of it. */
@@ -62,13 +52,16 @@ data class SaleSheetModel(
     /** Null when the sale makes no order, so there is no bag to write on. */
     val name: String? = null,
     val offeredNames: List<String> = emptyList(),
-)
+) {
+    val makesOrder: Boolean get() = name != null
+}
 
 class SaleSheetActions(
     val onQuantity: (DraftLine, Long) -> Unit,
     val onRemove: (DraftLine) -> Unit,
     val onCash: () -> Unit,
     val onMethod: (String) -> Unit,
+    val onLater: () -> Unit,
     val onName: (String) -> Unit,
     val onConfirm: () -> Unit,
     val onDismiss: () -> Unit,
@@ -79,7 +72,8 @@ class SaleSheetActions(
 fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: SnackbarHostState) {
     BackHandler(onBack = actions.onDismiss)
     // With large text or many methods only Confirm stays in place, so the lines keep some room.
-    val scrolls = largeFont() || model.payment.methods.size > METHODS_IN_PLACE
+    val choices = model.payment.methods.size + if (model.makesOrder) 1 else 0
+    val scrolls = largeFont() || choices > METHODS_IN_PLACE
     Column(modifier = Modifier.fillMaxSize().background(saleBackground(model.lines)).topInset()) {
         BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)
         Box(modifier = Modifier.weight(1f)) {
@@ -96,7 +90,7 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
         Column(modifier = Modifier.background(AppColors.SaleFoot).padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp)) {
             if (!scrolls) Foot(model, actions, Modifier.padding(bottom = 12.dp))
             WideButton(
-                stringResource(R.string.sale_confirm, formatMoney(model.totalMinor, model.currency)),
+                if (model.payment.isLater) stringResource(R.string.pay_later_record) else stringResource(R.string.sale_confirm, formatMoney(model.totalMinor, model.currency)),
                 actions.onConfirm,
                 enabled = model.canConfirm,
                 busy = model.busy,
@@ -153,53 +147,12 @@ fun BigFigure(text: String, style: TextStyle, modifier: Modifier = Modifier, col
 @Composable
 private fun Foot(model: SaleSheetModel, actions: SaleSheetActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (model.payment.hasChoice) PaymentChoice(model.payment, actions)
+        if (model.payment.hasChoice || model.makesOrder) {
+            PaymentChoice(model.payment, actions.onCash, actions.onMethod, actions.onLater.takeIf { model.makesOrder })
+        }
         if (!model.payment.isKnown) {
             Text(stringResource(R.string.sale_only_cash_yet), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
         }
         model.problem?.let { ProblemText(it) }
-    }
-}
-
-/** Cash, then the methods, each of which opens its own screen; two in a row, or one with large text. */
-@Composable
-private fun PaymentChoice(payment: SalePayment, actions: SaleSheetActions) {
-    val columns = if (largeFont()) 1 else 2
-    val choices = listOf<PaymentMethod?>(null) + payment.methods
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
-        choices.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { method ->
-                    PaymentOption(method?.name ?: stringResource(R.string.sale_cash), method == payment.method, Modifier.weight(1f)) {
-                        if (method == null) actions.onCash() else actions.onMethod(method.id)
-                    }
-                }
-                repeat(columns - row.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PaymentOption(label: String, selected: Boolean, modifier: Modifier = Modifier, onSelect: () -> Unit) {
-    val highlight = MaterialTheme.colorScheme.primary
-    val shape = MaterialTheme.shapes.medium
-    Box(
-        contentAlignment = Alignment.CenterStart,
-        modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(shape)
-            .background(AppColors.PaymentOption)
-            .then(if (selected) Modifier.border(2.dp, highlight, shape) else Modifier)
-            .selectable(selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.titleSmall,
-            color = if (selected) highlight else AppColors.Text,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

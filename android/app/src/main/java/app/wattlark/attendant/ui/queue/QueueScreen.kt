@@ -112,7 +112,9 @@ private fun StageHead(stage: Stage, count: Int) {
 /** What was just marked, with its way back. */
 @Composable
 private fun StepRecorded(done: StepDone?, viewModel: QueueViewModel, snackbar: SnackbarHostState) {
-    val text = done?.let { stepText(it) }
+    val text = done?.let {
+        if (it.photoLost) "${stepText(it)}. ${stringResource(R.string.photo_not_saved)}" else stepText(it)
+    }
     val undo = stringResource(R.string.sale_undo)
     LaunchedEffect(done) {
         text ?: return@LaunchedEffect

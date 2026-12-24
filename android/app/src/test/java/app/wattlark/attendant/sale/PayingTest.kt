@@ -154,7 +154,7 @@ class PayingTest {
         val state = sale.state.first { it.problem != null }
 
         val kept = shop.records.records.first()
-        val used = state.problem as SaleProblem.ReferenceUsed
+        val used = (state.problem as SaleProblem.ReferenceUsed).used
         assertEquals(14_000L, used.totalMinor)
         assertEquals(shop.container.clock.timesOf(kept).first().ms, used.madeMs)
         assertEquals("the items are still there", 1, state.lines.size)

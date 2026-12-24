@@ -62,6 +62,8 @@ data class Load(
 @Serializable
 data class Order(
     val id: String,
+    /** Null while its sale is only on this tablet. */
+    @SerialName("sale_id") val saleId: String? = null,
     /** The key of the sale's record, when this tablet made it. */
     val key: String? = null,
     val number: Long,
@@ -116,7 +118,10 @@ data class LaterPayment(
     val photo: PhotoState = PhotoState.None,
     /** What became of the last request to take it back. */
     val undo: UndoState? = null,
-)
+) {
+    /** One request at a time, and again after one was rejected. */
+    val canBeTakenBack: Boolean get() = undo == null || undo == UndoState.Rejected
+}
 
 /** The answer to a request to take a payment back. */
 @Serializable

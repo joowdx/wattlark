@@ -44,8 +44,8 @@ import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Recorder
-import app.wattlark.attendant.records.SendWork
 import app.wattlark.attendant.records.Seller
+import app.wattlark.attendant.records.SendWork
 import app.wattlark.attendant.records.Sender
 import app.wattlark.attendant.records.ShopCache
 import app.wattlark.attendant.records.ShopDb
@@ -53,6 +53,7 @@ import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
 import app.wattlark.attendant.records.WaitingSales
+import app.wattlark.attendant.records.photo
 import app.wattlark.attendant.session.ServerSession
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
@@ -202,9 +203,11 @@ class AppContainer(
     /** Records [entry] for the signed-in attendant, whether or not the server is there. */
     suspend fun record(entry: Entry): Recorded = seller()?.let { recorder.record(it, entry) } ?: nobodySignedIn()
 
-    /** The same for a sale with the photo of its receipt. */
-    suspend fun record(sale: Entry.SaleMade, photo: ReceiptPhoto): RecordedWithPhoto =
-        seller()?.let { receiptRecorder.record(it, sale, photo) } ?: RecordedWithPhoto(nobodySignedIn(), photoKept = false)
+    /** The same for money, with the [photo] of its receipt when [money] notes one. */
+    suspend fun record(money: Entry, photo: ReceiptPhoto?): RecordedWithPhoto {
+        if (photo == null || money.photo == null) return RecordedWithPhoto(record(money), photoLost = false)
+        return seller()?.let { receiptRecorder.record(it, money, photo) } ?: RecordedWithPhoto(nobodySignedIn(), photoLost = false)
+    }
 
     private fun seller() = session.active?.let { Seller(it.signInId, it.user) }
 

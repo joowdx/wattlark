@@ -6,7 +6,6 @@ import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.apiResponse
-import app.wattlark.attendant.json
 import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
@@ -27,7 +26,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
-import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -161,6 +159,34 @@ class SaleViewModelTest {
         val kept = shop.records.records.first().single().entry() as Entry.SaleMade
         assertEquals(27L to "Ana", kept.number to kept.name)
         assertEquals("the next bag gets its own name", "", state.name)
+    }
+
+    @Test
+    fun f014_as8_1_a_sale_with_a_wash_can_be_recorded_to_be_paid_later() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+        server.close()
+
+        sale.payLater()
+        assertTrue(sale.state.value.payment.isLater)
+        sale.confirm()
+        val state = sale.state.first { it.recorded != null }
+
+        assertEquals(NewOrder(27, null, owedMinor = state.recorded!!.totalMinor), state.recorded!!.order)
+        assertEquals(Paid.Later, (shop.records.records.first().single().entry() as Entry.SaleMade).paid)
+        assertTrue("the next sale begins with cash", state.payment.isCash)
+    }
+
+    @Test
+    fun f014_as8_2_without_a_wash_or_dry_nothing_is_paid_later() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+        sale.payLater()
+
+        sale.remove(sale.state.value.lines.first { it.item.id == "wash" })
+
+        assertFalse(sale.state.value.makesOrder)
+        assertTrue(sale.state.value.payment.isCash)
+        sale.payLater()
+        assertTrue("not offered, so not taken", sale.state.value.payment.isCash)
     }
 
     @Test

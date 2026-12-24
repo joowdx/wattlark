@@ -21,6 +21,7 @@ use crate::services::queue_view::QueueView;
 #[derive(Debug, Serialize)]
 pub struct AppOrder {
     pub id: Uuid,
+    pub sale_id: Uuid,
     /// The key of its sale when this tablet recorded it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
@@ -147,6 +148,7 @@ impl AppOrder {
             let own = state.sale.phone_id == Some(reader.phone);
             Self {
                 id: state.order.id,
+                sale_id: state.sale.id,
                 key: own.then(|| state.sale.submit_key.clone()),
                 number: state.order.number,
                 name: names.remove(&state.order.id),

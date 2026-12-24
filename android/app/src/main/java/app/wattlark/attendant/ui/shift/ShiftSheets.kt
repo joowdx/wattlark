@@ -6,6 +6,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.ui.components.ConfirmSheet
+import app.wattlark.attendant.ui.components.formatMoney
 
 /** The confirmations, over any tab: the account sheet on Sell and Stock signs out too. */
 @Composable
@@ -33,11 +34,20 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
             onDismiss = viewModel::dismissSheet,
         )
         is ShiftSheet.Void -> VoidRequestSheet(
-            sale = sheet.sale,
-            currency = shop.currency,
+            message = stringResource(R.string.void_message, formatMoney(sheet.sale.totalMinor, shop.currency)),
             busy = state.busy,
             problem = problem,
             onSend = { reason -> viewModel.requestVoid(sheet.sale, reason) },
+            onDismiss = viewModel::dismissSheet,
+        )
+        is ShiftSheet.UndoPayment -> ConfirmSheet(
+            title = stringResource(R.string.payment_undo),
+            message = stringResource(R.string.payment_undo_message, formatMoney(sheet.payment.amountMinor, shop.currency)),
+            confirmLabel = stringResource(R.string.void_confirm),
+            reasonLabel = stringResource(R.string.void_reason),
+            busy = state.busy,
+            problem = problem,
+            onConfirm = { reason -> reason?.let { viewModel.undoPayment(sheet.payment, it) } },
             onDismiss = viewModel::dismissSheet,
         )
         is ShiftSheet.Photo -> ReceiptPhotoSheet(sheet, shop, onDismiss = viewModel::dismissSheet)

@@ -9,18 +9,16 @@ import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
-import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ReadReceipt
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ReceiptPhoto
-import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
-import app.wattlark.attendant.records.photo
 import app.wattlark.attendant.ui.components.Status
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -57,8 +55,7 @@ sealed interface SaleProblem {
     /** Nothing was kept; the sale stays on screen. */
     data object TabletFull : SaleProblem
 
-    /** The number is on a sale that is still on this tablet (015 AS2-8); the server says the same of its own. */
-    data class ReferenceUsed(val totalMinor: Long, val madeMs: Long, val nowMs: Long) : SaleProblem
+    data class ReferenceUsed(val used: UsedReference) : SaleProblem
 
     /** Any other refusal (`invalid`, `reference_used`, ...): the server's own words. */
     data class Refused(val message: String?) : SaleProblem
@@ -207,7 +204,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun remove(line: DraftLine) = _state.update { state ->
         val lines = state.lines.filterNot { it.key == line.key }
-        state.copy(lines = lines, removed = line, sheetOpen = state.sheetOpen && lines.isNotEmpty())
+        val left = state.copy(lines = lines, removed = line, sheetOpen = state.sheetOpen && lines.isNotEmpty())
+        if (left.payment.isLater && !left.makesOrder) left.copy(payment = left.payment.cash()) else left
     }
 
     fun undoRemove() = _state.update { state ->
@@ -224,6 +222,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     fun closeSheet() = _state.update { it.copy(sheetOpen = false, payment = it.payment.withoutReceipt()) }
 
     fun payCash() = pay { cash() }
+
+    /** Only an order can be paid later: its clothes stay until then (014 AS8-2). */
+    fun payLater() = pay { if (_state.value.makesOrder) later() else this }
 
     /** A line removed before stays out: the customer may already scan the total. */
     fun payBy(methodId: String) {
@@ -256,10 +257,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val number = if (draft.makesOrder) container.orderNumbers.next.first() ?: return@launch noNumbers() else null
             val sale = draft.sale(paid, number) ?: return@launch problem(SaleProblem.NoOpenShift)
-            usedReference(draft.payment)?.let { return@launch problem(it) }
-            val photo = draft.payment.receipt?.photo?.takeIf { sale.photo != null }
-            val (result, photoKept) = if (photo == null) RecordedWithPhoto(container.record(sale), photoKept = false) else container.record(sale, photo)
-            val photoLost = photo != null && !photoKept
+            container.usedReference(draft.payment)?.let { return@launch problem(SaleProblem.ReferenceUsed(it)) }
+            val (result, photoLost) = container.record(sale, draft.payment.receipt?.photo)
             when (result) {
                 is Recorded.Stored -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = false, photoLost, sale.newOrder())) }
                 Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true, photoLost, sale.newOrder())) }
@@ -278,11 +277,6 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         loadCatalogue().join()
         val prices = container.figures.prices.first()?.value
         _state.update { it.copy(busy = false, banner = Status.PricesChanged, lines = it.lines.pricedBy(prices)) }
-    }
-
-    private suspend fun usedReference(payment: SalePayment): SaleProblem? {
-        val number = payment.number?.takeIf { payment.method?.asksReference == true } ?: return null
-        return container.waitingSales.withReference(number)?.let { SaleProblem.ReferenceUsed(it.totalMinor, it.madeMs, nowMs()) }
     }
 
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
@@ -345,7 +339,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Once a method is chosen the prices stay: the customer may already be paying the total on screen. */
-    private fun SaleScreenState.withPricesOfNow() = if (payment.isCash) copy(lines = lines.pricedBy(catalogue)) else this
+    private fun SaleScreenState.withPricesOfNow() = if (payment.method == null) copy(lines = lines.pricedBy(catalogue)) else this
 
     private fun List<DraftLine>.pricedBy(catalogue: Catalogue?): List<DraftLine> {
         val current = catalogue?.items.orEmpty().associateBy { it.id }

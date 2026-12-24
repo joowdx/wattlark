@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.AttendantApi
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.ShiftClosing
@@ -27,6 +29,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.decodeFromJsonElement
+import okhttp3.ResponseBody
+import retrofit2.Response
 
 /** What the counter shows after sign-in: the attendant's own shift, or the offer to open one. */
 sealed interface ShiftView {
@@ -59,10 +63,19 @@ sealed interface ShiftSheet {
     data object Close : ShiftSheet
     data object SignOut : ShiftSheet
     data class Void(val sale: Sale) : ShiftSheet
-    data class Photo(val sale: Sale, val picture: ReceiptPicture = ReceiptPicture.Loading) : ShiftSheet
+    data class Photo(val of: PhotoOf, val picture: ReceiptPicture = ReceiptPicture.Loading) : ShiftSheet
+
+    /** Asks why the money of an order paid later goes back (014 AS8-11). */
+    data class UndoPayment(val payment: LaterPayment) : ShiftSheet
 }
 
-/** The photo of a sale's receipt, from this tablet or from the server. */
+/** What the photographed receipt is of. */
+sealed interface PhotoOf {
+    data class ASale(val sale: Sale) : PhotoOf
+    data class APayment(val payment: LaterPayment) : PhotoOf
+}
+
+/** The photo of a receipt, from this tablet or from the server. */
 sealed interface ReceiptPicture {
     data object Loading : ReceiptPicture
     class Here(val jpeg: ByteArray) : ReceiptPicture
@@ -186,19 +199,23 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     fun show(sheet: ShiftSheet) = _state.update { it.copy(sheet = sheet, problem = null) }
 
     /** The photo of a sale's receipt, while the shift is open (015 AS8-9). */
-    fun showPhoto(sale: Sale) {
+    fun showPhoto(sale: Sale) = showPhoto(PhotoOf.ASale(sale), sale.key) { receiptPhotoOf(sale.id) }
+
+    fun showPhoto(payment: LaterPayment) = showPhoto(PhotoOf.APayment(payment), payment.key) { receiptPhotoOfPayment(payment.id) }
+
+    private fun showPhoto(of: PhotoOf, key: String?, onServer: suspend AttendantApi.() -> Response<ResponseBody>) {
         if (_state.value.view !is ShiftView.Open) return
-        val asked = ShiftSheet.Photo(sale)
+        val asked = ShiftSheet.Photo(of)
         show(asked)
         viewModelScope.launch {
-            val picture = pictureOf(sale)
+            val picture = pictureOf(key, onServer)
             _state.update { if (it.sheet == asked) it.copy(sheet = asked.copy(picture = picture)) else it }
         }
     }
 
-    private suspend fun pictureOf(sale: Sale): ReceiptPicture {
-        sale.key?.let { container.photos.read(it) }?.let { return ReceiptPicture.Here(it) }
-        return when (val answer = container.call { receiptPhotoOf(sale.id) }) {
+    private suspend fun pictureOf(key: String?, onServer: suspend AttendantApi.() -> Response<ResponseBody>): ReceiptPicture {
+        key?.let { container.photos.read(it) }?.let { return ReceiptPicture.Here(it) }
+        return when (val answer = container.call(onServer)) {
             is ApiResult.Ok -> ReceiptPicture.Here(answer.value.bytes())
             is ApiResult.Unreachable -> ReceiptPicture.Offline
             else -> ReceiptPicture.NotHere
@@ -228,8 +245,18 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         val now = _state.value
         val shown = (now.view as? ShiftView.Open)?.shown ?: return
         if (now.busy) return
-        record(Entry.VoidAsked(shown.which(sale), reason, shown.whichOrder(sale))) { copy(sheet = null) }.invokeOnCompletion { load() }
+        ask(Entry.VoidAsked(shown.which(sale), reason, shown.whichOrder(sale)))
     }
+
+    /** The money counts until the request is approved (014 AS8-11). */
+    fun undoPayment(payment: LaterPayment, reason: String) {
+        val now = _state.value
+        val shown = (now.view as? ShiftView.Open)?.shown ?: return
+        if (now.busy) return
+        ask(Entry.UndoAsked(shown.which(payment), reason))
+    }
+
+    private fun ask(request: Entry) = record(request) { copy(sheet = null) }.invokeOnCompletion { load() }
 
     fun signOut() {
         _state.update { it.copy(busy = true) }

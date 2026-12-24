@@ -120,6 +120,26 @@
     <string name="step_released">%1$d is released</string>
     <string name="step_changed">%1$d is changed</string>
 
+    <string name="pay_later">Pay later</string>
+    <string name="pay_later_record">Record, not paid</string>
+    <string name="payment_take">Take payment</string>
+    <string name="payment_take_amount">Take %1$s</string>
+    <string name="payment_take_and_release">Take %1$s and release</string>
+    <string name="payment_needs_shift">Open a shift to take a payment.</string>
+    <string name="payment_already">Already paid.</string>
+    <string name="order_void_message">Nothing changes until the request is approved.</string>
+
+    <string name="shift_earlier">Paid for earlier orders</string>
+    <string name="shift_not_paid">Not paid</string>
+    <string name="shift_sales">Sales</string>
+    <string name="payment_later">Paid later</string>
+    <string name="payment_more">More for order %1$d</string>
+    <string name="payment_undo">Undo payment</string>
+    <string name="payment_undo_message">The %1$s still counts until the request is approved.</string>
+    <string name="payment_undo_requested">Undo requested</string>
+    <string name="payment_undone">Payment undone</string>
+    <string name="payment_undo_rejected">Undo rejected</string>
+
     <string name="waiting_order_step">Order step</string>
     <string name="waiting_payment">Payment</string>
     <string name="waiting_undo_payment">Undo payment request</string>

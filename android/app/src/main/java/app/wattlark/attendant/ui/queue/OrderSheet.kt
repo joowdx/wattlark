@@ -44,23 +44,27 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.sale.LONGEST_NAME
 import app.wattlark.attendant.ui.sale.MachineStates
+import app.wattlark.attendant.ui.sale.usedReferenceText
+import app.wattlark.attendant.ui.shift.VoidRequestSheet
 import app.wattlark.attendant.ui.theme.AppColors
 
 /** What is open over the queue; nothing when its order left. */
 @Composable
 fun QueueSheets(state: QueueScreenState, states: MachineStates, nowMs: Long, shop: Shop, viewModel: QueueViewModel) {
     val order = state.open ?: return
-    val problem = state.problem?.let { queueProblemText(it, nowMs, shop.timeZone) }
+    val problem = state.problem?.let { queueProblemText(it, nowMs, shop) }
     val back = { viewModel.show(QueueSheet.Steps(order.which)) }
     when (val sheet = state.sheet) {
-        is QueueSheet.Steps -> OrderSheet(order, state.busy, problem, nowMs, shop, viewModel)
+        is QueueSheet.Steps -> OrderSheet(order, state.mayAskVoid(order), state.busy, problem, nowMs, shop, viewModel)
         is QueueSheet.PickMachine -> MachinePicker(sheet, order.label, state, states, problem, viewModel)
         is QueueSheet.NotDone -> WhyNotDone(sheet.run.kind, state.busy, problem, viewModel::notDone, back)
         is QueueSheet.Packing -> PackedSheet(sheet, order, state, states, problem, viewModel)
         is QueueSheet.Rename -> NameSheet(order, state.busy, problem, viewModel::rename, back)
         is QueueSheet.Release -> ReleaseSheet(order, state.busy, problem, viewModel::releaseEarly, back)
         is QueueSheet.PutBack -> PutBackSheet(state.busy, problem, viewModel::putBack, back)
-        null -> Unit
+        is QueueSheet.Void -> VoidRequestSheet(stringResource(R.string.order_void_message), state.busy, problem, viewModel::requestVoid, back)
+        // In place of the tabs, not over the queue.
+        is QueueSheet.Payment, null -> Unit
     }
 }
 
@@ -68,6 +72,7 @@ fun QueueSheets(state: QueueScreenState, states: MachineStates, nowMs: Long, sho
 @Composable
 private fun OrderSheet(
     order: ShownOrder,
+    mayAskVoid: Boolean,
     busy: Boolean,
     problem: String?,
     nowMs: Long,
@@ -94,8 +99,9 @@ private fun OrderSheet(
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
             Released(order, nowMs, shop.timeZone, enabled, onNotReleased = { viewModel.show(QueueSheet.PutBack(order.which)) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SaleSteps(order, mayAskVoid, enabled, viewModel) }
         } else {
-            Steps(order, enabled, viewModel)
+            Steps(order, mayAskVoid, enabled, viewModel)
         }
     }
 }
@@ -121,15 +127,13 @@ private fun Head(order: ShownOrder, enabled: Boolean, onRename: () -> Unit) = Ro
 }
 
 @Composable
-private fun Steps(order: ShownOrder, enabled: Boolean, viewModel: QueueViewModel) {
+private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, viewModel: QueueViewModel) {
     val stage = order.now.stage
     val bags = order.now.bags
     val canPack = stage != Stage.Ready
     val packIsNext = stage == Stage.Drying || stage == Stage.ToFold
     if (packIsNext) WideButton(stringResource(R.string.order_packed), viewModel::pack, enabled = enabled)
-    if (stage == Stage.Ready && order.order.owedMinor == null) {
-        WideButton(stringResource(R.string.order_released), viewModel::release, enabled = enabled)
-    }
+    if (stage == Stage.Ready) WideButton(stringResource(R.string.order_released), viewModel::release, enabled = enabled)
     if (canPack && bags.size == 1) BagSteps(order, bags.single(), main = !packIsNext, enabled, viewModel)
     if (canPack && bags.size > 1) {
         bags.forEach { bag ->
@@ -143,7 +147,15 @@ private fun Steps(order: ShownOrder, enabled: Boolean, viewModel: QueueViewModel
         if (canPack && !packIsNext) OutlinedPill(stringResource(R.string.order_packed), viewModel::pack, enabled = enabled)
         if (canPack) OutlinedPill(stringResource(R.string.order_release_now), viewModel::release, enabled = enabled)
         if (order.now.undoesNext != null) OutlinedPill(stringResource(R.string.order_undo_last), viewModel::undoLast, enabled = enabled)
+        SaleSteps(order, mayAskVoid, enabled, viewModel)
     }
+}
+
+/** What can be done about the order's sale, at any stage. */
+@Composable
+private fun SaleSteps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, viewModel: QueueViewModel) {
+    if (order.order.owedMinor != null) OutlinedPill(stringResource(R.string.payment_take), viewModel::takePayment, enabled = enabled)
+    if (mayAskVoid) OutlinedPill(stringResource(R.string.void_request), { viewModel.show(QueueSheet.Void(order.which)) }, enabled = enabled)
 }
 
 /** The steps of one bag; [main] when it is the only one and its next step is the order's. */
@@ -223,10 +235,13 @@ private fun NameSheet(order: ShownOrder, busy: Boolean, problem: String?, onSave
 }
 
 @Composable
-private fun queueProblemText(problem: QueueProblem, nowMs: Long, timeZone: String): String = when (problem) {
+fun queueProblemText(problem: QueueProblem, nowMs: Long, shop: Shop): String = when (problem) {
     QueueProblem.OrderChanged -> stringResource(R.string.queue_order_changed)
+    QueueProblem.AlreadyPaid -> stringResource(R.string.payment_already)
+    QueueProblem.PhotoLost -> stringResource(R.string.photo_not_saved)
+    is QueueProblem.ReferenceUsed -> usedReferenceText(problem.used, shop)
     QueueProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
-    is QueueProblem.AlreadyReleased -> releasedText(problem.ms, problem.by, nowMs, timeZone)
+    is QueueProblem.AlreadyReleased -> releasedText(problem.ms, problem.by, nowMs, shop.timeZone)
     is QueueProblem.Refused -> problem.message ?: stringResource(R.string.queue_not_recorded)
 }
 

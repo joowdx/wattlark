@@ -15,7 +15,7 @@ class SheetAction(@DrawableRes val icon: Int, val label: String, val onClick: ()
 
 /** What can be done with one thing: its picture, name and facts, then a row per action. */
 @Composable
-fun ActionSheet(title: String, facts: String, actions: List<SheetAction>, onDismiss: () -> Unit, picture: @Composable (Modifier) -> Unit) {
+fun ActionSheet(title: String, facts: String, actions: List<SheetAction>, onDismiss: () -> Unit, picture: (@Composable (Modifier) -> Unit)? = null) {
     AppSheet(onDismiss) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             SheetHead(title, facts, picture)

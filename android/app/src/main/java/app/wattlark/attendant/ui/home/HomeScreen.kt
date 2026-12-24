@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.R
+import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.OutlinedPill
@@ -51,7 +52,9 @@ import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.queue.QueueScreen
+import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
+import app.wattlark.attendant.ui.queue.TakePaymentScreen
 import app.wattlark.attendant.ui.sale.NewOrder
 import app.wattlark.attendant.ui.sale.OrderNumberScreen
 import app.wattlark.attendant.ui.sale.RecordedSale
@@ -98,9 +101,12 @@ private sealed interface Over {
 
     /** Right after a sale with a wash or a dry. */
     data class Number(val sale: RecordedSale, val order: NewOrder) : Over
+
+    /** Takes what an order of the queue owes, also with no shift, to say that one is needed. */
+    data class Payment(val order: ShownOrder, val sheet: QueueSheet.Payment) : Over
 }
 
-/** The tabs, or the sale or a count over all of them; nothing behind an open one reads or moves. */
+/** The tabs, or the sale, a payment or a count over all of them; nothing behind an open one reads or moves. */
 @Composable
 private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
     val shop = state.shop ?: return
@@ -121,11 +127,13 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     val motion = LocalMotionAllowed.current
     val numbered = sale.recorded?.run { order?.let { Over.Number(this, it) } }
+    val payment = (queue.sheet as? QueueSheet.Payment)?.let { sheet -> queue.open?.let { Over.Payment(it, sheet) } }
     UndoAndRecorded(sale, saleViewModel, shop.currency, snackbar)
 
     AnimatedContent(
         targetState = when {
             numbered != null -> numbered
+            payment != null -> payment
             shown == null -> null
             sale.sheetOpen -> Over.Sale
             stock.counting -> Over.Count
@@ -138,11 +146,25 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
                 else -> (EnterTransition.None togetherWith slideOutVertically(tween(MOTION_MS)) { it }).apply { targetContentZIndex = -1f }
             }
         },
+        contentKey = { over -> over?.let { it::class } },
         label = "over the tabs",
     ) { over ->
         when (over) {
             Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, snackbar) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
+            is Over.Payment -> WithOfflineBar {
+                TakePaymentScreen(
+                    over.order,
+                    over.sheet,
+                    queue,
+                    queueViewModel,
+                    shop,
+                    onOpenShift = {
+                        picked = Tab.Shift
+                        queueViewModel.close()
+                    },
+                )
+            }
             is Over.Number -> WithOfflineBar {
                 OrderNumberScreen(
                     over.sale,

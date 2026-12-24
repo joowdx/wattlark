@@ -5,7 +5,9 @@ import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.MethodTotal
+import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.PaymentMethods
@@ -18,6 +20,7 @@ import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.record
@@ -25,6 +28,7 @@ import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.shift.ReceiptPicture
 import app.wattlark.attendant.ui.shift.ShiftProblem
 import app.wattlark.attendant.ui.shift.ShiftSheet
@@ -38,10 +42,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -241,6 +245,37 @@ class ShiftViewModelTest {
 
         assertNull(shift.state.value.sheet)
     }
+
+    @Test
+    fun f014_as8_11_taking_a_payment_back_is_asked_with_the_reason() = runTest(timeout = 20.seconds) {
+        val payment = laterPayment()
+        shop.container.cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shiftWith().copy(earlier = listOf(payment)), through = 0))
+        val shift = offline().also { shift -> shift.state.first { it.view is ShiftView.Open } }
+        assertTrue(payment.canBeTakenBack)
+
+        shift.show(ShiftSheet.UndoPayment(payment))
+        shift.undoPayment(payment, "Wrong order")
+        val open = shift.state.mapNotNull { (it.view as? ShiftView.Open)?.shown }.first { it.shift.earlier.single().undo != null }
+
+        assertEquals(UndoState.Requested, open.shift.earlier.single().undo)
+        assertFalse(open.shift.earlier.single().canBeTakenBack)
+        assertEquals("it counts until then", 64_000L, open.expectedMinor)
+        assertEquals(Entry.UndoAsked(Which(id = "p1"), "Wrong order"), shop.records.records.first().single().entry())
+        assertNull(shift.state.first { !it.busy }.sheet)
+    }
+
+    @Test
+    fun f014_a_payments_photo_is_shown_from_the_server() = runTest(timeout = 20.seconds) {
+        val shift = openShiftOnServerWith()
+        server.enqueue(apiResponse(200, "the picture"))
+
+        shift.showPhoto(laterPayment().copy(photo = PhotoState.Here))
+
+        assertArrayEquals("the picture".toByteArray(), (shift.picture() as ReceiptPicture.Here).jpeg)
+        shop.taken("/payments/p1/receipt-photo")
+    }
+
+    private fun laterPayment() = LaterPayment("p1", "k1", OrderRef("o9", 9), tsMs = 5_000, amountMinor = 14_000)
 
     private suspend fun ShiftViewModel.picture() =
         state.mapNotNull { (it.sheet as? ShiftSheet.Photo)?.picture }.first { it != ReceiptPicture.Loading }

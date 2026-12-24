@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.combine
 data class ShownOrder(val order: Order, val now: OrderNow, val machines: List<Load>, val after: String?, val unsent: Set<String>) {
     val which: Which get() = if (order.id == order.key) Which(key = order.key) else Which(id = order.id)
 
+    val whichSale: Which get() = order.saleId?.let { Which(id = it) } ?: Which(key = order.key)
+
     fun which(entry: OrderEntry) = if (entry.key in unsent) Which(key = entry.key) else Which(id = entry.id)
 
     /** By how its number starts, or by any part of its name, as on the web. */

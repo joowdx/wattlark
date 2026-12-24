@@ -386,7 +386,7 @@ money and check as the same day sent at once.
   Needs T081
 - [X] T084 [US3] Failing tests in `$UNIT/queue/ReleaseTest.kt` and `$DEVICE/QueueTest.kt`: AS3-1 to AS3-6; then
   `$APP/ui/queue/ReleaseSheet.kt` and the search. Needs T083
-- [ ] T085 [US8] Failing tests in `$UNIT/queue/TakePaymentTest.kt` and `$UNIT/shift/ShiftViewModelTest.kt`: AS8-1 to
+- [X] T085 [US8] Failing tests in `$UNIT/queue/TakePaymentTest.kt` and `$UNIT/shift/ShiftViewModelTest.kt`: AS8-1 to
   AS8-6, AS8-8, AS8-11, payment and release after one tap, no open shift, `Request void` on an unpaid order
   (FR-037), a payment's photo; then `Pay later` in `$APP/ui/sale/`, `$APP/ui/queue/TakePaymentScreen.kt` on 015's
   payment screen, both lists and `Undo payment` in `$APP/ui/shift/ShiftScreen.kt` and

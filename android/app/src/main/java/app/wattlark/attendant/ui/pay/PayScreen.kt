@@ -50,6 +50,9 @@ data class PayModel(
     val method: PaymentMethod,
     val code: ShownCode?,
     val amount: String,
+    /** What the way back is to, and what the button does. */
+    val back: String,
+    val record: String,
     val reference: String,
     val busy: Boolean,
     val canRecord: Boolean,
@@ -63,12 +66,12 @@ class PayActions(
     val onRecord: () -> Unit,
 )
 
-/** Shown to the customer to pay by one method, then the attendant records the sale (015 US2). */
+/** Shown to the customer to pay by one method, then the attendant records the money (015 US2). */
 @Composable
 fun PayScreen(model: PayModel, actions: PayActions) {
     BackHandler(onBack = actions.onBack)
     Column(modifier = Modifier.fillMaxSize().background(AppColors.SaleFoot).topInset().keepScreenOn()) {
-        BackBar(stringResource(R.string.pay_with, model.method.name), stringResource(R.string.pay_back), actions.onBack)
+        BackBar(stringResource(R.string.pay_with, model.method.name), model.back, actions.onBack)
         BoxWithConstraints {
             if (maxWidth > maxHeight) Beside(model, actions, maxHeight) else Below(model, actions, maxWidth)
         }
@@ -130,7 +133,7 @@ private fun Rest(model: PayModel, actions: PayActions) {
 @Composable
 private fun Record(model: PayModel, actions: PayActions) {
     WideButton(
-        stringResource(R.string.pay_record, model.amount),
+        model.record,
         actions.onRecord,
         Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp),
         enabled = model.canRecord,

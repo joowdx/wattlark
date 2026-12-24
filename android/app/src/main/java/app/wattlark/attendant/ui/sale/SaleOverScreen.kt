@@ -14,7 +14,6 @@ import app.wattlark.attendant.ui.components.SaleSheetActions
 import app.wattlark.attendant.ui.components.SaleSheetModel
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.components.formatMoney
-import app.wattlark.attendant.ui.components.formatShopTimeSince
 import app.wattlark.attendant.ui.pay.PayActions
 import app.wattlark.attendant.ui.pay.PayModel
 import app.wattlark.attendant.ui.pay.PayScreen
@@ -71,6 +70,8 @@ private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop) = PayMod
     method = method,
     code = code,
     amount = formatMoney(totalMinor, shop.currency),
+    back = stringResource(R.string.pay_back),
+    record = stringResource(R.string.pay_record, formatMoney(totalMinor, shop.currency)),
     reference = payment.reference,
     busy = busy,
     canRecord = canConfirm,
@@ -84,11 +85,7 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
         when (it) {
             SaleProblem.NoOpenShift -> stringResource(R.string.sale_problem_no_open_shift)
             SaleProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
-            is SaleProblem.ReferenceUsed -> stringResource(
-                R.string.pay_reference_used,
-                formatMoney(it.totalMinor, shop.currency),
-                formatShopTimeSince(it.madeMs, it.nowMs, shop.timeZone),
-            )
+            is SaleProblem.ReferenceUsed -> usedReferenceText(it.used, shop)
             is SaleProblem.Refused -> it.message ?: stringResource(R.string.problem_refused)
         }
     } ?: banner?.let {
@@ -104,6 +101,7 @@ private fun SaleViewModel.sheetActions() = SaleSheetActions(
     onRemove = ::remove,
     onCash = ::payCash,
     onMethod = ::payBy,
+    onLater = ::payLater,
     onName = ::nameChanged,
     onConfirm = ::confirm,
     onDismiss = ::closeSheet,

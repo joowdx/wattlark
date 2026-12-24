@@ -52,7 +52,7 @@ class ReceiptRecorderTest {
 
         val result = shop.container.record(sale(PaymentReference("7012345678901", ReferenceSource.Corrected, read = "7012345678907")), photo)
 
-        assertTrue(result.photoKept && result.sale is Recorded.Stored)
+        assertTrue(!result.photoLost && result.result is Recorded.Stored)
         val record = shop.taken("/records").record()
         val data = record["data"]!!.jsonObject
         assertEquals("""{"number":"7012345678901","source":"corrected","read":"7012345678907"}""", data["reference"].toString())
@@ -68,7 +68,7 @@ class ReceiptRecorderTest {
 
         val result = shop.container.record(sale(), photo)
 
-        assertEquals(RecordedWithPhoto(Recorded.Kept, photoKept = true), result)
+        assertEquals(RecordedWithPhoto(Recorded.Kept, photoLost = false), result)
         assertEquals(listOf(shop.records.records.first().single().made.key to photo.sha256), kept())
     }
 
@@ -78,7 +78,7 @@ class ReceiptRecorderTest {
 
         val result = shop.container.record(sale(), photo)
 
-        assertTrue(result.sale is Recorded.Refused)
+        assertTrue(result.result is Recorded.Refused)
         assertEquals(emptyList<Any>(), kept())
         assertEquals(emptyList<String>(), pictures.list().orEmpty().toList())
     }
@@ -89,7 +89,7 @@ class ReceiptRecorderTest {
 
         val result = shop.container.record(sale(), photo)
 
-        assertEquals(Recorded.Full, result.sale)
+        assertEquals(Recorded.Full, result.result)
         assertEquals(emptyList<String>(), pictures.list().orEmpty().toList())
     }
 
@@ -100,7 +100,7 @@ class ReceiptRecorderTest {
 
         val result = shop.container.record(sale(), photo)
 
-        assertEquals(RecordedWithPhoto(Recorded.Kept, photoKept = false), result)
+        assertEquals(RecordedWithPhoto(Recorded.Kept, photoLost = true), result)
         val data = shop.records.records.first().single().entry()!!.data()
         assertEquals("""{"number":"7012345678901","source":"typed"}""", data["reference"].toString())
         assertNull("the server would wait for it", data["photo"])

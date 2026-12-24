@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ShiftClosing
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.ui.components.BigFigure
 import app.wattlark.attendant.ui.components.FormScreen
 import app.wattlark.attendant.ui.components.WideButton
@@ -44,6 +45,12 @@ fun ShiftClosedScreen(closing: ShiftClosing, kept: Boolean, shop: Shop, onDone: 
         Figure(stringResource(R.string.shift_expected), formatMoney(summary.expectedMinor, shop.currency))
         closing.shift.countedMinor?.let { Figure(stringResource(R.string.shift_counted), formatMoney(it, shop.currency)) }
         summary.methods.forEach { Figure(it.name, formatMoney(it.totalMinor, shop.currency)) }
+        OrderFigures(stringResource(R.string.shift_earlier), summary.earlier.filter { it.undo != UndoState.Undone }) {
+            Figure("${stringResource(R.string.order_spoken, it.order.number)} · ${paidBy(it.method, reference = null)}", formatMoney(it.amountMinor, shop.currency))
+        }
+        OrderFigures(stringResource(R.string.shift_not_paid), summary.notPaid) {
+            Figure(stringResource(R.string.order_spoken, it.order.number), formatMoney(it.totalMinor, shop.currency))
+        }
         Figure(stringResource(R.string.shift_pending_voids), pluralStringResource(R.plurals.shift_pending_voids_count, voids, voids))
         if (kept) {
             Text(
@@ -54,6 +61,14 @@ fun ShiftClosedScreen(closing: ShiftClosing, kept: Boolean, shop: Shop, onDone: 
             )
         }
     }
+}
+
+/** One figure for each of [orders] under its [title], which shows only when there are any. */
+@Composable
+private fun <T> OrderFigures(title: String, orders: List<T>, figure: @Composable (T) -> Unit) {
+    if (orders.isEmpty()) return
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp).semantics { heading() })
+    orders.forEach { figure(it) }
 }
 
 @Composable

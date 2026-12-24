@@ -12,19 +12,21 @@ import app.wattlark.attendant.records.Paid
 /** How the sale on screen is paid: in cash until one of the shop's methods is chosen (015). */
 data class SalePayment(
     private val offered: List<PaymentMethod>? = null,
-    /** The chosen method as it was then: the customer pays what is on screen (015 FR-024). Null for cash. */
+    /** The chosen method as it was then: the customer pays what is on screen (015 FR-024). Null for cash and for later. */
     val method: PaymentMethod? = null,
     val reference: String = "",
     val receipt: TakenReceipt? = null,
     /** The customer's app refused the code with the amount in it. */
     private val customerTypes: Boolean = false,
+    /** When the clothes are fetched, or any time before (014 AS8-1). */
+    val isLater: Boolean = false,
 ) {
     /** False until the tablet has received once what the shop takes. */
     val isKnown: Boolean get() = offered != null
 
     val methods: List<PaymentMethod> get() = offered.orEmpty()
 
-    val isCash: Boolean get() = method == null
+    val isCash: Boolean get() = method == null && !isLater
 
     /** False when the shop takes only cash. */
     val hasChoice: Boolean get() = methods.isNotEmpty() || !isCash
@@ -38,16 +40,23 @@ data class SalePayment(
     fun code(totalMinor: Long): ShownCode? = method?.code?.shownFor(totalMinor, customerTypes)
 
     /** Null while the payment is not complete. */
-    val paid: Paid? get() = if (!isComplete) null else method?.let { by(it) } ?: Paid.Cash
+    val paid: Paid?
+        get() = when {
+            isLater -> Paid.Later
+            !isComplete -> null
+            else -> method?.let { by(it) } ?: Paid.Cash
+        }
 
     /** What the shop takes now; a method that was chosen before stays as it was. */
     fun offering(methods: List<PaymentMethod>) = copy(offered = methods)
 
     /** Leaves the method that was on screen, with its photo and what its code went through. */
-    fun cash() = withoutReceipt().copy(method = null, customerTypes = false)
+    fun cash() = withoutReceipt().copy(method = null, customerTypes = false, isLater = false)
+
+    fun later() = cash().copy(isLater = true)
 
     /** Nothing changes when the method was turned off a moment ago. */
-    fun by(methodId: String) = methods.find { it.id == methodId }?.let { copy(method = it, customerTypes = false) } ?: this
+    fun by(methodId: String) = methods.find { it.id == methodId }?.let { copy(method = it, customerTypes = false, isLater = false) } ?: this
 
     /** From now on the customer types the amount (015 AS2-5). */
     fun codeRefused() = copy(customerTypes = true)

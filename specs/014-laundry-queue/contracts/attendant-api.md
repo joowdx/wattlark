@@ -15,7 +15,7 @@ queue.
   "revision": 1766580000412,
   "orders": [
     {
-      "id": "…", "key": "…", "number": 27, "name": "Ana",
+      "id": "…", "sale_id": "…", "key": "…", "number": 27, "name": "Ana",
       "sold_ms": 1766570000000, "washes": 1, "dries": 1,
       "owed_minor": 14000, "void": "requested",
       "entries": [
@@ -30,6 +30,7 @@ queue.
 
 | Field | Meaning |
 |---|---|
+| `sale_id` | the sale it was made by, for a `void_request` from the order |
 | `key` | the sale's record key when it came from this tablet, else missing |
 | `name`, `owed_minor`, `void` | missing when there is none; `void` is `requested` or `voided` |
 | `entries` | in the order the replay uses; `reason` where there is one; `undoes`, an entry's id, only on `undo`; `by` only on `released` |
