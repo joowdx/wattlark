@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PayScreenTest : ScreenTest() {
     @Before
-    fun codes() = shop.answer("GET payment-methods", METHODS)
+    fun codes() = shop.answer("GET payment-methods", TestShop.CODED_METHODS)
 
     @Test
     fun f015_as2_3_the_customer_sees_shop_method_account_and_amount() {
@@ -61,7 +61,7 @@ class PayScreenTest : ScreenTest() {
         see(spoken("Code for"))
 
         val pixels = picture().captureToImage().toPixelMap()
-        val pattern = QrPattern.of(withAmount(CODE, 1_500)!!)
+        val pattern = QrPattern.of(withAmount(TestShop.CODE, 1_500)!!)
         val at = { place: Int -> (pixels.width * (0.1f + 0.8f * (place + 0.5f) / pattern.size)).roundToInt() }
         pattern.places().filterNot { (row, col) -> pattern.isInEye(row, col) || pattern.isUnderMark(row, col) }.forEach { (row, col) ->
             assertEquals("row $row, column $col", pattern.isDark(row, col), pixels[at(col), at(row)].luminance() < 0.5f)
@@ -123,7 +123,7 @@ class PayScreenTest : ScreenTest() {
 
     @Test
     fun f015_as2_2_a_code_that_cannot_be_shown_says_what_to_do() {
-        shop.answer("GET payment-methods", METHODS.replace(CODE, CODE.dropLast(9)))
+        shop.answer("GET payment-methods", TestShop.CODED_METHODS.replace(TestShop.CODE, TestShop.CODE.dropLast(9)))
         showHome()
         payBy("BPI")
 
@@ -181,13 +181,4 @@ class PayScreenTest : ScreenTest() {
 
     private fun View.keepsScreenOn(): Boolean =
         keepScreenOn || this is ViewGroup && (0 until childCount).any { getChildAt(it).keepsScreenOn() }
-
-    private companion object {
-        /** The first made-up code of tests/fixtures/payment_qr.json. */
-        const val CODE = "00020101021127800012com.p2pqrpay0111GXCHPHM2XXX02089996440303182170200000012345670411091700043215204601653036085802PH5908MA*** S.6010Davao City63049628"
-        const val METHODS = """{"revision":2,"methods":[
-            {"id":"bpi","version_id":"bpi-1","name":"BPI","asks_reference":true,
-             "code":{"content":"$CODE","account_name":"MA*** S.","full_name":"MARIA SANTOS MADEUP","takes_amount":true}},
-            {"id":"card","version_id":"card-1","name":"Card","asks_reference":false}]}"""
-    }
 }

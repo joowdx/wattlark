@@ -2,6 +2,8 @@ package app.wattlark.attendant
 
 import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +36,29 @@ class OfflineSaleTest : ScreenTest() {
         see("Expected cash ₱ 575.00 · GCash ₱ 250.00")
         assertEquals(2, compose.onAllNodes(spoken("")).fetchSemanticsNodes().count { "Waiting to send" in it.config.toString() })
         assertEquals("nothing reached the server", 0, shop.count("POST records/sale"))
+    }
+
+    @Test
+    fun f015_as7_1_a_sale_by_a_code_is_made_offline_and_sent_later() {
+        shop.answer("GET payment-methods", TestShop.CODED_METHODS)
+        openShiftThenCutOff()
+
+        tap(spoken("Shoe cleaning"))
+        tap(button("Pay"))
+        tap(button("BPI"))
+        see(spoken("Code for ₱ 250.00, BPI, MA*** S."))
+        type("Reference number", "7012 345 678901")
+        tap(button("Record ₱ 250.00"))
+        see("Saved on this tablet")
+        assertEquals(0, shop.count("POST records/sale"))
+
+        shop.answer("POST records/sale", TestShop.SALE)
+        shop.comeBack()
+        sent("POST records/sale")
+        val sale = shop.sent("POST records/sale")
+        assertEquals("bpi-1", sale["version_id"]!!.jsonPrimitive.content)
+        assertEquals("7012345678901", sale["reference"]!!.jsonObject["number"]!!.jsonPrimitive.content)
+        assertEquals("method", sale["payment"]!!.jsonPrimitive.content)
     }
 
     @Test

@@ -320,6 +320,20 @@ class PayingTest {
     }
 
     @Test
+    fun f015_as7_1_without_the_server_the_code_is_the_same() = runTest(timeout = 20.seconds) {
+        val online = payingByBpi().state.value.code
+        shop.server.close()
+
+        // As after a restart: only what the tablet kept is there.
+        val offline = SaleViewModel(shop.container)
+        offline.state.first { it.catalogue != null && it.payment.hasChoice }
+        offline.payAgain("bpi")
+
+        assertEquals(CODE.withAmount.getValue(14_000), (online as ShownCode.Ready).content)
+        assertEquals(online, offline.state.value.code)
+    }
+
+    @Test
     fun f015_as7_3_an_open_sale_keeps_its_items_when_its_method_goes_away() = runTest(timeout = 20.seconds) {
         val sale = payingByBpi()
         sale.referenceChanged("7012345678901")

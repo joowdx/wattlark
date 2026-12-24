@@ -337,7 +337,7 @@ A code that takes an amount comes from a factory until US3.
   answer or when the change came after the sale; an unknown version is held
 - [X] T071 [P] [US7] Failing tests in `tests/f015_app_methods.rs`: `methods_revision` in the answer of `POST
   /contact` changes with every change, and only for that shop
-- [ ] T072 [P] [US7] Failing tests in `$UNIT/contact/ServerContactTest.kt` and `$UNIT/sale/PayingTest.kt`:
+- [X] T072 [P] [US7] Failing tests in `$UNIT/contact/ServerContactTest.kt` and `$UNIT/sale/PayingTest.kt`:
   AS7-1 (same code offline and online), AS7-3 (list asked once when the revision differs, in time), the open
   sale keeps its items when its method goes away, and only cash with its line when the list was never received
 - [X] T073 [US7] `methods_revision` in `src/actions/contacts.rs`,
@@ -348,7 +348,7 @@ A code that takes an amount comes from a factory until US3.
 - [X] T075 [US7] "Made with old details" worked out in `src/services/old_details.rs`, shown by
   `src/http/resources/sales.rs` and new `resources/js/components/SaleMarks.tsx` in
   `resources/js/components/SaleList.tsx` and `resources/js/pages/PaymentMethods/Sales.tsx`. Needs T070
-- [ ] T076 [US7] A sale with a code, offline, sent later, in `$DEVICE/OfflineSaleTest.kt`
+- [X] T076 [US7] A sale with a code, offline, sent later, in `$DEVICE/OfflineSaleTest.kt`
 
 **Checkpoint**: quickstart steps 8 and 9 work on the emulator.
 
