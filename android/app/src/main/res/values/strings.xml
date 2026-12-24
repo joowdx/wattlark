@@ -145,6 +145,7 @@
 
     <string name="sale_photo">Photo</string>
     <string name="photo_title">Photo of the receipt</string>
+    <string name="photo_not_saved">The photo could not be saved.</string>
     <string name="photo_offline">Not available while offline.</string>
     <string name="photo_not_here">Not available yet.</string>
 

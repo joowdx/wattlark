@@ -11,11 +11,15 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.pay.ReadReceipt
+import app.wattlark.attendant.photos.ReceiptPhoto
+import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
+import app.wattlark.attendant.records.photo
 import app.wattlark.attendant.ui.components.Status
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +59,7 @@ sealed interface SaleProblem {
 }
 
 /** [kept] when the sale is on the tablet and still has to be sent. */
-data class RecordedSale(val totalMinor: Long, val kept: Boolean)
+data class RecordedSale(val totalMinor: Long, val kept: Boolean, val photoLost: Boolean = false)
 
 data class SaleScreenState(
     val catalogue: Catalogue? = null,
@@ -197,13 +201,20 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun openSheet() = _state.update { it.copy(sheetOpen = it.lines.isNotEmpty()) }
 
-    fun closeSheet() = _state.update { it.copy(sheetOpen = false) }
+    fun closeSheet() = _state.update { it.copy(sheetOpen = false, payment = it.payment.withoutReceipt()) }
 
     fun payCash() = pay { cash() }
 
     fun payBy(methodId: String) = pay { by(methodId) }
 
     fun referenceChanged(text: String) = pay { copy(reference = text) }
+
+    /** Replaces an earlier photo, but not once the sale is being recorded (015 FR-035). */
+    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) {
+        if (!_state.value.busy) pay { with(TakenReceipt(photo, read)) }
+    }
+
+    fun pickNumber(number: String) = pay { picking(number) }
 
     private fun pay(change: SalePayment.() -> SalePayment) = _state.update { it.copy(payment = it.payment.change(), problem = null) }
 
@@ -216,10 +227,13 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         if (!draft.canConfirm || paid == null) return
         _state.update { it.copy(busy = true, problem = null, banner = null) }
         viewModelScope.launch {
-            when (val result = draft.record(paid)) {
-                null -> problem(SaleProblem.NoOpenShift)
-                is Recorded.Stored -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = false)) }
-                Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true)) }
+            val sale = draft.sale(paid) ?: return@launch problem(SaleProblem.NoOpenShift)
+            val photo = draft.payment.receipt?.photo?.takeIf { sale.photo != null }
+            val (result, photoKept) = if (photo == null) RecordedWithPhoto(container.record(sale), photoKept = false) else container.record(sale, photo)
+            val photoLost = photo != null && !photoKept
+            when (result) {
+                is Recorded.Stored -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = false, photoLost)) }
+                Recorded.Kept -> _state.update { it.after(RecordedSale(draft.totalMinor, kept = true, photoLost)) }
                 Recorded.Full -> problem(SaleProblem.TabletFull)
                 is Recorded.Refused -> when (result.why.code) {
                     ErrorCode.PriceChanged -> {
@@ -236,23 +250,21 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
 
     /** Null without an open shift to sell in. */
-    private suspend fun SaleScreenState.record(paid: Paid): Recorded? {
+    private suspend fun SaleScreenState.sale(paid: Paid): Entry.SaleMade? {
         val attendant = container.session.active?.user ?: return null
         val shift = container.figures.openShift(attendant.id).first() ?: return null
-        return container.record(
-            Entry.SaleMade(
-                shift = shift.which,
-                paid = paid,
-                lines = lines.map { line ->
-                    Entry.SaleMade.Line(
-                        item = Ref(line.item.id, line.item.name),
-                        kind = line.item.kind,
-                        machine = line.machine?.let { Ref(it.id, it.name) },
-                        quantity = line.quantity,
-                        priceMinor = line.item.priceMinor,
-                    )
-                },
-            ),
+        return Entry.SaleMade(
+            shift = shift.which,
+            paid = paid,
+            lines = lines.map { line ->
+                Entry.SaleMade.Line(
+                    item = Ref(line.item.id, line.item.name),
+                    kind = line.item.kind,
+                    machine = line.machine?.let { Ref(it.id, it.name) },
+                    quantity = line.quantity,
+                    priceMinor = line.item.priceMinor,
+                )
+            },
         )
     }
 

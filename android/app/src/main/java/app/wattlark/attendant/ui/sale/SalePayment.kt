@@ -7,7 +7,12 @@ import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.records.Paid
 
 /** How the sale on screen is paid: in cash until one of the shop's [methods] is chosen (015). */
-data class SalePayment(val methods: List<PaymentMethod> = emptyList(), private val methodId: String? = null, val reference: String = "") {
+data class SalePayment(
+    val methods: List<PaymentMethod> = emptyList(),
+    private val methodId: String? = null,
+    val reference: String = "",
+    val receipt: TakenReceipt? = null,
+) {
     val isCash: Boolean get() = methodId == null
 
     /** The chosen method as it is now; null for cash, and when the method is no longer offered. */
@@ -28,11 +33,23 @@ data class SalePayment(val methods: List<PaymentMethod> = emptyList(), private v
 
     fun by(methodId: String) = copy(methodId = methodId)
 
+    /** The number found is filled in; of several the attendant picks one (015 AS8-1, AS8-2). */
+    fun with(receipt: TakenReceipt) = copy(receipt = receipt, reference = receipt.picked.orEmpty())
+
+    fun picking(number: String) = receipt?.let { with(it.copy(picked = number)) } ?: this
+
+    /** A number beside a photo goes with it: alone it would pass for a typed one. */
+    fun withoutReceipt() = if (receipt == null) this else copy(receipt = null, reference = "")
+
     fun forNextSale() = SalePayment(methods)
 
-    private fun by(method: PaymentMethod) = Paid.By(
-        Ref(method.id, method.name),
-        method.versionId,
-        PaymentReference(reference.trim(), ReferenceSource.Typed).takeIf { method.asksReference },
-    )
+    private fun by(method: PaymentMethod): Paid.By {
+        val paid = Paid.By(Ref(method.id, method.name), method.versionId)
+        if (!method.asksReference) return paid
+        val number = reference.trim()
+        return paid.copy(
+            reference = receipt?.referenceOf(number) ?: PaymentReference(number, ReferenceSource.Typed),
+            photo = receipt?.note,
+        )
+    }
 }

@@ -30,7 +30,8 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
         if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove() else viewModel.forgetRemoved()
     }
     val recordedText = state.recorded?.let {
-        if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
+        val recorded = if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
+        if (it.photoLost) "$recorded. ${stringResource(R.string.photo_not_saved)}" else recorded
     }
     LaunchedEffect(state.recorded) {
         recordedText ?: return@LaunchedEffect

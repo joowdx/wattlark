@@ -413,7 +413,7 @@ sees the photo with the sale.
 - [X] T091 [P] [US8] Failing tests in `$UNIT/photos/PhotoSenderTest.kt`: AS8-7 (after the sale), only while no
   record waits, one at a time, a slow or failing upload does not hold back a new sale, what happens to the
   copy for each answer of the contract, also after sign-out
-- [ ] T092 [P] [US8] Failing tests in `$UNIT/sale/PayingTest.kt`: AS8-1, AS8-2, AS8-3, AS8-4, AS8-5, AS8-6 as
+- [X] T092 [P] [US8] Failing tests in `$UNIT/sale/PayingTest.kt`: AS8-1, AS8-2, AS8-3, AS8-4, AS8-5, AS8-6 as
   the screen shows them; `Take again` replaces the photo only before the sale is recorded; back erases it
 - [X] T093 [US8] `photos` table as an upgrade step in `$APP/records/ShopDb.kt`, `$APP/photos/PhotoStore.kt`.
   Needs T090
