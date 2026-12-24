@@ -4,12 +4,14 @@
 //! owner.
 
 mod apply;
+mod held;
 mod references;
 
 use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
-use laravel::validation::InvalidInput;
+
+use held::{Held, refused_by_rule};
 
 use super::sales::NewSale;
 use super::stock::NewStock;
@@ -117,10 +119,16 @@ async fn keep(
         made: &made,
         payload: sent.payload,
     };
-    let reason = match (sent.work, &by) {
-        (None, _) => HeldReason::Unreadable,
-        (Some(_), None) => HeldReason::UnknownSignIn,
+    let held = match (sent.work, &by) {
+        (None, _) => HeldReason::Unreadable.into(),
+        (Some(_), None) => HeldReason::UnknownSignIn.into(),
         (Some(work), Some((_, user))) => {
+            if session.is_none()
+                && let Some(reason) = held::owners_change(phone, user, &made).await?
+            {
+                return new.hold(reason.into()).await;
+            }
+            let named = held::named_key(&work);
             // A savepoint: what a refused record wrote goes, and the record itself is still held.
             let stored = db::transaction(async |_| {
                 let row = new.insert(None).await?;
@@ -129,27 +137,12 @@ async fn keep(
             })
             .await;
             match stored {
-                Err(error)
-                    if session.is_none()
-                        && (refused_by_rule(&error) || refused_by_database(&error)) =>
-                {
-                    HeldReason::CannotStore
-                }
+                Err(error) if session.is_none() => held::why(phone, named, error).await?,
                 other => return other,
             }
         }
     };
-    let row = new.insert(Some(reason)).await?;
-    AuditEntry::append(NewAuditEntry {
-        actor: row.user_id,
-        shop: Some(row.shop_id),
-        entity: AuditEntity::PhoneRecord,
-        entity_id: row.id,
-        action: AuditAction::Hold,
-        data: phone_ledger::held_data(&row),
-    })
-    .await?;
-    Ok(row)
+    new.hold(held).await
 }
 
 struct New<'a> {
@@ -161,7 +154,21 @@ struct New<'a> {
 }
 
 impl New<'_> {
-    async fn insert(&self, held: Option<HeldReason>) -> laravel::Result<PhoneRecord> {
+    async fn hold(&self, held: Held) -> laravel::Result<PhoneRecord> {
+        let row = self.insert(Some(held)).await?;
+        AuditEntry::append(NewAuditEntry {
+            actor: row.user_id,
+            shop: Some(row.shop_id),
+            entity: AuditEntity::PhoneRecord,
+            entity_id: row.id,
+            action: AuditAction::Hold,
+            data: phone_ledger::held_data(&row),
+        })
+        .await?;
+        Ok(row)
+    }
+
+    async fn insert(&self, held: Option<Held>) -> laravel::Result<PhoneRecord> {
         let id = self
             .made
             .record
@@ -179,8 +186,12 @@ impl New<'_> {
             time_certain: self.made.certain,
             arrived_ms: self.made.arrived_ms,
             payload: self.payload.clone(),
-            outcome: held.map_or(RecordOutcome::Stored, |_| RecordOutcome::Held),
-            held_reason: held,
+            outcome: match held {
+                None => RecordOutcome::Stored,
+                Some(_) => RecordOutcome::Held,
+            },
+            held_reason: held.as_ref().map(|h| h.reason),
+            waits_for_key: held.as_ref().and_then(|h| h.waits_for.clone()),
         })
         .await
     }
@@ -194,6 +205,7 @@ async fn made(phone: &Phone, sent: &Sent, attended: bool) -> laravel::Result<Mad
         phone_id: phone.id,
         key: sent.key.clone(),
         seq: sent.seq,
+        waited: !attended,
     });
     if !attended {
         let before = PhoneRecord::query()
@@ -231,24 +243,4 @@ async fn signed_by(
     };
     let user = User::find_or_fail(sign_in.user_id).await?;
     Ok(Some((sign_in, user)))
-}
-
-fn refused_by_rule(error: &laravel::Error) -> bool {
-    error.downcast_ref::<Refusal>().is_some()
-        || error.downcast_ref::<InvalidInput>().is_some()
-        || error.status().is_client_error()
-}
-
-/// A constraint or a trigger refused it, and would again however often it is sent.
-fn refused_by_database(error: &laravel::Error) -> bool {
-    const SQLITE_TRIGGER: &str = "1811";
-    const POSTGRES_RAISED: &str = "P0001";
-    db::is_unique_violation(error)
-        || db::is_check_violation(error)
-        || db::is_foreign_key_violation(error)
-        || matches!(
-            error.downcast_ref::<db::sqlx::Error>(),
-            Some(db::sqlx::Error::Database(e))
-                if matches!(e.code().as_deref(), Some(SQLITE_TRIGGER | POSTGRES_RAISED))
-        )
 }

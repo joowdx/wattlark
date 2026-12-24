@@ -134,7 +134,7 @@ async fn store(
 ) -> laravel::Result<Sale> {
     let shift = place.open_shift().await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
-    let priced = price_lines(&shop, &new.lines).await?;
+    let priced = price_lines(&shop, &new.lines, made).await?;
     let gcash_ref = match new.payment {
         Payment::Cash => None,
         Payment::Gcash => new.gcash_ref.as_deref().map(str::trim).map(str::to_owned),

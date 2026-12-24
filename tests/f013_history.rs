@@ -45,6 +45,7 @@ async fn shoppe() -> Shoppe {
         .unwrap();
     let item = CatalogueItem::factory()
         .recycle(&shop)
+        .state(|i, _| i.created_ms(now_ms() - 2 * LATE_MS))
         .priced(1_500, owner.id)
         .create()
         .await
@@ -80,6 +81,7 @@ impl Shoppe {
                 phone_id: row.phone_id,
                 key: row.record_key.clone(),
                 seq,
+                waited: true,
             }),
         };
         (made, row)

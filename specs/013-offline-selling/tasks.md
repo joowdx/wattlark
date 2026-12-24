@@ -257,9 +257,9 @@ nothing; the server has each once with the right times.
 
 ### Tests for User Story 3
 
-- [ ] T044 [P] [US3] Failing tests in `tests/f013_sending.rs`: `f013_as3_2_…`, `f013_as3_4_…` (price
+- [X] T044 [P] [US3] Failing tests in `tests/f013_sending.rs`: `f013_as3_2_…`, `f013_as3_4_…` (price
   changed), `f013_as3_5_…` (item and machine retired) and `f013_as3_7_…` (held, later ones stored)
-- [ ] T045 [P] [US3] Failing tests in `tests/f013_held_reasons.rs`: one per reason of research R4, each
+- [X] T045 [P] [US3] Failing tests in `tests/f013_held_reasons.rs`: one per reason of research R4, each
   counted in no total; an attendant the shop does not have; and a sale made with the old password after a
   reset, which is stored
 - [ ] T046 [P] [US3] Failing tests in `$UNIT/records/SenderTest.kt`: `f013_as3_1_…`, `f013_as3_3_…` and
@@ -271,7 +271,7 @@ nothing; the server has each once with the right times.
 
 ### Implementation for User Story 3
 
-- [ ] T049 [US3] Name each reason in `src/actions/phone_records/held.rs` (data-model.md
+- [X] T049 [US3] Name each reason in `src/actions/phone_records/held.rs` (data-model.md
   `phone_records.held_reason`, `phone_records.waits_for_key`), with prices checked against their history
   and no refusal for a changed price or a retired item in `src/actions/sale_pricing.rs`
 - [ ] T050 [US3] `$APP/records/Sender.kt`: one sender at a time, started by contact, a new record and the

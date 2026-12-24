@@ -13,11 +13,12 @@ pub enum Reference {
     Key(String),
 }
 
-pub(super) async fn own_open_shift(
+/// The named shift when it is the user's, open or closed.
+pub(super) async fn own_shift(
     phone: &Phone,
     user: &User,
     named: &Reference,
-) -> laravel::Result<Shift> {
+) -> laravel::Result<Option<Shift>> {
     let shift = match named {
         Reference::Id(id) => Shift::find(*id).await?,
         Reference::Key(key) => {
@@ -28,8 +29,17 @@ pub(super) async fn own_open_shift(
                 .await?
         }
     };
-    shift
-        .filter(|s| s.shop_id == phone.shop_id && s.opened_by == user.id && s.is_open())
+    Ok(shift.filter(|s| s.shop_id == phone.shop_id && s.opened_by == user.id))
+}
+
+pub(super) async fn own_open_shift(
+    phone: &Phone,
+    user: &User,
+    named: &Reference,
+) -> laravel::Result<Shift> {
+    own_shift(phone, user, named)
+        .await?
+        .filter(Shift::is_open)
         .ok_or_else(|| Refusal::conflict("no_open_shift", "_form", "Open a shift before selling."))
 }
 

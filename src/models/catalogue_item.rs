@@ -80,6 +80,16 @@ impl CatalogueItem {
             .await
     }
 
+    /// Whether the item had this price at some time up to `ms`.
+    pub async fn had_price(&self, price: i64, ms: i64) -> laravel::Result<bool> {
+        ItemPrice::query()
+            .filter(ItemPrice::item_id.eq(self.id))
+            .filter(ItemPrice::price_minor.eq(price))
+            .filter(ItemPrice::from_ms.le(ms))
+            .exists()
+            .await
+    }
+
     /// The shop's active items with their current prices, by name: what the counter sells.
     pub async fn on_sale(shop: Uuid) -> laravel::Result<Vec<(Self, ItemPrice)>> {
         let items = Self::query()

@@ -210,6 +210,25 @@ impl AuditEntry {
             .map(|e| e.ts_ms))
     }
 
+    /// The last of `actions` that was done to the entity before `ms`.
+    pub async fn last_before(
+        entity: AuditEntity,
+        id: Uuid,
+        actions: &[AuditAction],
+        ms: i64,
+    ) -> laravel::Result<Option<AuditAction>> {
+        let entry = Self::query()
+            .filter(Self::entity.eq(name(entity)))
+            .filter(Self::entity_id.eq(id))
+            .filter(Self::action.is_in(actions.iter().map(|a| name(*a))))
+            .filter(Self::ts_ms.lt(ms))
+            .order_by(Self::ts_ms.desc())
+            .order_by(Self::id.desc())
+            .first()
+            .await?;
+        Ok(entry.and_then(|e| actions.iter().copied().find(|a| name(*a) == e.action)))
+    }
+
     /// The stored data as JSON. Unparseable text stays a string, so it cannot hash to the stored
     /// value and verification fails on it.
     pub fn data_json(&self) -> Value {

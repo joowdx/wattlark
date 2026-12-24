@@ -1,8 +1,8 @@
 //! What a record does: the same action the web and the app have always used, at the time it was made.
 
-use super::{Work, references};
+use super::{Reference, Work, references};
 use crate::actions::sales::Place;
-use crate::actions::{Made, sales, shift_closings, shifts, stock, void_requests};
+use crate::actions::{Made, Refusal, sales, shift_closings, shifts, stock, void_requests};
 use crate::models::{EndReason, Phone, PhoneSession, SalePolicy, Shop, User};
 
 pub(super) async fn apply(
@@ -18,6 +18,9 @@ pub(super) async fn apply(
             shifts::open(user, phone.shop_id, float, from, made).await?;
         }
         Work::ShiftClose { shift, counted } => {
+            if made.waited() {
+                refuse_second_closing(phone, user, &shift).await?;
+            }
             let shift = references::own_open_shift(phone, user, &shift).await?;
             shift_closings::close(user, &shift, counted, from, made).await?;
             end_sessions(phone, user, made, session).await?;
@@ -41,6 +44,22 @@ pub(super) async fn apply(
         }
     }
     Ok(())
+}
+
+/// An attendant who waits is told there is no open shift; the owner is told what happened to it.
+async fn refuse_second_closing(
+    phone: &Phone,
+    user: &User,
+    shift: &Reference,
+) -> laravel::Result<()> {
+    match references::own_shift(phone, user, shift).await? {
+        Some(shift) if !shift.is_open() => Err(Refusal::conflict(
+            "shift_already_closed",
+            "_form",
+            "This shift was already closed.",
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// Closing the shift is the attendant's last act on the tablet (010 AS1-7), also when it was closed

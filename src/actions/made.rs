@@ -24,6 +24,8 @@ pub struct RecordId {
     pub phone_id: Uuid,
     pub key: String,
     pub seq: i64,
+    /// The tablet kept it and sent it later; false when its attendant waited for the answer.
+    pub waited: bool,
 }
 
 /// More than a minute between making and arriving is late (research R11).
@@ -49,6 +51,11 @@ impl Made {
 
     pub fn key(&self) -> Option<String> {
         self.record.as_ref().map(|r| r.key.clone())
+    }
+
+    /// Whether it happened without the server: what the shop changed since is no reason to refuse it.
+    pub fn waited(&self) -> bool {
+        self.record.as_ref().is_some_and(|r| r.waited)
     }
 
     /// Adds the tablet's record to the data of the audit entry it caused.
