@@ -27,7 +27,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         "Catalogue",
         props! {
             items,
-            kinds => [ItemKind::Washer, ItemKind::Dryer, ItemKind::Product, ItemKind::Service],
+            kinds => [ItemKind::Washer, ItemKind::Dryer, ItemKind::Service, ItemKind::Product],
             pictures => PictureChoices::all(),
             suggested_colour => item_pictures::suggested_colour(shop.id).await?,
         },

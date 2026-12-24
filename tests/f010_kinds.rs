@@ -23,7 +23,7 @@ async fn f010_as2_1_an_item_needs_one_of_four_kinds(app: Application) {
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("kinds", ["washer", "dryer", "product", "service"]);
+        .equals("kinds", ["washer", "dryer", "service", "product"]);
 
     for kind in ["", "other", "machine"] {
         app.post(&list)

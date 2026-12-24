@@ -244,7 +244,7 @@ New: open the account sheet, and choose Green or Amber.
   card shrinks to 96 % in 120 ms. Running machines move as above.
 - With animations removed in the phone's settings, nothing moves (AS8-7).
 - Every icon-only control has a `contentDescription`. Every card and row reads as one TalkBack item, for
-  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock", "Wash, washer service, ₱ 70.00,
+  example "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock", "Wash, washing, ₱ 70.00,
   1 running, 2 in the sale" or "Washer 2, Running". Changes of machine state are not announced.
 - Portrait only. 360 dp width works with no sideways scroll at 200 % font size. From 150 % the two service
   cards stack, item cards are two in a row and their names may take two lines, and the sale's foot scrolls

@@ -36,7 +36,7 @@ api /api/attendant/v1 . app_version, then:
 
 ## Changed owner screens
 
-- `Catalogue`: kind select (washer service, dryer service, product, service); product fields unit,
+- `Catalogue`: kind select (washing, drying, service, product, in that order); product fields unit,
   opening units (create only), low-stock level; kind read-only after the first sale or stock entry.
 - `Shifts/Show`, sale detail: show the device each sale, void request and shift action came from.
 - Status / home: badge counts for products low or below zero next to pending voids.

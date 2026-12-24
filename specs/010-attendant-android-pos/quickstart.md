@@ -42,7 +42,7 @@ AS1-6, AS1-9, AS7-2, and story 8 except AS8-10 and AS8-11, which are the server'
 1. **TLS front**: start the server (`laravel serve` or the Docker image with port 8721 published).
    `openssl s_client -connect <server-ip>:8721` shows a self-signed P-256 certificate; its SPKI
    SHA-256 matches the fingerprint on the owner's `/phones` screen.
-2. **Kinds**: on `/catalogue` add Wash (washer service), Dry (dryer service), Detergent (product,
+2. **Kinds**: on `/catalogue` add Wash (washing), Dry (drying), Detergent (product,
    unit "sachet", opening 24, low-stock 5) and Shoe cleaning (service). `/stock` shows Detergent 24.
 3. **Enrol**: on `/phones` create an enrolment for "Counter phone"; scan the QR with the app. The
    device appears as enrolled. A second scan of the same code is refused (`code_used`); a code

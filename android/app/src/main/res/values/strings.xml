@@ -111,8 +111,8 @@
     <string name="kind_dry">Dry</string>
     <string name="kind_products">Products</string>
     <string name="kind_services">Services</string>
-    <string name="kind_washer">washer service</string>
-    <string name="kind_dryer">dryer service</string>
+    <string name="kind_washer">washing</string>
+    <string name="kind_dryer">drying</string>
     <string name="kind_product">product</string>
     <string name="kind_service">service</string>
     <string name="item_on_hand">%1$d on hand · %2$s</string>
