@@ -58,6 +58,8 @@ pub struct UpdateItem {
     pub unit: Sometimes<String>,
     #[validate(min_value(0), max_value(1_000_000))]
     pub low_stock: Sometimes<Option<i64>>,
+    pub icon: Sometimes<String>,
+    pub colour: Sometimes<i64>,
 }
 
 impl UpdateItem {
@@ -69,6 +71,8 @@ impl UpdateItem {
             kind: self.kind.present().copied(),
             unit: self.unit.present().cloned(),
             low_stock: self.low_stock.present().copied(),
+            icon: self.icon.present().cloned(),
+            colour: self.colour.present().copied(),
         }
     }
 }

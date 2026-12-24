@@ -8,9 +8,9 @@ import {
 import type { FormEvent, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ItemForm from '@/components/ItemForm';
-import type { ItemKind, PictureChoices } from '@/types';
+import type { CatalogueItem, ItemKind, PictureChoices } from '@/types';
 
-// The icon and colour of a service or product, chosen in the item's form (016 US2). Inertia's
+// The icon and colour of a service or product, chosen in the item's form (016 US2, US3). Inertia's
 // `<Form>` is stood in for by one that keeps what was sent and answers with `wire.errors`.
 
 const wire = vi.hoisted(() => ({
@@ -95,6 +95,34 @@ function add(...kinds: ItemKind[]) {
     );
 }
 
+/** The form for `item`, already on the list. */
+function edit(item: Partial<CatalogueItem>) {
+    render(
+        <ItemForm
+            shopId="s1"
+            kinds={['service', 'product']}
+            pictures={pictures}
+            suggestedColour={4}
+            item={{
+                id: 'i1',
+                name: 'Shoe cleaning',
+                kind: 'service',
+                unit: null,
+                low_stock: null,
+                icon: 'shoe',
+                colour: 1,
+                active: true,
+                price: { minor: 25_000, text: '₱250.00' },
+                price_from_ms: 0,
+                on_hand: null,
+                low: false,
+                ...item,
+            }}
+            onClose={() => {}}
+        />,
+    );
+}
+
 const group = (name: string) => screen.getByRole('radiogroup', { name });
 const choice = (label: string, name: string) =>
     within(group(label)).getByRole('radio', { name });
@@ -104,6 +132,8 @@ const chosen = (label: string) =>
         .map((r) => r.getAttribute('aria-label'));
 const picture = () =>
     document.querySelector<HTMLElement>('[data-part=picture] [data-picture]')!;
+const save = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 const send = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Add the item' }));
 
@@ -220,5 +250,46 @@ describe('PicturePicker', () => {
         expect(
             screen.getByText('Choose one of the colors shown.'),
         ).toBeTruthy();
+    });
+
+    it('f016 AS3-1 Edit shows the present icon and colour as chosen and sends another', () => {
+        edit({});
+        expect(chosen('Icon')).toEqual(['Shoe']);
+        expect(chosen('Color')).toEqual(['Pink']);
+        const before = picture().outerHTML;
+
+        fireEvent.click(choice('Icon', 'Stars'));
+        fireEvent.click(choice('Color', 'Violet'));
+        expect(picture().outerHTML).not.toBe(before);
+        save();
+        expect(wire.sent[0]).toMatchObject({ icon: 'stars', colour: '0' });
+    });
+
+    it('f016 AS3-5 another name keeps the icon and colour the item has', () => {
+        edit({ kind: 'product', icon: 'soap', colour: 0, unit: 'bar' });
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+            target: { value: 'Soap' },
+        });
+        save();
+
+        expect(wire.sent[0]).toMatchObject({
+            name: 'Soap',
+            icon: 'soap',
+            colour: '0',
+        });
+    });
+
+    it('f016 AS3-6 a retired item has the same choices', () => {
+        edit({ active: false });
+        fireEvent.click(choice('Color', 'Teal'));
+        save();
+
+        expect(wire.sent[0]).toMatchObject({ icon: 'shoe', colour: '12' });
+    });
+
+    it('f016 FR-002 a washer item has no choice in Edit either', () => {
+        edit({ kind: 'washer', icon: null, colour: null });
+
+        expect(screen.queryByRole('radiogroup')).toBeNull();
     });
 });

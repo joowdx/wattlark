@@ -1,6 +1,7 @@
 //! The price list (003 US2, 010 US2): add an item with its kind and first price, and for a product
-//! its unit and opening stock, and for a product or service its picture (016); rename, retire or reactivate it, and change its price or low-stock
-//! level. A price is never edited; a change appends one (003 research R8). The kind never changes.
+//! its unit and opening stock, and for a product or service its picture (016); rename, retire or
+//! reactivate it, and change its price, low-stock level or picture. A price is never edited; a
+//! change appends one (003 research R8). The kind never changes.
 
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -38,6 +39,8 @@ pub struct ItemChanges {
     pub unit: Option<String>,
     /// `Some(None)` clears the level.
     pub low_stock: Option<Option<i64>>,
+    pub icon: Option<String>,
+    pub colour: Option<i64>,
 }
 
 pub async fn create(
@@ -145,6 +148,8 @@ pub async fn update(
         kind,
         unit,
         low_stock,
+        icon,
+        colour,
     } = changes;
     if kind.is_some_and(|k| k != item.kind) {
         return Err(Refusal::conflict(
@@ -160,6 +165,7 @@ pub async fn update(
             "only a product has a unit and stock",
         ));
     }
+    item_pictures::check(item.kind, icon.as_deref(), colour)?;
     let name = name.map(|n| n.trim().to_owned());
     transaction::write(async || {
         if let Some(n) = &name {
@@ -178,12 +184,20 @@ pub async fn update(
         if let Some(l) = low_stock.filter(|l| *l != item.low_stock) {
             changed.insert("low_stock".into(), json!(l));
         }
+        if let Some(i) = icon.as_ref().filter(|i| Some(*i) != item.icon.as_ref()) {
+            changed.insert("icon".into(), json!({ "from": item.icon, "to": i }));
+        }
+        if let Some(c) = colour.filter(|c| Some(*c) != item.colour) {
+            changed.insert("colour".into(), json!({ "from": item.colour, "to": c }));
+        }
         if !changed.is_empty() {
             update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
                 name: name.clone().unwrap_or_else(|| item.name.clone()),
                 active: active.unwrap_or(item.active),
                 unit: unit.clone().or_else(|| item.unit.clone()),
                 low_stock: low_stock.unwrap_or(item.low_stock),
+                icon: icon.clone().or_else(|| item.icon.clone()),
+                colour: colour.or(item.colour),
             })
             .await?;
             audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;

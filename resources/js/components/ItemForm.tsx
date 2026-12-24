@@ -120,7 +120,7 @@ export default function ItemForm({
                         {kind === 'product' && (
                             <Stock id={id} item={start} errors={errors} />
                         )}
-                        {!start && isPictured(kind) && (
+                        {isPictured(kind) && (
                             <PicturePicker
                                 id={id}
                                 kind={kind}

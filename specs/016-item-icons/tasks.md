@@ -176,23 +176,23 @@ picture and the same amounts.
 
 ### Tests for User Story 3
 
-- [ ] T028 [P] [US3] Write failing tests in `tests/f016_picture_changes.rs` for AS3-1 to AS3-6: present
+- [X] T028 [P] [US3] Write failing tests in `tests/f016_picture_changes.rs` for AS3-1 to AS3-6: present
   choice sent to the form; saved and shown; past sales unchanged but for the picture; no new price;
   a name or price change leaves the picture; a retired item can change; history says "color: Teal to
   Violet; icon: Stars to Folded clothes"; no change writes nothing; another kind's icon is refused; a
   person who is not the owner is refused
-- [ ] T029 [P] [US3] Write the failing generated test for SC-004, `f016_sc004_…`, in
+- [X] T029 [P] [US3] Write the failing generated test for SC-004, `f016_sc004_…`, in
   `tests/f016_generated.rs`: random picture changes among sales, voids, stock entries and price changes
   leave sales, totals, stock, the machine check and the ledger check equal to a run without them
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] Take `icon` and `colour` in `update` in `src/actions/catalogue_items.rs` (data-model.md
+- [X] T030 [US3] Take `icon` and `colour` in `update` in `src/actions/catalogue_items.rs` (data-model.md
   `catalogue_items.icon`, `catalogue_items.colour`), recording from and to; move adding or changing into
   a file of its own if this passes 300 lines
-- [ ] T031 [P] [US3] Show a change of picture from what to what, by name, in
+- [X] T031 [P] [US3] Show a change of picture from what to what, by name, in
   `src/http/resources/history.rs` (research R5)
-- [ ] T032 [US3] Show the present choice and send changes from Edit in
+- [X] T032 [US3] Show the present choice and send changes from Edit in
   `resources/js/components/ItemForm.tsx`, for retired items too
 
 **Checkpoint**: US1 to US3 are complete: the request as first asked, on the website.
