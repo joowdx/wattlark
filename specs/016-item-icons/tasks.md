@@ -279,7 +279,7 @@ again.
 
 ## Phase 8: Polish
 
-- [ ] T050 [P] Run every automated check in `specs/016-item-icons/quickstart.md`, with nothing skipped,
+- [X] T050 [P] Run every automated check in `specs/016-item-icons/quickstart.md`, with nothing skipped,
   and compare the parity list with "Expected red" (no 016 ID may be left once US5 is done)
 - [ ] T051 [P] Walk through quickstart "By hand, on the website" at the six widths, and compare the item
   form with `mockups/icon-picker/` side by side
@@ -288,14 +288,14 @@ again.
 - [ ] T053 Ask the owner for SC-001, SC-003 and SC-007 (quickstart "The owner's checks") and record the
   answers in `specs/016-item-icons/quickstart.md`
 
-**Where it stands (2026-12-24)**: phases 1 to 6 are built, and every website and server check in
-quickstart.md passes but the two in "Expected red", which now list only AS5-1 to AS5-4 of 016. Open:
+**Where it stands (2026-12-24)**: every phase is built, on top of 015, and no 016 ID is left in the
+parity list. What is still red there belongs to other features: ten IDs of 013 (the PIN lock) and AS8-10
+and AS8-11 of 015. On an emulator with a test shop, the app showed the website's pictures, took a changed
+one with the next price list, and kept them without the server. Open:
 
-- Until 015 is on `master`: the tick box in `HeldRecordCard.tsx` (T035), the Counter's tiles in
-  `ItemCards.tsx` (T041), the payment methods' forms (T044) and US5 (T045-T049). T050 and T052 run again
-  after them.
 - T051: step 8, on a real phone, is not done. The other steps are covered by the browser tests, and the
   pages and the item form were looked at at the six widths.
+- "By hand, on the tablet" in quickstart.md, on the shop's own tablet: when the owner says so.
 - T053: the owner's.
 
 ## Dependencies
