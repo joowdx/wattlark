@@ -12,6 +12,8 @@ import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.records.ShopDb
+import app.wattlark.attendant.records.SystemTabletClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +44,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val answers = ConcurrentHashMap<String, MockResponse>()
     private val requests = CopyOnWriteArrayList<Pair<String, String>>()
+    private val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
     val server = MockWebServer()
     val container: AppContainer
 
@@ -56,13 +59,20 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answer("GET shifts/current", SHIFT)
         answer("GET stock", STOCK)
         server.start(InetAddress.getByName(HOST), 0)
-        container = AppContainer(DeviceStore(preferences(context, "device"), PlainCipher), DisplayStore(preferences(context, "display")), appVersion = 1, scope = scope)
+        container = AppContainer(
+            DeviceStore(preferences(context, "device"), PlainCipher),
+            DisplayStore(preferences(context, "display")),
+            records,
+            SystemTabletClock(context),
+            appVersion = 1,
+            scope = scope,
+        )
         if (enrolled) enrol()
     }
 
     private fun enrol() {
         runBlocking {
-            container.deviceStore.enrol(
+            container.enrol(
                 ServerAddress(HOST, server.port, PinnedTls.pinOf(certificate.keyPair.public)),
                 Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")),
             )

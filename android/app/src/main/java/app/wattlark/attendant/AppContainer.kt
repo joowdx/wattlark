@@ -4,33 +4,52 @@ import android.app.Application
 import android.content.Context
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.AttendantApi
+import app.wattlark.attendant.api.ContactRequest
+import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.Standing
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
+import app.wattlark.attendant.contact.ServerContact
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.records.MadeClock
+import app.wattlark.attendant.records.RecordStore
+import app.wattlark.attendant.records.ShopCache
+import app.wattlark.attendant.records.ShopDb
+import app.wattlark.attendant.records.SystemTabletClock
+import app.wattlark.attendant.records.TabletClock
 import app.wattlark.attendant.session.SessionHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import retrofit2.Response
 
 /** Hand-wired app objects (research R11: no DI framework). */
 class AppContainer(
     val deviceStore: DeviceStore,
     val displayStore: DisplayStore,
+    val records: RecordStore,
+    tablet: TabletClock,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    constructor(context: Context) : this(DeviceStore(context), DisplayStore(context))
+    constructor(context: Context) :
+        this(DeviceStore(context), DisplayStore(context), ShopDb(context), SystemTabletClock(context))
 
     val session = SessionHolder(scope)
+    val clock = MadeClock(records, tablet, scope)
+    val cache = ShopCache(records, clock)
+    val contact = ServerContact(scope, records.records.map { it.size }, tablet::elapsedMs, ::makeContact)
 
     private val block = MutableStateFlow<Block?>(null)
 
@@ -42,7 +61,7 @@ class AppContainer(
     @Synchronized
     fun apiFor(server: ServerAddress): AttendantApi =
         connection?.takeIf { it.first == server }?.second
-            ?: AttendantApi.create(server.host, server.port, server.pin, appVersion, session::token)
+            ?: AttendantApi.create(server.host, server.port, server.pin, appVersion, session::token, clock::heard)
                 .also { connection = server to it }
 
     /**
@@ -58,6 +77,35 @@ class AppContainer(
     suspend fun callNoContent(request: suspend AttendantApi.() -> Response<Unit>): ApiResult<Unit> {
         val api = enrolledApi()
         return apiCallNoContent { api.request() }.also { observe(it) }
+    }
+
+    /** Keeps [enrolment] in the list of records first, so that no record is ever without one. */
+    suspend fun enrol(server: ServerAddress, enrolment: Enrolment) {
+        records.enrol(enrolment.phoneId, enrolment.phoneToken, enrolment.shop, server)
+        records.clearCache()
+        deviceStore.enrol(server, enrolment)
+        records.enrolments().filter { it.phoneId != enrolment.phoneId }.forEach { records.forget(it) }
+    }
+
+    /** Asks the server whether it is there while this runs, as long as the tablet is enrolled. */
+    suspend fun keepContact() {
+        deviceStore.server.map { it != null }.distinctUntilChanged().collectLatest { enrolled ->
+            if (!enrolled) return@collectLatest
+            contact.start()
+            try {
+                awaitCancellation()
+            } finally {
+                contact.stop()
+            }
+        }
+    }
+
+    /** Not a use of the app by the attendant, so it neither ends the session nor blocks a screen. */
+    private suspend fun makeContact(): ApiResult<Standing> {
+        val waiting = records.records.first().size
+        val token = deviceStore.deviceToken().orEmpty()
+        val api = enrolledApi()
+        return apiCall { api.contact(token, ContactRequest(waiting, onScreen = true, signInId = null)) }
     }
 
     /** Drops the enrolment and the session; the app shows the enrolment screen with [reason]. */

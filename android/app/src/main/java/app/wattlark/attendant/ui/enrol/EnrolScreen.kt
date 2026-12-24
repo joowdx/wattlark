@@ -177,6 +177,7 @@ private fun problemText(problem: EnrolProblem): String = when (problem) {
     EnrolProblem.CodeUsed -> stringResource(R.string.enrol_problem_code_used)
     EnrolProblem.CodeNotValid -> stringResource(R.string.enrol_problem_code_not_valid)
     is EnrolProblem.Throttled -> throttledText(problem.retryAfterSeconds)
+    EnrolProblem.TabletFull -> stringResource(R.string.enrol_problem_tablet_full)
     EnrolProblem.Untrusted -> stringResource(R.string.enrol_problem_untrusted)
     EnrolProblem.Unreachable -> stringResource(R.string.problem_unreachable)
     EnrolProblem.Outdated -> stringResource(R.string.problem_outdated)

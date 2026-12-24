@@ -12,6 +12,8 @@ import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.device.TokenCipher
+import app.wattlark.attendant.records.FakeTablet
+import app.wattlark.attendant.records.MemoryRecordStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,9 +35,9 @@ class TestShop(folder: File) : AutoCloseable {
     init {
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), appVersion = 3, scope = scope)
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), MemoryRecordStore(), FakeTablet(), appVersion = 3, scope = scope)
         runBlocking {
-            container.deviceStore.enrol(
+            container.enrol(
                 ServerAddress(HOST, server.port, certificate.pin()),
                 Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")),
             )

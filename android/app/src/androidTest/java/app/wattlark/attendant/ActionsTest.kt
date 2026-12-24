@@ -175,7 +175,7 @@ class ActionsTest : ScreenTest() {
 
     @Test
     fun as8_12_sign_in_actions() {
-        shop.answer("POST sessions", """{"session_token":"t2","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000}""", 201)
+        shop.answer("POST sessions", """{"session_token":"t2","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000,"sign_in_id":"si1","sign_in_key":"k1"}""", 201)
         shop.signOut()
         val signIn = SignInViewModel(shop.container)
         show { SignInScreen(signIn, reason = null) }

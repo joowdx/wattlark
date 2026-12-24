@@ -24,6 +24,7 @@ data class Enrolment(
     @SerialName("phone_token") val phoneToken: String,
     @SerialName("phone_name") val phoneName: String,
     val shop: Ref,
+    @SerialName("idle_limit_ms") val idleLimitMs: Long = 900_000,
 )
 
 @Serializable
@@ -34,6 +35,8 @@ data class SignIn(
     @SerialName("session_token") val sessionToken: String,
     val user: Ref,
     @SerialName("idle_limit_ms") val idleLimitMs: Long,
+    @SerialName("sign_in_id") val signInId: String,
+    @SerialName("sign_in_key") val signInKey: String,
 )
 
 @Serializable
@@ -50,6 +53,7 @@ data class Me(
     val phone: Ref,
     val shop: Shop,
     @SerialName("open_shift") val openShift: Shift? = null,
+    @SerialName("idle_limit_ms") val idleLimitMs: Long = 900_000,
 )
 
 @Serializable
@@ -96,6 +100,8 @@ data class OpenShiftRequest(@SerialName("float_minor") val floatMinor: Long)
 @Serializable
 data class Shift(
     val id: String,
+    /** The key of the record that opened it, when a tablet did. */
+    val key: String? = null,
     @SerialName("opened_ms") val openedMs: Long,
     @SerialName("opened_by") val openedBy: Ref,
     @SerialName("float_minor") val floatMinor: Long,
@@ -173,6 +179,11 @@ data class Sale(
     @SerialName("on_hand") val onHand: Map<String, Long> = emptyMap(),
     @SerialName("recorded_by") val recordedBy: String = "",
     @SerialName("by_owner") val byOwner: Boolean = false,
+    /** The key of the record that made it. */
+    val key: String? = null,
+    @SerialName("arrived_ms") val arrivedMs: Long? = null,
+    val late: Boolean = false,
+    @SerialName("time_certain") val timeCertain: Boolean = true,
 )
 
 @Serializable

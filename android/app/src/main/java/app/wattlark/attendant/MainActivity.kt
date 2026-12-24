@@ -12,9 +12,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import app.wattlark.attendant.contact.networkChanges
 import app.wattlark.attendant.ui.theme.AttendantTheme
 import app.wattlark.attendant.ui.theme.rememberMotionAllowed
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val localNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -25,6 +30,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         askForLocalNetwork()
         val container = (application as AttendantApplication).container
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { networkChanges(this@MainActivity).collect { container.contact.tryNow() } }
+                container.keepContact()
+            }
+        }
         setContent {
             // Only the window's background shows until the highlight is read, a few milliseconds.
             val highlight by container.displayStore.highlight.collectAsStateWithLifecycle(null)

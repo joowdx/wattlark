@@ -148,28 +148,28 @@ The server part (T006 to T019) and the tablet part (T020 to T026) can be done at
 
 ### Tablet: the list, the time and the contact
 
-- [ ] T020 [P] Write the rules of `shop.db` once as failing tests in
+- [X] T020 [P] Write the rules of `shop.db` once as failing tests in
   `android/app/src/sharedTest/java/app/wattlark/attendant/RecordStoreRules.kt`, a source folder that
   `android/app/build.gradle.kts` adds to both kinds of test; run on the memory version by
   `$UNIT/records/MemoryRecordStoreTest.kt` and on the real one by `$DEVICE/ShopDbTest.kt`: numbers without
   gaps; a number is freed only for the highest asking record; `asking` becomes `waiting` when opened again;
   content is not readable in the file; a failed write leaves no record
-- [ ] T021 Implement T020 in `$APP/records/RecordStore.kt` (interface), `$APP/records/ShopDb.kt` (journal and
+- [X] T021 Implement T020 in `$APP/records/RecordStore.kt` (interface), `$APP/records/ShopDb.kt` (journal and
   `synchronous` as in research R8) and `$UNIT/records/MemoryRecordStore.kt`: data-model.md tables
   `enrolments`, `records`, `boots` and `cache`
-- [ ] T022 [P] Failing tests `f013_as5_4_…` and `f013_as5_5_…` in `$UNIT/records/MadeClockTest.kt`, then
+- [X] T022 [P] Failing tests `f013_as5_4_…` and `f013_as5_5_…` in `$UNIT/records/MadeClockTest.kt`, then
   `$APP/records/MadeClock.kt` (research R10): the date setting has no effect; a restart followed by
   contact gives exact times; a start that never met the server gives a marked time not earlier than the
   record before
-- [ ] T023 Add records, contact, `sign_in_id`, `sign_in_key`, `idle_limit_ms`, the new `Sale` and `Shift`
+- [X] T023 Add records, contact, `sign_in_id`, `sign_in_key`, `idle_limit_ms`, the new `Sale` and `Shift`
   fields and the two headers to `$APP/api/AttendantApi.kt` and `$APP/api/Dto.kt`, feeding every
   `X-Wattlark-Now` to the clock of T022; tests in `$UNIT/api/ApiResultTest.kt`
-- [ ] T024 Failing tests `f013_as2_5_…` and `f013_sc003_…` in `$UNIT/contact/ServerContactTest.kt`, then
+- [X] T024 Failing tests `f013_as2_5_…` and `f013_sc003_…` in `$UNIT/contact/ServerContactTest.kt`, then
   `$APP/contact/ServerContact.kt` (research R15): tries, limits, the 5 seconds, the return, and one
   state for offline, sending, not recording and too old
-- [ ] T025 Keep the last price list, machines, units, open shift and its sales with their time in
+- [X] T025 Keep the last price list, machines, units, open shift and its sales with their time in
   `$APP/records/ShopCache.kt`, with tests in `$UNIT/records/ShopCacheTest.kt`
-- [ ] T026 Create all of these in `$APP/AppContainer.kt`, start contact while the app is on screen from
+- [X] T026 Create all of these in `$APP/AppContainer.kt`, start contact while the app is on screen from
   `$APP/MainActivity.kt`, and add them to `$UNIT/TestShop.kt` and `$DEVICE/TestShop.kt`
 
 **Checkpoint**: `cargo test` and `./gradlew lint testDebugUnitTest` pass except the parity check. The app

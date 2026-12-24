@@ -38,6 +38,12 @@ android {
         buildConfig = true
         compose = true
     }
+
+    // Rules that hold on this computer and on the device alike.
+    sourceSets {
+        getByName("test") { kotlin.directories.add("src/sharedTest/java") }
+        getByName("androidTest") { kotlin.directories.add("src/sharedTest/java") }
+    }
 }
 
 kotlin {

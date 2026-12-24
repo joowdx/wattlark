@@ -1,8 +1,10 @@
 package app.wattlark.attendant.api
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -65,7 +67,7 @@ class ApiResultTest {
     @Test
     fun everyContractCodeIsMapped() = runTest {
         val contract = listOf(
-            401 to "no_session", 401 to "idle", 401 to "signed_out", 401 to "shift_closed",
+            401 to "no_session", 401 to "idle", 401 to "signed_out", 401 to "replaced", 401 to "shift_closed",
             401 to "disabled", 401 to "password_reset", 401 to "revoked", 401 to "not_enrolled",
             403 to "owner_account", 403 to "wrong_shop", 404 to "not_found",
             409 to "shift_open", 409 to "no_open_shift", 409 to "price_changed",
@@ -176,7 +178,8 @@ class ApiResultTest {
 
     @Test
     fun requestsCarryAppVersionBearerAndPhoneToken() = runTest {
-        server.enqueue(apiResponse(201, """{"session_token":"s1","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000}"""))
+        server.enqueue(apiResponse(201, """{"session_token":"s1","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000,
+            "sign_in_id":"si1","sign_in_key":"k1"}"""))
         server.enqueue(apiResponse(200, STOCK))
 
         val signIn = apiCall { api.signIn("phone-token", SignInRequest("ana", "secret")) }
@@ -191,6 +194,62 @@ class ApiResultTest {
         val second = server.takeRequest()
         assertEquals("7", second.headers[AttendantApi.APP_HEADER])
         assertEquals("Bearer s1", second.headers["Authorization"])
+    }
+
+    @Test
+    fun f013_every_answer_gives_the_servers_time_also_a_refusal() = runTest {
+        val heard = mutableListOf<Long>()
+        val timed = AttendantApi.create(HOST, server.port, certificate.pin(), 7, { null }, heard::add)
+        server.enqueue(apiResponse(200, STOCK).newBuilder().addHeader(NOW_HEADER, "1798084800000").build())
+        server.enqueue(apiResponse(409, error("shift_open")).newBuilder().addHeader(NOW_HEADER, "1798084803000").build())
+        server.enqueue(apiResponse(200, STOCK))
+
+        repeat(3) { apiCall { timed.stock() } }
+
+        assertEquals(listOf(1798084800000, 1798084803000), heard)
+    }
+
+    @Test
+    fun f013_a_read_answer_names_the_last_record_it_includes() = runTest {
+        server.enqueue(apiResponse(200, STOCK).newBuilder().addHeader(THROUGH_HEADER, "44").build())
+
+        assertEquals(44L, (apiCall { api.stock() } as ApiResult.Ok).through)
+    }
+
+    @Test
+    fun f013_contact_goes_out_with_the_tablets_token() = runTest {
+        server.enqueue(
+            apiResponse(200, """{"through":44,"revoked":false,"sign_in":"live","session":"signed_out","recording":true}"""),
+        )
+
+        val result = apiCall { api.contact("phone-token", ContactRequest(waiting = 3, onScreen = true, signInId = null)) }
+
+        assertEquals(ApiResult.Ok(Standing(44, revoked = false, "live", "signed_out", recording = true)), result)
+        val request = server.takeRequest()
+        assertEquals("/api/attendant/v1/contact", request.url.encodedPath)
+        assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])
+        assertEquals("""{"waiting":3,"on_screen":true}""", request.body!!.utf8())
+    }
+
+    @Test
+    fun f013_records_go_out_as_the_contract_has_them() = runTest {
+        server.enqueue(
+            apiResponse(200, """{"results":[{"seq":45,"key":"k45","result":"held","body":{"reason":"unknown_price"}}],"through":45}"""),
+        )
+        val record = RecordRequest(45, "k45", RecordKind.ShiftOpen, "si1", "u1", 1798084800000, true, buildJsonObject { put("opening_float_minor", 50_000) })
+
+        val answer = apiCall { api.sendRecords("phone-token", RecordsRequest(attended = false, listOf(record))) } as ApiResult.Ok
+
+        assertEquals(RecordOutcome.Held, answer.value.results.single().result)
+        assertEquals(45L, answer.value.through)
+        val request = server.takeRequest()
+        assertEquals("/api/attendant/v1/records", request.url.encodedPath)
+        assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])
+        assertEquals(
+            """{"attended":false,"records":[{"seq":45,"key":"k45","kind":"shift_open","sign_in_id":"si1","attendant":"u1",""" +
+                """"made_ms":1798084800000,"time_certain":true,"data":{"opening_float_minor":50000}}]}""",
+            request.body!!.utf8(),
+        )
     }
 
     @Test

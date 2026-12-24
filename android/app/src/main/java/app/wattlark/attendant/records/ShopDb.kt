@@ -1,0 +1,314 @@
+package app.wattlark.attendant.records
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.DatabaseErrorHandler
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteOpenHelper
+import androidx.annotation.VisibleForTesting
+import app.wattlark.attendant.api.RecordKind
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.device.KeystoreTokenCipher
+import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.device.TokenCipher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.GeneralSecurityException
+
+/** [RecordStore] in the app's private storage: each write is on the disk when it returns (research R8). */
+class ShopDb(
+    context: Context,
+    name: String = "shop.db",
+    private val cipher: TokenCipher = KeystoreTokenCipher,
+) : RecordStore, AutoCloseable {
+    private val helper = Helper(context, name)
+    private val lock = Mutex()
+    private var opened = false
+    private val kept = MutableStateFlow<List<KeptRecord>>(emptyList())
+
+    override val records: Flow<List<KeptRecord>> = flow {
+        read { }
+        emitAll(kept)
+    }
+
+    override suspend fun enrol(phoneId: String, token: String, shop: Ref, server: ServerAddress) = write { db ->
+        val id = db.insertOrThrow(
+            "enrolments",
+            null,
+            ContentValues().apply {
+                put("phone_id", phoneId)
+                put("token", cipher.seal(token))
+                put("shop_id", shop.id)
+                put("shop_name", shop.name)
+                put("host", server.host)
+                put("port", server.port)
+                put("pin", server.pin)
+            },
+        )
+        TabletEnrolment(id, phoneId, token, shop, server)
+    }
+
+    override suspend fun enrolments() = read { db ->
+        db.rows("SELECT id, phone_id, token, shop_id, shop_name, host, port, pin FROM enrolments ORDER BY id") {
+            unsealed(it.getString(2))?.let { token ->
+                TabletEnrolment(
+                    id = it.getLong(0),
+                    phoneId = it.getString(1),
+                    token = token,
+                    shop = Ref(it.getString(3), it.getString(4)),
+                    server = ServerAddress(it.getString(5), it.getInt(6), it.getString(7)),
+                )
+            }
+        }.filterNotNull()
+    }
+
+    override suspend fun forget(enrolment: TabletEnrolment) = write { db ->
+        val id = enrolment.id.toString()
+        db.delete("enrolments", "id = ? AND NOT EXISTS (SELECT 1 FROM records WHERE enrolment_id = ?)", arrayOf(id, id)) == 1
+    }
+
+    override suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState) =
+        write(after = { all, new -> (all + new).sortedWith(compareBy({ it.enrolmentId }, { it.seq })) }) { db ->
+            val seq = db.nextSeq(enrolment.id)
+            db.execSQL("UPDATE enrolments SET next_seq = next_seq + 1 WHERE id = ?", arrayOf(enrolment.id))
+            db.insertOrThrow(
+                "records",
+                null,
+                ContentValues().apply {
+                    put("enrolment_id", enrolment.id)
+                    put("seq", seq)
+                    put("record_key", record.key)
+                    put("state", state.name)
+                    put("kind", record.kind.name)
+                    put("sign_in_id", record.signInId)
+                    put("attendant_id", record.attendant.id)
+                    put("attendant_name", record.attendant.name)
+                    put("boot", record.boot)
+                    put("elapsed_ms", record.elapsedMs)
+                    put("content", cipher.seal(record.content))
+                },
+            )
+            KeptRecord(enrolment.id, seq, state, record)
+        }
+
+    override suspend fun letWait(record: KeptRecord) = write(
+        after = { all, _ -> all.map { if (it isSameAs record) it.copy(state = RecordState.Waiting) else it } },
+    ) { db ->
+        db.execSQL("UPDATE records SET state = '${RecordState.Waiting.name}' WHERE $THIS_RECORD", record.id())
+    }
+
+    override suspend fun takeBack(record: KeptRecord) = write(
+        after = { all, taken -> if (taken) all.filterNot { it isSameAs record } else all },
+    ) { db ->
+        val last = db.nextSeq(record.enrolmentId) == record.seq + 1
+        val taken = last && db.delete("records", "$THIS_RECORD AND state = '${RecordState.Asking.name}'", record.id()) == 1
+        if (taken) {
+            db.execSQL("UPDATE enrolments SET next_seq = ? WHERE id = ?", arrayOf(record.seq, record.enrolmentId))
+        }
+        taken
+    }
+
+    override suspend fun sent(record: KeptRecord) = write(
+        after = { all, _ -> all.filterNot { it isSameAs record } },
+    ) { db ->
+        db.delete("records", THIS_RECORD, record.id())
+        Unit
+    }
+
+    override suspend fun clocks() = read { db ->
+        db.rows("SELECT boot, server_ms, elapsed_ms FROM boots ORDER BY boot") {
+            BootClock(it.getInt(0), it.getLong(1), it.getLong(2))
+        }
+    }
+
+    override suspend fun keepClock(clock: BootClock) = write { db ->
+        db.execSQL(
+            "INSERT OR REPLACE INTO boots (boot, server_ms, elapsed_ms) VALUES (?, ?, ?)",
+            arrayOf<Any>(clock.boot, clock.serverMs, clock.elapsedMs),
+        )
+    }
+
+    override suspend fun cached(name: String) = read { db ->
+        db.rows("SELECT json, through, received_ms FROM cache WHERE name = ?", name) {
+            unsealed(it.getString(0))?.let { json -> Cached(json, it.getLong(1), it.getLong(2)) }
+        }.singleOrNull()
+    }
+
+    override suspend fun keep(name: String, answer: Cached) = write { db ->
+        db.execSQL(
+            "INSERT OR REPLACE INTO cache (name, json, through, received_ms) VALUES (?, ?, ?, ?)",
+            arrayOf<Any>(name, cipher.seal(answer.json), answer.through, answer.receivedMs),
+        )
+    }
+
+    override suspend fun dropCached(name: String) = write { db ->
+        db.delete("cache", "name = ?", arrayOf(name))
+        Unit
+    }
+
+    override suspend fun clearCache() = write { db ->
+        db.delete("cache", null, null)
+        Unit
+    }
+
+    override fun close() = helper.close()
+
+    @VisibleForTesting
+    fun allowNoMorePages() {
+        val pages = setting("page_count")
+        setting("max_page_count=$pages")
+    }
+
+    @VisibleForTesting
+    fun setting(pragma: String): String = helper.writableDatabase.rows("PRAGMA $pragma") { it.getString(0) }.single()
+
+    private suspend fun <T> read(block: (SQLiteDatabase) -> T): T = withContext(Dispatchers.IO) {
+        lock.withLock { saving { block(ready()) } }
+    }
+
+    /** One transaction; [after] gives the list as it then is, so that nothing has to be unsealed again. */
+    private suspend fun <T> write(
+        after: (List<KeptRecord>, T) -> List<KeptRecord> = { all, _ -> all },
+        block: (SQLiteDatabase) -> T,
+    ): T = withContext(Dispatchers.IO) {
+        lock.withLock {
+            saving { ready().inTransaction(block) }.also { kept.value = after(kept.value, it) }
+        }
+    }
+
+    /** At the first use nobody waits for an answer any more, so every record is sent by itself. */
+    private fun ready(): SQLiteDatabase {
+        val db = helper.writableDatabase
+        if (!opened) {
+            db.execSQL("UPDATE records SET state = '${RecordState.Waiting.name}'")
+            kept.value = db.keptRecords()
+            opened = true
+        }
+        return db
+    }
+
+    private fun SQLiteDatabase.keptRecords() = rows(
+        """SELECT enrolment_id, seq, state, record_key, kind, sign_in_id, attendant_id, attendant_name, boot,
+            elapsed_ms, content FROM records ORDER BY enrolment_id, seq""",
+    ) {
+        KeptRecord(
+            enrolmentId = it.getLong(0),
+            seq = it.getLong(1),
+            state = RecordState.valueOf(it.getString(2)),
+            made = NewRecord(
+                key = it.getString(3),
+                kind = RecordKind.valueOf(it.getString(4)),
+                signInId = it.getString(5),
+                attendant = Ref(it.getString(6), it.getString(7)),
+                boot = it.getInt(8),
+                elapsedMs = it.getLong(9),
+                // Still sent when its content is lost: the server then holds it for the owner.
+                content = unsealed(it.getString(10)) ?: "{}",
+            ),
+        )
+    }
+
+    private fun unsealed(sealed: String): String? = try {
+        cipher.open(sealed)
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private class Helper(context: Context, name: String) :
+        SQLiteOpenHelper(context.applicationContext, name, null, 1, KeepDamaged) {
+
+        override fun onConfigure(db: SQLiteDatabase) {
+            db.disableWriteAheadLogging()
+            db.execSQL("PRAGMA synchronous = FULL")
+            db.setForeignKeyConstraintsEnabled(true)
+        }
+
+        override fun onCreate(db: SQLiteDatabase) = SCHEMA.forEach(db::execSQL)
+
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    }
+
+    /** Android's own handler deletes a damaged file, and with it sales that nobody else has. */
+    private object KeepDamaged : DatabaseErrorHandler {
+        override fun onCorruption(db: SQLiteDatabase) {
+            val file = File(db.path)
+            db.close()
+            file.renameTo(File("${file.path}.damaged-${System.currentTimeMillis()}"))
+        }
+    }
+
+    private companion object {
+        const val THIS_RECORD = "enrolment_id = CAST(? AS INTEGER) AND seq = CAST(? AS INTEGER) AND record_key = ?"
+
+        val SCHEMA = listOf(
+            """CREATE TABLE enrolments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                phone_id TEXT NOT NULL,
+                token TEXT NOT NULL,
+                shop_id TEXT NOT NULL,
+                shop_name TEXT NOT NULL,
+                host TEXT NOT NULL,
+                port INTEGER NOT NULL,
+                pin TEXT NOT NULL,
+                next_seq INTEGER NOT NULL DEFAULT 1
+            )""",
+            """CREATE TABLE records (
+                enrolment_id INTEGER NOT NULL REFERENCES enrolments (id),
+                seq INTEGER NOT NULL,
+                record_key TEXT NOT NULL UNIQUE,
+                state TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                sign_in_id TEXT NOT NULL,
+                attendant_id TEXT NOT NULL,
+                attendant_name TEXT NOT NULL,
+                boot INTEGER NOT NULL,
+                elapsed_ms INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                PRIMARY KEY (enrolment_id, seq)
+            )""",
+            "CREATE TABLE boots (boot INTEGER PRIMARY KEY, server_ms INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL)",
+            """CREATE TABLE cache (
+                name TEXT PRIMARY KEY,
+                json TEXT NOT NULL,
+                through INTEGER NOT NULL,
+                received_ms INTEGER NOT NULL
+            )""",
+        )
+    }
+}
+
+private infix fun KeptRecord.isSameAs(other: KeptRecord) = made.key == other.made.key
+
+private fun KeptRecord.id() = arrayOf(enrolmentId.toString(), seq.toString(), made.key)
+
+private fun SQLiteDatabase.nextSeq(enrolmentId: Long): Long =
+    rows("SELECT next_seq FROM enrolments WHERE id = CAST(? AS INTEGER)", enrolmentId.toString()) { it.getLong(0) }.single()
+
+private fun <T> SQLiteDatabase.rows(sql: String, vararg args: String, read: (Cursor) -> T): List<T> =
+    rawQuery(sql, args).use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor)) } }
+
+private fun <T> SQLiteDatabase.inTransaction(block: (SQLiteDatabase) -> T): T {
+    beginTransaction()
+    try {
+        return block(this).also { setTransactionSuccessful() }
+    } finally {
+        endTransaction()
+    }
+}
+
+private fun <T> saving(block: () -> T): T = try {
+    block()
+} catch (e: SQLiteException) {
+    throw NotSaved(e)
+}

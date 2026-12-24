@@ -57,6 +57,13 @@ interface AttendantApi {
     @GET("stock")
     suspend fun stock(): Response<Stock>
 
+    /** Works with nobody signed in, as [contact] does. */
+    @POST("records")
+    suspend fun sendRecords(@Header(PHONE_HEADER) phoneToken: String, @Body body: RecordsRequest): Response<RecordsAnswer>
+
+    @POST("contact")
+    suspend fun contact(@Header(PHONE_HEADER) phoneToken: String, @Body body: ContactRequest): Response<Standing>
+
     companion object {
         const val APP_HEADER = "X-Wattlark-App"
         const val PHONE_HEADER = "X-Wattlark-Phone"
@@ -67,7 +74,8 @@ interface AttendantApi {
 
         /**
          * A client for the enrolled server: pinned TLS, the app version on every request, the
-         * session bearer when there is one, and no automatic retry (submits reuse their key).
+         * session bearer when there is one, and no automatic retry (submits reuse their key). Each answer's
+         * time goes to [serverTime].
          */
         fun create(
             host: String,
@@ -75,6 +83,7 @@ interface AttendantApi {
             pin: String,
             appVersion: Int,
             sessionToken: () -> String?,
+            serverTime: (Long) -> Unit = {},
             client: OkHttpClient.Builder = OkHttpClient.Builder(),
         ): AttendantApi {
             val baseUrl = baseUrl(host, port)
@@ -87,6 +96,7 @@ interface AttendantApi {
                     sessionToken()?.let { request.header("Authorization", "Bearer $it") }
                     chain.proceed(request.build())
                 }
+                .addInterceptor(ServerTime(serverTime))
                 .addInterceptor(ApiVersionCheck())
                 .build()
             return Retrofit.Builder()

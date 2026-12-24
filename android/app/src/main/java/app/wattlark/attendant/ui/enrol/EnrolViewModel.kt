@@ -10,6 +10,7 @@ import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.PinnedTls
 import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.records.NotSaved
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,7 @@ sealed interface EnrolProblem {
     data object Untrusted : EnrolProblem
     data object Unreachable : EnrolProblem
     data object Outdated : EnrolProblem
+    data object TabletFull : EnrolProblem
     data class Refused(val message: String?) : EnrolProblem
 }
 
@@ -125,8 +127,12 @@ class EnrolViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val result = apiCall { container.apiFor(server).enrol(EnrolmentRequest(code, container.appVersion)) }
             if (result is ApiResult.Ok) {
-                // The root screen moves on to sign-in once the enrolment is stored.
-                container.deviceStore.enrol(server, result.value)
+                try {
+                    // The root screen moves on to sign-in once the enrolment is stored.
+                    container.enrol(server, result.value)
+                } catch (_: NotSaved) {
+                    _state.update { it.copy(busy = false, problem = EnrolProblem.TabletFull) }
+                }
             } else {
                 _state.update { it.copy(busy = false, problem = problemOf(result)) }
             }

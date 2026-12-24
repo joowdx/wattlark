@@ -26,13 +26,13 @@ import javax.crypto.spec.GCMParameterSpec
 data class ServerAddress(val host: String, val port: Int, val pin: String)
 
 /** What the owner named this phone and the shop it was enrolled for, shown at sign-in. */
-data class EnrolledPhone(val name: String, val shop: Ref)
+data class EnrolledPhone(val id: String, val name: String, val shop: Ref)
 
 private val Context.deviceData: DataStore<Preferences> by preferencesDataStore(name = "device")
 
 /**
- * The only things the phone keeps (FR-015): the server address, its pin, and the device token,
- * which is stored encrypted under a non-exportable Android Keystore key.
+ * The enrolment in use: the server address, its pin, and the device token, which is stored encrypted
+ * under a non-exportable Android Keystore key.
  */
 class DeviceStore(
     private val data: DataStore<Preferences>,
@@ -48,10 +48,11 @@ class DeviceStore(
     }
 
     val phone: Flow<EnrolledPhone?> = data.data.map { prefs ->
+        val id = prefs[PHONE_ID] ?: return@map null
         val name = prefs[PHONE_NAME] ?: return@map null
         val shopId = prefs[SHOP_ID] ?: return@map null
         val shopName = prefs[SHOP_NAME] ?: return@map null
-        EnrolledPhone(name, Ref(shopId, shopName))
+        EnrolledPhone(id, name, Ref(shopId, shopName))
     }
 
     /** The device token, or null when not enrolled or when the Keystore key is gone. */
@@ -74,6 +75,7 @@ class DeviceStore(
             it[PORT] = server.port
             it[PIN] = server.pin
             it[TOKEN] = sealed
+            it[PHONE_ID] = enrolment.phoneId
             it[PHONE_NAME] = enrolment.phoneName
             it[SHOP_ID] = enrolment.shop.id
             it[SHOP_NAME] = enrolment.shop.name
@@ -89,6 +91,7 @@ class DeviceStore(
         val PORT = intPreferencesKey("port")
         val PIN = stringPreferencesKey("pin")
         val TOKEN = stringPreferencesKey("device_token")
+        val PHONE_ID = stringPreferencesKey("phone_id")
         val PHONE_NAME = stringPreferencesKey("phone_name")
         val SHOP_ID = stringPreferencesKey("shop_id")
         val SHOP_NAME = stringPreferencesKey("shop_name")

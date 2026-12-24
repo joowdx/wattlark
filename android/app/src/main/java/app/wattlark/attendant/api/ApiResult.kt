@@ -15,7 +15,8 @@ import javax.net.ssl.SSLPeerUnverifiedException
 
 /** What one call to the shop server came to. The app shows it; the server decided it. */
 sealed interface ApiResult<out T> {
-    data class Ok<T>(val value: T) : ApiResult<T>
+    /** [through] is the last record of this tablet that a read answer includes. */
+    data class Ok<T>(val value: T, val through: Long? = null) : ApiResult<T>
 
     /** The server refused with a contract error [code]; [body] keeps extras such as current prices. */
     data class Refused(
@@ -45,6 +46,7 @@ enum class ErrorCode(val wire: String) {
     NoSession("no_session"),
     Idle("idle"),
     SignedOut("signed_out"),
+    Replaced("replaced"),
     ShiftClosed("shift_closed"),
     Disabled("disabled"),
     PasswordReset("password_reset"),
@@ -75,6 +77,8 @@ enum class ErrorCode(val wire: String) {
 }
 
 const val API_VERSION_HEADER = "X-Wattlark-Api"
+const val NOW_HEADER = "X-Wattlark-Now"
+const val THROUGH_HEADER = "X-Wattlark-Through"
 val SUPPORTED_API_VERSIONS = setOf("1")
 
 /** Raised for any response without a supported [API_VERSION_HEADER], before its body is read. */
@@ -94,6 +98,14 @@ class ApiVersionCheck : Interceptor {
     }
 }
 
+/** Hands the server's time in every answer to [heard]. */
+class ServerTime(private val heard: (Long) -> Unit) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): HttpResponse =
+        chain.proceed(chain.request()).also { answer ->
+            answer.header(NOW_HEADER)?.trim()?.toLongOrNull()?.let(heard)
+        }
+}
+
 /** Runs [call] and maps every outcome; for endpoints answering 204, use [apiCallNoContent]. */
 suspend fun <T : Any> apiCall(call: suspend () -> Response<T>): ApiResult<T> =
     mapped(call) { it ?: throw SerializationException("The server sent an empty body") }
@@ -103,7 +115,11 @@ suspend fun apiCallNoContent(call: suspend () -> Response<Unit>): ApiResult<Unit
 private suspend fun <B, T> mapped(call: suspend () -> Response<B>, body: (B?) -> T): ApiResult<T> =
     try {
         val response = call()
-        if (response.isSuccessful) ApiResult.Ok(body(response.body())) else refusal(response)
+        if (response.isSuccessful) {
+            ApiResult.Ok(body(response.body()), response.headers()[THROUGH_HEADER]?.trim()?.toLongOrNull())
+        } else {
+            refusal(response)
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: UnsupportedApiException) {

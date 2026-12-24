@@ -9,11 +9,18 @@ import app.wattlark.attendant.api.AttendantApi
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.HOST
+import app.wattlark.attendant.api.NOW_HEADER
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.api.httpsServer
 import app.wattlark.attendant.api.pin
 import app.wattlark.attendant.api.selfSigned
+import app.wattlark.attendant.contact.ServerState
+import app.wattlark.attendant.newRecord
+import app.wattlark.attendant.records.FakeTablet
+import app.wattlark.attendant.records.MadeTime
+import app.wattlark.attendant.records.MemoryRecordStore
+import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.ui.enrol.EnrolLink
 import app.wattlark.attendant.ui.enrol.EnrolMode
@@ -27,10 +34,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -53,6 +62,8 @@ class EnrolmentTest {
 
     private val certificate = selfSigned()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val disk = MemoryRecordStore.Disk()
+    private val tablet = FakeTablet()
     private lateinit var server: MockWebServer
     private lateinit var address: ServerAddress
     private lateinit var container: AppContainer
@@ -64,7 +75,7 @@ class EnrolmentTest {
         address = ServerAddress(HOST, server.port, certificate.pin())
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), appVersion = 3, scope = scope)
+        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), MemoryRecordStore(disk), tablet, appVersion = 3, scope = scope)
     }
 
     @After
@@ -111,7 +122,7 @@ class EnrolmentTest {
 
         assertEquals(Screen.SignIn(reason = null), container.screen.first { it is Screen.SignIn })
         assertEquals(address, container.deviceStore.server.first())
-        assertEquals(EnrolledPhone("Counter 1", Ref("s1", "Main St")), container.deviceStore.phone.first())
+        assertEquals(EnrolledPhone("p1", "Counter 1", Ref("s1", "Main St")), container.deviceStore.phone.first())
         assertEquals("phone-token", container.deviceStore.deviceToken())
         val body = server.takeRequest().json()
         assertEquals("ABCD-EFGH", body["code"]!!.jsonPrimitive.content)
@@ -164,12 +175,60 @@ class EnrolmentTest {
     @Test
     fun signed_in_attendant_reaches_home() = runTest(timeout = 20.seconds) {
         enrolled()
-        server.enqueue(apiResponse(201, """{"session_token":"s1","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000}"""))
+        server.enqueue(apiResponse(201, """{"session_token":"s1","user":{"id":"u1","name":"Ana"},"idle_limit_ms":900000,
+            "sign_in_id":"si1","sign_in_key":"k1"}"""))
 
         signIn()
 
         assertEquals(Screen.Home(ANA), container.screen.first { it is Screen.Home })
         assertEquals("s1", container.session.token)
+    }
+
+    @Test
+    fun f013_records_of_an_earlier_enrolment_keep_their_own_token() = runTest(timeout = 20.seconds) {
+        enrolled()
+        val first = container.records.enrolments().single()
+        container.records.add(first, newRecord("a1"), RecordState.Waiting)
+
+        container.enrol(address, Enrolment("p2", "new-token", "Counter 1", Ref("s1", "Main St")))
+        assertEquals(listOf("phone-token", "new-token"), container.records.enrolments().map { it.token })
+
+        container.records.sent(container.records.records.first().single())
+        container.enrol(address, Enrolment("p3", "newest-token", "Counter 1", Ref("s1", "Main St")))
+        assertEquals(listOf("newest-token"), container.records.enrolments().map { it.token })
+        assertEquals("p3", container.deviceStore.phone.first()?.id)
+    }
+
+    @Test
+    fun f013_a_full_tablet_is_not_enrolled() = runTest(timeout = 20.seconds) {
+        disk.full = true
+        server.enqueue(apiResponse(201, ENROLMENT))
+        val enrol = EnrolViewModel(container)
+
+        enrol.scanned("wattlark://enrol?h=$HOST:${server.port}&c=ABCD-EFGH&p=${certificate.pin()}")
+
+        assertEquals(EnrolProblem.TabletFull, enrol.state.first { it.problem != null }.problem)
+        assertEquals(Screen.Enrol(reason = null), container.screen.first())
+    }
+
+    @Test
+    fun f013_an_enrolled_tablet_makes_contact_and_learns_the_time() = runTest(timeout = 20.seconds) {
+        enrolled()
+        container.records.add(container.records.enrolments().single(), newRecord("a1"), RecordState.Waiting)
+        server.enqueue(
+            apiResponse(200, """{"through":0,"revoked":false,"sign_in":"none","session":"none","recording":true}""")
+                .newBuilder().addHeader(NOW_HEADER, "1798084800000").build(),
+        )
+
+        val contact = launch { container.keepContact() }
+        val request = withContext(Dispatchers.IO) { server.takeRequest() }
+        assertEquals(ServerState.Sending, container.contact.state.first { it != ServerState.Here })
+        contact.cancel()
+
+        assertEquals("/api/attendant/v1/contact", request.url.encodedPath)
+        assertEquals("phone-token", request.headers[AttendantApi.PHONE_HEADER])
+        assertEquals(1, request.json()["waiting"]!!.jsonPrimitive.int)
+        assertEquals(MadeTime(1_798_084_800_000, certain = true), container.clock.now())
     }
 
     @Test
@@ -187,7 +246,7 @@ class EnrolmentTest {
     }
 
     private suspend fun enrolled() {
-        container.deviceStore.enrol(address, Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")))
+        container.enrol(address, Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St")))
         assertEquals(Screen.SignIn(reason = null), container.screen.first())
     }
 
