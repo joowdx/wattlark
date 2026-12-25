@@ -144,7 +144,7 @@ private fun BoughtItems(order: ShownOrder, pictures: PriceListPictures, photos: 
 @Composable
 private fun PhotosOf(item: SoldItem, order: ShownOrder, photos: OrderPhotos, problem: OrderPhotoProblem?, modifier: Modifier) {
     val isOpen = order.canChangePhotos(item)
-    val ones = order.order.onesOf(item).filter { it.saysAnything || isOpen && it.place != null }
+    val ones = order.order.onesOf(item).filter { it.saysAnything || it.place != null && (isOpen || it.place == problem?.place) }
     if (ones.isEmpty() && !item.changeWaiting) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.padding(vertical = 4.dp)) {
         ones.forEach { one ->

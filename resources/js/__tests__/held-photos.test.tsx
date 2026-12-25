@@ -192,7 +192,7 @@ describe('a change of a photo that waits', () => {
 
     it.each([
         ['added', 'Photo added to Helmet cleaning 1 of order 253'],
-        ['replaced', 'Photo replaced on Helmet cleaning 1 of order 253'],
+        ['replaced', 'Photo of Helmet cleaning 1 of order 253 replaced'],
         ['removed', 'Photo removed from Helmet cleaning 1 of order 253'],
     ] as const)(
         'f021 AS5-5 says what was %s, by whom and when',
@@ -209,6 +209,7 @@ describe('a change of a photo that waits', () => {
         ['photo_changed', 'This photo was already changed.'],
         ['photos_full', 'This item already had 5 photos.'],
         ['photo_needed', 'It was the only photo of an item that needs one.'],
+        ['sale_voided', 'The sale was voided.'],
     ] as const)('f021 AS5-5 says why it waits: %s', (why, words) => {
         const { container } = waits({ why });
         expect(container.textContent).toContain(words);

@@ -486,8 +486,9 @@ export type ServicePhoto = {
     piece: number;
     /** The fingerprint of its file. */
     sha256: string;
-    /** As certain as the time of its sale. */
     taken_ms: number;
+    /** As that of its sale, or of the change that it came with. */
+    time_certain: boolean;
     state: ServicePhotoState;
     erased_ms: number | null;
     /** It came with a change after the sale. */

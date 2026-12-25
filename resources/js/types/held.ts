@@ -126,6 +126,7 @@ export type HeldContent =
               | 'photo_changed'
               | 'photos_full'
               | 'photo_needed'
+              | 'sale_voided'
               | null;
           /** The work has started, so it cannot be accepted now. */
           undo_first?: boolean;

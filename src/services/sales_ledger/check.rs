@@ -142,7 +142,9 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let mut parts = SaleLinePart::by_line(SaleLinePart::query().get().await?);
     let mut photos: HashMap<Uuid, Vec<ServicePhoto>> = HashMap::new();
     let taken = ServicePhoto::query().filter(ServicePhoto::change_id.is_null());
-    let taken = taken.order_by(ServicePhoto::position);
+    let taken = taken
+        .order_by(ServicePhoto::piece)
+        .order_by(ServicePhoto::position);
     for photo in taken.get().await? {
         photos.entry(photo.sale_line_id).or_default().push(photo);
     }

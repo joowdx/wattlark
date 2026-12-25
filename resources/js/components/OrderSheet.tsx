@@ -135,7 +135,6 @@ function Steps({
                                 items={order.items}
                                 labelledBy={boughtId}
                                 tz={queue.tz}
-                                certain={order.time_certain}
                                 changing={{ ...photo, busy: sending }}
                             />
                             {photosUntil(order).map((until) => (

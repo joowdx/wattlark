@@ -8,12 +8,10 @@ import type { SoldSingles } from '@/lib/queue';
 /** The rows of the single items of something bought, for one that has photos or asks for them. */
 export default function SoldRows({
     thing: { name, package: within, singles },
-    certain,
     tz,
     changing,
 }: {
     thing: SoldSingles;
-    certain: boolean;
     tz: string;
     changing?: ChangePhoto;
 }) {
@@ -34,7 +32,6 @@ export default function SoldRows({
                     <SoldPhotos
                         single={singles[at]}
                         name={pieceName(name, at, singles.length, within?.name)}
-                        certain={certain}
                         tz={tz}
                         changing={changing}
                     />

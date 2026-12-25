@@ -1,5 +1,6 @@
-//! What the refusal of a step says besides its reason (014 contracts/attendant-api.md, kind
-//! `queue`), for the attendant to answer it at once.
+//! What the refusal of a step, or of a changed photo, says besides its reason (014
+//! contracts/attendant-api.md, kind `queue`, and 021, kind `photos`), for the attendant to answer it at
+//! once.
 
 use laravel::str::Uuid;
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use crate::services::order_replay::RunState;
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 
-/// Which order an attended record marks, and what it said about the machines it puts loads in.
+/// Which order an attended record is about, and what it said about the machines it puts loads in.
 pub(super) struct Marked {
     order: Reference,
     loads: Vec<Into>,
@@ -21,12 +22,13 @@ pub(super) struct Marked {
 
 impl Marked {
     pub(super) fn by(work: Option<&Work>) -> Option<Self> {
-        let Some(Work::Queue(NewMarks { order, marks, .. })) = work else {
-            return None;
-        };
-        let steps = match marks {
-            Marks::Steps(steps) => steps.as_slice(),
-            Marks::Undo { .. } | Marks::Named(_) => &[],
+        let (order, steps) = match work? {
+            Work::Queue(NewMarks { order, marks, .. }) => match marks {
+                Marks::Steps(steps) => (order, steps.as_slice()),
+                Marks::Undo { .. } | Marks::Named(_) => (order, [].as_slice()),
+            },
+            Work::Photos { order, .. } => (order, [].as_slice()),
+            _ => return None,
         };
         let load = |step: &NewStep| match step {
             NewStep::PutIn(into) | NewStep::Move(into) => Some(into.clone()),
@@ -51,7 +53,8 @@ impl Marked {
         }
         let order = order_named(phone, &self.order).await?;
         match code.as_str() {
-            "order_changed" | "step_not_possible" => {
+            "order_changed" | "step_not_possible" | "photos_locked" | "photo_changed"
+            | "photos_full" | "photo_needed" => {
                 body["order"] = json!(AppOrder::one(reader, &order).await?);
             }
             "machine_taken" => {

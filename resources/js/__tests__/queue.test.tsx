@@ -105,7 +105,6 @@ const order = (number: number, more: Partial<LaundryRow> = {}): OrderRow =>
         stage: 'to_wash',
         since_ms: NOW - 25 * MIN,
         sold_ms: NOW - 60 * MIN,
-        time_certain: true,
         last_entry: null,
         undoes_next: null,
         items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],

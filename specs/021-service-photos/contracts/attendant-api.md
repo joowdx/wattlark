@@ -85,7 +85,7 @@ the sale, not the setting of now.
 | the last one of a required one and only `removes` | `422 photo_needed` | held, `cannot_store` |
 | no such line, part or piece, or the thing asked for no photo | `422 invalid` | held, `cannot_store` |
 
-The answer is that of `queue`: the order as it is now. A change raises the revision of the list that holds the order.
+The answer is that of `queue`: the order as it is now. The first four refusals have it as `order` too. A change raises the revision of the list that holds the order.
 
 ## `POST /service-photos`
 

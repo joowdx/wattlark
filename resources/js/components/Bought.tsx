@@ -12,19 +12,16 @@ export default function Bought({
     items,
     labelledBy,
     tz,
-    certain = true,
     changing,
 }: {
     items: SoldItem[];
     /** The id of its heading. */
     labelledBy: string;
     tz: string;
-    /** Whether the time of the sale is sure, where that is known. */
-    certain?: boolean;
     /** Changes the photos of the items whose work has not started. */
     changing?: ChangePhoto;
 }) {
-    const photos = { certain, tz, changing };
+    const photos = { tz, changing };
 
     return (
         <ul

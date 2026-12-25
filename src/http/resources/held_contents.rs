@@ -72,9 +72,9 @@ pub enum HeldContent {
         /// None while the sale that makes it is held.
         order: Option<HeldOrder>,
         change: PhotoChange,
-        /// The single item, by its number where the line has more than one.
+        /// The single item, by its number where the order has more than one.
         item: Option<String>,
-        /// The rule that refused it.
+        /// The rule that refused it, or `sale_voided`.
         why: Option<&'static str>,
         /// The work has started, so it cannot be accepted now.
         undo_first: bool,

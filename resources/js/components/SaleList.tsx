@@ -114,12 +114,7 @@ export default function SaleList({
                                 <LineMarks line={withoutPhotos(line)} />
                                 <SoldParts line={line} />
                                 {soldSingles(line).map((thing, j) => (
-                                    <SoldRows
-                                        key={j}
-                                        thing={thing}
-                                        certain={sale.time_certain}
-                                        tz={tz}
-                                    />
+                                    <SoldRows key={j} thing={thing} tz={tz} />
                                 ))}
                             </li>
                         ))}

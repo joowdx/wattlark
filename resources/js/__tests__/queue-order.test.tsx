@@ -74,7 +74,6 @@ const order = (more: Partial<LaundryRow> = {}): OrderRow =>
         stage: 'washing',
         since_ms: NOW - 40 * MIN,
         sold_ms: NOW - 60 * MIN,
-        time_certain: true,
         last_entry: 'e1',
         undoes_next: 'e1',
         items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
@@ -184,6 +183,7 @@ describe('an order', () => {
             piece: 1,
             sha256: 'a'.repeat(64),
             taken_ms: NOW,
+            time_certain: true,
             state: 'here',
             erased_ms: null,
         } as const;

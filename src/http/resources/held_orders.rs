@@ -17,12 +17,13 @@ use crate::actions::phone_records::{Marks, NewMarks, Reference, order_named};
 use crate::actions::photo_changes::{self, NewPhotoChange};
 use crate::actions::queue_steps::NewStep;
 use crate::actions::sale_payments;
-use crate::actions::sale_photos::piece_name;
+use crate::actions::sale_photos::single_name;
 use crate::models::{
     HeldName, HeldReason, LaterPayment, Machine, Order, Phone, PhoneRecord, PhotoChange, QueueStep,
-    SaleName, Shop, SoldItem,
+    SaleName, Shop,
 };
 use crate::services::order_replay::Run;
+use crate::services::order_states;
 
 /// The order that a record names, by what is on its bag.
 #[derive(Debug, Serialize)]
@@ -130,22 +131,25 @@ pub(super) async fn read_photos(
     new: &NewPhotoChange,
 ) -> laravel::Result<HeldContent> {
     let order = find(record, named).await?;
-    let items = match &order {
-        Some(order) => SoldItem::of_sale(order.sale_id).await?,
-        None => Vec::new(),
-    };
-    let item = items.iter().find(|item| new.is_of(item));
-    let (mut why, mut undo_first) = (None, false);
+    let (mut item, mut why, mut undo_first) = (None, None, false);
     if let Some(order) = &order {
+        let state = order_states::of(vec![order.clone()]).await?.pop();
+        let bought = state.as_ref().map_or(&[][..], |state| &state.bought);
+        let named = bought.iter().find(|item| new.is_of(item));
+        item = named.map(|item| single_name(bought, item, new.piece));
         let now = photo_changes::refused_for(order, new, &Made::now()).await?;
         let then = photo_changes::refused_for(order, new, &Made::of(record, None)).await?;
-        undo_first = now == Some(photo_changes::LOCKED);
-        why = then.or(now);
+        let voided = state.is_some_and(|state| state.voided_ms.is_some());
+        undo_first = now == Some(photo_changes::LOCKED) && !voided;
+        why = match then.or(now) {
+            Some(_) if voided => Some("sale_voided"),
+            why => why,
+        };
     }
     Ok(HeldContent::Photos {
         order: known(order).await?,
         change: new.change().unwrap_or(PhotoChange::Added),
-        item: item.map(|item| piece_name(&item.name, new.piece, item.quantity)),
+        item,
         why,
         undo_first,
     })

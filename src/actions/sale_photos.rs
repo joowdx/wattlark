@@ -7,7 +7,7 @@ use laravel::model::create;
 use laravel::str::Uuid;
 
 use super::sale_pricing::Priced;
-use crate::models::{AskedFor, Asks, NoPhoto, SaleLine, SaleLinePart, ServicePhoto};
+use crate::models::{AskedFor, Asks, NoPhoto, SaleLine, SaleLinePart, ServicePhoto, SoldItem};
 
 /// The most photos of one single item.
 pub(super) const MOST: usize = 5;
@@ -91,6 +91,21 @@ pub fn piece_name(name: &str, piece: i64, pieces: i64) -> String {
         1 => name.to_owned(),
         _ => format!("{name} {piece}"),
     }
+}
+
+/// What single item number `piece` of `item` is called in the order of `bought`: numbered through all the
+/// lines and packages of one name that the same thing was sold in, as the opened order does.
+pub fn single_name(bought: &[SoldItem], item: &SoldItem, piece: i64) -> String {
+    let of = |item: &SoldItem| {
+        let package = item.package.as_ref().map(|package| package.name.clone());
+        (item.kind, item.name.clone(), package)
+    };
+    let same: Vec<&SoldItem> = bought.iter().filter(|i| of(i) == of(item)).collect();
+    let place = |i: &SoldItem| (i.line_no, i.part_no);
+    let before = same.iter().filter(|i| place(i) < place(item));
+    let before: i64 = before.map(|i| i.quantity).sum();
+    let all = same.iter().map(|i| i.quantity).sum();
+    piece_name(&item.name, before + piece, all)
 }
 
 /// Keeps what was taken for `line` and its `parts`, sold as `sold`.

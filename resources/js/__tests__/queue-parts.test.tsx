@@ -68,6 +68,7 @@ const photo = (id: string): ServicePhoto => ({
     piece: 1,
     sha256: 'a'.repeat(64),
     taken_ms: NOW - 60 * MIN,
+    time_certain: true,
     state: 'here',
     erased_ms: null,
 });
@@ -82,7 +83,6 @@ const base = {
     name: null,
     since_ms: NOW - 25 * MIN,
     sold_ms: NOW - 60 * MIN,
-    time_certain: true,
     last_entry: 'e1',
     runs: [],
     void: null,
@@ -285,9 +285,9 @@ describe('laundry and services', () => {
     });
 
     it('f021 AS5-1 a photo of a sale whose time is not certain says so in the order too', () => {
+        const uncertain = { ...photo('p1'), time_certain: false };
         const order = services(27, 'to_do', {
-            time_certain: false,
-            items: [shoes([photo('p1')])],
+            items: [shoes([uncertain])],
         });
         render(queue([order]));
         choose(/^Services/);

@@ -67,6 +67,7 @@ const photo = (id: string, of: Partial<ServicePhoto> = {}): ServicePhoto => ({
     piece: 1,
     sha256: 'a'.repeat(64),
     taken_ms: TAKEN,
+    time_certain: true,
     state: 'here',
     erased_ms: null,
     ...of,
@@ -86,18 +87,14 @@ const line = (item_name: string, of: object) => ({
     ...of,
 });
 
-const show = (
-    lines: object[],
-    time_certain = true,
-    photo_changes: SalePhotoChange[] = [],
-) => {
+const show = (lines: object[], photo_changes: SalePhotoChange[] = []) => {
     const sale = {
         id: 'sale1',
         order: null,
         name: null,
         ts_ms: TAKEN,
         arrived_ms: TAKEN,
-        time_certain,
+        time_certain: true,
         recorded_by: 'ana',
         by_owner: false,
         place: null,
@@ -151,8 +148,8 @@ describe('the photos of a sale', () => {
         expect(sheet.queryByText('Time not certain')).toBeNull();
     });
 
-    it('f021 AS5-1 say when the time of the sale is not certain', async () => {
-        show([shoes(photo('a'))], false);
+    it('f021 AS5-1 say when their time is not certain', async () => {
+        show([shoes(photo('a', { time_certain: false }))]);
         fireEvent.click(screen.getByRole('button', { name: /^Open photo/ }));
         const sheet = within(screen.getByRole('dialog'));
         await sheet.findByRole('img');
@@ -290,17 +287,20 @@ describe('the photos that changed after the sale', () => {
         ).getAllByRole('listitem');
 
     it('f021 AS5-5 are listed in the order given, with what, who, where and when', () => {
-        show([shoes(photo('a'))], true, [
-            change({
-                id: 'c3',
-                change: 'removed',
-                after_start: true,
-                late: true,
-                arrived_ms: TAKEN + 3 * 60 * 60_000,
-            }),
-            change({ id: 'c2' }),
-            change({ change: 'added', by: 'maria', phone: null }),
-        ]);
+        show(
+            [shoes(photo('a'))],
+            [
+                change({
+                    id: 'c3',
+                    change: 'removed',
+                    after_start: true,
+                    late: true,
+                    arrived_ms: TAKEN + 3 * 60 * 60_000,
+                }),
+                change({ id: 'c2' }),
+                change({ change: 'added', by: 'maria', phone: null }),
+            ],
+        );
         const [removed, replaced, added] = rows();
         within(removed).getByText('Photo removed');
         within(removed).getByText('Helmet cleaning 1');
@@ -317,7 +317,7 @@ describe('the photos that changed after the sale', () => {
     });
 
     it('f021 AS5-5 have the old picture, which opens large', async () => {
-        show([shoes(photo('a'))], true, [change({})]);
+        show([shoes(photo('a'))], [change({})]);
         const [row] = rows();
         fireEvent.click(within(row).getByRole('button'));
         const sheet = within(screen.getByRole('dialog'));
@@ -328,7 +328,7 @@ describe('the photos that changed after the sale', () => {
 
     it('f021 AS5-5 say it of a picture that came with a change', async () => {
         const later = photo('new', { with_change: true });
-        show([shoes()], true, [change({ change: 'added', photo: later })]);
+        show([shoes()], [change({ change: 'added', photo: later })]);
         fireEvent.click(within(rows()[0]).getByRole('button'));
         const sheet = within(screen.getByRole('dialog'));
         await sheet.findByText('The photo taken for this change');

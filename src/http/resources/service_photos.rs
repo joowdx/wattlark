@@ -16,8 +16,9 @@ pub struct ServicePhotoResource {
     pub sha256: String,
     /// The single item that it shows, from 1.
     pub piece: i64,
-    /// As certain as the time of its sale.
     pub taken_ms: i64,
+    /// As that of its sale, or of the change that it came with.
+    pub time_certain: bool,
     pub state: ServicePhotoState,
     pub erased_ms: Option<i64>,
     /// It came with a change after the sale.
@@ -32,6 +33,7 @@ impl From<Listed> for ServicePhotoResource {
             sha256: photo.sha256,
             piece: photo.piece,
             taken_ms: photo.taken_ms,
+            time_certain: listed.time_certain,
             state: listed.state,
             erased_ms: listed.erased_ms,
             with_change: photo.change_id.is_some(),

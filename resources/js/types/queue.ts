@@ -92,7 +92,6 @@ export type OrderRow = {
     stage: Stage;
     since_ms: number;
     sold_ms: number;
-    time_certain: boolean;
     last_entry: string | null;
     /** Null when it has no wash and no dry. */
     laundry: PartNow | null;

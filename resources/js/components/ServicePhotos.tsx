@@ -24,8 +24,6 @@ const OPENS: ServicePhotoState[] = ['here', 'changed'];
 type Of = {
     /** The item that the photos show. */
     item: string;
-    /** Whether the time of the sale, and so of its photos, is sure. */
-    certain: boolean;
     tz: string;
     /** What to call the only one, instead of "photo 1 of 1". */
     called?: string;
@@ -94,7 +92,6 @@ function OnePhoto({
     photo,
     place,
     item,
-    certain,
     tz,
     footer,
 }: Of & { photo: ServicePhoto; place: string }) {
@@ -141,7 +138,7 @@ function OnePhoto({
                             nowMs={0}
                         />
                     </SheetDescription>
-                    {!certain && (
+                    {!photo.time_certain && (
                         <p className="text-sm text-muted-foreground">
                             Time not certain
                         </p>

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.ItemPhoto
@@ -20,6 +21,7 @@ import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.ui.home.HomeScreen
+import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -138,6 +140,22 @@ class ServiceQueueTest : ScreenTest() {
         see(TAKE_MORE)
     }
 
+    /** The row of an item with no photo stays, so that its reason can be read. */
+    @Test
+    fun f021_as4_16_a_refused_first_photo_says_why_when_the_work_has_started() {
+        val order = shoes(now).let { it.copy(items = it.items.map { item -> item.copy(photos = emptyList(), asksPhoto = Asks.Optional) }) }
+        val started = order.copy(entries = listOf(OrderEntry("s1", "k1", QueueStep.Started, tsMs = now)))
+        openServices(order) { HomeScreen(shop.container, finder = ServicePhotoTest.inPlaceOfCamera()) }
+        shop.answer("POST records/photos", """{"message":"Refused","code":"photos_locked","order":${ApiJson.encodeToString(started)}}""", code = 409)
+        tap(spoken("Order 41"))
+        tap(TAKE_FIRST)
+        tap(button(ServicePhotoTest.TAKE))
+        tap(button("Done"))
+
+        see("The photos can no longer be changed. The work has started.")
+        gone(TAKE_FIRST)
+    }
+
     @Test
     fun f021_as4_13_start_stays_in_sight_below_ten_items_with_five_photos_each() {
         val photos = (1..10).flatMap { piece -> (1..5).map { ItemPhoto("p$piece-$it", "$piece$it".padEnd(64, '0'), PhotoState.Here, piece = piece) } }
@@ -240,6 +258,7 @@ class ServiceQueueTest : ScreenTest() {
     companion object {
         private const val MINUTE = 60_000L
         private const val DAY = 24 * 60 * MINUTE
+        private val TAKE_FIRST = hasContentDescription("Take a photo of Shoe cleaning")
         private val TAKE_MORE = hasContentDescription("Take one more photo of Shoe cleaning")
 
         private val CATALOGUE = TestShop.CATALOGUE.replace(

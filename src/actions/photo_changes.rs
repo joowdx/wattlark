@@ -6,7 +6,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use super::sale_photos::{MOST, piece_name};
+use super::sale_photos::{MOST, single_name};
 use super::{Made, Refusal};
 use crate::models::{
     Asks, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, PhotoChange, ServicePhoto,
@@ -173,7 +173,8 @@ async fn judge(
             && photo.piece == new.piece
     };
     let photos = photos.into_iter().filter(of_piece).collect();
-    let allowed = allowed(item, photos, new)?;
+    let name = single_name(&state.bought, item, new.piece);
+    let allowed = allowed(item, &name, photos, new)?;
     Ok((item.clone(), allowed))
 }
 
@@ -229,13 +230,13 @@ fn refuse_if_locked(state: &OrderState, item: &SoldItem, made: &Made) -> laravel
     Ok(())
 }
 
-/// Whether `new` can be done to the `photos` that stand of its single item, whenever it was made.
+/// Whether `new` can be done to the `photos` that stand of its single item, called `name`, whenever it was made.
 fn allowed(
     item: &SoldItem,
+    name: &str,
     photos: Vec<ServicePhoto>,
     new: &NewPhotoChange,
 ) -> laravel::Result<Allowed> {
-    let name = piece_name(&item.name, new.piece, item.quantity);
     let change = new.change();
     let change = change.ok_or_else(|| Refusal::invalid("adds", "Add or remove a photo."))?;
     let removed = match &new.removes {

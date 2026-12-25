@@ -16,14 +16,12 @@ import type { ServicePhoto } from '@/types';
 export default function SoldPhotos({
     single,
     name,
-    certain,
     tz,
     changing,
 }: {
     single: Single;
     /** The single item's. */
     name: string;
-    certain: boolean;
     tz: string;
     /** Missing where they are only to look at. */
     changing?: ChangePhoto;
@@ -57,7 +55,6 @@ export default function SoldPhotos({
                 <ServicePhotos
                     photos={photos}
                     item={name}
-                    certain={certain}
                     tz={tz}
                     className="my-0"
                     footer={

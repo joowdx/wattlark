@@ -3,6 +3,8 @@
 
 mod f021_common;
 
+use app::actions::Made;
+use app::actions::void_requests;
 use app::models::{Order, ServicePhoto};
 use f021_common::f018::f014::f010::f003::last_sale;
 use f021_common::f018::f014::f010::{PHONE_TOKEN, api_get};
@@ -132,6 +134,7 @@ async fn f021_as5_5_each_change_says_what_who_and_when(app: Application) {
         assert_eq!(last["photo"]["sha256"], fingerprint(TWO));
         assert_eq!(last["photo"]["with_change"], true);
         assert_eq!(last["time_certain"], false);
+        assert_eq!(last["photo"]["time_certain"], false);
 
         let first = &changes[1];
         assert_eq!(first["change"], "replaced");
@@ -139,6 +142,7 @@ async fn f021_as5_5_each_change_says_what_who_and_when(app: Application) {
         assert_eq!(first["photo"]["id"], json!(replaced.id), "the old one");
         assert_eq!(first["photo"]["state"], "here");
         assert_eq!(first["photo"]["with_change"], false);
+        assert_eq!(first["photo"]["time_certain"], true);
         assert_eq!(first["by"], "ana");
         assert_eq!(first["phone"], f.kit.phone.name);
         assert_eq!(first["ts_ms"], f.from + 3 * MINUTE);
@@ -149,6 +153,7 @@ async fn f021_as5_5_each_change_says_what_who_and_when(app: Application) {
         let shown = sale["lines"][0]["photos"].as_array().unwrap();
         let shown: Vec<_> = shown.iter().map(|p| p["sha256"].clone()).collect();
         assert_eq!(shown, [json!(fingerprint(&new)), json!(fingerprint(TWO))]);
+        assert_eq!(sale["lines"][0]["photos"][1]["time_certain"], false);
     }
     let path = format!("/photos/{}", replaced.id);
     let opened = app.get(&path).acting_as(&f.kit.pos.owner).await;
@@ -287,6 +292,48 @@ async fn f021_as5_5_one_made_after_the_start_says_to_undo_it(app: Application) {
     let waits = waiting(&app, &f).await;
     assert_eq!(waits["why"], "photos_locked", "it had started then");
     assert_eq!(waits["undo_first"], false);
+}
+
+/// Accepting it can never work, so nothing is said of the start.
+#[laravel::test]
+async fn f021_as5_5_one_of_a_voided_order_says_so(app: Application) {
+    let f = sold(&app, 1, "optional", &[ONE]).await;
+    let owner = &f.kit.pos.owner;
+    let made = Made::at(f.from + 5 * MINUTE);
+    void_requests::request(owner, &last_sale().await, "Wrong item", None, &made)
+        .await
+        .unwrap();
+    assert_eq!(
+        later(&app, &f, 9, changing(1, None, Some(TWO))).await,
+        "cannot_store"
+    );
+    let waits = waiting(&app, &f).await;
+    assert_eq!(waits["why"], "sale_voided");
+    assert_eq!(waits["undo_first"], false);
+}
+
+/// The same service on two lines: numbered as the opened order numbers them.
+#[laravel::test]
+async fn f021_as5_5_an_item_has_its_number_in_the_order(app: Application) {
+    let f = shoes(&app).await;
+    let one = || asking(line(&f.sells.shoes, 1, 25_000, &[]), "optional", "no", true);
+    let mut sale = f.sale(2, &[one(), one()], None);
+    sale["data"]["order_number"] = json!(1);
+    assert_eq!(outcomes(&app, &[sale]).await, ["stored"]);
+    let second = |removes, adds| {
+        let mut data = changing(1, removes, adds);
+        data["line"] = json!(2);
+        data
+    };
+    let added = later(&app, &f, 3, second(None, Some(ONE))).await;
+    assert_eq!(added, "stored");
+    let called = format!("{} 2", f.sells.shoes.name);
+    for sale in sales(&app, &f).await {
+        assert_eq!(sale["photo_changes"][0]["item"], called);
+    }
+    let gone = later(&app, &f, 4, second(Some(TWO), None)).await;
+    assert_eq!(gone, "cannot_store");
+    assert_eq!(waiting(&app, &f).await["item"], called);
 }
 
 #[laravel::test]

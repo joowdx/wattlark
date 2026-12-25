@@ -7,10 +7,10 @@ import type { Sale } from '@/types';
 
 /** The photos of a sale that changed after it, the last change first, each with the old one (021 AS5-5). */
 export default function PhotoChanges({
-    sale: { photo_changes: changes, time_certain },
+    sale: { photo_changes: changes },
     tz,
 }: {
-    sale: Pick<Sale, 'photo_changes' | 'time_certain'>;
+    sale: Pick<Sale, 'photo_changes'>;
     tz: string;
 }) {
     const heading = useId();
@@ -31,11 +31,6 @@ export default function PhotoChanges({
                             photos={[of.photo]}
                             item={of.item}
                             called={`${of.change} photo`}
-                            certain={
-                                of.change === 'added'
-                                    ? of.time_certain
-                                    : time_certain
-                            }
                             tz={tz}
                             className="my-0 max-w-32 shrink-0"
                         />

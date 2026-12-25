@@ -84,6 +84,7 @@ async fn f021_as5_1_each_photo_is_with_its_line_and_its_time(app: Application) {
             "id": photo.unwrap().id,
             "piece": piece,
             "taken_ms": sale.ts_ms - before_ms,
+            "time_certain": false,
             "state": "waiting",
             "erased_ms": null,
             "with_change": false,

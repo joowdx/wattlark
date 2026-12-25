@@ -86,6 +86,8 @@ pub struct Listed {
     pub photo: ServicePhoto,
     pub state: ServicePhotoState,
     pub erased_ms: Option<i64>,
+    /// Whether the time of its sale, or of the change that it came with, is sure.
+    pub time_certain: bool,
 }
 
 /// The photos of `sales` that stand, in the order taken. The files are looked for but not read: only [`large`]
@@ -112,23 +114,27 @@ pub async fn with_states(
     let files: HashMap<Uuid, ServicePhotoFile> = files.collect();
     let changes = photos.iter().filter_map(|photo| photo.change_id);
     let changes = ServicePhotoChange::query().filter(ServicePhotoChange::id.is_in(changes));
-    let changes = changes.get().await?.into_iter().map(|c| (c.id, c.phone_id));
-    // What a photo came with, a sale or a change, and the tablet that has it.
-    let mut taken_on: HashMap<Uuid, Option<Uuid>> = changes.collect();
-    taken_on.extend(sales.iter().map(|sale| (sale.id, sale.phone_id)));
-    let revoked = Phone::revoked(taken_on.values().flatten().copied()).await?;
-    let on_tablet = |photo: &ServicePhoto| {
-        let phone = taken_on.get(&photo.change_id.unwrap_or(photo.sale_id));
-        phone.is_some_and(|id| id.is_some_and(|id| !revoked.contains(&id)))
-    };
+    let changes = changes
+        .get()
+        .await?
+        .into_iter()
+        .map(|c| (c.id, (c.phone_id, c.time_certain)));
+    // What a photo came with, a sale or a change: the tablet that has it, and whether its time is sure.
+    let mut came_with: HashMap<Uuid, (Option<Uuid>, bool)> = changes.collect();
+    came_with.extend(sales.iter().map(|s| (s.id, (s.phone_id, s.time_certain))));
+    let revoked = Phone::revoked(came_with.values().filter_map(|(phone, _)| *phone)).await?;
 
     let mut listed = Vec::with_capacity(photos.len());
     for photo in photos {
         let file = files.get(&photo.id);
+        let came_with = came_with.get(&photo.change_id.unwrap_or(photo.sale_id));
+        let (phone, time_certain) = came_with.copied().unwrap_or_default();
+        let on_tablet = phone.is_some_and(|id| !revoked.contains(&id));
         let found = file.is_some() && disk()?.exists(&photo.path()).await?;
         listed.push(Listed {
-            state: state(file, found, on_tablet(&photo)),
+            state: state(file, found, on_tablet),
             erased_ms: file.and_then(|file| file.erased_ms),
+            time_certain,
             photo,
         });
     }

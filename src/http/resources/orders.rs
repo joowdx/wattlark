@@ -41,7 +41,6 @@ pub struct OrderRow {
     /// When it came to its stage.
     pub since_ms: i64,
     pub sold_ms: i64,
-    pub time_certain: bool,
     /// What a step sends as `after`.
     pub last_entry: Option<Uuid>,
     /// Each part has its own stage and its own last step to take back (021 research R13).
@@ -188,7 +187,6 @@ impl OrderRow {
             stage: state.now.stage,
             since_ms: state.now.since_ms,
             sold_ms: state.sale.ts_ms,
-            time_certain: state.sale.time_certain,
             last_entry: state.entries.last().map(|e| e.id),
             laundry: state.now.laundry.clone(),
             services: state.now.services.clone(),

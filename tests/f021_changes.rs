@@ -547,7 +547,8 @@ async fn f021_fr029_two_devices_replace_the_same_photo(app: Application) {
     let t = Sold::with(&app, "required", &[ONE]).await;
     t.now(&app, changing(Some(ONE), Some(TWO))).await;
     let second = changing(Some(ONE), Some(THREE));
-    t.refused(&app, second.clone(), "photo_changed").await;
+    let refusal = t.refused(&app, second.clone(), "photo_changed").await;
+    assert_eq!(shown(&refusal["order"]), [fingerprint(TWO)], "as it is now");
     assert_eq!(t.later(&app, 3, second).await, "cannot_store");
     assert_eq!(standing().await, at_first(&[TWO]));
 }
@@ -635,6 +636,17 @@ async fn f021_fr016_the_history_has_each_change_and_finds_a_changed_row(app: App
     .await
     .unwrap();
     assert!(history_mismatch().await.is_some(), "the picture");
+}
+
+/// The entry of a sale lists its photos item by item.
+#[laravel::test]
+async fn f021_fr029_the_history_agrees_with_photos_of_several_single_items(app: Application) {
+    Sold::lines(&app, |f| {
+        let two = with_photos(cleaning(f, 2, "optional"), &[(ONE, 1_000), (TWO, 1_000)]);
+        vec![with_photos_of(two, 2, &[(THREE, 1_000)])]
+    })
+    .await;
+    assert!(history_mismatch().await.is_none());
 }
 
 async fn history_mismatch() -> Option<app::models::ChainStatus> {

@@ -60,6 +60,7 @@ const photo = (id: string, piece = 1): ServicePhoto => ({
     piece,
     sha256: id.repeat(64),
     taken_ms: NOW,
+    time_certain: true,
     state: 'here',
     erased_ms: null,
 });
@@ -89,7 +90,6 @@ const sheet = (items: SoldItem[], more: Partial<OrderRow> = {}) => (
                 stage: 'to_do',
                 since_ms: NOW,
                 sold_ms: NOW,
-                time_certain: true,
                 last_entry: null,
                 runs: [],
                 void: null,

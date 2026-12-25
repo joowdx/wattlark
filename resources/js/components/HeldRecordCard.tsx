@@ -26,6 +26,7 @@ import type {
     HeldOrder,
     HeldPhotos,
     HeldRecordRow,
+    PhotoChange,
     RecordKind,
     SalePayment,
     SaleRef,
@@ -181,6 +182,7 @@ const PHOTOS = {
     photo_changed: 'This photo was already changed.',
     photos_full: 'This item already had 5 photos.',
     photo_needed: 'It was the only photo of an item that needs one.',
+    sale_voided: 'The sale was voided.',
 };
 
 function photoReason(
@@ -306,7 +308,8 @@ function Content({
                 <div className="flex flex-col gap-2">
                     {!content.order && <OrderLink order={null} />}
                     <p>
-                        {changedPhoto(content)}
+                        {CHANGED[content.change][0]}{' '}
+                        {content.item ?? 'an unknown item'}
                         {content.order && (
                             <>
                                 {' of '}
@@ -318,6 +321,7 @@ function Content({
                                 </Link>
                             </>
                         )}
+                        {CHANGED[content.change][1]}
                     </p>
                 </div>
             );
@@ -342,21 +346,12 @@ function Content({
     }
 }
 
-function changedPhoto({
-    change,
-    item,
-}: Extract<HeldContent, { type: 'photos' }>) {
-    const of = item ?? 'an unknown item';
-
-    switch (change) {
-        case 'added':
-            return `Photo added to ${of}`;
-        case 'replaced':
-            return `Photo replaced on ${of}`;
-        case 'removed':
-            return `Photo removed from ${of}`;
-    }
-}
+/** What a change of a photo did, before and after the item and its order. */
+const CHANGED: Record<PhotoChange, [string, string]> = {
+    added: ['Photo added to', ''],
+    replaced: ['Photo of', ' replaced'],
+    removed: ['Photo removed from', ''],
+};
 
 /** What a line or a part has of the photos it asked for. */
 function PhotosTaken({

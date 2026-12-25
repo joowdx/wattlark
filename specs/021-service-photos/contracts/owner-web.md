@@ -121,8 +121,8 @@ Sales have the numbered rows of the Counter, to look at only.
   required", or the sign of its reason, and "No name, though one was required". Its photos come after the decision.
 - A change of a photo that waits says "Photo added to Helmet cleaning 1 of order 253", or replaced or removed, with who
   and when, and why it waits: "The work had already started.", "This photo was already changed.", "This item already
-  had 5 photos." or "It was the only photo of an item that needs one." Accepting tries it again with the order as it is
-  then. When the work has started, it says "Undo the start first, then accept."
+  had 5 photos.", "It was the only photo of an item that needs one." or "The sale was voided." Accepting tries it again
+  with the order as it is then. When the work has started, it says "Undo the start first, then accept."
 
 | Route | Who |
 |---|---|

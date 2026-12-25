@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::{ServicePhotoResource, held_orders};
 use crate::actions::is_late;
 use crate::actions::phone_records::Work;
-use crate::actions::sale_photos::piece_name;
+use crate::actions::sale_photos::single_name;
 use crate::http::requests::records::read_back;
 use crate::models::{
     AuditEntry, Order, Phone, PhotoChange, RecordKind, Sale, ServicePhoto, ServicePhotoChange,
@@ -22,7 +22,7 @@ use crate::services::service_photos;
 pub struct PhotoChangeResource {
     pub id: Uuid,
     pub change: PhotoChange,
-    /// The single item, by its number where the line has more than one.
+    /// The single item, by its number where the order has more than one.
     pub item: String,
     /// The one that went, or the one that was added.
     pub photo: ServicePhotoResource,
@@ -74,7 +74,7 @@ impl PhotoChangeResource {
             Some(Self {
                 id: change.id,
                 change: change.change,
-                item: piece_name(&item.name, change.piece, item.quantity),
+                item: single_name(&state.bought, item, change.piece),
                 photo: photos.get(&photo)?.clone(),
                 by: people.get(&change.user_id).cloned().unwrap_or_default(),
                 phone: change.phone_id.and_then(|id| phones.get(&id).cloned()),
@@ -146,8 +146,8 @@ pub(super) async fn in_words(entries: &[AuditEntry]) -> laravel::Result<HashMap<
     let numbers: HashMap<Uuid, i64> = orders.collect();
     let phones = Phone::names(changes.iter().filter_map(|c| c.phone_id)).await?;
     let words = |change: &ServicePhotoChange| {
-        let item = item_of(bought.get(&change.sale_id)?, change)?;
-        let item = piece_name(&item.name, change.piece, item.quantity);
+        let bought = bought.get(&change.sale_id)?;
+        let item = single_name(bought, item_of(bought, change)?, change.piece);
         let of = format!("{item} of order {}", numbers.get(&change.order_id)?);
         let did = match change.change {
             PhotoChange::Added => format!("Photo added to {of}"),
