@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
-import { spokenOrder, statusLines, VOID_TEXT } from '@/lib/queue';
+import { spokenOrder, statusLines, VOID_TEXT, waitingNames } from '@/lib/queue';
 import { cn } from '@/lib/utils';
 import type { Money, OrderRow as Order, QueueMachine } from '@/types';
 
@@ -39,6 +39,7 @@ export default function OrderRow({
                             {order.name}
                         </span>
                     )}
+                    {!order.released && <Names order={order} />}
                     {lines.map(({ shown }, i) => (
                         <span key={i} className="text-sm text-muted-foreground">
                             {shown}
@@ -49,6 +50,22 @@ export default function OrderRow({
                 </span>
             </span>
         </Button>
+    );
+}
+
+/** The washes and dries that still wait, in at most two lines. */
+function Names({ order }: { order: Order }) {
+    const { shown, more } = waitingNames(order);
+
+    return (
+        <>
+            {shown && (
+                <span data-names className="line-clamp-2 text-sm wrap-anywhere">
+                    {shown}
+                </span>
+            )}
+            {more > 0 && <span className="text-sm">+{more} more</span>}
+        </>
     );
 }
 

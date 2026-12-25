@@ -6,20 +6,12 @@ import ItemCards from '@/components/ItemCards';
 import NameField from '@/components/NameField';
 import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
-import Picture from '@/components/Picture';
-import { QuantityField } from '@/components/SaleLineFields';
+import SaleLineFields from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
+import { useSaleLines } from '@/hooks/useSaleLines';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
 import type { CounterItem, CounterMethod, Flash, OrderMade } from '@/types';
-
-type Draft = {
-    key: number;
-    item_id: string;
-    quantity: string;
-};
-
-const units = (line: Draft) => Number.parseInt(line.quantity, 10) || 0;
 
 /**
  * A sale being rung up (003 AS1-2 to AS1-4, 011 AS4-1): the shop's items as cards to tap, and
@@ -51,7 +43,6 @@ export default function SaleForm({
     stopped?: boolean;
 }) {
     const [key, setKey] = useState(submitKey);
-    const [next, setNext] = useState(0);
     const [made, setMade] = useState<OrderMade & { owed: string | null }>();
     const total = useRef<HTMLParagraphElement>(null);
     const form = useForm({
@@ -59,58 +50,17 @@ export default function SaleForm({
         pay_by: CASH,
         reference: '',
         name: '',
-        lines: [] as Draft[],
     });
+    const sale = useSaleLines(items);
     const { data, processing } = form;
     const errors: Partial<Record<string, string>> = form.errors;
-    const byId = new Map(items.map((item) => [item.id, item]));
-    const lineError = (i: number, field: string) =>
-        errors[`lines.${i}.${field}`];
-    const picked = (item: CounterItem) =>
-        data.lines
-            .filter((l) => l.item_id === item.id)
-            .reduce((sum, l) => sum + units(l), 0);
-    // Only a wash or a dry makes an order, and only an order has a customer's name.
-    const laundry = data.lines.some((l) =>
-        ['washer', 'dryer'].includes(byId.get(l.item_id)?.kind ?? ''),
-    );
     // Without an order there is nothing to find the money by later (014 AS8-2).
-    const payBy = data.pay_by === LATER && !laundry ? CASH : data.pay_by;
+    const payBy = data.pay_by === LATER && !sale.laundry ? CASH : data.pay_by;
     const method = methods.find((m) => m.id === payBy);
-    const price = (l: Draft) => byId.get(l.item_id)?.price.minor ?? 0;
-    // As shown; the server adds it up again from its own prices.
-    const totalMinor = data.lines.reduce(
-        (sum, l) => sum + price(l) * units(l),
-        0,
-    );
-
-    const setLine = (key: number, change: Partial<Draft>) =>
-        form.setData(
-            'lines',
-            data.lines.map((l) => (l.key === key ? { ...l, ...change } : l)),
-        );
     const removeLine = (key: number) => {
-        form.setData(
-            'lines',
-            data.lines.filter((l) => l.key !== key),
-        );
+        sale.remove(key);
         // The button that was pressed is gone, so the keyboard goes on from the total.
         total.current?.focus();
-    };
-    const pick = (item: CounterItem) => {
-        const line = data.lines.find((l) => l.item_id === item.id);
-
-        if (line) {
-            setLine(line.key, { quantity: String(units(line) + 1) });
-
-            return;
-        }
-
-        form.setData('lines', [
-            ...data.lines,
-            { key: next, item_id: item.id, quantity: '1' },
-        ]);
-        setNext(next + 1);
     };
 
     form.transform((d) => ({
@@ -119,12 +69,8 @@ export default function SaleForm({
         payment: method ? 'method' : payBy,
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
-        name: (laundry && d.name.trim()) || null,
-        lines: d.lines.map((l) => ({
-            item_id: l.item_id,
-            quantity: units(l),
-            shown_minor: price(l),
-        })),
+        name: (sale.laundry && d.name.trim()) || null,
+        lines: sale.sent(),
     }));
 
     const submit = (e: React.FormEvent) => {
@@ -134,11 +80,14 @@ export default function SaleForm({
             onSuccess: (page) => {
                 setKey(page.props.submit_key as string);
                 form.reset();
+                sale.clear();
                 // The button is off now, so the keyboard goes on from here once the order is closed.
                 total.current?.focus();
                 const { order } = page.flash as Flash;
                 const owed =
-                    payBy === LATER ? moneyText(totalMinor, currency) : null;
+                    payBy === LATER
+                        ? moneyText(sale.totalMinor, currency)
+                        : null;
                 setMade(order && { ...order, owed });
             },
         });
@@ -164,11 +113,15 @@ export default function SaleForm({
                 className="grid items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
                 aria-label="New sale"
             >
-                <ItemCards items={items} picked={picked} onPick={pick} />
+                <ItemCards
+                    items={items}
+                    picked={sale.count}
+                    onPick={sale.add}
+                />
                 {/* On a phone this box is only its parts, so that the total can stay in view. */}
                 <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:flex-col min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
                     <div className="flex flex-col gap-3 phone:rounded-[10px] phone:bg-[#1c1c1c] phone:p-4">
-                        {data.lines.length === 0 ? (
+                        {sale.lines.length === 0 ? (
                             <p className="py-2 text-muted-foreground">
                                 Pick an item to start.
                             </p>
@@ -177,18 +130,20 @@ export default function SaleForm({
                                 aria-label="This sale"
                                 className="flex flex-col gap-3"
                             >
-                                {data.lines.map((line, i) => (
-                                    <SaleLine
+                                {sale.lines.map((line, i) => (
+                                    <SaleLineFields
                                         key={line.key}
                                         line={line}
-                                        item={byId.get(line.item_id)}
-                                        amount={moneyText(
-                                            price(line) * units(line),
-                                            currency,
-                                        )}
-                                        error={(field) => lineError(i, field)}
-                                        onChange={(change) =>
-                                            setLine(line.key, change)
+                                        items={items}
+                                        amount={moneyText(line.minor, currency)}
+                                        error={(field) =>
+                                            errors[`lines.${i}.${field}`]
+                                        }
+                                        onQuantity={(quantity) =>
+                                            sale.change(line.key, { quantity })
+                                        }
+                                        onPick={(at, product) =>
+                                            sale.pick(line, at, product)
                                         }
                                         onRemove={() => removeLine(line.key)}
                                     />
@@ -203,7 +158,7 @@ export default function SaleForm({
                                 {errors.lines}
                             </p>
                         )}
-                        {laundry && (
+                        {sale.laundry && (
                             <NameField
                                 value={data.name}
                                 names={names}
@@ -213,12 +168,12 @@ export default function SaleForm({
                         )}
                         <PaymentChoice
                             methods={methods}
-                            later={laundry}
+                            later={sale.laundry}
                             payBy={payBy}
                             onPayBy={(v) => form.setData('pay_by', v)}
                             reference={data.reference}
                             onReference={(v) => form.setData('reference', v)}
-                            totalMinor={totalMinor}
+                            totalMinor={sale.totalMinor}
                             errors={errors}
                         />
                         <FormError errors={errors} />
@@ -234,7 +189,7 @@ export default function SaleForm({
                                 Total
                             </span>
                             <strong className="block text-[2.625rem] leading-[1.1] font-bold tracking-[-.05em] tabular-nums phone:text-2xl">
-                                {moneyText(totalMinor, currency)}
+                                {moneyText(sale.totalMinor, currency)}
                             </strong>
                         </p>
                         <Button
@@ -243,7 +198,8 @@ export default function SaleForm({
                             disabled={
                                 processing ||
                                 stopped ||
-                                data.lines.length === 0 ||
+                                sale.lines.length === 0 ||
+                                !sale.picked ||
                                 !(method || payBy === CASH || payBy === LATER)
                             }
                             aria-busy={processing || undefined}
@@ -267,68 +223,3 @@ export default function SaleForm({
 
 const recordText = (payBy: string) =>
     payBy === LATER ? 'Record, not paid' : 'Record sale';
-
-function SaleLine({
-    line,
-    item,
-    amount,
-    error,
-    onChange,
-    onRemove,
-}: {
-    line: Draft;
-    /** Missing once it left the price list. */
-    item: CounterItem | undefined;
-    amount: string;
-    error: (field: string) => string | undefined;
-    onChange: (change: Partial<Draft>) => void;
-    onRemove: () => void;
-}) {
-    const id = `line-${line.key}`;
-    const name = item?.name ?? 'Item no longer sold';
-    const itemError = error('item_id');
-    const quantityError = error('quantity');
-
-    return (
-        <li className="flex flex-col gap-2">
-            <div className="flex items-center gap-2.5">
-                {item && (
-                    <Picture
-                        kind={item.kind}
-                        icon={item.icon}
-                        colour={item.colour}
-                        size={44}
-                        className="tablet:hidden"
-                    />
-                )}
-                <div className="min-w-0 flex-1">
-                    <p className="font-bold wrap-anywhere">{name}</p>
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {amount}
-                    </p>
-                </div>
-                <QuantityField
-                    id={`${id}-quantity`}
-                    itemName={name}
-                    value={line.quantity}
-                    onChange={(quantity) => onChange({ quantity })}
-                    onRemove={onRemove}
-                    invalid={quantityError !== undefined}
-                />
-            </div>
-            {[itemError, quantityError].map(
-                (message, i) =>
-                    message && (
-                        <p
-                            key={i}
-                            id={i === 1 ? `${id}-quantity-error` : undefined}
-                            className="text-sm font-semibold text-destructive"
-                            role="alert"
-                        >
-                            {message}
-                        </p>
-                    ),
-            )}
-        </li>
-    );
-}

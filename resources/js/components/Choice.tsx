@@ -30,6 +30,7 @@ export default function Choice({
     defaultValue,
     value,
     onValueChange,
+    placeholder,
     className,
     disabled,
     searchable,
@@ -42,6 +43,8 @@ export default function Choice({
     defaultValue?: string | number | null;
     value?: string;
     onValueChange?: (value: string) => void;
+    /** Shown while the value is none of the options. */
+    placeholder?: string;
     className?: string;
     disabled?: boolean;
     searchable?: boolean;
@@ -73,6 +76,7 @@ export default function Choice({
 
         onValueChange?.(next);
     };
+    const isOffered = options.some((o) => String(o.value) === current);
     const field = { id, className, disabled };
     const aria = { 'aria-invalid': invalid, 'aria-describedby': describedBy };
 
@@ -86,12 +90,12 @@ export default function Choice({
         />
     ) : (
         <Select
-            value={toItem(current)}
+            value={placeholder && !isOffered ? '' : toItem(current)}
             onValueChange={(v) => choose(fromItem(v))}
             disabled={disabled}
         >
             <SelectTrigger id={id} className={className} {...aria}>
-                <SelectValue />
+                <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>
                 <SelectGroup>

@@ -74,6 +74,7 @@ export function cycleFlags(cycle: {
 
 /** What a price-list item is sold for (spec 003). */
 export const ITEM_KINDS: Record<ItemKind, string> = {
+    package: 'Package',
     washer: 'Washing',
     dryer: 'Drying',
     service: 'Service',

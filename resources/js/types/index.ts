@@ -175,7 +175,7 @@ export type Account = {
 /** An amount and its words in the shop's currency (spec 003). React adds amounts only for the counter's running total. */
 export type Money = { minor: number; text: string };
 
-export type ItemKind = 'washer' | 'dryer' | 'product' | 'service';
+export type ItemKind = 'package' | 'washer' | 'dryer' | 'product' | 'service';
 
 export type Attendant = {
     id: string;
@@ -225,6 +225,18 @@ export type CatalogueItem = {
     on_hand: number | null;
     low_stock: number | null;
     low: boolean;
+    /** Packages only (018), in the owner's order. */
+    parts?: PackagePart[];
+};
+
+/** One part of a package: a fixed item, or a choice of `items` with a name. */
+export type PackagePart = {
+    /** Of a choice; a fixed part has none. */
+    name: string | null;
+    quantity: number;
+    items: string[];
+    /** What a choice starts with; also the item of a fixed part. */
+    usual: string | null;
 };
 
 export type Machine = {
@@ -416,6 +428,18 @@ export type SaleLine = {
     quantity: number;
     unit_price: Money;
     line_total: Money;
+    /** What was in one package; empty for any other item. */
+    parts: SalePart[];
+};
+
+export type SalePart = {
+    item_id: string;
+    item_name: string;
+    item_kind: ItemKind;
+    /** In one package. */
+    quantity: number;
+    /** The name of the choice it was picked in. */
+    choice: string | null;
 };
 
 export type VoidInfo = {
@@ -625,6 +649,8 @@ export type CounterItem = {
     unit: string | null;
     on_hand: number | null;
     low: boolean | null;
+    /** Packages only (018), in the owner's order. */
+    parts?: PackagePart[];
 };
 export type * from './reconciliation';
 export type * from './held';
@@ -693,6 +719,8 @@ export type StockEntryRow = {
     recorded_by: string | null;
     /** The phone it came from; null when made on the web. */
     device: string | null;
+    /** The name of the package that it was sold in (018); null for any other entry. */
+    package: string | null;
     reversed: boolean;
     reversible: boolean;
 };

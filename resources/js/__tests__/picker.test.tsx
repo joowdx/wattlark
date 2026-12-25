@@ -90,6 +90,8 @@ function add(...kinds: ItemKind[]) {
             kinds={kinds}
             pictures={pictures}
             suggestedColour={4}
+            items={[]}
+            currency="PHP"
             onClose={() => {}}
         />,
     );
@@ -103,6 +105,8 @@ function edit(item: Partial<CatalogueItem>) {
             kinds={['service', 'product']}
             pictures={pictures}
             suggestedColour={4}
+            items={[]}
+            currency="PHP"
             item={{
                 id: 'i1',
                 name: 'Shoe cleaning',

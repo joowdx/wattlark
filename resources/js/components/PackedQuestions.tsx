@@ -3,13 +3,8 @@ import MachinePicker from '@/components/MachinePicker';
 import ReasonForm from '@/components/ReasonForm';
 import SheetView from '@/components/SheetView';
 import { Button } from '@/components/ui/button';
-import { runOf, unmarkedRuns } from '@/lib/queue';
-import type {
-    OrderRow as Order,
-    QueueMachine,
-    RunRow,
-    StepSent,
-} from '@/types';
+import { runName, runOf, unmarkedRuns } from '@/lib/queue';
+import type { OrderRow as Order, QueueMachine, StepSent } from '@/types';
 
 /**
  * Asks which machine each run nobody marked was in, or why it was not done, one after the other,
@@ -36,6 +31,7 @@ export default function PackedQuestions({
     const [undone, setUndone] = useState(false);
     // The last answer is sent; until then there is a run left to ask about.
     const run = runs[Math.min(answers.length, runs.length - 1)];
+    const name = runName(run, order.runs);
     const washed = run.kind === 'washer' ? 'washed' : 'dried';
     const back = () => {
         if (undone) {
@@ -59,7 +55,7 @@ export default function PackedQuestions({
 
     if (undone) {
         return (
-            <SheetView title={`${what(run, order)} was not ${washed}`}>
+            <SheetView title={`${name} was not ${washed}`}>
                 <ReasonForm
                     save="Save"
                     disabled={disabled}
@@ -85,7 +81,7 @@ export default function PackedQuestions({
             <MachinePicker
                 {...shown}
                 key={`${run.kind}${run.no}`}
-                title={`Which ${run.kind} was ${what(run, order).toLowerCase()} in?`}
+                title={`Which ${run.kind} was ${name} in?`}
                 kind={run.kind}
                 order={order}
                 disabled={disabled}
@@ -108,10 +104,4 @@ export default function PackedQuestions({
             </Button>
         </>
     );
-}
-
-function what({ kind, no }: RunRow, { runs, number }: Order): string {
-    return runs.filter((r) => r.kind === kind).length > 1
-        ? `Load ${no}`
-        : `Order ${number}`;
 }

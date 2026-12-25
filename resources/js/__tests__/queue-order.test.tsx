@@ -67,6 +67,10 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
     sold_ms: NOW - 60 * MIN,
     last_entry: 'e1',
     undoes_next: 'e1',
+    items: [
+        { kind: 'washer', name: 'Wash', quantity: 1, package: null },
+        { kind: 'dryer', name: 'Dry', quantity: 1, package: null },
+    ],
     runs: [
         run('washer', 1, {
             state: 'in',
@@ -99,6 +103,7 @@ const sale = {
             item_kind: 'washer',
             quantity: 1,
             line_total: money(6_000, '₱60.00'),
+            parts: [],
         },
     ],
     state: 'recorded',
@@ -219,7 +224,7 @@ describe('an order', () => {
         expect(undo).toContain('Took back: Packed');
     });
 
-    it('f014 AS5-3 numbers the washes only when there are several', () => {
+    it('f014 AS5-3 numbers the washes only when several have the same name', () => {
         open([step('e1', { run: { kind: 'washer', no: 2 } })], {
             runs: [run('washer', 1), run('washer', 2)],
         });

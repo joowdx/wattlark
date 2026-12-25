@@ -369,6 +369,7 @@ describe('ItemSales', () => {
         render(
             <ItemSales
                 filters={{ from: '2026-12-01', to: '2026-12-02' }}
+                view="sold"
                 fields={{}}
                 rows={[
                     {
@@ -410,6 +411,7 @@ describe('Orders paid later', () => {
             render(
                 <ItemSales
                     filters={{ from: '2026-12-01', to: '2026-12-02' }}
+                    view="sold"
                     fields={{}}
                     rows={[row(unpaid)]}
                     total={peso(18_000)}

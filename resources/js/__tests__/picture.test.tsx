@@ -135,7 +135,7 @@ describe('Picture', () => {
             unmount();
         }
 
-        expect(drawn.size).toBe(26);
+        expect(drawn.size).toBe(27);
         const colours = Array.from({ length: 13 }, (_, colour) =>
             ground({ kind: 'product', colour }),
         );
@@ -143,9 +143,13 @@ describe('Picture', () => {
     });
 
     it('f016 FR-010 an icon or colour it does not know is drawn as the plain picture', () => {
-        const plain = { service: 'stars', product: 'sachet' };
+        const plain = {
+            package: 'package',
+            service: 'stars',
+            product: 'sachet',
+        };
 
-        for (const kind of ['service', 'product'] as const) {
+        for (const kind of ['package', 'service', 'product'] as const) {
             const { container: known } = render(
                 <Picture kind={kind} icon={plain[kind]} />,
             );

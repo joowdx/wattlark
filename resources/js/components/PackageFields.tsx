@@ -1,0 +1,535 @@
+import { ChevronDownIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import Choice from '@/components/Choice';
+import Field from '@/components/Field';
+import Picture from '@/components/Picture';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Field as FieldRow,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+    FieldLegend,
+    FieldSet,
+} from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
+import { moneyText } from '@/lib/money';
+import {
+    difference,
+    draft,
+    emptyChoice,
+    fixedPart,
+    isChoice,
+    sentParts,
+    ticked,
+} from '@/lib/packages';
+import type { ChoicePart, DraftPart } from '@/lib/packages';
+import type { CatalogueItem, PackagePart } from '@/types';
+
+type Errors = Partial<Record<string, string>>;
+
+/** Under a package's own price, while it is not what the items cost separately. */
+export function PriceDifference({
+    id,
+    sum,
+    price,
+    currency,
+    onUseSum,
+}: {
+    id: string;
+    sum: number;
+    price: number | null;
+    currency: string;
+    onUseSum: () => void;
+}) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <p
+                id={id}
+                className="min-w-60 flex-1 text-sm text-muted-foreground"
+            >
+                {difference(sum, price, currency)}
+            </p>
+            <Button type="button" variant="outline" onClick={onUseSum}>
+                Use {moneyText(sum, currency)}
+            </Button>
+        </div>
+    );
+}
+
+/** What is in a package: items of the price list and choices of products, each with how many. */
+export default function PackageFields({
+    id,
+    items,
+    parts,
+    onChange,
+    sent,
+    errors,
+}: {
+    id: string;
+    /** The whole price list. */
+    items: CatalogueItem[];
+    parts: DraftPart[];
+    onChange: (parts: DraftPart[]) => void;
+    /** The parts that `errors` counts: they may have moved since they were sent. */
+    sent: DraftPart[];
+    errors: Errors;
+}) {
+    const focusOn = useFocusOnceDrawn();
+    const taken = items.filter((item) =>
+        parts.some((p) => !isChoice(p) && has(p, item)),
+    );
+    const free = items.filter(
+        (item) =>
+            item.active && item.kind !== 'package' && !taken.includes(item),
+    );
+    const products = items.filter((i) => i.active && i.kind === 'product');
+    const next: CatalogueItem | undefined =
+        free.find((item) => !taken.some((t) => t.kind === item.kind)) ??
+        free[0];
+    const errorsOf = (part: DraftPart): Errors => {
+        const index = sent.findIndex((s) => s.key === part.key);
+        const at = `parts.${index}`;
+        // Of a choice without a name the server says so of the whole part.
+        const unnamed = sent[index]?.name?.trim() === '';
+
+        return {
+            item: unnamed ? undefined : errors[at],
+            name: unnamed ? errors[at] : errors[`${at}.name`],
+            quantity: errors[`${at}.quantity`],
+        };
+    };
+    const partId = (part: DraftPart) => `${id}-part-${part.key}`;
+    const add = (part: PackagePart) => {
+        const added = draft(part);
+        focusOn(`${partId(added)}-${isChoice(added) ? 'name' : 'item'}`);
+        onChange([...parts, added]);
+    };
+    const remove = (at: number) => {
+        const after = parts[at + 1];
+        const adds = isChoice(parts[at]) ? 'add-choice' : 'add-part';
+        focusOn(after ? `${partId(after)}-remove` : `${id}-${adds}`);
+        onChange(parts.filter((_, i) => i !== at));
+    };
+    const fieldsOf = (part: DraftPart, at: number) => {
+        const shared = {
+            id: partId(part),
+            errors: errorsOf(part),
+            onChange: (changed: Partial<PackagePart>) =>
+                onChange(
+                    parts.map((p) => (p === part ? { ...p, ...changed } : p)),
+                ),
+            onRemove: () => remove(at),
+        };
+
+        return isChoice(part) ? (
+            <ChoiceFields
+                key={part.key}
+                {...shared}
+                label={`Choice ${at + 1}`}
+                part={part}
+                products={items.filter(
+                    (item) =>
+                        part.items.includes(item.id) || products.includes(item),
+                )}
+            />
+        ) : (
+            <FixedPart
+                key={part.key}
+                {...shared}
+                label={`Item ${at + 1}`}
+                part={part}
+                items={items.filter(
+                    (item) => has(part, item) || free.includes(item),
+                )}
+            />
+        );
+    };
+
+    return (
+        <FieldSet className="min-w-0 gap-3">
+            <FieldLegend variant="label" className="mb-0">
+                What is in it
+            </FieldLegend>
+            {parts.length === 0 && (
+                <FieldDescription>
+                    Nothing yet. Add at least two things.
+                </FieldDescription>
+            )}
+            <ul className="flex flex-col gap-2.5 empty:hidden">
+                {parts.map(fieldsOf)}
+            </ul>
+            {/* What the overlay compares before it closes; the form sends the parts themselves. */}
+            <input
+                type="hidden"
+                name="parts"
+                value={JSON.stringify(sentParts(parts))}
+            />
+            <FieldError className="font-semibold">{errors.parts}</FieldError>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    id={`${id}-add-part`}
+                    type="button"
+                    variant="outline"
+                    disabled={!next}
+                    onClick={() => next && add(fixedPart(next.id))}
+                >
+                    <PlusIcon data-icon="inline-start" />
+                    Add an item
+                </Button>
+                <Button
+                    id={`${id}-add-choice`}
+                    type="button"
+                    variant="outline"
+                    disabled={products.length < 2}
+                    onClick={() => add(emptyChoice())}
+                >
+                    <PlusIcon data-icon="inline-start" />
+                    Add a choice
+                </Button>
+            </div>
+            <FieldDescription>
+                A choice lets the attendant pick, like which detergent. The
+                price stays the same.
+            </FieldDescription>
+        </FieldSet>
+    );
+}
+
+const has = (part: DraftPart, item: CatalogueItem) => part.usual === item.id;
+
+/** Moves the focus to an element that the next drawing brings or keeps. */
+function useFocusOnceDrawn() {
+    const wanted = useRef<string>(null);
+
+    useEffect(() => {
+        if (wanted.current) {
+            document.getElementById(wanted.current)?.focus();
+            wanted.current = null;
+        }
+    });
+
+    return (id: string) => {
+        wanted.current = id;
+    };
+}
+
+type PartProps = {
+    id: string;
+    label: string;
+    errors: Errors;
+    onChange: (changed: Partial<PackagePart>) => void;
+    onRemove: () => void;
+};
+
+function FixedPart({
+    id,
+    label,
+    part,
+    items,
+    errors,
+    onChange,
+    onRemove,
+}: PartProps & {
+    part: DraftPart;
+    /** What it can be: its own item, and those not in the package yet. */
+    items: CatalogueItem[];
+}) {
+    const item = items.find((i) => has(part, i));
+    const name = item?.name ?? '';
+
+    return (
+        <li>
+            <FieldRow
+                data-invalid={errors.item || errors.quantity ? true : undefined}
+                className="w-auto gap-1.5"
+            >
+                <div className="flex items-center gap-2">
+                    {item && (
+                        <Picture
+                            kind={item.kind}
+                            icon={item.icon}
+                            colour={item.colour}
+                            size={44}
+                        />
+                    )}
+                    <div className="min-w-0 flex-1">
+                        <FieldLabel htmlFor={`${id}-item`} className="sr-only">
+                            {label}
+                        </FieldLabel>
+                        <Choice
+                            id={`${id}-item`}
+                            className="w-full"
+                            value={part.usual ?? ''}
+                            onValueChange={(chosen) =>
+                                onChange(fixedPart(chosen, part.quantity))
+                            }
+                            options={items.map((i) => ({
+                                value: i.id,
+                                label: `${i.name} · ${i.price.text}`,
+                            }))}
+                            aria-invalid={errors.item ? true : undefined}
+                            aria-describedby={
+                                errors.item ? `${id}-item-error` : undefined
+                            }
+                        />
+                    </div>
+                    <Quantity
+                        id={id}
+                        of={name}
+                        part={part}
+                        invalid={!!errors.quantity}
+                        onChange={onChange}
+                    />
+                    <Remove id={id} name={name} onRemove={onRemove} />
+                </div>
+                <PartError id={`${id}-item`}>{errors.item}</PartError>
+                <PartError id={`${id}-quantity`}>{errors.quantity}</PartError>
+            </FieldRow>
+        </li>
+    );
+}
+
+/** A choice: its name, how many, the products to pick from and the usual one (018 AS3-1). */
+function ChoiceFields({
+    id,
+    label,
+    part,
+    products,
+    errors,
+    onChange,
+    onRemove,
+}: PartProps & {
+    part: ChoicePart;
+    /** What can be ticked. */
+    products: CatalogueItem[];
+}) {
+    const called = part.name.trim() || 'this choice';
+    const chosen = products.filter((p) => part.items.includes(p.id));
+
+    return (
+        <li>
+            <FieldSet className="min-w-0 gap-3 rounded-lg border p-3">
+                <FieldLegend className="sr-only">{label}</FieldLegend>
+                <FieldRow
+                    data-invalid={
+                        errors.name || errors.quantity ? true : undefined
+                    }
+                    className="w-auto gap-1.5"
+                >
+                    <div className="flex items-end gap-2">
+                        <Field
+                            id={`${id}-name`}
+                            label="Name of the choice"
+                            placeholder="Like Detergent"
+                            autoComplete="off"
+                            className="min-w-0 flex-1"
+                            value={part.name}
+                            onChange={(e) => onChange({ name: e.target.value })}
+                            aria-invalid={errors.name ? true : undefined}
+                            aria-describedby={
+                                errors.name ? `${id}-name-error` : undefined
+                            }
+                        />
+                        <Quantity
+                            id={id}
+                            of={called}
+                            part={part}
+                            invalid={!!errors.quantity}
+                            onChange={onChange}
+                        />
+                        <Remove id={id} name={called} onRemove={onRemove} />
+                    </div>
+                    <PartError id={`${id}-name`}>{errors.name}</PartError>
+                    <PartError id={`${id}-quantity`}>
+                        {errors.quantity}
+                    </PartError>
+                </FieldRow>
+                <div className="grid grid-cols-2 items-start gap-2 phone:grid-cols-1">
+                    <Field
+                        id={`${id}-products`}
+                        label="Products to pick from"
+                        error={errors.item}
+                        className="min-w-0"
+                    >
+                        <ProductTicks
+                            id={`${id}-products`}
+                            products={products}
+                            chosen={chosen}
+                            invalid={!!errors.item}
+                            onTick={(items) =>
+                                onChange(ticked(items, part.usual))
+                            }
+                        />
+                    </Field>
+                    <Field
+                        id={`${id}-usual`}
+                        label="The usual one"
+                        className="min-w-0"
+                    >
+                        <Choice
+                            id={`${id}-usual`}
+                            className="w-full"
+                            disabled={chosen.length === 0}
+                            value={part.usual ?? ''}
+                            onValueChange={(usual) => onChange({ usual })}
+                            options={chosen.map((p) => ({
+                                value: p.id,
+                                label: p.name,
+                            }))}
+                        />
+                    </Field>
+                </div>
+            </FieldSet>
+        </li>
+    );
+}
+
+/** The products of a choice, ticked in a list that opens over the form. */
+function ProductTicks({
+    id,
+    products,
+    chosen,
+    invalid,
+    onTick,
+}: {
+    id: string;
+    products: CatalogueItem[];
+    chosen: CatalogueItem[];
+    invalid: boolean;
+    onTick: (items: string[]) => void;
+}) {
+    const tick = (product: CatalogueItem, on: boolean) =>
+        onTick(
+            products
+                .filter((p) => (p === product ? on : chosen.includes(p)))
+                .map((p) => p.id),
+        );
+
+    return (
+        // Modal, or the list would not scroll over the form's own overlay.
+        <Popover modal>
+            <PopoverTrigger asChild>
+                <Button
+                    id={id}
+                    type="button"
+                    variant="outline"
+                    className="min-h-12.5 w-full justify-between rounded-md px-3.5 font-normal aria-invalid:border-destructive"
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={
+                        invalid ? `${id}-error ${id}-ticked` : `${id}-ticked`
+                    }
+                >
+                    <span id={`${id}-ticked`} className="truncate">
+                        {chosen.map((p) => p.name).join(', ') ||
+                            'Tick two or more'}
+                    </span>
+                    <ChevronDownIcon data-icon="inline-end" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent
+                align="start"
+                aria-label="Products to pick from"
+                className="max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) min-w-60 overflow-y-auto p-1.5"
+            >
+                {products.map((p) => (
+                    <FieldRow
+                        key={p.id}
+                        orientation="horizontal"
+                        className="gap-3 rounded-sm px-2 hover:bg-accent"
+                    >
+                        <Checkbox
+                            id={`${id}-${p.id}`}
+                            className="size-5"
+                            checked={chosen.includes(p)}
+                            onCheckedChange={(on) => tick(p, on === true)}
+                        />
+                        <FieldLabel
+                            htmlFor={`${id}-${p.id}`}
+                            className="min-h-11 min-w-0 flex-1 items-center font-normal"
+                        >
+                            <Picture
+                                kind={p.kind}
+                                icon={p.icon}
+                                colour={p.colour}
+                                size={28}
+                            />
+                            <span className="min-w-0 wrap-anywhere">
+                                {p.name}
+                            </span>{' '}
+                            <span className="ml-auto text-muted-foreground tabular-nums">
+                                {p.price.text}
+                            </span>
+                        </FieldLabel>
+                    </FieldRow>
+                ))}
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+function Quantity({
+    id,
+    of,
+    part,
+    invalid,
+    onChange,
+}: {
+    id: string;
+    of: string;
+    part: PackagePart;
+    invalid: boolean;
+    onChange: PartProps['onChange'];
+}) {
+    return (
+        <Input
+            aria-label={`How many of ${of}`}
+            inputMode="numeric"
+            autoComplete="off"
+            className="w-14 shrink-0 text-center tabular-nums"
+            value={part.quantity || ''}
+            onChange={(e) =>
+                onChange({ quantity: Number.parseInt(e.target.value, 10) || 0 })
+            }
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? `${id}-quantity-error` : undefined}
+        />
+    );
+}
+
+function Remove({
+    id,
+    name,
+    onRemove,
+}: {
+    id: string;
+    name: string;
+    onRemove: () => void;
+}) {
+    return (
+        <Button
+            id={`${id}-remove`}
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Remove ${name}`}
+            onClick={onRemove}
+        >
+            <Trash2Icon />
+        </Button>
+    );
+}
+
+function PartError({ id, children }: { id: string; children?: string }) {
+    return (
+        <FieldError id={`${id}-error`} className="font-semibold">
+            {children}
+        </FieldError>
+    );
+}

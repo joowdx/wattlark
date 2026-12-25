@@ -1,5 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { ChevronRightIcon } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import DateField from '@/components/DateField';
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
@@ -10,8 +12,10 @@ import OfflineNotice from '@/components/OfflineNotice';
 import Picture from '@/components/Picture';
 import SalesHeader from '@/components/SalesHeader';
 import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ITEM_KINDS, counted } from '@/lib/labels';
-import { itemSales } from '@/lib/routes';
+import { itemSales, withFilters } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import type { ItemKind, Money, SharedProps } from '@/types';
 
 type Row = {
@@ -24,17 +28,30 @@ type Row = {
     amount: Money;
     /** How much of it nobody paid yet (014 FR-034). */
     unpaid: Money;
+    /** What was in a package, with the shares of its money. */
+    items?: Row[];
 };
 
-/** What each item sold over the shop's days, voided sales left out (003 AS4-5). */
+/** A row of the table; `inside` is the package that was opened to it. */
+type Shown = Row & { inside?: string };
+
+/** Packages as they were sold, or broken down into their items. */
+type View = 'sold' | 'items';
+
+/**
+ * What each item sold over the shop's days, voided sales left out (003 AS4-5), with packages in one
+ * of two views (018 US5).
+ */
 export default function ItemSales({
     filters,
+    view,
     fields,
     rows,
     total,
     unpaid,
 }: {
     filters: { from: string | null; to: string | null };
+    view: View;
     fields: Partial<Record<'from' | 'to', string>>;
     rows: Row[];
     total: Money;
@@ -47,6 +64,30 @@ export default function ItemSales({
         to: filters.to ?? '',
     });
     const [processing, setProcessing] = useState(false);
+    const [open, setOpen] = useState<string[]>([]);
+    const shown = rows.flatMap((r): Shown[] => [
+        r,
+        ...(open.includes(r.item_id) ? (r.items ?? []) : []).map((i) => ({
+            ...i,
+            inside: r.item_id,
+        })),
+    ]);
+    const shares =
+        view === 'items' ? rows.length > 0 : shown.some((r) => r.inside);
+    // The first view needs no name in the address.
+    const inAddress = (v: View) => (v === 'items' ? { view: v } : {});
+    const filled = (values: Record<string, string | null>) =>
+        Object.fromEntries(Object.entries(values).filter(([, v]) => v));
+    const showView = (v: View) =>
+        router.get(
+            action,
+            { ...filled(filters), ...inAddress(v) },
+            { preserveState: true, preserveScroll: true },
+        );
+    const toggle = (id: string) =>
+        setOpen(
+            open.includes(id) ? open.filter((o) => o !== id) : [...open, id],
+        );
 
     return (
         <>
@@ -65,9 +106,7 @@ export default function ItemSales({
                     e.preventDefault();
                     router.get(
                         action,
-                        Object.fromEntries(
-                            Object.entries(data).filter(([, v]) => v !== ''),
-                        ),
+                        { ...filled(data), ...inAddress(view) },
                         {
                             onStart: () => setProcessing(true),
                             onFinish: () => setProcessing(false),
@@ -101,38 +140,45 @@ export default function ItemSales({
                         Show
                     </Button>
                     <Link
-                        href={action}
+                        href={withFilters(action, inAddress(view))}
                         className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
                     >
                         Clear
                     </Link>
                 </div>
+                <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    aria-label="Count"
+                    value={view}
+                    onValueChange={(v) => v && showView(v as View)}
+                    className="col-span-2"
+                >
+                    <ToggleGroupItem value="sold" className="h-11 px-4">
+                        As sold
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="items" className="h-11 px-4">
+                        By item
+                    </ToggleGroupItem>
+                </ToggleGroup>
             </Filters>
             {rows.length === 0 ? (
                 <Empty>Nothing sold on these days.</Empty>
             ) : (
                 <DataTable
                     label="Item totals"
-                    rows={rows}
-                    rowKey={(r) => r.item_id}
+                    rows={shown}
+                    rowKey={(r) => `${r.inside ?? ''}/${r.item_id}`}
                     columns={[
                         {
                             key: 'item',
                             label: 'Item',
                             cell: (r) => (
-                                <Named
-                                    picture={
-                                        <Picture
-                                            kind={r.kind}
-                                            icon={r.icon}
-                                            colour={r.colour}
-                                            size={42}
-                                        />
-                                    }
-                                    notes={ITEM_KINDS[r.kind]}
-                                >
-                                    {r.name}
-                                </Named>
+                                <ItemCell
+                                    row={r}
+                                    open={open.includes(r.item_id)}
+                                    onToggle={() => toggle(r.item_id)}
+                                />
                             ),
                             foot: 'Total',
                         },
@@ -140,13 +186,13 @@ export default function ItemSales({
                             key: 'sold',
                             label: 'Sold',
                             align: 'end',
-                            cell: (r) => r.quantity,
+                            cell: (r) => figure(r, r.quantity),
                         },
                         {
                             key: 'amount',
                             label: 'Amount',
                             align: 'end',
-                            cell: (r) => r.amount.text,
+                            cell: (r) => figure(r, r.amount.text),
                             foot: total.text,
                         },
                         ...(unpaid.minor > 0
@@ -155,7 +201,8 @@ export default function ItemSales({
                                       key: 'unpaid',
                                       label: 'Not paid yet',
                                       align: 'end' as const,
-                                      cell: (r: Row) => r.unpaid.text,
+                                      cell: (r: Shown) =>
+                                          figure(r, r.unpaid.text),
                                       foot: unpaid.text,
                                   },
                               ]
@@ -163,9 +210,72 @@ export default function ItemSales({
                     ]}
                 />
             )}
+            {shares && (
+                <p className="text-sm text-muted-foreground">
+                    {view === 'items'
+                        ? 'The money of packages is shared over their items'
+                        : 'The amounts inside a package are its price shared over its items'}
+                    , worked out from the prices then, not charged.
+                </p>
+            )}
         </>
     );
 }
+
+/** An item, a package with the button that opens it, or an item inside one. */
+function ItemCell({
+    row,
+    open,
+    onToggle,
+}: {
+    row: Shown;
+    open: boolean;
+    onToggle: () => void;
+}) {
+    return (
+        <div
+            className={cn(
+                'flex items-center gap-2',
+                row.inside && 'pl-13 phone:pl-6',
+            )}
+        >
+            <Named
+                picture={
+                    <Picture
+                        kind={row.kind}
+                        icon={row.icon}
+                        colour={row.colour}
+                        size={row.inside ? 32 : 42}
+                    />
+                }
+                notes={!row.inside && ITEM_KINDS[row.kind]}
+            >
+                {row.name}
+            </Named>
+            {row.items && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-expanded={open}
+                    aria-label={`What was in ${row.name}`}
+                    onClick={onToggle}
+                >
+                    <ChevronRightIcon
+                        className={cn(
+                            'transition-transform',
+                            open && 'rotate-90',
+                        )}
+                    />
+                </Button>
+            )}
+        </div>
+    );
+}
+
+/** What is inside a package is part of its row, so its figures stand back. */
+const figure = (row: Shown, value: ReactNode) =>
+    row.inside ? <span className="text-muted-foreground">{value}</span> : value;
 
 ItemSales.layout = {
     title: 'Item totals',

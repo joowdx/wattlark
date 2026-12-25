@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import Bought from '@/components/Bought';
 import FormOverlay from '@/components/FormOverlay';
 import NameForm from '@/components/NameForm';
 import { OwedBadge, VoidBadge } from '@/components/OrderRow';
@@ -78,6 +79,12 @@ export default function OrderPage({
                 </p>
             </PageHeader>
             <QueueTabs />
+            <section className={PANEL}>
+                <SectionHeading id="bought">Bought</SectionHeading>
+                <div className="mt-3">
+                    <Bought items={order.items} labelledBy="bought" />
+                </div>
+            </section>
             <section className={PANEL}>
                 <SectionHeading id="runs">Washes and dries</SectionHeading>
                 <ul

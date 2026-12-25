@@ -1,4 +1,5 @@
 import { EllipsisIcon } from 'lucide-react';
+import PackageContents from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ import type { PriceListProps } from '@/lib/priceList';
 /** The price list in a narrow window: one line for each item, its buttons in a menu. */
 export default function ItemRows({
     items,
+    currency,
     tz,
     busy,
     onEdit,
@@ -63,6 +65,15 @@ export default function ItemRows({
                                 <span className="text-warning"> · Low</span>
                             )}
                         </ItemDescription>
+                        {item.parts && (
+                            <div className="flex flex-col gap-0.5 text-sm text-muted-foreground">
+                                <PackageContents
+                                    parts={item.parts}
+                                    items={items}
+                                    currency={currency}
+                                />
+                            </div>
+                        )}
                     </ItemContent>
                     <ItemContent className="gap-0.5 text-right">
                         <span className="text-base font-semibold">

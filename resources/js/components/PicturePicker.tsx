@@ -10,7 +10,10 @@ import type { PictureChoices } from '@/types';
 
 export type Chosen = { icon: string; colour: number };
 
-/** The icon and the colour of a service or product, sent with its form as `icon` and `colour`. */
+/**
+ * The icon and the colour of a service or product, sent with its form as `icon` and `colour`.
+ * A package has a drawing of its own, so only a colour to choose.
+ */
 export default function PicturePicker({
     id,
     kind,
@@ -26,37 +29,41 @@ export default function PicturePicker({
     onChoose: (chosen: Chosen) => void;
     errors: Partial<Record<string, string>>;
 }) {
-    const icons = choices.icons[kind];
     const { colours } = choices;
 
     return (
         <>
-            <Pick
-                id={`${id}-icon`}
-                name="icon"
-                label="Icon"
-                value={chosen.icon}
-                says={icons.find((i) => i.icon === chosen.icon)?.name}
-                error={errors.icon}
-                onChange={(icon) => onChoose({ ...chosen, icon })}
-                className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))]"
-            >
-                {icons.map(({ icon, name }) => (
-                    <ToggleGroupItem
-                        key={icon}
-                        value={icon}
-                        aria-label={name}
-                        title={name}
-                        className={cn('h-auto w-full p-0', CHOSEN)}
-                    >
-                        <Picture
-                            kind={kind}
-                            icon={icon}
-                            colour={chosen.colour}
-                        />
-                    </ToggleGroupItem>
-                ))}
-            </Pick>
+            {kind !== 'package' && (
+                <Pick
+                    id={`${id}-icon`}
+                    name="icon"
+                    label="Icon"
+                    value={chosen.icon}
+                    says={
+                        choices.icons[kind].find((i) => i.icon === chosen.icon)
+                            ?.name
+                    }
+                    error={errors.icon}
+                    onChange={(icon) => onChoose({ ...chosen, icon })}
+                    className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))]"
+                >
+                    {choices.icons[kind].map(({ icon, name }) => (
+                        <ToggleGroupItem
+                            key={icon}
+                            value={icon}
+                            aria-label={name}
+                            title={name}
+                            className={cn('h-auto w-full p-0', CHOSEN)}
+                        >
+                            <Picture
+                                kind={kind}
+                                icon={icon}
+                                colour={chosen.colour}
+                            />
+                        </ToggleGroupItem>
+                    ))}
+                </Pick>
+            )}
             <Pick
                 id={`${id}-colour`}
                 name="colour"

@@ -1,4 +1,5 @@
 import Named from '@/components/Named';
+import PackageContents from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +18,7 @@ import type { PriceListProps } from '@/lib/priceList';
 /** The price list in a wide window: a column for each fact, and every button in sight. */
 export default function ItemTable({
     items,
+    currency,
     tz,
     busy,
     onEdit,
@@ -50,8 +52,16 @@ export default function ItemTable({
                                     />
                                 }
                                 notes={
-                                    item.on_hand !== null &&
-                                    `${item.on_hand} on hand`
+                                    item.parts ? (
+                                        <PackageContents
+                                            parts={item.parts}
+                                            items={items}
+                                            currency={currency}
+                                        />
+                                    ) : (
+                                        item.on_hand !== null &&
+                                        `${item.on_hand} on hand`
+                                    )
                                 }
                             >
                                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 wrap-anywhere">

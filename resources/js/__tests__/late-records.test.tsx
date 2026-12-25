@@ -115,17 +115,20 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
                 name: 'Wash',
                 quantity: 1,
                 unit_price: peso(6_000),
+                parts: [],
             },
             {
                 name: 'Soap',
                 quantity: 2,
                 unit_price: peso(1_500),
+                parts: [],
             },
         ],
     },
     raw: null,
     clash: null,
     wrong_price: null,
+    wrong_parts: null,
     belongs_to: null,
     waiting: 0,
     decision: null,
@@ -434,6 +437,38 @@ describe('held records', () => {
         expect(
             screen.getByText('That reference is on another sale.'),
         ).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Accept anyway' }));
+        expect(state.posted[0].body).toMatchObject({
+            outcome: 'accept',
+            anyway: true,
+        });
+    });
+
+    it('f018 AS6-3 a sale of a package with other parts says so, and can be accepted', () => {
+        render(
+            <HeldRecords
+                open={[
+                    held({
+                        reason: 'unknown_parts',
+                        wrong_parts: { item: 'Full' },
+                    }),
+                ]}
+                decided={[]}
+            />,
+        );
+        expect(text(screen.getByTestId('held-reason'))).toBe(
+            'Full never had these parts before this sale.',
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+        expect(state.posted[0].body).toMatchObject({ outcome: 'accept' });
+    });
+
+    it('f018 AS6-3 parts it never had, found after another problem, may be accepted anyway', () => {
+        state.errors = {
+            _code: 'unknown_parts',
+            outcome: 'Full never had these parts before this sale.',
+        };
+        render(<HeldRecords open={[held()]} decided={[]} />);
         fireEvent.click(screen.getByRole('button', { name: 'Accept anyway' }));
         expect(state.posted[0].body).toMatchObject({
             outcome: 'accept',

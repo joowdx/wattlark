@@ -1,10 +1,13 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Empty from '@/components/Empty';
+import FormError from '@/components/FormError';
+import type { FormErrors } from '@/components/FormError';
 import ItemForm from '@/components/ItemForm';
 import ItemRows from '@/components/ItemRows';
 import ItemTable from '@/components/ItemTable';
 import RetireItem from '@/components/RetireItem';
+import type { RetireAnswers } from '@/components/RetireItem';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { useWide } from '@/hooks/useWide';
@@ -40,17 +43,28 @@ export default function Catalogue({
     const wide = useWide();
     const [open, setOpen] = useState<Open | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
+    const [refused, setRefused] = useState<FormErrors>({});
     const add = () => setOpen({ form: 'add' });
     const close = () => setOpen(null);
-    const setActive = (
-        item: CatalogueItem,
-        active: boolean,
-        settled: () => void,
-    ) =>
+    const retire = (item: CatalogueItem, answers: RetireAnswers) =>
         router.patch(
             routes.update.url(item.id),
-            { active: active ? '1' : '0' },
-            { preserveScroll: true, onFinish: settled },
+            { active: '0' },
+            { preserveScroll: true, ...answers },
+        );
+    const putBack = (item: CatalogueItem) =>
+        router.patch(
+            routes.update.url(item.id),
+            { active: '1' },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setBusy(item.id);
+                    setRefused({});
+                },
+                onError: setRefused,
+                onFinish: () => setBusy(null),
+            },
         );
     const List = wide ? ItemTable : ItemRows;
 
@@ -71,23 +85,22 @@ export default function Catalogue({
                     <Button data-add className="self-start" onClick={add}>
                         Add item
                     </Button>
+                    <FormError errors={{ _form: refused.active, ...refused }} />
                     <List
                         items={items}
+                        currency={shop.currency}
                         tz={shop.time_zone}
                         busy={busy}
                         onEdit={(item) => setOpen({ form: 'edit', item })}
                         onRetire={(item) => setOpen({ form: 'retire', item })}
-                        onPutBack={(item) => {
-                            setBusy(item.id);
-                            setActive(item, true, () => setBusy(null));
-                        }}
+                        onPutBack={putBack}
                     />
                 </>
             )}
             {open?.form === 'retire' && (
                 <RetireItem
                     name={open.item.name}
-                    onRetire={(settled) => setActive(open.item, false, settled)}
+                    onRetire={(answers) => retire(open.item, answers)}
                     onClose={close}
                 />
             )}
@@ -97,6 +110,8 @@ export default function Catalogue({
                     kinds={kinds}
                     pictures={pictures}
                     suggestedColour={suggested_colour}
+                    items={items}
+                    currency={shop.currency}
                     item={open.form === 'edit' ? open.item : undefined}
                     onClose={close}
                 />

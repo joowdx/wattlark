@@ -1,13 +1,24 @@
-import type { NoEffect, OrderRow, OrderStep, Running, RunSent } from '@/types';
+import { runName } from '@/lib/queue';
+import type {
+    NoEffect,
+    OrderRow,
+    OrderStep,
+    RunRow,
+    Running,
+    RunSent,
+} from '@/types';
 
-/** What was sold, by name; numbered when the order has more than one of its kind. */
-function runText({ kind, no }: RunSent, runs?: RunSent[]) {
+/** What was sold, by its name; without the order, or when it has no such run, by its kind. */
+function runText({ kind, no }: RunSent, runs: RunRow[] = []) {
+    const sold = runs.find((r) => r.kind === kind && r.no === no);
+
+    if (sold) {
+        return runName(sold, runs);
+    }
+
     const name = kind === 'washer' ? 'Wash' : 'Dry';
-    const several = runs
-        ? runs.filter((r) => r.kind === kind).length > 1
-        : no > 1;
 
-    return several ? `${name} ${no}` : name;
+    return no > 1 ? `${name} ${no}` : name;
 }
 
 /** What somebody marked: `Wash put in Washer 2`. */
@@ -26,7 +37,7 @@ export function stepText(
 /** The same without the order: which step an undo takes back is not known. */
 export function plainStepText(
     step: Pick<OrderStep, 'step' | 'run' | 'machine'>,
-    runs?: RunSent[],
+    runs?: RunRow[],
 ): string {
     const run = step.run ? runText(step.run, runs) : '';
     const machine = step.machine ?? 'an unknown machine';
