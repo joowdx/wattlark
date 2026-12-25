@@ -36,13 +36,14 @@ Each sale takes the picked products out of the stock.
 A package never changes at the counter. A customer who wants more buys it on top, as its own line at its own
 price. A customer who wants less, or brings their own detergent, buys the items one by one.
 
-The second part is small: in the Shift tab of the attendant app, tapping a sale shows what was in it, line by
-line.
+Two smaller parts go with it. In the Shift tab of the attendant app, tapping a sale shows what was in it, line
+by line. And the queue on the tablet says what was bought: a shop can sell a Wash, a Hot wash and a Power wash,
+but today the tablet shows only that an order has a wash, so whoever loads the washer cannot know which.
 
 Out of scope: packages inside packages; adding, removing or swapping parts at the sale; a different price for a
 different pick; a choice between services; discounts, promo codes, loyalty cards and packages used up over
 several visits; items sold only in a package; voiding a part of a package; using up stock on a wash that was
-sold without a package; showing the picked detergent on the order in the queue.
+sold without a package; checking from the plug whether a hot wash really ran hot.
 
 ### Rules this feature changes
 
@@ -52,6 +53,7 @@ sold without a package; showing the picked detergent on the order in the queue.
 | 010 FR-005: product lines of a sale move the stock | So do the products in its packages |
 | 014: an order's runs are the washes and dries on the lines of its sale | And those in its packages |
 | 014 FR-026: Sell and the Counter list washing, drying, services, products | Packages come first, then the same order |
+| 014: the tablet's queue shows how many washes and dries an order has | It also shows which ones, and the products and services bought with them |
 | 003 AS4-5: Item totals has one row for each item | Also by item, with packages broken down |
 | 016 FR-005: services and products have an icon and a colour to choose | A package has one drawing of its own and a colour to choose |
 
@@ -71,6 +73,10 @@ machines counts runs put in, wherever they were sold.
 - Q: Are some items sold only in a package? → A: No, all are sold alone too.
 - Q: How does the detergent that comes with a wash leave the stock, when its brand differs? → A: Asked as an
   open question by the owner. Answered here with the Choice part; to be confirmed when this spec is approved.
+- Q: Can a shop have different washes, such as a power wash or a hot wash? → A: Yes, as today: each is an item of
+  the kind Washing with its own price, and can be in a package. A choice holds products only, so a package with
+  another wash is another package.
+- Q: Should the tablet's queue show which wash and which detergent were bought? → A: Yes.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -262,6 +268,38 @@ sale, its order and the stock of the picked product are as if it had been online
 
 ---
 
+### User Story 7 - The queue says what was bought (Priority: P2)
+
+Ana bought Standard Hot, with Surf. Later Mia, who did not make the sale, opens Queue to fill Washer 1. Ana's
+order says Hot wash. She opens it, sees Hot wash, Dry, Surf and Downy, and loads it right.
+
+**Why this priority**: Selling and the stock work without it, but a customer who paid for a hot wash must get
+one, and the person who loads the machine is often not the one who sold it. It does not depend on packages: a
+Hot wash sold alone needs it today.
+
+**Independent Test**: Sell a Hot wash with a detergent on one tablet. A second tablet shows both names on the
+order before it is put in a washer.
+
+**Acceptance Scenarios**:
+
+1. **AS7-1** **Given** orders in the queue, **When** the attendant views the list, **Then** each order names the
+   washes and dries it still has to do or has in a machine, such as Hot wash, sold alone or in a package.
+2. **AS7-2** **Given** an order, **When** the attendant opens it, **Then** everything bought with it is listed
+   with how many: washes, dries, services and products, with the picked product of each choice, and no amount
+   except what is still owed.
+3. **AS7-3** **Given** an order with a Wash and a Hot wash, both waiting, **When** the attendant puts one in a
+   washer, **Then** they say which of the two it is, and the order shows which one is in which machine.
+4. **AS7-4** **Given** an order with two of the same wash, **When** the attendant puts one in a washer, **Then**
+   they are not asked which.
+5. **AS7-5** **Given** no connection, **When** the attendant opens an order that the tablet has, **Then** it
+   shows the same.
+6. **AS7-6** **Given** an item renamed after the sale, **When** the order is viewed, **Then** it has the name it
+   was sold under.
+7. **AS7-7** **Given** the owner's Queue on the web, **When** the owner views the list or an order, **Then** it
+   names the same things.
+
+---
+
 ### Edge Cases
 
 - A package costs more than its items separately: allowed; the form and Prices say by how much.
@@ -277,6 +315,8 @@ sale, its order and the stock of the picked product are as if it had been online
 - A package was sold: its kind cannot be changed any more, like any item's.
 - A very long package: Sell shows as much of its contents as fits and never hides the name or the price; the sale
   and the sheet of US4 list all of it.
+- An order with many different washes and dries: the list shows what fits and how many more there are; the order
+  itself lists all of them.
 - A sale of only packages in the Shift tab: the row names the packages, not what is in them.
 - A tablet with an app from before packages: it is asked to update, as with any version the server does not
   support. What it still had to send stays on the tablet and is sent after the update.
@@ -342,6 +382,14 @@ sale, its order and the stock of the picked product are as if it had been online
 - **FR-022**: Every place on the web that lists the lines of a sale MUST list the parts of its packages under
   them.
 
+**What an order has**
+
+- **FR-029**: The queue, in the app and on the web, MUST name the washes and dries of each order as they were
+  sold, alone or in a package. An opened order MUST also list the services and products bought with it and the
+  picks, with quantities and no amounts except what is owed.
+- **FR-030**: When different washes, or different dries, of one order are waiting, the attendant MUST say which
+  one goes in the machine. When they are the same, the app MUST NOT ask.
+
 **Totals**
 
 - **FR-023**: Item totals MUST offer two views of the same days: As sold, with a row for each package that can
@@ -390,6 +438,8 @@ sale, its order and the stock of the picked product are as if it had been online
 - **SC-007**: An attendant finds how many of an item were in any sale of their shift, and at what price, in
   under 5 seconds, with and without a connection.
 - **SC-008**: 0 sales are recorded with a package price or fixed part that the owner did not set.
+- **SC-009**: In 100% of test cases, someone who did not make the sale can tell from the queue which wash and
+  which products an order has, before it is put in a machine, with and without a connection.
 
 ## Assumptions
 
@@ -403,7 +453,9 @@ sale, its order and the stock of the picked product are as if it had been online
 - Packages come first on Sell because they are what is sold most. Washing still comes before drying.
 - An item in a package on sale is not retired silently, because the package would change without the owner
   noticing.
-- US4 needs nothing from the other stories. US3 builds on US1 and US2.
+- US4 and US7 need nothing from the other stories. US3 builds on US1 and US2.
+- Kinds of wash are only names and prices. The check against the machines counts every one as a wash, because
+  cycles are counted and never told apart by program.
 - The mock-ups of the package form, the Sell screen, the picks and the sheet are drawn while planning, for the
   owner to accept.
 - The server is not deployed and holds no old data, so nothing needs converting.

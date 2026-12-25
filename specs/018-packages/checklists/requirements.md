@@ -31,4 +31,5 @@
 
 ## Notes
 
+- Checked again after the queue part was added (US7, FR-029, FR-030, SC-009).
 - The Choice part (US3) answers a question the owner left open; they confirm it when they approve the spec.
