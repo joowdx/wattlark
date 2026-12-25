@@ -13,6 +13,7 @@ mod overlay;
 mod owner_forms;
 mod price_list;
 mod records;
+mod setup_pages;
 mod status;
 mod tab;
 
@@ -38,6 +39,7 @@ pub use overlay::{OVERLAY, QUESTION};
 pub use owner_forms::*;
 pub use price_list::*;
 pub use records::*;
+pub use setup_pages::*;
 pub use status::*;
 pub use tab::Tab;
 
