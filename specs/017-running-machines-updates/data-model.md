@@ -1,6 +1,18 @@
 # Data Model: Running Machines and Updates
 
-Migrations are edited in place (not deployed). No new table.
+Migrations are edited in place (not deployed).
+
+## New table
+
+### earlier_records
+
+| Column | Type | Rule |
+|---|---|---|
+| `phone_id` | text | references `phones` |
+| `record_key` | text | with `phone_id` the primary key |
+
+The keys of the records that arrived before a rebuild. Only the copy has the records themselves. When the answer to one
+was lost on the way, the tablet sends it again, and it must not be stored twice. Rows stay append-only.
 
 ## Changed tables
 
@@ -16,7 +28,7 @@ It is part of the entry's data in the change history, so the ledger check covers
 
 | Column | Type | Rule |
 |---|---|---|
-| `records_before` | integer, default 0, not negative | The last record number stored before the last rebuild (research R9) |
+| `records_before` | integer, default 0, not negative | The last record number stored before the last rebuild (research R9); a rebuild never lowers it |
 
 Last received = the larger of `records_before` and the highest stored number. Gaps are looked for after it.
 
@@ -26,8 +38,8 @@ New action `carry_over`, one entry for each thing carried (FR-019). Each shop's 
 
 | Entity | Data |
 |---|---|
-| shop | `copy`: folder name; `kept`, `left_out`: rows by table; `old_history`: `{ entries, last_hash }` |
-| user | `username`, `role`, `shop_id`, `enabled` |
+| shop | `copy`: folder name; `kept`, `left_out`: rows by table, `stock_entries` in both: the opening entries, and the old entries that stay in the copy; `old_history`: `{ entries, last_hash }` |
+| user | `username`, `role`, `shop_id`, `enabled`; when disabled, `disabled_ms`: since when |
 | account | `vendor`, `username`, `status` |
 | device (a plug) | `model`, `enabled` |
 | machine | `name`, `kind`, `profile_id`, `active` |
@@ -38,6 +50,10 @@ New action `carry_over`, one entry for each thing carried (FR-019). Each shop's 
 | stock | as an opening entry |
 
 No entry holds a password, a password's hash, a token or a key.
+
+`disabled_ms` stands in for the entry `disable`, which only the copy has: what the attendant made on a tablet after it
+waits for the owner (013 AS6-4). A user who was disabled and enabled again before the rebuild has none, so what they
+made in between and send after it is stored.
 
 ## Worked out, never stored
 
@@ -65,8 +81,9 @@ No entry holds a password, a password's hash, a token or a key.
 | `item_prices` | the current one of each item |
 | `payment_methods` | all |
 | `payment_method_versions`, `payment_codes` | the current version of each method and its code; the number that tells a tablet of a change counts on from the server's start (015 research R7) |
-| `stock_entries` | new: one opening entry for each counted product, with the stock on hand, never below 0 |
+| `stock_entries` | new: one opening entry for each counted product, with the stock on hand, never below 0. It comes before every other entry of the product, whatever their times, so a count made before the rebuild and sent after it is what is on hand |
 | `phones` | all, removed ones too, with `records_before` set |
+| `earlier_records` | all, and the keys of the old `phone_records` |
 | `phone_sign_ins`, `phone_sessions` | all, so an attendant stays signed in |
 | `order_numbers` | those a tablet may still give, and the last one given |
 

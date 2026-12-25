@@ -7,15 +7,18 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use app::actions::enrolments;
+use app::actions::{attendants, enrolments};
+use app::models::User;
 use app::support::now_ms;
 use calls::{call, contact, contact_of, look, now};
 use common::on_file::{self, PROGRAM};
 use common::tablet::f013::f010::{PASSWORD, PHONE_TOKEN};
 use common::tablet::f013::{self as f013_common, SECOND_TOKEN, Signed, key, opening, sign_in};
-use common::{Computer, LOST_TOKEN, busy_shop, texts};
+use common::{Computer, LOST_TOKEN, busy_shop, count, texts};
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use tokio::time::sleep;
 
 const DEVICES: &str = "SELECT id || ' ' || name FROM phones ORDER BY name";
 
@@ -40,14 +43,33 @@ async fn ana_at(shop: &Computer) -> Signed {
     app.scope(async || sign_in(&app, "ana").await).await
 }
 
+const SACHET: &str = "SELECT id FROM catalogue_items WHERE name = 'Detergent sachet'";
+const OWNER: &str = "SELECT id FROM users WHERE username = 'owner'";
+
+async fn id(shop: &Computer, of: &str) -> Uuid {
+    texts(&shop.database(), of).await[0].parse().unwrap()
+}
+
 async fn sachet(shop: &Computer, shift: i64) -> Value {
-    let id = "SELECT id FROM catalogue_items WHERE name = 'Detergent sachet'";
-    let id = &texts(&shop.database(), id).await[0];
     json!({
         "shift": { "key": key(shift) },
         "payment": "cash",
-        "lines": [{ "item_id": id, "quantity": 1, "shown_minor": 1_500 }],
+        "lines": [{ "item_id": id(shop, SACHET).await, "quantity": 1, "shown_minor": 1_500 }],
     })
+}
+
+async fn stock_in(shop: &Computer) -> Value {
+    let line = json!({ "item_id": id(shop, SACHET).await, "quantity": 5 });
+    json!({ "type": "stock_in", "lines": [line] })
+}
+
+/// The sachets that the tablet of `ana` is told are left.
+async fn sachets_left(server: &on_file::Running, shop: &Computer, ana: &Signed) -> i64 {
+    let (_, catalogue) = look(server, "/catalogue", &ana.token).await;
+    let sachet = json!(id(shop, SACHET).await);
+    let mut items = catalogue["items"].as_array().unwrap().iter();
+    let found = items.find(|item| item["id"] == sachet).unwrap();
+    found["on_hand"].as_i64().unwrap()
 }
 
 /// What becomes of `record`, sent while `ana` waits for it or later by itself.
@@ -87,10 +109,9 @@ async fn f017_as3_1_every_tablet_goes_on_as_the_device_it_was() {
 async fn f017_as3_1_a_code_from_before_is_refused() {
     let shop = busy_shop().await;
     let app = shop.app();
-    let owner = "SELECT id FROM users WHERE username = 'owner'";
-    let owner = texts(&shop.database(), owner).await[0].parse().unwrap();
+    let owner = id(&shop, OWNER).await;
     let of_shop = "SELECT shop_id FROM phones WHERE name = 'Counter phone'";
-    let of_shop = texts(&shop.database(), of_shop).await[0].parse().unwrap();
+    let of_shop = id(&shop, of_shop).await;
     let make = async || enrolments::create(owner, of_shop, "Third tablet", now_ms()).await;
     let (_, code) = app.scope(make).await.unwrap();
     drop(app);
@@ -143,6 +164,85 @@ async fn f017_as3_3_a_late_record_from_before_is_kept() {
     assert_eq!(held, [format!("{NEXT} sale")]);
     let (_, standing) = contact(&after, &ana).await;
     assert_eq!(standing["through"], NEXT, "{standing}");
+    after.stop().await;
+}
+
+/// What was on the shelf at the rebuild is not added to what somebody counted there before it.
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_3_a_late_count_from_before_is_what_is_left() {
+    let shop = busy_shop().await;
+    let ana = ana_at(&shop).await;
+    let made_ms = shop.app().scope(async || now_ms()).await;
+    let line = json!({ "item_id": id(&shop, SACHET).await, "counted": 25 });
+    let count = json!({ "type": "count", "lines": [line] });
+    let count = ana.record(NEXT, "stock", made_ms, count);
+    rebuild(&shop);
+
+    let after = shop.start(0).await;
+    assert!(sachets_left(&after, &shop, &ana).await > 0);
+    let counted = sent(&after, &ana, false, count).await;
+    assert_eq!(counted["result"], "stored", "{counted}");
+    assert_eq!(sachets_left(&after, &shop, &ana).await, 25);
+    after.stop().await;
+}
+
+/// The answer was lost on the way, so the tablet sends it once more.
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_3_a_record_that_arrived_before_is_not_stored_again() {
+    let shop = busy_shop().await;
+    let ana = ana_at(&shop).await;
+    let before = shop.start(0).await;
+    let record = stock_in(&shop).await;
+    let record = ana.record(NEXT, "stock", now(&before).await, record);
+    let stored = sent(&before, &ana, false, record.clone()).await;
+    assert_eq!(stored["result"], "stored", "{stored}");
+    let left = sachets_left(&before, &shop, &ana).await;
+    before.stop().await;
+    rebuild(&shop);
+
+    let after = shop.start(0).await;
+    let ended = Signed {
+        token: "ended".into(),
+        ..ana.clone()
+    };
+    for (ana, attended) in [(&ana, false), (&ana, true), (&ended, true)] {
+        let again = sent(&after, ana, attended, record.clone()).await;
+        assert_eq!(again["result"], "stored", "{again}");
+    }
+    assert_eq!(sachets_left(&after, &shop, &ana).await, left);
+    assert_eq!(count(&shop.database(), "phone_records").await, 0);
+    after.stop().await;
+}
+
+/// When the owner disabled the attendant is only in the copy's history (013 AS6-4).
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_3_what_a_disabled_attendant_made_waits_for_the_owner() {
+    let shop = busy_shop().await;
+    let ana = ana_at(&shop).await;
+    let app = shop.app();
+    let owner = id(&shop, OWNER).await;
+    let disable = async || {
+        let before = now_ms();
+        sleep(Duration::from_millis(5)).await;
+        let user = User::find_or_fail(ana.user).await.unwrap();
+        let done = attendants::set_enabled(owner, &user, false).await;
+        done.unwrap();
+        sleep(Duration::from_millis(5)).await;
+        (before, now_ms())
+    };
+    let (before, later) = app.scope(disable).await;
+    drop(app);
+    let made = [(NEXT, before), (NEXT + 1, later)];
+    let work = stock_in(&shop).await;
+    let made = made.map(|(seq, ms)| ana.record(seq, "stock", ms, work.clone()));
+    rebuild(&shop);
+
+    let after = shop.start(0).await;
+    let [first, second] = made;
+    let first = sent(&after, &ana, false, first).await;
+    assert_eq!(first["result"], "stored", "{first}");
+    let second = sent(&after, &ana, false, second).await;
+    assert_eq!(second["body"]["reason"], "made_after_disable", "{second}");
     after.stop().await;
 }
 

@@ -7,6 +7,7 @@ use app::models::{Phone, QueueEntry};
 use f017_common::f014::f003::ledger::refused;
 use f017_common::f014::f003::sql::accepted;
 use f017_common::*;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -57,6 +58,27 @@ async fn f017_schema_a_tablet_has_sent_no_records_before_a_rebuild(app: Applicat
     assert_eq!(phone.records_before, 12);
     refused("UPDATE phones SET records_before = -1").await;
     refused("UPDATE phones SET records_before = NULL").await;
+}
+
+#[laravel::test]
+async fn f017_schema_the_key_of_an_earlier_record_stays(app: Application) {
+    let f = floor(&app).await;
+    let phone = Phone::factory()
+        .recycle(&f.p.shop)
+        .recycle(&f.p.owner)
+        .create()
+        .await
+        .unwrap();
+    let key = |phone: Uuid| {
+        format!(
+            "INSERT INTO earlier_records (phone_id, record_key) VALUES ('{phone}', 'record-key-1')"
+        )
+    };
+    accepted(&key(phone.id)).await;
+    refused(&key(phone.id)).await;
+    refused(&key(laravel::str::uuid7())).await;
+    refused("UPDATE earlier_records SET record_key = 'record-key-2'").await;
+    refused("DELETE FROM earlier_records").await;
 }
 
 #[laravel::test]

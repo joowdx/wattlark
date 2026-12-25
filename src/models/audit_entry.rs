@@ -179,6 +179,17 @@ impl AuditEntry {
         Ok(entry.and_then(|e| actions.iter().copied().find(|a| name(*a) == e.action)))
     }
 
+    /// When the user was disabled, if that was before the last rebuild and still so then (017).
+    pub async fn disabled_before_rebuild(user: Uuid) -> laravel::Result<Option<i64>> {
+        let entry = Self::query()
+            .filter(Self::entity.eq(name(AuditEntity::User)))
+            .filter(Self::entity_id.eq(user))
+            .filter(Self::action.eq(name(AuditAction::CarryOver)))
+            .first()
+            .await?;
+        Ok(entry.and_then(|e| e.data_json()["disabled_ms"].as_i64()))
+    }
+
     /// The stored data as JSON. Unparseable text stays a string, so it cannot hash to the stored
     /// value and verification fails on it.
     pub fn data_json(&self) -> Value {

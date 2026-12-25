@@ -150,8 +150,9 @@ on the web and use the tablet without setting anything up again.
 
 ### Edge Cases
 
-- A machine has no plug, or its plug is offline: its state is not known. It can be picked as today, and is
-  listed after the free ones and before the running ones.
+- A machine has no plug, or its plug is offline: its state is not known. It can be picked as today. The owner's web
+  lists it after the free ones and before the running ones. The app lists it with the free ones, because it does not
+  tell attendants which machines the plugs cannot see (010).
 - The tablet is offline: it knows no states, so it asks nothing about running. The step is kept as it is when it
   is sent, even if the machine was running then.
 - Every machine of the kind is running: the list has only the running heading, and says that none is free. The

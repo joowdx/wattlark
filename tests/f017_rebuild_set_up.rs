@@ -5,9 +5,9 @@ mod common;
 
 use std::path::PathBuf;
 
-use app::actions::order_numbers;
-use app::actions::rebuild::carried::LEFT_OUT;
+use app::actions::rebuild::carried::{CARRIED, LEFT_OUT};
 use app::actions::rebuild::{copy, new_file};
+use app::actions::{attendants, order_numbers};
 use app::models::{AuditEntity, AuditEntry, Machine, Phone, User};
 use app::services::{Secret, SecretBox};
 use app::support::now_ms;
@@ -273,11 +273,69 @@ async fn f017_as3_7_a_device_goes_on_after_its_last_record() {
         assert_eq!(texts(&r.new, last).await, expected);
 
         // Again, before the tablet sent another one.
-        let again = r.in_use();
-        std::fs::remove_dir_all(only_copy(&again)).unwrap();
-        let r = rebuild(again).await.unwrap();
+        let r = again(r).await;
         assert_eq!(texts(&r.new, last).await, expected);
     }
+}
+
+/// All that arrived since the last rebuild was a late record from before it.
+#[tokio::test]
+async fn f017_as3_7_a_late_record_does_not_take_a_device_back() {
+    let shop = busy_shop().await;
+    let of_phone = "SELECT records_before FROM phones WHERE name = 'Counter phone'";
+    let later = "UPDATE phones SET records_before = 40 WHERE name = 'Counter phone'";
+    run(&shop.database(), later).await;
+    let r = rebuild(shop).await.unwrap();
+    assert_eq!(number(&r.new, of_phone).await, 40);
+}
+
+/// A second rebuild of what the first one made.
+async fn again(r: Rebuilt) -> Rebuilt {
+    let shop = r.in_use();
+    std::fs::remove_dir_all(only_copy(&shop)).unwrap();
+    rebuild(shop).await.unwrap()
+}
+
+/// The keys tell which records the tablet need not send again, however long ago they arrived.
+#[tokio::test]
+async fn f017_as3_3_the_keys_of_the_records_from_before_are_kept() {
+    let r = rebuild(busy_shop().await).await.unwrap();
+    let arrived = "SELECT phone_id || ' ' || record_key FROM phone_records ORDER BY 1";
+    let arrived = texts(&r.old, arrived).await;
+    assert!(!arrived.is_empty());
+    let kept = "SELECT phone_id || ' ' || record_key FROM earlier_records ORDER BY 1";
+    assert_eq!(texts(&r.new, kept).await, arrived);
+    assert_eq!(texts(&again(r).await.new, kept).await, arrived);
+}
+
+#[tokio::test]
+async fn f017_as3_3_when_a_user_was_disabled_is_kept() {
+    let shop = busy_shop().await;
+    let app = shop.app();
+    let ana = app.scope(async || {
+        let user = |name: &'static str| User::query().filter(User::username.eq(name));
+        let ana = user("ana").first_or_fail().await.unwrap();
+        let owner = user("owner").first_or_fail().await.unwrap();
+        let done = attendants::set_enabled(owner.id, &ana, false).await;
+        done.unwrap();
+        ana.id
+    });
+    let ana = ana.await;
+    drop(app);
+    let disabled =
+        format!("SELECT ts_ms FROM audit_log WHERE entity_id = '{ana}' AND action = 'disable'");
+    let disabled = number(&shop.database(), &disabled).await;
+
+    let first = rebuild(shop).await.unwrap();
+    assert_eq!(disabled_ms(&first).await, [(ana, disabled)]);
+    assert_eq!(disabled_ms(&again(first).await).await, [(ana, disabled)]);
+}
+
+/// The users of whom the history says when they were disabled.
+async fn disabled_ms(r: &Rebuilt) -> Vec<(Uuid, i64)> {
+    let users = history(r).await.into_iter().filter(|e| e.entity == "user");
+    let told = users.filter_map(|e| Some((e.id, e.data["disabled_ms"].as_i64()?)));
+    told.collect()
 }
 
 fn only_copy(shop: &Computer) -> PathBuf {
@@ -351,21 +409,13 @@ async fn starts_with_the_copy(shop: Computer) {
             data["old_history"]["entries"],
             count(&r.old, "audit_log").await
         );
-        for table in [
-            "users",
-            "machines",
-            "machine_devices",
-            "phones",
-            "item_prices",
-        ] {
+        for table in CARRIED.iter().map(|carried| carried.table) {
             assert_eq!(data["kept"][table], count(&r.new, table).await, "{table}");
         }
-        for table in ["sales", "orders", "readings", "audit_log", "phone_records"] {
-            assert_eq!(
-                data["left_out"][table],
-                count(&r.old, table).await,
-                "{table}"
-            );
+        // The stock goes on as new entries, and the old ones stay.
+        for table in LEFT_OUT.iter().chain(&["stock_entries"]) {
+            let before = count(&r.old, table).await;
+            assert_eq!(data["left_out"][table], before, "{table}");
         }
     }
 }

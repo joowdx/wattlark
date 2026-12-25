@@ -13,6 +13,7 @@ use f013_common::{
     SECOND_TOKEN, Signed, counted, hour, key, opening, outcomes, sachets, second_tablet, sign_in_on,
 };
 use f015_photos::*;
+use laravel::db;
 use laravel::http::client::Attachment;
 use laravel::storage;
 use laravel::testing::TestRequest;
@@ -80,6 +81,20 @@ async fn f015_a_photo_needs_a_sale_of_that_tablet(app: Application) {
         .await
         .assert_status(401);
     assert_eq!(count("receipt_photos").await, 0);
+}
+
+/// The copy has that sale, so the tablet has nothing to wait for.
+#[laravel::test]
+async fn f017_as3_3_a_photo_of_a_sale_from_before_a_rebuild_is_not_needed(app: Application) {
+    let _disk = storage::fake("receipts").unwrap();
+    let (kit, ..) = sold(&app).await;
+    let (phone, key) = (kit.phone.id, key(9));
+    db::query!("INSERT INTO earlier_records (phone_id, record_key) VALUES ({phone}, {key})")
+        .insert()
+        .await
+        .unwrap();
+    let late = deliver(&app, PHONE_TOKEN, 9, &photo(1));
+    assert_eq!(code(late, 410).await, "not_needed");
 }
 
 #[laravel::test]

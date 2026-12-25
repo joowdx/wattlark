@@ -64,8 +64,8 @@ pub async fn store(
     let mut results = Vec::with_capacity(input.records.len());
     for sent in input.read().await? {
         let (seq, key) = (sent.seq, sent.key.clone());
-        // A record that was kept answers for itself, whatever became of the session.
-        let waits = input.attended && phone_records::known(phone.id, &key).await?.is_none();
+        // A record that arrived answers for itself, whatever became of the session.
+        let waits = input.attended && !phone_records::arrived(phone.id, &key).await?;
         let session = match waits {
             true => Some(session_on(request, &phone).await?),
             false => None,
@@ -73,6 +73,7 @@ pub async fn store(
         let marked = Marked::by(sent.work.as_ref());
         let taken = match phone_records::take(&phone, sent, session.as_ref()).await {
             Ok(Answer::Kept(row)) => kept(&phone, &reader, &row).await,
+            Ok(Answer::Earlier) => Ok(("stored", json!({}))),
             Ok(Answer::Refused(error)) => {
                 let mut body = attendant_body(&error).1;
                 if let Some(marked) = marked {

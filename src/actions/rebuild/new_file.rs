@@ -161,14 +161,22 @@ async fn columns(table: &str, schema: &str) -> laravel::Result<Vec<Column>> {
     .await
 }
 
-/// A tablet numbers its records on, and those that only the copy has are not missing.
+/// A tablet numbers its records on; those that only the copy has are not missing, and are not
+/// stored again when the tablet sends them once more.
 async fn count_from_before() -> laravel::Result<()> {
     db::query!(
-        "UPDATE phones SET records_before =
-             (SELECT MAX(r.seq) FROM old.phone_records r WHERE r.phone_id = phones.id)
-         WHERE EXISTS (SELECT 1 FROM old.phone_records r WHERE r.phone_id = phones.id)"
+        "UPDATE phones SET records_before = MAX(records_before,
+             (SELECT COALESCE(MAX(r.seq), 0) FROM old.phone_records r
+              WHERE r.phone_id = phones.id))"
     )
     .update()
+    .await?;
+    db::query!(
+        "INSERT INTO earlier_records (phone_id, record_key)
+         SELECT phone_id, record_key FROM old.phone_records WHERE 1
+         ON CONFLICT DO NOTHING"
+    )
+    .insert()
     .await?;
     Ok(())
 }

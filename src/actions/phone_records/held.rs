@@ -22,7 +22,13 @@ pub(super) async fn owners_change(
     }
     let actions = [AuditAction::Enable, AuditAction::Disable];
     let last = AuditEntry::last_before(AuditEntity::User, user.id, &actions, made.ms).await?;
-    Ok((last == Some(AuditAction::Disable)).then_some(HeldReason::MadeAfterDisable))
+    let disabled = match last {
+        Some(action) => action == AuditAction::Disable,
+        None => AuditEntry::disabled_before_rebuild(user.id)
+            .await?
+            .is_some_and(|ms| ms < made.ms),
+    };
+    Ok(disabled.then_some(HeldReason::MadeAfterDisable))
 }
 
 /// The keys of the tablet's records that made what this one names.

@@ -110,7 +110,10 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
         known.update { all -> all.mapValues { null } }
     }
 
-    /** The server stored [record] and answered with [body]; what is here then includes it. */
+    /**
+     * The server stored [record] and answered with [body]; what is here then includes it. The body of
+     * one that came before a rebuild is empty.
+     */
     suspend fun include(record: KeptRecord, body: JsonObject) = turn.withLock {
         val ownShift = Answer.OpenShift(record.made.attendant.id)
         when (record.made.kind) {
@@ -122,11 +125,13 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
                 remove(ownShift)
                 hold(null, record.seq)
             }
-            RecordKind.Sale -> body.read<Sale>()?.let { sale ->
-                change(ownShift, record.seq) { it.withSale(sale) }
-                changeUnits(sale.onHand, record.seq)
-                sale.order?.let { made -> changeQueue(record.newOrder(sale)?.copy(id = made.id), record.seq) }
+            RecordKind.Sale -> {
                 useNumber(record)
+                body.read<Sale>()?.let { sale ->
+                    change(ownShift, record.seq) { it.withSale(sale) }
+                    changeUnits(sale.onHand, record.seq)
+                    sale.order?.let { made -> changeQueue(record.newOrder(sale)?.copy(id = made.id), record.seq) }
+                }
             }
             RecordKind.VoidRequest -> (record.entry() as? Entry.VoidAsked)?.let { asked ->
                 change(ownShift, record.seq) { it.withVoidAsked(asked.sale) }

@@ -379,6 +379,17 @@ class QueueViewModelTest {
     }
 
     @Test
+    fun f017_as1_7_a_machine_and_its_order_that_only_the_server_knows_of_are_asked_about_at_once() = test {
+        shop.answerRecords("""{"message":"Washer 1 is running.","code":"machine_running","number":29,"name":"Cy"}""", outcome = "refused")
+        queue.show(putAna)
+
+        pick(washer1)
+        val state = queue.state.first { !it.busy && (it.sheet as? QueueSheet.PickMachine)?.taken != null }
+
+        assertEquals(putAna.copy(taken = Taken(Ref("w1", "Washer 1"), listOf(OrderLabel(29, "Cy")), runs = true)), state.sheet)
+    }
+
+    @Test
     fun f017_as1_7_an_order_that_only_the_server_knows_of_is_asked_about_with_the_machine_that_runs() = test {
         shop.answerRecords("""{"message":"Cy is in Washer 1.","code":"machine_taken","number":29,"name":"Cy"}""", outcome = "refused")
         queue.show(putAna)

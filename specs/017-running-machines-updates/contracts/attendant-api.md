@@ -36,3 +36,11 @@ Several steps in one save: each `put_in` and `move` is checked by itself. In a s
 ## After a rebuild
 
 Nothing changes for a tablet: the same address, certificate and token. `X-Wattlark-Through` is never lower than before.
+
+A record that had arrived before the rebuild and is sent again: `stored` with an empty `body`, attended or not, and nothing
+is stored. The photo of the receipt of such a sale: `410 not_needed`.
+
+## `GET /machine-states`
+
+Unchanged (010 research R18): `running` is `false` for an idle machine and for one whose plug says nothing. The app does not
+tell attendants which plugs cannot be read.

@@ -100,6 +100,8 @@ impl Work {
 pub enum Answer {
     /// On the server, stored or held.
     Kept(Box<PhoneRecord>),
+    /// It arrived before a rebuild, and only the copy has it.
+    Earlier,
     /// Only for an attendant who waits; nothing was stored.
     Refused(laravel::Error),
 }
@@ -111,6 +113,19 @@ pub async fn known(phone: Uuid, key: &str) -> laravel::Result<Option<PhoneRecord
         .filter(PhoneRecord::record_key.eq(key.to_owned()))
         .first()
         .await
+}
+
+/// Whether the record of `phone` under `key` arrived already, also if that was before a rebuild.
+pub async fn arrived(phone: Uuid, key: &str) -> laravel::Result<bool> {
+    Ok(known(phone, key).await?.is_some() || came_earlier(phone, key).await?)
+}
+
+/// Whether it arrived before a rebuild, so that only the copy has it (017 AS3-3).
+pub async fn came_earlier(phone: Uuid, key: &str) -> laravel::Result<bool> {
+    let found = db::query!(
+        "SELECT EXISTS (SELECT 1 FROM earlier_records WHERE phone_id = {phone} AND record_key = {key})"
+    );
+    Ok(found.scalar::<i64>().await? == Some(1))
 }
 
 /// The highest number received from `phone`, before a rebuild or after it; 0 when there is none.
@@ -133,6 +148,9 @@ pub async fn take(
 ) -> laravel::Result<Answer> {
     if let Some(row) = known(phone.id, &sent.key).await? {
         return Ok(Answer::Kept(Box::new(row)));
+    }
+    if came_earlier(phone.id, &sent.key).await? {
+        return Ok(Answer::Earlier);
     }
     if session.is_some_and(|s| {
         s.sign_in_id.is_none()

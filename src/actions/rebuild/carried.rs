@@ -73,6 +73,8 @@ pub const CARRIED: &[Carried] = &[
     ),
     some("payment_method_versions", "o.superseded_ms IS NULL"),
     all("phones"),
+    // With those of the records that arrived since: `new_file::count_from_before`.
+    all("earlier_records"),
     all("phone_sign_ins"),
     all("phone_sessions"),
     Carried {

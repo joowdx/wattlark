@@ -58,6 +58,13 @@ CREATE TABLE phone_records (
 CREATE INDEX phone_records_phone_seq ON phone_records (phone_id, seq);
 CREATE INDEX phone_records_shop_outcome ON phone_records (shop_id, outcome);
 
+-- The keys of the records that only the copies of before a rebuild have (017).
+CREATE TABLE earlier_records (
+    phone_id   TEXT NOT NULL REFERENCES phones (id),
+    record_key TEXT NOT NULL,
+    PRIMARY KEY (phone_id, record_key)
+);
+
 CREATE TABLE held_decisions (
     id         TEXT    NOT NULL PRIMARY KEY,
     shop_id    TEXT    NOT NULL,
@@ -100,6 +107,12 @@ CREATE TRIGGER phone_records_no_update BEFORE UPDATE ON phone_records
 BEGIN SELECT RAISE(ABORT, 'records from a phone are append-only'); END;
 
 CREATE TRIGGER phone_records_no_delete BEFORE DELETE ON phone_records
+BEGIN SELECT RAISE(ABORT, 'records from a phone are append-only'); END;
+
+CREATE TRIGGER earlier_records_no_update BEFORE UPDATE ON earlier_records
+BEGIN SELECT RAISE(ABORT, 'records from a phone are append-only'); END;
+
+CREATE TRIGGER earlier_records_no_delete BEFORE DELETE ON earlier_records
 BEGIN SELECT RAISE(ABORT, 'records from a phone are append-only'); END;
 
 CREATE TRIGGER held_decisions_held BEFORE INSERT ON held_decisions

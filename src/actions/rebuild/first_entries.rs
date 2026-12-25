@@ -17,6 +17,8 @@ use crate::models::{
 };
 use crate::services::{sales_ledger, stock_ledger};
 
+const STOCK: &str = "stock_entries";
+
 /// Writes them, and with them the stock `on_hand` as each product's opening. By `owner`.
 pub async fn write(
     folder: &Path,
@@ -24,7 +26,7 @@ pub async fn write(
     owner: Uuid,
     now_ms: i64,
 ) -> laravel::Result<()> {
-    let from = from_before(folder).await?;
+    let from = from_before(folder, on_hand.len()).await?;
     for shop in Shop::query().order_by(Shop::id).get().await? {
         carried(
             owner,
@@ -62,15 +64,16 @@ pub async fn write(
 }
 
 /// Which copy has everything from before, how many rows of each table went on or stayed, and the
-/// last link of the history there.
-async fn from_before(folder: &Path) -> laravel::Result<Value> {
+/// last link of the history there. The stock goes on as `openings`, and its entries stay.
+async fn from_before(folder: &Path, openings: usize) -> laravel::Result<Value> {
     let copy = folder.file_name().unwrap_or(folder.as_os_str());
     let mut kept = Map::new();
     for carried in CARRIED {
         kept.insert(carried.table.into(), rows("main", carried.table).await?);
     }
+    kept.insert(STOCK.into(), json!(openings));
     let mut left_out = Map::new();
-    for table in LEFT_OUT {
+    for table in LEFT_OUT.iter().chain(&[STOCK]) {
         left_out.insert((*table).into(), rows("old", table).await?);
     }
     let last: Option<String> = db::query!(
@@ -100,15 +103,30 @@ async fn rows(schema: &str, table: &str) -> laravel::Result<Value> {
 
 async fn users(owner: Uuid) -> laravel::Result<()> {
     for user in User::query().order_by(User::id).get().await? {
-        let data = json!({
+        let mut data = json!({
             "username": user.username,
             "role": user.role,
             "shop_id": user.shop_id,
             "enabled": user.enabled,
         });
+        if !user.enabled {
+            data["disabled_ms"] = json!(disabled_ms(user.id).await?);
+        }
         carried(owner, user.shop_id, AuditEntity::User, user.id, data).await?;
     }
     Ok(())
+}
+
+/// When the owner disabled `user`, also if that was before an earlier rebuild. What the user made
+/// on a tablet after it still waits for the owner (013 AS6-4).
+async fn disabled_ms(user: Uuid) -> laravel::Result<Option<i64>> {
+    let last = db::query!(
+        "SELECT CASE action WHEN 'disable' THEN ts_ms ELSE json_extract(data, '$.disabled_ms') END
+         FROM old.audit_log
+         WHERE entity = 'user' AND entity_id = {user} AND action IN ('disable', 'carry_over')
+         ORDER BY ts_ms DESC, rowid DESC LIMIT 1"
+    );
+    Ok(last.scalar::<Option<i64>>().await?.flatten())
 }
 
 async fn plugs_and_machines(owner: Uuid) -> laravel::Result<()> {

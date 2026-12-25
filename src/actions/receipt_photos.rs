@@ -48,14 +48,15 @@ pub async fn store(
     })
 }
 
-/// Why there is no sale: its record was refused, or did not arrive or is still held.
+/// Why there is no sale: its record was refused or came before a rebuild, or did not arrive or is
+/// still held.
 async fn no_sale(phone: &Phone, key: &str) -> laravel::Result<laravel::Error> {
     let record = phone_records::known(phone.id, key).await?;
-    let refused = match record {
+    let unneeded = match record {
         Some(record) => HeldDecision::refused(record.id).await?,
-        None => false,
+        None => phone_records::came_earlier(phone.id, key).await?,
     };
-    Ok(if refused {
+    Ok(if unneeded {
         not_needed()
     } else {
         let message = "This sale has not arrived yet.";

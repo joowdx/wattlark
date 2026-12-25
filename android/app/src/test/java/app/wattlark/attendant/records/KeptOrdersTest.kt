@@ -112,6 +112,14 @@ class KeptOrdersTest {
         assertEquals(listOf(28L, 31L), numbers(cache))
     }
 
+    /** Only the copy of before the rebuild has that sale, so the server says no more than that it came. */
+    @Test
+    fun f017_as3_3_the_number_of_a_sale_from_before_a_rebuild_is_not_used_again() = runTest {
+        include(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(line(ItemKind.Washer, 1, 7_000)), number = 27), JsonObject(emptyMap()))
+
+        assertEquals(listOf(28L, 31L), numbers(cache))
+    }
+
     @Test
     fun f014_as3_2_an_order_goes_from_the_queue_to_the_released_ones_and_back() = runTest {
         cache.keep(Answer.InQueue, ApiResult.Ok(Queue(6, listOf(inWasher2)), through = 0))

@@ -1,6 +1,7 @@
 //! Units on hand and what each count missed, in the order things were made (013 research R14). An
 //! entry may arrive after a count that was made after it, so a count's stored `expected` and `delta`
-//! only say what the server knew when the count arrived.
+//! only say what the server knew when the count arrived. An opening comes first: after a rebuild it is
+//! later than what a tablet recorded before and sends now.
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,6 +26,7 @@ pub async fn on_hand(shop: Uuid) -> laravel::Result<HashMap<Uuid, i64>> {
                 COALESCE(MAX(l.counted), 0) + SUM(CASE
                     WHEN e.type = 'count' OR reversed.type = 'count' THEN 0
                     WHEN l.id IS NULL THEN e.delta
+                    WHEN e.type = 'opening' THEN 0
                     WHEN (e.ts_ms, e.arrived_ms, e.id) > (l.ts_ms, l.arrived_ms, l.id) THEN e.delta
                     ELSE 0 END) AS units
          FROM stock_entries e
@@ -46,7 +48,7 @@ struct OnHand {
 
 /// Puts `entries` in the order made.
 pub fn in_order(entries: &mut [StockEntry]) {
-    entries.sort_by_key(|e| (e.ts_ms, e.arrived_ms, e.id));
+    entries.sort_by_key(|e| (e.r#type != StockType::Opening, e.ts_ms, e.arrived_ms, e.id));
 }
 
 /// What each of `entries` changed, all of one product and in the order made: a count its counted

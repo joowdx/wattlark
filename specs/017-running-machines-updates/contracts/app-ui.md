@@ -5,7 +5,8 @@ Changes to 014's app-ui "Pick a machine". The web uses the same words (FR-009).
 ## The list
 
 1. Free machines, by name.
-2. Machines whose state is not known.
+2. Machines whose state is not known: on the web those without a plug or with one that cannot be read. The app is not
+   told which those are (010 research R18), so there they are among the free ones, with `No cycle seen`.
 3. Finished ones and those that hold an order.
 4. Heading `Running`, then the running ones, each with its picture, name, `Running` and the order in it.
 

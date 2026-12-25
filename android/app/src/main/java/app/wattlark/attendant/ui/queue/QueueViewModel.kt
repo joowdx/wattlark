@@ -276,16 +276,17 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     private fun QueueScreenState.refused(why: ApiResult.Refused, of: Which, entry: Entry): QueueScreenState {
         val picking = sheet as? QueueSheet.PickMachine
         val picked = (entry as? Entry.OrderMarked)?.steps?.last()?.machine
+        // An order that another tablet put in there, and this one may not have heard of yet.
         val other = why.body?.get("number")?.jsonPrimitive?.longOrNull
+            ?.let { OrderLabel(it, why.body["name"]?.jsonPrimitive?.contentOrNull) }
         val released = why.body?.get("released") as? JsonObject
         return when {
             why.code == ErrorCode.OrderChanged -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.OrderChanged)
-            // Another tablet put them in there, and this one has not heard of it yet.
             why.code == ErrorCode.MachineTaken && picking != null && picked != null && other != null ->
-                copy(sheet = picking.copy(taken = Taken(picked, listOf(OrderLabel(other, why.body["name"]?.jsonPrimitive?.contentOrNull)), runs = picking.taken?.runs == true)))
+                copy(sheet = picking.copy(taken = Taken(picked, listOf(other), runs = picking.taken?.runs == true)))
             // It started after the list was read.
             why.code == ErrorCode.MachineRunning && picking != null && picked != null ->
-                copy(sheet = picking.copy(taken = Taken(picked, othersIn(picked.id, of), runs = true)))
+                copy(sheet = picking.copy(taken = Taken(picked, othersIn(picked.id, of).ifEmpty { listOfNotNull(other) }, runs = true)))
             why.code == ErrorCode.AlreadyReleased && released != null -> copy(sheet = QueueSheet.Steps(of), problem = released.already())
             why.code == ErrorCode.AlreadyPaid -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.AlreadyPaid)
             else -> copy(
