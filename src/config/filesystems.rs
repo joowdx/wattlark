@@ -8,7 +8,7 @@ use super::Wattlark;
 #[config::section]
 fn filesystems(env: &Env) -> Filesystems {
     let mut filesystems = Filesystems::from_env(env);
-    let photos = std::path::Path::new(&Wattlark::from_env(env).data_dir).join("receipt-photos");
-    filesystems.add_disk("receipts", LocalDisk::new(photos));
+    let photos = LocalDisk::new(Wattlark::from_env(env).photos_dir());
+    filesystems.add_disk("receipts", photos);
     filesystems
 }

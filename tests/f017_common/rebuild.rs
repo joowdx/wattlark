@@ -17,6 +17,8 @@ pub mod photos;
 #[path = "busy.rs"]
 mod busy;
 
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use laravel::db::sqlx::sqlite::SqliteConnectOptions;
@@ -52,7 +54,9 @@ fn with(files: &Files) -> Computer {
     for (path, bytes) in files {
         let path = computer.data().join(path);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, bytes).unwrap();
+        std::fs::write(&path, bytes).unwrap();
+        // The server refuses a key that others can read.
+        std::fs::set_permissions(path, Permissions::from_mode(0o600)).unwrap();
     }
     computer
 }

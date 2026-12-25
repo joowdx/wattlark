@@ -205,27 +205,27 @@ anything up.
 - [X] T037 [US3] `src/actions/rebuild/survey.rs`: read the old file, stop or give what is kept and left out. It reads
   by the columns that exist and checks only the chain of the history, because the old file can be of an older version
   (research R7). Needs T035, T036
-- [ ] T038 [US3] Tests in `tests/f017_rebuild_copy.rs`: `f017_as3_5_…` database, key, certificate and receipt photos
+- [X] T038 [US3] Tests in `tests/f017_rebuild_copy.rs`: `f017_as3_5_…` database, key, certificate and receipt photos
   are in a new folder that only this account can read; an existing folder is never written to; without a copy nothing
   goes on. Needs T034
-- [ ] T039 [US3] `src/actions/rebuild/copy.rs`: the folder, `VACUUM INTO`, and the other files. Needs T038
-- [ ] T040 [US3] Tests in `tests/f017_rebuild_set_up.rs`: `f017_as3_2_…` everything of "Carried over" is the same with
+- [X] T039 [US3] `src/actions/rebuild/copy.rs`: the folder, `VACUUM INTO`, and the other files. Needs T038
+- [X] T040 [US3] Tests in `tests/f017_rebuild_set_up.rs`: `f017_as3_2_…` everything of "Carried over" is the same with
   the same ids, passwords work, codes show, prices and stock on hand are right, plugs are fitted from the time of the
   rebuild; nothing of "Left out" is there; the first history entry has the copy, the counts and the old last link
   (FR-019), and each thing carried has its own entry without a password, hash, token or key; a machine on a shipped
   profile and one on an old profile keep theirs; a machine without a plug is so since the rebuild; the number of the
   sale that waited is given to no tablet, nor the last one given when an order used it; the same from the file of before
   017; a new column without a default stops it by name. Needs T034
-- [ ] T041 [US3] `src/actions/rebuild/new_file.rs`: make the tables with the same program's `migrate`, put in the
+- [X] T041 [US3] `src/actions/rebuild/new_file.rs`: make the tables with the same program's `migrate`, put in the
   shipped profiles (`ApplianceProfile::sync_shipped`), copy the rows by shared columns in one transaction, set
   `data-model.md` `phones.records_before`, write the opening stock and, for each thing carried, the entry of
   `data-model.md` `audit_log.action`, and verify as `AuditGate` does. Split it when it nears 300 lines. Needs T031,
   T033, T035, T040
-- [ ] T042 [US3] Tests in `tests/f017_rebuild_swap.rs`, `f017_as3_6_…`: made to fail at each step before the swap, the
+- [X] T042 [US3] Tests in `tests/f017_rebuild_swap.rs`, `f017_as3_6_…`: made to fail at each step before the swap, the
   live file is the same byte for byte, the new file is gone and the reason is given; after the swap no old journal is
   left; the live receipt photos are untouched until the swap and removed after it, only those in the copy, and a failure
   there leaves the rebuild done and names the folder. Needs T034
-- [ ] T043 [US3] `src/actions/rebuild/swap.rs` and `src/actions/rebuild/mod.rs`, which puts the steps of
+- [X] T043 [US3] `src/actions/rebuild/swap.rs` and `src/actions/rebuild/mod.rs`, which puts the steps of
   `specs/017-running-machines-updates/contracts/rebuild-command.md` in order. Needs T037, T039, T041, T042
 - [ ] T044 [US3] Tests in `tests/f017_rebuild_command.rs`: the default answer is no; `--yes`; without a terminal and
   without `--yes` it stops; `--by` with two owners; the server running stops it; exit codes and words; no password,

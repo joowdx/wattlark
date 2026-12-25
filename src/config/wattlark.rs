@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use laravel::config::Section;
 use laravel::time::ExactDuration;
 
@@ -27,4 +29,16 @@ pub struct Wattlark {
     /// Port of the TLS front the attendant app connects to (010 research R2)...
     #[env("WATTLARK_TLS_PORT", default = 8721)]
     pub tls_port: u16,
+}
+
+impl Wattlark {
+    /// The certificate that tablets know the server by, and its key.
+    pub fn identity_dir(&self) -> PathBuf {
+        Path::new(&self.data_dir).join("tls")
+    }
+
+    /// Photos of receipts, one folder for each shop.
+    pub fn photos_dir(&self) -> PathBuf {
+        Path::new(&self.data_dir).join("receipt-photos")
+    }
 }

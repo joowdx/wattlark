@@ -5,6 +5,7 @@ use std::path::Path;
 use laravel::config::database::ConnectionConfig;
 use laravel::db;
 use laravel::db::sqlx::sqlite::SqliteConnectOptions;
+use laravel::db::sqlx::{AssertSqlSafe, ConnectOptions, Connection, query};
 
 /// Its name among the connections while work is done on it.
 const NAME: &str = "data-file";
@@ -18,13 +19,50 @@ pub async fn reading<T>(
     on(ConnectionConfig::sqlite(options), work).await
 }
 
+/// `work` with every query going to the file at `path`, and to the tables of the one at `old` when
+/// they are named `old.…`. It cannot change that one.
+pub async fn filling<T>(
+    path: &Path,
+    old: &Path,
+    work: impl AsyncFnOnce() -> laravel::Result<T>,
+) -> laravel::Result<T> {
+    let options = SqliteConnectOptions::new().filename(path);
+    let old = format!("file:{}?mode=ro", in_url(old)).replace('\'', "''");
+    let attach = AssertSqlSafe(format!("ATTACH DATABASE '{old}' AS old"));
+    on(ConnectionConfig::sqlite(options).initialize(attach), work).await
+}
+
+/// Writes into the file at `path` what its journal still holds, and removes the journal. `false`
+/// when another program has the file open.
+pub async fn put_journal_away(path: &Path) -> laravel::Result<bool> {
+    // Not through `on`: a pool can return before its connections have let go of the file.
+    let mut file = SqliteConnectOptions::new().filename(path).connect().await?;
+    let put_away = query("PRAGMA wal_checkpoint(TRUNCATE)").execute(&mut file);
+    put_away.await?;
+    file.close().await?;
+    let is_gone = |ending: &str| {
+        let mut journal = path.as_os_str().to_owned();
+        journal.push(ending);
+        !Path::new(&journal).exists()
+    };
+    Ok(["-journal", "-wal", "-shm"].into_iter().all(is_gone))
+}
+
+/// `path` as it is written in a URL.
+pub fn in_url(path: &Path) -> String {
+    let path = path.display().to_string();
+    path.replace('%', "%25")
+        .replace('?', "%3f")
+        .replace('#', "%23")
+}
+
 /// `work` with every query going to what `config` names. The file is closed when it returns.
 async fn on<T>(
     config: ConnectionConfig,
     work: impl AsyncFnOnce() -> laravel::Result<T>,
 ) -> laravel::Result<T> {
     db::manager().add_connection(NAME, config);
-    let done = db::using_connection(NAME, work()).await;
+    let done = db::using_connection(NAME, Box::pin(work())).await;
     db::connection(NAME)?.close().await;
     db::manager().remove_connection(NAME);
     done

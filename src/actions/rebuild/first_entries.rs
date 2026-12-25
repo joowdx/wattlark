@@ -1,0 +1,247 @@
+//! The first entries of the new change history: where the old one is, then what the shop has.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use laravel::db;
+use laravel::db::sqlx::AssertSqlSafe;
+use laravel::model::create;
+use laravel::str::Uuid;
+use serde_json::{Map, Value, json};
+
+use super::carried::{CARRIED, LEFT_OUT};
+use crate::models::{
+    Account, Assignment, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine,
+    NewAuditEntry, PaymentCode, PaymentMethodVersion, Phone, Plug, Shop, StockEntry, StockType,
+    User,
+};
+use crate::services::{sales_ledger, stock_ledger};
+
+/// Writes them, and with them the stock `on_hand` as each product's opening. By `owner`.
+pub async fn write(
+    folder: &Path,
+    on_hand: &HashMap<Uuid, i64>,
+    owner: Uuid,
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let from = from_before(folder).await?;
+    for shop in Shop::query().order_by(Shop::id).get().await? {
+        carried(
+            owner,
+            Some(shop.id),
+            AuditEntity::Shop,
+            shop.id,
+            from.clone(),
+        )
+        .await?;
+    }
+    users(owner).await?;
+    plugs_and_machines(owner).await?;
+    for phone in Phone::query().order_by(Phone::id).get().await? {
+        let data = json!({ "name": phone.name, "revoked": phone.revoked_ms.is_some() });
+        carried(
+            owner,
+            Some(phone.shop_id),
+            AuditEntity::Phone,
+            phone.id,
+            data,
+        )
+        .await?;
+    }
+    for item in CatalogueItem::query()
+        .order_by(CatalogueItem::id)
+        .get()
+        .await?
+    {
+        self::item(owner, &item).await?;
+        if let Some(units) = on_hand.get(&item.id) {
+            opening(owner, &item, *units, now_ms).await?;
+        }
+    }
+    payment_methods(owner).await
+}
+
+/// Which copy has everything from before, how many rows of each table went on or stayed, and the
+/// last link of the history there.
+async fn from_before(folder: &Path) -> laravel::Result<Value> {
+    let copy = folder.file_name().unwrap_or(folder.as_os_str());
+    let mut kept = Map::new();
+    for carried in CARRIED {
+        kept.insert(carried.table.into(), rows("main", carried.table).await?);
+    }
+    let mut left_out = Map::new();
+    for table in LEFT_OUT {
+        left_out.insert((*table).into(), rows("old", table).await?);
+    }
+    let last: Option<String> = db::query!(
+        "SELECT lower(hex(a.hash)) FROM old.audit_log a
+         WHERE NOT EXISTS (SELECT 1 FROM old.audit_log n WHERE n.prev_hash = a.hash)"
+    )
+    .scalar()
+    .await?;
+    Ok(json!({
+        "copy": copy.to_string_lossy(),
+        "old_history": { "entries": left_out["audit_log"], "last_hash": last },
+        "kept": kept,
+        "left_out": left_out,
+    }))
+}
+
+/// None for a table that the database does not have.
+async fn rows(schema: &str, table: &str) -> laravel::Result<Value> {
+    let there = db::query!("SELECT count(*) FROM pragma_table_info({table}, {schema})");
+    if there.scalar::<i64>().await? == Some(0) {
+        return Ok(Value::Null);
+    }
+    let count = AssertSqlSafe(format!("SELECT count(*) FROM {schema}.\"{table}\""));
+    let count = db::default_connection()?.query(count);
+    Ok(json!(count.scalar::<i64>().await?))
+}
+
+async fn users(owner: Uuid) -> laravel::Result<()> {
+    for user in User::query().order_by(User::id).get().await? {
+        let data = json!({
+            "username": user.username,
+            "role": user.role,
+            "shop_id": user.shop_id,
+            "enabled": user.enabled,
+        });
+        carried(owner, user.shop_id, AuditEntity::User, user.id, data).await?;
+    }
+    Ok(())
+}
+
+async fn plugs_and_machines(owner: Uuid) -> laravel::Result<()> {
+    for account in Account::query().order_by(Account::id).get().await? {
+        let data = json!({
+            "vendor": account.vendor,
+            "username": account.username,
+            "status": account.status,
+        });
+        carried(
+            owner,
+            Some(account.shop_id),
+            AuditEntity::Account,
+            account.id,
+            data,
+        )
+        .await?;
+    }
+    for plug in Plug::query().order_by(Plug::id).get().await? {
+        let data = json!({ "model": plug.model, "enabled": plug.enabled });
+        carried(
+            owner,
+            Some(plug.shop_id),
+            AuditEntity::Device,
+            plug.id,
+            data,
+        )
+        .await?;
+    }
+    for machine in Machine::query().order_by(Machine::id).get().await? {
+        let data = json!({
+            "name": machine.name,
+            "kind": machine.kind,
+            "profile_id": machine.profile_id,
+            "active": machine.active,
+        });
+        carried(
+            owner,
+            Some(machine.shop_id),
+            AuditEntity::Machine,
+            machine.id,
+            data,
+        )
+        .await?;
+    }
+    for on in Assignment::query().order_by(Assignment::id).get().await? {
+        let data = json!({ "machine_id": on.machine_id, "device_id": on.device_id });
+        carried(
+            owner,
+            Some(on.shop_id),
+            AuditEntity::Assignment,
+            on.id,
+            data,
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+/// As the entry that made the item, with the price it has now.
+async fn item(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
+    let price = item.current_price().await?;
+    let mut data = price.as_ref().map_or(json!({}), sales_ledger::price_data);
+    data["name"] = json!(item.name);
+    data["kind"] = json!(item.kind);
+    data["active"] = json!(item.active);
+    if item.kind.stocked() {
+        data["unit"] = json!(item.unit);
+        data["low_stock"] = json!(item.low_stock);
+    }
+    if let (Some(icon), Some(colour)) = (&item.icon, item.colour) {
+        data["icon"] = json!(icon);
+        data["colour"] = json!(colour);
+    }
+    carried(owner, Some(item.shop_id), AuditEntity::Item, item.id, data).await
+}
+
+/// Stock below zero came from sales of goods that were never written in, so it starts at none.
+async fn opening(
+    owner: Uuid,
+    item: &CatalogueItem,
+    units: i64,
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let entry = create!(StockEntry {
+        shop_id: item.shop_id,
+        item_id: item.id,
+        r#type: StockType::Opening,
+        delta: units.max(0),
+        recorded_by: owner,
+        ts_ms: now_ms,
+        arrived_ms: now_ms,
+        time_certain: true,
+    })
+    .await?;
+    let data = stock_ledger::stock_data(&entry);
+    carried(
+        owner,
+        Some(item.shop_id),
+        AuditEntity::Stock,
+        entry.id,
+        data,
+    )
+    .await
+}
+
+/// A deleted method has no version now, and so nothing to tell.
+async fn payment_methods(owner: Uuid) -> laravel::Result<()> {
+    let versions = PaymentMethodVersion::query();
+    for version in versions.order_by(PaymentMethodVersion::id).get().await? {
+        let code = PaymentCode::of(&version).await?;
+        let data = sales_ledger::method_data(&version, code.as_ref());
+        let (shop, method) = (Some(version.shop_id), version.method_id);
+        carried(owner, shop, AuditEntity::PaymentMethod, method, data).await?;
+    }
+    Ok(())
+}
+
+async fn carried(
+    owner: Uuid,
+    shop: Option<Uuid>,
+    entity: AuditEntity,
+    entity_id: Uuid,
+    data: Value,
+) -> laravel::Result<()> {
+    AuditEntry::append(NewAuditEntry {
+        actor: Some(owner),
+        shop,
+        entity,
+        entity_id,
+        action: AuditAction::CarryOver,
+        data,
+    })
+    .await?;
+    Ok(())
+}

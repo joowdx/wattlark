@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
+use app::actions::rebuild::Places;
 use app::models::{ApplianceProfile, ChainStatus};
 use app::services::{AuditGate, SecretBox};
 use app::support::tls_front::TlsFront;
@@ -44,6 +45,19 @@ impl Computer {
 
     pub fn database(&self) -> PathBuf {
         self.data().join("wattlark.db")
+    }
+
+    /// Where a rebuild finds everything, and the program it makes the tables with.
+    pub fn places(&self) -> Places {
+        Places {
+            database: self.database(),
+            key: self.data().join("master.key"),
+            identity: self.data().join("tls"),
+            photos: self.data().join("receipt-photos"),
+            data: self.data().to_owned(),
+            lock: self.data().join("wattlark.lock"),
+            program: env!("CARGO_BIN_EXE_wattlark").into(),
+        }
     }
 
     fn url(&self) -> String {
