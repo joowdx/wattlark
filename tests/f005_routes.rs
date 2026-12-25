@@ -97,3 +97,14 @@ fn f005_routes_ts_matches_the_server() {
         "missing in routes.ts: {missing:?}\nnot on the server: {stale:?}"
     );
 }
+
+/// Each part of an address is one plain word, as the tabs are.
+#[test]
+fn f019_fr034_every_address_is_made_of_single_words() {
+    let dashed: Vec<_> = server_routes()
+        .into_iter()
+        .map(|(_, _, path)| path)
+        .filter(|path| path.contains('-'))
+        .collect();
+    assert!(dashed.is_empty(), "{dashed:?}");
+}

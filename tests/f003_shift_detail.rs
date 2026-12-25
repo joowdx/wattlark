@@ -62,7 +62,7 @@ async fn f003_as4_5_item_totals_exclude_voided_sales(app: Application) {
     let d = two_days(&app).await;
     let p = &d.p;
     let totals = |query: &str| {
-        app.get(format!("{}?{query}", p.path("/item-sales")))
+        app.get(format!("{}?{query}", p.path("/items")))
             .acting_as(&p.owner)
     };
     totals("from=2026-12-01&to=2026-12-02")

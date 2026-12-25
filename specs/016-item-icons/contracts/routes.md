@@ -4,7 +4,7 @@ No route is added, removed or renamed. Who may use each stays as it is.
 
 ## Prices
 
-`GET /shops/{shop}/items` → page `Catalogue`
+`GET /shops/{shop}/prices` → page `Catalogue`
 
 | Prop | Change |
 |---|---|
@@ -13,7 +13,7 @@ No route is added, removed or renamed. Who may use each stays as it is.
 | `suggested_colour` | new: number, for the next product |
 | `kinds` | unchanged |
 
-`POST /shops/{shop}/items` and `PATCH /items/{catalogue_item}`
+`POST /shops/{shop}/prices` and `PATCH /items/{catalogue_item}`
 
 | Field | Rule |
 |---|---|
@@ -52,9 +52,9 @@ Same routes, fields, rules and messages as today.
 | A machine's plug | `PUT /machines/{machine}/plug` |
 | Add account, new password | accounts `store`, `PUT /accounts/{account}/password` |
 | Add attendant, new password | attendants `store`, `PUT /users/{user}/password` |
-| Enrol a device | `POST /shops/{shop}/phones/enrolments` |
-| Reverse a stock entry | `POST /stock-entries/{stock_entry}/reversal` |
-| Void a sale | `POST /sales/{sale}/void-requests` |
+| Enrol a device | `POST /shops/{shop}/devices/enrolments` |
+| Reverse a stock entry | `POST /entries/{stock_entry}/reversal` |
+| Void a sale | `POST /sales/{sale}/voids` |
 
 ## Attendant app
 

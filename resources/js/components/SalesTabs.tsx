@@ -9,10 +9,9 @@ import {
     stock,
     voidRequests,
 } from '@/lib/routes';
+import { SALES } from '@/lib/sales';
+import type { SalesPage } from '@/lib/sales';
 import type { SharedProps } from '@/types';
-
-export type SalesPage =
-    'shifts' | 'voids' | 'held' | 'items' | 'stock' | 'machines' | 'counter';
 
 /**
  * The pages of Sales, with how many voids, held records and products wait for the owner. Held
@@ -35,10 +34,14 @@ export default function SalesTabs({ current }: { current: SalesPage }) {
         count?: number;
         countLabel?: string;
     }[] = [
-        { page: 'shifts', label: 'Shifts', href: shifts.index.url(shop) },
+        {
+            page: 'shifts',
+            label: SALES.shifts.name,
+            href: shifts.index.url(shop),
+        },
         {
             page: 'voids',
-            label: 'Voids',
+            label: SALES.voids.name,
             href: voidRequests.index.url(shop),
             count: pendingVoids ?? 0,
             countLabel: `${pendingVoids} waiting`,
@@ -47,7 +50,7 @@ export default function SalesTabs({ current }: { current: SalesPage }) {
             ? [
                   {
                       page: 'held' as const,
-                      label: 'Held records',
+                      label: SALES.held.name,
                       href: heldRoutes.index.url(shop),
                       count: held,
                       countLabel: `${held} waiting`,
@@ -56,22 +59,26 @@ export default function SalesTabs({ current }: { current: SalesPage }) {
             : []),
         {
             page: 'items',
-            label: 'Item totals',
+            label: SALES.items.name,
             href: itemSales.index.url(shop),
         },
         {
             page: 'stock',
-            label: 'Stock',
+            label: SALES.stock.name,
             href: stock.index.url(shop),
             count: stockAlerts ?? 0,
             countLabel: `${stockAlerts} low or below zero`,
         },
         {
             page: 'machines',
-            label: 'Machines',
+            label: SALES.machines.name,
             href: reconciliations.index.url(shop),
         },
-        { page: 'counter', label: 'Counter', href: counters.show.url(shop) },
+        {
+            page: 'counter',
+            label: SALES.counter.name,
+            href: counters.show.url(shop),
+        },
     ];
 
     return (

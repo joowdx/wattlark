@@ -9,9 +9,9 @@ use super::{Api, records, seed};
 pub fn sales_pages(shop: Uuid) -> [String; 7] {
     [
         "shifts",
-        "void-requests",
-        "held-records",
-        "item-sales",
+        "voids",
+        "held",
+        "items",
         "stock",
         "reconciliations",
         "counter",
@@ -33,9 +33,9 @@ pub async fn sales_pages_of_a_selling_shop(t: &Api) -> Vec<String> {
     let opened_from_a_tab = [
         format!("/shifts/{}", records.shift.id),
         format!("/shifts/{}/reconciliation", records.shift.id),
-        format!("/shops/{}/no-shift-sales/{date}", f.shop),
-        format!("/payment-methods/{method}/sales"),
-        format!("/payment-methods/{method}/sales?from={date}&to={date}"),
+        format!("/shops/{}/counter/{date}", f.shop),
+        format!("/methods/{method}/sales"),
+        format!("/methods/{method}/sales?from={date}&to={date}"),
         format!("/items/{}/stock", records.product.id),
         format!("/machines/{}/reconciliation", f.machine),
     ];

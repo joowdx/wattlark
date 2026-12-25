@@ -6,8 +6,9 @@ What must hold is in [spec.md](spec.md), the texts are in [contracts/owner-web.m
 
 - Use a data folder of its own, never the shop's `data/`, and not the ports 8720, 8721 or 8730. `wattlark-check` in
   `.claude/launch.json` uses 8740 with `data/check`. Make a new database there, since tables have new names.
-- The owner's Shelly measures an air conditioner. It is only read. Never press its switch, change its settings or put
-  its password in a file, a command or a chat. The owner types it on the page.
+- The owner's Shelly measures an air conditioner. This program and whoever tests it only read it. Never press its
+  switch or change its settings, and never put its password in a file, a command or a chat. Only the owner types it, on
+  the page, and only the owner changes it, in the Shelly's own app (step 4 of US3).
 
 ## By program
 
@@ -55,7 +56,8 @@ then that of a meter. Read which meters work. Give a wrong password and see that
 2. Compare with its app at the same moment, then leave it for 24 hours.
 3. Energy of the day here and in its app: within 3% (SC-003). Seconds with a reading: at least 99% of those it could be
    reached (SC-004), so losses on the Events page are taken off the 86,400 first. Both are read with the query below.
-4. Set another password in its app. Within a minute Status says it was refused, and New password leads to the field.
+4. The owner, and nobody else, sets another password in the Shelly's app. Within a minute Status says it was refused,
+   and New password leads to the field.
 5. Find it by scan with a computer on the Shelly's own network. This also shows whether that network passes mDNS on
    (research R7). Write down the result there.
 

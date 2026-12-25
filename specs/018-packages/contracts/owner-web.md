@@ -60,9 +60,10 @@ stand under the title, before `Sold ...`, one line for each package: `Full: 1 ×
 A held sale with `unknown_parts` says `Full never had these parts before this sale.` and can be accepted, as with an
 unknown price.
 
-## Item totals
+## Items
 
-Beside the days a toggle: `As sold` (first) and `By item`; in the address as `view=items`.
+The page was called Item totals until 019. Beside the days a toggle: `As sold` (first) and `By item`; in the address as
+`view=items`.
 
 - As sold: a package's row has a button to open it. Under it each item with how many and its share.
 - By item: no packages; what was in them is added to the items' own rows.
@@ -80,7 +81,7 @@ An entry of a package says `Sale, in Full` where others say `Sale`.
 | Where | New |
 |---|---|
 | list | under the name, the washes and dries not done: `Hot wash, 2 × Dry`; at most two lines, then `+3 more`; in a machine `Hot wash in Washer 1, running`, with the comma the web has today |
-| order's sheet and page | `Bought`, as in the app; loads and questions named as in the app; the steps on the page say the name too, `Hot wash put in Washer 1`, with its number only when the order has that name more than once; `What to check` keeps `wash 2` |
+| order's sheet and page | `Bought`, as in the app; loads and questions named as in the app; the steps on the page say the name too, `Hot wash put in Washer 1`, with its number only when the order has that name more than once; `To check` keeps `wash 2` |
 | `orders[]` | `items[]`, as in attendant-api |
 
 ## Change history
@@ -98,6 +99,6 @@ If the check on System finds a row without an entry, it names it `package part` 
 |---|---|
 | Prices, Counter | items of kind `package` with `parts[{ name, quantity, items[], usual }]` |
 | every sale line | `parts[{ item_id, item_name, item_kind, quantity, choice }]`, as in attendant-api, empty without a package |
-| Item totals | `view`; rows of packages have `items[{ item_id, name, kind, icon, colour, quantity, amount, unpaid }]` |
+| Items | `view`; rows of packages have `items[{ item_id, name, kind, icon, colour, quantity, amount, unpaid }]` |
 | stock entries | `package`, name or null |
 | held record | `wrong_parts` `{ item }`, the first package in it that never had its parts, or null; as `wrong_price` |

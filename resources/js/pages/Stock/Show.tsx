@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
 import { WRITE_OFF_REASONS, withDevice } from '@/lib/labels';
 import { stock, stockEntryReversals } from '@/lib/routes';
+import { salesLayout } from '@/lib/sales';
 import type {
     Money,
     ShopSummary,
@@ -121,11 +122,8 @@ export default function StockShow({
     );
 }
 
-StockShow.layout = ({ item }: { item: { name: string } }) => ({
-    title: `${item.name} stock`,
-    section: 'sales',
-    tint: '#0D5A4D',
-});
+StockShow.layout = ({ item }: { item: { name: string } }) =>
+    salesLayout('stock', `${item.name} stock`);
 
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 

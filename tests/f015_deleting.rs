@@ -22,7 +22,7 @@ use serde_json::json;
 const REFERENCE: &str = "0012345678901";
 
 fn url(method: &PaymentMethodVersion, rest: &str) -> String {
-    format!("/payment-methods/{}{rest}", method.method_id)
+    format!("/methods/{}{rest}", method.method_id)
 }
 
 /// The list offers no deleting, and the server refuses it to a page that still does.
@@ -182,8 +182,8 @@ async fn f015_a_deleted_method_is_404_except_the_code_of_a_version(app: Applicat
         app.patch(url(&bank, "")).form([("active", "0")]),
         app.put(url(&bank, "/code")).form([("content", &content)]),
         app.get(url(&bank, "/code")),
-        app.get(url(&bank, "/code-trial")),
-        app.post(url(&bank, "/code-trial"))
+        app.get(url(&bank, "/trial")),
+        app.post(url(&bank, "/trial"))
             .form([("code_id", &*code_id), ("worked", "1")]),
     ];
     for request in gone {

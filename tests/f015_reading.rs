@@ -116,9 +116,9 @@ async fn f015_a_file_that_is_no_picture_or_too_large_is_refused(app: Application
         refused(&page, "bad_picture", said);
     }
     let nothing = app
-        .post(p.path("/payment-code-readings"))
+        .post(p.path("/codes"))
         .acting_as(&p.owner)
-        .from(&p.path("/payment-methods"))
+        .from(&p.path("/payments"))
         .follow_redirects()
         .await;
     nothing.assert_inertia().has("errors.picture");
@@ -232,7 +232,7 @@ async fn f015_an_account_of_another_shop_is_free(app: Application) {
     let p = pos().await;
     let content = example(BUSINESS).content;
     add_code(&app, &p, "Maya", &content).await;
-    let elsewhere = format!("/shops/{}/payment-methods", p.other_shop.id);
+    let elsewhere = format!("/shops/{}/payments", p.other_shop.id);
     let form = [
         ("name", "Maya"),
         ("asks_reference", "1"),

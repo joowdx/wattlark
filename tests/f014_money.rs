@@ -114,7 +114,7 @@ async fn f014_fr034_items_count_when_sold_and_say_what_is_not_paid(app: Applicat
     f.sell_later(None, 1, 1).await;
     f.sell(1, 0, None).await;
     f.pays(&paid, None, json!({})).await;
-    let page = f.owner_opens(&f.p.path("/item-sales")).await;
+    let page = f.owner_opens(&f.p.path("/items")).await;
     page.equals("rows.0.name", "Dry")
         .equals("rows.0.amount.minor", 5_000)
         .equals("rows.0.unpaid.minor", 5_000)
@@ -141,7 +141,7 @@ async fn f014_fr033_a_methods_total_and_its_list_have_the_later_payment(app: App
     assert_eq!(taken_by(methods, "GCash"), 6_000);
     let of = |shift: &Shift| {
         let (method, shift) = (f.p.gcash.method_id, shift.id);
-        format!("/payment-methods/{method}/sales?shift={shift}")
+        format!("/methods/{method}/sales?shift={shift}")
     };
     f.owner_opens(&of(&anas))
         .await
@@ -164,9 +164,7 @@ async fn f014_fr033_a_day_with_no_shift_says_what_was_paid_for_earlier_sales(app
 
     let list = f.owner_opens(&f.p.path("/shifts")).await;
     let day = list.prop("no_shift.0.date").unwrap().as_str().unwrap();
-    let page = f
-        .owner_opens(&f.p.path(&format!("/no-shift-sales/{day}")))
-        .await;
+    let page = f.owner_opens(&f.p.path(&format!("/counter/{day}"))).await;
     page.equals("cash.minor", 6_000).equals("sales", json!([]));
     assert_eq!(earlier(&page), [(order.number, 6_000)]);
 }

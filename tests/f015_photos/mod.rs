@@ -59,5 +59,10 @@ pub fn deliver(app: &Application, token: &str, seq: i64, photo: &[u8]) -> TestRe
 }
 
 pub fn address(sale: &Sale) -> String {
+    format!("/sales/{}/photo", sale.id)
+}
+
+/// Where the tablet reads what the owner reads at `address`.
+pub fn app_address(sale: &Sale) -> String {
     format!("/sales/{}/receipt-photo", sale.id)
 }

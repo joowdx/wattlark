@@ -172,7 +172,7 @@ async fn f016_fr016_only_the_owner_chooses(app: Application) {
     let entries = count("audit_log").await;
     let before = count("catalogue_items").await;
     let choice = [("icon", "shoe"), ("colour", "1")];
-    app.post(p.path("/items"))
+    app.post(p.path("/prices"))
         .acting_as(&p.ana)
         .form(with(form("Shoes", "service"), &choice))
         .await

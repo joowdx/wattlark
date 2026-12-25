@@ -128,7 +128,7 @@ async fn f010_as5_3_the_owner_counts_several_products_at_once(app: Application) 
         .create()
         .await
         .unwrap();
-    app.post(format!("/shops/{}/stock-entries", kit.pos.shop.id))
+    app.post(format!("/shops/{}/stock", kit.pos.shop.id))
         .acting_as(&kit.pos.owner)
         .form([
             ("submit_key", "stock-0001-0001-01"),

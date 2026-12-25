@@ -9,16 +9,17 @@ import Field from '@/components/Field';
 import Filters from '@/components/Filters';
 import Initial from '@/components/Initial';
 import { MethodFigure, ofMethod, tookText } from '@/components/MethodTotals';
-import Mosaic, { ONE_OF_EACH } from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
 import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import ShiftNotes from '@/components/ShiftNotes';
 import { ShiftLateTimes } from '@/components/ShiftSummary';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { counted } from '@/lib/labels';
+import { salesLayout } from '@/lib/sales';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
@@ -82,7 +83,7 @@ export default function ShiftsIndex({
             <SalesHeader
                 current="shifts"
                 title="Shifts"
-                picture={<Mosaic of={ONE_OF_EACH} />}
+                picture={<SalesPicture page="shifts" />}
                 now={`${counted(shifts.length, 'shift')} · newest first`}
                 about="What each attendant took, shift by shift."
             />
@@ -110,7 +111,7 @@ export default function ShiftsIndex({
     );
 }
 
-ShiftsIndex.layout = { title: 'Shifts', section: 'sales', tint: '#4B2A86' };
+ShiftsIndex.layout = salesLayout('shifts');
 
 function FilterForm({
     shopId,

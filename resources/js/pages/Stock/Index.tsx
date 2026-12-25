@@ -5,10 +5,10 @@ import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
-import Mosaic from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
 import Picture from '@/components/Picture';
+import SalesPicture from '@/components/SalesPicture';
 import StockRangeForm from '@/components/StockRangeForm';
 import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { counted } from '@/lib/labels';
 import { stock, stockEntries } from '@/lib/routes';
 import { PANEL } from '@/lib/look';
+import { salesLayout } from '@/lib/sales';
 import { newKey } from '@/lib/submitKey';
 import { cn } from '@/lib/utils';
 import type {
@@ -68,13 +69,7 @@ export default function StockIndex({
             <SalesHeader
                 current="stock"
                 title="Stock"
-                picture={
-                    rows.length > 0 ? (
-                        <Mosaic of={rows.map(pictureOf)} />
-                    ) : (
-                        <Picture kind="product" />
-                    )
-                }
+                picture={<SalesPicture page="stock" />}
                 now={summary(rows)}
                 about="Units on hand, and any missing or extra."
             />
@@ -105,7 +100,7 @@ export default function StockIndex({
     );
 }
 
-StockIndex.layout = { title: 'Stock', section: 'sales', tint: '#0D5A4D' };
+StockIndex.layout = salesLayout('stock');
 
 const pictureOf = ({ item }: StockRow) => ({
     kind: 'product' as const,

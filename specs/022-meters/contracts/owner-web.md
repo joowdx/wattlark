@@ -46,14 +46,16 @@ The whole row is one button that opens the details. Order as today: by machine, 
 | For | Title | Text above the field |
 |---|---|---|
 | an account | New password for {login} | "This account opens 6 meters: Washer 1, Washer 2, …" (AS1-4) |
-| a meter | New password for {maker and model} | "The one you set in the Shelly app. It is for this meter only." |
+| a meter | New password for {maker and model} | "The one you set in {app}. It is for this meter only." |
 
 | After saving | Text |
 |---|---|
 | taken | "Password saved." |
 | refused | on the field: "The meter refused this password." |
-| too many tries | on the field: "Too many wrong passwords. The meter is locked for a while. Try again in 5 minutes." |
+| too many tries | on the field: "Too many wrong passwords. The meter is locked for a while. Try again in {n} minutes." |
 | no meter answered | "Password saved. No meter answered, so it could not be tried." |
+
+`{app}` and `{n}` come from the meter's driver, as "the Shelly app" and 5. The pages know no maker (FR-025).
 
 ## Add meter
 
@@ -98,10 +100,10 @@ Heading: maker and model. Only what it needs is asked (FR-009).
 
 | It needs | Fields |
 |---|---|
-| an account | Account: those of its maker, and "Another account". With one account it is chosen. With none, or another: Login and Password, "Those of the Tapo app." |
-| its own password | Password, "The one you set in the Shelly app." |
+| an account | Account: those of its maker, and "Another account". With one account it is chosen. With none, or another: Login and Password, "Those of {app}." |
+| its own password | Password, "The one you set in {app}." |
 | nothing | "No sign-in needed" |
-| its model is not known yet | what its maker's meters need, and "The model is shown after signing in." |
+| its model is not known yet | what it asks for, and "The model is shown after signing in." |
 
 With one channel also **Machine**: "No machine yet" first, then machines without a meter, then the others with their
 meter. Taking one from another meter asks, as today.

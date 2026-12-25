@@ -11,7 +11,7 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 async fn void_by_owner(app: &Application, p: &Pos, sale: &Sale) {
-    app.post(format!("/sales/{}/void-requests", sale.id))
+    app.post(format!("/sales/{}/voids", sale.id))
         .acting_as(&p.owner)
         .from(&p.counter())
         .form([("reason", "wrong item")])

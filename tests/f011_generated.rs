@@ -154,7 +154,7 @@ async fn f011_sc003_every_owner_sale_is_counted_once(app: Application) {
                 }
                 let voided = dice.roll(4) == 0;
                 if voided {
-                    app.post(format!("/sales/{}/void-requests", sale.id))
+                    app.post(format!("/sales/{}/voids", sale.id))
                         .acting_as(&p.owner)
                         .from(&p.counter())
                         .form([("reason", "wrong item")])

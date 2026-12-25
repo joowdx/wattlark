@@ -6,6 +6,7 @@ import SalesHeader from '@/components/SalesHeader';
 import SalesPicture from '@/components/SalesPicture';
 import SectionHeading from '@/components/SectionHeading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { salesLayout } from '@/lib/sales';
 import { intoShift, otherShifts } from '@/lib/till';
 import type { CounterItem, Sale, SharedProps, Till } from '@/types';
 
@@ -81,4 +82,4 @@ export default function Counter({
     );
 }
 
-Counter.layout = { title: 'Counter', section: 'sales', tint: '#27479C' };
+Counter.layout = salesLayout('counter');

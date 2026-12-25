@@ -15,8 +15,9 @@ npm install
 npm run build
 ```
 
-By hand you need two tablets or an emulator and the shop's tablet, app version 8, both added to that server, and one
-wash, one dry, one product and the service Shoe cleaning on the price list.
+By hand you need the owner's tablet with the check build of app version 8, beside the shop's own app, and for the steps
+with two devices a second tablet. No emulator. Each is added to that server. The price list has one wash, one dry,
+one product and the service Shoe cleaning.
 
 ## Automated checks
 

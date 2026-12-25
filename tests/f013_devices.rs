@@ -24,7 +24,7 @@ async fn page(app: &Application, kit: &Kit, path: String) -> AssertablePage {
 }
 
 async fn devices(app: &Application, kit: &Kit) -> AssertablePage {
-    page(app, kit, format!("/shops/{}/phones", kit.pos.shop.id)).await
+    page(app, kit, format!("/shops/{}/devices", kit.pos.shop.id)).await
 }
 
 /// The tablets that every page of the shop says are offline and may bring more.
@@ -178,8 +178,8 @@ async fn f013_every_page_shares_how_many_records_are_held(app: Application) {
         .await
         .unwrap()
         .id;
-    let list = format!("/shops/{}/held-records", kit.pos.shop.id);
-    app.post(format!("/held-records/{id}/decision"))
+    let list = format!("/shops/{}/held", kit.pos.shop.id);
+    app.post(format!("/held/{id}/decision"))
         .acting_as(&kit.pos.owner)
         .from(&list)
         .form([("outcome", "refuse"), ("reason", "Closed twice")])

@@ -6,17 +6,17 @@ Follows the look of 011 ([web-ui.md](../../011-owner-web-look/contracts/web-ui.m
 
 | Route | Handler | Notes |
 |---|---|---|
-| `GET /shops/{shop}/payment-methods` | `payment_methods::index` | page `PaymentMethods/Index` |
-| `POST /shops/{shop}/payment-methods` | `payment_methods::store` | `name`, `asks_reference`, and either `number` or `content` with `full_name?` |
-| `PATCH /payment-methods/{payment_method}` | `payment_methods::update` | any of `name`, `active`, `asks_reference`, `full_name` (with a code), `number` (without one) |
-| `DELETE /payment-methods/{payment_method}` | `payment_methods::destroy` | only while not used (research R17) |
-| `POST /shops/{shop}/payment-code-readings` | `payment_code_readings::store` | multipart `picture`, `method_id?`; stores nothing |
-| `GET /payment-methods/{payment_method}/code` | `payment_method_codes::show` | SVG; `amount_minor?`, `version?` |
-| `PUT /payment-methods/{payment_method}/code` | `payment_method_codes::update` | `content`, `full_name?`, `other_account` (bool) |
-| `GET /payment-methods/{payment_method}/code-trial` | `code_trials::show` | SVG with ₱1.00 |
-| `POST /payment-methods/{payment_method}/code-trial` | `code_trials::store` | `code_id`, `worked` (bool) |
-| `GET /payment-methods/{payment_method}/sales` | `method_sales::index` | `shift?`, or `day?` with `owner?` (sales without a shift), or `from?`, `to?`, `attendant?`; page `PaymentMethods/Sales` |
-| `GET /sales/{sale}/receipt-photo` | `receipt_photos::show` | JPEG, `no-store` |
+| `GET /shops/{shop}/payments` | `payment_methods::index` | page `PaymentMethods/Index` |
+| `POST /shops/{shop}/payments` | `payment_methods::store` | `name`, `asks_reference`, and either `number` or `content` with `full_name?` |
+| `PATCH /methods/{payment_method}` | `payment_methods::update` | any of `name`, `active`, `asks_reference`, `full_name` (with a code), `number` (without one) |
+| `DELETE /methods/{payment_method}` | `payment_methods::destroy` | only while not used (research R17) |
+| `POST /shops/{shop}/codes` | `payment_code_readings::store` | multipart `picture`, `method_id?`; stores nothing |
+| `GET /methods/{payment_method}/code` | `payment_method_codes::show` | SVG; `amount_minor?`, `version?` |
+| `PUT /methods/{payment_method}/code` | `payment_method_codes::update` | `content`, `full_name?`, `other_account` (bool) |
+| `GET /methods/{payment_method}/trial` | `code_trials::show` | SVG with ₱1.00 |
+| `POST /methods/{payment_method}/trial` | `code_trials::store` | `code_id`, `worked` (bool) |
+| `GET /methods/{payment_method}/sales` | `method_sales::index` | `shift?`, or `day?` with `owner?` (sales without a shift), or `from?`, `to?`, `attendant?`; page `PaymentMethods/Sales` |
+| `GET /sales/{sale}/photo` | `receipt_photos::show` | JPEG, `no-store` |
 
 - All writes except the reading are behind the history check. A shop, method or sale that does not exist is
   `404`; an attendant is refused as on every owner page.

@@ -176,7 +176,7 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
 }
 
 /// Routes that give a picture, not a page.
-const PICTURES: [&str; 3] = ["/receipt-photo", "/code", "/code-trial"];
+const PICTURES: [&str; 3] = ["/photo", "/code", "/trial"];
 
 /// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`,
 /// `{payment_method}`, `{order}` and `{date}` filled in, so a new page cannot skip the checks. The

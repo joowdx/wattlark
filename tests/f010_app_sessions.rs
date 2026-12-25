@@ -56,7 +56,7 @@ async fn f010_as7_2_an_unenrolled_or_revoked_phone_cannot_sign_in(app: Applicati
         response.assert_json_path("code", json!("not_enrolled"));
     }
 
-    app.delete(format!("/phones/{}", kit.phone.id))
+    app.delete(format!("/devices/{}", kit.phone.id))
         .acting_as(&kit.pos.owner)
         .await
         .assert_redirect();
@@ -104,7 +104,7 @@ async fn f010_a_wrong_password_is_refused_and_throttled(app: Application) {
 async fn f010_as7_5_revoking_a_phone_ends_its_session_at_once(app: Application) {
     let kit = kit().await;
     let token = sign_in(&app, "ana").await;
-    app.delete(format!("/phones/{}", kit.phone.id))
+    app.delete(format!("/devices/{}", kit.phone.id))
         .acting_as(&kit.pos.owner)
         .await
         .assert_redirect();

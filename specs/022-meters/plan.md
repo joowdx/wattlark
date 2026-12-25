@@ -120,7 +120,7 @@ src/
 │   ├── accounts.rs                      # edited: made with a meter; a new password is tried
 │   └── rebuild/                         # edited: carried; new: old_names
 ├── services/
-│   ├── meter_driver.rs, meter_finder.rs # renamed; the interfaces
+│   ├── meter_driver.rs, meter_finder.rs # new: the interfaces; the old two go when nobody uses them
 │   ├── drivers.rs                       # edited: the registry of models, makers and finders
 │   ├── recorder/                        # edited: poller, witness, rules, rediscovery; new: channels
 │   ├── cycles/, live_feed.rs, retention.rs                         # edited: by channel
@@ -165,12 +165,12 @@ README.md, PRODUCT.md, .specify/memory/constitution.md               # edited: w
 2. **The name**: tables, code, routes, tests and words. No behaviour changes. Then the rebuild learns the old names, and
    the constitution gets its words.
 3. **The base**: channels, one for each meter; the new interfaces with Tapo and the simulated meter; the recorder by
-   channel. Nothing changes on any screen but the word.
+   channel, tested with one, two and three. Nothing changes on any screen but the word.
 4. **US1, the page**: only meters, details with the account inside, new password, pictures by kind.
 5. **US2, adding**: finding without a sign-in, an address, trying the sign-in, the new form. The old ways to add go.
 6. **US3, Shelly**: the simulated Shelly, driver and finder, recorded loads. Then the owner's own, with the owner, and a
    day of reading.
-7. **US4, several channels**: the recorder with two and three, adding, fitting, Status, disabling, the other models.
+7. **US4, several channels**: adding, fitting, Status, disabling, the other models.
 8. **The whole**: the search for "plug", the search for passwords, 20 meters, steps by hand.
 
 Steps 1 to 5 are useful without a Shelly, and 6 without 7.
@@ -184,7 +184,7 @@ Steps 1 to 5 are useful without a Shelly, and 6 without 7.
 | FR-003 | research R2, R18 |
 | FR-004 | owner-web "Setup, tab Meters"; meter-driver `kind` |
 | FR-005, FR-006, FR-007 | owner-web "Setup, tab Meters", "Details of a meter" |
-| FR-008 | meter-driver `sign_in()`; research R4 |
+| FR-008 | meter-driver `sign_in` of a model; research R4 |
 | FR-009 | owner-web "The chosen meter" |
 | FR-010 | owner-web "New password"; research R5 |
 | FR-011 | research R6; data-model "Rules on save" |
@@ -204,7 +204,7 @@ Steps 1 to 5 are useful without a Shelly, and 6 without 7.
 | FR-025 | research R4; meter-driver |
 | FR-026 | research R8, R16; owner-web "Looking" |
 | FR-027 | research R6, R8 |
-| FR-028 | meter-driver `maker()`, `name`; http `driver` |
+| FR-028 | meter-driver `maker()`, `app()`, `name`; http `driver` |
 | FR-029 | owner-web "Looking" |
 
 | Success criteria | Proved by |

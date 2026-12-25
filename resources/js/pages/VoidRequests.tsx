@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { withDevice } from '@/lib/labels';
 import { soldContents } from '@/lib/packages';
 import { paymentUndoDecisions, voidDecisions } from '@/lib/routes';
+import { salesLayout } from '@/lib/sales';
 import type { SharedProps, VoidRequestRow } from '@/types';
 
 /** What a request asks for, in its own words: a sale voided, or a payment undone (014 AS8-11). */
@@ -103,7 +104,7 @@ export default function VoidRequests({
     );
 }
 
-VoidRequests.layout = { title: 'Voids', section: 'sales', tint: '#6B4A08' };
+VoidRequests.layout = salesLayout('voids');
 
 /** The sale a request is about: what was sold and for how much, when, how paid and by whom; then the payment. */
 function SaleRow({

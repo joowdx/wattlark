@@ -1,6 +1,9 @@
 package app.wattlark.attendant
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
@@ -30,6 +33,7 @@ import app.wattlark.attendant.ui.pay.PAYMENT_CARD
 import app.wattlark.attendant.ui.pay.PAYMENT_CODE
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import app.wattlark.attendant.ui.theme.AppColors
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -105,7 +109,9 @@ class ShopIconTest : ScreenTest() {
         mark().assertIsDisplayed()
 
         assertBesideTheName(code)
-        assertFalse("the name is whole", layoutOf(NAME).hasVisualOverflow)
+        val name = layoutOf(NAME)
+        assertEquals("the name is in one line", 1, name.lineCount)
+        assertTrue("the name is whole", name.size.width >= name.getLineRight(0) - name.getLineLeft(0))
     }
 
     @Test
@@ -176,7 +182,8 @@ class ShopIconTest : ScreenTest() {
     private fun showSignIn() {
         shop.signOut()
         val signIn = SignInViewModel(shop.container)
-        show { SignInScreen(signIn, reason = null) }
+        // The window of a test is not dark by itself, as the app's is.
+        show { Box(Modifier.background(AppColors.Background)) { SignInScreen(signIn, reason = null) } }
     }
 
     /** The edges of the code and of its card, on a screen of [size]. */
@@ -190,6 +197,7 @@ class ShopIconTest : ScreenTest() {
     private fun assertBesideTheName(code: DpRect) {
         assertSame("the mark", 56.dp, bounds(MARK).width)
         assertTrue("beside the name", bounds(MARK).right <= bounds(NAME).left)
+        assertTrue("clear of the kind of code", bounds(MARK).right + 20.dp <= bounds(KIND).left)
         assertTrue("in the card", bounds(MARK).left >= bounds(CARD).left)
         assertTrue("above the code", bounds(MARK).bottom <= bounds(CODE).top)
         assertSame("the code", code.width, bounds(CODE).width)
@@ -239,6 +247,7 @@ class ShopIconTest : ScreenTest() {
         val CARD = hasTestTag(PAYMENT_CARD)
         val CODE = hasTestTag(PAYMENT_CODE)
         val NAME = hasText("Main St") and hasAnyAncestor(CARD)
+        val KIND = hasText("InstaPay QR") and hasAnyAncestor(CARD)
         val AMOUNT = hasText("₱ 15.00") and hasAnyAncestor(CARD)
         val UNREADABLE = byteArrayOf(0x52, 0x49, 0x46, 0x46, 1, 2, 3)
 

@@ -15,7 +15,7 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 fn code_url(method: &PaymentMethodVersion, amount: &str) -> String {
-    format!("/payment-methods/{}/code{amount}", method.method_id)
+    format!("/methods/{}/code{amount}", method.method_id)
 }
 
 /// A method with the business example code, with the answer of its try-out.

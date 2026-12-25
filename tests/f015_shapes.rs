@@ -129,7 +129,7 @@ async fn f015_a_held_sale_names_its_method_and_number(app: Application) {
         ana.record(3, "sale", from + 2 * MINUTE, sale),
     ];
     assert_eq!(outcomes(&app, &sent).await[2], "reference_used");
-    app.get(kit.pos.path("/held-records"))
+    app.get(kit.pos.path("/held"))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()

@@ -182,7 +182,7 @@ async fn f016_fr030_the_days_of_a_filter_share_a_line_when_wide(app: Application
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
-    for page in ["item-sales", "shifts", "stock", "reconciliations"] {
+    for page in ["items", "shifts", "stock", "reconciliations"] {
         tab.open(&format!("/shops/{}/{page}", f.shop)).await;
         let lines = tab
             .js(
@@ -271,7 +271,7 @@ async fn f015_as9_2_the_question_of_deleting_fits(app: Application) {
         .create()
         .await
         .unwrap();
-    let page = format!("/shops/{}/payment-methods", shop.id);
+    let page = format!("/shops/{}/payments", shop.id);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&page).await;

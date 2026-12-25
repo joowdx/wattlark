@@ -196,7 +196,7 @@ own commit.
 - [x] T043 [P] [US4] `$APP/test/java/app/wattlark/attendant/shop/ShopIconsTest.kt`: `f020_as4_3_…` another version is asked for once, the same one never,
   a background alone asks for no picture, null forgets it; `f020_as4_4_…` it is there without the server and after a restart; a 404 or
   a lost connection keeps the old one; a new enrolment forgets it
-- [ ] T044 [P] [US4] `$APP/androidTest/java/app/wattlark/attendant/ShopIconTest.kt`: `f020_as4_1_…` the card with the icon on each background, the code as
+- [x] T044 [P] [US4] `$APP/androidTest/java/app/wattlark/attendant/ShopIconTest.kt`: `f020_as4_1_…` the card with the icon on each background, the code as
   large as without it, also on the smallest tablet and with large letters; `f020_as4_2_…` sign-in and account sheet;
   `f020_as4_6_…` no icon, and one that cannot be read, change nothing
 

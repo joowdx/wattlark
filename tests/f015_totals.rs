@@ -33,7 +33,7 @@ async fn sales_of(
     method: &PaymentMethodVersion,
     within: &str,
 ) -> AssertablePage {
-    let path = format!("/payment-methods/{}/sales?{within}", method.method_id);
+    let path = format!("/methods/{}/sales?{within}", method.method_id);
     page(app, kit, &path).await
 }
 
@@ -203,9 +203,7 @@ async fn f015_as4_3_a_period_adds_up_shifts_and_sales_without_one(app: Applicati
         adds_up_to(&sales_of(&app, &kit, &bpi, &filters).await, figure);
     }
     // A day without a shift, as its own row and page have it.
-    let path = kit
-        .pos
-        .path(&format!("/no-shift-sales/{today}?owner={owner}"));
+    let path = kit.pos.path(&format!("/counter/{today}?owner={owner}"));
     page(&app, &kit, &path)
         .await
         .equals("owner_id", json!(owner))
@@ -378,7 +376,7 @@ async fn f015_what_selects_no_sales_is_404(app: Application) {
         "from=2026-12-24&to=2026-12-23".to_owned(),
         "attendant=nonsense".to_owned(),
     ] {
-        app.get(format!("/payment-methods/{method}/sales?{within}"))
+        app.get(format!("/methods/{method}/sales?{within}"))
             .acting_as(&kit.pos.owner)
             .await
             .assert_status(404);

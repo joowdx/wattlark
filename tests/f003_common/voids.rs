@@ -14,7 +14,7 @@ pub async fn request_void(
     sale: &Sale,
     reason: &str,
 ) -> TestResponse {
-    app.post(format!("/sales/{}/void-requests", sale.id))
+    app.post(format!("/sales/{}/voids", sale.id))
         .acting_as(user)
         .from(&p.counter())
         .form([("reason", reason)])
@@ -29,7 +29,7 @@ pub async fn decide(
     outcome: &str,
     note: &str,
 ) -> TestResponse {
-    app.post(format!("/void-requests/{}/decision", request.id))
+    app.post(format!("/voids/{}/decision", request.id))
         .acting_as(&p.owner)
         .from(&p.voids())
         .form([("outcome", outcome), ("note", note)])
@@ -50,6 +50,6 @@ pub async fn latest_request(sale: &Sale) -> VoidRequest {
 
 impl Pos {
     pub fn voids(&self) -> String {
-        self.path("/void-requests")
+        self.path("/voids")
     }
 }

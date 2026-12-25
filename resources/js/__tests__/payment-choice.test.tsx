@@ -113,7 +113,7 @@ describe('PaymentChoice', () => {
             screen.getByRole('img', { name: 'Code for ₱140.00, BPI, JUAN D.' }),
         ).toBeTruthy();
         expect(source()).toBe(
-            '/payment-methods/m-bpi/code?amount_minor=14000&version=v-bpi',
+            '/methods/m-bpi/code?amount_minor=14000&version=v-bpi',
         );
     });
 
@@ -145,7 +145,7 @@ describe('PaymentChoice', () => {
         fireEvent.click(
             screen.getByRole('button', { name: 'Code not accepted' }),
         );
-        expect(source()).toBe('/payment-methods/m-bpi/code?version=v-bpi');
+        expect(source()).toBe('/methods/m-bpi/code?version=v-bpi');
         expect(screen.getByText('The customer types ₱140.00.')).toBeTruthy();
         expect(
             screen.queryByRole('button', { name: 'Code not accepted' }),
@@ -158,7 +158,7 @@ describe('PaymentChoice', () => {
     it('f015 AS2-9 has the customer type the amount when the code has none', () => {
         show();
         payBy('Maya');
-        expect(source()).toBe('/payment-methods/m-maya/code?version=v-maya');
+        expect(source()).toBe('/methods/m-maya/code?version=v-maya');
         expect(screen.getByText('The customer types ₱140.00.')).toBeTruthy();
     });
 

@@ -1,18 +1,19 @@
 import { usePage } from '@inertiajs/react';
 import CountedTogether from '@/components/CountedTogether';
 import Empty from '@/components/Empty';
-import Mosaic from '@/components/Mosaic';
 import OfflineNotice from '@/components/OfflineNotice';
 import ReconciliationFilter from '@/components/ReconciliationFilter';
 import type { ReconciliationFilters } from '@/components/ReconciliationFilter';
 import ReconciliationRows from '@/components/ReconciliationRows';
 import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import SoldLoads from '@/components/SoldLoads';
 import StatTile from '@/components/StatTile';
 import StretchList from '@/components/StretchList';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { salesLayout } from '@/lib/sales';
 import type {
     MachineRow,
     ReconciliationPeriod,
@@ -110,22 +111,13 @@ export default function ReconciliationIndex({
     fields?: Partial<Record<'from' | 'to' | 'attendant', string>>;
 }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
-    const machines = rows.length > 0 ? rows : no_shift;
 
     return (
         <>
             <SalesHeader
                 current="machines"
                 title={title(period)}
-                picture={
-                    <Mosaic
-                        of={
-                            machines.length > 0
-                                ? machines.map((r) => r.machine)
-                                : [{ kind: 'washer' }, { kind: 'dryer' }]
-                        }
-                    />
-                }
+                picture={<SalesPicture page="machines" />}
                 {...lines(period, totals, tz)}
             />
             {filters && (
@@ -195,12 +187,5 @@ export default function ReconciliationIndex({
     );
 }
 
-ReconciliationIndex.layout = ({
-    period,
-}: {
-    period: ReconciliationPeriod;
-}) => ({
-    title: title(period),
-    section: 'sales',
-    tint: '#7D2013',
-});
+ReconciliationIndex.layout = ({ period }: { period: ReconciliationPeriod }) =>
+    salesLayout('machines', title(period));

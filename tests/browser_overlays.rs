@@ -31,7 +31,7 @@ async fn open_price_list(app: &Application, name: &str, size: (i64, i64)) -> Opt
     t.clock.advance(60_000);
     let server = serve(app).await;
     let tab = chrome.tab(&server, size).await;
-    let path = format!("/shops/{}/items", f.shop);
+    let path = format!("/shops/{}/prices", f.shop);
     tab.sign_in(&path).await;
     Some(Page {
         chrome,
@@ -345,7 +345,7 @@ async fn f016_us1_back_goes_to_the_page_before(app: Application) {
         return;
     };
     let tab = &page.tab;
-    let before = page.path.replace("/items", "/machines");
+    let before = page.path.replace("/prices", "/machines");
     tab.open(&before).await;
     tab.click(
         "[...document.querySelectorAll('main nav a')].find(a => a.textContent.trim() === 'Prices')",

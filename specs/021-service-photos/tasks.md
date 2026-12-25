@@ -27,9 +27,13 @@
 - `src` Rust files stay at 300 lines or less (`tests/structure.rs`).
 - Every web control is a shadcn component. Words are those of the contracts, and "device", never "phone".
 - Migrations are edited in place, so from T004 on this code does not fit the shop's database. Until T079 use check
-  servers with their own data and ports, and emulators. Never the shop's server, `data/wattlark.db` or the shop's
-  tablet.
-- Device tests run on an emulator only. Never change a setting on it, and never use `adb shell monkey`.
+  servers with their own data and ports. Never the shop's server, `data/wattlark.db` or the shop's own app on
+  the tablet.
+- Never start an emulator. The app is tried and its device tests run on the owner's tablet, over `adb`. If
+  `adb devices` does not list it, ask the owner to connect it.
+- The shop's own app stays on the tablet as it is: it may hold records that were not sent. Everything here runs in a
+  build beside it with the id `app.wattlark.attendant.check`. T001 sees to that build type. Never run
+  `connectedDebugAndroidTest`, which removes the shop's app. Never change a setting of the tablet, and never use `adb shell monkey`.
 - **Expected red**: after T002 the parity check lists the 021 IDs that are not built yet, besides what T001 wrote down.
   Nothing else may be red at a checkpoint.
 - Commit at the end of each phase, or sooner at a green point.
@@ -41,7 +45,8 @@ asked. US5 comes before US4 because photos must not be kept without an end.
 
 - [ ] T001 Check that 018 and 020 are in `master`, run every automated check of `specs/021-service-photos/quickstart.md`
   and write down there what is red before this feature. Compare the paths of these tasks with the merged code, and
-  correct `specs/021-service-photos/tasks.md` where a file moved
+  correct `specs/021-service-photos/tasks.md` where a file moved. If `android/app/build.gradle.kts` has no build type
+  with the id `app.wattlark.attendant.check`, add it, as the one that device tests use
 - [ ] T002 [P] Add `("021", "021")` to `SPECS` in `src/support/parity.rs`, and SC-001, SC-002, SC-005, SC-008, SC-009
   and SC-010 to its `OWNER_GATES` (timed or judged by a person, `quickstart.md` "By hand"); and the 021 checks in
   `tests/parity.rs`, as those of 020
@@ -199,7 +204,7 @@ sale waits for a name.
   in `$APP/ui/sale/SaleViewModel.kt`; the name field and what Confirm says in `$APP/ui/components/SaleSheet.kt` and
   `$WORDS`, as in `contracts/app-ui.md` "Confirm". Needs T030
 
-**Checkpoint**: quickstart "US3, name" works on an emulator and at the Counter.
+**Checkpoint**: quickstart "US3, name" works on the tablet and at the Counter.
 
 ## Phase 5: US2 - Take a Photo When the Service Is Sold (P1)
 
@@ -291,7 +296,7 @@ photo belongs to that line of the sale.
 - [ ] T051 [US2] A browser test of `resources/js/pages/Counter.tsx` in `tests/browser_counter.rs`: a sale with a photo
   from a file, an SVG refused, axe finds nothing, at 360 pixels too. Needs T049, T050
 
-**Checkpoint**: quickstart "US2, photos" steps 1 to 3, 5 and 6 and "The Counter" work on an emulator. Of step 4 the
+**Checkpoint**: quickstart "US2, photos" steps 1 to 3, 5 and 6 and "The Counter" work on the tablet. Of step 4 the
 photo arrives on the server; the owner's page shows it from Phase 6 on. With Phases 3 and 4 this is the MVP, but it goes
 to the shop only with Phase 6, which ends the keeping.
 
@@ -414,7 +419,7 @@ Services, start it, finish it and release it, and see it on top of Released.
 - [ ] T076 [US4] Device tests in `$DEVICE/ServiceQueueTest.kt`: the whole path of the independent test, Undo in the
   message, a list of 50 orders with photos, 48 dp, large text and TalkBack's texts. Needs T075
 
-**Checkpoint**: quickstart "US4, Queue" steps 1, 2, 3 and 6 work on an emulator and on the page.
+**Checkpoint**: quickstart "US4, Queue" steps 1, 2, 3 and 6 work on the tablet and on the page.
 
 ## Phase 8: The Whole
 
@@ -425,9 +430,9 @@ Services, start it, finish it and release it, and see it on top of Released.
   text in `$WORDS`, `resources/js/` and `src/` against the contracts. Then run every automated check of
   `specs/021-service-photos/quickstart.md`, the whole suites included, and have a fresh reader review the change against
   constitution II, III, VI and VII and the contracts, once. Needs all before
-- [ ] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with an emulator, all but what
-  needs the shop's tablet and real shoes, compare the Queue with the mock-up, and write the results into that file.
-  Needs T077
+- [ ] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
+  owner's tablet, all but what needs the shop's own app and real shoes, compare the Queue with the mock-up, and
+  write the results into that file. Needs T077
 - [ ] T079 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
   tablet send what waits, stop the server, run `wattlark:rebuild`, start the new server and install app version 8 over
   the old one. Write what was compared into `specs/021-service-photos/quickstart.md`. Needs T078
