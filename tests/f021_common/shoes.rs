@@ -68,10 +68,18 @@ impl Shoes {
 
     /// The owner takes or refuses the held record `seq`.
     pub async fn decide(&self, app: &Application, seq: i64, outcome: &str) {
+        let (outcome, anyway) = match outcome {
+            "accept_anyway" => ("accept", "true"),
+            outcome => (outcome, "false"),
+        };
         app.post(format!("/held/{}/decision", held(seq).await.id))
             .acting_as(&self.kit.pos.owner)
             .from(&self.kit.pos.path("/held"))
-            .form([("outcome", outcome), ("reason", "Asked ana")])
+            .form([
+                ("outcome", outcome),
+                ("reason", "Asked ana"),
+                ("anyway", anyway),
+            ])
             .follow_redirects()
             .await;
     }

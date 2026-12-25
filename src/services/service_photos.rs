@@ -6,10 +6,14 @@ use laravel::model::{create, update};
 use laravel::storage::{self, Bytes, Disk, NotFound};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
+use tokio::sync::RwLock;
 
 use crate::models::{Phone, Sale, ServicePhoto, ServicePhotoFile, ServicePhotoState};
 use crate::services::queue_news;
 use crate::support::{sha256_hex, transaction};
+
+/// Held to write files, and alone to remove a folder: a photo that arrives then would go with it.
+static FOLDERS: RwLock<()> = RwLock::const_new(());
 
 fn disk() -> laravel::Result<Disk> {
     storage::disk("service-photos")
@@ -48,6 +52,7 @@ async fn without_file(photos: &[ServicePhoto]) -> laravel::Result<Vec<ServicePho
 }
 
 async fn write(photos: &[ServicePhoto], large: &Bytes, small: &Bytes) -> laravel::Result<()> {
+    let _writing = FOLDERS.read().await;
     for photo in photos {
         disk()?.put(&photo.path(), large.clone()).await?;
         disk()?.put(&photo.small_path(), small.clone()).await?;
@@ -160,6 +165,7 @@ pub async fn erase(photo: &ServicePhoto, now_ms: i64) -> laravel::Result<()> {
 
 /// Removes the folder of `shop` once it holds no file.
 pub async fn leave_no_empty_folder(shop: Uuid) -> laravel::Result<()> {
+    let _alone = FOLDERS.write().await;
     let folder = shop.to_string();
     let files: Vec<String> = disk()?.files(&folder).try_collect().await?;
     if files.is_empty() {

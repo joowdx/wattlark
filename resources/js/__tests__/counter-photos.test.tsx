@@ -254,6 +254,60 @@ describe('photos at the Counter', () => {
         expect(line().getByRole('button', { name: /^Add photo/ })).toBeTruthy();
     });
 
+    it('f021 AS2-4 leave the keyboard where it was', async () => {
+        counter();
+        add('Shoe cleaning');
+
+        for (const content of ['a', 'b', 'c', 'd', 'e']) {
+            await photo(0, content);
+        }
+
+        fireEvent.click(small()[1]);
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        await waitFor(() => expect(document.activeElement).toBe(small()[1]));
+
+        fireEvent.click(small()[1]);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                line().getByRole('button', { name: /^Add photo/ }),
+            ),
+        );
+    });
+
+    it('f021 AS2-4 are twenty in a sale, with the one on its way', async () => {
+        counter();
+
+        for (let at = 0; at < 5; at += 1) {
+            if (at === 0) {
+                add('Shoe cleaning');
+            } else {
+                fireEvent.click(
+                    line().getByRole('button', { name: /^Add another/ }),
+                );
+            }
+        }
+
+        for (let i = 0; i < 19; i += 1) {
+            await photo(i % 4, `p${i}`);
+        }
+
+        let arrive: (answer: unknown) => void = () => {};
+        vi.stubGlobal(
+            'fetch',
+            () => new Promise((resolve) => (arrive = resolve)),
+        );
+        const adders = () =>
+            lines().map((_, at) =>
+                line(at).queryByRole('button', { name: /^Add photo/ }),
+            );
+        expect(adders().filter(Boolean)).toHaveLength(2);
+        await choose(3, file('last.jpg'));
+        expect(adders()[4]).toBeNull();
+        expect(adders()[3]?.textContent).toBe('Adding…');
+        await act(async () => arrive({ ok: false, status: 500 }));
+    });
+
     it('f021 AS2-5 are of their own line, also after a line was removed', async () => {
         counter();
         add('Shoe cleaning');

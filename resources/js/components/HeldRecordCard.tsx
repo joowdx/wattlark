@@ -66,7 +66,13 @@ function parent(kind: RecordKind | null) {
 }
 
 /** Problems the owner can see and still accept the record with. */
-const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price', 'unknown_parts'];
+const CAN_ACCEPT_ANYWAY = [
+    'reference_used',
+    'unknown_price',
+    'unknown_parts',
+    'photo_needed',
+    'name_needed',
+];
 
 function title({ kind, content }: HeldRecordRow): string {
     if (content?.type === 'sale') {

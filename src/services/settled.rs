@@ -35,7 +35,10 @@ pub async fn since(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, i64>> {
 
 fn of_order(state: &OrderState, paid: &HashMap<Uuid, LaterPayment>) -> Option<i64> {
     let left_ms = state.left_ms()?;
-    if state.voided_ms.is_some() || state.sale.payment != Payment::Later {
+    if let Some(voided_ms) = state.voided_ms {
+        return Some(left_ms.max(voided_ms));
+    }
+    if state.sale.payment != Payment::Later {
         return Some(left_ms);
     }
     Some(left_ms.max(paid.get(&state.sale.id)?.ts_ms))

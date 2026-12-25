@@ -80,6 +80,7 @@ const base = {
     name: null,
     since_ms: NOW - 25 * MIN,
     sold_ms: NOW - 60 * MIN,
+    time_certain: true,
     last_entry: 'e1',
     runs: [],
     void: null,
@@ -279,6 +280,20 @@ describe('laundry and services', () => {
             expect.stringContaining('photo 2 of 2, Shoe cleaning'),
         ]);
     });
+
+    it('f021 AS5-1 a photo of a sale whose time is not certain says so in the order too', () => {
+        const order = services(27, 'to_do', {
+            time_certain: false,
+            items: [shoes([photo('p1')])],
+        });
+        render(queue([order]));
+        choose(/^Services/);
+        fireEvent.click(row(27));
+        fireEvent.click(
+            within(sheet()).getByRole('button', { name: /photo 1 of 1/ }),
+        );
+        expect(screen.getByText('Time not certain')).toBeTruthy();
+    });
 });
 
 describe('the steps of a service', () => {
@@ -431,6 +446,18 @@ describe('released', () => {
 
         expect(screen.getByText('Nothing released today.')).toBeTruthy();
         expect(screen.getByText('No laundry waiting.')).toBeTruthy();
+    });
+
+    it('f021 AS4-11 asks again when a step took the last 30 days away', () => {
+        const { rerender } = render(queue([], { today }));
+        fireEvent.click(button('Show earlier'));
+        rerender(queue([], { today, back: today }));
+        page.asked = [];
+
+        rerender(queue([], { today }));
+        expect(page.asked).toEqual([
+            expect.objectContaining({ only: ['released'] }),
+        ]);
     });
 
     it('f021 AS4-11 shows the last 30 days by day when asked', () => {

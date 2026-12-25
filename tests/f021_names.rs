@@ -56,6 +56,28 @@ async fn f021_as3_1_a_sale_that_waited_without_its_name_is_held(app: Application
     assert_eq!(kept().await, None);
 }
 
+/// Held for its price, its name is told as a second reason, and the owner can take it without.
+#[laravel::test]
+async fn f021_as3_1_a_sale_held_for_something_else_can_be_taken_without_its_name(app: Application) {
+    let f = shoes(&app).await;
+    let cheap = asking(
+        line(&f.sells.shoes, 1, 1_000, &[]),
+        "required",
+        "required",
+        false,
+    );
+    assert_eq!(
+        outcomes(&app, &[f.sale(2, &[cheap], None)]).await,
+        ["unknown_price"]
+    );
+    f.decide(&app, 2, "accept").await;
+    assert_eq!(count("sales").await, 0, "told first");
+
+    f.decide(&app, 2, "accept_anyway").await;
+    assert_eq!(count("sales").await, 1);
+    assert_eq!(kept().await, None);
+}
+
 #[laravel::test]
 async fn f021_as3_2_an_optional_name_may_be_empty(app: Application) {
     let f = shoes(&app).await;
@@ -128,10 +150,9 @@ async fn f021_fr020_the_sale_keeps_what_was_tracked(app: Application) {
     let f = shoes(&app).await;
     let mut pair = f.pair("no", "no");
     pair["parts"][0]["tracked"] = json!(true);
-    assert_eq!(
-        outcomes(&app, &[f.sale(2, &[pair], None)]).await,
-        ["stored"]
-    );
+    let mut sale = f.sale(2, &[pair], None);
+    sale["data"]["order_number"] = json!(1);
+    assert_eq!(outcomes(&app, &[sale]).await, ["stored"]);
 
     let sale = last_sale().await;
     let lines = SaleLine::query().filter(SaleLine::sale_id.eq(sale.id));

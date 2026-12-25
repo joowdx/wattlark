@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import OrderSheet from '@/components/OrderSheet';
@@ -72,12 +72,16 @@ export default function Queue({
     const { step } = flash as Flash;
     const tz = props.currentShop?.time_zone ?? 'UTC';
     useQueueNews(looksBack ? [...SHOWN, 'released'] : SHOWN);
+    const askedFor = useRef(false);
     // What is typed stays in the browser: only the released orders are asked for.
+    // They are asked for once, and again when a step has taken them away.
     useEffect(() => {
-        if (looksBack) {
+        if (looksBack && (missing || !askedFor.current)) {
             refresh(['released']);
         }
-    }, [looksBack]);
+
+        askedFor.current = looksBack;
+    }, [looksBack, missing]);
     const show = (address: string) =>
         router.replace({
             url: address,

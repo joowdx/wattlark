@@ -450,6 +450,21 @@ describe('held records', () => {
         });
     });
 
+    it.each(['photo_needed', 'name_needed'])(
+        'f021 AS3-1 a sale may be accepted anyway without what it asks for (%s)',
+        (_code) => {
+            state.errors = { _code, outcome: 'Shoe cleaning needs a photo.' };
+            render(<HeldRecords open={[held()]} decided={[]} />);
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Accept anyway' }),
+            );
+            expect(state.posted[0].body).toMatchObject({
+                outcome: 'accept',
+                anyway: true,
+            });
+        },
+    );
+
     it('f018 AS6-3 a sale of a package with other parts says so, and can be accepted', () => {
         render(
             <HeldRecords

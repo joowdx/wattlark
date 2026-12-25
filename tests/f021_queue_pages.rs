@@ -116,7 +116,8 @@ async fn f021_as4_10_released_today_begins_at_the_shops_midnight(app: Applicatio
     ];
     sold(&app, &f, &sales).await;
     let page = queue(&app, &f).await;
-    page.equals("released_today", json!([]));
+    page.equals("released_today", json!([]))
+        .equals("orders.0.time_certain", true);
     let (midnight, _) = today(&page, &f).await;
 
     released(&f, 1, midnight - 1).await;

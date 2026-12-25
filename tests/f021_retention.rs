@@ -117,6 +117,23 @@ async fn f021_fr018_an_order_keeps_its_name_until_it_is_released_and_30_days_mor
     assert!(named(&second).await, "it waits in the shop");
 }
 
+#[laravel::test]
+async fn f021_fr018_an_order_voided_after_its_release_keeps_its_name_30_days_after_the_void(
+    app: Application,
+) {
+    let f = floor(&app).await;
+    let order = f.sell(1, 0, Some(NAME)).await;
+    let sale = f.sale(&order).await;
+    f.marked(&order, &[because(step("released"), "In a hurry")])
+        .await;
+    f.wait(20 * DAY);
+    voided(&f, &sale).await;
+    days_later(&f, 29).await;
+    assert!(named(&sale).await);
+    days_later(&f, 2).await;
+    assert!(!named(&sale).await);
+}
+
 /// A photo of the first line of `sale`, and its two files.
 async fn photographed(sale: &Sale, now_ms: i64) -> ServicePhoto {
     let line = SaleLine::query().filter(SaleLine::sale_id.eq(sale.id));

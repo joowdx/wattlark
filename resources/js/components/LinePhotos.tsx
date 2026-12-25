@@ -4,11 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Sheet,
+    SheetClose,
     SheetContent,
     SheetDescription,
     SheetFooter,
     SheetHeader,
     SheetTitle,
+    SheetTrigger,
 } from '@/components/ui/sheet';
 import { isMissing, MOST_ON_A_LINE, smallerPhoto } from '@/lib/linePhotos';
 import type { Photo, PictureLimit, Taken } from '@/lib/linePhotos';
@@ -47,7 +49,7 @@ export default function LinePhotos({
     const [refused, setRefused] = useState<string>();
     const { photos, skipped, adding } = taken;
     const missing = isMissing(asks, taken);
-    const room = photos.length < MOST_ON_A_LINE && !full;
+    const room = adding || (photos.length < MOST_ON_A_LINE && !full);
 
     const choose = async (file: File | undefined) => {
         if (!file) {
@@ -101,7 +103,7 @@ export default function LinePhotos({
                                 photos: now.photos.filter((p) => p !== photo),
                             }))
                         }
-                        onClosed={() => adder.current?.focus()}
+                        onRemoved={() => adder.current?.focus()}
                     />
                 ))}
                 {asks !== 'no' && room && (
@@ -174,57 +176,65 @@ function Look({
     name,
     place,
     onRemove,
-    onClosed,
+    onRemoved,
 }: {
     photo: Photo;
     name: string;
     place: number;
     onRemove: () => void;
-    /** Closed by removing it, so there is no button to go back to. */
-    onClosed: () => void;
+    /** Called once it is gone, and with it the button the keyboard would go back to. */
+    onRemoved: () => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const removed = useRef(false);
     const title = `Photo ${place} of ${name}`;
 
     return (
-        <>
-            <Button
-                type="button"
-                variant="ghost"
-                className="size-14 overflow-hidden rounded-md p-0"
-                aria-label={`Look at photo ${place} of ${name}`}
-                onClick={() => setOpen(true)}
+        <Sheet>
+            <SheetTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="size-14 overflow-hidden rounded-md p-0"
+                    aria-label={`Look at photo ${place} of ${name}`}
+                >
+                    <img
+                        src={photo.url}
+                        alt=""
+                        className="size-full object-cover"
+                    />
+                </Button>
+            </SheetTrigger>
+            <SheetContent
+                className="w-full overflow-y-auto sm:max-w-lg"
+                onCloseAutoFocus={(e) => {
+                    if (removed.current) {
+                        e.preventDefault();
+                        onRemoved();
+                    }
+                }}
             >
-                <img
-                    src={photo.url}
-                    alt=""
-                    className="size-full object-cover"
-                />
-            </Button>
-            <Sheet open={open} onOpenChange={setOpen}>
-                <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-                    <SheetHeader>
-                        <SheetTitle>{title}</SheetTitle>
-                        <SheetDescription>
-                            It is kept when the sale is recorded.
-                        </SheetDescription>
-                    </SheetHeader>
-                    <img src={photo.url} alt={title} className="w-full px-4" />
-                    <SheetFooter>
+                <SheetHeader>
+                    <SheetTitle>{title}</SheetTitle>
+                    <SheetDescription>
+                        It is kept when the sale is recorded.
+                    </SheetDescription>
+                </SheetHeader>
+                <img src={photo.url} alt={title} className="w-full px-4" />
+                <SheetFooter>
+                    <SheetClose asChild>
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => {
-                                setOpen(false);
+                                removed.current = true;
                                 onRemove();
-                                onClosed();
                             }}
                         >
                             Remove photo
                         </Button>
-                    </SheetFooter>
-                </SheetContent>
-            </Sheet>
-        </>
+                    </SheetClose>
+                </SheetFooter>
+            </SheetContent>
+        </Sheet>
     );
 }

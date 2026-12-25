@@ -133,6 +133,7 @@ async fn accept(
             HeldReason::UnknownPrice,
             HeldReason::UnknownParts,
             HeldReason::NotPaid,
+            HeldReason::CannotStore,
         ]);
     }
     let made = Made {

@@ -200,10 +200,13 @@ export function useSaleLines(items: CounterItem[]) {
             ({ item, taken }) =>
                 taken.adding || isMissing(item.asks_photo, taken),
         ),
-        /** It has as many photos as one can hold. */
+        /** It has as many photos as one can hold, with those on their way. */
         full:
-            askers.reduce((sum, a) => sum + a.taken.photos.length, 0) >=
-            MOST_IN_A_SALE,
+            askers.reduce(
+                (sum, { taken }) =>
+                    sum + taken.photos.length + (taken.adding ? 1 : 0),
+                0,
+            ) >= MOST_IN_A_SALE,
         /** As shown; the server adds it up again from its own prices. */
         totalMinor: lines.reduce((sum, l) => sum + l.minor, 0),
         /** The units of `item` in the sale. */

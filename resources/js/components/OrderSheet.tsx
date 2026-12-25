@@ -120,6 +120,7 @@ function Steps({
                                 items={order.items}
                                 labelledBy={boughtId}
                                 tz={queue.tz}
+                                certain={order.time_certain}
                             />
                         </section>
                         {order.released && (
