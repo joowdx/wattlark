@@ -358,6 +358,14 @@ and the owner said the same day that it stays. AS5-2 and AS5-3 were seen failing
 
 **Checkpoint**: every page passes in all three highlights. Commit.
 
+## Phase 10: User Story 4, continued - A washer and a dryer at work beside sign-in
+
+**Goal**: the wall of pictures of `specs/011-owner-web-look/mockups/login.html` on every page without a side panel (AS4-8).
+
+- [X] T084 [P] [US4] `f011 AS4-8` in `resources/js/__tests__/layouts.test.tsx` and `f011_as4_8_…` in `tests/browser_look.rs`: the two
+  machines whole at five widths, nothing else moving, and still with reduced motion
+- [X] T085 [US4] The wall in `resources/js/components/PictureWall.tsx`, on the ground of `resources/js/components/Picture.tsx`. Needs T084
+
 ## Dependencies
 
 ```text

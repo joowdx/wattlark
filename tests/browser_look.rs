@@ -224,6 +224,44 @@ async fn f011_as4_6_a_tablet_has_pictures_with_names(app: Application) {
     chrome.close().await;
 }
 
+/// AS4-8: on every width a washer and a dryer at work stand whole beside the sign-in form, nothing
+/// else moves, and with reduced motion they stand still.
+#[laravel::test(app = browser_common::create)]
+async fn f011_as4_8_a_washer_and_a_dryer_are_at_work_beside_sign_in(app: Application) {
+    let Some(chrome) = chrome("f011_as4_8").await else {
+        return;
+    };
+    let _t = Api::with_owner(&app).await;
+    let server = serve(&app).await;
+    let whole = "(() => {
+        const wall = document.querySelector('[data-part=pictures]').getBoundingClientRect();
+        const machines = [...document.querySelectorAll('[data-part=pictures] :is([data-picture=washer], [data-picture=dryer])')];
+        return machines.length === 2 && machines.every(m => {
+            const box = m.getBoundingClientRect();
+            return box.width >= 80 && box.left >= wall.left && box.right <= wall.right
+                && box.top >= wall.top && box.bottom <= wall.bottom;
+        }) && document.documentElement.scrollWidth <= innerWidth;
+    })()";
+    let moving = "(() => {
+        const running = document.getAnimations().filter(a => a.playState === 'running');
+        const machines = [...document.querySelectorAll('[data-part=pictures] :is([data-picture=washer], [data-picture=dryer])')];
+        return [running.length > 0, running.every(a => machines.some(m => m.contains(a.effect.target)))];
+    })()";
+    for size in [DESKTOP, (1920, 1080), (1000, 800), (768, 1024), (360, 740)] {
+        let tab = chrome.tab(&server, size).await;
+        tab.open("/login").await;
+        assert_eq!(tab.js(whole).await, true, "cut off at {size:?}");
+        assert_eq!(tab.js(moving).await, json!([true, true]), "at {size:?}");
+        let reduce = SetEmulatedMediaParams::builder()
+            .feature(MediaFeature::new("prefers-reduced-motion", "reduce"))
+            .build();
+        tab.page.execute(reduce).await.expect("reduced motion");
+        assert_eq!(tab.js(moving).await, json!([false, true]), "at {size:?}");
+        assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    }
+    chrome.close().await;
+}
+
 /// AS5-4: in every highlight a good result, a warning and a problem have the same three colours, and
 /// each comes with words. The last one picked in the menu is still there after logging out.
 #[laravel::test(app = browser_common::create)]

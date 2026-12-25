@@ -176,6 +176,10 @@ style and every action from before still works.
    pictures and every section and machine still has a name for a screen reader.
 7. **AS4-7** **Given** every action the owner could do before this feature, other than opening a shift
    of their own, **When** they look for it, **Then** it is still there and works the same.
+8. **AS4-8** **Given** a page without a side panel (sign-in, first-time setup, adding a shop, an error),
+   **When** it opens, **Then** a large washer and a large dryer are at work in the middle of a wall of
+   still pictures: those of the seven Setup pages and of what a shop sells. *Added on 2026-12-25 at the
+   owner's word; the look is in [mockups/login.html](mockups/login.html).*
 
 ---
 
@@ -276,7 +280,8 @@ Buttons, the current tab and running machines change at once and stay that way n
 **Running machines**
 
 - **FR-017**: Wherever a machine's picture is shown with its state, a running washer MUST show moving
-  water and a running dryer MUST show rising heat. Every other state MUST be still.
+  water and a running dryer MUST show rising heat. Every other state MUST be still. The two machines
+  on the pages without a side panel (AS4-8) stand for no real machine and always run.
 - **FR-018**: Motion MUST follow the machine state the server decides (009) and change with it on open
   pages. The state word MUST always be shown; motion MUST NOT be the only sign.
 - **FR-019**: When the device asks for reduced motion, nothing MUST move.

@@ -7,7 +7,7 @@ import type { ItemKind, MachineStatus } from '@/types';
 // The drawings that stand where Spotify has covers (011 contracts/web-ui.md "Pictures"). They
 // only repeat what a word beside them says, so a screen reader is not told about them.
 
-type MachineKind = Extract<ItemKind, 'washer' | 'dryer'>;
+export type MachineKind = Extract<ItemKind, 'washer' | 'dryer'>;
 
 const KINDS: Record<MachineKind, Shades> = {
     washer: { light: '#3b8bff', deep: '#0b2c70' },
@@ -24,6 +24,11 @@ export function ground({ light, deep }: Shades): CSSProperties {
     return {
         backgroundImage: `radial-gradient(circle at 25% 15%, ${light}, ${deep})`,
     };
+}
+
+/** A machine's own ground, for one drawn `bare` on it. */
+export function machineGround(kind: MachineKind): CSSProperties {
+    return ground(KINDS[kind]);
 }
 
 export type PictureProps = {

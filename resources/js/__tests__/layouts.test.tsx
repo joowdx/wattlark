@@ -12,6 +12,7 @@ import { FakeEventSource } from '@/__tests__/fakeEventSource';
 import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
 import type * as Nav from '@/lib/nav';
+import { SETUP } from '@/lib/setup';
 import type { Flash, Frame, SharedProps } from '@/types';
 
 // The two frames (T074; 011 US3): the side panel shows only sections whose route exists,
@@ -395,8 +396,40 @@ describe('AuthLayout', () => {
             'Your shop, live.',
         );
         const wall = container.querySelector('[data-part=pictures]')!;
-        expect(wall.querySelectorAll('[data-picture]')).toHaveLength(24);
-        expect(wall.querySelector('[data-picture=washer]')).toBeTruthy();
         expect(wall.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('f011 AS4-8 has a washer and a dryer at work amid still pictures of the shop', () => {
+        state.props = props();
+        state.flash = {};
+        const { container } = render(
+            <AuthLayout title="Sign in">
+                <form aria-label="Sign in" />
+            </AuthLayout>,
+        );
+        const wall = container.querySelector('[data-part=pictures]')!;
+        const machines = [
+            ...wall.querySelectorAll(
+                '[data-picture=washer], [data-picture=dryer]',
+            ),
+        ];
+
+        expect(
+            machines.map((machine) => machine.getAttribute('data-picture')),
+        ).toEqual(['washer', 'dryer']);
+        expect(machines[0].querySelector('[data-moves=water]')).toBeTruthy();
+        expect(machines[1].querySelector('[data-moves=heat]')).toBeTruthy();
+        const moving = [...wall.querySelectorAll('[data-moves]')];
+        expect(
+            moving.every((part) => machines.some((m) => m.contains(part))),
+        ).toBe(true);
+
+        const pages = [...wall.querySelectorAll('[data-setup-picture]')].map(
+            (picture) => picture.getAttribute('data-setup-picture'),
+        );
+        expect(new Set(pages)).toEqual(new Set(Object.keys(SETUP)));
+        expect(
+            wall.querySelectorAll('[data-picture=product]').length,
+        ).toBeGreaterThan(12);
     });
 });
