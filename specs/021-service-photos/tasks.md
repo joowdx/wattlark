@@ -560,11 +560,11 @@ the owner's Queue. Press Start: no button is left. Undo it: they are back.
 
 ### Server
 
-- [ ] T096 [P] [US4] Cases in `tests/fixtures/queue_orders.json`, read by `tests/f021_queue.rs` and
+- [X] T096 [P] [US4] Cases in `tests/fixtures/queue_orders.json`, read by `tests/f021_queue.rs` and
   `$UNIT/queue/OrderReplayTest.kt`: `f021_as4_15_…` whether photos can change, for each row of `data-model.md` "When
   photos can change", with both parts in one order, after an undo, after Not released, and as it was at an earlier time.
   Needs T083
-- [ ] T097 [US4] Work it out in `src/services/order_replay/` and `$APP/queue/OrderReplay.kt`, a pure function of the
+- [X] T097 [US4] Work it out in `src/services/order_replay/` and `$APP/queue/OrderReplay.kt`, a pure function of the
   steps and the kind of thing in both. Needs T096
 - [ ] T098 [P] [US4] Tests first in a new `tests/f021_changes.rs`, by `POST /records`: `f021_as4_13_…` add, replace and
   remove, the place each one gets, by an attendant who did not sell it, and the order in the answer; `f021_as4_14_…` the

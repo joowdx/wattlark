@@ -16,7 +16,22 @@ import org.junit.Test
 /** What its steps make of an order, over the examples that the server's tests read too (014 research R17). */
 class OrderReplayTest {
     @Serializable
-    private data class Examples(val orders: List<Example>)
+    private data class Examples(val orders: List<Example>, val photos: List<PhotoExample> = emptyList())
+
+    @Serializable
+    private data class PhotoExample(
+        val what: String,
+        val washes: Int,
+        val dries: Int,
+        val tracked: Boolean,
+        @SerialName("sold_ms") val soldMs: Long,
+        val entries: List<Made>,
+        val at: List<PhotosAt>,
+    )
+
+    /** Whether the photos of each part could change at a time. */
+    @Serializable
+    private data class PhotosAt(val ms: Long, val laundry: Boolean, val services: Boolean)
 
     @Serializable
     private data class Example(
@@ -81,7 +96,7 @@ class OrderReplayTest {
     @Serializable
     private data class Refused(val id: Int, val why: String)
 
-    private fun examples(file: String) = ApiJson.decodeFromString(Examples.serializer(), File("../../tests/fixtures/$file.json").readText()).orders
+    private fun examples(file: String) = ApiJson.decodeFromString(Examples.serializer(), File("../../tests/fixtures/$file.json").readText())
 
     @Test
     fun f014_as2_10_each_order_is_in_the_stage_its_steps_say() {
@@ -94,9 +109,25 @@ class OrderReplayTest {
         assertEquals(200, agreeing("queue_generated"))
     }
 
+    @Test
+    fun f021_as4_15_photos_can_change_until_the_work_of_their_part_starts() {
+        val examples = examples("queue_orders").photos
+        assertTrue(examples.size > 20)
+        for (example in examples) {
+            for (at in example.at) {
+                val byThen = example.entries.filter { it.tsMs <= at.ms }.sortedBy { it.arrivedMs }.map { it.entry() }
+
+                val now = replay(Sold(example.washes, example.dries, example.tracked, example.soldMs), byThen)
+
+                assertEquals("${example.what}, laundry at ${at.ms}", at.laundry, now.photosOpen(OrderPart.Laundry))
+                assertEquals("${example.what}, services at ${at.ms}", at.services, now.photosOpen(OrderPart.Services))
+            }
+        }
+    }
+
     /** How many orders the file has, whose steps all make of them what it says. */
     private fun agreeing(file: String): Int {
-        val examples = examples(file)
+        val examples = examples(file).orders
         for (example in examples) {
             val what = example.what
             // The server sends them in its own order; the app adds its own at the end.
@@ -129,7 +160,7 @@ class OrderReplayTest {
     /** The examples of services alone, and of both parts, are there and read. */
     @Test
     fun f021_as4_3_each_part_of_an_order_has_its_own_stage() {
-        val services = examples("queue_orders").filter { it.tracked }
+        val services = examples("queue_orders").orders.filter { it.tracked }
 
         assertTrue(services.any { it.washes + it.dries == 0 })
         assertTrue(services.any { it.laundry != null && it.laundry.stage != it.services?.stage })
