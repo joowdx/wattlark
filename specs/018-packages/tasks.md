@@ -433,9 +433,9 @@ its order and the stock of the picked product are as if it had been online.
 - [X] T075 Add the customer's name to every list of sales (FR-031, AS4-8), tests first: `tests/f018_names.rs`,
   `resources/js/__tests__/sale-names.test.tsx`, `SoldSheetTest.kt`; then `src/http/resources/sales.rs`, the web's lists
   and `$APP/ui/shift/`. The user asked for it after T070
-- [ ] T071 Run every automated check of `specs/018-packages/quickstart.md`, the whole suites included; then a review of
+- [X] T071 Run every automated check of `specs/018-packages/quickstart.md`, the whole suites included; then a review of
   the whole change by a fresh reader against constitution II, III and VII and the contracts, and fix what it finds
-- [ ] T072 Do M2, M3 and steps 1 to 12 of `specs/018-packages/quickstart.md` by hand on a check server with a
+- [X] T072 Do M2, M3 and steps 1 to 12 of `specs/018-packages/quickstart.md` by hand on a check server with a
   tablet, compare every screen with the mock-ups, and write the results into that file. Needs T071
 - [ ] T073 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
   tablet send what waits, stop the server, run `wattlark:rebuild`, start the new server and install app version 7 over
