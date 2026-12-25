@@ -6,6 +6,9 @@ What must hold is in [spec.md](spec.md), the texts are in [contracts/owner-web.m
 
 - Use a data folder of its own, never the shop's `data/`, and not the ports 8720, 8721 or 8730. `wattlark-check` in
   `.claude/launch.json` uses 8740 with `data/check`. Make a new database there, since tables have new names.
+- **Simulated meters**: `wattlark-simulated` in `.claude/launch.json` uses 8770 with `data/simulated` and
+  `WATTLARK_SIMULATED=true`. It asks nothing on the network. US1, US2 and US4 are checked there. Only US3 uses
+  `wattlark-check`, which has the real drivers.
 - The owner's Shelly measures an air conditioner. This program and whoever tests it only read it. Never press its
   switch or change its settings, and never put its password in a file, a command or a chat. Only the owner types it, on
   the page, and only the owner changes it, in the Shelly's own app (step 4 of US3).
@@ -44,11 +47,12 @@ Expected: all pass. `cargo test parity` finds a test for each of the 35 scenario
 
 ## By hand
 
-**US1**: Open Setup, Meters. No account is listed. Open a Tapo meter: login, maker, date and "used by 5 other meters".
-New password names the meters it counts for. Look through all pages for the word plug.
+**US1**: Open Setup, Meters. No account is listed. Open a meter with an account: login, maker, date and how many other
+meters use it. New password names the meters it counts for. Look through all pages for the word plug.
 
-**US2**: In an empty shop press Add meter. It scans at once. Type an address where nothing is, then that of the router,
-then that of a meter. Read which meters work. Give a wrong password and see that the form stays.
+**US2**: In an empty shop press Add meter. It scans at once. Type an address where nothing is, then that of something
+else, then that of a meter; `src/support/fake/check_meters.rs` has them. Read which meters work. Give a wrong password
+and see that the form stays.
 
 **US3, with the owner's Shelly**:
 
@@ -68,8 +72,8 @@ sqlite3 -readonly data/check/check.db "SELECT r.channel_id, count(*) AS seconds,
 A new address (AS3-4), a lost network and a switched off meter (AS3-3) are proved with the simulated Shelly, so that
 the air conditioner is left alone.
 
-**US4**: With simulated meters: `cargo test --test browser_f022_channels`. By hand once somebody has a meter with
-clamps. Until then the page says "Not tried yet".
+**US4**: With simulated meters: `cargo test --test browser_f022_channels`, then the meter with three channels on
+`wattlark-simulated`. With a real one once somebody has a meter with clamps. Until then the page says "Not tried yet".
 
 **An older shop**: Run `wattlark:rebuild` on a copy of a shop filled before this feature. All plugs are there as meters,
 with their machines and accounts, and the server reads them without a new password.
