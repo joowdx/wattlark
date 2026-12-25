@@ -172,8 +172,8 @@ that could be done before is missing.
 - The page is loaded again while the plugs found are listed: the page shows without the pop-up. Plugs already
   added are kept; the scan can be made again.
 - A machine is chosen for one found plug: the lists of the other plugs found no longer offer it.
-- Adding a found plug is refused, as when its machine was given another plug meanwhile: the message is at that
-  plug, and the others stay as they were.
+- Adding a found plug is refused, as when it was registered meanwhile: the message is at that plug, and the
+  others stay as they were.
 - The change history is broken, so changes are refused: the forms say so and why, as today.
 - Something other than an IPv4 address is typed: refused beside the field, and the form stays open.
 
