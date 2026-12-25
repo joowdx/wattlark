@@ -93,3 +93,38 @@ Change one byte of the file in `data/check/service-photos` and open it again: it
 refused with its reason and the sale stays.
 
 **After 30 days** (SC-007) is checked by tests that move the clock, on the server and on the tablet.
+
+## Results by hand, 2026-12-25 (T078)
+
+On a check server with its own data (port 8740). The owner's page was checked in a browser. **The app was checked on an
+emulator, not on the tablet**, which was in use, so its camera showed a drawn scene and not shoes.
+
+| Part | Where | Result |
+|---|---|---|
+| US1 settings, price list, change history | browser | Pass. The time (SC-001) is for the owner |
+| US2.1 camera opens at once; without a photo, Confirm names the line | app | Pass |
+| US2.2 two photos and a name; nothing in the gallery folders | app | Pass. The time (SC-002) is for the owner |
+| US2.3 tapped twice: two lines, one with 1 photo and one with 2 | app | Pass |
+| US2.4 sold while the server was off, then on again | app and browser | Pass: sent by itself within seconds, with its 3 photos |
+| US2.5 camera refused in Android's question, not in its settings | app and browser | Pass: "No photo: camera did not work" |
+| US2.6 a product | app | Pass: tap, Pay, Confirm |
+| US3 name required, and an item that asks for none | app and browser | Pass |
+| US4.1 Start, Done, Release, and Undo of each | app and browser | Pass. A step of the owner is seen in the app |
+| US4.2 wash and shoes together | browser, seen in the app | Pass |
+| US4.3 Released today, the last one on top | app and browser | Pass. The time (SC-010) is for the owner |
+| US4.4 finding by name or number | app and browser | Pass. The time (SC-005) is for the owner |
+| US4.5 more than 50 orders with photos | browser | Pass: the page in 52 ms. The app scrolls it; its time (SC-009) is for the tablet |
+| US4.6 tracking off | browser | Pass |
+| US5 looking back, and a file with one changed byte | browser | Pass |
+| The Counter: text file, SVG, 11 MB | browser | Pass |
+
+Found and mended:
+
+- The camera's picture covered the bar above it. On a bright scene its title and the way back could not be read.
+- The button for a photo showed a receipt. It shows a camera.
+- In the sheet of an order the photos touched the line above them.
+
+Smaller than the contract, and left: the change history names an item by its number, as it does for every other change of
+an item, where [owner-web.md](contracts/owner-web.md) writes its name.
+
+Not done: US2.7 (20 real photos), a second tablet, and all times above. They need the tablet and the owner (T080).

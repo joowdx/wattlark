@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +64,7 @@ private val NoPhoto.words: Int
 fun SoldPhotos(name: String, photos: List<ItemPhoto>, from: ShownPhotos, noPhoto: NoPhoto? = null) {
     if (photos.isEmpty() && noPhoto == null) return
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             photos.forEachIndexed { at, photo ->
                 if (!photo.isGone) SmallSoldPhoto(photo, stringResource(R.string.service_photo_spoken, at + 1, photos.size, name), from, onOpen = { open = at })
@@ -91,7 +92,7 @@ private fun SmallSoldPhoto(photo: ItemPhoto, spoken: String, from: ShownPhotos, 
         ) {
             when (now) {
                 is PhotoNow.Here -> Image(now.picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                PhotoNow.NotHere -> Icon(painterResource(R.drawable.ic_photo), contentDescription = null, tint = AppColors.SecondaryText)
+                PhotoNow.NotHere -> Icon(painterResource(R.drawable.ic_camera), contentDescription = null, tint = AppColors.SecondaryText)
                 PhotoNow.NotYet -> Unit
             }
         }

@@ -111,7 +111,7 @@ private fun NeedsPhoto(name: String, onClick: () -> Unit) {
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_photo), contentDescription = null, tint = AppColors.Warning, modifier = Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.ic_camera), contentDescription = null, tint = AppColors.Warning, modifier = Modifier.size(18.dp))
         Text(
             stringResource(R.string.service_photo_needed),
             style = MaterialTheme.typography.titleSmall,
@@ -133,7 +133,7 @@ private fun OneMore(item: AskingItem, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken },
     ) {
-        Icon(painterResource(R.drawable.ic_photo), contentDescription = null, modifier = Modifier.size(24.dp))
+        Icon(painterResource(R.drawable.ic_camera), contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }
 

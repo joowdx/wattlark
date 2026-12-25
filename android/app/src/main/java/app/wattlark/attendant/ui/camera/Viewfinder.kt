@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -127,7 +128,8 @@ fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit, enabled: Bo
 
 @Composable
 private fun Preview(controller: CameraController, failed: Boolean, modifier: Modifier) = Box(modifier = modifier) {
-    AndroidView(factory = { PreviewView(it).also { view -> view.controller = controller } }, modifier = Modifier.fillMaxSize())
+    // The camera's picture is larger than its place, and would cover the bar above it.
+    AndroidView(factory = { PreviewView(it).also { view -> view.controller = controller } }, modifier = Modifier.fillMaxSize().clipToBounds())
     if (failed) {
         NoticeText(
             stringResource(R.string.pay_no_photo_taken),
