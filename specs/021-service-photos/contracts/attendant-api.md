@@ -111,7 +111,8 @@ large one has a fingerprint, so only of it a change is seen.
 | Where | New |
 |---|---|
 | `orders[].items[]` | `tracked`, `photos`, `no_photo`; the item's picture comes from the catalogue, by `item_id` (018) |
-| `orders[].items[]` | also `line` and `part`, the places in the sale from 1 (`part` is null outside a package), and `asks_photo` as sold |
+| `orders[].items[]` | also `line` and `part`, the places in the sale from 1 (`part` is null outside a package), and `asks_photo` as sold. `line` is the number of `package_line.line_no` (018) |
+| `orders[].items[]` | `change_waiting`: a change of a photo of this item waits for the owner. The owner's decision raises the revision |
 | `orders[].items[].photos[]` | those that stand: `id`, `piece`, `sha256`, `state`: `waiting`, `here`, `missing` or `erased` |
 | `orders[].entries[].step` | also `started`, `finished` |
 

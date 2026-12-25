@@ -433,7 +433,7 @@ Services, start it, finish it and release it, and see it on top of Released.
   constitution II, III, VI and VII and the contracts, once. Needs all before
 - [ ] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
   owner's tablet, all but what needs the shop's own app and real shoes, compare the Queue with the mock-up, and
-  write the results into that file. Needs T077
+  write the results into that file. Needs T077, T115
 - [ ] T079 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
   tablet send what waits, stop the server, run `wattlark:rebuild`, start the new server and install app version 8 over
   the old one. Write what was compared into `specs/021-service-photos/quickstart.md`. Needs T078
@@ -706,7 +706,7 @@ item 2, and "Changed after the sale" has the old one, who and when.
 1. **MVP**: Phases 1 to 5: the owner says what is asked, and the tablet asks for it.
 2. It goes to the shop with Phase 6 at the earliest, so that photos of customers' things are erased in time.
 3. Phase 7 can follow on its own. If Phases 1 to 6 go to the shop before it, app version 8 is used up, the switch Track
-   in Queue is left out of the form until then, and Phase 7 takes version 9.
+   in Queue is left out of the form until then, and Phase 7 takes the next free version (022 takes 9).
 4. The owner sees working screens at three points: the form (T020), selling with a photo (T045) and the Queue (T076).
 5. Phases 9 to 13: the owner can try the numbered items after T090 (tablet) and T095 (Counter), and changing photos
    after T104 (the owner's Queue) and T108 (tablet). Nothing goes to the shop before T115.

@@ -89,8 +89,9 @@ no name is offered.
 7. Open an order that is To do. Add a photo to one item, take another again, and remove one; the only photo of a
    required one cannot be removed (AS4-13, AS4-14). Do the same in the owner's Queue.
 8. Start it: only looking is left. Undo: the buttons are back (AS4-15).
-9. Turn the connection off and replace a photo. Start the order on the owner's page, then turn the connection on: the
-   change waits for the owner (AS4-16). Undo the start and accept the change: the new photo is there.
+9. Turn the connection off, start the order on the owner's page, then replace a photo on the tablet and turn the
+   connection on: the change waits for the owner (AS4-16). Undo the start and accept the change: the new photo is
+   there. The other way round, replace without a connection, then start, then connect: the new photo is stored.
 
 **US5, looking back.** Open a sale as the owner. Each photo has its numbered item, its time and "The photo taken for
 this sale". Change one byte of the file in `data/check/service-photos` and open it again: it says that the file was

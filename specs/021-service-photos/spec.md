@@ -58,7 +58,7 @@ customers; phone numbers or other facts about the customer; other questions of t
 | 014 FR-002 and its assumption: services do not enter the queue | A tracked service does |
 | 014 AS3-1: a released order leaves the queue and is found by search only | It is also in the group Released |
 
-All else stays: the stages of washing and drying do not change, a recorded sale never changes, names are erased as
+All else stays: the stages of washing and drying do not change, the items and amounts of a recorded sale never change, names are erased as
 in 014 FR-020, receipt photos follow 015, and the check of sold against counted looks only at washes and dries.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -201,13 +201,15 @@ Services, start it, finish it and release it, and see it on top of Released.
 12. **AS4-12** **Given** an order under Released, **When** the attendant opens it, **Then** they can take the
     release back with Not released, as in 014 AS3-5.
 13. **AS4-13** **Given** an order whose service is still To do, **When** an attendant opens it in the app, or the owner
-    in the Queue on the web, **Then** they can add photos to each item, up to 5, and replace or remove one.
+    in the Queue on the web, **Then** they can add photos to each item, up to 5, and replace or remove one. An item
+    sold without asking for a photo cannot get one.
 14. **AS4-14** **Given** an item whose photo is required and that has only one, **When** they open that photo, **Then**
     it can be replaced and not removed, and the app says why.
 15. **AS4-15** **Given** such an order, **When** the service is started, or the first load is put in a machine, **Then**
     its photos can only be looked at. When that step is undone, they can change again.
 16. **AS4-16** **Given** no connection, **When** an attendant changes a photo, **Then** it shows at once and is sent
-    later. If the service had already started elsewhere by then, the change waits for the owner and is never lost.
+    later. A change made before the start is stored, also when it arrives after it. One made after the service had
+    started elsewhere waits for the owner. Neither is ever lost.
 
 ---
 
@@ -296,7 +298,7 @@ After the time to keep them, neither can be found.
   has one, each single item MUST have its own row under it, numbered from 1 when there is more than one, in the app and
   at the Counter, in the Queue, under Shift, and on the owner's pages of an order and of a sale.
 - **FR-028**: Adding one more MUST ask for its photo at once. A single item MUST be removable with its photos, and that
-  MUST be undoable.
+  MUST be undoable. One in a package MUST NOT be removable by itself.
 - **FR-008**: Only a photo taken at that moment MUST be accepted in the app, not one from the tablet's gallery,
   and photos MUST NOT appear in the gallery.
 - **FR-009**: Photos MUST work offline and MUST NOT delay recording or sending a sale.
@@ -334,8 +336,8 @@ After the time to keep them, neither can be found.
   device, and MUST work offline. The old photo MUST be kept as long as the others. The server MUST be able to show that
   each photo is the one that was taken.
 - **FR-030**: The owner MUST see all changes with the order and the sale, with the old photos. Attendants MUST see only
-  the photos that stand. A change made without a connection that comes too late MUST be
-  shown to the owner and never dropped. One made with a connection MUST be refused at once, with the reason. When a
+  the photos that stand. A change made without a connection before the start MUST be stored, also when it arrives
+  after it. One that was made after the start MUST be shown to the owner and never dropped. One made with a connection MUST be refused at once, with the reason. When a
   start becomes known only after a later change was stored, the change MUST stay and be marked for the owner.
 - **FR-017**: Photos MUST be visible only to the owner and the signed-in attendants of the shop, and MUST NOT be
   sent to anyone but the shop's server.
@@ -349,7 +351,7 @@ After the time to keep them, neither can be found.
 - **FR-025**: Lists MUST show a small copy of at most 20 KB, and MUST load the larger one only when an order or a
   sale is opened.
 - **FR-026**: A file added at the Counter MUST be checked by what it holds and made smaller on the server, by the
-  same rules as a shop icon (020 FR-002, FR-003).
+  same rules as a shop icon (020 FR-002, FR-003), except that SVG is refused.
 - **FR-019**: A sale MUST say when a photo of it has not arrived.
 - **FR-020**: A sale made on a tablet with older settings MUST be stored as it was made and MUST NOT be refused
   for a missing photo or name.
@@ -386,8 +388,8 @@ After the time to keep them, neither can be found.
   and a person who sees only it names the same damage as one who sees the shoes.
 - **SC-009**: A list of 50 orders with photos is shown within 1 second on the shop's tablet.
 - **SC-010**: An attendant finds an order released today without typing, in under 10 seconds.
-- **SC-011**: In 100% of tested cases no photo changes once the server knows that its service has started, unless the
-  owner accepts it. Each change is shown to the owner with who, when and the old photo, and with a mark when it turns out
+- **SC-011**: In 100% of tested cases no photo change made after the start of its service is stored once the server knows
+  of that start, unless the owner accepts it. Each change is shown to the owner with who, when and the old photo, and with a mark when it turns out
   to have been made after the start.
 
 ## Assumptions

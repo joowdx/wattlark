@@ -175,8 +175,8 @@ Worked out when asked, never stored.
 
 | State | When | Words for the owner |
 |---|---|---|
-| Waiting | no file yet, and its tablet is in use | Still on the tablet |
-| Never | no file, and its tablet was removed | Never arrived |
+| Waiting | no file yet, and the tablet that took it is in use: that of the change that brought it, else that of the sale | Still on the tablet |
+| Never | no file, and that tablet was removed, or the photo came from the web | Never arrived |
 | Here | the file is there and matches | The photo taken for this sale; for one that came later, "The photo taken for this change" |
 | Changed | the file does not match its fingerprint | This file was changed after it arrived |
 | Missing | a row says it arrived, but the file is gone | The file is missing on the server |

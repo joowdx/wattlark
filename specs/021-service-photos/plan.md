@@ -31,7 +31,7 @@ side for services and a group Released.
 **Primary Dependencies**: None new. `image` for pictures on the server, CameraX in the app, and the site's shadcn
 components are there.
 
-**Storage**: SQLite; migrations edited in place: three new tables, seven new columns in old ones, one table renamed, two
+**Storage**: SQLite; migrations edited in place: three new tables, nine new columns in old ones, one table renamed, two
 triggers and one check wider. Files in `data/service-photos`. Tablet: one new table and sealed files.
 
 **Testing**: `cargo test` (HTTP, actions, replay cases, browser with axe), vitest, Gradle unit tests, instrumented tests
