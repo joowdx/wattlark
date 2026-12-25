@@ -141,6 +141,10 @@ async fn f018_as1_7_a_package_needs_two_things(app: Application) {
         let page = add(&app, &kit, "package", parts).await;
         assert_eq!(line_error(&page, "parts").as_deref(), Some(few));
     }
+    let many = json!(vec![fixed(&kit.pos.wash, 1); 100]);
+    let page = add(&app, &kit, "package", many).await;
+    let most = "A package can have at most 99 lines in it.";
+    assert_eq!(line_error(&page, "parts").as_deref(), Some(most));
     assert_eq!(count("package_parts").await, 0);
     // Two of one item are two things.
     let two = json!([fixed(&kit.pos.wash, 2)]);

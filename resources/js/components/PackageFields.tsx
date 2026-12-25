@@ -113,8 +113,14 @@ export default function PackageFields({
     };
     const remove = (at: number) => {
         const after = parts[at + 1];
-        const adds = isChoice(parts[at]) ? 'add-choice' : 'add-part';
-        focusOn(after ? `${partId(after)}-remove` : `${id}-${adds}`);
+        const adds = [`${id}-add-part`, `${id}-add-choice`];
+
+        if (after) {
+            focusOn(`${partId(after)}-remove`);
+        } else {
+            focusOn(...(isChoice(parts[at]) ? adds.reverse() : adds));
+        }
+
         onChange(parts.filter((_, i) => i !== at));
     };
     const fieldsOf = (part: DraftPart, at: number) => {
@@ -204,19 +210,21 @@ export default function PackageFields({
 
 const has = (part: DraftPart, item: CatalogueItem) => part.usual === item.id;
 
-/** Moves the focus to an element that the next drawing brings or keeps. */
+/** Moves the focus to the first element that takes it, of those the next drawing brings or keeps. */
 function useFocusOnceDrawn() {
-    const wanted = useRef<string>(null);
+    const wanted = useRef<string[]>([]);
 
     useEffect(() => {
-        if (wanted.current) {
-            document.getElementById(wanted.current)?.focus();
-            wanted.current = null;
-        }
+        wanted.current.some((id) => {
+            document.getElementById(id)?.focus();
+
+            return document.activeElement?.id === id;
+        });
+        wanted.current = [];
     });
 
-    return (id: string) => {
-        wanted.current = id;
+    return (...ids: string[]) => {
+        wanted.current = ids;
     };
 }
 

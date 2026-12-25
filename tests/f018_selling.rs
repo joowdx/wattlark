@@ -224,7 +224,7 @@ async fn f018_as2_10_a_package_that_changed_is_checked_again(app: Application) {
     )
     .await;
     assert_eq!(answer["errors"]["lines.0.item_id"], json!([changed]));
-    let errors = on_the_counter(&app, &kit, &[old]).await;
+    let errors = on_the_counter(&app, &kit, std::slice::from_ref(&old)).await;
     assert_eq!(errors["_code"], "price_changed");
     assert_eq!(errors["lines.0.item_id"], changed);
 
@@ -233,6 +233,10 @@ async fn f018_as2_10_a_package_that_changed_is_checked_again(app: Application) {
         ..ItemChanges::default()
     };
     change(&kit, &standard, dearer).await;
+    // A page shows one message of a field, so it says both.
+    let both = format!("Price changed from ₱130.00 to ₱150.00. {changed}");
+    let errors = on_the_counter(&app, &kit, &[old]).await;
+    assert_eq!(errors["lines.0.item_id"], both);
     let parts = [
         holds(&kit.pos.wash, 1),
         holds(&kit.pos.dry, 1),

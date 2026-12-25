@@ -117,11 +117,24 @@ export type PartSold = { item_id: string; quantity: number };
 export const usualPicks = (parts: PackagePart[]): string[] =>
     parts.filter(isChoice).map((p) => p.usual ?? '');
 
-/** `picks` as the choices are now: one that its choice no longer has is empty. */
-export const presentPicks = (parts: PackagePart[], picks: string[]): string[] =>
-    parts
-        .filter(isChoice)
-        .map((p, i) => (p.items.includes(picks[i]) ? picks[i] : ''));
+/** The names of the choices, in their order. */
+export const choiceNames = (parts: PackagePart[]): string[] =>
+    parts.filter(isChoice).map((p) => p.name);
+
+/**
+ * `picks`, made in the choices named `picked`, as the choices are now: empty where the choice is new or
+ * no longer has the product.
+ */
+export const presentPicks = (
+    parts: PackagePart[],
+    picked: string[],
+    picks: string[],
+): string[] =>
+    parts.filter(isChoice).map((p, i) => {
+        const at = picked[i] === p.name ? i : picked.indexOf(p.name);
+
+        return p.items.includes(picks[at]) ? picks[at] : '';
+    });
 
 /** What is in one package with `picks`, one for each choice. */
 export function partsSold(parts: PackagePart[], picks: string[]): PartSold[] {

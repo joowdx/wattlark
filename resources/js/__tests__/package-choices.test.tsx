@@ -159,11 +159,11 @@ describe('a choice in the form of a package', () => {
         priced('wash', 'washer', 'Wash', 60),
     ];
 
-    const prices = (parts: PackagePart[] = [], pesos = 140) =>
+    const prices = (parts: PackagePart[] = [], pesos = 140, others = ITEMS) =>
         render(
             <Catalogue
                 items={[
-                    ...ITEMS,
+                    ...others,
                     priced('full', 'package', 'Full', pesos, {
                         icon: 'package',
                         colour: 7,
@@ -344,6 +344,19 @@ describe('a choice in the form of a package', () => {
         );
     });
 
+    it('the focus goes to the other button when no choice can be added', () => {
+        const retired = ITEMS.map((i) =>
+            i.kind === 'product' ? { ...i, active: false } : i,
+        );
+        prices([one('wash'), DETERGENT], 140, retired);
+        press('Edit Full');
+        press('Remove Detergent');
+
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: 'Add an item' }),
+        );
+    });
+
     it('f018 AS3-2 the price counts the usual product', () => {
         edit([one('wash'), one('dry'), DETERGENT]);
         expect(field('Price').value).toBe('140.00');
@@ -496,5 +509,17 @@ describe('a choice at the Counter', () => {
         choose(select('Detergent'), 'Tide');
         expect(record().disabled).toBe(false);
         expect(sentItems()).toEqual([[1, 'wash', 'tide', 'dry']]);
+    });
+
+    it('f018 AS2-10 a pick stays in its own choice when another one is removed', () => {
+        const extra = { ...DETERGENT, name: 'Extra' };
+        const { rerender } = render(
+            form({ ...FULL, parts: [one('wash'), DETERGENT, extra] }),
+        );
+        tap();
+        choose(select('Extra'), 'Tide');
+        rerender(form({ ...FULL, parts: [one('wash'), extra] }));
+
+        expect(sentItems()).toEqual([[1, 'wash', 'tide']]);
     });
 });

@@ -20,6 +20,8 @@ use crate::services::sales_ledger;
 /// The most and the fewest of one item in a package.
 const QUANTITIES: std::ops::RangeInclusive<i64> = 1..=99;
 const NAME_LENGTH: usize = 40;
+/// As many as a line of a sale can have.
+const MOST_PARTS: usize = 99;
 
 /// One part as the owner filled it in. With a name it is a choice of `items`.
 #[derive(Clone, Debug)]
@@ -170,6 +172,9 @@ async fn check(shop: Uuid, parts: &[NewPart]) -> laravel::Result<()> {
     let units = parts.iter().map(|p| p.quantity.max(0));
     if units.fold(0_i64, i64::saturating_add) < 2 {
         errors.add("parts", "A package needs at least two things in it.");
+    }
+    if parts.len() > MOST_PARTS {
+        errors.add("parts", "A package can have at most 99 lines in it.");
     }
     let mut fixed = HashSet::new();
     for (i, part) in parts.iter().enumerate() {

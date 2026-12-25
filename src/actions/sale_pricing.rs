@@ -43,6 +43,7 @@ pub async fn price_lines(
             continue;
         }
         let unit = Money(line.shown_minor);
+        let mut changed = Vec::new();
         if made.waited() {
             if !made.accepted_despite(HeldReason::UnknownPrice)
                 && !item.had_price(unit.0, made.ms).await?
@@ -57,27 +58,30 @@ pub async fn price_lines(
             if price.price_minor != unit.0 {
                 let shown = unit.format(&shop.currency);
                 let now = Money(price.price_minor).format(&shop.currency);
-                errors.add(
-                    item_field.clone(),
-                    format!("Price changed from {shown} to {now}."),
-                );
-                price_changed = true;
+                changed.push(format!("Price changed from {shown} to {now}."));
             }
         }
         let parts = match sale_packages::check(&item, &line.parts, made).await? {
-            Ok(parts) => parts,
+            Ok(parts) => Some(parts),
             Err(Misfit::Unknown) => return Err(unknown_parts(&item)),
             Err(Misfit::Invalid(message)) => {
                 errors.add(format!("lines.{i}.parts"), message);
-                continue;
+                None
             }
             Err(Misfit::Changed) => {
-                let message = format!("What is in {} changed. Check the sale again.", item.name);
-                errors.add(item_field, message);
-                price_changed = true;
-                continue;
+                changed.push(format!(
+                    "What is in {} changed. Check the sale again.",
+                    item.name
+                ));
+                None
             }
         };
+        // One message: a page shows only the first one of a field.
+        if !changed.is_empty() {
+            errors.add(item_field.clone(), changed.join(" "));
+            price_changed = true;
+        }
+        let Some(parts) = parts else { continue };
         for kind in [MachineKind::Washer, MachineKind::Dryer] {
             let mut sold = parts.iter().map(|part| part.item.kind).chain([item.kind]);
             if sold.any(|sold| sold.machine() == Some(kind))

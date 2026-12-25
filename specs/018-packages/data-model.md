@@ -63,6 +63,7 @@ What was in a package when it was sold. Append-only.
 | Rule | Answer |
 |---|---|
 | the parts add up to 2 units or more | `422`, field `parts`: `A package needs at least two things in it.` |
+| at most 99 parts, as many as a line of a sale can have | `422`, field `parts`: `A package can have at most 99 lines in it.` |
 | each item is of this shop, not retired, not a package | `422`, field `parts.{i}` |
 | a quantity is 1 to 99, and a choice's name 1 to 40 characters | `422`, field `parts.{i}.quantity` or `parts.{i}.name`, `Use a number from 1 to 99.` or `Use 1 to 40 characters.` |
 | the same item is in one fixed part only | `422`, field `parts.{i}`: `Wash is already in it. Change how many instead.` |

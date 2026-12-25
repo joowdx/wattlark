@@ -47,7 +47,8 @@ The same package can be on several lines.
 | fits none from before the sale | `409 price_changed` | held, `unknown_parts` |
 
 `409 price_changed`: as today, with, under `errors["lines.{i}.item_id"]`, the message
-`What is in Full changed. Check the sale again.` The app loads the catalogue again and shows the difference.
+`What is in Full changed. Check the sale again.` If its price changed too, that message stands before this one,
+in the same text. The app loads the catalogue again and shows the difference.
 
 The answer's `on_hand` has every product that left the stock, also those in packages.
 

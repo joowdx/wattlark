@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { lineLike, partsSold, presentPicks, usualPicks } from '@/lib/packages';
+import {
+    choiceNames,
+    lineLike,
+    partsSold,
+    presentPicks,
+    usualPicks,
+} from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
 import type { CounterItem } from '@/types';
 
@@ -11,6 +17,8 @@ type Draft = {
     quantity: string;
     /** The product picked in each choice of a package, in their order; empty when it is gone. */
     picks: string[];
+    /** The names of those choices when they were picked in. */
+    choices: string[];
 };
 
 /** A line of the sale being rung up. */
@@ -30,14 +38,16 @@ export function useSaleLines(items: CounterItem[]) {
     const byId = new Map(items.map((item) => [item.id, item]));
     const lines = drafts.map((draft): CounterLine => {
         const item = byId.get(draft.item_id);
-        const picks = presentPicks(item?.parts ?? [], draft.picks);
+        const parts = item?.parts ?? [];
+        const picks = presentPicks(parts, draft.choices, draft.picks);
         const units = Number.parseInt(draft.quantity, 10) || 0;
 
         return {
             ...draft,
             item,
             picks,
-            parts: partsSold(item?.parts ?? [], picks),
+            choices: choiceNames(parts),
+            parts: partsSold(parts, picks),
             units,
             minor: units * (item?.price.minor ?? 0),
         };
@@ -59,7 +69,13 @@ export function useSaleLines(items: CounterItem[]) {
 
         setDrafts([
             ...drafts,
-            { key: next, item_id: item.id, quantity: '1', picks },
+            {
+                key: next,
+                item_id: item.id,
+                quantity: '1',
+                picks,
+                choices: choiceNames(item.parts ?? []),
+            },
         ]);
         setNext(next + 1);
     };
@@ -74,7 +90,9 @@ export function useSaleLines(items: CounterItem[]) {
             drafts
                 .filter((d) => d.key !== same?.key)
                 .map((d) =>
-                    d.key === line.key ? { ...d, picks, quantity } : d,
+                    d.key === line.key
+                        ? { ...d, picks, choices: line.choices, quantity }
+                        : d,
                 ),
         );
     };
