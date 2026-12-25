@@ -1,7 +1,7 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019 and 020 has a test named after it (Kotlin ones too), or
-//! is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
-//! not read them as tests.
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019 and 020 has a test named after it (Kotlin ones
+//! too), or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the
+//! check of this very file does not read them as tests.
 
 use std::fs;
 use std::path::{Path, PathBuf};
