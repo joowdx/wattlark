@@ -693,6 +693,8 @@ export type StockRow = {
         below_zero: boolean;
         last_count_ms: number | null;
     };
+    /** Off the price list, with units left. */
+    retired: boolean;
     missing: number;
     missing_value: Money;
     surplus: number;

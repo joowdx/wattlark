@@ -1,8 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import StockIndex from '@/pages/Stock/Index';
 import StockShow from '@/pages/Stock/Show';
-import type { ShopSummary, StockEntryRow, StockReport } from '@/types';
+import type {
+    ShopSummary,
+    StockEntryRow,
+    StockReport,
+    StockRow,
+} from '@/types';
 
 // One product's entries (010 AS6-2): each shows its reason or note.
 
@@ -15,7 +21,12 @@ vi.mock('@/components/SalesTabs', () => ({ default: () => null }));
 vi.mock('@inertiajs/react', () => ({
     Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
     router: {},
-    useForm: () => ({ data: {}, errors: {}, processing: false }),
+    useForm: () => ({
+        data: {},
+        errors: {},
+        processing: false,
+        transform: () => {},
+    }),
     usePage: () => ({
         props: { currentShop: { id: 'shop-1', time_zone: 'Asia/Manila' } },
     }),
@@ -35,11 +46,11 @@ const report: StockReport = {
     surplus_value: zero,
 };
 
-function show(
+function entryRow(
     entry: Partial<StockEntryRow['entry']>,
     more: Partial<StockEntryRow> = {},
-) {
-    const row: StockEntryRow = {
+): StockEntryRow {
+    return {
         entry: {
             id: 'entry-1',
             item_id: 'item-1',
@@ -65,6 +76,13 @@ function show(
         reversible: false,
         ...more,
     };
+}
+
+function show(...row: Parameters<typeof entryRow>) {
+    renderEntries([entryRow(...row)]);
+}
+
+function renderEntries(entries: StockEntryRow[]) {
     render(
         <StockShow
             shop={{ id: 'shop-1', time_zone: 'Asia/Manila' } as ShopSummary}
@@ -78,12 +96,26 @@ function show(
             filters={{ from: null, to: null }}
             fields={{}}
             report={report}
-            entries={[row]}
+            entries={entries}
         />,
     );
 }
 
 describe('a stock entry', () => {
+    it('stands in the order the server gives, the newest first', () => {
+        const [older, newer] = ['First note', 'Second note'].map((note, i) =>
+            entryRow({ id: `entry-${i}`, note }),
+        );
+        renderEntries([newer, older]);
+        const [first, second] = [/Second note/, /First note/].map((note) =>
+            screen.getByText(note),
+        );
+        expect(
+            first.compareDocumentPosition(second) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
     it('shows the note of a delivery', () => {
         show({ note: 'DR 1234' });
         expect(screen.getByText('DR 1234')).toBeTruthy();
@@ -132,5 +164,45 @@ describe('a stock entry', () => {
     it('shows the reason of a write-off without a note', () => {
         show({ type: 'write_off', delta: -1, reason: 'damaged' });
         expect(screen.getByText('Damaged')).toBeTruthy();
+    });
+});
+
+describe('the stock list', () => {
+    const row = (name: string, retired: boolean): StockRow => ({
+        item: {
+            id: name,
+            name,
+            unit: 'sachet',
+            icon: null,
+            colour: null,
+            low_stock: null,
+            on_hand: 7,
+            low: false,
+            below_zero: false,
+            last_count_ms: null,
+        },
+        retired,
+        missing: 0,
+        missing_value: zero,
+        surplus: 0,
+        surplus_value: zero,
+    });
+
+    it('marks a retired product that has units left and counts it apart', () => {
+        render(
+            <StockIndex
+                shop={{ id: 'shop-1', time_zone: 'Asia/Manila' } as ShopSummary}
+                filters={{ from: null, to: null }}
+                fields={{}}
+                rows={[row('Detergent', false), row('Starch', true)]}
+                reasons={['damaged']}
+            />,
+        );
+
+        expect(screen.getAllByText('Retired')).toHaveLength(1);
+        expect(screen.getByText('Starch').closest('tr')?.textContent).toContain(
+            'Retired',
+        );
+        expect(screen.getByText('1 product · 1 retired')).toBeTruthy();
     });
 });

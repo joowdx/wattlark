@@ -81,12 +81,24 @@ pub struct StockRow {
 
 impl StockRow {
     /// The shop's active products by name.
-    pub async fn all(shop: &Shop) -> laravel::Result<Vec<Self>> {
+    pub async fn active(shop: &Shop) -> laravel::Result<Vec<Self>> {
+        Self::load(shop, |item, _| item.active).await
+    }
+
+    /// The active products, and after them the retired ones that still have units (AS2-5).
+    pub async fn active_or_left(shop: &Shop) -> laravel::Result<Vec<Self>> {
+        Self::load(shop, |item, units| item.active || units != 0).await
+    }
+
+    async fn load(
+        shop: &Shop,
+        listed: impl Fn(&CatalogueItem, i64) -> bool,
+    ) -> laravel::Result<Vec<Self>> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let last_counts = last_counts(shop.id).await?;
         let products = CatalogueItem::query()
             .filter(CatalogueItem::shop_id.eq(shop.id))
-            .filter(CatalogueItem::active.eq(true))
+            .order_by(CatalogueItem::active.desc())
             .order_by(CatalogueItem::name)
             .get()
             .await?;
@@ -95,18 +107,20 @@ impl StockRow {
             .filter(|item| item.kind.stocked())
             .map(|item| {
                 let units = on_hand.get(&item.id).copied().unwrap_or(0);
-                Self {
-                    low: item.low_stock.is_some_and(|level| units <= level),
-                    below_zero: units < 0,
-                    last_count_ms: last_counts.get(&item.id).copied(),
-                    on_hand: units,
-                    id: item.id,
-                    name: item.name,
-                    unit: item.unit,
-                    icon: item.icon,
-                    colour: item.colour,
-                    low_stock: item.low_stock,
-                }
+                (item, units)
+            })
+            .filter(|(item, units)| listed(item, *units))
+            .map(|(item, units)| Self {
+                low: item.active && item.is_low(units),
+                below_zero: units < 0,
+                last_count_ms: last_counts.get(&item.id).copied(),
+                on_hand: units,
+                id: item.id,
+                name: item.name,
+                unit: item.unit,
+                icon: item.icon,
+                colour: item.colour,
+                low_stock: item.low_stock,
             })
             .collect())
     }

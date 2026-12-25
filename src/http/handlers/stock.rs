@@ -40,7 +40,7 @@ pub async fn index(
     let shrinkage = shop_shrinkage(shop.id, from_ms, to_ms).await?;
     let money = |minor: i64| MoneyResource::new(Money(minor), &shop.currency);
     let mut rows = Vec::new();
-    for row in StockRow::all(&shop).await? {
+    for row in StockRow::active_or_left(&shop).await? {
         let item = CatalogueItem::find_or_fail(row.id).await?;
         let unit_price = price(&item).await?;
         let s = shrinkage.get(&row.id).copied().unwrap_or_default();
@@ -49,6 +49,7 @@ pub async fn index(
             "missing_value": money(s.missing * unit_price),
             "surplus": s.surplus,
             "surplus_value": money(s.surplus * unit_price),
+            "retired": !item.active,
             "item": row,
         }));
     }
