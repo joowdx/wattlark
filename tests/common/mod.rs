@@ -1,7 +1,7 @@
 //! What the action tests share: an owner, a shop, a fake LAN and a recorder polling it.
 #![allow(dead_code)]
 
-pub mod plug_shop;
+pub mod meter_shop;
 
 use laravel::str::Uuid;
 

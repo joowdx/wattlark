@@ -98,7 +98,7 @@ impl Tpap {
         if base64("dev_confirm", dev_confirm)? != proof.expected_confirm {
             tracing::warn!(
                 device = ip,
-                "the plug's TPAP confirmation does not match the password"
+                "the meter's TPAP confirmation does not match the password"
             );
             return Err(DriverError::Auth);
         }

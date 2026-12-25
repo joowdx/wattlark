@@ -28,7 +28,7 @@ pub async fn page(shop: &Shop, f: ShopEventFilter) -> laravel::Result<Vec<Event>
     Event::page(EventFilter {
         shop: shop.id,
         machine: f.machine,
-        plug: None,
+        meter: None,
         kind: f.kind,
         cause: f.cause,
         from_ms,

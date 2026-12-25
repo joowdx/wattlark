@@ -1,4 +1,4 @@
-//! Ported from `contract_us3.rs` (T052): status, the live feed and plug enable/disable in 001
+//! Ported from `contract_us3.rs` (T052): status, the live feed and meter enable/disable in 001
 //! contracts/http-api.md (events and readings are in f001_api_us3_history.rs).
 use laravel::str::Uuid;
 
@@ -24,7 +24,7 @@ const STATUS: [&str; 9] = [
 #[laravel::test]
 async fn status_route(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let idle = t.create_machine(f.shop, "Dryer 9").await;
     t.run_secs(2).await;
 
@@ -70,7 +70,7 @@ async fn status_route(app: Application) {
 #[laravel::test]
 async fn live_route_sends_state_then_readings(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
 
     let opening = LiveEvent::opening(f.shop, t.recorder.live().snapshot());
@@ -122,7 +122,7 @@ async fn live_route_sends_state_then_readings(app: Application) {
     assert!(next["ts_ms"].as_i64().unwrap() > ts);
 
     // A state change is pushed too.
-    f.plug.set(|p| p.relay_on = false);
+    f.meter.set(|p| p.relay_on = false);
     t.step().await;
     assert_eq!(next_event("state").await["state"], "relay_off");
 
@@ -135,10 +135,10 @@ async fn live_route_sends_state_then_readings(app: Application) {
 #[laravel::test]
 async fn enable_disable_routes(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
-    let disable = format!("/api/devices/{}/disable", f.device);
-    let enable = format!("/api/devices/{}/enable", f.device);
+    let disable = format!("/api/meters/{}/disable", f.device);
+    let enable = format!("/api/meters/{}/enable", f.device);
 
     let (a0, e0) = (count("audit_log").await, count("events").await);
     let r = t.post(&disable, json!({})).await;
@@ -161,10 +161,10 @@ async fn enable_disable_routes(app: Application) {
     assert_eq!(r.json()["enabled"], true);
     assert_eq!(count("audit_log").await, a0 + 2);
     assert_eq!(count("events").await, e0 + 2);
-    let devices = t.get(&format!("/api/shops/{}/devices", f.shop)).await;
+    let devices = t.get(&format!("/api/shops/{}/meters", f.shop)).await;
     assert_eq!(devices.json()[0]["enabled"], true);
 
-    for path in ["/api/devices/999/enable", "/api/devices/999/disable"] {
+    for path in ["/api/meters/999/enable", "/api/meters/999/disable"] {
         t.post(path, json!({})).await.assert_status(404);
     }
     assert_eq!(count("audit_log").await, a0 + 2);
@@ -191,7 +191,7 @@ fn drain(
 #[laravel::test]
 async fn a_reading_about_once_a_second_and_a_state_only_on_change(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
     let mut feed = t.recorder.live().subscribe();
 
@@ -209,12 +209,12 @@ async fn a_reading_about_once_a_second_and_a_state_only_on_change(app: Applicati
 #[laravel::test]
 async fn disabling_a_device_sends_disabled(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
     let mut feed = t.recorder.live().subscribe();
 
     let at = t.now();
-    let disable = format!("/api/devices/{}/disable", f.device);
+    let disable = format!("/api/meters/{}/disable", f.device);
     t.post(&disable, json!({})).await.assert_ok();
     t.step().await;
     let states: Vec<Value> = drain(&mut feed, f.shop)

@@ -1,5 +1,5 @@
 //! The words of a reconciliation (004): verdicts with their possible causes, the counted figure,
-//! why the plug could not see, cycle flags and sale states.
+//! why the meter could not see, cycle flags and sale states.
 
 use crate::actions::reconciliations::{Cause, Verdict};
 use crate::models::{GapCause, SaleState};
@@ -7,7 +7,7 @@ use crate::models::{GapCause, SaleState};
 pub const IN_GRACE: &str = "Started after the close, counted in this shift";
 pub const MAYBE_UNMARKED: &str = "A sold load may have been started without being marked.";
 
-/// The verdict; `scope` is "this shift" or "these days", for the time the plug could not see.
+/// The verdict; `scope` is "this shift" or "these days", for the time the meter could not see.
 pub fn verdict(v: Verdict, by: Option<i64>, unknown_ms: i64, scope: &str) -> String {
     let by = by.unwrap_or_default();
     match v {
@@ -15,7 +15,7 @@ pub fn verdict(v: Verdict, by: Option<i64>, unknown_ms: i64, scope: &str) -> Str
         Verdict::NotValidated => "Count not validated".to_owned(),
         Verdict::MoreCounted => format!("{by} more counted than sold"),
         Verdict::CannotCheck => format!(
-            "Cannot be checked: the plug could not see {} of {scope}",
+            "Cannot be checked: the meter could not see {} of {scope}",
             span(unknown_ms)
         ),
         Verdict::MoreSold => format!("{by} more sold than counted"),
@@ -24,13 +24,13 @@ pub fn verdict(v: Verdict, by: Option<i64>, unknown_ms: i64, scope: &str) -> Str
     }
 }
 
-/// What may explain the verdict; for "Not metered", whether no plug was fitted at all.
-pub fn verdict_causes(v: Verdict, no_plug: bool) -> Option<String> {
+/// What may explain the verdict; for "Not metered", whether no meter was fitted at all.
+pub fn verdict_causes(v: Verdict, no_meter: bool) -> Option<String> {
     let words = match v {
         Verdict::MoreCounted => "a possible unpaid run",
         Verdict::MoreSold => "a machine fault, a customer who left, or a mistaken entry",
-        Verdict::NotMetered if no_plug => "no plug fitted",
-        Verdict::NotMetered => "plug disabled for the whole period",
+        Verdict::NotMetered if no_meter => "no meter fitted",
+        Verdict::NotMetered => "meter disabled for the whole period",
         Verdict::NotValidated => "general profile, not checked on this machine",
         Verdict::Uncertain => "the sales fall inside the counted range",
         Verdict::CannotCheck | Verdict::Matches => return None,
@@ -54,16 +54,16 @@ pub fn counted(high: i64, low: i64, at_least: bool) -> String {
 pub fn stretch_cause(c: Cause) -> &'static str {
     let gap = |g| super::cause(g);
     match c {
-        Cause::PlugUnreachable => gap(GapCause::PlugUnreachable),
-        Cause::PlugError => gap(GapCause::PlugError),
+        Cause::MeterUnreachable => gap(GapCause::MeterUnreachable),
+        Cause::MeterError => gap(GapCause::MeterError),
         Cause::AuthFailed => gap(GapCause::AuthFailed),
-        Cause::PlugRestarted => gap(GapCause::PlugRestarted),
+        Cause::MeterRestarted => gap(GapCause::MeterRestarted),
         Cause::ServerStopped => gap(GapCause::ServerStopped),
         Cause::ServerOffline => gap(GapCause::ServerOffline),
         Cause::RouterUnreachable => gap(GapCause::RouterUnreachable),
-        Cause::RelayOff => "Plug switched off",
-        Cause::PlugDisabled => "Plug disabled",
-        Cause::NoPlug => "No plug fitted",
+        Cause::RelayOff => "Meter switched off",
+        Cause::MeterDisabled => "Meter disabled",
+        Cause::NoMeter => "No meter fitted",
     }
 }
 

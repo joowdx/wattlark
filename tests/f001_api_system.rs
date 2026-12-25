@@ -36,7 +36,7 @@ async fn storage_low() -> Vec<(Uuid, Option<Uuid>, Option<i64>)> {
         .await
         .unwrap()
         .into_iter()
-        .map(|e| (e.shop_id, e.device_id, e.ended_ms))
+        .map(|e| (e.shop_id, e.meter_id, e.ended_ms))
         .collect();
     rows.sort();
     rows
@@ -76,7 +76,7 @@ async fn health_needs_no_auth_and_has_only_its_fields(app: Application) {
 #[laravel::test]
 async fn health_reports_low_storage_and_one_event_per_shop(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let other = t.create_shop("Second shop").await;
     t.run_secs(60).await;
     let n = count("readings").await as u64;
@@ -133,7 +133,7 @@ async fn health_reports_low_storage_and_one_event_per_shop(app: Application) {
 #[laravel::test]
 async fn health_when_free_space_cannot_be_read(app: Application) {
     let t = Api::with_owner(&app).await;
-    t.register_plug().await;
+    t.register_meter().await;
     t.run_secs(5).await;
     t.free.set(None);
     let r = health(&app).await;

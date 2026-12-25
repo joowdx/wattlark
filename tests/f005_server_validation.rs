@@ -72,21 +72,21 @@ async fn f005_blank_sign_in_refused_by_the_server(app: Application) {
 }
 
 #[laravel::test]
-async fn f005_blank_plug_mac_refused_by_the_server(app: Application) {
+async fn f005_blank_meter_mac_refused_by_the_server(app: Application) {
     let k = kit().await;
     app.swap(k.drivers.clone());
     app.swap(k.recorder.clone());
     let owner = User::find(k.owner).await.unwrap().unwrap();
     let account = k.account(k.shop.id, USERNAME).await;
     Machine::factory().recycle(&k.shop).create().await.unwrap();
-    let plugs = format!("/shops/{}/plugs", k.shop.id);
+    let meters = format!("/shops/{}/meters", k.shop.id);
     let account = account.id.to_string();
     let form = [
         ("mac", ""),
         ("driver", FAKE_DRIVER),
         ("account_id", account.as_str()),
     ];
-    let request = app.post(&plugs).acting_as(&owner).form(form);
-    let page = refused_on(&plugs, request).await;
+    let request = app.post(&meters).acting_as(&owner).form(form);
+    let page = refused_on(&meters, request).await;
     assert!(errors(&page).get("mac").is_some(), "{}", errors(&page));
 }

@@ -5,7 +5,7 @@ mod f004_common;
 
 use std::time::Instant;
 
-use app::models::{ApplianceProfile, GapCause, Machine, MachineKind, Plug, Shift};
+use app::models::{ApplianceProfile, GapCause, Machine, MachineKind, Meter, Shift};
 use f004_common::witness::Mark;
 use f004_common::*;
 use laravel::inertia::AssertablePage;
@@ -46,10 +46,10 @@ async fn f004_as4_1_six_entries_in_time_order(app: Application) {
     k.cycle(&k.washer2, "08:20", "09:00").await;
     k.cycle(&k.washer2, "09:30", "10:10").await;
     k.gap(
-        &k.plugs[1],
+        &k.meters[1],
         "10:30",
         Some("10:50"),
-        GapCause::PlugUnreachable,
+        GapCause::MeterUnreachable,
     )
     .await;
     k.sell(&s, &k.washer2, 1, "11:00").await;
@@ -80,7 +80,7 @@ async fn f004_as4_1_six_entries_in_time_order(app: Application) {
         .map(|t| k.at(t))
         .collect();
     assert_eq!(times, want);
-    assert_eq!(list[3]["stretch"]["cause"], "plug_unreachable");
+    assert_eq!(list[3]["stretch"]["cause"], "meter_unreachable");
     assert_eq!(list[1]["ended_ms"], k.at("09:00"));
 }
 
@@ -120,7 +120,7 @@ async fn f004_as4_3_nothing_is_paired_and_no_mode_is_named(app: Application) {
     k.cycle_marked(&k.washer1, "09:01", "09:40", &[Mark::Boundary])
         .await;
     k.unrecognised(&k.washer1, "10:00", "10:05").await;
-    k.gap(&k.plugs[0], "11:00", Some("11:10"), GapCause::PlugError)
+    k.gap(&k.meters[0], "11:00", Some("11:10"), GapCause::MeterError)
         .await;
     let s = k.close(&s, "14:00").await;
 
@@ -273,8 +273,8 @@ async fn f004_sc005_ten_machines_two_hundred_sales_under_two_seconds(app: Applic
             .create()
             .await
             .unwrap();
-        let plug = Plug::factory().recycle(&k.p.shop).create().await.unwrap();
-        assign(&m, &plug, since).await;
+        let meter = Meter::factory().recycle(&k.p.shop).create().await.unwrap();
+        assign(&m, &meter, since).await;
         machines.push(m);
     }
     let s = k.shift(&k.p.ana, "06:00").await;

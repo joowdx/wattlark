@@ -15,24 +15,24 @@ const SCAN: Fix = {
 
 /** By the cause, or by the status where there is none. */
 const FIXES: Partial<Record<string, Fix>> = {
-    plug_unreachable: SCAN,
-    plug_restarted: SCAN,
+    meter_unreachable: SCAN,
+    meter_restarted: SCAN,
     router_unreachable: { advice: `Check that the router is on. ${AGAIN}` },
     server_offline: {
         advice: `Check the server's cable or Wi-Fi. ${AGAIN}`,
     },
-    no_plug: {
-        advice: 'It is recorded once a plug is fitted.',
-        button: 'Fit a plug',
+    no_meter: {
+        advice: 'It is recorded once a meter is fitted.',
+        button: 'Fit a meter',
     },
 };
 
 /** Whether nothing is recorded for a machine until something is done or comes back. */
 export function needsLook({ code }: MachineStatus): boolean {
-    return code === 'offline' || code === 'no_plug' || code === 'no_reading';
+    return code === 'offline' || code === 'no_meter' || code === 'no_reading';
 }
 
-/** What to do about a status that needs a look; `login` is the account its plug is read with. */
+/** What to do about a status that needs a look; `login` is the account its meter is read with. */
 export function fixFor(
     { code, cause }: MachineStatus,
     login = 'its account',

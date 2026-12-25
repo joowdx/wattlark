@@ -6,15 +6,15 @@ mod queue;
 use laravel::db;
 use laravel::str::Uuid;
 
-use crate::actions::reconciliations::{AssignmentIn, EventIn, Inputs, MachineIn, Period, ShiftIn};
-use crate::models::{ApplianceProfile, Assignment, Event, Machine, Shift};
+use crate::actions::reconciliations::{EventIn, FittingIn, Inputs, MachineIn, Period, ShiftIn};
+use crate::models::{ApplianceProfile, Event, Fitting, Machine, Shift};
 use crate::services::shift_places;
 
 pub struct ReconciliationInputs;
 
 impl ReconciliationInputs {
     /// The rows of `shop` for `period`: its shifts with those open at the same time and those
-    /// beside them, the runs put in a machine in that time, and what the plugs witnessed from the
+    /// beside them, the runs put in a machine in that time, and what the meters witnessed from the
     /// first opening to the last close plus `grace_ms` (or to now while open).
     pub async fn load(
         shop: Uuid,
@@ -111,13 +111,13 @@ fn shift_in(s: &Shift) -> ShiftIn {
 }
 
 /// Gaps and relay-off overlapping the window, open ones included, and every disable and
-/// enable before its end, so a plug disabled long ago still reads as disabled.
+/// enable before its end, so a meter disabled long ago still reads as disabled.
 async fn events(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<EventIn>> {
     let rows: Vec<Event> = db::query!(
-        "SELECT * FROM events WHERE shop_id = {shop} AND device_id IS NOT NULL
+        "SELECT * FROM events WHERE shop_id = {shop} AND meter_id IS NOT NULL
            AND started_ms < {to_ms}
            AND ((kind IN ('gap', 'relay_off') AND (ended_ms IS NULL OR ended_ms > {from_ms}))
-                OR kind IN ('device_disabled', 'device_enabled'))
+                OR kind IN ('meter_disabled', 'meter_enabled'))
          ORDER BY started_ms, id"
     )
     .select_as()
@@ -126,7 +126,7 @@ async fn events(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Eve
         .into_iter()
         .filter_map(|e| {
             Some(EventIn {
-                device_id: e.device_id?,
+                device_id: e.meter_id?,
                 kind: e.kind,
                 cause: e.cause,
                 started_ms: e.started_ms,
@@ -136,8 +136,8 @@ async fn events(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Eve
         .collect())
 }
 
-async fn assignments(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<AssignmentIn>> {
-    let rows: Vec<Assignment> = db::query!(
+async fn assignments(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<FittingIn>> {
+    let rows: Vec<Fitting> = db::query!(
         "SELECT * FROM machine_devices WHERE shop_id = {shop}
            AND from_ms < {to_ms} AND (to_ms IS NULL OR to_ms > {from_ms})
          ORDER BY from_ms"
@@ -146,7 +146,7 @@ async fn assignments(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Ve
     .await?;
     Ok(rows
         .into_iter()
-        .map(|a| AssignmentIn {
+        .map(|a| FittingIn {
             machine_id: a.machine_id,
             device_id: a.device_id,
             from_ms: a.from_ms,

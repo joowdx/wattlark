@@ -1,4 +1,4 @@
-//! The Machines screen and the accounts on Plugs (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
+//! The Machines screen and the accounts on Meters (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
 //! validated on the server. A refused form is a redirect back with field errors, or `_form` and
 //! `_code`; each form on the page shows its own.
 use laravel::str::Uuid;
@@ -13,8 +13,8 @@ mod server_checks;
 use std::sync::Arc;
 
 use app::actions::accounts;
-use app::actions::machine_plugs;
-use app::models::{Account, AccountStatus, AuditEntry, Machine, MachineKind, Plug, User};
+use app::actions::machine_channels;
+use app::models::{Account, AccountStatus, AuditEntry, Machine, MachineKind, Meter, User};
 use app::services::{AuditGate, Clock};
 use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::inertia::AssertablePage;
@@ -42,9 +42,9 @@ impl Scene {
         format!("/shops/{}/machines", self.k.shop.id)
     }
 
-    /// Plugs shows the accounts (019 US2).
-    fn plugs(&self) -> String {
-        format!("/shops/{}/plugs", self.k.shop.id)
+    /// Meters shows the accounts (019 US2).
+    fn meters(&self) -> String {
+        format!("/shops/{}/meters", self.k.shop.id)
     }
 
     fn accounts(&self) -> String {
@@ -62,15 +62,15 @@ impl Scene {
         .unwrap()
     }
 
-    /// "Washer 1" measured by a plug of the shop.
-    async fn plugged(&self) -> (Machine, Plug) {
+    /// "Washer 1" measured by a meter of the shop.
+    async fn metered(&self) -> (Machine, Meter) {
         let m = self.machine("Washer 1").await;
-        let p = Plug::factory()
+        let p = Meter::factory()
             .recycle(&self.k.shop)
             .create()
             .await
             .unwrap();
-        machine_plugs::set(self.k.owner, &m, Some(p.id), self.k.now(), &self.k.recorder)
+        machine_channels::set(self.k.owner, &m, Some(p.id), self.k.now(), &self.k.recorder)
             .await
             .unwrap();
         (m, p)
@@ -114,7 +114,7 @@ async fn f005_as1_4_machines_add_one_and_refuse_a_taken_name(app: Application) {
         .component("Machines")
         .equals("kinds", ["washer", "dryer"])
         .equals("machines", json!([]))
-        .equals("devices", json!([]));
+        .equals("meters", json!([]));
 
     let add = [("name", "Dryer 1"), ("kind", "dryer")];
     let r = app
@@ -164,7 +164,7 @@ async fn f005_as1_4_machines_add_one_and_refuse_a_taken_name(app: Application) {
 #[laravel::test]
 async fn f005_as3_1_rename_deactivate_and_reactivate_machine(app: Application) {
     let s = scene(&app).await;
-    let (m, p) = s.plugged().await;
+    let (m, p) = s.metered().await;
     let list = s.machines();
     let page = app.get(&list).acting_as(&s.user).await.assert_inertia();
     page.component("Machines");
@@ -205,24 +205,24 @@ async fn f005_as3_1_rename_deactivate_and_reactivate_machine(app: Application) {
 }
 
 #[laravel::test]
-async fn f005_as3_2_move_plug_with_confirm_two_audit_entries(app: Application) {
+async fn f005_as3_2_move_meter_with_confirm_two_audit_entries(app: Application) {
     let s = scene(&app).await;
-    let (a, p) = s.plugged().await;
+    let (a, p) = s.metered().await;
     let b = s.machine("Washer 2").await;
     let list = s.machines();
 
-    // Machine B's plug picker names the machine holding each plug, for the confirm step.
+    // Machine B's meter picker names the machine holding each meter, for the confirm step.
     let page = app.get(&list).acting_as(&s.user).await.assert_inertia();
-    let plug = row(&page, "devices", p.id);
+    let meter = row(&page, "meters", p.id);
     assert_eq!(
-        (&plug["mac"], &plug["machine_id"]),
+        (&meter["mac"], &meter["machine_id"]),
         (&json!(p.mac), &json!(a.id))
     );
     assert_eq!(row(&page, "machines", b.id)["name"], "Washer 2");
 
     let before = audit_count().await;
     let page = app
-        .put(format!("/machines/{}/plug", b.id))
+        .put(format!("/machines/{}/channel", b.id))
         .acting_as(&s.user)
         .from(&list)
         .form([("device_id", p.id.to_string()), ("move", "1".into())])
@@ -230,7 +230,7 @@ async fn f005_as3_2_move_plug_with_confirm_two_audit_entries(app: Application) {
         .await
         .assert_inertia();
     assert_eq!(errors(&page), json!({}));
-    page.flash("success", "Plug fitted to Washer 2.");
+    page.flash("success", "Meter fitted to Washer 2.");
     assert_eq!(row(&page, "machines", b.id)["device_id"], json!(p.id));
     assert_eq!(row(&page, "machines", a.id)["device_id"], Value::Null);
     assert_eq!(audit_count().await, before + 2);
@@ -241,36 +241,36 @@ async fn f005_as3_2_move_plug_with_confirm_two_audit_entries(app: Application) {
 }
 
 #[laravel::test]
-async fn f005_as3_3_assign_held_plug_without_move_names_holder(app: Application) {
+async fn f005_as3_3_assign_held_meter_without_move_names_holder(app: Application) {
     let s = scene(&app).await;
-    let (a, p) = s.plugged().await;
+    let (a, p) = s.metered().await;
     let b = s.machine("Washer 2").await;
     let list = s.machines();
     let before = audit_count().await;
 
     // A stale page or no script: no `move`, so the assignment is refused and the row says who holds it.
     let page = app
-        .put(format!("/machines/{}/plug", b.id))
+        .put(format!("/machines/{}/channel", b.id))
         .acting_as(&s.user)
         .from(&list)
         .form([("device_id", p.id.to_string()), ("move", "0".into())])
         .follow_redirects()
         .await
         .assert_inertia();
-    page.equals("errors._code", "device_assigned_elsewhere")
+    page.equals("errors._code", "meter_assigned_elsewhere")
         .satisfies("errors.device_id", |m: String| m.contains("Washer 1"));
     assert_eq!(row(&page, "machines", a.id)["device_id"], json!(p.id));
     assert_eq!(audit_count().await, before);
 
-    // Taking a plug off: the empty choice.
+    // Taking a meter off: the empty choice.
     let page = app
-        .put(format!("/machines/{}/plug", a.id))
+        .put(format!("/machines/{}/channel", a.id))
         .acting_as(&s.user)
         .from(&list)
         .form([("device_id", ""), ("move", "0")])
         .follow_redirects()
         .await
         .assert_inertia();
-    page.flash("success", "Plug taken off.");
+    page.flash("success", "Meter taken off.");
     assert_eq!(row(&page, "machines", a.id)["device_id"], Value::Null);
 }

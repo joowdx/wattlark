@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use super::labels;
-use crate::models::{Event, EventKind, GapCause, Machine, Plug};
+use crate::models::{Event, EventKind, GapCause, Machine, Meter};
 
 #[derive(Debug, Serialize)]
 pub struct EventRow {
@@ -16,7 +16,7 @@ pub struct EventRow {
     pub word: &'static str,
     pub cause: Option<GapCause>,
     pub machine_id: Option<Uuid>,
-    pub device_id: Option<Uuid>,
+    pub meter_id: Option<Uuid>,
     pub place: String,
     pub started_ms: i64,
     pub ended_ms: Option<i64>,
@@ -24,18 +24,18 @@ pub struct EventRow {
 }
 
 impl EventRow {
-    /// The events, each placed at its machine, else its plug, else the whole shop.
-    pub fn list(events: Vec<Event>, machines: &[Machine], plugs: &[Plug]) -> Vec<Self> {
+    /// The events, each placed at its machine, else its meter, else the whole shop.
+    pub fn list(events: Vec<Event>, machines: &[Machine], meters: &[Meter]) -> Vec<Self> {
         let names: HashMap<Uuid, &str> = machines.iter().map(|m| (m.id, m.name.as_str())).collect();
-        let macs: HashMap<Uuid, &str> = plugs.iter().map(|p| (p.id, p.mac.as_str())).collect();
+        let macs: HashMap<Uuid, &str> = meters.iter().map(|p| (p.id, p.mac.as_str())).collect();
         events
             .into_iter()
             .map(|e| {
                 let machine = e.machine_id.and_then(|id| names.get(&id));
-                let plug = e.device_id.and_then(|id| macs.get(&id));
-                let place = match (machine, plug) {
+                let meter = e.meter_id.and_then(|id| macs.get(&id));
+                let place = match (machine, meter) {
                     (Some(name), _) => (*name).to_owned(),
-                    (None, Some(mac)) => format!("Plug {mac}"),
+                    (None, Some(mac)) => format!("Meter {mac}"),
                     (None, None) => "Whole shop".to_owned(),
                 };
                 Self {
@@ -44,7 +44,7 @@ impl EventRow {
                     word: labels::event(e.kind, e.cause),
                     cause: e.cause,
                     machine_id: e.machine_id,
-                    device_id: e.device_id,
+                    meter_id: e.meter_id,
                     place,
                     started_ms: e.started_ms,
                     ended_ms: e.ended_ms,

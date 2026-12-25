@@ -68,11 +68,11 @@ async fn f009_sc003_a_cycle_closing_turns_the_card_finished_within_2s(app: Appli
 }
 
 /// The machine's cycle witness, as the recorder builds it.
-/// 009 SC-004: a plug that stops answering shows Offline within the gap threshold plus 3 s.
+/// 009 SC-004: a meter that stops answering shows Offline within the gap threshold plus 3 s.
 #[laravel::test(app = browser_common::create)]
-async fn f009_sc004_a_plug_that_stops_answering_is_offline_within_threshold_plus_3s(
+async fn f009_sc004_a_meter_that_stops_answering_is_offline_within_threshold_plus_3s(
     app: Application,
 ) {
-    let test = "f009_sc004_a_plug_that_stops_answering_is_offline_within_threshold_plus_3s";
+    let test = "f009_sc004_a_meter_that_stops_answering_is_offline_within_threshold_plus_3s";
     unplugged_shows_the_gap(app, test).await;
 }

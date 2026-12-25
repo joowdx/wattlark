@@ -132,10 +132,10 @@ async fn f011_as3_7_the_side_list_opens_a_machine_and_stays_as_it_was(app: Appli
     tab.must(there, "the machine's page did not open").await;
     assert_eq!(tab.js("window.__opened").await, 0, "a second connection");
 
-    f.plug.set(|p| p.power_w = 777.0);
+    f.meter.set(|p| p.power_w = 777.0);
     tab.must(
         format!("{link}.textContent.includes('777 W')"),
-        "the list no longer follows the plug",
+        "the list no longer follows the meter",
     )
     .await;
     assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");

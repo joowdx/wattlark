@@ -34,7 +34,7 @@ type Event = {
     word: string;
     cause: string | null;
     machine_id: string | null;
-    device_id: string | null;
+    meter_id: string | null;
     place: string;
     started_ms: number;
     ended_ms: number | null;
@@ -390,7 +390,7 @@ function What({ e }: { e: Event }) {
 
 /**
  * The machine's picture. The frame knows the kind of the machines in use only, so one taken out
- * of use, a plug and the whole shop get a sign instead.
+ * of use, a meter and the whole shop get a sign instead.
  */
 function PlacePicture({ event }: { event: Event }) {
     const { frame } = usePage<SharedProps>().props;
@@ -402,7 +402,7 @@ function PlacePicture({ event }: { event: Event }) {
 
     const Sign = event.machine_id
         ? WashingMachineIcon
-        : event.device_id
+        : event.meter_id
           ? PlugIcon
           : StoreIcon;
 

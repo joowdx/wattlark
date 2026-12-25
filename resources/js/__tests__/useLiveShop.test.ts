@@ -14,17 +14,17 @@ import { showsFlash } from '@/lib/refresh';
 const reload = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ router: { reload } }));
 
-// research R21: per-device state from the `state` and `reading` events (compat §9), ages
+// research R21: per-meter state from the `state` and `reading` events (compat §9), ages
 // against the server clock, a banner while disconnected, and a reconnect 3 s after CLOSED.
 
 const SERVER_NOW = 1_768_435_200_000;
 const CLIENT_NOW = SERVER_NOW - 7_000; // the browser's clock is 7 s behind the server's
 
-function reading(device: string, ts: number, watts = 812.5) {
+function reading(meter: string, ts: number, watts = 812.5) {
     return {
         current_a: 3.5,
-        device_id: device,
-        machine_id: `1${device}`,
+        device_id: meter,
+        machine_id: `1${meter}`,
         power_w: watts,
         relay_on: true,
         ts_ms: ts,
@@ -32,11 +32,11 @@ function reading(device: string, ts: number, watts = 812.5) {
     };
 }
 
-function state(device: string, s: string, cause: string | null = null) {
+function state(meter: string, s: string, cause: string | null = null) {
     return {
-        device_id: device,
+        device_id: meter,
         gap_cause: cause,
-        machine_id: `1${device}`,
+        machine_id: `1${meter}`,
         since_ms: SERVER_NOW - 60_000,
         state: s,
     };
@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe('useLiveShop', () => {
-    it('opens the shop stream and keeps state per device', () => {
+    it('opens the shop stream and keeps state per meter', () => {
         const { result } = mount();
         expect(FakeEventSource.all).toHaveLength(1);
         expect(FakeEventSource.last().url).toBe('/shops/4/live');
@@ -70,19 +70,19 @@ describe('useLiveShop', () => {
             const es = FakeEventSource.last();
             es.open();
             es.send('state', state('1', 'recording'));
-            es.send('state', state('2', 'gap', 'plug_unreachable'));
+            es.send('state', state('2', 'gap', 'meter_unreachable'));
             es.send('reading', reading('1', SERVER_NOW - 1_000));
         });
 
-        const one = result.current.device('1');
+        const one = result.current.meter('1');
         expect(one.state?.state).toBe('recording');
         expect(one.reading?.power_w).toBe(812.5);
         expect(one.reading?.voltage_v).toBe(231.2);
-        const two = result.current.device('2');
+        const two = result.current.meter('2');
         expect(two.state?.state).toBe('gap');
-        expect(two.state?.gap_cause).toBe('plug_unreachable');
+        expect(two.state?.gap_cause).toBe('meter_unreachable');
         expect(two.reading).toBeUndefined();
-        expect(result.current.device('3')).toEqual({});
+        expect(result.current.meter('3')).toEqual({});
 
         act(() => {
             FakeEventSource.last().send(
@@ -90,8 +90,8 @@ describe('useLiveShop', () => {
                 reading('1', SERVER_NOW, 0.4),
             );
         });
-        expect(result.current.device('1').reading?.power_w).toBe(0.4);
-        expect(result.current.device('1').state?.state).toBe('recording');
+        expect(result.current.meter('1').reading?.power_w).toBe(0.4);
+        expect(result.current.meter('1').state?.state).toBe('recording');
     });
 
     it('starts from the page props before the stream says anything', () => {
@@ -104,7 +104,7 @@ describe('useLiveShop', () => {
                 },
             }),
         );
-        expect(result.current.device('7').reading?.power_w).toBe(5);
+        expect(result.current.meter('7').reading?.power_w).toBe(5);
         expect(result.current.ageMs('7')).toBe(2_000);
     });
 
@@ -175,13 +175,13 @@ describe('useLiveShop', () => {
         const second = FakeEventSource.last();
         expect(second.url).toBe('/shops/4/live');
 
-        // The new connection starts with every device's state, so the page catches up.
+        // The new connection starts with every meter's state, so the page catches up.
         act(() => {
             second.open();
             second.send('state', state('1', 'relay_off'));
         });
         expect(result.current.connected).toBe(true);
-        expect(result.current.device('1').state?.state).toBe('relay_off');
+        expect(result.current.meter('1').state?.state).toBe('relay_off');
     });
 
     it('closes the stream and stops reconnecting on unmount', () => {
@@ -206,7 +206,7 @@ describe('useLiveShop', () => {
                 new MessageEvent('reading', { data: 'not json' }),
             );
         });
-        expect(result.current.device('1')).toEqual({});
+        expect(result.current.meter('1')).toEqual({});
     });
 });
 
@@ -230,9 +230,9 @@ describe('ConnectionBanner', () => {
 });
 
 describe('the shop notice (009 R6)', () => {
-    function status(device: string, code: string) {
+    function status(meter: string, code: string) {
         return {
-            ...state(device, code === 'no_reading' ? 'gap' : 'recording'),
+            ...state(meter, code === 'no_reading' ? 'gap' : 'recording'),
             status: { code, since_ms: SERVER_NOW - 60_000 },
         };
     }
@@ -293,7 +293,7 @@ describe('the one connection of the frame (011 US3)', () => {
         });
 
         expect(FakeEventSource.all).toHaveLength(1);
-        expect(result.current.device('1').reading?.power_w).toBe(812.5);
+        expect(result.current.meter('1').reading?.power_w).toBe(812.5);
         unmount();
         expect(FakeEventSource.last().closed).toBe(true);
     });
@@ -306,20 +306,20 @@ describe('the one connection of the frame (011 US3)', () => {
         const { result, rerender } = framed('4', {
             initial: { 1: { state: idle } },
         });
-        expect(result.current.device('1').state?.status?.code).toBe('idle');
+        expect(result.current.meter('1').state?.status?.code).toBe('idle');
 
         act(() => {
             FakeEventSource.last().open();
             FakeEventSource.last().send('state', { ...idle, status: running });
         });
-        expect(result.current.device('1').state?.status?.code).toBe('running');
+        expect(result.current.meter('1').state?.status?.code).toBe('running');
 
         // A page loaded well after that event knows better: the stream may have been cut since.
         rerender({
             serverNowMs: SERVER_NOW + 60_000,
             initial: { 1: { state: idle } },
         });
-        expect(result.current.device('1').state?.status?.code).toBe('idle');
+        expect(result.current.meter('1').state?.status?.code).toBe('idle');
     });
 
     it('f011 AS3-5 takes the newer of the page reading and the streamed one', () => {
@@ -333,13 +333,13 @@ describe('the one connection of the frame (011 US3)', () => {
                 1: { reading: { ts_ms: SERVER_NOW - 5_000, power_w: 1 } },
             },
         });
-        expect(result.current.device('1').reading?.power_w).toBe(812.5);
+        expect(result.current.meter('1').reading?.power_w).toBe(812.5);
         rerender({
             initial: {
                 1: { reading: { ts_ms: SERVER_NOW + 5_000, power_w: 1 } },
             },
         });
-        expect(result.current.device('1').reading?.power_w).toBe(1);
+        expect(result.current.meter('1').reading?.power_w).toBe(1);
     });
 
     it('keeps a message on screen when it asks the server for something else', () => {

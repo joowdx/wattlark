@@ -1,10 +1,10 @@
 //! Two weeks of a shop, the same in each run: from Monday 2 November 2026, 09:00, and read
-//! on the 16th at 10:50, when two machines run and a plug has just stopped answering. Washer 2's plug was replaced on the 9th, and Dryer 2's is off since the 12th.
+//! on the 16th at 10:50, when two machines run and a meter has just stopped answering. Washer 2's meter was replaced on the 9th, and Dryer 2's is off since the 12th.
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::models::{
-    Account, Assignment, AuditAction, AuditEntity, AuditEntry, Cycle, CycleClosing, CycleGap,
-    Event, EventKind, GapCause, IncompleteReason, Machine, MachineKind, NewAuditEntry, Order, Plug,
+    Account, AuditAction, AuditEntity, AuditEntry, Cycle, CycleClosing, CycleGap, Event, EventKind,
+    Fitting, GapCause, IncompleteReason, Machine, MachineKind, Meter, NewAuditEntry, Order,
     ReadingMinute, Shift, Shop, Vendor, Witness,
 };
 use app::services::cycles::journal;
@@ -33,10 +33,10 @@ const CAUSES: [GapCause; 7] = [
     GapCause::ServerStopped,
     GapCause::ServerOffline,
     GapCause::RouterUnreachable,
-    GapCause::PlugUnreachable,
-    GapCause::PlugError,
+    GapCause::MeterUnreachable,
+    GapCause::MeterError,
     GapCause::AuthFailed,
-    GapCause::PlugRestarted,
+    GapCause::MeterRestarted,
 ];
 
 pub struct Past<'a> {
@@ -45,7 +45,7 @@ pub struct Past<'a> {
     first: i64,
     account: Option<Account>,
     /// Who measured each machine from when; Washer 2 is there twice.
-    fitted: Vec<(Machine, Plug, i64)>,
+    fitted: Vec<(Machine, Meter, i64)>,
     shift: Option<Shift>,
     order: Option<Order>,
 }
@@ -67,9 +67,9 @@ pub async fn two_weeks(app: &Application) -> Past<'_> {
         shift: None,
         order: None,
     };
-    past.plugs().await;
+    past.meters().await;
     for day in 0..DAYS {
-        past.plugs_change(day).await;
+        past.meters_change(day).await;
         past.machines(day).await;
         past.losses(day).await;
         past.counter(day).await;
@@ -77,7 +77,7 @@ pub async fn two_weeks(app: &Application) -> Past<'_> {
     past.other_events().await;
     past.go(past.end());
     past.machines(DAYS).await;
-    let (kind, cause) = (EventKind::Gap, Some(GapCause::PlugError));
+    let (kind, cause) = (EventKind::Gap, Some(GapCause::MeterError));
     let on = past.on(DAYS);
     past.lost(on.first(), kind, cause, past.end() - 30 * SEC, None, "")
         .await;
@@ -114,13 +114,13 @@ impl Past<'_> {
         .unwrap();
     }
 
-    /// The four plugs, the one that replaced another, and the one that was turned off.
-    async fn plugs(&mut self) {
+    /// The four meters, the one that replaced another, and the one that was turned off.
+    async fn meters(&mut self) {
         let shop = &self.floor.p.shop;
         let account = create!(Account {
             shop_id: shop.id,
             vendor: Vendor::Tplink,
-            username: "plugs@example.test".to_owned(),
+            username: "meters@example.test".to_owned(),
             password_ct: vec![0u8; 32],
             password_nonce: vec![0u8; 24],
             password_set_ms: self.floor.now(),
@@ -134,42 +134,42 @@ impl Past<'_> {
             self.floor.dryer2.clone(),
         ];
         for (n, machine) in (1..).zip(machines) {
-            let plug = self.plug(&account, n).await;
-            self.fit(&machine, plug, None).await;
+            let meter = self.meter(&account, n).await;
+            self.fit(&machine, meter, None).await;
         }
         self.account = Some(account);
     }
 
-    /// What the owner changed on the plugs on `day`.
-    async fn plugs_change(&mut self, day: i64) {
+    /// What the owner changed on the meters on `day`.
+    async fn meters_change(&mut self, day: i64) {
         self.go(self.hour(day, 8));
         if day == REPLACED {
             let (washer, old, _) = self.fitted[1].clone();
-            update!(Assignment::query().filter(Assignment::device_id.eq(old.id)) {
+            update!(Fitting::query().filter(Fitting::device_id.eq(old.id)) {
                 to_ms: Some(self.floor.now())
             })
             .await
             .unwrap();
-            let plug = self.plug(self.account.as_ref().unwrap(), 5).await;
-            self.fit(&washer, plug, Some(old.id)).await;
+            let meter = self.meter(self.account.as_ref().unwrap(), 5).await;
+            self.fit(&washer, meter, Some(old.id)).await;
         }
         if day == TURNED_OFF {
             let off = self.fitted[3].1.id;
-            update!(Plug::query().filter(Plug::id.eq(off)) { enabled: false })
+            update!(Meter::query().filter(Meter::id.eq(off)) { enabled: false })
                 .await
                 .unwrap();
             let data = json!({ "enabled": false });
-            self.changed(AuditEntity::Device, off, AuditAction::Disable, data)
+            self.changed(AuditEntity::Meter, off, AuditAction::Disable, data)
                 .await;
         }
     }
 
-    async fn plug(&self, account: &Account, n: i64) -> Plug {
-        let plug = create!(Plug {
+    async fn meter(&self, account: &Account, n: i64) -> Meter {
+        let meter = create!(Meter {
             shop_id: account.shop_id,
             account_id: account.id,
             mac: format!("A8:42:A1:00:00:{n:02X}"),
-            driver: "fake.plug".to_owned(),
+            driver: "simulated".to_owned(),
             model: Some("P110M".to_owned()),
             last_ip: Some(format!("192.168.1.{}", 20 + n)),
             created_ms: self.floor.now(),
@@ -177,25 +177,25 @@ impl Past<'_> {
         .await
         .unwrap();
         let data = json!({
-            "mac": plug.mac, "driver": plug.driver, "account_id": account.id,
-            "ip": plug.last_ip, "model": plug.model,
+            "mac": meter.mac, "driver": meter.driver, "account_id": account.id,
+            "ip": meter.last_ip, "model": meter.model,
         });
-        self.changed(AuditEntity::Device, plug.id, AuditAction::Create, data)
+        self.changed(AuditEntity::Meter, meter.id, AuditAction::Create, data)
             .await;
-        plug
+        meter
     }
 
-    async fn fit(&mut self, machine: &Machine, plug: Plug, replaced: Option<Uuid>) {
+    async fn fit(&mut self, machine: &Machine, meter: Meter, replaced: Option<Uuid>) {
         let from_ms = self.floor.now();
-        let fitted = create!(Assignment {
+        let fitted = create!(Fitting {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: plug.id,
+            device_id: meter.id,
             from_ms,
         })
         .await
         .unwrap();
-        let mut data = json!({ "machine_id": machine.id, "device_id": plug.id });
+        let mut data = json!({ "machine_id": machine.id, "device_id": meter.id });
         if let Some(old) = replaced {
             data["replaced_device_id"] = json!(old);
         }
@@ -206,51 +206,51 @@ impl Past<'_> {
             data,
         )
         .await;
-        self.fitted.push((machine.clone(), plug, from_ms));
+        self.fitted.push((machine.clone(), meter, from_ms));
     }
 
-    /// The plugs that measure on `day`, each with its machine.
-    fn on(&self, day: i64) -> Vec<(Machine, Plug)> {
+    /// The meters that measure on `day`, each with its machine.
+    fn on(&self, day: i64) -> Vec<(Machine, Meter)> {
         let old = if day < REPLACED { 4 } else { 1 };
         let off = if day < TURNED_OFF { usize::MAX } else { 3 };
         let all = self.fitted.iter().enumerate();
         all.filter(|(i, _)| *i != old && *i != off)
-            .map(|(_, (machine, plug, _))| (machine.clone(), plug.clone()))
+            .map(|(_, (machine, meter, _))| (machine.clone(), meter.clone()))
             .collect()
     }
 
     /// One run of each machine, a quarter of an hour apart from 10:00.
     async fn machines(&self, day: i64) {
-        for (i, (machine, plug)) in (0..).zip(self.on(day)) {
+        for (i, (machine, meter)) in (0..).zip(self.on(day)) {
             let from = self.hour(day, 10) + i * 15 * MIN;
-            self.reads(&machine, &plug, from, i + day).await;
+            self.reads(&machine, &meter, from, i + day).await;
             if machine.kind == MachineKind::Dryer {
                 let to = from + RUN + 15 * MIN;
                 journal::replay_machine(&machine, from, to).await.unwrap();
             } else {
-                self.washes(&machine, &plug, from, day).await;
+                self.washes(&machine, &meter, from, day).await;
             }
         }
     }
 
     /// The readings of a run and ten quiet minutes after it, and their minutes.
-    async fn reads(&self, machine: &Machine, plug: &Plug, from: i64, seed: i64) {
+    async fn reads(&self, machine: &Machine, meter: &Meter, from: i64, seed: i64) {
         let past = self.end() - from;
         let (reads, on) = ((RUN + 10 * MIN).min(past) / STEP, RUN / STEP);
         let power = format!("CASE WHEN n < {on} THEN 280 + (n * 7 + {seed}) % 23 ELSE 1.5 END");
-        let (shop, machine, plug) = (machine.shop_id, machine.id, plug.id);
+        let (shop, machine, meter) = (machine.shop_id, machine.id, meter.id);
         sql(&format!(
             "WITH RECURSIVE s(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM s WHERE n < {reads})
              INSERT INTO readings (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v,
                                    current_a, relay_on)
-             SELECT '{plug}', {from} + n * {STEP}, '{shop}', '{machine}', {power}, 229.5,
+             SELECT '{meter}', {from} + n * {STEP}, '{shop}', '{machine}', {power}, 229.5,
                     ({power}) / 229.5, 1 FROM s"
         ))
         .await
         .unwrap();
         for minute in 0..(RUN.min(past) / MIN) {
             let minute = ReadingMinute {
-                device_id: plug,
+                device_id: meter,
                 minute_ms: from + minute * MIN,
                 shop_id: shop,
                 machine_id: Some(machine),
@@ -268,11 +268,11 @@ impl Past<'_> {
     }
 
     /// A washer's cycle: each third one is incomplete.
-    async fn washes(&self, machine: &Machine, plug: &Plug, started_ms: i64, day: i64) {
+    async fn washes(&self, machine: &Machine, meter: &Meter, started_ms: i64, day: i64) {
         let witness = Witness {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: plug.id,
+            device_id: meter.id,
             profile_id: machine.profile_id,
             profile_validated: true,
         };
@@ -282,7 +282,7 @@ impl Past<'_> {
         }
         let reason = match day {
             3 => Some(IncompleteReason::StoppedMidway),
-            6 => Some(IncompleteReason::PlugChanged),
+            6 => Some(IncompleteReason::MeterChanged),
             9 => Some(IncompleteReason::StartInGap),
             12 => Some(IncompleteReason::EndInGap),
             _ => None,
@@ -296,13 +296,13 @@ impl Past<'_> {
         Cycle::close(machine.id, started_ms, closing).await.unwrap();
     }
 
-    async fn event(&self, of: Option<&(Machine, Plug)>, kind: EventKind, start: i64) -> Event {
+    async fn event(&self, of: Option<&(Machine, Meter)>, kind: EventKind, start: i64) -> Event {
         self.lost(of, kind, None, start, Some(start), "").await
     }
 
     async fn lost(
         &self,
-        of: Option<&(Machine, Plug)>,
+        of: Option<&(Machine, Meter)>,
         kind: EventKind,
         cause: Option<GapCause>,
         started_ms: i64,
@@ -311,7 +311,7 @@ impl Past<'_> {
     ) -> Event {
         create!(Event {
             shop_id: self.floor.p.shop.id,
-            device_id: of.map(|(_, plug)| plug.id),
+            meter_id: of.map(|(_, meter)| meter.id),
             machine_id: of.map(|(machine, _)| machine.id),
             kind,
             cause,
@@ -323,7 +323,7 @@ impl Past<'_> {
         .unwrap()
     }
 
-    /// A loss a day, of each cause twice: what the server lost, all plugs lost.
+    /// A loss a day, of each cause twice: what the server lost, all meters lost.
     async fn losses(&self, day: i64) {
         let cause = CAUSES[day as usize % CAUSES.len()];
         let on = self.on(day);
@@ -354,10 +354,10 @@ impl Past<'_> {
         let first = Some(&on[0]);
         for (n, kind) in [
             (0, EventKind::RelayOff),
-            (1, EventKind::PlugRestarted),
-            (2, EventKind::WrongDevice),
-            (3, EventKind::DeviceDisabled),
-            (4, EventKind::DeviceEnabled),
+            (1, EventKind::MeterRestarted),
+            (2, EventKind::WrongMeter),
+            (3, EventKind::MeterDisabled),
+            (4, EventKind::MeterEnabled),
         ] {
             self.event(first, kind, time(n)).await;
         }
@@ -463,7 +463,7 @@ impl Past<'_> {
             "items",
             "stock",
             "reconciliations",
-            "plugs",
+            "meters",
         ]
         .iter()
         .map(|page| ((*page).to_owned(), p.path(&format!("/{page}"))))
@@ -524,15 +524,15 @@ impl Past<'_> {
             answer("shops", "/api/shops".to_owned()),
             answer("machines", format!("/api/shops/{shop}/machines")),
             answer("accounts", format!("/api/shops/{shop}/accounts")),
-            answer("devices", format!("/api/shops/{shop}/devices")),
+            answer("devices", format!("/api/shops/{shop}/meters")),
             answer("status", format!("/api/shops/{shop}/status")),
             answer("events", format!("/api/events?shop_id={shop}&limit=500")),
             answer("audit", "/api/audit?limit=500".to_owned()),
         ];
-        for (n, (_, plug, _)) in (1..).zip(&self.fitted) {
+        for (n, (_, meter, _)) in (1..).zip(&self.fitted) {
             let from = self.hour(if n == 5 { 8 } else { 2 }, 10) + 45 * MIN;
             let to = from + 2 * MIN;
-            let id = plug.id;
+            let id = meter.id;
             let path = format!("/api/readings?device_id={id}&from_ms={from}&to_ms={to}");
             answers.push(answer(&format!("readings {n}"), path));
         }

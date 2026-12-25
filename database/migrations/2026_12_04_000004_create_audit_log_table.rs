@@ -7,7 +7,7 @@ CREATE TABLE audit_log (
     ts_ms         INTEGER NOT NULL,
     actor_user_id TEXT    REFERENCES users (id),
     shop_id       TEXT,
-    entity        TEXT    NOT NULL CHECK (entity IN ('shop', 'machine', 'account', 'device',
+    entity        TEXT    NOT NULL CHECK (entity IN ('shop', 'machine', 'account', 'meter',
                       'assignment', 'user', 'profile', 'item', 'shift', 'sale', 'void', 'phone',
                       'stock', 'phone_record', 'payment_method', 'order', 'queue_entry',
                       'payment', 'payment_undo')),

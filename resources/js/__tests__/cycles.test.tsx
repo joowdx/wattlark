@@ -20,7 +20,7 @@ const CYCLES: Record<string, string> = {
     start_in_gap: 'Start not recorded (metering gap)',
     end_in_gap: 'End not recorded (metering gap)',
     stopped_midway: 'Stopped before the final spin',
-    plug_changed: 'Plug moved during the cycle',
+    meter_changed: 'Meter moved during the cycle',
     spans_gap: 'Metering gap during the cycle',
     boundary_uncertain: 'Boundary with the next cycle unclear',
     profile_not_validated: 'General profile, not checked on this machine',
@@ -30,7 +30,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: {
             labels: {
-                causes: { plug_restarted: 'The plug restarted' },
+                causes: { meter_restarted: 'The meter restarted' },
                 kinds: {},
                 states: { recording: 'Online' },
                 statuses: {
@@ -88,7 +88,7 @@ describe('CycleBadge', () => {
         'start_in_gap',
         'end_in_gap',
         'stopped_midway',
-        'plug_changed',
+        'meter_changed',
     ] as const)('says why it is incomplete: %s', (reason) => {
         render(
             <CycleBadge
@@ -354,7 +354,7 @@ describe('CycleHistory', () => {
                                 {
                                     type: 'gap',
                                     event_id: 'e1',
-                                    cause: 'plug_restarted',
+                                    cause: 'meter_restarted',
                                     started_ms: T0 + 7_200_000,
                                     ended_ms: T0 + 7_300_000,
                                 },
@@ -391,7 +391,7 @@ describe('CycleHistory', () => {
             name: 'Sat, 5 Dec 2026, 1 cycle',
         });
         expect(within(today).getByText('Not counted')).toBeTruthy();
-        expect(within(today).getByText('The plug restarted')).toBeTruthy();
+        expect(within(today).getByText('The meter restarted')).toBeTruthy();
         expect(within(today).getByText('Complete')).toBeTruthy();
         expect(today.textContent).toContain('412 Wh · peak 1,900 W');
 

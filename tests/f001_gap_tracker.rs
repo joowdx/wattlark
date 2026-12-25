@@ -77,7 +77,7 @@ fn never_read_device_opens_a_gap_from_poller_start() {
 }
 
 #[test]
-fn on_time_reset_with_relay_last_on_refines_the_gap_to_plug_restarted() {
+fn on_time_reset_with_relay_last_on_refines_the_gap_to_meter_restarted() {
     let mut t = recording();
     for s in 1..=60 {
         t.on_fail(s * 1000);
@@ -93,7 +93,7 @@ fn on_time_reset_with_relay_last_on_refines_the_gap_to_plug_restarted() {
         panic!("expected a refined close, got {actions:?}");
     };
     assert_eq!(*ended_ms, T0_WALL + 61_000);
-    // Nobody could see the relay while the plug was unreachable.
+    // Nobody could see the relay while the meter was unreachable.
     assert!(
         detail.contains("cannot be ruled out"),
         "detail must admit a relay switch-off is possible: {detail}"
@@ -124,7 +124,7 @@ fn steady_on_time_across_a_gap_is_not_a_restart() {
     for s in 1..=60 {
         t.on_fail(s * 1000);
     }
-    // The plug stayed powered (Wi-Fi outage): on-time kept counting.
+    // The meter stayed powered (Wi-Fi outage): on-time kept counting.
     assert_eq!(
         t.on_ok(ok(61_000, true, 1061)),
         vec![Action::CloseGap {
@@ -187,7 +187,7 @@ fn recovery_with_the_relay_off_closes_the_gap_and_opens_relay_off() {
 }
 
 #[test]
-fn restart_without_a_gap_is_an_instant_plug_restarted() {
+fn restart_without_a_gap_is_an_instant_meter_restarted() {
     let mut t = recording();
     let a = t.on_ok(ok(1_000, true, 0));
     let [Action::Restarted { at_ms, detail }] = a.as_slice() else {
@@ -236,8 +236,8 @@ fn kinds_and_causes_match_the_schema() {
         "relay_off"
     );
     assert_eq!(
-        name(serde_json::to_value(EventKind::PlugRestarted).unwrap()),
-        "plug_restarted"
+        name(serde_json::to_value(EventKind::MeterRestarted).unwrap()),
+        "meter_restarted"
     );
     assert_eq!(
         name(serde_json::to_value(EventKind::ClockAdjusted).unwrap()),
@@ -247,10 +247,10 @@ fn kinds_and_causes_match_the_schema() {
         GapCause::ServerStopped,
         GapCause::ServerOffline,
         GapCause::RouterUnreachable,
-        GapCause::PlugUnreachable,
-        GapCause::PlugError,
+        GapCause::MeterUnreachable,
+        GapCause::MeterError,
         GapCause::AuthFailed,
-        GapCause::PlugRestarted,
+        GapCause::MeterRestarted,
     ]
     .into_iter()
     .map(|c| name(serde_json::to_value(c).unwrap()))
@@ -261,10 +261,10 @@ fn kinds_and_causes_match_the_schema() {
             "server_stopped",
             "server_offline",
             "router_unreachable",
-            "plug_unreachable",
-            "plug_error",
+            "meter_unreachable",
+            "meter_error",
             "auth_failed",
-            "plug_restarted"
+            "meter_restarted"
         ]
     );
 }

@@ -1,4 +1,4 @@
-//! Finds Tapo plugs with the discovery broadcast on UDP 20002, then logs in to each device that
+//! Finds Tapo meters with the discovery broadcast on UDP 20002, then logs in to each device that
 //! answers to learn whether these credentials open it.
 
 use std::collections::HashSet;
@@ -59,7 +59,7 @@ impl LanScanner {
         let info = match self.driver.connect(address).info().await {
             Ok(info) => info,
             Err(DriverError::Auth) => {
-                tracing::warn!(device = %from.ip(), "a plug refused the account's sign-in");
+                tracing::warn!(device = %from.ip(), "a meter refused the account's sign-in");
                 return Outcome::Refused;
             }
             Err(e) => {

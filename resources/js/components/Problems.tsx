@@ -30,7 +30,7 @@ export default function Problems({
     ...clock
 }: Clock & {
     machines: StatusMachine[];
-    /** Opens the form that fits a plug to a machine; left out when there is no plug to fit. */
+    /** Opens the form that fits a meter to a machine; left out when there is no meter to fit. */
     onFit?: (machine: StatusMachine) => void;
 }) {
     return (
@@ -47,8 +47,8 @@ export default function Problems({
     );
 }
 
-/** A refused password first, then what else is Offline, No reading and No plug. */
-const ORDER = ['auth_failed', 'offline', 'no_reading', 'no_plug'];
+/** A refused password first, then what else is Offline, No reading and No meter. */
+const ORDER = ['auth_failed', 'offline', 'no_reading', 'no_meter'];
 
 const rank = ({ status: { code, cause } }: StatusMachine) =>
     ORDER.indexOf(cause === 'auth_failed' ? cause : code);
@@ -58,7 +58,7 @@ function byProblem(machines: StatusMachine[]): [string, StatusMachine[]][] {
 
     for (const machine of machines) {
         const { code, cause } = machine.status;
-        const account = cause === 'auth_failed' && machine.device?.account.id;
+        const account = cause === 'auth_failed' && machine.meter?.account.id;
         const key = [code, cause, account].filter(Boolean).join(' ');
         groups.set(key, [...(groups.get(key) ?? []), machine]);
     }
@@ -73,9 +73,9 @@ function Problem({
     ...clock
 }: Clock & { machines: StatusMachine[]; onFit?: () => void }) {
     const { currentShop } = usePage<SharedProps>().props;
-    const [{ status, device }] = machines;
-    const { advice, button } = fixFor(status, device?.account.login);
-    const bare = status.code === 'no_plug';
+    const [{ status, meter }] = machines;
+    const { advice, button } = fixFor(status, meter?.account.login);
+    const bare = status.code === 'no_meter';
     const href = bare ? scanUrl(currentShop!.id) : status.next?.href;
     const several = machines.length > 1;
 
@@ -152,7 +152,7 @@ function Problem({
 }
 
 function Stopped({
-    machine: { id, name, kind, device, status, cycles_today, load },
+    machine: { id, name, kind, meter, status, cycles_today, load },
     className,
     nowMs,
     tz,
@@ -161,7 +161,7 @@ function Stopped({
 
     return (
         <li
-            id={device ? `device-${device.id}` : `machine-${id}`}
+            id={meter ? `meter-${meter.id}` : `machine-${id}`}
             className={cn('flex min-w-0 scroll-mt-4 gap-4', className)}
         >
             <div className="w-16 shrink-0">

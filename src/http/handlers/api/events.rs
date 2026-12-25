@@ -7,7 +7,7 @@ use crate::models::{Event, EventFilter, EventKind, GapCause, Shop, User};
 pub struct EventQuery {
     pub shop_id: Uuid,
     pub machine_id: Option<Uuid>,
-    pub device_id: Option<Uuid>,
+    pub meter_id: Option<Uuid>,
     pub kind: Option<EventKind>,
     pub cause: Option<GapCause>,
     pub from_ms: Option<i64>,
@@ -27,7 +27,7 @@ pub async fn index(
     let events = Event::page(EventFilter {
         shop: q.shop_id,
         machine: q.machine_id,
-        plug: q.device_id,
+        meter: q.meter_id,
         kind: q.kind,
         cause: q.cause,
         from_ms: q.from_ms,

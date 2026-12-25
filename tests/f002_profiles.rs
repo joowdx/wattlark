@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use app::models::{ApplianceProfile, AuditEntry, Cycle, Machine, MachineKind, SHIPPED};
 use app::services::cycles::{Sample, journal};
 use app::services::plug_driver::DriverError;
-use app::support::fake::{Behaviour, FakePlug};
+use app::support::fake::{Behaviour, FakeMeter};
 use f001_api_common::{Api, id};
 use f002_cycles_common::{profile_file, recording, recordings, store, with_tail};
 use laravel::str::Uuid;
@@ -22,9 +22,9 @@ async fn all_cycles(machine: Uuid) -> Vec<Cycle> {
         .unwrap()
 }
 
-/// Plays samples through the fake plug one poll a second; a recording's hole is a stretch where
-/// the plug does not answer.
-async fn play(t: &Api, plug: &FakePlug, samples: &[Sample]) {
+/// Plays samples through the fake meter one poll a second; a recording's hole is a stretch where
+/// the meter does not answer.
+async fn play(t: &Api, meter: &FakeMeter, samples: &[Sample]) {
     let (t0, end) = (samples[0].ts_ms, samples.last().unwrap().ts_ms);
     let mut i = 0;
     for at in (t0..=end).step_by(1000) {
@@ -32,7 +32,7 @@ async fn play(t: &Api, plug: &FakePlug, samples: &[Sample]) {
             i += 1;
         }
         let in_hole = i + 1 < samples.len() && samples[i + 1].ts_ms - samples[i].ts_ms > 10_000;
-        plug.set(|p| {
+        meter.set(|p| {
             p.power_w = samples[i].power_w;
             p.behaviour = if in_hole {
                 Behaviour::Fail(DriverError::Unreachable("bench hole".into()))
@@ -103,7 +103,7 @@ async fn f002_us5_as2_general_profile_marks_cycles_not_validated(_app: Applicati
 #[laravel::test]
 async fn f002_us5_as3_profile_change_applies_to_later_cycles_only(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let general = ApplianceProfile::latest_general(MachineKind::Washer)
         .await
         .unwrap();
@@ -112,7 +112,7 @@ async fn f002_us5_as3_profile_change_applies_to_later_cycles_only(app: Applicati
     let samples = with_tail(&rec.params(), &rec.samples);
     let half = samples.len() / 2;
 
-    play(&t, &f.plug, &samples[..half]).await;
+    play(&t, &f.meter, &samples[..half]).await;
     let r = t
         .patch(
             &format!("/api/machines/{}", f.machine),
@@ -121,8 +121,8 @@ async fn f002_us5_as3_profile_change_applies_to_later_cycles_only(app: Applicati
         .await;
     r.assert_ok();
     assert_eq!(r.json()["profile_id"], json!(lg));
-    play(&t, &f.plug, &samples[half..]).await;
-    play(&t, &f.plug, &samples).await;
+    play(&t, &f.meter, &samples[half..]).await;
+    play(&t, &f.meter, &samples).await;
 
     let cycles = all_cycles(f.machine).await;
     assert_eq!(cycles.len(), 2, "{cycles:?}");
@@ -146,7 +146,7 @@ async fn f002_us5_as3_profile_change_applies_to_later_cycles_only(app: Applicati
 #[laravel::test]
 async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let url = format!("/api/machines/{}", f.machine);
     let washer_profile = ApplianceProfile::shipped_id("lg-front-loader", 1);
 
@@ -168,7 +168,7 @@ async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs
     assert_eq!(r.json()["profile_id"], json!(general_dryer.id));
 
     let rec = common_dryer();
-    play(&t, &f.plug, &with_tail(&rec.params(), &rec.samples)).await;
+    play(&t, &f.meter, &with_tail(&rec.params(), &rec.samples)).await;
     let cycles = all_cycles(f.machine).await;
     assert_eq!(cycles.len(), rec.marks.len(), "{cycles:?}");
     assert!(cycles.iter().all(|c| c.profile_id == general_dryer.id));
@@ -186,7 +186,7 @@ async fn f002_us5_a_washer_set_up_by_mistake_becomes_a_dryer_and_counts_its_runs
 #[laravel::test]
 async fn f002_us5_a_dryer_changed_mid_run_counts_that_run_from_its_start(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let rec = common_dryer();
     let samples = with_tail(&rec.params(), &rec.samples);
     let first = &rec.marks[0];
@@ -195,7 +195,7 @@ async fn f002_us5_a_dryer_changed_mid_run_counts_that_run_from_its_start(app: Ap
         .position(|s| s.ts_ms >= (first.start_ms + first.end_ms) / 2)
         .unwrap();
 
-    play(&t, &f.plug, &samples[..mid]).await;
+    play(&t, &f.meter, &samples[..mid]).await;
     assert!(all_cycles(f.machine).await.is_empty());
     t.patch(
         &format!("/api/machines/{}", f.machine),
@@ -203,7 +203,7 @@ async fn f002_us5_a_dryer_changed_mid_run_counts_that_run_from_its_start(app: Ap
     )
     .await
     .assert_ok();
-    play(&t, &f.plug, &samples[mid..]).await;
+    play(&t, &f.meter, &samples[mid..]).await;
 
     let cycles = all_cycles(f.machine).await;
     assert_eq!(cycles.len(), rec.marks.len(), "{cycles:?}");
@@ -231,7 +231,9 @@ async fn f002_us5_a_run_stored_without_its_cycle_opens_on_restart(_app: Applicat
         .collect();
     m.record(&before).await;
 
-    let (_, starts) = journal::resume(m.machine.id, m.plug.id, mid).await.unwrap();
+    let (_, starts) = journal::resume(m.machine.id, m.meter.id, mid)
+        .await
+        .unwrap();
     let open = Cycle::open_of_machine(m.machine.id)
         .await
         .unwrap()

@@ -1,5 +1,5 @@
 //! What a poller records about losses of metering (001 US2): gaps with a diagnosed cause, relay
-//! switch-offs, plug restarts, host sleep, another device at the plug's address, and the move to
+//! switch-offs, meter restarts, host sleep, another device at the meter's address, and the move to
 //! a new address found by a LAN scan (US4).
 
 use laravel::model::create;
@@ -9,14 +9,14 @@ use super::conf::TickError;
 use super::poller::{OpenGap, Poller};
 use super::rules::Action;
 use crate::actions::accounts;
-use crate::actions::plugs;
+use crate::actions::meters;
 use crate::models::{AccountStatus, Closing, Event, EventKind, GapCause};
 use crate::services::live_feed::PollState;
 use crate::services::plug_driver::DriverError;
 use crate::support::Mac;
 
 impl Poller {
-    /// Stores a witness event for this plug and returns its id.
+    /// Stores a witness event for this meter and returns its id.
     async fn record(
         &self,
         kind: EventKind,
@@ -28,7 +28,7 @@ impl Poller {
         let at = self.conf.at;
         let event = create!(Event {
             shop_id: at.shop,
-            device_id: Some(at.plug),
+            meter_id: Some(at.meter),
             machine_id: at.machine,
             kind,
             cause,
@@ -41,7 +41,7 @@ impl Poller {
         match event {
             Ok(e) => Some(e.id),
             Err(e) => {
-                tracing::warn!(plug = %at.plug, ?kind, error = %e, "cannot record event");
+                tracing::warn!(meter = %at.meter, ?kind, error = %e, "cannot record event");
                 None
             }
         }
@@ -49,7 +49,7 @@ impl Poller {
 
     async fn close(&self, id: Uuid, ended_ms: i64, with: Closing) {
         if let Err(e) = Event::close(id, ended_ms, with).await {
-            tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot close event");
+            tracing::warn!(meter = %self.conf.at.meter, error = %e, "cannot close event");
         }
     }
 
@@ -65,14 +65,14 @@ impl Poller {
 
     /// Another device answers at this address: recorded once per episode; nothing it reports is
     /// stored (US4-AS2).
-    pub(super) async fn wrong_device(&mut self, mac: Mac) {
+    pub(super) async fn wrong_meter(&mut self, mac: Mac) {
         let now = self.deps.clock.wall_ms();
         let detail = format!(
             "{mac} answered at {}",
             self.conf.ip.as_deref().unwrap_or("?")
         );
         if self
-            .record(EventKind::WrongDevice, None, now, Some(now), detail)
+            .record(EventKind::WrongMeter, None, now, Some(now), detail)
             .await
             .is_some()
         {
@@ -80,7 +80,7 @@ impl Poller {
         }
     }
 
-    /// Looks for the plug's MAC on the LAN (shared, rate-limited scan) and moves to the address
+    /// Looks for the meter's MAC on the LAN (shared, rate-limited scan) and moves to the address
     /// it answers at (US4-AS1).
     pub(super) async fn rediscover(&mut self) {
         let Some(credentials) = self.conf.credentials.clone() else {
@@ -118,13 +118,13 @@ impl Poller {
         }
         let old = self.conf.ip.clone();
         let now = self.deps.clock.wall_ms();
-        match plugs::move_address(self.conf.at, old.as_deref(), &new, now).await {
+        match meters::move_address(self.conf.at, old.as_deref(), &new, now).await {
             Ok(()) => {
                 tracing::info!(
-                    plug = %self.conf.at.plug,
+                    meter = %self.conf.at.meter,
                     ?old,
                     new,
-                    "plug found at a new address"
+                    "meter found at a new address"
                 );
                 // The connection key changes with the address, so the next tick reconnects.
                 self.conf.ip = Some(new);
@@ -132,7 +132,7 @@ impl Poller {
                 self.publish(|_| {});
             }
             Err(e) => {
-                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store new address")
+                tracing::warn!(meter = %self.conf.at.meter, error = %e, "cannot store new address")
             }
         }
     }
@@ -165,7 +165,7 @@ impl Poller {
                 let Some(g) = self.gap.take() else { return };
                 let with = match restarted {
                     Some(r) => Closing {
-                        cause: Some(GapCause::PlugRestarted),
+                        cause: Some(GapCause::MeterRestarted),
                         detail: Some(format!(
                             "{r} (first diagnosed as {}: {})",
                             cause_name(g.cause),
@@ -177,11 +177,11 @@ impl Poller {
                 self.close(g.id, ended_ms, with).await;
             }
             Action::Restarted { at_ms, detail } => {
-                self.record(EventKind::PlugRestarted, None, at_ms, Some(at_ms), detail)
+                self.record(EventKind::MeterRestarted, None, at_ms, Some(at_ms), detail)
                     .await;
             }
             Action::RelayOff { started_ms } => {
-                let detail = "plug relay switched off".to_owned();
+                let detail = "meter relay switched off".to_owned();
                 self.relay_off = self
                     .record(EventKind::RelayOff, None, started_ms, None, detail)
                     .await;
@@ -203,10 +203,10 @@ impl Poller {
             ),
             Some(TickError::Driver(DriverError::Auth)) => (
                 GapCause::AuthFailed,
-                "plug rejected the stored password; enter the new one".into(),
+                "meter rejected the stored password; enter the new one".into(),
             ),
-            Some(e @ (TickError::Driver(DriverError::Protocol(_)) | TickError::WrongDevice(_))) => {
-                (GapCause::PlugError, e.detail())
+            Some(e @ (TickError::Driver(DriverError::Protocol(_)) | TickError::WrongMeter(_))) => {
+                (GapCause::MeterError, e.detail())
             }
             Some(TickError::NoAddress | TickError::Driver(_)) | None => {
                 let d = self.deps.net_diag.diagnose(self.conf.ip.as_deref()).await;

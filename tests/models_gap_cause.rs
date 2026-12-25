@@ -5,13 +5,13 @@ use app::models::GapCause;
 fn only_the_servers_network_causes_are_server_side() {
     use GapCause::*;
     let server = [ServerOffline, RouterUnreachable];
-    let plug = [
+    let meter = [
         ServerStopped,
-        PlugUnreachable,
-        PlugError,
+        MeterUnreachable,
+        MeterError,
         AuthFailed,
-        PlugRestarted,
+        MeterRestarted,
     ];
     assert!(server.iter().all(|c| c.is_server_side()));
-    assert!(plug.iter().all(|c| !c.is_server_side()));
+    assert!(meter.iter().all(|c| !c.is_server_side()));
 }

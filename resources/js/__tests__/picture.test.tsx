@@ -18,7 +18,7 @@ const CODES = {
     connecting: 'Connecting',
     switched_off: 'Switched off',
     disabled: 'Disabled',
-    no_plug: 'No plug',
+    no_meter: 'No meter',
 };
 
 vi.mock('@inertiajs/react', () => ({

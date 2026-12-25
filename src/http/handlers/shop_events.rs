@@ -12,7 +12,7 @@ use serde_json::json;
 use crate::actions::shop_events::{self, PAGE, ShopEventFilter};
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::resources::EventRow;
-use crate::models::{Machine, Plug, Shop};
+use crate::models::{Machine, Meter, Shop};
 use crate::services::Clock;
 
 /// The filters as typed, kept so the form shows what the address says. Every field is lenient,
@@ -63,12 +63,12 @@ pub async fn index(
     let machines = Machine::listed(shop.id).await?;
     let (events, fields) = match filters.filter().await? {
         Ok(filter) => {
-            let plugs = Plug::query()
-                .filter(Plug::shop_id.eq(shop.id))
+            let meters = Meter::query()
+                .filter(Meter::shop_id.eq(shop.id))
                 .get()
                 .await?;
             let events = shop_events::page(&shop, filter).await?;
-            (EventRow::list(events, &machines, &plugs), Refused::new())
+            (EventRow::list(events, &machines, &meters), Refused::new())
         }
         Err(refused) => (Vec::new(), refused),
     };

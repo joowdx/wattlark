@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
-import { canTakePlug } from '@/lib/setup';
+import { canTakeMeter } from '@/lib/setup';
 import type { Machine } from '@/types';
 
-/** The machine a new plug goes on, of those that can take one. */
+/** The machine a new meter goes on, of those that can take one. */
 export default function MachineSelect({
     id,
     machines,
@@ -25,7 +25,7 @@ export default function MachineSelect({
                 options={[
                     { value: '', label: 'No machine yet' },
                     ...machines
-                        .filter(canTakePlug)
+                        .filter(canTakeMeter)
                         .map((m) => ({ value: m.id, label: m.name })),
                 ]}
             />

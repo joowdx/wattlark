@@ -49,7 +49,7 @@ async fn f019_as1_1_the_tabs_never_move_below_a_warning(app: Application) {
     };
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
-    // No plug signs in with it, so nothing takes the refusal back.
+    // No meter signs in with it, so nothing takes the refusal back.
     let account = t
         .create_account(f.shop, "refused@example.com", TAPO_PASSWORD)
         .await;

@@ -1,11 +1,11 @@
-//! 001 US4 (old `us4_rediscovery.rs`): a plug that changes address is found again by its MAC
-//! (US4-AS1, US4-AS2, and the "two plugs swap addresses" edge case).
+//! 001 US4 (old `us4_rediscovery.rs`): a meter that changes address is found again by its MAC
+//! (US4-AS1, US4-AS2, and the "two meters swap addresses" edge case).
 use laravel::str::Uuid;
 
 mod f001_recorder_common;
 
-use app::models::{AuditEntry, EventKind, Plug};
-use app::support::fake::PlugState;
+use app::models::{AuditEntry, EventKind, Meter};
+use app::support::fake::MeterState;
 use f001_recorder_common::*;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -15,16 +15,16 @@ const OTHER_IP: &str = "192.168.1.51";
 const OTHER_MAC: &str = "AA:BB:CC:DD:EE:02";
 
 async fn last_ip(device: Uuid) -> Option<String> {
-    Plug::find(device).await.unwrap().unwrap().last_ip
+    Meter::find(device).await.unwrap().unwrap().last_ip
 }
 
-/// `device/address_change` audit entries for a plug, oldest first.
+/// `meter/address_change` audit entries for a meter, oldest first.
 async fn address_audits(device: Uuid) -> Vec<(Option<Uuid>, Value)> {
     let mut chain = AuditEntry::page(u64::MAX, None).await.unwrap();
     chain.reverse();
     chain
         .into_iter()
-        .filter(|e| e.entity == "device" && e.entity_id == device && e.action == "address_change")
+        .filter(|e| e.entity == "meter" && e.entity_id == device && e.action == "address_change")
         .map(|e| (e.actor_user_id, serde_json::from_str(&e.data).unwrap()))
         .collect()
 }
@@ -41,10 +41,10 @@ async fn resumes_within(t: &Rig, device: Uuid, ms: i64, limit: u32) -> Option<u3
     None
 }
 
-/// A second plug on the same shop and account, registered to a new machine.
-async fn second_plug(t: &Rig, f: &Fixture, ip: &str, mac: &str) -> (Uuid, Uuid) {
+/// A second meter on the same shop and account, registered to a new machine.
+async fn second_meter(t: &Rig, f: &Fixture, ip: &str, mac: &str) -> (Uuid, Uuid) {
     let machine = t.machine(&f.shop).await;
-    t.add_plug(ip, mac);
+    t.add_meter(ip, mac);
     let device = t
         .scan_and_register(f.shop.id, f.account, mac, Some(machine))
         .await;
@@ -55,11 +55,11 @@ async fn second_plug(t: &Rig, f: &Fixture, ip: &str, mac: &str) -> (Uuid, Uuid) 
 async fn us4_as1_new_address_found_within_2_minutes(app: Application) {
     let t = Rig::new().await;
     t.serve(&app);
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(5).await;
     let scans = t.lan.scans();
 
-    t.lan.move_plug(PLUG_IP, NEW_IP);
+    t.lan.move_meter(METER_IP, NEW_IP);
     let moved = t.now();
     let took = resumes_within(&t, f.device, moved, 120).await;
     assert!(took.is_some(), "recording did not resume within 2 minutes");
@@ -67,14 +67,14 @@ async fn us4_as1_new_address_found_within_2_minutes(app: Application) {
     assert_eq!(last_ip(f.device).await.as_deref(), Some(NEW_IP));
     let ev = shop_events(f.shop.id, EventKind::AddressChanged).await;
     assert_eq!(ev.len(), 1, "{ev:?}");
-    assert_eq!(ev[0].device_id, Some(f.device));
+    assert_eq!(ev[0].meter_id, Some(f.device));
     assert_eq!(ev[0].machine_id, Some(f.machine));
     assert_eq!(ev[0].ended_ms, Some(ev[0].started_ms), "an instant event");
-    assert_eq!(ev[0].detail, format!("{PLUG_IP} → {NEW_IP}"));
+    assert_eq!(ev[0].detail, format!("{METER_IP} → {NEW_IP}"));
     let audits = address_audits(f.device).await;
     assert_eq!(audits.len(), 1, "{audits:?}");
     assert_eq!(audits[0].0, None, "the server made the change, not a user");
-    assert_eq!(audits[0].1["old"], PLUG_IP);
+    assert_eq!(audits[0].1["old"], METER_IP);
     assert_eq!(audits[0].1["new"], NEW_IP);
     assert_eq!(t.lan.scans() - scans, 1, "one scan found it");
 
@@ -97,56 +97,53 @@ async fn us4_as1_new_address_found_within_2_minutes(app: Application) {
 }
 
 #[laravel::test]
-async fn us4_as2_wrong_device_at_address_not_recorded(_app: Application) {
+async fn us4_as2_wrong_meter_at_address_not_recorded(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(5).await;
 
-    // Another plug (not registered) now holds the registered plug's address.
-    t.lan.remove(PLUG_IP);
-    let stranger = t.add_plug(PLUG_IP, OTHER_MAC);
+    // Another meter (not registered) now holds the registered meter's address.
+    t.lan.remove(METER_IP);
+    let stranger = t.add_meter(METER_IP, OTHER_MAC);
     let swapped = t.now();
     t.run_secs(70).await;
 
     assert!(stranger.calls() > 0, "the poller did talk to it");
     assert_eq!(readings_since(f.device, swapped).await, 0);
     assert_eq!(count("readings").await, readings_since(f.device, 0).await);
-    let ev = shop_events(f.shop.id, EventKind::WrongDevice).await;
+    let ev = shop_events(f.shop.id, EventKind::WrongMeter).await;
     assert_eq!(ev.len(), 1, "once per episode: {ev:?}");
-    assert_eq!(ev[0].device_id, Some(f.device));
+    assert_eq!(ev[0].meter_id, Some(f.device));
     assert!(ev[0].detail.contains(OTHER_MAC), "{:?}", ev[0].detail);
-    assert_eq!(last_ip(f.device).await.as_deref(), Some(PLUG_IP));
+    assert_eq!(last_ip(f.device).await.as_deref(), Some(METER_IP));
 
-    // The registered plug turns up elsewhere: the next scan finds it.
+    // The registered meter turns up elsewhere: the next scan finds it.
     t.lan.add(
         NEW_IP,
-        PlugState::new(PLUG_MAC, TAPO_USERNAME, TAPO_PASSWORD),
+        MeterState::new(METER_MAC, TAPO_USERNAME, TAPO_PASSWORD),
     );
     let back = t.now();
     assert!(resumes_within(&t, f.device, back, 120).await.is_some());
     assert_eq!(last_ip(f.device).await.as_deref(), Some(NEW_IP));
     assert_eq!(address_audits(f.device).await.len(), 1);
-    assert_eq!(
-        shop_events(f.shop.id, EventKind::WrongDevice).await.len(),
-        1
-    );
+    assert_eq!(shop_events(f.shop.id, EventKind::WrongMeter).await.len(), 1);
     t.stop().await;
 }
 
 #[laravel::test]
-async fn us4_two_plugs_swap_addresses(_app: Application) {
+async fn us4_two_meters_swap_addresses(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
-    let (machine2, device2) = second_plug(&t, &f, OTHER_IP, OTHER_MAC).await;
-    f.plug.set(|s| s.power_w = 500.0);
-    t.lan.plug_at(OTHER_IP).unwrap().set(|s| s.power_w = 7.0);
+    let f = t.register_meter().await;
+    let (machine2, device2) = second_meter(&t, &f, OTHER_IP, OTHER_MAC).await;
+    f.meter.set(|s| s.power_w = 500.0);
+    t.lan.meter_at(OTHER_IP).unwrap().set(|s| s.power_w = 7.0);
     let set_at = t.now();
     t.run_secs(5).await;
 
-    // Router reboot: the two plugs trade addresses.
-    t.lan.move_plug(PLUG_IP, "tmp");
-    t.lan.move_plug(OTHER_IP, PLUG_IP);
-    t.lan.move_plug("tmp", OTHER_IP);
+    // Router reboot: the two meters trade addresses.
+    t.lan.move_meter(METER_IP, "tmp");
+    t.lan.move_meter(OTHER_IP, METER_IP);
+    t.lan.move_meter("tmp", OTHER_IP);
     let swapped = t.now();
     for _ in 0..120 {
         t.step().await;
@@ -160,8 +157,8 @@ async fn us4_two_plugs_swap_addresses(_app: Application) {
     assert!(readings_since(device2, swapped).await > 0);
 
     assert_eq!(last_ip(f.device).await.as_deref(), Some(OTHER_IP));
-    assert_eq!(last_ip(device2).await.as_deref(), Some(PLUG_IP));
-    // Each plug's readings come from its own plug, under its own machine.
+    assert_eq!(last_ip(device2).await.as_deref(), Some(METER_IP));
+    // Each meter's readings come from its own meter, under its own machine.
     let wrong = scalar(&format!(
         "SELECT count(*) FROM readings WHERE ts_ms > {set_at}
             AND ((device_id = '{}' AND power_w != 500.0)
@@ -182,11 +179,11 @@ async fn us4_two_plugs_swap_addresses(_app: Application) {
     assert_eq!(ev.len(), 2, "{ev:?}");
     let detail = |d: Uuid| {
         ev.iter()
-            .find(|e| e.device_id == Some(d))
+            .find(|e| e.meter_id == Some(d))
             .map(|e| e.detail.clone())
     };
-    assert_eq!(detail(f.device), Some(format!("{PLUG_IP} → {OTHER_IP}")));
-    assert_eq!(detail(device2), Some(format!("{OTHER_IP} → {PLUG_IP}")));
+    assert_eq!(detail(f.device), Some(format!("{METER_IP} → {OTHER_IP}")));
+    assert_eq!(detail(device2), Some(format!("{OTHER_IP} → {METER_IP}")));
     assert_eq!(address_audits(f.device).await.len(), 1);
     assert_eq!(address_audits(device2).await.len(), 1);
     t.stop().await;
@@ -195,13 +192,13 @@ async fn us4_two_plugs_swap_addresses(_app: Application) {
 #[laravel::test]
 async fn us4_rediscovery_scans_at_most_once_a_minute_per_shop(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
-    let (_, device2) = second_plug(&t, &f, OTHER_IP, OTHER_MAC).await;
+    let f = t.register_meter().await;
+    let (_, device2) = second_meter(&t, &f, OTHER_IP, OTHER_MAC).await;
     t.run_secs(5).await;
     let scans = t.lan.scans();
 
-    // Both plugs vanish for 5 minutes; their pollers share each scan.
-    t.lan.remove(PLUG_IP);
+    // Both meters vanish for 5 minutes; their pollers share each scan.
+    t.lan.remove(METER_IP);
     t.lan.remove(OTHER_IP);
     t.run_secs(300).await;
     let n = t.lan.scans() - scans;
@@ -216,15 +213,15 @@ async fn us4_rediscovery_scans_at_most_once_a_minute_per_shop(_app: Application)
     t.stop().await;
 
     // An unreachable-but-recent failure does not scan at all. (A fresh server; MACs are unique
-    // across shops, so this plug has another.)
+    // across shops, so this meter has another.)
     let t = Rig::new().await;
-    let f = t.register_plug_at(PLUG_IP, "AA:BB:CC:DD:EE:03").await;
+    let f = t.register_meter_at(METER_IP, "AA:BB:CC:DD:EE:03").await;
     t.run_secs(2).await;
     let scans = t.lan.scans();
-    t.lan.remove(PLUG_IP);
+    t.lan.remove(METER_IP);
     t.run_secs(25).await;
     assert_eq!(t.lan.scans(), scans, "no scan before 30 s unreachable");
-    assert_eq!(last_ip(f.device).await.as_deref(), Some(PLUG_IP));
+    assert_eq!(last_ip(f.device).await.as_deref(), Some(METER_IP));
     t.stop().await;
 }
 
@@ -232,14 +229,14 @@ async fn us4_rediscovery_scans_at_most_once_a_minute_per_shop(_app: Application)
 async fn sc004_recording_resumes_within_2_minutes_after_each_address_change(app: Application) {
     let t = Rig::new().await;
     t.serve(&app);
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(5).await;
     let by_owner = "SELECT count(*) FROM audit_log WHERE actor_user_id IS NOT NULL";
     let owner_changes = scalar(by_owner).await;
 
-    let mut ip = PLUG_IP;
+    let mut ip = METER_IP;
     for next in ["192.168.1.77", "192.168.1.78", "192.168.1.79"] {
-        t.lan.move_plug(ip, next);
+        t.lan.move_meter(ip, next);
         let took = resumes_within(&t, f.device, t.now(), 120).await;
         assert!(took.is_some(), "no recording within 2 minutes at {next}");
         assert_eq!(last_ip(f.device).await.as_deref(), Some(next));

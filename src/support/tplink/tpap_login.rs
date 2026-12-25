@@ -169,7 +169,7 @@ pub(super) async fn step(url: &str, sub_method: &str, body: &str) -> Result<Valu
         )));
     };
     if code != 0 {
-        tracing::warn!(%url, sub_method, code, "the plug refused a TPAP login step");
+        tracing::warn!(%url, sub_method, code, "the meter refused a TPAP login step");
         return Err(device_error(code));
     }
     match &answer["result"] {

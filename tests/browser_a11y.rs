@@ -12,7 +12,7 @@ use f014_common::{Floor, answered, because, dry, floor, on, put_in, step, wash};
 use laravel::testing::prelude::*;
 
 const SCAN: &str = "Scan the network";
-/// The login of an account whose password the plugs refuse.
+/// The login of an account whose password the meters refuse.
 const REFUSED: &str = "other@example.com";
 const FOUND_IP: &str = "192.168.1.69";
 
@@ -198,38 +198,38 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths(app: Application) {
-    plugs_and_status_in(app, "green").await;
+async fn f019_sc006_the_forms_of_meters_and_status_at_three_widths(app: Application) {
+    meters_and_status_in(app, "green").await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths_in_amber(app: Application) {
-    plugs_and_status_in(app, "amber").await;
+async fn f019_sc006_the_forms_of_meters_and_status_at_three_widths_in_amber(app: Application) {
+    meters_and_status_in(app, "amber").await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths_in_sky(app: Application) {
-    plugs_and_status_in(app, "sky").await;
+async fn f019_sc006_the_forms_of_meters_and_status_at_three_widths_in_sky(app: Application) {
+    meters_and_status_in(app, "sky").await;
 }
 
-/// 019 SC-006: every form of Plugs with each stage of the scan, Status with every kind of row, and
-/// Fit a plug, at each width: no serious axe finding, nothing past the side, every control at least
+/// 019 SC-006: every form of Meters with each stage of the scan, Status with every kind of row, and
+/// Fit a meter, at each width: no serious axe finding, nothing past the side, every control at least
 /// 44 px tall.
-async fn plugs_and_status_in(app: Application, accent: &str) {
+async fn meters_and_status_in(app: Application, accent: &str) {
     let Some(chrome) = chrome(&format!("f019_sc006_{accent}")).await else {
         return;
     };
     let axe = axe_source();
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
-    a_machine_offline_and_a_spare_plug(&t, &f).await;
+    a_machine_offline_and_a_spare_meter(&t, &f).await;
     t.create_account(f.shop, REFUSED, TAPO_PASSWORD).await;
-    t.add_plug(FOUND_IP, "AA:BB:CC:DD:EE:09");
+    t.add_meter(FOUND_IP, "AA:BB:CC:DD:EE:09");
     let _clock = pump(&t.clock);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     let status = format!("/shops/{}/status", f.shop);
-    let plugs = format!("/shops/{}/plugs", f.shop);
+    let meters = format!("/shops/{}/meters", f.shop);
     tab.sign_in(&status).await;
     tab.js(format!("document.cookie = 'accent={accent}; Path=/'"))
         .await;
@@ -260,11 +260,11 @@ async fn plugs_and_status_in(app: Application, accent: &str) {
         let there = tab.wait_for(rows, GAP_WITHIN).await;
         assert!(there.is_some(), "not every kind of row is on Status");
         clean("Status").await;
-        tab.open_form(&button("main", "Choose machine"), "Fit a plug")
+        tab.open_form(&button("main", "Choose machine"), "Fit a meter")
             .await;
-        clean("Fit a plug").await;
+        clean("Fit a meter").await;
         tab.choose("fit-machine", "Washer 1").await;
-        clean("Fit a plug to a machine that has one").await;
+        clean("Fit a meter to a machine that has one").await;
 
         let account = format!("[id='account-{}']", f.account);
         for (scope, opener, title) in [
@@ -274,14 +274,14 @@ async fn plugs_and_status_in(app: Application, accent: &str) {
                 "New password",
                 format!("New password for {TAPO_USERNAME}"),
             ),
-            ("main", "Add by hand", "Add a plug by hand".to_owned()),
+            ("main", "Add by hand", "Add a meter by hand".to_owned()),
         ] {
-            tab.open(&plugs).await;
+            tab.open(&meters).await;
             tab.open_form(&button(scope, opener), &title).await;
             clean(&title).await;
         }
 
-        tab.open(&plugs).await;
+        tab.open(&meters).await;
         tab.open_form(&scan, SCAN).await;
         clean(SCAN).await;
         tab.choose("scan-account", TAPO_USERNAME).await;
@@ -291,16 +291,16 @@ async fn plugs_and_status_in(app: Application, accent: &str) {
         tab.must(busy, "does not say it scans").await;
         clean("while it scans").await;
         t.lan.hold_scans(false);
-        titled("Plugs found").await;
-        clean("the plugs that were found").await;
+        titled("Meters found").await;
+        clean("the meters that were found").await;
         tab.click(&button(OVERLAY, "Scan again")).await;
         titled(SCAN).await;
         tab.fill("#scan-target", "192.168.1.250").await;
         tab.click(&send).await;
-        titled("Plugs found").await;
-        clean("no plug found").await;
+        titled("Meters found").await;
+        clean("no meter found").await;
 
-        tab.open(&plugs).await;
+        tab.open(&meters).await;
         tab.open_form(&scan, SCAN).await;
         tab.choose("scan-account", REFUSED).await;
         tab.fill("#scan-target", FOUND_IP).await;
@@ -312,21 +312,24 @@ async fn plugs_and_status_in(app: Application, accent: &str) {
     chrome.close().await;
 }
 
-/// "Dryer 2", whose plug does not answer, "Dryer 3" without a plug, and a plug on no machine.
-async fn a_machine_offline_and_a_spare_plug(t: &Api, f: &Fixture) {
+/// "Dryer 2", whose meter does not answer, "Dryer 3" without a meter, and a meter on no machine.
+async fn a_machine_offline_and_a_spare_meter(t: &Api, f: &Fixture) {
     let dryer = t.create_machine(f.shop, "Dryer 2").await;
     t.create_machine(f.shop, "Dryer 3").await;
     for (ip, mac, machine) in [
         ("192.168.1.61", "AA:BB:CC:DD:EE:61", Some(dryer)),
         ("192.168.1.62", "AA:BB:CC:DD:EE:62", None),
     ] {
-        t.add_plug(ip, mac);
+        t.add_meter(ip, mac);
         t.scan(f.shop, f.account).await.assert_ok();
         t.register(f.shop, f.account, mac, machine)
             .await
             .assert_status(201);
     }
-    let gone = t.lan.plug_at("192.168.1.61").expect("the plug of Dryer 2");
+    let gone = t
+        .lan
+        .meter_at("192.168.1.61")
+        .expect("the meter of Dryer 2");
     gone.set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
 }
 
@@ -433,14 +436,14 @@ async fn f005_fr019_live_regions(app: Application) {
     let announced =
         "(el => el !== null && el.closest('[aria-live], [role=status], [role=alert]') !== null)";
     let state = format!(
-        "document.querySelector('#device-{} [data-status]')",
+        "document.querySelector('#meter-{} [data-status]')",
         f.device
     );
     tab.must(format!("{state}?.textContent === 'Idle'"), "not idle")
         .await;
     assert_eq!(tab.js(format!("{announced}({state})")).await, true);
 
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("gone".into())));
     let gap = format!("{state}?.textContent === 'Offline'");
     let within = std::time::Duration::from_secs(THRESHOLD_S + 3);

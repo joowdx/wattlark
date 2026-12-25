@@ -108,7 +108,7 @@ fn flags(c: &CycleIn) -> Vec<&'static str> {
         IncompleteReason::StartInGap => "start_in_gap",
         IncompleteReason::EndInGap => "end_in_gap",
         IncompleteReason::StoppedMidway => "stopped_midway",
-        IncompleteReason::PlugChanged => "plug_changed",
+        IncompleteReason::MeterChanged => "meter_changed",
     });
     reason
         .into_iter()

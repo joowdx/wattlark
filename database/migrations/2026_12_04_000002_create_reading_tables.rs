@@ -12,7 +12,7 @@ CREATE TABLE readings (
     current_a  REAL,
     relay_on   INTEGER NOT NULL CHECK (relay_on IN (0, 1)),
     PRIMARY KEY (device_id, ts_ms),
-    FOREIGN KEY (device_id, shop_id) REFERENCES devices (id, shop_id)
+    FOREIGN KEY (device_id, shop_id) REFERENCES meters (id, shop_id)
 ) WITHOUT ROWID;
 
 CREATE INDEX readings_shop_ts ON readings (shop_id, ts_ms);

@@ -80,7 +80,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
                 path("machines"),
                 button("main", "Edit Washer 1"),
                 "Edit Washer 1",
-                &ids(&machine, &["name", "active", "kind", "profile", "plug"]),
+                &ids(&machine, &["name", "active", "kind", "profile", "meter"]),
             )
         },
         OwnerForm {
@@ -88,7 +88,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Add the account",
             says: "The email the Tapo app signs in with.",
             ..form(
-                path("plugs"),
+                path("meters"),
                 button("main", "Add account"),
                 "Add account",
                 &ids("account", &["vendor", "username", "password"]),
@@ -98,7 +98,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Save the password",
             says: "The one set in the Tapo app for this account.",
             ..form(
-                path("plugs"),
+                path("meters"),
                 button(&format!("[id=\"{account}\"]"), "New password"),
                 &format!("New password for {}", TAPO_USERNAME),
                 &ids(&account, &["password"]),
@@ -110,20 +110,20 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Scan the network",
             says: "Leave empty to scan the whole shop network.",
             ..form(
-                path("plugs"),
+                path("meters"),
                 button("main", "Scan the network"),
                 "Scan the network",
                 &ids("scan", &["target"]),
             )
         },
         OwnerForm {
-            save: "Add the plug",
-            says: "Printed on the plug and shown in the Tapo app.",
+            save: "Add the meter",
+            says: "Printed on the meter and shown in the Tapo app.",
             ..form(
-                path("plugs"),
+                path("meters"),
                 button("main", "Add by hand"),
-                "Add a plug by hand",
-                &ids("plug", &["mac", "ip", "driver", "account", "machine"]),
+                "Add a meter by hand",
+                &ids("meter", &["mac", "ip", "driver", "account", "machine"]),
             )
         },
         OwnerForm {

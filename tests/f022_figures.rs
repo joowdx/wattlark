@@ -1,6 +1,6 @@
-//! 022 SC-007: what the owner reads is the same before and after plugs became meters. A shop
+//! 022 SC-007: what the owner reads is the same before and after meters became meters. A shop
 //! filled from fixed data at a fixed time: two weeks of readings, cycles, losses of every cause, a
-//! plug that is off, one that was replaced, sales, orders and changes. The figures of every page
+//! meter that is off, one that was replaced, sales, orders and changes. The figures of every page
 //! are in `fixtures/figures_before_022.json`, written by the code as it was before 022 and never
 //! again; there was no export then.
 
@@ -17,7 +17,27 @@ use serde_json::{Map, Value, json};
 
 /// What 022 calls something else, as in its data-model.md "Names": before, and now. Only a whole
 /// word of an address, a key or a value is compared through it.
-const NAMES: [(&str, &str); 0] = [];
+const NAMES: [(&str, &str); 19] = [
+    ("device", "meter"),
+    ("devices", "meters"),
+    ("device_id", "meter_id"),
+    ("device_id", "channel_id"),
+    ("device_disabled", "meter_disabled"),
+    ("device_enabled", "meter_enabled"),
+    ("replaced_device_id", "replaced_meter_id"),
+    ("replaced_device_id", "replaced_channel_id"),
+    ("wrong_device", "wrong_meter"),
+    ("no_plug", "no_meter"),
+    ("tapo.p110m", "tapo"),
+    ("fake.plug", "simulated"),
+    ("plug_changed", "meter_changed"),
+    ("plug_disabled", "meter_disabled"),
+    ("plug_error", "meter_error"),
+    ("plug_restarted", "meter_restarted"),
+    ("plug_unreachable", "meter_unreachable"),
+    ("plugs", "meters"),
+    ("api plugs", "api meters"),
+];
 
 const FIGURES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -33,15 +53,7 @@ async fn f022_sc007_the_figures_of_every_page_are_as_before(app: Application) {
         std::fs::write(FIGURES, text + "\n").unwrap();
         return;
     }
-    let before = renamed(&before());
-    let (before, now) = (before.as_object().unwrap(), now.as_object().unwrap());
-    assert_eq!(
-        before.keys().collect::<Vec<_>>(),
-        now.keys().collect::<Vec<_>>()
-    );
-    for (page, figures) in before {
-        assert_same(page, figures, &now[page]);
-    }
+    assert_same("", &before(), &now);
 }
 
 #[laravel::test]
@@ -64,13 +76,19 @@ async fn f022_as1_6_the_history_says_meter_and_keeps_time_person_and_details(app
         for same in ["ts_ms", "actor_user_id", "entity_id", "action"] {
             assert_eq!(was[same], is[same], "{same}");
         }
-        assert_same("details", &renamed(&was["data"]), &is["data"]);
+        assert_same("details", &was["data"], &is["data"]);
     }
     assert_eq!(meters, 6, "five were added and one was disabled");
 
-    let system = past.floor.app.get("/system").acting_as(&past.floor.p.owner);
-    let page = system.await;
-    let shown = page.assert_inertia().prop("history").unwrap().to_string();
+    let (mut shown, mut older) = (String::new(), Some(String::new()));
+    while let Some(before) = older {
+        let page = past.floor.app.get(format!("/system?before={before}"));
+        let page = page.acting_as(&past.floor.p.owner).await;
+        let page = page.assert_inertia();
+        shown += &page.prop("history").unwrap().to_string();
+        let next = page.prop("older_before").and_then(Value::as_str);
+        older = next.map(str::to_owned);
+    }
     assert!(
         shown.contains("Meter") && !shown.contains("Plug"),
         "{shown}"
@@ -81,41 +99,56 @@ fn before() -> Value {
     serde_json::from_str(&std::fs::read_to_string(FIGURES).unwrap()).unwrap()
 }
 
-/// Says where two answers differ, which a whole page would hide.
 fn assert_same(at: &str, before: &Value, now: &Value) {
+    let mut other = Vec::new();
+    compare(at, before, now, &mut other);
+    let shown = other.iter().take(20).cloned().collect::<Vec<_>>();
+    assert!(
+        other.is_empty(),
+        "{} differ:\n{}",
+        other.len(),
+        shown.join("\n")
+    );
+}
+
+/// Puts into `other` where two answers differ, which a whole page would hide.
+fn compare(at: &str, before: &Value, now: &Value, other: &mut Vec<String>) {
     match (before, now) {
         (Value::Object(a), Value::Object(b)) => {
-            let keys = |m: &Map<String, Value>| m.keys().cloned().collect::<Vec<_>>();
-            assert_eq!(keys(a), keys(b), "the keys at {at}");
+            let mut known = Vec::new();
             for (key, value) in a {
-                assert_same(&format!("{at}.{key}"), value, &b[key]);
+                match b
+                    .keys()
+                    .find(|k| *k == key)
+                    .or_else(|| b.keys().find(|k| renamed(key, k)))
+                {
+                    Some(key) => {
+                        compare(&format!("{at}.{key}"), value, &b[key], other);
+                        known.push(key);
+                    }
+                    None => other.push(format!("{at}.{key} is gone")),
+                }
             }
+            let new = b.keys().filter(|key| !known.contains(key));
+            other.extend(new.map(|key| format!("{at}.{key} is new")));
         }
-        (Value::Array(a), Value::Array(b)) => {
-            assert_eq!(a.len(), b.len(), "the length of {at}");
+        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {
             for (i, (a, b)) in a.iter().zip(b).enumerate() {
-                assert_same(&format!("{at}.{i}"), a, b);
+                compare(&format!("{at}.{i}"), a, b, other);
             }
         }
-        _ => assert_eq!(before, now, "{at}"),
+        (Value::String(a), Value::String(b)) if renamed(a, b) || in_words(a) == *b => {}
+        _ if before == now => {}
+        _ => other.push(format!("{at}: {before:.300} is {now:.300}")),
     }
 }
 
-fn new_name(word: &str) -> String {
-    let now = NAMES.iter().find(|(before, _)| *before == word);
-    now.map_or(word, |(_, now)| *now).to_owned()
+fn renamed(before: &str, now: &str) -> bool {
+    NAMES.contains(&(before, now))
 }
 
-fn renamed(value: &Value) -> Value {
-    match value {
-        Value::String(text) => new_name(text).into(),
-        Value::Array(list) => list.iter().map(renamed).collect(),
-        Value::Object(map) => {
-            let one = |(k, v): (&String, &Value)| (new_name(k), renamed(v));
-            map.iter().map(one).collect::<Map<_, _>>().into()
-        }
-        other => other.clone(),
-    }
+fn in_words(text: &str) -> String {
+    text.replace("Plug", "Meter").replace("plug", "meter")
 }
 
 /// Ids and submit keys are new in each run: each is called by the order in which it is first seen.

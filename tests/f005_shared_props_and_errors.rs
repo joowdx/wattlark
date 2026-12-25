@@ -66,7 +66,7 @@ async fn f005_every_page_gets_owner_shops_current_shop_banners_and_labels(app: A
         .equals("banners", json!([]))
         .equals(
             "labels.causes.auth_failed",
-            "Plug refused the account password",
+            "Meter refused the account password",
         )
         .equals("labels.statuses.no_reading", "No reading")
         .equals("labels.statuses.switched_off", "Switched off");
@@ -98,8 +98,8 @@ async fn f005_banners_a_broken_history_and_a_refused_account_password(app: Appli
                 },
                 {
                     "kind": "needs_password",
-                    "text": "The plugs refused the password of account tapo@example.test, so its plugs are not recording.",
-                    "href": format!("/shops/{}/plugs#account-{}", main.id, refused.id),
+                    "text": "The meters refused the password of account tapo@example.test, so its meters are not recording.",
+                    "href": format!("/shops/{}/meters#account-{}", main.id, refused.id),
                 },
             ]),
         );

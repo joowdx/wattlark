@@ -1,8 +1,8 @@
 //! 009: one plain status per machine, on every page that shows a machine.
 use std::sync::Arc;
 
-use app::models::{Assignment, Cycle, Machine, Plug, Reading, Shop, User, Witness};
-use app::services::{Clock, LiveFeed, PlugLive, PollState};
+use app::models::{Cycle, Fitting, Machine, Meter, Reading, Shop, User, Witness};
+use app::services::{Clock, LiveFeed, MeterLive, PollState};
 use app::support::fake::ManualClock;
 use laravel::inertia::AssertablePage;
 use laravel::model::create;
@@ -16,11 +16,11 @@ struct Fixture {
     owner: User,
     shop: Shop,
     machine: Machine,
-    plug: Plug,
+    meter: Meter,
     now: i64,
 }
 
-/// An owner, a shop with "Washer 1" and its plug, and a clock the test holds still.
+/// An owner, a shop with "Washer 1" and its meter, and a clock the test holds still.
 async fn fixture(app: &Application) -> Fixture {
     let now = laravel::now().timestamp().as_millisecond();
     app.swap_as(Arc::new(ManualClock::new(now)) as Arc<dyn Clock>);
@@ -32,11 +32,11 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
-    create!(Assignment {
+    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        device_id: meter.id,
         from_ms: now - 120 * MIN,
     })
     .await
@@ -45,7 +45,7 @@ async fn fixture(app: &Application) -> Fixture {
         owner,
         shop,
         machine,
-        plug,
+        meter,
         now,
     }
 }
@@ -55,7 +55,7 @@ impl Fixture {
         Witness {
             shop_id: self.shop.id,
             machine_id: self.machine.id,
-            device_id: self.plug.id,
+            device_id: self.meter.id,
             profile_id: self.machine.profile_id,
             profile_validated: true,
         }
@@ -63,7 +63,7 @@ impl Fixture {
 
     fn reading(&self, ts_ms: i64) -> Reading {
         Reading {
-            device_id: self.plug.id,
+            device_id: self.meter.id,
             ts_ms,
             shop_id: self.shop.id,
             machine_id: Some(self.machine.id),
@@ -74,11 +74,11 @@ impl Fixture {
         }
     }
 
-    /// The plug as its poller would publish it.
-    fn live(&self, state: PollState, since_ms: i64) -> PlugLive {
-        PlugLive {
+    /// The meter as its poller would publish it.
+    fn live(&self, state: PollState, since_ms: i64) -> MeterLive {
+        MeterLive {
             shop: self.shop.id,
-            account: Some(self.plug.account_id),
+            account: Some(self.meter.account_id),
             machine: Some(self.machine.id),
             state,
             gap_cause: None,
@@ -91,9 +91,9 @@ impl Fixture {
     }
 }
 
-async fn publish(app: &Application, plug: Uuid, live: PlugLive) {
+async fn publish(app: &Application, meter: Uuid, live: MeterLive) {
     let feed = app.resolve::<LiveFeed>().await;
-    feed.update(plug, || live, |_| {});
+    feed.update(meter, || live, |_| {});
 }
 
 async fn open(app: &Application, user: &User, path: &str) -> AssertablePage {
@@ -115,20 +115,20 @@ async fn open_cycle(f: &Fixture, started_ms: i64) {
     Cycle::open(f.witness(), started_ms).await.unwrap();
 }
 
-/// 009 SC-006: no screen says "Not recording", whatever the plug's state.
+/// 009 SC-006: no screen says "Not recording", whatever the meter's state.
 #[laravel::test]
 async fn f009_sc006_no_screen_says_not_recording(app: Application) {
     let f = fixture(&app).await;
-    let live = PlugLive {
-        gap_cause: Some(app::models::GapCause::PlugUnreachable),
+    let live = MeterLive {
+        gap_cause: Some(app::models::GapCause::MeterUnreachable),
         ..f.live(PollState::Gap, f.now - 5 * MIN)
     };
-    publish(&app, f.plug.id, live).await;
+    publish(&app, f.meter.id, live).await;
     let shop = f.shop.id;
     for path in [
         format!("/shops/{shop}/status"),
         format!("/shops/{shop}/machines/{}/readings", f.machine.id),
-        format!("/shops/{shop}/plugs"),
+        format!("/shops/{shop}/meters"),
         format!("/shops/{shop}/events"),
     ] {
         let html = app.get(&path).acting_as(&f.owner).await.text();

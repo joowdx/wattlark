@@ -213,7 +213,7 @@ describe('the frame (011 US3)', () => {
                     running: 'Running',
                     idle: 'Idle',
                     offline: 'Offline',
-                    no_plug: 'No plug',
+                    no_meter: 'No meter',
                 },
             } as unknown as SharedProps['labels'],
             ...over,
@@ -252,7 +252,7 @@ describe('the frame (011 US3)', () => {
         expect(links[0].textContent).toContain('Washer 1');
         expect(links[0].textContent).toContain('Running');
         expect(links[1].textContent).toContain('Offline');
-        expect(links[2].textContent).toContain('No plug');
+        expect(links[2].textContent).toContain('No meter');
         expect(links[1].querySelector('[data-dimmed]')).toBeTruthy();
         // The page's own cards announce a change; the list would say it a second time.
         expect(list.closest('[aria-live]')).toBeNull();

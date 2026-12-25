@@ -116,7 +116,7 @@ describe('the Setup tabs', () => {
         render(<SetupTabs shopId="1" current="items" />);
         expect(names('Setup')).toEqual([
             'Machines',
-            'Plugs',
+            'Meters',
             'Prices',
             'Payments',
             'Attendants',

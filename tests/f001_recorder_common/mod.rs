@@ -1,5 +1,5 @@
 //! What the f001 recorder scenario tests share (the old server's `tests/common`): an owner, fake
-//! plugs on a fake LAN, a scripted network diagnosis, a manual clock and a started recorder,
+//! meters on a fake LAN, a scripted network diagnosis, a manual clock and a started recorder,
 //! stepped one poll period at a time.
 #![allow(dead_code)]
 use laravel::str::Uuid;
@@ -8,22 +8,22 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use app::actions::accounts::{self, NewAccount};
-use app::actions::plug_registrations::{self, NewPlug, Registry};
-use app::actions::plug_scans::{self, BROADCAST, ScanRequest, ScannedPlug, Scanning};
-use app::models::{Machine, Plug, Shop, User, Vendor};
+use app::actions::meter_registrations::{self, NewMeter, Registry};
+use app::actions::meter_scans::{self, BROADCAST, ScanRequest, ScannedMeter, Scanning};
+use app::models::{Machine, Meter, Shop, User, Vendor};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Clock, Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
-use app::support::fake::{FAKE_DRIVER, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState};
+use app::support::fake::{FAKE_DRIVER, FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState};
 
 mod queries;
 #[allow(unused_imports)]
 pub use queries::*;
 
-pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
-pub const PLUG_IP: &str = "192.168.1.50";
+pub const METER_MAC: &str = "AA:BB:CC:DD:EE:01";
+pub const METER_IP: &str = "192.168.1.50";
 pub const TAPO_USERNAME: &str = "owner@example.test";
-pub const TAPO_PASSWORD: &str = "fake-plug-password-1";
+pub const TAPO_PASSWORD: &str = "fake-meter-password-1";
 
 pub struct Rig {
     pub owner: User,
@@ -36,13 +36,13 @@ pub struct Rig {
     pub recorder: Recorder,
 }
 
-/// A shop with an account and a machine, and one plug found by a scan and registered to it.
+/// A shop with an account and a machine, and one meter found by a scan and registered to it.
 pub struct Fixture {
     pub shop: Shop,
     pub account: Uuid,
     pub machine: Uuid,
     pub device: Uuid,
-    pub plug: FakePlug,
+    pub meter: FakeMeter,
 }
 
 impl Rig {
@@ -163,12 +163,12 @@ impl Rig {
         Machine::factory().recycle(shop).create().await.unwrap().id
     }
 
-    pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
+    pub fn add_meter(&self, ip: &str, mac: &str) -> FakeMeter {
         self.lan
-            .add(ip, PlugState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
+            .add(ip, MeterState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
-    pub async fn scan(&self, shop: Uuid, account: Uuid) -> laravel::Result<Vec<ScannedPlug>> {
+    pub async fn scan(&self, shop: Uuid, account: Uuid) -> laravel::Result<Vec<ScannedMeter>> {
         let request = ScanRequest {
             account_id: account,
             target: BROADCAST.into(),
@@ -179,7 +179,7 @@ impl Rig {
             scans: &self.scans,
             secrets: &self.secrets,
         };
-        plug_scans::scan(shop, request, with).await
+        meter_scans::scan(shop, request, with).await
     }
 
     pub async fn register(
@@ -188,8 +188,8 @@ impl Rig {
         account: Uuid,
         mac: &str,
         machine: Option<Uuid>,
-    ) -> laravel::Result<Plug> {
-        let new = NewPlug {
+    ) -> laravel::Result<Meter> {
+        let new = NewMeter {
             mac: mac.parse().unwrap(),
             driver: FAKE_DRIVER.into(),
             account_id: account,
@@ -201,12 +201,12 @@ impl Rig {
             scans: &self.scans,
             recorder: &self.recorder,
         };
-        let (plug, _) =
-            plug_registrations::register(self.owner.id, shop, new, with, self.now()).await?;
-        Ok(plug)
+        let (meter, _) =
+            meter_registrations::register(self.owner.id, shop, new, with, self.now()).await?;
+        Ok(meter)
     }
 
-    /// Scans the shop's LAN, then registers the plug with `mac`.
+    /// Scans the shop's LAN, then registers the meter with `mac`.
     pub async fn scan_and_register(
         &self,
         shop: Uuid,
@@ -218,15 +218,15 @@ impl Rig {
         self.register(shop, account, mac, machine).await.unwrap().id
     }
 
-    pub async fn register_plug(&self) -> Fixture {
-        self.register_plug_at(PLUG_IP, PLUG_MAC).await
+    pub async fn register_meter(&self) -> Fixture {
+        self.register_meter_at(METER_IP, METER_MAC).await
     }
 
-    pub async fn register_plug_at(&self, ip: &str, mac: &str) -> Fixture {
+    pub async fn register_meter_at(&self, ip: &str, mac: &str) -> Fixture {
         let shop = self.shop().await;
         let account = self.account(shop.id, TAPO_USERNAME, TAPO_PASSWORD).await;
         let machine = self.machine(&shop).await;
-        let plug = self.add_plug(ip, mac);
+        let meter = self.add_meter(ip, mac);
         let device = self
             .scan_and_register(shop.id, account, mac, Some(machine))
             .await;
@@ -235,7 +235,7 @@ impl Rig {
             account,
             machine,
             device,
-            plug,
+            meter,
         }
     }
 }

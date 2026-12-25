@@ -1,4 +1,4 @@
-//! A one-POST-per-connection HTTP/1.1 client for plugs on the LAN. The framework's client needs
+//! A one-POST-per-connection HTTP/1.1 client for meters on the LAN. The framework's client needs
 //! a running application, and the driver also runs in scans and tests without one.
 
 use rustls::pki_types::ServerName;

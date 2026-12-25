@@ -13,7 +13,7 @@ pub async fn raise(now_ms: i64, detail: &str) -> laravel::Result<usize> {
         for shop_id in &shops {
             create!(Event {
                 shop_id: *shop_id,
-                device_id: None,
+                meter_id: None,
                 machine_id: None,
                 kind: EventKind::StorageLow,
                 cause: None,

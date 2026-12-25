@@ -249,7 +249,7 @@ fn f006_us4_as1_spec_ids_are_numbered_scenarios_and_criteria_once_each() {
 fn f006_us4_as1_a_test_name_carries_its_spec_and_id() {
     for (name, id) in [
         ("us1_as2_records", Some("001/US1-AS2")),
-        ("sc002_twenty_plugs", Some("001/SC-002")),
+        ("sc002_twenty_meters", Some("001/SC-002")),
         ("f001_sc008_edited_data_is_caught", Some("001/SC-008")),
         ("f005_as1_3_home", Some("005/AS1-3")),
         ("as1_3_home", Some("005/AS1-3")),
@@ -257,7 +257,7 @@ fn f006_us4_as1_a_test_name_carries_its_spec_and_id() {
         ("f006_us4_as1_all_covered", Some("006/US4-AS1")),
         ("f006_sc001a_walk", Some("006/SC-001a")),
         ("f001_fr004_requirement", None),
-        ("us4_two_plugs_swap_addresses", None),
+        ("us4_two_meters_swap_addresses", None),
         ("sc0012_four_digits", None),
         ("sc001ab_two_letters", None),
         ("f0055_us1_as1_bad_prefix", None),

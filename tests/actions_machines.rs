@@ -4,9 +4,9 @@
 mod common;
 
 use app::actions::accounts;
-use app::actions::machine_plugs;
+use app::actions::machine_channels;
 use app::actions::machines::{self, MachineChanges, NewMachine};
-use app::models::{Assignment, Machine, MachineKind, Plug, Shop};
+use app::models::{Fitting, Machine, MachineKind, Meter, Shop};
 use app::services::Secret;
 use common::{PASSWORD, data, kit, last_audit, last_audit_of, refused};
 use laravel::testing::prelude::*;
@@ -63,31 +63,31 @@ async fn f001_fr004_machines_are_created_renamed_and_retired(_app: Application) 
 }
 
 #[laravel::test]
-async fn f001_fr004_a_machine_has_one_plug_at_a_time(_app: Application) {
+async fn f001_fr004_a_machine_has_one_meter_at_a_time(_app: Application) {
     let k = kit().await;
     let m = Machine::factory().recycle(&k.shop).create().await.unwrap();
     let m2 = Machine::factory().recycle(&k.shop).create().await.unwrap();
-    let a = Plug::factory().recycle(&k.shop).create().await.unwrap();
-    let b = Plug::factory().recycle(&k.shop).create().await.unwrap();
+    let a = Meter::factory().recycle(&k.shop).create().await.unwrap();
+    let b = Meter::factory().recycle(&k.shop).create().await.unwrap();
     let t = k.now();
 
-    machine_plugs::set(k.owner, &m, Some(a.id), t, &k.recorder)
+    machine_channels::set(k.owner, &m, Some(a.id), t, &k.recorder)
         .await
         .unwrap();
     assert_eq!(last_audit_of("assignment").await.action, "assign");
-    // The same plug again changes nothing.
+    // The same meter again changes nothing.
     let last = last_audit_of("assignment").await.id;
-    machine_plugs::set(k.owner, &m, Some(a.id), t, &k.recorder)
+    machine_channels::set(k.owner, &m, Some(a.id), t, &k.recorder)
         .await
         .unwrap();
     assert_eq!(last_audit_of("assignment").await.id, last);
 
     assert_eq!(
-        refused(machine_plugs::set(k.owner, &m2, Some(a.id), t, &k.recorder).await),
-        (409, "device_assigned_elsewhere")
+        refused(machine_channels::set(k.owner, &m2, Some(a.id), t, &k.recorder).await),
+        (409, "meter_assigned_elsewhere")
     );
 
-    machine_plugs::set(k.owner, &m, Some(b.id), t + 1, &k.recorder)
+    machine_channels::set(k.owner, &m, Some(b.id), t + 1, &k.recorder)
         .await
         .unwrap();
     let d = data(&last_audit_of("assignment").await);
@@ -98,8 +98,8 @@ async fn f001_fr004_a_machine_has_one_plug_at_a_time(_app: Application) {
             Some(a.id.to_string().as_str())
         )
     );
-    let open: Vec<_> = Assignment::query()
-        .filter(Assignment::to_ms.is_null())
+    let open: Vec<_> = Fitting::query()
+        .filter(Fitting::to_ms.is_null())
         .get()
         .await
         .unwrap()
@@ -108,22 +108,22 @@ async fn f001_fr004_a_machine_has_one_plug_at_a_time(_app: Application) {
         .collect();
     assert_eq!(open, vec![b.id]);
 
-    machine_plugs::set(k.owner, &m, None, t + 2, &k.recorder)
+    machine_channels::set(k.owner, &m, None, t + 2, &k.recorder)
         .await
         .unwrap();
     assert_eq!(last_audit_of("assignment").await.action, "unassign");
     assert!(
-        !Assignment::query()
-            .filter(Assignment::to_ms.is_null())
+        !Fitting::query()
+            .filter(Fitting::to_ms.is_null())
             .exists()
             .await
             .unwrap()
     );
 
     let elsewhere = Shop::factory().create().await.unwrap();
-    let foreign = Plug::factory().recycle(&elsewhere).create().await.unwrap();
+    let foreign = Meter::factory().recycle(&elsewhere).create().await.unwrap();
     assert_eq!(
-        refused(machine_plugs::set(k.owner, &m, Some(foreign.id), t, &k.recorder).await),
+        refused(machine_channels::set(k.owner, &m, Some(foreign.id), t, &k.recorder).await),
         (400, "invalid")
     );
 }

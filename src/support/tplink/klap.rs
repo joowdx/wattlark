@@ -189,7 +189,7 @@ impl Transport for Klap {
         if !reply.ok() {
             return Err(match reply.status {
                 403 => {
-                    tracing::warn!(device = ip, "the plug refused KLAP handshake1 (HTTP 403)");
+                    tracing::warn!(device = ip, "the meter refused KLAP handshake1 (HTTP 403)");
                     DriverError::Auth
                 }
                 status => http_error(status, "Handshake1 failed"),
@@ -206,7 +206,7 @@ impl Transport for Klap {
         if hash != KlapCipher::handshake1_hash(&local, remote, &auth) {
             tracing::warn!(
                 device = ip,
-                "the plug's KLAP handshake1 hash does not match the account"
+                "the meter's KLAP handshake1 hash does not match the account"
             );
             return Err(DriverError::Auth);
         }

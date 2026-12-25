@@ -1,4 +1,4 @@
-//! Enter an account's password again (005 AS3-5, and AS1-9 from the Plugs page), then back to
+//! Enter an account's password again (005 AS3-5, and AS1-9 from the Meters page), then back to
 //! the page that asked.
 
 use laravel::inertia;

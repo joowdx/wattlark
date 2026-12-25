@@ -104,7 +104,7 @@ async fn f005_labels_are_sent_once_and_kept_by_the_client(app: Application) {
     assert!(page.page().metadata.once_props.contains_key("labels"));
     page.equals(
         "labels.causes.auth_failed",
-        "Plug refused the account password",
+        "Meter refused the account password",
     );
     // A later visit that already holds them is not sent them again.
     visit(Some("labels"))

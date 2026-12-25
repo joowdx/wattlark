@@ -49,7 +49,7 @@ CREATE TABLE vendor_accounts (
     UNIQUE (id, shop_id)
 );
 
-CREATE TABLE devices (
+CREATE TABLE meters (
     id         TEXT    NOT NULL PRIMARY KEY,
     shop_id    TEXT    NOT NULL REFERENCES shops (id),
     mac        TEXT    NOT NULL UNIQUE CHECK (length(mac) = 17 AND mac = upper(mac)),
@@ -59,7 +59,7 @@ CREATE TABLE devices (
     last_ip    TEXT,
     enabled    INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
     created_ms INTEGER NOT NULL,
-    -- the account must belong to the device's shop
+    -- the account must belong to the meter's shop
     FOREIGN KEY (account_id, shop_id) REFERENCES vendor_accounts (id, shop_id),
     UNIQUE (id, shop_id)
 );
@@ -72,7 +72,7 @@ CREATE TABLE machine_devices (
     from_ms    INTEGER NOT NULL,
     to_ms      INTEGER CHECK (to_ms IS NULL OR to_ms >= from_ms),
     FOREIGN KEY (machine_id, shop_id) REFERENCES machines (id, shop_id),
-    FOREIGN KEY (device_id, shop_id) REFERENCES devices (id, shop_id)
+    FOREIGN KEY (device_id, shop_id) REFERENCES meters (id, shop_id)
 );
 
 CREATE UNIQUE INDEX machine_devices_open_machine ON machine_devices (machine_id) WHERE to_ms IS NULL;

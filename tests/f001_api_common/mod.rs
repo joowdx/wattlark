@@ -14,7 +14,7 @@ use app::services::recorder::{Deps, Recorder};
 use app::services::storage::{FreeSpace, StorageMonitor};
 use app::services::{Clock, Drivers, LiveFeed, NetDiag, QueueNews, Secret, SecretBox};
 use app::support::fake::{
-    FAKE_DRIVER, FakeFreeSpace, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState,
+    FAKE_DRIVER, FakeFreeSpace, FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState,
 };
 use laravel::db;
 use laravel::testing::TestResponse;
@@ -23,11 +23,11 @@ use serde_json::{Value, json};
 
 pub const OWNER_USERNAME: &str = "owner";
 pub const OWNER_PASSWORD: &str = "test-owner-password-1";
-pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
-pub const PLUG_IP: &str = "192.168.1.50";
+pub const METER_MAC: &str = "AA:BB:CC:DD:EE:01";
+pub const METER_IP: &str = "192.168.1.50";
 pub const TAPO_USERNAME: &str = "owner@example.com";
 /// A distinctive fake password so leak checks can search for it.
-pub const TAPO_PASSWORD: &str = "plug-Secret-7f3a9c";
+pub const TAPO_PASSWORD: &str = "meter-Secret-7f3a9c";
 pub const LOOPBACK: [u8; 4] = [127, 0, 0, 1];
 pub const REMOTE: [u8; 4] = [192, 168, 1, 20];
 pub const FREE_BYTES: u64 = 1_000_000_000_000;
@@ -55,13 +55,13 @@ pub struct Api {
     pub recorder: Arc<Recorder>,
 }
 
-/// Ids from [`Api::register_plug`].
+/// Ids from [`Api::register_meter`].
 pub struct Fixture {
     pub shop: Uuid,
     pub account: Uuid,
     pub machine: Uuid,
     pub device: Uuid,
-    pub plug: FakePlug,
+    pub meter: FakeMeter,
 }
 
 impl Api {
@@ -223,13 +223,13 @@ impl Api {
             .await
     }
 
-    /// Puts a fake plug on the LAN.
-    pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
+    /// Puts a fake meter on the LAN.
+    pub fn add_meter(&self, ip: &str, mac: &str) -> FakeMeter {
         self.lan
-            .add(ip, PlugState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
+            .add(ip, MeterState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
-    /// Registers a plug after a scan, optionally on a machine.
+    /// Registers a meter after a scan, optionally on a machine.
     pub async fn register(
         &self,
         shop: Uuid,
@@ -239,7 +239,7 @@ impl Api {
     ) -> TestResponse {
         let body =
             json!({ "mac": mac, "driver": FAKE_DRIVER, "account_id": acct, "machine_id": m });
-        self.post(&format!("/api/shops/{shop}/devices"), body).await
+        self.post(&format!("/api/shops/{shop}/meters"), body).await
     }
 
     pub async fn scan(&self, shop: Uuid, account: Uuid) -> TestResponse {
@@ -247,17 +247,17 @@ impl Api {
         self.post(&format!("/api/shops/{shop}/scan"), body).await
     }
 
-    /// Shop "Main", an account, machine "Washer 1", and one plug found by a scan and registered
+    /// Shop "Main", an account, machine "Washer 1", and one meter found by a scan and registered
     /// to it.
-    pub async fn register_plug(&self) -> Fixture {
+    pub async fn register_meter(&self) -> Fixture {
         let shop = self.create_shop("Main").await;
         let account = self
             .create_account(shop, TAPO_USERNAME, TAPO_PASSWORD)
             .await;
         let machine = self.create_machine(shop, "Washer 1").await;
-        let plug = self.add_plug(PLUG_IP, PLUG_MAC);
+        let meter = self.add_meter(METER_IP, METER_MAC);
         self.scan(shop, account).await.assert_ok();
-        let r = self.register(shop, account, PLUG_MAC, Some(machine)).await;
+        let r = self.register(shop, account, METER_MAC, Some(machine)).await;
         r.assert_status(201);
         let device = id(&r);
         Fixture {
@@ -265,7 +265,7 @@ impl Api {
             account,
             machine,
             device,
-            plug,
+            meter,
         }
     }
 }

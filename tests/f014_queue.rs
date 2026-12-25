@@ -62,7 +62,7 @@ async fn f014_as2_2_every_machine_in_use_has_its_state_and_its_order(app: Applic
         .unwrap();
     let page = f.page().await;
     let washer = machine_named(&page, "Washer 2");
-    assert_eq!(washer["status"]["code"], "no_plug");
+    assert_eq!(washer["status"]["code"], "no_meter");
     assert_eq!(washer["orders"], json!([order.id]));
     assert_eq!(page.prop("machines").unwrap().as_array().unwrap().len(), 3);
 }

@@ -2,27 +2,27 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Empty from '@/components/Empty';
 import { AddMachine, EditMachine } from '@/components/MachineForm';
-import type { MachinePlug } from '@/components/MachineForm';
+import type { MachineChannel } from '@/components/MachineForm';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { profileLabel } from '@/lib/profiles';
-import { canTakePlug, setupLayout } from '@/lib/setup';
+import { canTakeMeter, setupLayout } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { ItemKind, Machine, ProfileOption, SharedProps } from '@/types';
 
 const ADD = 'Add machine';
 
-/** Machines of the shop in floor order: add, rename, take out of use, put a plug on (005 AS3-1 to AS3-3). */
+/** Machines of the shop in floor order: add, rename, take out of use, put a meter on (005 AS3-1 to AS3-3). */
 export default function Machines({
     machines,
-    devices,
+    meters,
     kinds,
     profiles,
 }: {
     machines: Machine[];
-    devices: MachinePlug[];
+    meters: MachineChannel[];
     kinds: string[];
     profiles: ProfileOption[];
 }) {
@@ -37,7 +37,7 @@ export default function Machines({
             ? machines.find((m) => m.id === open.edit)
             : undefined;
     const inUse = machines.filter((m) => m.active);
-    const noPlug = machines.filter(canTakePlug).length;
+    const noMeter = machines.filter(canTakeMeter).length;
 
     return (
         <>
@@ -46,13 +46,13 @@ export default function Machines({
                 shopId={shopId}
                 now={[
                     `${inUse.length} in use`,
-                    noPlug > 0 && `${noPlug} without a plug`,
+                    noMeter > 0 && `${noMeter} without a meter`,
                 ]}
             />
             {machines.length === 0 ? (
                 <Empty action={{ label: ADD, onClick: add }}>
                     There are no machines yet. Add each washer and dryer, then
-                    put its plug on it.
+                    put its meter on it.
                 </Empty>
             ) : (
                 <>
@@ -64,7 +64,7 @@ export default function Machines({
                             <MachineItem
                                 key={m.id}
                                 machine={m}
-                                devices={devices}
+                                meters={meters}
                                 profiles={profiles}
                                 onEdit={() => setOpen({ edit: m.id })}
                             />
@@ -88,7 +88,7 @@ export default function Machines({
                 <EditMachine
                     machine={edited}
                     machines={machines}
-                    devices={devices}
+                    meters={meters}
                     kinds={kinds}
                     profiles={profiles}
                     onClose={close}
@@ -103,25 +103,25 @@ Machines.layout = setupLayout('machines');
 /** One machine, anchored `#machine-{id}`; Edit opens its form over the page. */
 function MachineItem({
     machine,
-    devices,
+    meters,
     profiles,
     onEdit,
 }: {
     machine: Machine;
-    devices: MachinePlug[];
+    meters: MachineChannel[];
     profiles: ProfileOption[];
     onEdit: () => void;
 }) {
     const { labels } = usePage<SharedProps>().props;
     const profile = profiles.find((p) => p.id === machine.profile_id);
-    const plug = devices.find((d) => d.id === machine.device_id);
+    const meter = meters.find((d) => d.id === machine.device_id);
     const state = !machine.active
         ? 'Not in use'
-        : !plug
-          ? 'No plug'
-          : !plug.enabled
-            ? 'Plug disabled'
-            : 'Plug assigned';
+        : !meter
+          ? 'No meter'
+          : !meter.enabled
+            ? 'Meter disabled'
+            : 'Meter assigned';
 
     return (
         <Row
@@ -148,9 +148,9 @@ function MachineItem({
             <p className="wrap-anywhere tabular-nums">
                 {[
                     labels.machine_kinds[machine.kind] ?? machine.kind,
-                    plug?.model,
-                    plug?.mac,
-                    !plug && !machine.active && 'No plug',
+                    meter?.model,
+                    meter?.mac,
+                    !meter && !machine.active && 'No meter',
                 ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -159,7 +159,7 @@ function MachineItem({
                 className={cn(
                     !machine.active
                         ? 'font-semibold text-foreground'
-                        : !plug && 'font-semibold text-destructive',
+                        : !meter && 'font-semibold text-destructive',
                 )}
             >
                 {state}

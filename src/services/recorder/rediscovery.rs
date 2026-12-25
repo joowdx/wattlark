@@ -1,4 +1,4 @@
-//! Re-finding plugs that changed address (001 research R4, US4). A poller whose plug has been
+//! Re-finding meters that changed address (001 research R4, US4). A poller whose meter has been
 //! unreachable for [`REDISCOVER_AFTER_MS`], or whose address is answered by another device, asks
 //! for a LAN scan. Scans run at most once per [`RESCAN_MS`] per shop and vendor account (a scan
 //! needs the account's credentials); pollers that ask meanwhile wait for, and share, the latest
@@ -13,7 +13,7 @@ use crate::services::clock::SharedClock;
 use crate::services::network_scanner::{Found, NetworkScanner};
 use crate::services::plug_driver::Credentials;
 
-/// A plug unreachable this long is looked for on the LAN.
+/// A meter unreachable this long is looked for on the LAN.
 pub const REDISCOVER_AFTER_MS: i64 = 30_000;
 /// At most one scan per shop and account in this period.
 pub const RESCAN_MS: i64 = 60_000;

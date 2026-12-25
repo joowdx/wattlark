@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 mod f001_recorder_common;
 
 use app::actions::accounts;
-use app::models::{Account, AccountStatus, EventKind, GapCause, Plug};
+use app::models::{Account, AccountStatus, EventKind, GapCause, Meter};
 use app::services::{DriverError, Secret};
 use app::support::fake::Behaviour;
 use f001_recorder_common::*;
@@ -19,13 +19,13 @@ async fn startup_after_a_5_minute_stop_creates_server_stopped_gaps_for_enabled_d
     _app: Application,
 ) {
     let mut t = Rig::new().await;
-    let f = t.register_plug().await;
-    t.add_plug("192.168.1.51", MAC2);
+    let f = t.register_meter().await;
+    t.add_meter("192.168.1.51", MAC2);
     let d2 = t.scan_and_register(f.shop.id, f.account, MAC2, None).await;
     t.run_secs(3).await;
     let last = last_reading_ms(f.device).await;
     // Device 2 was disabled before the stop: nothing was being witnessed for it.
-    update!(Plug::query().filter(Plug::id.eq(d2)) { enabled: false })
+    update!(Meter::query().filter(Meter::id.eq(d2)) { enabled: false })
         .await
         .unwrap();
 
@@ -48,7 +48,7 @@ async fn startup_after_a_5_minute_stop_creates_server_stopped_gaps_for_enabled_d
 #[laravel::test]
 async fn quick_restart_records_no_server_stopped_gap(_app: Application) {
     let mut t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     t.restart_after(4_000).await;
     t.run_secs(3).await;
@@ -59,20 +59,20 @@ async fn quick_restart_records_no_server_stopped_gap(_app: Application) {
 #[laravel::test]
 async fn events_left_open_by_a_stopped_server_close_at_its_last_heartbeat(_app: Application) {
     let mut t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
     let last = last_reading_ms(f.device).await;
-    f.plug
+    f.meter
         .set(|s| s.behaviour = Behaviour::Fail(DriverError::Unreachable("no answer".into())));
     t.run_secs(12).await;
     let stopped_at = t.now();
-    f.plug.set(|s| s.behaviour = Behaviour::Ok);
+    f.meter.set(|s| s.behaviour = Behaviour::Ok);
     t.restart_after(60_000).await;
     t.run_secs(2).await;
 
     let ev = events_for(f.device).await;
     assert_eq!(ev.len(), 2, "{ev:?}");
-    assert_eq!(ev[0].cause, Some(GapCause::PlugUnreachable));
+    assert_eq!(ev[0].cause, Some(GapCause::MeterUnreachable));
     assert_eq!(ev[0].started_ms, last);
     assert_eq!(
         ev[0].ended_ms,
@@ -90,7 +90,7 @@ async fn events_left_open_by_a_stopped_server_close_at_its_last_heartbeat(_app: 
 #[laravel::test]
 async fn host_sleep_records_server_stopped_gaps(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     let last = last_reading_ms(f.device).await;
 
@@ -116,7 +116,7 @@ async fn host_sleep_records_server_stopped_gaps(_app: Application) {
 #[laravel::test]
 async fn a_2_minute_wall_clock_jump_creates_clock_adjusted_once_per_shop(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let other = t.shop().await;
     t.run_secs(3).await;
 
@@ -127,7 +127,7 @@ async fn a_2_minute_wall_clock_jump_creates_clock_adjusted_once_per_shop(_app: A
     for shop in [f.shop.id, other.id] {
         let ev = shop_events(shop, EventKind::ClockAdjusted).await;
         assert_eq!(ev.len(), 1, "shop {shop}: {ev:?}");
-        assert_eq!(ev[0].device_id, None);
+        assert_eq!(ev[0].meter_id, None);
         assert_eq!(ev[0].ended_ms, Some(ev[0].started_ms), "instant");
         assert!(ev[0].detail.contains("120"), "{}", ev[0].detail);
     }
@@ -141,7 +141,7 @@ async fn a_2_minute_wall_clock_jump_creates_clock_adjusted_once_per_shop(_app: A
 #[laravel::test]
 async fn small_wall_clock_corrections_are_ignored(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     t.clock.set_wall_by(-30_000);
     t.run_secs(12).await;
@@ -165,13 +165,13 @@ async fn status(account: Uuid) -> AccountStatus {
 #[laravel::test]
 async fn missing_master_key_marks_accounts_needs_password_and_keeps_ciphertext(_app: Application) {
     let mut t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     let ct = sealed(f.account).await;
 
     // The key file was lost: the server made a new key.
     t.restart_with_key([9; 32]).await;
-    let calls = f.plug.calls();
+    let calls = f.meter.calls();
     t.run_secs(12).await;
 
     assert_eq!(status(f.account).await, AccountStatus::NeedsPassword);
@@ -180,7 +180,7 @@ async fn missing_master_key_marks_accounts_needs_password_and_keeps_ciphertext(_
     assert_eq!(ev.len(), 1, "{ev:?}");
     assert_eq!(ev[0].cause, Some(GapCause::AuthFailed));
     assert_eq!(ev[0].ended_ms, None);
-    assert_eq!(f.plug.calls(), calls, "nothing to log in with");
+    assert_eq!(f.meter.calls(), calls, "nothing to log in with");
     assert_eq!(sealed(f.account).await, ct, "ciphertext untouched");
 
     // Another restart with the same (new) key changes nothing more.

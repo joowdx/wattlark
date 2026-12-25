@@ -77,7 +77,7 @@ pub struct SpanIn {
     pub ended_ms: i64,
 }
 
-/// A `gap`, `relay_off`, `device_disabled` or `device_enabled` event of a plug.
+/// A `gap`, `relay_off`, `meter_disabled` or `meter_enabled` event of a meter.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EventIn {
     pub device_id: Uuid,
@@ -88,7 +88,7 @@ pub struct EventIn {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AssignmentIn {
+pub struct FittingIn {
     pub machine_id: Uuid,
     pub device_id: Uuid,
     pub from_ms: i64,
@@ -116,7 +116,7 @@ pub struct Inputs {
     pub cycles: Vec<CycleIn>,
     pub unrecognised: Vec<SpanIn>,
     pub events: Vec<EventIn>,
-    pub assignments: Vec<AssignmentIn>,
+    pub assignments: Vec<FittingIn>,
     pub machines: Vec<MachineIn>,
 }
 
@@ -160,17 +160,17 @@ impl Verdict {
     }
 }
 
-/// Why the plug could not see the machine (data-model.md `UnknownStretch.cause`).
+/// Why the meter could not see the machine (data-model.md `UnknownStretch.cause`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Cause {
-    PlugUnreachable,
-    PlugError,
+    MeterUnreachable,
+    MeterError,
     AuthFailed,
-    PlugRestarted,
+    MeterRestarted,
     RelayOff,
-    PlugDisabled,
-    NoPlug,
+    MeterDisabled,
+    NoMeter,
     ServerStopped,
     ServerOffline,
     RouterUnreachable,
@@ -182,15 +182,15 @@ impl From<GapCause> for Cause {
             GapCause::ServerStopped => Self::ServerStopped,
             GapCause::ServerOffline => Self::ServerOffline,
             GapCause::RouterUnreachable => Self::RouterUnreachable,
-            GapCause::PlugUnreachable => Self::PlugUnreachable,
-            GapCause::PlugError => Self::PlugError,
+            GapCause::MeterUnreachable => Self::MeterUnreachable,
+            GapCause::MeterError => Self::MeterError,
             GapCause::AuthFailed => Self::AuthFailed,
-            GapCause::PlugRestarted => Self::PlugRestarted,
+            GapCause::MeterRestarted => Self::MeterRestarted,
         }
     }
 }
 
-/// A stretch the plug could not see, clipped to the period; `open` while it is still going.
+/// A stretch the meter could not see, clipped to the period; `open` while it is still going.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Stretch {
     pub from_ms: i64,
@@ -217,7 +217,7 @@ pub struct MachineRow {
     pub in_grace: i64,
     pub unrecognised_ms: Vec<i64>,
     pub stretches: Vec<Stretch>,
-    /// Time the plug could not see, machine and shop-wide stretches together, overlaps once.
+    /// Time the meter could not see, machine and shop-wide stretches together, overlaps once.
     pub unknown_ms: i64,
     pub verdict: Verdict,
     pub by: Option<i64>,

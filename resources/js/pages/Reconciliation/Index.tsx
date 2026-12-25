@@ -78,7 +78,7 @@ function Totals({ totals }: { totals: ReconciliationTotals }) {
 }
 
 /**
- * Sales against what the plugs counted, per machine (004 US1, US3): one shift, or the shifts of
+ * Sales against what the meters counted, per machine (004 US1, US3): one shift, or the shifts of
  * some days. Disagreements come first. Every verdict is worded by the server.
  */
 export default function ReconciliationIndex({
@@ -144,7 +144,7 @@ export default function ReconciliationIndex({
             )}
             {shop_stretches.length > 0 && (
                 <Alert>
-                    <AlertTitle>No plug could be read for a while</AlertTitle>
+                    <AlertTitle>No meter could be read for a while</AlertTitle>
                     <AlertDescription>
                         <p>Every machine's count is at least what is shown.</p>
                         <StretchList stretches={shop_stretches} tz={tz} />

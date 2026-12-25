@@ -110,7 +110,7 @@ async fn f005_as3_6_settings_invalid_values_refused_beside_field(app: Applicatio
     .assert_inertia()
     .satisfies("errors.gap_threshold_s", |e: String| e.contains(GAP_WORDS));
 
-    // The new gap reloads the plug's poller, which may record its account's state too.
+    // The new gap reloads the meter's poller, which may record its account's state too.
     let shop_changes = async || {
         app::models::AuditEntry::query()
             .filter(app::models::AuditEntry::entity.eq("shop"))

@@ -7,7 +7,7 @@ export type StatusReading = Required<
     Omit<LiveReading, 'device_id' | 'machine_id'>
 >;
 
-export type StatusDevice = {
+export type StatusMeter = {
     id: string;
     mac: string;
     model: string | null;
@@ -27,7 +27,7 @@ export type StatusMachine = {
     id: string;
     name: string;
     kind: string;
-    device: StatusDevice | null;
+    meter: StatusMeter | null;
     /** The open cycle and today's count (spec 002). */
     cycle: Cycle | null;
     cycles_today: number;

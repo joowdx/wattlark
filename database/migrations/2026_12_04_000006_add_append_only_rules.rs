@@ -40,7 +40,7 @@ BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 CREATE TRIGGER events_close_only BEFORE UPDATE ON events
 WHEN OLD.ended_ms IS NOT NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
-  OR NEW.device_id IS NOT OLD.device_id OR NEW.machine_id IS NOT OLD.machine_id
+  OR NEW.meter_id IS NOT OLD.meter_id OR NEW.machine_id IS NOT OLD.machine_id
   OR NEW.kind IS NOT OLD.kind OR NEW.started_ms IS NOT OLD.started_ms
   OR NEW.actor_user_id IS NOT OLD.actor_user_id
 BEGIN SELECT RAISE(ABORT, 'only an open event can be closed (ended_ms, cause, detail)'); END;

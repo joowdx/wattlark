@@ -12,11 +12,11 @@ const EVENT: [&str; 10] = [
     "actor_user_id",
     "cause",
     "detail",
-    "device_id",
     "ended_ms",
     "id",
     "kind",
     "machine_id",
+    "meter_id",
     "shop_id",
     "started_ms",
 ];
@@ -43,14 +43,14 @@ fn ids(r: &TestResponse) -> Vec<String> {
 #[laravel::test]
 async fn events_route_filters_and_pages(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let base = t.now() - 600_000;
     let mut made = Vec::new();
     for i in 0..5 {
         let id = laravel::str::uuid7();
         exec(&format!(
-            "INSERT INTO events (id, shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
-             VALUES ('{id}', '{}', '{}', '{}', 'gap', 'plug_error', {}, {})",
+            "INSERT INTO events (id, shop_id, meter_id, machine_id, kind, cause, started_ms, ended_ms)
+             VALUES ('{id}', '{}', '{}', '{}', 'gap', 'meter_error', {}, {})",
             f.shop,
             f.device,
             f.machine,
@@ -62,7 +62,7 @@ async fn events_route_filters_and_pages(app: Application) {
     }
     made.reverse();
 
-    let q = format!("/api/events?shop_id={}&cause=plug_error", f.shop);
+    let q = format!("/api/events?shop_id={}&cause=meter_error", f.shop);
     let r = t.get(&format!("{q}&limit=2")).await;
     r.assert_ok();
     let page = ids(&r);
@@ -103,7 +103,7 @@ async fn events_route_filters_and_pages(app: Application) {
 #[laravel::test]
 async fn readings_route(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     let now = t.now();
 

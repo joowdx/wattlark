@@ -1,4 +1,4 @@
-//! One shift's sales against what the plugs counted (004 US1).
+//! One shift's sales against what the meters counted (004 US1).
 
 use laravel::config::Section;
 use laravel::inertia::{self, Page, props};

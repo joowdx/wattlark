@@ -1,5 +1,5 @@
 //! What the latest LAN scan of each shop found, and which shops are scanning now (001 FR-011).
-//! Registering a plug takes its model and address from there.
+//! Registering a meter takes its model and address from there.
 
 use laravel::str::Uuid;
 use std::collections::{HashMap, HashSet};
@@ -15,7 +15,7 @@ pub struct Scans {
 }
 
 impl Scans {
-    /// The plug with this MAC in the shop's latest scan, if any.
+    /// The meter with this MAC in the shop's latest scan, if any.
     pub fn found(&self, shop: Uuid, mac: &Mac) -> Option<Found> {
         lock(&self.found)
             .get(&shop)?

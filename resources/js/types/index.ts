@@ -63,10 +63,10 @@ export type ScanResult = {
     account_id: string;
     /** The one address scanned; null is the whole network. */
     target: string | null;
-    found: FoundPlug[];
+    found: FoundMeter[];
 };
 
-export type FoundPlug = {
+export type FoundMeter = {
     mac: string;
     ip: string;
     model: string;
@@ -154,7 +154,7 @@ export type FrameMachine = {
     name: string;
     kind: 'washer' | 'dryer';
     device_id: string | null;
-    /** `null` without a plug. */
+    /** `null` without a meter. */
     status: MachineStatus | null;
 };
 
@@ -287,7 +287,7 @@ export type FormErrors = Record<string, string | undefined>;
 export type CycleStatus = 'in_progress' | 'complete' | 'incomplete';
 
 export type IncompleteReason =
-    'start_in_gap' | 'end_in_gap' | 'stopped_midway' | 'plug_changed';
+    'start_in_gap' | 'end_in_gap' | 'stopped_midway' | 'meter_changed';
 
 export type CycleGap = {
     event_id: string;
@@ -771,8 +771,8 @@ export type StockEntryRow = {
 };
 export type * from './queue';
 
-/** A registered plug on Plugs. */
-export type PlugRow = {
+/** A registered meter on Meters. */
+export type MeterRow = {
     id: string;
     mac: string;
     ip: string | null;

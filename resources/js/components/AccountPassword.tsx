@@ -1,6 +1,6 @@
 import Field from '@/components/Field';
 
-/** The password of a plug account, as the Tapo app has it. */
+/** The password of a meter account, as the Tapo app has it. */
 export default function AccountPassword({
     id,
     ...field

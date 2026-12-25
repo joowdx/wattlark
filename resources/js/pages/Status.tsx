@@ -2,25 +2,25 @@ import { usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import Empty from '@/components/Empty';
-import FitPlug from '@/components/FitPlug';
-import type { Fitting } from '@/components/FitPlug';
+import FitMeter from '@/components/FitMeter';
+import type { Fitting } from '@/components/FitMeter';
 import MachineCard from '@/components/MachineCard';
 import PageHeader from '@/components/PageHeader';
 import Problems from '@/components/Problems';
 import SectionHeading from '@/components/SectionHeading';
-import UnassignedPlugs from '@/components/UnassignedPlugs';
+import UnassignedMeters from '@/components/UnassignedMeters';
 import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
-import type { DeviceLive, MachineLive } from '@/hooks/useLiveShop';
+import type { MeterLive, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import { needsLook } from '@/lib/fixes';
 import { statusText, useLabels } from '@/lib/labels';
-import { machineReadings, plugs } from '@/lib/routes';
+import { machineReadings, meters } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
-import type { StatusDevice, StatusMachine } from '@/types/status';
+import type { StatusMeter, StatusMachine } from '@/types/status';
 
 /**
- * Every machine as it is now, what needs a look with what to do about it, and the plugs on no
+ * Every machine as it is now, what needs a look with what to do about it, and the meters on no
  * machine (005 AS2-1 to AS2-5, 019 US4).
  */
 export default function Status({
@@ -30,7 +30,7 @@ export default function Status({
     threshold_ms,
 }: {
     machines: StatusMachine[];
-    unassigned: StatusDevice[];
+    unassigned: StatusMeter[];
     server_now_ms: number;
     threshold_ms: number;
 }) {
@@ -43,18 +43,16 @@ export default function Status({
     useQueueNews(['machines', 'unassigned']);
 
     const fitted = useMemo(
-        () => machines.flatMap((m) => (m.device ? [m.device] : [])),
+        () => machines.flatMap((m) => (m.meter ? [m.meter] : [])),
         [machines],
     );
     const initial = useMemo(() => {
         const statusOf = new Map(
-            machines.flatMap((m) =>
-                m.device ? [[m.device.id, m.status]] : [],
-            ),
+            machines.flatMap((m) => (m.meter ? [[m.meter.id, m.status]] : [])),
         );
 
         return Object.fromEntries(
-            [...fitted, ...unassigned].map((d): [string, DeviceLive] => [
+            [...fitted, ...unassigned].map((d): [string, MeterLive] => [
                 d.id,
                 {
                     state: {
@@ -85,9 +83,9 @@ export default function Status({
         initialMachines,
     });
 
-    /** The live view of a plug: its state and status, and its reading unless old or not recording. */
-    const view = (d: StatusDevice) => {
-        const l = live.device(d.id);
+    /** The live view of a meter: its state and status, and its reading unless old or not recording. */
+    const view = (d: StatusMeter) => {
+        const l = live.meter(d.id);
         const now = d.enabled ? (l.state ?? d) : { ...d, state: 'disabled' };
         const state = now.state;
         const reading = l.reading;
@@ -120,7 +118,7 @@ export default function Status({
 
     const now = machines.map((m) => ({
         ...m,
-        status: (m.device && view(m.device).status) || m.status,
+        status: (m.meter && view(m.meter).status) || m.status,
         cycles_today: live.machine(m.id).cycles_today,
     }));
     const spare = unassigned.map((d) => ({ ...d, ...view(d) }));
@@ -134,12 +132,12 @@ export default function Status({
     const moved = useMoved(groups);
 
     const card = (m: (typeof now)[number]) => {
-        const v = m.device ? view(m.device) : null;
+        const v = m.meter ? view(m.meter) : null;
 
         return (
             <MachineCard
                 key={m.id}
-                id={m.device ? `device-${m.device.id}` : undefined}
+                id={m.meter ? `meter-${m.meter.id}` : undefined}
                 name={m.name}
                 kind={m.kind}
                 href={machineReadings.index.url(shopId, m.id)}
@@ -151,7 +149,7 @@ export default function Status({
                 ageMs={v?.ageMs}
                 nowMs={live.now}
                 tz={tz}
-                strip={m.device ? strip(m.device.id) : []}
+                strip={m.meter ? strip(m.meter.id) : []}
                 cyclesToday={m.cycles_today}
                 load={m.load}
             />
@@ -187,11 +185,11 @@ export default function Status({
             {machines.length === 0 && unassigned.length === 0 && (
                 <Empty
                     action={{
-                        href: plugs.index.url(shopId),
-                        label: 'Add plugs',
+                        href: meters.index.url(shopId),
+                        label: 'Add meters',
                     }}
                 >
-                    No machines yet. Add the shop&rsquo;s plugs to start
+                    No machines yet. Add the shop&rsquo;s meters to start
                     recording.
                 </Empty>
             )}
@@ -231,25 +229,25 @@ export default function Status({
             {spare.length > 0 && (
                 <Section
                     id="unassigned"
-                    title="Unassigned plugs"
-                    note="No cycles are counted for a plug until it is on a machine."
+                    title="Unassigned meters"
+                    note="No cycles are counted for a meter until it is on a machine."
                 >
-                    <UnassignedPlugs
-                        plugs={spare}
+                    <UnassignedMeters
+                        meters={spare}
                         nowMs={live.now}
                         tz={tz}
                         onFit={
                             machines.length > 0
-                                ? (p) => setFitting({ plugId: p.id })
+                                ? (p) => setFitting({ meterId: p.id })
                                 : undefined
                         }
                     />
                 </Section>
             )}
             {fitting && machines.length > 0 && (
-                <FitPlug
+                <FitMeter
                     from={fitting}
-                    plugs={spare}
+                    meters={spare}
                     machines={now}
                     onClose={() => setFitting(null)}
                 />

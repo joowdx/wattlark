@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 
 use std::sync::Arc;
 
-use app::models::{Event, EventKind, Machine, Plug, RAW_KEPT_MS, Reading, ReadingMinute, Shop};
+use app::models::{Event, EventKind, Machine, Meter, RAW_KEPT_MS, Reading, ReadingMinute, Shop};
 use app::services::recorder::minutes::MINUTE_MS;
 use app::services::retention;
 use app::services::storage::{LOW_DAYS, READING_BYTES, StorageMonitor};
@@ -23,11 +23,11 @@ struct Fixture {
 async fn fixture() -> Fixture {
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
     Fixture {
         shop: shop.id,
         machine: machine.id,
-        device: plug.id,
+        device: meter.id,
     }
 }
 

@@ -45,9 +45,9 @@ async fn twelve_hours(f: &Fixture, device: Uuid, machine: Option<Uuid>) {
 #[laravel::test]
 async fn f008_sc001_a_12_hour_window_opens_within_2_s_in_at_most_8000_points(app: Application) {
     let f = fixture(&app).await;
-    twelve_hours(&f, f.plug.id, Some(f.machine.id)).await;
+    twelve_hours(&f, f.meter.id, Some(f.machine.id)).await;
     for _ in 0..5 {
-        let other = Plug::factory().recycle(&f.shop).create().await.unwrap();
+        let other = Meter::factory().recycle(&f.shop).create().await.unwrap();
         twelve_hours(&f, other.id, None).await;
     }
     assert_eq!(count("readings").await, 6 * 43_200);

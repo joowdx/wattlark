@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::Refusal;
 use crate::models::{
-    ApplianceProfile, Assignment, AuditAction, AuditEntity, AuditEntry, Machine, MachineKind,
+    ApplianceProfile, AuditAction, AuditEntity, AuditEntry, Fitting, Machine, MachineKind,
     NewAuditEntry,
 };
 use crate::services::recorder::Recorder;
@@ -23,7 +23,7 @@ pub async fn for_new(kind: MachineKind, chosen: Option<Uuid>) -> laravel::Result
 }
 
 /// Moves the machine to `profile`, or to another `kind` of machine (one set up as the wrong
-/// kind) with the chosen profile or that kind's latest general one, and tells its plug's poller.
+/// kind) with the chosen profile or that kind's latest general one, and tells its meter's poller.
 pub async fn change(
     actor: Uuid,
     machine: Machine,
@@ -68,11 +68,11 @@ pub async fn change(
             .expect("updated in this transaction"))
     })
     .await?;
-    if let Some(plug) = Assignment::open_for_machine(machine.id)
+    if let Some(meter) = Fitting::open_for_machine(machine.id)
         .await?
         .map(|a| a.device_id)
     {
-        recorder.reload(plug).await?;
+        recorder.reload(meter).await?;
     }
     Ok(machine)
 }

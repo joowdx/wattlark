@@ -1,11 +1,10 @@
-//! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020, 021 and 022 against the
-//! test functions named after it, in Rust, vitest and the Android app's Kotlin.
+//! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001 to
+//! 005, 007 to 011 and 013 to 022 against the test functions named after it, in Rust, vitest and
+//! the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
 //! test covers the ID its name starts with:
-//!
 //!   us1_as2_…  001/US1-AS2     f005_as1_3_…  005/AS1-3     f006_us4_as1_…  006/US4-AS1
 //!   sc002_…    001/SC-002      f005_sc002_…  005/SC-002    f006_sc001a_…   006/SC-001a
 
@@ -41,11 +40,11 @@ pub const SPECS: [(&str, &str); 20] = [
     ("022", "022"),
 ];
 
-/// IDs no test can carry, because they need a person or a real plug.
+/// IDs no test can carry, because they need a person or a real meter.
 #[rustfmt::skip]
 pub const OWNER_GATES: [(&str, &str); 46] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
-    ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
+    ("001/SC-006", "walk-through: a person timed from an empty shop to a recording meter"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
     ("005/SC-001", "walk-through: a first-time user timed on a phone (T046)"),
     ("006/US1-AS2", "T040 bench run: an hour on a real P110M, every missing second in a gap"),
@@ -53,7 +52,7 @@ pub const OWNER_GATES: [(&str, &str); 46] = [
     ("006/SC-003", "T040 bench run: an hour on a real P110M, every missing second in a gap"),
     ("006/US4-AS2", "needs the owner's approval of this report, then T044 and T045"),
     ("006/SC-005", "needs the owner's approval of this report, then T044"),
-    ("002/SC-006", "owner gate: supervised session on real machines with a real plug"),
+    ("002/SC-006", "owner gate: supervised session on real machines with a real meter"),
     ("008/SC-003", "walk-through: the owner timed finding a heater burst from a day ago (T038)"),
     ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
     ("004/SC-003", "walk-through: the owner timed finding an unpaid run on a phone (quickstart)"),

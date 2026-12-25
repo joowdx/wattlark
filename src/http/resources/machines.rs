@@ -1,7 +1,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{ApplianceProfile, Assignment, Machine, MachineKind};
+use crate::models::{ApplianceProfile, Fitting, Machine, MachineKind};
 
 /// `machine = {id, shop_id, name, kind, active, device_id|null}` (001 http-api.md).
 #[derive(Debug, Serialize)]
@@ -41,8 +41,8 @@ impl From<ApplianceProfile> for ProfileOption {
 }
 
 impl MachineResource {
-    /// `open` holds the shop's open assignments; the machine's own gives its plug.
-    pub fn new(machine: Machine, open: &[Assignment]) -> Self {
+    /// `open` holds the shop's open assignments; the machine's own gives its meter.
+    pub fn new(machine: Machine, open: &[Fitting]) -> Self {
         let device_id = open
             .iter()
             .find(|a| a.machine_id == machine.id)
@@ -59,7 +59,7 @@ impl MachineResource {
     }
 
     pub async fn load(machine: Machine) -> laravel::Result<Self> {
-        let open = Assignment::open_for_machine(machine.id).await?;
+        let open = Fitting::open_for_machine(machine.id).await?;
         Ok(Self::new(machine, open.as_slice()))
     }
 }

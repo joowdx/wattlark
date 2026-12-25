@@ -18,7 +18,7 @@ pub enum IncompleteReason {
     StartInGap,
     EndInGap,
     StoppedMidway,
-    PlugChanged,
+    MeterChanged,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -262,6 +262,6 @@ fn reason_name(r: IncompleteReason) -> &'static str {
         IncompleteReason::StartInGap => "start_in_gap",
         IncompleteReason::EndInGap => "end_in_gap",
         IncompleteReason::StoppedMidway => "stopped_midway",
-        IncompleteReason::PlugChanged => "plug_changed",
+        IncompleteReason::MeterChanged => "meter_changed",
     }
 }

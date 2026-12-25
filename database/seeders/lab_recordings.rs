@@ -6,7 +6,7 @@ use laravel::db::{self, seeder};
 use laravel::model::create;
 
 use crate::models::{
-    Account, ApplianceProfile, Assignment, Machine, MachineKind, Plug, Reading, Shop, Vendor,
+    Account, ApplianceProfile, Fitting, Machine, MachineKind, Meter, Reading, Shop, Vendor,
 };
 use crate::services::cycles::journal;
 use crate::support::tplink::DRIVER;
@@ -14,7 +14,7 @@ use crate::support::tplink::DRIVER;
 const LAB_DB: &str = "labs/data/wattlark.db";
 const LAB_ACCOUNT: &str = "lab-recordings@wattlark.test";
 
-/// Dummy data: each bench recording in the lab database becomes a disabled plug in the first
+/// Dummy data: each bench recording in the lab database becomes a disabled meter in the first
 /// shop, fitted to a machine named after the recording, with its readings at their original times
 /// and the cycles a replay of them finds.
 #[seeder(without_events)]
@@ -68,7 +68,7 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
             label,
             started_at,
         };
-        let plug = create!(Plug {
+        let meter = create!(Meter {
             shop_id: shop.id,
             mac: format!("02:4C:41:42:00:{:02X}", s.id),
             driver: DRIVER,
@@ -79,7 +79,7 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
         })
         .await?;
         let machine = match kind_of(&s.label) {
-            Some(kind) => Some(fit(shop, &plug, &s, kind).await?),
+            Some(kind) => Some(fit(shop, &meter, &s, kind).await?),
             None => None,
         };
         let readings: Vec<(i64, f64, f64, f64, bool)> = sqlx::query_as(
@@ -92,7 +92,7 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
         let rows: Vec<Reading> = readings
             .into_iter()
             .map(|(ts_ms, power_w, voltage_v, current_a, relay_on)| Reading {
-                device_id: plug.id,
+                device_id: meter.id,
                 ts_ms,
                 shop_id: shop.id,
                 machine_id: machine.as_ref().map(|m| m.id),
@@ -130,7 +130,12 @@ fn kind_of(label: &str) -> Option<MachineKind> {
     }
 }
 
-async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> laravel::Result<Machine> {
+async fn fit(
+    shop: &Shop,
+    meter: &Meter,
+    s: &Session,
+    kind: MachineKind,
+) -> laravel::Result<Machine> {
     let machine = create!(Machine {
         shop_id: shop.id,
         name: format!("Lab {}: {}", s.id, s.label),
@@ -141,10 +146,10 @@ async fn fit(shop: &Shop, plug: &Plug, s: &Session, kind: MachineKind) -> larave
         },
     })
     .await?;
-    create!(Assignment {
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        device_id: meter.id,
         from_ms: s.started_at,
     })
     .await?;

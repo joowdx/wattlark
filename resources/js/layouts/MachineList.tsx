@@ -47,7 +47,7 @@ function Row({ machine, shopId }: { machine: LiveMachine; shopId: string }) {
     const { name, status, watts } = machine;
     const href = machineReadings.index.url(shopId, machine.id);
     const current = (url ?? '').split(/[?#]/)[0] === href;
-    const word = statusText(labels, status?.code ?? 'no_plug');
+    const word = statusText(labels, status?.code ?? 'no_meter');
 
     return (
         <Tooltip>
@@ -75,7 +75,7 @@ function Row({ machine, shopId }: { machine: LiveMachine; shopId: string }) {
                             {name}
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">
-                            <span data-status={status?.code ?? 'no_plug'}>
+                            <span data-status={status?.code ?? 'no_meter'}>
                                 {word}
                             </span>
                             {watts !== null && ` · ${wattsText(watts)}`}

@@ -138,7 +138,7 @@ export default function ShopsSettings({
                             id="settings-gap"
                             name="gap_threshold_s"
                             label="Gap after (seconds)"
-                            hint="A plug silent this long is recorded as a gap. 5 to 300 seconds."
+                            hint="A meter silent this long is recorded as a gap. 5 to 300 seconds."
                             inputMode="numeric"
                             defaultValue={
                                 old.gap_threshold_s ??

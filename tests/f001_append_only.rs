@@ -36,7 +36,7 @@ async fn fixture() -> i64 {
     ))
     .await;
     ok(&format!("INSERT INTO vendor_accounts (id, shop_id, vendor, username, password_ct, password_nonce, password_set_ms) VALUES ('{ACCOUNT}', '{SHOP}', 'tplink', 'x@y', x'00', zeroblob(24), {now})")).await;
-    ok(&format!("INSERT INTO devices (id, shop_id, mac, driver, account_id, created_ms) VALUES ('{DEVICE}', '{SHOP}', 'AA:BB:CC:DD:EE:FF', 'fake.plug', '{ACCOUNT}', {now})")).await;
+    ok(&format!("INSERT INTO meters (id, shop_id, mac, driver, account_id, created_ms) VALUES ('{DEVICE}', '{SHOP}', 'AA:BB:CC:DD:EE:FF', 'simulated', '{ACCOUNT}', {now})")).await;
     now
 }
 
@@ -88,7 +88,7 @@ async fn f001_old_readings_need_a_minute_summary_before_deletion(_app: Applicati
 #[laravel::test]
 async fn f001_events_cannot_be_deleted_and_only_open_ones_can_be_closed(_app: Application) {
     let now = fixture().await;
-    ok(&format!("INSERT INTO events (id, shop_id, device_id, kind, cause, started_ms) VALUES ('{EVENT}', '{SHOP}', '{DEVICE}', 'gap', 'plug_unreachable', {now})")).await;
+    ok(&format!("INSERT INTO events (id, shop_id, meter_id, kind, cause, started_ms) VALUES ('{EVENT}', '{SHOP}', '{DEVICE}', 'gap', 'meter_unreachable', {now})")).await;
     assert!(exec("DELETE FROM events").await.is_err());
     assert!(
         exec("UPDATE events SET kind = 'relay_off', cause = NULL")
@@ -103,7 +103,7 @@ async fn f001_events_cannot_be_deleted_and_only_open_ones_can_be_closed(_app: Ap
     assert!(exec("UPDATE events SET shop_id = 'other'").await.is_err());
     let end = now + 5000;
     let close = format!(
-        "UPDATE events SET ended_ms = {end}, cause = 'plug_restarted', detail = 'x' WHERE id = '{EVENT}'"
+        "UPDATE events SET ended_ms = {end}, cause = 'meter_restarted', detail = 'x' WHERE id = '{EVENT}'"
     );
     assert_eq!(exec(&close).await.unwrap(), 1);
     assert!(

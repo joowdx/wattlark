@@ -2,7 +2,7 @@
 //! here from the spec (R3 attribution, R5 stretches, R6 ranges, R7 verdicts), never from the core.
 
 use app::actions::reconciliations::{
-    AssignmentIn, CycleIn, EventIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, Verdict,
+    CycleIn, EventIn, FittingIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, Verdict,
     reconcile,
 };
 use app::models::{CycleStatus, EventKind, GapCause, IncompleteReason, MachineKind, SaleState};
@@ -16,10 +16,10 @@ const CAUSES: [GapCause; 7] = [
     GapCause::ServerStopped,
     GapCause::ServerOffline,
     GapCause::RouterUnreachable,
-    GapCause::PlugUnreachable,
-    GapCause::PlugError,
+    GapCause::MeterUnreachable,
+    GapCause::MeterError,
     GapCause::AuthFailed,
-    GapCause::PlugRestarted,
+    GapCause::MeterRestarted,
 ];
 const STATES: [SaleState; 4] = [
     SaleState::Recorded,
@@ -77,20 +77,20 @@ fn generate(seed: u64, gaps: usize) -> Shop {
         let first = pick(rng, &devices);
         if rng.random_bool(0.3) {
             let moved = rng.random_range(1..now / MIN) * MIN;
-            assignments.push(AssignmentIn {
+            assignments.push(FittingIn {
                 machine_id: m.id,
                 device_id: first,
                 from_ms: 0,
                 to_ms: Some(moved),
             });
-            assignments.push(AssignmentIn {
+            assignments.push(FittingIn {
                 machine_id: m.id,
                 device_id: pick(rng, &devices),
                 from_ms: moved,
                 to_ms: None,
             });
         } else {
-            assignments.push(AssignmentIn {
+            assignments.push(FittingIn {
                 machine_id: m.id,
                 device_id: first,
                 from_ms: 0,

@@ -1,4 +1,4 @@
-//! TPAP over TLS (`tls: 1`). Plugs present a self-signed certificate on the shop LAN, so the
+//! TPAP over TLS (`tls: 1`). Meters present a self-signed certificate on the shop LAN, so the
 //! chain and name go unchecked, as the tapo crate and the PHP driver did; the handshake
 //! signatures are still verified against the presented key.
 

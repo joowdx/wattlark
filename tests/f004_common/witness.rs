@@ -1,8 +1,8 @@
-//! What the plugs witnessed: cycles, unrecognised activity, gaps, relay-off, disabling and
+//! What the meters witnessed: cycles, unrecognised activity, gaps, relay-off, disabling and
 //! assignment changes, stored directly with the times a test names.
 
 use app::models::{
-    Assignment, Cycle, CycleStatus, Event, EventKind, GapCause, IncompleteReason, Machine, Plug,
+    Cycle, CycleStatus, Event, EventKind, Fitting, GapCause, IncompleteReason, Machine, Meter,
     UnrecognisedActivity,
 };
 use laravel::db;
@@ -28,13 +28,13 @@ impl Kit {
     }
 
     pub async fn cycle_marked(&self, m: &Machine, start: &str, end: &str, marks: &[Mark]) -> Cycle {
-        let plug = self.plug_on(m, self.at(start)).await;
+        let meter = self.meter_on(m, self.at(start)).await;
         let running = marks.contains(&Mark::Running);
         let incomplete = marks.contains(&Mark::Incomplete);
         create!(Cycle {
             shop_id: m.shop_id,
             machine_id: m.id,
-            device_id: plug,
+            device_id: meter,
             profile_id: m.profile_id,
             started_ms: self.at(start),
             ended_ms: (!running).then(|| self.at(end)),
@@ -55,25 +55,25 @@ impl Kit {
         .unwrap()
     }
 
-    /// The plug assigned to `m` at `at_ms`.
-    async fn plug_on(&self, m: &Machine, at_ms: i64) -> laravel::str::Uuid {
-        Assignment::query()
-            .filter(Assignment::machine_id.eq(m.id))
-            .filter(Assignment::from_ms.le(at_ms))
-            .order_by(Assignment::from_ms.desc())
+    /// The meter assigned to `m` at `at_ms`.
+    async fn meter_on(&self, m: &Machine, at_ms: i64) -> laravel::str::Uuid {
+        Fitting::query()
+            .filter(Fitting::machine_id.eq(m.id))
+            .filter(Fitting::from_ms.le(at_ms))
+            .order_by(Fitting::from_ms.desc())
             .first()
             .await
             .unwrap()
             .map(|a| a.device_id)
-            .unwrap_or_else(|| self.plug_of(m).id)
+            .unwrap_or_else(|| self.meter_of(m).id)
     }
 
     pub async fn unrecognised(&self, m: &Machine, from: &str, to: &str) {
-        let plug = self.plug_on(m, self.at(from)).await;
+        let meter = self.meter_on(m, self.at(from)).await;
         create!(UnrecognisedActivity {
             shop_id: m.shop_id,
             machine_id: m.id,
-            device_id: plug,
+            device_id: meter,
             profile_id: m.profile_id,
             started_ms: self.at(from),
             ended_ms: self.at(to),
@@ -85,37 +85,37 @@ impl Kit {
         .unwrap();
     }
 
-    /// A gap on `plug` from `from` to `to` (open when `None`).
-    pub async fn gap(&self, plug: &Plug, from: &str, to: Option<&str>, cause: GapCause) {
-        self.event(plug, EventKind::Gap, Some(cause), from, to)
+    /// A gap on `meter` from `from` to `to` (open when `None`).
+    pub async fn gap(&self, meter: &Meter, from: &str, to: Option<&str>, cause: GapCause) {
+        self.event(meter, EventKind::Gap, Some(cause), from, to)
             .await;
     }
 
-    pub async fn relay_off(&self, plug: &Plug, from: &str, to: Option<&str>) {
-        self.event(plug, EventKind::RelayOff, None, from, to).await;
+    pub async fn relay_off(&self, meter: &Meter, from: &str, to: Option<&str>) {
+        self.event(meter, EventKind::RelayOff, None, from, to).await;
     }
 
-    pub async fn disable(&self, plug: &Plug, at: &str) {
-        self.event(plug, EventKind::DeviceDisabled, None, at, Some(at))
+    pub async fn disable(&self, meter: &Meter, at: &str) {
+        self.event(meter, EventKind::MeterDisabled, None, at, Some(at))
             .await;
     }
 
-    pub async fn enable(&self, plug: &Plug, at: &str) {
-        self.event(plug, EventKind::DeviceEnabled, None, at, Some(at))
+    pub async fn enable(&self, meter: &Meter, at: &str) {
+        self.event(meter, EventKind::MeterEnabled, None, at, Some(at))
             .await;
     }
 
     async fn event(
         &self,
-        plug: &Plug,
+        meter: &Meter,
         kind: EventKind,
         cause: Option<GapCause>,
         from: &str,
         to: Option<&str>,
     ) {
         create!(Event {
-            shop_id: plug.shop_id,
-            device_id: Some(plug.id),
+            shop_id: meter.shop_id,
+            meter_id: Some(meter.id),
             machine_id: None,
             kind,
             cause,
@@ -139,9 +139,9 @@ impl Kit {
         .unwrap();
     }
 
-    /// Moves `m` to `plug` at `at`.
-    pub async fn move_to(&self, m: &Machine, plug: &Plug, at: &str) {
+    /// Moves `m` to `meter` at `at`.
+    pub async fn move_to(&self, m: &Machine, meter: &Meter, at: &str) {
         self.unassign(m, at).await;
-        assign(m, plug, self.at(at)).await;
+        assign(m, meter, self.at(at)).await;
     }
 }

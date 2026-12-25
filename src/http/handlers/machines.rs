@@ -5,25 +5,25 @@ use laravel::prelude::*;
 
 use crate::actions::machines::{self, NewMachine};
 use crate::http::handlers::api::machines::{StoreMachine, UpdateMachine};
-use crate::http::resources::{MachineResource, PlugResource, ProfileOption};
-use crate::models::{ApplianceProfile, Assignment, Machine, MachineKind, Plug, Shop, User};
+use crate::http::resources::{MachineResource, MeterResource, ProfileOption};
+use crate::models::{ApplianceProfile, Fitting, Machine, MachineKind, Meter, Shop, User};
 use crate::services::recorder::Recorder;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
-    let open = Assignment::open_in_shop(shop.id).await?;
+    let open = Fitting::open_in_shop(shop.id).await?;
     let machines: Vec<_> = Machine::listed(shop.id)
         .await?
         .into_iter()
         .map(|m| MachineResource::new(m, &open))
         .collect();
-    let devices: Vec<_> = Plug::query()
-        .filter(Plug::shop_id.eq(shop.id))
-        .order_by(Plug::created_ms)
-        .order_by(Plug::mac)
+    let meters: Vec<_> = Meter::query()
+        .filter(Meter::shop_id.eq(shop.id))
+        .order_by(Meter::created_ms)
+        .order_by(Meter::mac)
         .get()
         .await?
         .into_iter()
-        .map(|p| PlugResource::new(p, &open))
+        .map(|p| MeterResource::new(p, &open))
         .collect();
     let profiles: Vec<ProfileOption> = ApplianceProfile::listed()
         .await?
@@ -34,7 +34,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         "Machines",
         props! {
             machines,
-            devices,
+            meters,
             profiles,
             kinds => [MachineKind::Washer, MachineKind::Dryer],
         },

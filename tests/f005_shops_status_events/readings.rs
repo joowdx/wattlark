@@ -17,7 +17,7 @@ async fn machine_readings_show_the_last_hour_up_to_now(app: Application) {
     page.component("MachineReadings")
         .equals("machine.id", f.machine.id)
         .equals("machine.name", "Washer 1")
-        .equals("machine.device.id", f.plug.id)
+        .equals("machine.meter.id", f.meter.id)
         .equals("window.to_ms", f.now)
         .equals("window.from_ms", f.now - 3_600_000)
         .equals("window.live", true)

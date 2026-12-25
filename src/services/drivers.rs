@@ -1,4 +1,4 @@
-//! Every plug driver and network scanner the app knows, keyed by driver name and vendor. Built
+//! Every meter driver and network scanner the app knows, keyed by driver name and vendor. Built
 //! once in `src/app.rs`; tests swap it for one holding the fakes.
 
 use std::collections::BTreeMap;

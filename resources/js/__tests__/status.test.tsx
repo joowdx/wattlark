@@ -9,7 +9,7 @@ import { profileLabel } from '@/lib/profiles';
 import { machineReadings } from '@/lib/routes';
 import Status from '@/pages/Status';
 import type { Cycle, MachineStatus, ProfileOption } from '@/types';
-import type { StatusDevice, StatusMachine } from '@/types/status';
+import type { StatusMeter, StatusMachine } from '@/types/status';
 
 // 011 AS3-1: Status starts with the machines that are running, then the ones that are ready, then
 // the ones that need a look with what is wrong and what to do.
@@ -17,10 +17,10 @@ import type { StatusDevice, StatusMachine } from '@/types/status';
 const { CAUSES, CYCLES, reload } = vi.hoisted(() => ({
     reload: vi.fn(),
     CAUSES: {
-        auth_failed: 'Plug refused the account password',
-        plug_error: 'Plug answered with an error',
-        plug_restarted: 'Plug restarted',
-        plug_unreachable: 'Plug not answering on the network',
+        auth_failed: 'Meter refused the account password',
+        meter_error: 'Meter answered with an error',
+        meter_restarted: 'Meter restarted',
+        meter_unreachable: 'Meter not answering on the network',
         router_unreachable: 'Server cannot reach the router',
         server_offline: 'Server lost its network',
         server_stopped: 'Server was stopped',
@@ -53,7 +53,7 @@ vi.mock('@inertiajs/react', () => ({
                     finished: 'Finished',
                     idle: 'Idle',
                     offline: 'Offline',
-                    no_plug: 'No plug',
+                    no_meter: 'No meter',
                     no_reading: 'No reading',
                     connecting: 'Connecting',
                 },
@@ -85,7 +85,7 @@ afterEach(() => {
 const LIZA = { id: 'a-liza', login: 'liza@example.com' };
 const MARK = { id: 'a-mark', login: 'mark@example.com' };
 
-function plug(id: string, over: Partial<StatusDevice> = {}): StatusDevice {
+function meter(id: string, over: Partial<StatusMeter> = {}): StatusMeter {
     return {
         id,
         mac: 'AA:BB:CC:DD:EE:01',
@@ -116,15 +116,15 @@ function machine(
     cycles = 0,
 ): StatusMachine {
     const id = `d-${name}`;
-    const { last_reading } = plug(id);
-    const device = ['offline', 'no_reading'].includes(status.code)
-        ? plug(id, {
+    const { last_reading } = meter(id);
+    const fitted = ['offline', 'no_reading'].includes(status.code)
+        ? meter(id, {
               state: 'gap',
               gap_cause: status.cause ?? null,
               since_ms: status.since_ms,
               last_reading: null,
           })
-        : plug(id, {
+        : meter(id, {
               since_ms: status.since_ms,
               last_reading: { ...last_reading!, power_w: watts },
           });
@@ -133,7 +133,7 @@ function machine(
         id: `m-${name}`,
         name,
         kind,
-        device: status.code === 'no_plug' ? null : device,
+        meter: status.code === 'no_meter' ? null : fitted,
         cycle: null,
         cycles_today: cycles,
         load: null,
@@ -149,10 +149,10 @@ const finished = machine('Washer 2', 'washer', {
 const offline = machine('Dryer 1', 'dryer', {
     code: 'offline',
     since_ms: NOW - 9 * MIN,
-    cause: 'plug_unreachable',
-    next: { href: '/shops/4/plugs#scan' },
+    cause: 'meter_unreachable',
+    next: { href: '/shops/4/meters#scan' },
 });
-const bare = machine('Dryer 2', 'dryer', { code: 'no_plug', since_ms: 0 });
+const bare = machine('Dryer 2', 'dryer', { code: 'no_meter', since_ms: 0 });
 const running = machine(
     'Washer 3',
     'washer',
@@ -161,7 +161,7 @@ const running = machine(
     7,
 );
 
-function open(machines: StatusMachine[], unassigned: StatusDevice[] = []) {
+function open(machines: StatusMachine[], unassigned: StatusMeter[] = []) {
     return render(
         <Status
             machines={machines}
@@ -205,7 +205,7 @@ function rows(title: string): HTMLElement[] {
 }
 
 const names = (row: HTMLElement) =>
-    [...row.querySelectorAll('[id^=device-], [id^=machine-]')].map(
+    [...row.querySelectorAll('[id^=meter-], [id^=machine-]')].map(
         (stopped) =>
             within(stopped as HTMLElement).getByRole('link').textContent,
     );
@@ -217,7 +217,7 @@ const buttons = (row: HTMLElement) =>
         b.getAttribute('href'),
     ]);
 
-const PLUGS = '/shops/4/plugs';
+const METERS = '/shops/4/meters';
 const AGAIN = 'Reading starts again by itself.';
 
 /** What each cause says to do, and where its button leads. */
@@ -226,23 +226,23 @@ const FIXES: {
     advice: string;
     button?: [string, string];
 }[] = [
-    ...['plug_unreachable', 'plug_restarted'].map((cause) => ({
+    ...['meter_unreachable', 'meter_restarted'].map((cause) => ({
         status: {
             code: 'offline',
             cause,
-            next: { href: `${PLUGS}#scan` },
+            next: { href: `${METERS}#scan` },
         },
         advice: 'Check that it has power, then scan the network for it.',
-        button: ['Scan the network', `${PLUGS}#scan`] as [string, string],
+        button: ['Scan the network', `${METERS}#scan`] as [string, string],
     })),
     {
         status: {
             code: 'offline',
             cause: 'auth_failed',
-            next: { href: `${PLUGS}#account-a-liza` },
+            next: { href: `${METERS}#account-a-liza` },
         },
         advice: 'Enter the new password of liza@example.com.',
-        button: ['New password', `${PLUGS}#account-a-liza`],
+        button: ['New password', `${METERS}#account-a-liza`],
     },
     {
         status: { code: 'no_reading', cause: 'router_unreachable' },
@@ -253,12 +253,12 @@ const FIXES: {
         advice: `Check the server's cable or Wi-Fi. ${AGAIN}`,
     },
     { status: { code: 'offline', cause: 'server_stopped' }, advice: AGAIN },
-    { status: { code: 'offline', cause: 'plug_error' }, advice: AGAIN },
+    { status: { code: 'offline', cause: 'meter_error' }, advice: AGAIN },
     { status: { code: 'offline' }, advice: AGAIN },
     {
-        status: { code: 'no_plug' },
-        advice: 'It is recorded once a plug is fitted.',
-        button: ['Fit a plug', `${PLUGS}#scan`],
+        status: { code: 'no_meter' },
+        advice: 'It is recorded once a meter is fitted.',
+        button: ['Fit a meter', `${METERS}#scan`],
     },
 ];
 
@@ -314,7 +314,7 @@ describe('Status', () => {
             open([1, 2].map(washer));
             const [row, ...others] = rows('Needs a look');
             const said = row.textContent;
-            const why = status.cause && CAUSES[status.cause as 'plug_error'];
+            const why = status.cause && CAUSES[status.cause as 'meter_error'];
 
             expect(others).toEqual([]);
             expect(names(row)).toEqual(['Washer 1', 'Washer 2']);
@@ -346,7 +346,7 @@ describe('Status', () => {
         ]);
         const [row] = rows('Needs a look');
         const [first, second, third] = [
-            ...row.querySelectorAll('[id^=device-]'),
+            ...row.querySelectorAll('[id^=meter-]'),
         ].map((stopped) => stopped.textContent);
 
         expect(first).toContain('Offline');
@@ -385,7 +385,7 @@ describe('Status', () => {
                 expect(names(row)).toHaveLength(many);
                 expect(buttons(row).length).toBeLessThanOrEqual(1);
             });
-            // The refused password, the other Offline ones, No reading, then No plug.
+            // The refused password, the other Offline ones, No reading, then No meter.
             expect(found.map((row) => names(row)[0])).toEqual(
                 [2, 0, 1, 5, 6, 7, 3, 4, 8].map((i) => `Dryer ${i}0`),
             );
@@ -399,10 +399,10 @@ describe('Status', () => {
                 code: 'offline',
                 since_ms: 0,
                 cause: 'auth_failed',
-                next: { href: `${PLUGS}#account-${account.id}` },
+                next: { href: `${METERS}#account-${account.id}` },
             });
 
-            return { ...m, device: { ...m.device!, account } };
+            return { ...m, meter: { ...m.meter!, account } };
         };
         open([
             refused('Washer 1', MARK),
@@ -417,34 +417,34 @@ describe('Status', () => {
             'Enter the new password of mark@example.com.',
         );
         expect(buttons(mark)).toEqual([
-            ['New password', `${PLUGS}#account-a-mark`],
+            ['New password', `${METERS}#account-a-mark`],
         ]);
         expect(names(liza)).toEqual(['Washer 2']);
         expect(liza.textContent).toContain('liza@example.com');
         expect(buttons(liza)).toEqual([
-            ['New password', `${PLUGS}#account-a-liza`],
+            ['New password', `${METERS}#account-a-liza`],
         ]);
     });
 
-    it('f019 AS4-5 leads to the scan when no unassigned plug can be fitted', () => {
+    it('f019 AS4-5 leads to the scan when no unassigned meter can be fitted', () => {
         open([bare]);
         expect(buttons(rows('Needs a look')[0])).toEqual([
-            ['Fit a plug', `${PLUGS}#scan`],
+            ['Fit a meter', `${METERS}#scan`],
         ]);
         cleanup();
 
         // With one, it opens the form over Status, so it leads nowhere.
-        open([bare], [plug('d-spare')]);
+        open([bare], [meter('d-spare')]);
         expect(buttons(rows('Needs a look')[0])).toEqual([
-            ['Fit a plug', null],
+            ['Fit a meter', null],
         ]);
     });
 
-    it('f019 AS4-6 lists each unassigned plug with its power as it changes', () => {
-        open([idle], [plug('d-spare', { mac: 'AA:BB:CC:DD:EE:07' })]);
-        const [row] = rows('Unassigned plugs');
+    it('f019 AS4-6 lists each unassigned meter with its power as it changes', () => {
+        open([idle], [meter('d-spare', { mac: 'AA:BB:CC:DD:EE:07' })]);
+        const [row] = rows('Unassigned meters');
 
-        expect(row.id).toBe('device-d-spare');
+        expect(row.id).toBe('meter-d-spare');
         expect(row.textContent).toContain('P110');
         expect(row.textContent).toContain('Online');
         expect(row.textContent).toContain('2 W · 229.4 V · 5.38 A');
@@ -453,7 +453,7 @@ describe('Status', () => {
         expect(buttons(row)).toEqual([['Choose machine', null]]);
         expect(
             screen.getByText(
-                'No cycles are counted for a plug until it is on a machine.',
+                'No cycles are counted for a meter until it is on a machine.',
             ),
         ).toBeTruthy();
 
@@ -470,34 +470,34 @@ describe('Status', () => {
         expect(row.textContent).toContain('1,186 W · 228.1 V · 5.20 A');
     });
 
-    it('f019 AS4-6 says why an unassigned plug is not read, and since when', () => {
+    it('f019 AS4-6 says why an unassigned meter is not read, and since when', () => {
         const gap = { state: 'gap', since_ms: NOW - 9 * MIN };
         const silent = [
-            plug('d-1', { ...gap, gap_cause: 'plug_unreachable' }),
-            plug('d-2', { ...gap, gap_cause: 'router_unreachable' }),
-            plug('d-3', {
+            meter('d-1', { ...gap, gap_cause: 'meter_unreachable' }),
+            meter('d-2', { ...gap, gap_cause: 'router_unreachable' }),
+            meter('d-3', {
                 enabled: false,
                 state: 'disabled',
                 since_ms: NOW - 9 * MIN,
             }),
         ];
         open([idle], silent);
-        const said = rows('Unassigned plugs').map((row) => [
+        const said = rows('Unassigned meters').map((row) => [
             row.querySelector('[data-state]')?.textContent,
             row.querySelector('[data-power]')?.textContent,
         ]);
 
         expect(said).toEqual([
-            ['Offline', `${CAUSES.plug_unreachable} since 5:51 AM`],
+            ['Offline', `${CAUSES.meter_unreachable} since 5:51 AM`],
             ['No reading', `${CAUSES.router_unreachable} since 5:51 AM`],
             ['Disabled', 'Disabled since 5:51 AM'],
         ]);
     });
 
-    it('f019 AS4-6 leads to Machines from an unassigned plug in a shop without a machine', () => {
-        open([], [plug('d-spare')]);
+    it('f019 AS4-6 leads to Machines from an unassigned meter in a shop without a machine', () => {
+        open([], [meter('d-spare')]);
 
-        expect(buttons(rows('Unassigned plugs')[0])).toEqual([
+        expect(buttons(rows('Unassigned meters')[0])).toEqual([
             ['Add a machine', '/shops/4/machines'],
         ]);
     });
@@ -583,12 +583,12 @@ describe('Status', () => {
         expect(document.activeElement).toBe(button);
     });
 
-    it('f019 AS4-10 reads the plugs again with the machines they may be on', () => {
+    it('f019 AS4-10 reads the meters again with the machines they may be on', () => {
         render(
             <LiveShopProvider shopId="4">
                 <Status
                     machines={[bare]}
-                    unassigned={[plug('d-spare')]}
+                    unassigned={[meter('d-spare')]}
                     server_now_ms={NOW}
                     threshold_ms={10_000}
                 />
@@ -708,13 +708,13 @@ describe('Status', () => {
         );
     });
 
-    it('offers to add plugs to a shop with no machine', () => {
+    it('offers to add meters to a shop with no machine', () => {
         open([]);
 
         expect(
             screen
-                .getByRole('link', { name: 'Add plugs' })
+                .getByRole('link', { name: 'Add meters' })
                 .getAttribute('href'),
-        ).toBe('/shops/4/plugs');
+        ).toBe('/shops/4/meters');
     });
 });

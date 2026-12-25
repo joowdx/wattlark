@@ -245,13 +245,13 @@ async fn f011_fr009_all_days_begin_at_the_shops_first_record(app: Application) {
     );
 }
 
-/// What the plug could not see while no shift was open belongs to the no-shift row only.
+/// What the meter could not see while no shift was open belongs to the no-shift row only.
 #[laravel::test]
 async fn f011_fr009_a_gap_with_no_shift_open_is_the_no_shift_rows(app: Application) {
     let k = kit(&app).await;
     owner_sells(&app, &k, None, &k.washer1, "07:00").await;
-    let plug = k.plug_of(&k.washer1);
-    k.gap(plug, "07:01", Some("07:31"), GapCause::PlugUnreachable)
+    let meter = k.meter_of(&k.washer1);
+    k.gap(meter, "07:01", Some("07:31"), GapCause::MeterUnreachable)
         .await;
     let shift = k.shift(&k.p.ana, "08:00").await;
     k.sell(&shift, &k.washer1, 1, "08:05").await;
@@ -266,6 +266,6 @@ async fn f011_fr009_a_gap_with_no_shift_open_is_the_no_shift_rows(app: Applicati
     assert_eq!(figures(&apart[0]), ("Washer 1", 1, 0, "cannot_check"));
     assert_eq!(
         apart[0]["verdict_label"],
-        "Cannot be checked: the plug could not see 30 min of the time with no shift open"
+        "Cannot be checked: the meter could not see 30 min of the time with no shift open"
     );
 }

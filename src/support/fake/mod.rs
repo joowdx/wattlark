@@ -1,4 +1,4 @@
-//! Scripted plugs for tests and demos. A [`FakeLan`] holds plugs by IP; tests change a plug's
+//! Scripted meters for tests and demos. A [`FakeLan`] holds meters by IP; tests change a meter's
 //! state, move it to another IP or make it fail while the server polls it.
 
 mod clock;
@@ -9,7 +9,7 @@ mod scanner;
 
 pub use clock::ManualClock;
 pub use driver::{
-    Behaviour, FAKE_DRIVER, FAKE_MODEL, FAKE_VENDOR, FakeDriver, FakeLan, FakePlug, PlugState,
+    Behaviour, FAKE_DRIVER, FAKE_MODEL, FAKE_VENDOR, FakeDriver, FakeLan, FakeMeter, MeterState,
 };
 pub use free_space::FakeFreeSpace;
 pub use net_diag::FakeNetDiag;

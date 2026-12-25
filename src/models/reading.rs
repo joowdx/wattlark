@@ -2,7 +2,7 @@ use laravel::db;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-/// One sample from one plug. The store keys readings by (plug, ms) and refuses UPDATE and DELETE,
+/// One sample from one meter. The store keys readings by (meter, ms) and refuses UPDATE and DELETE,
 /// so this type offers `record` and reads only.
 #[derive(Clone, Debug, PartialEq, Serialize, db::FromRow)]
 pub struct Reading {
@@ -17,7 +17,7 @@ pub struct Reading {
 }
 
 impl Reading {
-    /// Stores the sample; a second sample for the same plug and millisecond is ignored.
+    /// Stores the sample; a second sample for the same meter and millisecond is ignored.
     pub async fn record(&self) -> laravel::Result<bool> {
         let Self {
             device_id,
@@ -48,10 +48,10 @@ impl Reading {
         .await
     }
 
-    /// [`Self::latest`] for every plug of the shop at once.
+    /// [`Self::latest`] for every meter of the shop at once.
     pub async fn latest_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
         db::query!(
-            "SELECT r.* FROM devices d
+            "SELECT r.* FROM meters d
              JOIN readings r ON r.device_id = d.id
               AND r.ts_ms = (SELECT max(l.ts_ms) FROM readings l WHERE l.device_id = d.id)
              WHERE d.shop_id = {shop}"
@@ -60,7 +60,7 @@ impl Reading {
         .await
     }
 
-    /// Samples of one plug in `[from_ms, to_ms)`, oldest first.
+    /// Samples of one meter in `[from_ms, to_ms)`, oldest first.
     pub async fn between(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
         db::query!(
             "SELECT * FROM readings
@@ -71,7 +71,7 @@ impl Reading {
         .await
     }
 
-    /// The newest sample taken on `machine`, from whichever plug was on it.
+    /// The newest sample taken on `machine`, from whichever meter was on it.
     pub async fn latest_of_machine(
         shop_id: Uuid,
         machine_id: Uuid,
@@ -85,7 +85,7 @@ impl Reading {
     }
 
     /// Samples taken on `machine` in `[from_ms, to_ms)`, oldest first. The unary `+` keeps
-    /// SQLite off `readings_shop_ts`, which would walk every plug in the shop (008 R8).
+    /// SQLite off `readings_shop_ts`, which would walk every meter in the shop (008 R8).
     pub async fn of_machine_between(
         shop_id: Uuid,
         machine_id: Uuid,
@@ -118,7 +118,7 @@ impl Reading {
         Ok(row.unwrap_or((0, None)))
     }
 
-    /// Plugs with readings before `ts_ms`.
+    /// Meters with readings before `ts_ms`.
     pub async fn devices_before(ts_ms: i64) -> laravel::Result<Vec<Uuid>> {
         let rows: Vec<(Uuid,)> =
             db::query!("SELECT DISTINCT device_id FROM readings WHERE ts_ms < {ts_ms}")
@@ -127,7 +127,7 @@ impl Reading {
         Ok(rows.into_iter().map(|(id,)| id).collect())
     }
 
-    /// The plug's last reading before `ts_ms`.
+    /// The meter's last reading before `ts_ms`.
     pub async fn last_before(device_id: Uuid, ts_ms: i64) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms < {ts_ms}
@@ -137,7 +137,7 @@ impl Reading {
         .await
     }
 
-    /// The plug's first reading at or after `ts_ms`.
+    /// The meter's first reading at or after `ts_ms`.
     pub async fn first_from(device_id: Uuid, ts_ms: i64) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms >= {ts_ms}
@@ -147,7 +147,7 @@ impl Reading {
         .await
     }
 
-    /// The plug's first reading before `ts_ms`.
+    /// The meter's first reading before `ts_ms`.
     pub async fn first_before(device_id: Uuid, ts_ms: i64) -> laravel::Result<Option<Self>> {
         db::query!(
             "SELECT * FROM readings WHERE device_id = {device_id} AND ts_ms < {ts_ms}
@@ -157,7 +157,7 @@ impl Reading {
         .await
     }
 
-    /// Deletes the plug's summarised readings in `[from_ms, to_ms)`.
+    /// Deletes the meter's summarised readings in `[from_ms, to_ms)`.
     pub async fn prune(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<u64> {
         db::query!(
             "DELETE FROM readings

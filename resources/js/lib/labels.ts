@@ -33,17 +33,17 @@ export function stateText(labels: Labels, code: string): string {
     return labels.states[code] ?? 'Unknown state';
 }
 
-/** The causes that are not the plug's own, so its gap reads No reading (009 FR-007). */
+/** The causes that are not the meter's own, so its gap reads No reading (009 FR-007). */
 const SERVER_SIDE = ['server_offline', 'router_unreachable'];
 
-/** A plug's own state, as the server words it on Plugs. */
-export function plugStateText(
+/** A meter's own state, as the server words it on Meters. */
+export function meterStateText(
     labels: Labels,
-    plug: { state: string; gap_cause: string | null },
+    meter: { state: string; gap_cause: string | null },
 ): string {
-    return plug.state === 'gap' && SERVER_SIDE.includes(plug.gap_cause ?? '')
+    return meter.state === 'gap' && SERVER_SIDE.includes(meter.gap_cause ?? '')
         ? statusText(labels, 'no_reading')
-        : stateText(labels, plug.state);
+        : stateText(labels, meter.state);
 }
 
 /** A machine's one status (spec 009). */
@@ -60,7 +60,7 @@ export function cycleText(labels: Labels, code: string): string {
 export const servicePhotoText = (labels: Labels, state: ServicePhotoState) =>
     labels.photos[state];
 
-/** "1 plug", "6 plugs". */
+/** "1 meter", "6 meters". */
 export const counted = (count: number, one: string, many = `${one}s`) =>
     `${count} ${count === 1 ? one : many}`;
 

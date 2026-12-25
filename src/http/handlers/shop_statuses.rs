@@ -1,4 +1,4 @@
-//! The status page (005 AS2-1 to AS2-5): where each machine and plug stands now; `useLiveShop`
+//! The status page (005 AS2-1 to AS2-5): where each machine and meter stands now; `useLiveShop`
 //! moves the values on from the shop's live stream.
 
 use laravel::inertia::{self, Page};

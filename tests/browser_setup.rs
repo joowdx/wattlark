@@ -1,10 +1,10 @@
 //! First run and sign-in in a real browser (005 US1, AS6, SC-002, FR-019): the setup form, the
-//! sign-in refusal, and from setup to a recording plug with the screens alone, by mouse and by
+//! sign-in refusal, and from setup to a recording meter with the screens alone, by mouse and by
 //! keyboard.
 
 mod browser_common;
 
-use app::models::{Machine, Plug};
+use app::models::{Machine, Meter};
 use browser_common::*;
 use laravel::testing::prelude::*;
 
@@ -93,14 +93,14 @@ async fn f005_as6_wrong_password_in_the_browser_gets_the_generic_message_then_ne
 
 /// SC-002: no command line, no JSON body, no file edit; every step is a click or a typed field.
 #[laravel::test(app = browser_common::create)]
-async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Application) {
-    let Some(chrome) = chrome("f005_sc002_setup_to_a_recording_plug_with_the_screens_only").await
+async fn f005_sc002_setup_to_a_recording_meter_with_the_screens_only(app: Application) {
+    let Some(chrome) = chrome("f005_sc002_setup_to_a_recording_meter_with_the_screens_only").await
     else {
         return;
     };
     let t = Api::new(&app).await;
     t.recorder.start().await.unwrap();
-    t.add_plug(PLUG_IP, PLUG_MAC);
+    t.add_meter(METER_IP, METER_MAC);
     let _pump = pump(&t.clock);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
@@ -136,7 +136,7 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
         .expect("the machine")
         .id;
 
-    tab.open(&format!("/shops/{shop}/plugs")).await;
+    tab.open(&format!("/shops/{shop}/meters")).await;
     tab.open_form(&button("main", "Add account"), "Add account")
         .await;
     tab.fill("#account-username", TAPO_USERNAME).await;
@@ -148,35 +148,35 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     )
     .await;
 
-    tab.open(&format!("/shops/{shop}/plugs")).await;
+    tab.open(&format!("/shops/{shop}/meters")).await;
     tab.open_form(&button("main", "Scan the network"), "Scan the network")
         .await;
     tab.click(&button(OVERLAY, "Scan the network")).await;
-    let add = format!("li[data-mac='{PLUG_MAC}'] button[type=submit]");
+    let add = format!("li[data-mac='{METER_MAC}'] button[type=submit]");
     tab.click(&q(&add)).await;
-    let device_sql = format!("SELECT count(*) FROM devices WHERE mac = '{PLUG_MAC}'");
-    assert_eq!(eventually(&device_sql, 1).await, 1, "plug not registered");
-    let device = Plug::query()
-        .filter(Plug::mac.eq(PLUG_MAC.to_owned()))
+    let device_sql = format!("SELECT count(*) FROM meters WHERE mac = '{METER_MAC}'");
+    assert_eq!(eventually(&device_sql, 1).await, 1, "meter not registered");
+    let device = Meter::query()
+        .filter(Meter::mac.eq(METER_MAC.to_owned()))
         .first()
         .await
         .unwrap()
-        .expect("the plug")
+        .expect("the meter")
         .id;
 
     tab.open(&format!("/shops/{shop}/machines")).await;
     tab.open_form(&button("main", "Edit Washer 1"), "Edit Washer 1")
         .await;
-    tab.choose(&format!("machine-{machine}-plug"), PLUG_MAC)
+    tab.choose(&format!("machine-{machine}-meter"), METER_MAC)
         .await;
-    tab.click(&button(OVERLAY, "Put this plug on")).await;
+    tab.click(&button(OVERLAY, "Put this meter on")).await;
     let assigned = format!(
-        "document.getElementById('machine-{machine}').textContent.includes('Plug assigned')"
+        "document.getElementById('machine-{machine}').textContent.includes('Meter assigned')"
     );
-    tab.must(assigned, "plug not put on the machine").await;
+    tab.must(assigned, "meter not put on the machine").await;
 
     tab.open(&format!("/shops/{shop}/status")).await;
-    let card = format!("document.getElementById('device-{device}')");
+    let card = format!("document.getElementById('meter-{device}')");
     let recording = format!(
         "{card}?.dataset.state === 'recording' && /\\d W/.test({card}.textContent) && {card}.textContent.includes('Washer 1')"
     );
@@ -189,14 +189,14 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     chrome.close().await;
 }
 
-/// FR-019: US1 from setup to a registered plug with the keyboard alone.
+/// FR-019: US1 from setup to a registered meter with the keyboard alone.
 #[laravel::test(app = browser_common::create)]
 async fn f005_fr019_keyboard_only_us1(app: Application) {
     let Some(chrome) = chrome("f005_fr019_keyboard_only_us1").await else {
         return;
     };
     let t = Api::new(&app).await;
-    t.add_plug(PLUG_IP, PLUG_MAC);
+    t.add_meter(METER_IP, METER_MAC);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.open("/setup").await;
@@ -245,9 +245,9 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     .await;
     tab.form_closed().await;
 
-    tab.tab_to(&section("Setup", "plugs")).await;
+    tab.tab_to(&section("Setup", "meters")).await;
     tab.enter().await;
-    tab.must("location.pathname.endsWith('/plugs')", "no plugs page")
+    tab.must("location.pathname.endsWith('/meters')", "no meters page")
         .await;
     tab.tab_to(&button("main", "Add account")).await;
     tab.enter().await;
@@ -269,12 +269,12 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     tab.still().await;
     tab.tab_to(&button(OVERLAY, "Scan the network")).await;
     tab.enter().await;
-    let add = q(&format!("li[data-mac='{PLUG_MAC}'] button[type=submit]"));
-    tab.must(format!("{add} !== null"), "plug not found by the scan")
+    let add = q(&format!("li[data-mac='{METER_MAC}'] button[type=submit]"));
+    tab.must(format!("{add} !== null"), "meter not found by the scan")
         .await;
     tab.tab_to(&add).await;
     tab.enter().await;
-    let registered = format!("SELECT count(*) FROM devices WHERE mac = '{PLUG_MAC}'");
-    assert_eq!(eventually(&registered, 1).await, 1, "plug not registered");
+    let registered = format!("SELECT count(*) FROM meters WHERE mac = '{METER_MAC}'");
+    assert_eq!(eventually(&registered, 1).await, 1, "meter not registered");
     chrome.close().await;
 }

@@ -16,7 +16,7 @@ const QUIET: i64 = 10 * MIN;
 struct Load<'a> {
     f: Floor<'a>,
     order: Order,
-    on: Plugged,
+    on: Metered,
     old: i64,
     put_in_ms: i64,
 }
@@ -114,7 +114,7 @@ async fn f017_as1_6_already_in_it_keeps_the_run_that_was_going(app: Application)
     shows(&l.page().await, Some(l.f.now()), false, None);
 }
 
-/// The clothes had just finished, and the plug tells so only after it was quiet for a while.
+/// The clothes had just finished, and the meter tells so only after it was quiet for a while.
 #[laravel::test]
 async fn f017_as1_6_already_in_it_is_also_the_run_that_had_just_ended(app: Application) {
     let l = Load::after(&app, "in_it").await;
@@ -484,7 +484,7 @@ async fn f017_as1_5_both_are_in_it_takes_no_run_before_the_stopped_one(app: Appl
     both_show(&f.page().await, None, None);
 }
 
-/// The plug was away when the first one's went in, so nobody was asked; the run had just ended.
+/// The meter was away when the first one's went in, so nobody was asked; the run had just ended.
 #[laravel::test]
 async fn f017_as1_5_both_are_in_it_is_as_it_is_for_the_one_that_was_in_it(app: Application) {
     let b = Both::in_a_run_that_had_ended(&app).await;
@@ -517,7 +517,7 @@ async fn f017_as1_5_both_are_in_it_stays_so_when_one_is_still_in_it(app: Applica
 
 struct Both<'a> {
     f: Floor<'a>,
-    on: Plugged,
+    on: Metered,
     first: Order,
     second: Order,
 }

@@ -152,9 +152,9 @@ pub fn pump(clock: &ManualClock) -> Task {
     }))
 }
 
-/// Owner, shop "Main" at the test threshold, account, machine "Washer 1" and the fake plug on it.
+/// Owner, shop "Main" at the test threshold, account, machine "Washer 1" and the fake meter on it.
 pub async fn seed(t: &Api) -> Fixture {
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let body = json!({ "gap_threshold_s": THRESHOLD_S });
     t.patch(&format!("/api/shops/{}", f.shop), body)
         .await

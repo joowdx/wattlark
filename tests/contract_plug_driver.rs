@@ -1,16 +1,16 @@
 //! T008: one suite every `PlugDriver` must pass (constitution VII: L). Each implementation
 //! supplies a bench that can place a plug on its network and change what the plug reports.
 
-mod tplink_plug;
+mod tplink_meter;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use app::services::{Credentials, DriverError, PlugAddress, PlugDriver, Secret};
-use app::support::fake::{Behaviour, FakeLan, PlugState};
+use app::support::fake::{Behaviour, FakeLan, MeterState};
 use app::support::tplink::{self, TplinkDriver};
-use tplink_plug::{FakePlug, Kind};
+use tplink_meter::{FakeMeter, Kind};
 
 const MAC: &str = "AA:BB:CC:00:00:01";
 const USERNAME: &str = "owner@example.com";
@@ -35,17 +35,17 @@ impl Bench for Fake {
         Arc::new(self.0.driver())
     }
     fn plug(&self, ip: &str) {
-        self.0.add(ip, PlugState::new(MAC, USERNAME, PASSWORD));
+        self.0.add(ip, MeterState::new(MAC, USERNAME, PASSWORD));
     }
     fn set_relay(&self, ip: &str, on: bool, power_w: f64) {
-        self.0.plug_at(ip).unwrap().set(|s| {
+        self.0.meter_at(ip).unwrap().set(|s| {
             s.relay_on = on;
             s.power_w = power_w;
         });
     }
     fn cut_off(&self, ip: &str) {
         self.0
-            .plug_at(ip)
+            .meter_at(ip)
             .unwrap()
             .set(|s| s.behaviour = Behaviour::Fail(DriverError::Unreachable("cable out".into())));
     }
@@ -54,7 +54,7 @@ impl Bench for Fake {
 /// A KLAP or TPAP plug on loopback, reached through the driver's default transport order.
 struct Tplink {
     kind: Kind,
-    plugs: Mutex<HashMap<String, FakePlug>>,
+    plugs: Mutex<HashMap<String, FakeMeter>>,
 }
 
 impl Tplink {
@@ -65,7 +65,7 @@ impl Tplink {
         }
     }
 
-    fn with(&self, ip: &str, change: impl FnOnce(&FakePlug)) {
+    fn with(&self, ip: &str, change: impl FnOnce(&FakeMeter)) {
         change(&self.plugs.lock().unwrap()[ip]);
     }
 }
@@ -78,7 +78,7 @@ impl Bench for Tplink {
         let mut plugs = self.plugs.lock().unwrap();
         let plug = plugs
             .entry(ip.into())
-            .or_insert_with(|| FakePlug::start(self.kind, "ok", PASSWORD));
+            .or_insert_with(|| FakeMeter::start(self.kind, "ok", PASSWORD));
         plug.set(|s| {
             s.mac = Some(MAC.into());
             s.cut = false;
@@ -99,7 +99,7 @@ impl Bench for Tplink {
         let plugs = self.plugs.lock().unwrap();
         plugs
             .get(ip)
-            .map_or("127.0.0.1:9".into(), FakePlug::address)
+            .map_or("127.0.0.1:9".into(), FakeMeter::address)
     }
 }
 

@@ -2,7 +2,7 @@ use laravel::db;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-/// One plug's summary of one minute, kept forever once its raw readings are pruned (001 FR-020).
+/// One meter's summary of one minute, kept forever once its raw readings are pruned (001 FR-020).
 /// The store refuses UPDATE and DELETE, so this type offers `store` and reads only.
 #[derive(Clone, Debug, PartialEq, Serialize, db::FromRow)]
 pub struct ReadingMinute {
@@ -50,7 +50,7 @@ impl ReadingMinute {
         Ok(rows.rows_affected() > 0)
     }
 
-    /// A plug's summaries in `[from_ms, to_ms)`, oldest first.
+    /// A meter's summaries in `[from_ms, to_ms)`, oldest first.
     pub async fn between(device_id: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Self>> {
         db::query!(
             "SELECT * FROM readings_minute

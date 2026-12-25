@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::actions::readings::{self, History};
 use crate::http::resources::{ReadingMinuteResource, ReadingResource};
-use crate::models::{Plug, User};
+use crate::models::{Meter, User};
 use crate::rules::SpanAtMost;
 use crate::services::Clock;
 
@@ -22,13 +22,13 @@ pub struct ReadingQuery {
     pub to_ms: i64,
 }
 
-/// One plug's readings over at most a day.
+/// One meter's readings over at most a day.
 pub async fn index(
     _: Authenticated<User>,
     clock: Inject<dyn Clock>,
     Query(q): Query<ReadingQuery>,
 ) -> laravel::Result<Json<Value>> {
-    Plug::find(q.device_id).await?.or_abort(404)?;
+    Meter::find(q.device_id).await?.or_abort(404)?;
     let body = match readings::history(q.device_id, q.from_ms, q.to_ms, clock.wall_ms()).await? {
         History::Minutes(rows) => json!(
             rows.into_iter()

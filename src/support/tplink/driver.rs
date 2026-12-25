@@ -1,4 +1,4 @@
-//! Tapo plugs over whichever configured transport the device speaks first.
+//! Tapo meters over whichever configured transport the device speaks first.
 
 use std::str::FromStr;
 
@@ -7,7 +7,8 @@ use serde_json::Value;
 
 use super::errors;
 use crate::services::{
-    DeviceInfo, DriverError, Handshake, Meter, PlugAddress, PlugConnection, PlugDriver, Transport,
+    DeviceInfo, DriverError, Handshake, Meter as Measured, PlugAddress, PlugConnection, PlugDriver,
+    Transport,
 };
 use crate::support::Mac;
 
@@ -15,7 +16,7 @@ use crate::support::Mac;
 pub type NewTransport = fn() -> Box<dyn Transport>;
 
 /// The id of 001's data model (contracts/compat.md), kept so old databases still match.
-pub const DRIVER: &str = "tapo.p110m";
+pub const DRIVER: &str = "tapo";
 pub const VENDOR: &str = "tplink";
 
 pub struct TplinkDriver {
@@ -118,10 +119,10 @@ impl PlugConnection for Connection {
         })
     }
 
-    async fn read(&mut self) -> Result<Meter, DriverError> {
+    async fn read(&mut self) -> Result<Measured, DriverError> {
         let m = self.call("get_emeter_data").await?;
         let milli = |name| field(&m, name, "int", Value::as_u64).map(|v| v as f64 / 1000.0);
-        Ok(Meter {
+        Ok(Measured {
             power_w: milli("power_mw")?,
             voltage_v: Some(milli("voltage_mv")?),
             current_a: Some(milli("current_ma")?),

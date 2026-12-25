@@ -5,7 +5,7 @@ mod f014_tablet;
 
 use app::actions::reconciliations::{MachineRow, Period, reconcile};
 use app::models::{
-    ApplianceProfile, Assignment, Cycle, CycleClosing, Machine, MachineKind, Order, Plug,
+    ApplianceProfile, Cycle, CycleClosing, Fitting, Machine, MachineKind, Meter, Order,
     ReconciliationInputs, Shift, Witness,
 };
 use app::services::order_states;
@@ -496,7 +496,7 @@ async fn order_of(number: i64) -> order_states::OrderState {
 
 struct Shop {
     kit: Kit,
-    plugs: Vec<(Machine, Uuid)>,
+    meters: Vec<(Machine, Uuid)>,
     /// How many orders each tablet numbered.
     numbered: [i64; 2],
     played: i64,
@@ -519,7 +519,7 @@ impl Shop {
             (washer2.id, ("lg-front-loader", 2)),
             (kit.pos.dryer.id, ("bench-dryer", 1)),
         ];
-        let mut plugs = Vec::new();
+        let mut meters = Vec::new();
         for (id, (validated, version)) in machines {
             let profile = ApplianceProfile::shipped_id(validated, version);
             db::query!("UPDATE machines SET profile_id = {profile} WHERE id = {id}")
@@ -527,21 +527,21 @@ impl Shop {
                 .await
                 .unwrap();
             let machine = Machine::find_or_fail(id).await.unwrap();
-            let plug = Plug::factory().recycle(&kit.pos.shop).create();
-            let plug = plug.await.unwrap().id;
-            create!(Assignment {
+            let meter = Meter::factory().recycle(&kit.pos.shop).create();
+            let meter = meter.await.unwrap().id;
+            create!(Fitting {
                 shop_id: machine.shop_id,
                 machine_id: machine.id,
-                device_id: plug,
+                device_id: meter,
                 from_ms: opened,
             })
             .await
             .unwrap();
-            plugs.push((machine, plug));
+            meters.push((machine, meter));
         }
         Self {
             kit,
-            plugs,
+            meters,
             numbered: [0; 2],
             played: 0,
             opened,
@@ -558,11 +558,11 @@ impl Shop {
         let start = self.opened + self.played * 2 * DAY;
         self.played += 1;
         for (machine, at) in cycles {
-            let (machine, plug) = self.plugs.iter().find(|(m, _)| m.id == *machine).unwrap();
+            let (machine, meter) = self.meters.iter().find(|(m, _)| m.id == *machine).unwrap();
             let witness = Witness {
                 shop_id: machine.shop_id,
                 machine_id: machine.id,
-                device_id: *plug,
+                device_id: *meter,
                 profile_id: machine.profile_id,
                 profile_validated: true,
             };
@@ -601,7 +601,7 @@ async fn f014_sc007_a_day_without_a_connection_ends_as_the_same_day_with_one(app
     let mut shop = Shop::new().await;
     let rng = &mut StdRng::seed_from_u64(77);
     for n in 0..DAYS {
-        let (plan, working) = Plan::new(&shop.kit, shop.plugs[1].0.id, rng);
+        let (plan, working) = Plan::new(&shop.kit, shop.meters[1].0.id, rng);
         let cycles = plan.cycles(rng);
         let (work, rest) = (0..working, working..plan.events.len());
         let evening = plan.events[working - 1].at + 5 * 60;

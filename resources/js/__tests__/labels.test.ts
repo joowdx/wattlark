@@ -6,8 +6,8 @@ import type { Labels } from '@/types';
 // still reads as words.
 
 const labels: Labels = {
-    causes: { plug_unreachable: 'Plug not answering on the network' },
-    kinds: { gap: 'Plug offline' },
+    causes: { meter_unreachable: 'Meter not answering on the network' },
+    kinds: { gap: 'Meter offline' },
     states: { gap: 'Offline', recording: 'Online', relay_off: 'Switched off' },
     account_status: {},
     machine_kinds: {},
@@ -18,10 +18,10 @@ const labels: Labels = {
 
 describe('labels', () => {
     it('reads known codes from the shared prop', () => {
-        expect(causeText(labels, 'plug_unreachable')).toBe(
-            'Plug not answering on the network',
+        expect(causeText(labels, 'meter_unreachable')).toBe(
+            'Meter not answering on the network',
         );
-        expect(kindText(labels, 'gap')).toBe('Plug offline');
+        expect(kindText(labels, 'gap')).toBe('Meter offline');
         expect(stateText(labels, 'recording')).toBe('Online');
         expect(stateText(labels, 'gap')).toBe('Offline');
         expect(stateText(labels, 'relay_off')).toBe('Switched off');

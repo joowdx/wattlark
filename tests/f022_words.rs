@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 /// Where the word may stay (contracts/owner-web.md "Words elsewhere").
 const ALLOWED: [&str; 4] = ["smart plug", "unplugged", "plus plug s", "plug s"];
 
+/// The icon of a meter in the library, in its lines of code.
+const ICON: [&str; 3] = ["import {", "<Plug className", "? PlugIcon"];
+
 /// The old interface until T036, and the names in a shop filled before 022.
 const OLD: [&str; 3] = [
     "src/services/plug_driver.rs",
@@ -80,6 +83,7 @@ fn lines_with_plug(file: &Path, text: &str) -> Vec<String> {
         .unwrap_or(file);
     text.lines()
         .filter(says_plug)
+        .filter(|line| !ICON.iter().any(|code| line.trim_start().starts_with(code)))
         .map(|line| format!("{}: {}", name.display(), line.trim()))
         .collect()
 }

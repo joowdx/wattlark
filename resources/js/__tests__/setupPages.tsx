@@ -128,7 +128,7 @@ export const machine = (more: Partial<Machine> = {}): Machine => ({
     ...more,
 });
 
-export const plug = (more: object = {}) => ({
+export const meter = (more: object = {}) => ({
     id: 'd1',
     mac: 'AA:BB:CC:DD:EE:01',
     ip: '192.168.1.21',

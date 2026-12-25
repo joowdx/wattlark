@@ -5,12 +5,12 @@ use super::*;
 #[laravel::test]
 async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Application) {
     let s = scene(&app).await;
-    let (list, add) = (s.plugs(), s.accounts());
+    let (list, add) = (s.meters(), s.accounts());
     app.get(&list)
         .acting_as(&s.user)
         .await
         .assert_inertia()
-        .component("Plugs")
+        .component("Meters")
         .equals("vendors", ["tplink"])
         .equals("accounts", json!([]));
 
@@ -61,9 +61,9 @@ async fn f005_as3_5_reenter_password_sets_its_time(app: Application) {
     accounts::change_status(account.id, AccountStatus::NeedsPassword, "auth_failed")
         .await
         .unwrap();
-    let list = s.plugs();
+    let list = s.meters();
     let page = app.get(&list).acting_as(&s.user).await.assert_inertia();
-    page.component("Plugs").equals(
+    page.component("Meters").equals(
         "labels.account_status.needs_password",
         "Password needs re-entry",
     );
@@ -102,7 +102,7 @@ async fn f005_as3_5_reenter_password_sets_its_time(app: Application) {
 #[laravel::test]
 async fn f005_changes_refused_when_history_broken_shows_reason(app: Application) {
     let s = scene(&app).await;
-    let (m, _) = s.plugged().await;
+    let (m, _) = s.metered().await;
     app.swap(AuditGate::new(false));
     let before = audit_count().await;
     let list = s.machines();

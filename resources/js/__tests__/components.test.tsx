@@ -17,7 +17,7 @@ vi.mock('@inertiajs/react', () => ({
         props: {
             labels: {
                 causes: {
-                    plug_unreachable: 'Plug not answering on the network',
+                    meter_unreachable: 'Meter not answering on the network',
                 },
                 kinds: {},
                 states: { gap: 'Offline', recording: 'Online' },
@@ -30,7 +30,7 @@ vi.mock('@inertiajs/react', () => ({
                     connecting: 'Connecting',
                     switched_off: 'Switched off',
                     disabled: 'Disabled',
-                    no_plug: 'No plug',
+                    no_meter: 'No meter',
                 },
             },
         },
@@ -114,15 +114,15 @@ describe('OfflineDetail', () => {
     const offline = {
         code: 'offline',
         since_ms: NOW - 125_000,
-        cause: 'plug_unreachable',
-        next: { href: '/shops/s1/plugs#scan' },
+        cause: 'meter_unreachable',
+        next: { href: '/shops/s1/meters#scan' },
     };
 
     it('says on the page of a machine why it is not read and what to do', () => {
         const { container } = render(<OfflineDetail status={offline} />);
 
         expect(container.textContent).toContain(
-            'Plug not answering on the network',
+            'Meter not answering on the network',
         );
         expect(container.textContent).toContain(
             'Check that it has power, then scan the network for it.',
@@ -131,7 +131,7 @@ describe('OfflineDetail', () => {
             screen
                 .getByRole('link', { name: 'scan the network' })
                 .getAttribute('href'),
-        ).toBe('/shops/s1/plugs#scan');
+        ).toBe('/shops/s1/meters#scan');
         expect(container.textContent).not.toContain('A cycle was running');
     });
 
@@ -167,7 +167,7 @@ describe('MachineStatusBadge', () => {
         connecting: 'Connecting',
         switched_off: 'Switched off',
         disabled: 'Disabled',
-        no_plug: 'No plug',
+        no_meter: 'No meter',
     } as const;
 
     it('shows one badge with the word for each status', () => {
@@ -240,16 +240,16 @@ describe('FormError', () => {
         render(
             <FormError
                 errors={{
-                    _code: 'device_assigned_elsewhere',
-                    _form: 'This plug is assigned to another machine.',
+                    _code: 'meter_assigned_elsewhere',
+                    _form: 'This meter is assigned to another machine.',
                 }}
             />,
         );
         const alert = screen.getByRole('alert');
 
-        expect(alert.dataset.code).toBe('device_assigned_elsewhere');
+        expect(alert.dataset.code).toBe('meter_assigned_elsewhere');
         expect(alert.textContent).toBe(
-            'This plug is assigned to another machine.',
+            'This meter is assigned to another machine.',
         );
     });
 });
@@ -259,16 +259,16 @@ describe('ConfirmButton', () => {
         const onConfirm = vi.fn();
         render(
             <ConfirmButton
-                title="Disable this plug?"
+                title="Disable this meter?"
                 description="Recording stops."
                 confirmLabel="Disable"
                 onConfirm={onConfirm}
             >
-                Disable plug
+                Disable meter
             </ConfirmButton>,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Disable plug' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Disable meter' }));
         expect(screen.getByRole('alertdialog')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Disable' }));
         expect(onConfirm).toHaveBeenCalledOnce();
@@ -277,13 +277,13 @@ describe('ConfirmButton', () => {
     it('stays open with disabled buttons while processing', () => {
         render(
             <ConfirmButton
-                title="Disable this plug?"
+                title="Disable this meter?"
                 description="Recording stops."
                 confirmLabel="Disable"
                 processing
                 onConfirm={() => {}}
             >
-                Disable plug
+                Disable meter
             </ConfirmButton>,
         );
         const busy = screen.getByRole('button', { name: 'Working…' });
@@ -297,7 +297,7 @@ describe('ConfirmButton', () => {
         ).toBe(true);
         expect(
             screen
-                .getByRole('button', { name: 'Disable plug', hidden: true })
+                .getByRole('button', { name: 'Disable meter', hidden: true })
                 .hasAttribute('disabled'),
         ).toBe(true);
     });

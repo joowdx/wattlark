@@ -20,7 +20,7 @@ import type { Cycle, MachineStatus } from '@/types';
 
 /**
  * A `state` event: `recording`, `gap`, `relay_off` or `disabled` since `since_ms`, with the
- * machine's status as the server derived it (spec 009; absent for a plug on no machine).
+ * machine's status as the server derived it (spec 009; absent for a meter on no machine).
  */
 export type LiveState = {
     device_id?: string;
@@ -42,7 +42,7 @@ export type LiveReading = {
     voltage_v?: number | null;
 };
 
-export type DeviceLive = {
+export type MeterLive = {
     state?: LiveState;
     reading?: LiveReading;
 };
@@ -60,19 +60,19 @@ export type LiveCycle = MachineLive & {
     machine_id: string;
 };
 
-/** What the stream said about a device; `state_at` is this browser's clock when it did. */
-type StreamedDevice = DeviceLive & { state_at?: number };
+/** What the stream said about a meter; `state_at` is this browser's clock when it did. */
+type StreamedMeter = MeterLive & { state_at?: number };
 type StreamedMachine = MachineLive & { at: number };
 
 type Snapshot = {
     connected: boolean;
-    devices: Readonly<Record<string, StreamedDevice>>;
+    meters: Readonly<Record<string, StreamedMeter>>;
     machines: Readonly<Record<string, StreamedMachine>>;
 };
 
 /** What the server's props say, for the components that show it. */
 type Seeds = {
-    devices: Record<string, DeviceLive>;
+    meters: Record<string, MeterLive>;
     machines: Record<string, MachineLive>;
 };
 
@@ -104,13 +104,13 @@ export const RECONNECT_MS = 3000;
 /** Props this much newer than what was streamed are believed instead of it. */
 const PROPS_WIN_MS = 5000;
 
-const NOTHING: DeviceLive = Object.freeze({});
+const NOTHING: MeterLive = Object.freeze({});
 const NO_CYCLE: MachineLive = Object.freeze({ cycle: null, cycles_today: 0 });
 
 function createLiveStore(url: string) {
-    let snapshot: Snapshot = { connected: true, devices: {}, machines: {} };
+    let snapshot: Snapshot = { connected: true, meters: {}, machines: {} };
     // Only to tell what an event changed; the components show their seeds themselves.
-    const seeds: Seeds = { devices: {}, machines: {} };
+    const seeds: Seeds = { meters: {}, machines: {} };
     const listeners = new Set<() => void>();
     const queueListeners = new Set<() => void>();
     let source: EventSource | null = null;
@@ -144,14 +144,14 @@ function createLiveStore(url: string) {
         }
 
         const id = data.device_id;
-        const before = (snapshot.devices[id]?.state ?? seeds.devices[id]?.state)
+        const before = (snapshot.meters[id]?.state ?? seeds.meters[id]?.state)
             ?.status;
         emit({
             ...snapshot,
-            devices: {
-                ...snapshot.devices,
+            meters: {
+                ...snapshot.meters,
                 [id]: {
-                    ...snapshot.devices[id],
+                    ...snapshot.meters[id],
                     [key]: data,
                     ...(key === 'state' && { state_at: Date.now() }),
                 },
@@ -218,7 +218,7 @@ function createLiveStore(url: string) {
             setConnected(false);
 
             // CONNECTING: the browser retries by itself. CLOSED: it gave up, so reopen here;
-            // every (re)connect starts with each device's state, so the page catches up.
+            // every (re)connect starts with each meter's state, so the page catches up.
             if (es.readyState === EventSource.CLOSED) {
                 es.close();
                 source = null;
@@ -247,8 +247,8 @@ function createLiveStore(url: string) {
             };
         },
         getSnapshot: () => snapshot,
-        seed(devices: Seeds['devices'], machines: Seeds['machines']) {
-            Object.assign(seeds.devices, devices);
+        seed(meters: Seeds['meters'], machines: Seeds['machines']) {
+            Object.assign(seeds.meters, meters);
             Object.assign(seeds.machines, machines);
         },
         start() {
@@ -277,8 +277,8 @@ export type LiveShopOptions = {
     serverNowMs: number;
     /** The shop's gap threshold in ms: an older reading is stale, never shown as live. */
     thresholdMs: number;
-    /** Per-device values from the page props, shown before the stream says anything. */
-    initial?: Record<string, DeviceLive>;
+    /** Per-meter values from the page props, shown before the stream says anything. */
+    initial?: Record<string, MeterLive>;
     /** Per-machine open cycle and today's count from the page props. */
     initialMachines?: Record<string, MachineLive>;
 };
@@ -376,10 +376,10 @@ export function useLiveShop(
         [serverNowMs, offset],
     );
 
-    const device = useCallback(
-        (id: string): DeviceLive => {
+    const meter = useCallback(
+        (id: string): MeterLive => {
             const seed = initial?.[id];
-            const streamed = snapshot.devices[id];
+            const streamed = snapshot.meters[id];
 
             if (!streamed) {
                 return seed ?? NOTHING;
@@ -414,11 +414,11 @@ export function useLiveShop(
     );
     const ageMs = useCallback(
         (id: string): number | null => {
-            const ts = device(id).reading?.ts_ms;
+            const ts = meter(id).reading?.ts_ms;
 
             return ts === undefined ? null : Math.max(0, now - ts);
         },
-        [device, now],
+        [meter, now],
     );
     const isStale = useCallback(
         (id: string): boolean => {
@@ -432,7 +432,7 @@ export function useLiveShop(
     return {
         connected: snapshot.connected,
         now,
-        device,
+        meter,
         machine,
         ageMs,
         isStale,

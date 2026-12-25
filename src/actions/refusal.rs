@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use laravel::http::StatusCode;
 
 /// A use case refused for a reason the caller can fix (001 http-api.md Conventions): a taken
-/// name, a plug assigned elsewhere. The API shows `code`; a form shows `message` under `field`.
+/// name, a meter assigned elsewhere. The API shows `code`; a form shows `message` under `field`.
 #[derive(Debug, thiserror::Error)]
 #[error("{message}")]
 pub struct Refusal {

@@ -48,19 +48,19 @@ fn f001_refuses_a_key_of_the_wrong_length() {
 #[test]
 fn f001_round_trip_and_tamper_checks() {
     let k = SecretBox::from_bytes([7; 32]);
-    let pw = Secret::new("plug-password-123".into());
+    let pw = Secret::new("meter-password-123".into());
     let (five, six) = (uuid7(), uuid7());
     let sealed = k.seal(five, &pw);
     assert_eq!(sealed.nonce.len(), 24);
     assert!(
-        !sealed.ciphertext.windows(5).any(|w| w == b"plug-"),
+        !sealed.ciphertext.windows(5).any(|w| w == b"meter-"),
         "plaintext visible"
     );
     assert_eq!(
         k.open(five, &sealed.ciphertext, &sealed.nonce)
             .unwrap()
             .expose(),
-        "plug-password-123"
+        "meter-password-123"
     );
     assert!(
         k.open(six, &sealed.ciphertext, &sealed.nonce).is_err(),

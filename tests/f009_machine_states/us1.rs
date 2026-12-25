@@ -10,7 +10,7 @@ async fn f009_as1_1_a_machine_in_a_cycle_is_running_since_its_start(app: Applica
     let f = fixture(&app).await;
     publish(
         &app,
-        f.plug.id,
+        f.meter.id,
         f.live(PollState::Recording, f.now - 60 * MIN),
     )
     .await;
@@ -23,11 +23,11 @@ async fn f009_as1_1_a_machine_in_a_cycle_is_running_since_its_start(app: Applica
 }
 
 #[laravel::test]
-async fn f009_as1_2_an_answering_plug_without_a_cycle_is_idle(app: Application) {
+async fn f009_as1_2_an_answering_meter_without_a_cycle_is_idle(app: Application) {
     let f = fixture(&app).await;
     publish(
         &app,
-        f.plug.id,
+        f.meter.id,
         f.live(PollState::Recording, f.now - 30 * MIN),
     )
     .await;
@@ -37,27 +37,27 @@ async fn f009_as1_2_an_answering_plug_without_a_cycle_is_idle(app: Application) 
 }
 
 #[laravel::test]
-async fn f009_as1_3_a_plug_that_stopped_answering_is_offline_and_nothing_else(app: Application) {
+async fn f009_as1_3_a_meter_that_stopped_answering_is_offline_and_nothing_else(app: Application) {
     let f = fixture(&app).await;
-    let live = PlugLive {
-        gap_cause: Some(GapCause::PlugUnreachable),
+    let live = MeterLive {
+        gap_cause: Some(GapCause::MeterUnreachable),
         last_reading: Some(f.reading(f.now - 6 * MIN)),
         ..f.live(PollState::Gap, f.now - 5 * MIN)
     };
-    publish(&app, f.plug.id, live).await;
+    publish(&app, f.meter.id, live).await;
 
     let s = status_of(&app, &f, "Washer 1").await;
     assert_eq!(s["code"], "offline");
     assert_eq!(s["since_ms"], f.now - 5 * MIN);
-    assert_eq!(s["cause"], "plug_unreachable");
+    assert_eq!(s["cause"], "meter_unreachable");
 }
 
 #[laravel::test]
-async fn f009_as1_4_a_plug_with_its_relay_off_is_switched_off(app: Application) {
+async fn f009_as1_4_a_meter_with_its_relay_off_is_switched_off(app: Application) {
     let f = fixture(&app).await;
     publish(
         &app,
-        f.plug.id,
+        f.meter.id,
         f.live(PollState::RelayOff, f.now - 3 * MIN),
     )
     .await;
@@ -70,9 +70,9 @@ async fn f009_as1_4_a_plug_with_its_relay_off_is_switched_off(app: Application) 
 }
 
 #[laravel::test]
-async fn f009_as1_5_a_disabled_plug_and_a_machine_without_one(app: Application) {
+async fn f009_as1_5_a_disabled_meter_and_a_machine_without_one(app: Application) {
     let f = fixture(&app).await;
-    update!(Plug::query().filter(Plug::id.eq(f.plug.id)) { enabled: false })
+    update!(Meter::query().filter(Meter::id.eq(f.meter.id)) { enabled: false })
         .await
         .unwrap();
     Machine::factory()
@@ -83,5 +83,5 @@ async fn f009_as1_5_a_disabled_plug_and_a_machine_without_one(app: Application) 
         .unwrap();
 
     assert_eq!(status_of(&app, &f, "Washer 1").await["code"], "disabled");
-    assert_eq!(status_of(&app, &f, "Dryer 1").await["code"], "no_plug");
+    assert_eq!(status_of(&app, &f, "Dryer 1").await["code"], "no_meter");
 }

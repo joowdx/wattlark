@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import PlugAccounts from '@/components/PlugAccounts';
+import MeterAccounts from '@/components/MeterAccounts';
 import Attendants from '@/pages/Attendants';
 import Catalogue from '@/pages/Catalogue';
 import PaymentMethods from '@/pages/PaymentMethods/Index';
 import Phones from '@/pages/Phones';
-import Plugs from '@/pages/Plugs';
+import Meters from '@/pages/Meters';
 import ShopsSettings from '@/pages/Shops/Settings';
 import {
     account,
@@ -58,7 +58,11 @@ const prices = (
     />
 );
 const accounts = (
-    <PlugAccounts shopId="shop-1" accounts={[account()]} vendors={['tplink']} />
+    <MeterAccounts
+        shopId="shop-1"
+        accounts={[account()]}
+        vendors={['tplink']}
+    />
 );
 const attendants = (
     <Attendants
@@ -119,8 +123,8 @@ describe('what the headers used to explain', () => {
 
     it('f019 AS1-6 what a scan reads: in the scan form', () => {
         opened(
-            <Plugs
-                devices={[]}
+            <Meters
+                meters={[]}
                 accounts={[account()]}
                 vendors={['tplink']}
                 machines={[]}

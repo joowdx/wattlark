@@ -1,18 +1,18 @@
-//! The status page opens with each plug's last minute of stored readings, so its strip is full at
+//! The status page opens with each meter's last minute of stored readings, so its strip is full at
 //! once instead of filling one bar a second.
 
 use std::sync::Arc;
 
-use app::models::{Assignment, Machine, Plug, Reading, Shop, User};
+use app::models::{Fitting, Machine, Meter, Reading, Shop, User};
 use app::services::Clock;
 use app::support::fake::ManualClock;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-async fn read(shop: &Shop, plug: &Plug, machine: Option<&Machine>, ts_ms: i64, power_w: f64) {
+async fn read(shop: &Shop, meter: &Meter, machine: Option<&Machine>, ts_ms: i64, power_w: f64) {
     Reading {
-        device_id: plug.id,
+        device_id: meter.id,
         ts_ms,
         shop_id: shop.id,
         machine_id: machine.map(|m| m.id),
@@ -27,15 +27,15 @@ async fn read(shop: &Shop, plug: &Plug, machine: Option<&Machine>, ts_ms: i64, p
 }
 
 #[laravel::test]
-async fn status_page_opens_with_the_last_minute_of_readings_per_plug(app: Application) {
+async fn status_page_opens_with_the_last_minute_of_readings_per_meter(app: Application) {
     let now = 1_796_000_000_000;
     app.swap_as(Arc::new(ManualClock::new(now)) as Arc<dyn Clock>);
     let owner = User::factory().create().await.unwrap();
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let fitted = Plug::factory().recycle(&shop).create().await.unwrap();
-    let spare = Plug::factory().recycle(&shop).create().await.unwrap();
-    create!(Assignment {
+    let fitted = Meter::factory().recycle(&shop).create().await.unwrap();
+    let spare = Meter::factory().recycle(&shop).create().await.unwrap();
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
         device_id: fitted.id,
@@ -55,7 +55,7 @@ async fn status_page_opens_with_the_last_minute_of_readings_per_plug(app: Applic
         .acting_as(&owner)
         .await;
     let page = res.assert_inertia();
-    let strip = page.prop("machines.0.device.strip").unwrap().clone();
+    let strip = page.prop("machines.0.meter.strip").unwrap().clone();
     let mut want = vec![Value::Null; 60];
     want[0] = json!(10.0);
     want[30] = json!(110.0);

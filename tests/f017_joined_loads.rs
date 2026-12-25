@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 /// Washer 2 from minute 0. It looks like running for 10 minutes after it stopped.
 struct Washer2<'a> {
     f: Floor<'a>,
-    on: Plugged,
+    on: Metered,
     start: i64,
 }
 
@@ -53,7 +53,7 @@ impl<'a> Washer2<'a> {
         order
     }
 
-    /// Put in while the plug could not be reached, so that nobody was asked whether it ran.
+    /// Put in while the meter could not be reached, so that nobody was asked whether it ran.
     async fn put_in_unasked(&self, min: i64, washes: i64) -> Order {
         self.unasked(min, washes, self.wash()).await
     }

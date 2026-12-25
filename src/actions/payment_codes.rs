@@ -38,7 +38,7 @@ pub struct Reading {
 
 /// Reads `file`, a picture of a code for `method`, or for a new one.
 pub async fn read(shop: Uuid, method: Option<Uuid>, file: Vec<u8>) -> laravel::Result<Reading> {
-    // A large picture takes a while, which must not hold up the readings of the plugs.
+    // A large picture takes a while, which must not hold up the readings of the meters.
     let found = tokio::task::spawn_blocking(move || picture::read(&file)).await?;
     let code = found
         .and_then(|content| PaymentCode::read(&content))

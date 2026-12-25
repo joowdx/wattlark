@@ -2,7 +2,7 @@
 
 mod f010_common;
 
-use app::models::{ApplianceProfile, Assignment, Machine, MachineKind, Plug, Shop};
+use app::models::{ApplianceProfile, Fitting, Machine, MachineKind, Meter, Shop};
 use f010_common::f003::Pos;
 use f010_common::{api_get, kit, sign_in};
 use laravel::model::create;
@@ -48,7 +48,7 @@ async fn f019_fr031_every_page_lists_washers_first_each_kind_a_to_z(app: Applica
     let p = &kit.pos;
     five(p).await;
 
-    for page in ["status", "machines", "plugs", "events"] {
+    for page in ["status", "machines", "meters", "events"] {
         let shown = app
             .get(format!("/shops/{}/{page}", p.shop.id))
             .acting_as(&p.owner)
@@ -78,37 +78,37 @@ async fn f019_fr031_the_api_and_the_attendants_app_get_the_same_order(app: Appli
 }
 
 #[laravel::test]
-async fn f019_fr031_plugs_follow_their_machines_and_the_unassigned_come_last(app: Application) {
+async fn f019_fr031_meters_follow_their_machines_and_the_unassigned_come_last(app: Application) {
     let kit = kit().await;
     let p = &kit.pos;
-    let plug = || Plug::factory().recycle(&p.shop).create();
-    let spare = plug().await.unwrap();
+    let meter = || Meter::factory().recycle(&p.shop).create();
+    let spare = meter().await.unwrap();
     let mut on = Vec::new();
     for machine in five(p).await {
-        let plug = plug().await.unwrap();
-        create!(Assignment {
+        let meter = meter().await.unwrap();
+        create!(Fitting {
             shop_id: p.shop.id,
             machine_id: machine.id,
-            device_id: plug.id,
+            device_id: meter.id,
             from_ms: 1,
         })
         .await
         .unwrap();
-        on.push((machine.name, plug.id));
+        on.push((machine.name, meter.id));
     }
 
     let page = app
-        .get(format!("/shops/{}/plugs", p.shop.id))
+        .get(format!("/shops/{}/meters", p.shop.id))
         .acting_as(&p.owner)
         .await
         .assert_inertia();
-    let shown = page.prop("devices").and_then(Value::as_array).unwrap();
+    let shown = page.prop("meters").and_then(Value::as_array).unwrap();
     let shown: Vec<Uuid> = shown
         .iter()
         .map(|d| d["id"].as_str().unwrap().parse().unwrap())
         .collect();
-    let plug_of = |name: &str| on.iter().find(|(n, _)| n == name).unwrap().1;
-    let mut expected: Vec<Uuid> = ORDER.into_iter().map(plug_of).collect();
+    let meter_of = |name: &str| on.iter().find(|(n, _)| n == name).unwrap().1;
+    let mut expected: Vec<Uuid> = ORDER.into_iter().map(meter_of).collect();
     expected.push(spare.id);
     assert_eq!(shown, expected);
 }

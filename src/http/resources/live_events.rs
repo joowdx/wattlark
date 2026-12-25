@@ -12,7 +12,7 @@ use super::cycles::{CycleView, cycles_today};
 use crate::actions::machine_statuses::MachineStatus;
 use crate::models::{Cycle, GapCause, Shop};
 use crate::services::queue_news::QueueChange;
-use crate::services::{LiveKind, LiveMsg, PlugLive, PollState};
+use crate::services::{LiveKind, LiveMsg, MeterLive, PollState};
 
 #[derive(Debug, Serialize)]
 pub struct LiveState {
@@ -21,7 +21,7 @@ pub struct LiveState {
     pub machine_id: Option<Uuid>,
     pub since_ms: i64,
     pub state: PollState,
-    /// The machine's status (009); left out for a plug with no machine.
+    /// The machine's status (009); left out for a meter with no machine.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<MachineStatus>,
 }
@@ -60,9 +60,9 @@ pub enum LiveEvent {
 }
 
 impl LiveEvent {
-    pub fn state(plug: Uuid, live: &PlugLive) -> Self {
+    pub fn state(meter: Uuid, live: &MeterLive) -> Self {
         Self::State(LiveState {
-            device_id: plug,
+            device_id: meter,
             gap_cause: live.gap_cause,
             machine_id: live.machine,
             since_ms: live.since_ms,
@@ -71,11 +71,11 @@ impl LiveEvent {
         })
     }
 
-    pub fn reading(plug: Uuid, live: &PlugLive) -> Option<Self> {
+    pub fn reading(meter: Uuid, live: &MeterLive) -> Option<Self> {
         let r = live.last_reading.as_ref()?;
         Some(Self::Reading(LiveReading {
             current_a: r.current_a,
-            device_id: plug,
+            device_id: meter,
             machine_id: live.machine,
             power_w: r.power_w,
             relay_on: r.relay_on,
@@ -90,18 +90,18 @@ impl LiveEvent {
         (change.shop == shop).then_some(Self::Queue(LiveQueue { revision }))
     }
 
-    /// What a new subscriber is sent first: per plug of the shop, by id, its state and then its
+    /// What a new subscriber is sent first: per meter of the shop, by id, its state and then its
     /// last reading.
-    pub fn opening(shop: Uuid, snapshot: HashMap<Uuid, PlugLive>) -> Vec<Self> {
-        let mut plugs: Vec<_> = snapshot
+    pub fn opening(shop: Uuid, snapshot: HashMap<Uuid, MeterLive>) -> Vec<Self> {
+        let mut meters: Vec<_> = snapshot
             .into_iter()
             .filter(|(_, live)| live.shop == shop)
             .collect();
-        plugs.sort_by_key(|(plug, _)| *plug);
-        plugs
+        meters.sort_by_key(|(meter, _)| *meter);
+        meters
             .iter()
-            .flat_map(|(plug, live)| {
-                std::iter::once(Self::state(*plug, live)).chain(Self::reading(*plug, live))
+            .flat_map(|(meter, live)| {
+                std::iter::once(Self::state(*meter, live)).chain(Self::reading(*meter, live))
             })
             .collect()
     }
@@ -112,8 +112,8 @@ impl LiveEvent {
             return None;
         }
         match msg.kind {
-            LiveKind::State => Some(Self::state(msg.plug, &msg.live)),
-            LiveKind::Reading => Self::reading(msg.plug, &msg.live),
+            LiveKind::State => Some(Self::state(msg.meter, &msg.live)),
+            LiveKind::Reading => Self::reading(msg.meter, &msg.live),
             LiveKind::Cycle { .. } => None,
         }
     }
@@ -136,7 +136,7 @@ impl LiveEvent {
         Ok(Some(Self::Cycle(LiveCycle {
             cycle: CycleView::one(c).await?,
             cycles_today: cycles_today(shop, machine, now_ms).await?,
-            device_id: msg.plug,
+            device_id: msg.meter,
             machine_id: machine,
         })))
     }

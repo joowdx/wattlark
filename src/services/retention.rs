@@ -37,7 +37,7 @@ pub async fn run(now_ms: i64) -> laravel::Result<Report> {
     Ok(report)
 }
 
-/// One plug's readings in `[from, to)`, both minute boundaries.
+/// One meter's readings in `[from, to)`, both minute boundaries.
 async fn chunk(device: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
     let rows = Reading::between(device, from, to).await?;
     let prev = Reading::last_before(device, from).await?;

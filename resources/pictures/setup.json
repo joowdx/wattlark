@@ -72,7 +72,7 @@
             }
         ]
     },
-    "plugs": {
+    "meters": {
         "light": "#ffc247",
         "deep": "#6b4a08",
         "pieces": [

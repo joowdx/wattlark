@@ -2,9 +2,9 @@ import { Badge } from '@/components/ui/badge';
 import { stateText, useLabels } from '@/lib/labels';
 
 /**
- * A plug's own state in words ("Online", "Offline", "Switched off") as a badge: a gap is
+ * A meter's own state in words ("Online", "Offline", "Switched off") as a badge: a gap is
  * destructive, online is quiet, anything else is secondary. `word` overrides the label, as the
- * plugs page does for a server-side gap.
+ * meters page does for a server-side gap.
  */
 export default function GapBadge({
     state,

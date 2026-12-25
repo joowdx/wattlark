@@ -404,12 +404,12 @@ describe('FormOverlay with two parts', () => {
                 <OverlayPart form={send} save="Save details" saving="Saving…">
                     {() => <Field id="name" name="name" label="Name" />}
                 </OverlayPart>
-                <OverlayPart form={send} save="Save the plug" saving="Saving…">
+                <OverlayPart form={send} save="Save the meter" saving="Saving…">
                     {() => (
                         <Choice
-                            id="plug"
-                            name="plug"
-                            options={[{ value: 1, label: 'Plug 1' }]}
+                            id="meter"
+                            name="meter"
+                            options={[{ value: 1, label: 'Meter 1' }]}
                         />
                     )}
                 </OverlayPart>
@@ -435,7 +435,7 @@ describe('FormOverlay with two parts', () => {
 
     it('asks on Done when a part has changes that are not saved', () => {
         openForm(parts);
-        press('Save the plug');
+        press('Save the meter');
         type('Name', 'Washer 2');
         act(() => {
             wire.sent[0].on.onSuccess();
@@ -486,7 +486,7 @@ describe('FormOverlay with stages', () => {
         return (
             <>
                 <OverlayBody>
-                    <OverlayPart form={send} save="Add plug" saving="Adding…">
+                    <OverlayPart form={send} save="Add meter" saving="Adding…">
                         {() => <Field id="name" name="name" label="Name" />}
                     </OverlayPart>
                 </OverlayBody>

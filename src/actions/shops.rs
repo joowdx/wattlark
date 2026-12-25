@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 
 use super::Refusal;
 use super::shop_icons::{self, IconChange};
-use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Plug, Sale, Shop};
+use crate::models::{AuditAction, AuditEntity, AuditEntry, Meter, NewAuditEntry, Sale, Shop};
 use crate::services::recorder::Recorder;
 use crate::support::transaction;
 
@@ -49,7 +49,7 @@ pub async fn create(actor: Uuid, new: NewShop, now_ms: i64) -> laravel::Result<S
     .await
 }
 
-/// Changes the shop; a new gap threshold reaches its plugs' pollers at once.
+/// Changes the shop; a new gap threshold reaches its meters' pollers at once.
 pub async fn update(
     actor: Uuid,
     shop: Shop,
@@ -108,12 +108,12 @@ pub async fn update(
     .await
     .map_err(|error| shop_icons::or_disk_full(&icon, error))?;
     if gap_threshold_s.is_some() {
-        for plug in Plug::query()
-            .filter(Plug::shop_id.eq(shop.id))
+        for meter in Meter::query()
+            .filter(Meter::shop_id.eq(shop.id))
             .get()
             .await?
         {
-            recorder.reload(plug.id).await?;
+            recorder.reload(meter.id).await?;
         }
     }
     Ok(shop)

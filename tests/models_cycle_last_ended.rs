@@ -1,15 +1,15 @@
 //! 009: a machine's last ended cycle, for Finished.
-use app::models::{Cycle, CycleClosing, Machine, Plug, Shop, Witness};
+use app::models::{Cycle, CycleClosing, Machine, Meter, Shop, Witness};
 use laravel::testing::prelude::*;
 
 async fn witness() -> Witness {
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
     Witness {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        device_id: meter.id,
         profile_id: machine.profile_id,
         profile_validated: true,
     }

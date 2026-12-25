@@ -1,4 +1,4 @@
-//! MAC addresses, normalised to `AA:BB:CC:DD:EE:FF` (data-model.md devices.mac).
+//! MAC addresses, normalised to `AA:BB:CC:DD:EE:FF` (data-model.md meters.mac).
 
 use std::fmt;
 use std::str::FromStr;

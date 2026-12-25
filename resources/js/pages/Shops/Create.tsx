@@ -73,7 +73,7 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
         return (
             <AuthLayout
                 title="Add your first shop"
-                description="Plugs, machines and accounts all belong to a shop."
+                description="Meters, machines and accounts all belong to a shop."
             >
                 {form}
             </AuthLayout>
@@ -83,7 +83,7 @@ export default function ShopsCreate({ time_zones }: { time_zones: string[] }) {
     return (
         <>
             <PageHeader label="Setup" title="Add a shop">
-                Plugs, machines and accounts all belong to a shop.
+                Meters, machines and accounts all belong to a shop.
             </PageHeader>
             {form}
         </>

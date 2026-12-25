@@ -232,7 +232,7 @@ const TIME_REDRAWS: &str = "(() => {
   }).observe(chart, { subtree: true, attributes: true, childList: true, characterData: true });
 })()";
 
-/// Twelve hours of a reading a second before now on the fixture's plug.
+/// Twelve hours of a reading a second before now on the fixture's meter.
 async fn twelve_hours(t: &Api, f: &Fixture) {
     use app::services::Clock;
     let now = t.clock.wall_ms() - 2000;
@@ -306,8 +306,8 @@ async fn places(tab: &Tab) -> Vec<Vec<f64>> {
     at
 }
 
-/// FR-032: nothing on a machine's page moves when its plug stops answering in the middle of a cycle
-/// with an order in it, nor from there to a machine with no plug.
+/// FR-032: nothing on a machine's page moves when its meter stops answering in the middle of a cycle
+/// with an order in it, nor from there to a machine with no meter.
 #[laravel::test(app = browser_common::create)]
 async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
     let Some(chrome) = chrome("f019_fr032").await else {
@@ -327,7 +327,7 @@ async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
     tab.must(shows("running"), "it does not run").await;
     let running = places(&tab).await;
 
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
     let gone = tab.wait_for(shows("offline"), GAP_WITHIN).await;
     assert!(gone.is_some(), "it is not offline");
@@ -341,6 +341,6 @@ async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
 
     tab.open(&format!("/shops/{}/machines/{bare}/readings", f.shop))
         .await;
-    assert_eq!(places(&tab).await, running, "no plug stands elsewhere");
+    assert_eq!(places(&tab).await, running, "no meter stands elsewhere");
     chrome.close().await;
 }

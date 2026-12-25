@@ -285,7 +285,7 @@ export default function ReconciliationMachine({
             )}
             {shop_stretches.length > 0 && (
                 <Alert>
-                    <AlertTitle>No plug could be read for a while</AlertTitle>
+                    <AlertTitle>No meter could be read for a while</AlertTitle>
                     <AlertDescription>
                         <StretchList stretches={shop_stretches} tz={tz} />
                     </AlertDescription>

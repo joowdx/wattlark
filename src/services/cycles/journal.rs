@@ -30,9 +30,9 @@ impl Feed {
         self.store(out).await
     }
 
-    /// The plug stopped metering this machine: its open cycle can no longer finish.
-    pub async fn plug_changed(&mut self) -> laravel::Result<Vec<i64>> {
-        let out = self.detector.plug_changed();
+    /// The meter stopped metering this machine: its open cycle can no longer finish.
+    pub async fn meter_changed(&mut self) -> laravel::Result<Vec<i64>> {
+        let out = self.detector.meter_changed();
         self.store(out).await
     }
 
@@ -200,7 +200,7 @@ async fn setup(machine: Uuid, device: Uuid, profile: Option<Uuid>) -> laravel::R
 }
 
 /// Runs a fresh detector over the machine's stored readings in `[from_ms, to_ms)` and stores
-/// what it decides. A change of plug in the readings ends the open cycle there.
+/// what it decides. A change of meter in the readings ends the open cycle there.
 pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> laravel::Result<()> {
     let readings = Reading::of_machine_between(machine.shop_id, machine.id, from_ms, to_ms).await?;
     let mut feed: Option<Feed> = None;
@@ -208,7 +208,7 @@ pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> lara
         if let Some(f) = feed.as_mut()
             && f.witness.device_id != r.device_id
         {
-            f.plug_changed().await?;
+            f.meter_changed().await?;
             feed = None;
         }
         let f = match feed.as_mut() {
@@ -280,7 +280,7 @@ async fn readings_since(
     Ok((prev, readings))
 }
 
-/// The plug metering `machine` was disabled: its open activity ends in the gap at once
+/// The meter metering `machine` was disabled: its open activity ends in the gap at once
 /// (US3-AS8). Returns the cycles that changed, by start.
 pub async fn metering_stopped(
     machine: Uuid,

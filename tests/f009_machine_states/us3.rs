@@ -19,7 +19,7 @@ async fn ended(f: &Fixture, ago: i64, reason: Option<IncompleteReason>) {
 async fn answering(app: &Application, f: &Fixture) {
     publish(
         app,
-        f.plug.id,
+        f.meter.id,
         f.live(PollState::Recording, f.now - 120 * MIN),
     )
     .await;

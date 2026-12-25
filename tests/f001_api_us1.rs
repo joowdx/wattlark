@@ -1,5 +1,5 @@
-//! Ported from `contract_us1.rs` (T029): the shop, machine, account and machine-plug routes in
-//! 001 contracts/http-api.md (plugs and scans are in f001_api_us1_scan.rs, enable/disable in
+//! Ported from `contract_us1.rs` (T029): the shop, machine, account and machine-meter routes in
+//! 001 contracts/http-api.md (meters and scans are in f001_api_us1_scan.rs, enable/disable in
 //! f001_api_us3.rs).
 use laravel::str::Uuid;
 
@@ -109,18 +109,18 @@ async fn machines_routes(app: Application) {
 #[laravel::test]
 async fn machine_device_assignment(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let other = t.create_machine(f.shop, "Washer 2").await;
     let dev = f.device;
     let fit = async |machine: Uuid, device: Option<Uuid>| {
-        let path = format!("/api/machines/{machine}/device");
+        let path = format!("/api/machines/{machine}/channel");
         t.put(&path, json!({ "device_id": device })).await
     };
 
     // Already on Washer 1.
     let r = audited(fit(other, Some(dev))).await;
     r.assert_status(409);
-    assert_eq!(r.json()["error"], "device_assigned_elsewhere");
+    assert_eq!(r.json()["error"], "meter_assigned_elsewhere");
 
     // Unassign, then assign to Washer 2.
     let r = audited(fit(f.machine, None)).await;

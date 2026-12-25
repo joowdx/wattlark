@@ -1,9 +1,9 @@
-//! The lab recordings seeder: one disabled plug per bench session, readings kept at their times,
+//! The lab recordings seeder: one disabled meter per bench session, readings kept at their times,
 //! and the cycles a replay of them finds.
 
 mod f002_cycles_common;
 
-use app::models::{Assignment, Cycle, Machine, MachineKind, Plug, Reading, Shop};
+use app::models::{Cycle, Fitting, Machine, MachineKind, Meter, Reading, Shop};
 use app::seeders::import_lab_recordings;
 use laravel::db::sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use laravel::db::sqlx::{self, Connection};
@@ -47,16 +47,16 @@ async fn lab_db() -> std::path::PathBuf {
 }
 
 #[laravel::test]
-async fn each_lab_session_becomes_a_disabled_plug_with_its_readings(_app: Application) {
+async fn each_lab_session_becomes_a_disabled_meter_with_its_readings(_app: Application) {
     let shop = Shop::factory().create().await.unwrap();
     let lab = lab_db().await;
     import_lab_recordings(&lab, &shop).await.unwrap();
     import_lab_recordings(&lab, &shop).await.unwrap();
     let _ = std::fs::remove_file(&lab);
 
-    let plugs = Plug::query().get().await.unwrap();
-    assert_eq!(plugs.len(), 3);
-    assert!(plugs.iter().all(|p| !p.enabled && p.shop_id == shop.id));
+    let meters = Meter::query().get().await.unwrap();
+    assert_eq!(meters.len(), 3);
+    assert!(meters.iter().all(|p| !p.enabled && p.shop_id == shop.id));
 
     let machines = Machine::query().get().await.unwrap();
     let kinds: Vec<_> = machines.iter().map(|m| (m.name.as_str(), m.kind)).collect();
@@ -66,15 +66,15 @@ async fn each_lab_session_becomes_a_disabled_plug_with_its_readings(_app: Applic
         MachineKind::Washer
     )));
     assert!(kinds.contains(&("Lab 3: Dryer — high heat", MachineKind::Dryer)));
-    assert_eq!(Assignment::query().get().await.unwrap().len(), 2);
+    assert_eq!(Fitting::query().get().await.unwrap().len(), 2);
 
-    let washer_plug = plugs.iter().find(|p| p.mac.ends_with(":01")).unwrap();
-    let washer = Reading::between(washer_plug.id, 0, 10_000).await.unwrap();
+    let washer_meter = meters.iter().find(|p| p.mac.ends_with(":01")).unwrap();
+    let washer = Reading::between(washer_meter.id, 0, 10_000).await.unwrap();
     assert_eq!(washer.len(), 2);
     assert_eq!(washer[1].power_w, 1900.0);
     assert!(washer[1].machine_id.is_some());
 
-    let stray = plugs.iter().find(|p| p.mac.ends_with(":02")).unwrap();
+    let stray = meters.iter().find(|p| p.mac.ends_with(":02")).unwrap();
     let stray = Reading::between(stray.id, 0, 10_000).await.unwrap();
     assert_eq!(stray.len(), 1);
     assert_eq!(stray[0].machine_id, None);
@@ -129,7 +129,7 @@ async fn f002_lab_recordings_import_with_their_cycles(_app: Application) {
     import_lab_recordings(&lab, &shop).await.unwrap();
     assert_eq!(cycles_of(MachineKind::Washer).await, 15);
     assert_eq!(cycles_of(MachineKind::Dryer).await, 4);
-    assert_eq!(Plug::query().count().await.unwrap(), 12);
+    assert_eq!(Meter::query().count().await.unwrap(), 12);
 
     import_lab_recordings(&lab, &shop).await.unwrap();
     let _ = std::fs::remove_file(&lab);

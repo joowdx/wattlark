@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLiveShop } from '@/hooks/useLiveShop';
-import type { DeviceLive } from '@/hooks/useLiveShop';
+import type { MeterLive } from '@/hooks/useLiveShop';
 import type { CurrentShop, Frame, FrameMachine, MachineStatus } from '@/types';
 
 export type LiveMachine = FrameMachine & {
@@ -16,7 +16,7 @@ export function useFrameMachines(
     const initial = useMemo(
         () =>
             Object.fromEntries(
-                frame.machines.flatMap((m): [string, DeviceLive][] =>
+                frame.machines.flatMap((m): [string, MeterLive][] =>
                     m.device_id && m.status
                         ? [[m.device_id, { state: seed(m.status) }]]
                         : [],
@@ -37,7 +37,7 @@ export function useFrameMachines(
                 return { ...m, watts: null };
             }
 
-            const { state, reading } = live.device(m.device_id);
+            const { state, reading } = live.meter(m.device_id);
             const status = state?.status ?? m.status;
             const silent =
                 state?.state === 'gap' ||

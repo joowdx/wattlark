@@ -12,7 +12,9 @@ use app::models::{AuditEntity, AuditEntry, Machine, Phone, User};
 use app::services::{Secret, SecretBox};
 use app::support::now_ms;
 use common::tablet::f013 as f013_common;
-use common::{ACCOUNT_PASSWORD, Computer, busy_shop, count, number, older_shop, run, texts};
+use common::{
+    ACCOUNT_PASSWORD, Computer, busy_shop, count, number, older_shop, run, shop_before_022, texts,
+};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
@@ -87,12 +89,6 @@ async fn all_that_was_set_up(shop: Computer) {
         "1",
     )
     .await;
-    r.same(
-        "devices",
-        "id, shop_id, mac, driver, account_id, model, last_ip, enabled, created_ms",
-        "1",
-    )
-    .await;
     let account = "id, shop_id, vendor, username, hex(password_ct), hex(password_nonce),
                    password_set_ms, status";
     r.same("vendor_accounts", account, "1").await;
@@ -157,7 +153,7 @@ async fn f017_as3_2_stock_goes_on_with_what_is_on_hand() {
 }
 
 #[tokio::test]
-async fn f017_as3_2_plugs_are_on_their_machines_from_now_on() {
+async fn f017_as3_2_meters_are_on_their_machines_from_now_on() {
     let r = rebuild(busy_shop().await).await.unwrap();
     let at = r.at;
     r.same(
@@ -175,7 +171,7 @@ async fn f017_as3_2_plugs_are_on_their_machines_from_now_on() {
         let dryer = Machine::query().filter(Machine::name.eq("Dryer 1"));
         let dryer = dryer.first_or_fail().await.unwrap();
         let since = AuditEntry::first_ms_of(AuditEntity::Machine, dryer.id).await;
-        assert_eq!(since.unwrap(), Some(at), "a machine without a plug");
+        assert_eq!(since.unwrap(), Some(at), "a machine without a meter");
     })
     .await;
 }
@@ -221,21 +217,21 @@ async fn can_get_in() {
     assert_eq!(opened.expose(), ACCOUNT_PASSWORD);
 }
 
-/// The check of sold against counted knows a disabled plug only by this event (004 FR-013).
+/// The check of sold against counted knows a disabled meter only by this event (004 FR-013).
 #[tokio::test]
-async fn f017_as3_2_since_when_a_plug_is_disabled_is_kept() {
-    let kept =
-        "SELECT json_array(e.id, e.device_id, e.machine_id, e.kind, e.started_ms, e.ended_ms,
+async fn f017_as3_2_since_when_a_meter_is_disabled_is_kept() {
+    let kept = "SELECT json_array(e.id, e.meter_id, e.machine_id, e.kind, e.started_ms, e.ended_ms,
                                   e.actor_user_id, m.name)
                 FROM events e LEFT JOIN machines m ON m.id = e.machine_id";
     let order = "ORDER BY m.name";
-    let last = "WHERE e.kind = 'device_disabled' AND e.started_ms =
-                  (SELECT max(started_ms) FROM events WHERE device_id = e.device_id)";
-    for shop in [busy_shop().await, older_shop().await] {
+    let last = "WHERE e.kind = 'meter_disabled' AND e.started_ms =
+                  (SELECT max(started_ms) FROM events WHERE meter_id = e.meter_id)";
+    let now = busy_shop().await;
+    let before = texts(&now.database(), &format!("{kept} {last} {order}")).await;
+    assert_eq!(before.len(), 2, "{before:?}");
+    assert!(before[1].contains("Dryer 1"), "{before:?}");
+    for shop in [now, older_shop().await, shop_before_022().await] {
         let r = rebuild(shop).await.unwrap();
-        let before = texts(&r.old, &format!("{kept} {last} {order}")).await;
-        assert_eq!(before.len(), 2, "{before:?}");
-        assert!(before[1].contains("Dryer 1"), "{before:?}");
         assert_eq!(texts(&r.new, &format!("{kept} {order}")).await, before);
 
         let r = again(r).await;
@@ -464,7 +460,7 @@ async fn f017_as3_2_each_thing_carried_has_its_own_entry_and_no_secret() {
         ("shop", "shops"),
         ("user", "users"),
         ("account", "vendor_accounts"),
-        ("device", "devices"),
+        ("meter", "meters"),
         ("machine", "machines"),
         ("assignment", "machine_devices"),
         ("phone", "phones"),

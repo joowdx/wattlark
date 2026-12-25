@@ -1,4 +1,4 @@
-//! Ported from `contract_us1.rs` (T029): the plug and scan routes in 001
+//! Ported from `contract_us1.rs` (T029): the meter and scan routes in 001
 //! contracts/http-api.md.
 
 mod f001_api_common;
@@ -16,7 +16,7 @@ async fn scan_and_devices_routes(app: Application) {
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     let machine = t.create_machine(shop, "Washer 1").await;
-    t.add_plug(PLUG_IP, PLUG_MAC);
+    t.add_meter(METER_IP, METER_MAC);
 
     let r = t.scan(shop, account).await;
     r.assert_ok();
@@ -25,29 +25,29 @@ async fn scan_and_devices_routes(app: Application) {
     assert_eq!(keys(&found[0]), FOUND);
     assert_eq!(found[0]["driver"], FAKE_DRIVER);
     assert_eq!(found[0]["registered_device_id"], Value::Null);
-    assert_eq!(found[0]["ip"], PLUG_IP);
+    assert_eq!(found[0]["ip"], METER_IP);
 
-    let r = audited(t.register(shop, account, PLUG_MAC, Some(machine))).await;
+    let r = audited(t.register(shop, account, METER_MAC, Some(machine))).await;
     r.assert_status(201);
     let body = r.json();
     assert_eq!(keys(&body), DEVICE);
     assert_eq!(body["model"], "P110M");
-    assert_eq!(body["last_ip"], PLUG_IP);
+    assert_eq!(body["last_ip"], METER_IP);
     assert_eq!(body["machine_id"], json!(machine));
     assert_eq!(body["enabled"], true);
     let dev = id(&r);
 
     let r = t.scan(shop, account).await;
     assert_eq!(r.json()[0]["registered_device_id"], json!(dev));
-    let r = t.get(&format!("/api/shops/{shop}/devices")).await;
+    let r = t.get(&format!("/api/shops/{shop}/meters")).await;
     r.assert_ok();
     assert_eq!(keys(&r.json()[0]), DEVICE);
 
     // Errors.
-    let r = audited(t.register(shop, account, PLUG_MAC, None)).await;
+    let r = audited(t.register(shop, account, METER_MAC, None)).await;
     r.assert_status(409);
     assert_eq!(r.json()["error"], "mac_taken");
-    let devices = format!("/api/shops/{shop}/devices");
+    let devices = format!("/api/shops/{shop}/meters");
     let acme = json!({ "mac": "AA:BB:CC:00:00:09", "driver": "acme.meter", "account_id": account });
     let r = audited(t.post(&devices, acme)).await;
     r.assert_status(422);
@@ -61,13 +61,13 @@ async fn scan_and_devices_routes(app: Application) {
 }
 
 #[laravel::test]
-async fn scan_can_target_one_plug_ip(app: Application) {
-    // research.md R4: a plug on another subnet is only reached by unicast discovery.
+async fn scan_can_target_one_meter_ip(app: Application) {
+    // research.md R4: a meter on another subnet is only reached by unicast discovery.
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
-    t.add_plug(PLUG_IP, PLUG_MAC);
-    t.add_plug("192.168.1.51", "AA:BB:CC:DD:EE:02");
+    t.add_meter(METER_IP, METER_MAC);
+    t.add_meter("192.168.1.51", "AA:BB:CC:DD:EE:02");
     let path = format!("/api/shops/{shop}/scan");
     let scan = |target: Option<&str>| {
         let body = match target {
@@ -78,15 +78,15 @@ async fn scan_can_target_one_plug_ip(app: Application) {
     };
 
     assert_eq!(scan(None).await.json().as_array().map(Vec::len), Some(2));
-    let r = scan(Some(PLUG_IP)).await;
+    let r = scan(Some(METER_IP)).await;
     r.assert_ok();
     let found = r.json();
     assert_eq!(found.as_array().unwrap().len(), 1, "{found}");
-    assert_eq!(found[0]["ip"], PLUG_IP);
-    assert_eq!(found[0]["mac"], PLUG_MAC);
+    assert_eq!(found[0]["ip"], METER_IP);
+    assert_eq!(found[0]["mac"], METER_MAC);
     let r = scan(Some("192.168.1.99")).await;
     assert_eq!(r.json().as_array().map(Vec::len), Some(0));
-    for bad in ["plug.local", "192.168.1.300"] {
+    for bad in ["meter.local", "192.168.1.300"] {
         let r = scan(Some(bad)).await;
         assert_eq!(r.status(), 400, "{bad}: {}", r.text());
         assert!(
@@ -103,7 +103,7 @@ async fn scan_with_an_empty_target_broadcasts(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
-    t.add_plug(PLUG_IP, PLUG_MAC);
+    t.add_meter(METER_IP, METER_MAC);
     let body = json!({ "account_id": account, "target": "" });
     let r = t.post(&format!("/api/shops/{shop}/scan"), body).await;
     r.assert_status(200);
@@ -133,11 +133,11 @@ async fn one_scan_at_a_time_per_shop(app: Application) {
 }
 
 #[laravel::test]
-async fn unscanned_plug_registers_with_null_model_and_open_gap(app: Application) {
+async fn unscanned_meter_registers_with_null_model_and_open_gap(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
-    let r = audited(t.register(shop, account, PLUG_MAC, None)).await;
+    let r = audited(t.register(shop, account, METER_MAC, None)).await;
     r.assert_status(201);
     assert_eq!(r.json()["model"], Value::Null);
     assert_eq!(r.json()["last_ip"], Value::Null);
@@ -145,7 +145,7 @@ async fn unscanned_plug_registers_with_null_model_and_open_gap(app: Application)
     t.settle().await;
     t.run_secs(12).await;
     let open = scalar(&format!(
-        "SELECT count(*) FROM events WHERE device_id = '{dev}' AND kind = 'gap' AND ended_ms IS NULL"
+        "SELECT count(*) FROM events WHERE meter_id = '{dev}' AND kind = 'gap' AND ended_ms IS NULL"
     ))
     .await;
     assert_eq!(open, 1);
@@ -154,17 +154,17 @@ async fn unscanned_plug_registers_with_null_model_and_open_gap(app: Application)
 
 #[laravel::test]
 async fn scan_refused_password_is_422(app: Application) {
-    // 005 research R13: plugs answered but all refused the password → 422, not an empty list.
+    // 005 research R13: meters answered but all refused the password → 422, not an empty list.
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let account = t
-        .create_account(shop, TAPO_USERNAME, "not-the-plug-password")
+        .create_account(shop, TAPO_USERNAME, "not-the-meter-password")
         .await;
-    t.add_plug(PLUG_IP, PLUG_MAC);
+    t.add_meter(METER_IP, METER_MAC);
     let r = t.scan(shop, account).await;
     r.assert_status(422);
     assert_eq!(r.json()["error"], "password_refused");
-    assert!(!r.text().contains("not-the-plug-password"));
+    assert!(!r.text().contains("not-the-meter-password"));
 
     // Nothing answering at all is still an empty result.
     let body = json!({ "account_id": account, "target": "192.168.1.99" });

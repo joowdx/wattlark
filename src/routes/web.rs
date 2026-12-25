@@ -5,10 +5,10 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
     catalogue_items, code_trials, counters, held_decisions, held_records, home, item_sales,
-    later_payments, machine_plugs, machine_readings, machine_reconciliations, machines,
-    method_sales, no_shift_sales, order_names, order_steps, orders, payment_code_readings,
-    payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
-    payment_undo_requests, phone_enrolments, phones, plug_enablements, plug_scans, plugs, queues,
+    later_payments, machine_channels, machine_readings, machine_reconciliations, machines,
+    meter_enablements, meter_scans, meters, method_sales, no_shift_sales, order_names, order_steps,
+    orders, payment_code_readings, payment_method_codes, payment_methods, payment_photos,
+    payment_undo_decisions, payment_undo_requests, phone_enrolments, phones, queues,
     receipt_photos, reconciliations, released_orders, sales, service_photos, sessions, setup,
     shift_closings, shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds,
     shop_statuses, shops, small_photos, smaller_photos, stock, stock_entries,
@@ -91,10 +91,10 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/items", item_sales::index);
                 route.get("/shops/{shop}/stock", stock::index);
                 route.get("/items/{catalogue_item}/stock", stock::show);
-                route.get("/shops/{shop}/plugs", plugs::index);
-                route.post("/shops/{shop}/scan", plug_scans::store);
-                route.post("/plugs/{plug}/enable", plug_enablements::store);
-                route.post("/plugs/{plug}/disable", plug_enablements::destroy);
+                route.get("/shops/{shop}/meters", meters::index);
+                route.post("/shops/{shop}/scan", meter_scans::store);
+                route.post("/meters/{meter}/enable", meter_enablements::store);
+                route.post("/meters/{meter}/disable", meter_enablements::destroy);
                 route.post("/shops/{shop}/photos", smaller_photos::store);
                 route.get("/system", system::show);
                 route.post("/system/verify", audit_verifications::store);
@@ -119,10 +119,10 @@ pub fn routes(route: &mut Router) {
                     route.patch("/shops/{shop}", shops::update);
                     route.post("/shops/{shop}/machines", machines::store);
                     route.patch("/machines/{machine}", machines::update);
-                    route.put("/machines/{machine}/plug", machine_plugs::update);
+                    route.put("/machines/{machine}/channel", machine_channels::update);
                     route.post("/shops/{shop}/accounts", accounts::store);
                     route.put("/accounts/{account}/password", account_passwords::update);
-                    route.post("/shops/{shop}/plugs", plugs::store);
+                    route.post("/shops/{shop}/meters", meters::store);
                     route.post("/shops/{shop}/attendants", attendants::store);
                     route.patch("/users/{user}", attendants::update);
                     route.put("/users/{user}/password", attendant_passwords::update);

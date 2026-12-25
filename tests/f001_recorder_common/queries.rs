@@ -12,10 +12,10 @@ pub fn refused<T: std::fmt::Debug>(r: laravel::Result<T>) -> (u16, &'static str)
     (e.status().as_u16(), code)
 }
 
-/// Every event of a plug, oldest first.
+/// Every event of a meter, oldest first.
 pub async fn events_for(device: Uuid) -> Vec<Event> {
     Event::query()
-        .filter(Event::device_id.eq(device))
+        .filter(Event::meter_id.eq(device))
         .order_by(Event::id)
         .get()
         .await
@@ -58,7 +58,7 @@ pub async fn count(table: &str) -> i64 {
     scalar(&format!("SELECT count(*) FROM {table}")).await
 }
 
-/// Newest reading time of a plug.
+/// Newest reading time of a meter.
 pub async fn last_reading_ms(device: Uuid) -> i64 {
     scalar(&format!(
         "SELECT max(ts_ms) FROM readings WHERE device_id = '{device}'"
@@ -66,7 +66,7 @@ pub async fn last_reading_ms(device: Uuid) -> i64 {
     .await
 }
 
-/// First reading time of a plug at or after `ms`.
+/// First reading time of a meter at or after `ms`.
 pub async fn first_reading_from(device: Uuid, ms: i64) -> i64 {
     scalar(&format!(
         "SELECT min(ts_ms) FROM readings WHERE device_id = '{device}' AND ts_ms >= {ms}"

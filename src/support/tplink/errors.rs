@@ -1,5 +1,5 @@
 //! How TP-Link failures become [`DriverError`]s, with the texts of the tapo crate 0.13.0 that
-//! the plug vectors were recorded from.
+//! the meter vectors were recorded from.
 
 use serde_json::Value;
 

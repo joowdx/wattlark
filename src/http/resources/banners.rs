@@ -1,5 +1,5 @@
 //! The warnings shown above every owner screen: a broken audit chain, low storage, accounts whose
-//! password the plugs refused, and a server that lost its network (009 R6).
+//! password the meters refused, and a server that lost its network (009 R6).
 
 use laravel::str::Uuid;
 use serde::Serialize;
@@ -57,10 +57,10 @@ impl Banner {
             banners.extend(refused.into_iter().map(|account| Banner {
                 kind: "needs_password",
                 text: format!(
-                    "The plugs refused the password of account {}, so its plugs are not recording.",
+                    "The meters refused the password of account {}, so its meters are not recording.",
                     account.username
                 ),
-                href: Some(format!("/shops/{shop}/plugs#account-{}", account.id)),
+                href: Some(format!("/shops/{shop}/meters#account-{}", account.id)),
             }));
             banners.extend(server_network(shop, now).await?);
         }
@@ -68,7 +68,7 @@ impl Banner {
     }
 }
 
-/// One notice for the shop while the server itself cannot read any plug, from the earliest open
+/// One notice for the shop while the server itself cannot read any meter, from the earliest open
 /// gap with a server-side cause.
 async fn server_network(shop: Uuid, now_ms: i64) -> laravel::Result<Option<Banner>> {
     let gap = Event::query()

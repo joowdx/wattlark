@@ -8,9 +8,9 @@ use serde::Serialize;
 
 use super::MoneyResource;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
-use crate::actions::plug_states;
+use crate::actions::meter_states;
 use crate::models::{MachineKind, Shift, Shop};
-use crate::services::PlugLive;
+use crate::services::MeterLive;
 use crate::support::money::Money;
 
 #[derive(Debug, Serialize)]
@@ -27,7 +27,7 @@ pub struct FrameMachine {
     pub name: String,
     pub kind: MachineKind,
     pub device_id: Option<Uuid>,
-    /// `None` without a plug.
+    /// `None` without a meter.
     pub status: Option<MachineStatus>,
 }
 
@@ -42,19 +42,19 @@ pub struct FrameShift {
 impl Frame {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, PlugLive>,
+        live: &HashMap<Uuid, MeterLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let cycles = StoredCycles::of(shop.id).await?;
-        let (fitted, _) = plug_states::fitted(shop, live, now_ms).await?;
+        let (fitted, _) = meter_states::fitted(shop, live, now_ms).await?;
         let machines = fitted
             .into_iter()
-            .map(|(machine, plug)| FrameMachine {
+            .map(|(machine, meter)| FrameMachine {
                 id: machine.id,
                 kind: machine.kind,
-                device_id: plug.as_ref().map(|(plug, _)| plug.id),
-                status: plug.map(|(plug, state)| {
-                    cycles.status(&machine, Some(plug.account_id), &state, now_ms)
+                device_id: meter.as_ref().map(|(meter, _)| meter.id),
+                status: meter.map(|(meter, state)| {
+                    cycles.status(&machine, Some(meter.account_id), &state, now_ms)
                 }),
                 name: machine.name,
             })

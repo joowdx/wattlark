@@ -43,7 +43,7 @@ pub mod unpaid_orders;
 pub use audit_gate::AuditGate;
 pub use clock::{Clock, SharedClock, SystemClock};
 pub use drivers::Drivers;
-pub use live_feed::{LiveFeed, LiveKind, LiveMsg, PlugLive, PollState};
+pub use live_feed::{LiveFeed, LiveKind, LiveMsg, MeterLive, PollState};
 pub use net_diag::{Diagnosis, NetDiag};
 pub use network_scanner::{Found, NetworkScanner};
 pub use plug_driver::{

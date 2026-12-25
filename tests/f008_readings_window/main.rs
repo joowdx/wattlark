@@ -7,7 +7,7 @@ mod us5;
 
 use std::sync::Arc;
 
-use app::models::{Assignment, Cycle, CycleClosing, Machine, Plug, Reading, Shop, User, Witness};
+use app::models::{Cycle, CycleClosing, Fitting, Machine, Meter, Reading, Shop, User, Witness};
 use app::services::Clock;
 use app::support::fake::ManualClock;
 use app::support::shop_time;
@@ -23,12 +23,12 @@ struct Fixture {
     owner: User,
     shop: Shop,
     machine: Machine,
-    plug: Plug,
+    meter: Meter,
     now: i64,
     clock: Arc<ManualClock>,
 }
 
-/// An owner and a shop at UTC+8 with "Washer 1" and its plug, at 10:00 local on 2026-12-05.
+/// An owner and a shop at UTC+8 with "Washer 1" and its meter, at 10:00 local on 2026-12-05.
 async fn fixture(app: &Application) -> Fixture {
     let now = local("2026-12-05T10:00");
     let clock = Arc::new(ManualClock::new(now));
@@ -45,11 +45,11 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
-    create!(Assignment {
+    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        device_id: meter.id,
         from_ms: now - 30 * 86_400_000,
     })
     .await
@@ -58,7 +58,7 @@ async fn fixture(app: &Application) -> Fixture {
         owner,
         shop,
         machine,
-        plug,
+        meter,
         now,
         clock,
     }
@@ -103,7 +103,7 @@ impl Fixture {
     async fn record(&self, from: i64, to: i64, step_ms: i64, watts: f64) {
         for ts_ms in (from..to).step_by(step_ms as usize) {
             Reading {
-                device_id: self.plug.id,
+                device_id: self.meter.id,
                 ts_ms,
                 shop_id: self.shop.id,
                 machine_id: Some(self.machine.id),
@@ -123,7 +123,7 @@ impl Fixture {
         let witness = Witness {
             shop_id: self.shop.id,
             machine_id: self.machine.id,
-            device_id: self.plug.id,
+            device_id: self.meter.id,
             profile_id: self.machine.profile_id,
             profile_validated: true,
         };

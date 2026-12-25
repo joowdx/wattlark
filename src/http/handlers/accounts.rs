@@ -1,4 +1,4 @@
-//! Adds a vendor account to a shop (005 AS1-5); the Plugs page lists them. The password is never a
+//! Adds a vendor account to a shop (005 AS1-5); the Meters page lists them. The password is never a
 //! prop, flash or old input.
 
 use laravel::inertia;
@@ -6,7 +6,7 @@ use laravel::prelude::*;
 
 use crate::actions::accounts::{self, NewAccount};
 use crate::http::handlers::api::accounts::StoreAccount;
-use crate::http::handlers::plugs;
+use crate::http::handlers::meters;
 use crate::models::{Shop, User};
 use crate::services::{Clock, Secret, SecretBox};
 
@@ -24,5 +24,5 @@ pub async fn store(
     };
     let account = accounts::create(user.id, shop.id, new, &secrets, clock.wall_ms()).await?;
     inertia::flash("success", format!("Account {} added.", account.username))?;
-    Ok(redirect!(plugs::index, shop.id))
+    Ok(redirect!(meters::index, shop.id))
 }

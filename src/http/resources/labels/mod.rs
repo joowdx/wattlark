@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::actions::machine_statuses::StatusCode;
-use crate::actions::plug_states::StatusState;
+use crate::actions::meter_states::StatusState;
 use crate::models::{EventKind, GapCause, ServicePhotoState};
 
 pub use history::{asks, audit_action, audit_entity, audit_field, said_of_running, shop_icon};
@@ -21,7 +21,7 @@ pub use reconciliation::{
 const STATES: [&str; 5] = ["recording", "gap", "relay_off", "disabled", "unassigned"];
 /// Machine status codes (009 FR-001), in precedence order.
 const STATUSES: [StatusCode; 9] = [
-    StatusCode::NoPlug,
+    StatusCode::NoMeter,
     StatusCode::Disabled,
     StatusCode::NoReading,
     StatusCode::Connecting,
@@ -34,11 +34,11 @@ const STATUSES: [StatusCode; 9] = [
 const KINDS: [EventKind; 9] = [
     EventKind::Gap,
     EventKind::RelayOff,
-    EventKind::PlugRestarted,
+    EventKind::MeterRestarted,
     EventKind::AddressChanged,
-    EventKind::WrongDevice,
-    EventKind::DeviceDisabled,
-    EventKind::DeviceEnabled,
+    EventKind::WrongMeter,
+    EventKind::MeterDisabled,
+    EventKind::MeterEnabled,
     EventKind::ClockAdjusted,
     EventKind::StorageLow,
 ];
@@ -46,10 +46,10 @@ const CAUSES: [GapCause; 7] = [
     GapCause::ServerStopped,
     GapCause::ServerOffline,
     GapCause::RouterUnreachable,
-    GapCause::PlugUnreachable,
-    GapCause::PlugError,
+    GapCause::MeterUnreachable,
+    GapCause::MeterError,
     GapCause::AuthFailed,
-    GapCause::PlugRestarted,
+    GapCause::MeterRestarted,
 ];
 
 const PHOTOS: [ServicePhotoState; 6] = [
@@ -68,7 +68,7 @@ const CYCLE_WORDS: [&str; 10] = [
     "start_in_gap",
     "end_in_gap",
     "stopped_midway",
-    "plug_changed",
+    "meter_changed",
     "spans_gap",
     "boundary_uncertain",
     "profile_not_validated",
@@ -124,7 +124,7 @@ pub fn state(s: &str) -> &'static str {
         "gap" => "Offline",
         "relay_off" => "Switched off",
         "disabled" => "Disabled",
-        "unassigned" => "No plug",
+        "unassigned" => "No meter",
         _ => "Unknown state",
     }
 }
@@ -139,7 +139,7 @@ pub fn status(s: StatusCode) -> &'static str {
         StatusCode::Connecting => "Connecting",
         StatusCode::SwitchedOff => "Switched off",
         StatusCode::Disabled => "Disabled",
-        StatusCode::NoPlug => "No plug",
+        StatusCode::NoMeter => "No meter",
     }
 }
 
@@ -156,21 +156,21 @@ pub fn photo(state: ServicePhotoState) -> &'static str {
 
 pub fn kind(k: EventKind) -> &'static str {
     match k {
-        EventKind::Gap => "Plug offline",
+        EventKind::Gap => "Meter offline",
         EventKind::RelayOff => "Switched off",
-        EventKind::PlugRestarted => "Plug restarted",
-        EventKind::AddressChanged => "Plug address changed",
-        EventKind::WrongDevice => "A different plug answered",
-        EventKind::DeviceDisabled => "Plug disabled",
-        EventKind::DeviceEnabled => "Plug enabled",
+        EventKind::MeterRestarted => "Meter restarted",
+        EventKind::AddressChanged => "Meter address changed",
+        EventKind::WrongMeter => "A different meter answered",
+        EventKind::MeterDisabled => "Meter disabled",
+        EventKind::MeterEnabled => "Meter enabled",
         EventKind::ClockAdjusted => "Server clock adjusted",
         EventKind::StorageLow => "Storage low",
     }
 }
 
-/// A plug-level state as the plugs page words it: a gap with a server-side cause is no fault of
-/// the plug (009 FR-007).
-pub fn plug_state(state: StatusState, cause: Option<GapCause>) -> &'static str {
+/// A meter-level state as the meters page words it: a gap with a server-side cause is no fault of
+/// the meter (009 FR-007).
+pub fn meter_state(state: StatusState, cause: Option<GapCause>) -> &'static str {
     match state {
         StatusState::Gap if cause.is_some_and(GapCause::is_server_side) => {
             status(StatusCode::NoReading)
@@ -196,10 +196,10 @@ pub fn cause(c: GapCause) -> &'static str {
         GapCause::ServerStopped => "Server was stopped",
         GapCause::ServerOffline => "Server lost its network",
         GapCause::RouterUnreachable => "Server cannot reach the router",
-        GapCause::PlugUnreachable => "Plug not answering on the network",
-        GapCause::PlugError => "Plug answered with an error",
-        GapCause::AuthFailed => "Plug refused the account password",
-        GapCause::PlugRestarted => "Plug restarted",
+        GapCause::MeterUnreachable => "Meter not answering on the network",
+        GapCause::MeterError => "Meter answered with an error",
+        GapCause::AuthFailed => "Meter refused the account password",
+        GapCause::MeterRestarted => "Meter restarted",
     }
 }
 
@@ -212,7 +212,7 @@ pub fn cycle(code: &str) -> &'static str {
         "start_in_gap" => "Start not recorded (metering gap)",
         "end_in_gap" => "End not recorded (metering gap)",
         "stopped_midway" => "Stopped before the final spin",
-        "plug_changed" => "Plug moved during the cycle",
+        "meter_changed" => "Meter moved during the cycle",
         "spans_gap" => "Metering gap during the cycle",
         "boundary_uncertain" => "Boundary with the next cycle unclear",
         "profile_not_validated" => "General profile, not checked on this machine",
@@ -251,11 +251,11 @@ pub fn error(code: &str) -> &'static str {
             "Changes are refused: the change history failed verification. See the system page."
         }
         "bad_credentials" => "Sign-in failed. Check the username and password.",
-        "device_assigned_elsewhere" => "This plug is assigned to another machine.",
+        "meter_assigned_elsewhere" => "This meter is assigned to another machine.",
         "internal" => "Something went wrong on the server.",
         "invalid" => "Some values are not valid. See the marked fields.",
         "username_taken" => "An account with this username already exists in this shop.",
-        "mac_taken" => "A plug with this MAC address is already registered.",
+        "mac_taken" => "A meter with this MAC address is already registered.",
         "method_not_allowed" => "That action is not allowed.",
         "already_paid" => "Already paid.",
         "already_released" => "This order was already released.",
@@ -264,14 +264,14 @@ pub fn error(code: &str) -> &'static str {
         "not_paid" => "This order is not paid.",
         "not_local" => "Setup must be done on the server machine.",
         "order_changed" => "This order was just changed.",
-        "password_refused" => "The plugs refused this account's password.",
+        "password_refused" => "The meters refused this account's password.",
         "rate_limited" => "Too many attempts — wait a minute and try again.",
         "runs_open" => "Say which machine each wash and dry was in, or that it was not done.",
         "scan_failed" => "The scan failed.",
         "scan_running" => "A scan is already running for this shop. Wait for it to finish.",
         "step_not_possible" => "This step does not fit the order any more.",
         "unauthenticated" => "Sign in first.",
-        "unsupported_driver" => "That plug type is not supported.",
+        "unsupported_driver" => "That meter type is not supported.",
         "use_the_app" => "Use the Wattlark app on the shop's device.",
         "voided" => "The sale of this order was voided.",
         _ => "The server refused the action.",

@@ -32,7 +32,7 @@ impl NetworkScanner for FakeScanner {
         if !lan.reachable {
             return Ok(vec![]);
         }
-        // Broadcast reaches every plug on this subnet; a unicast target only the plug there.
+        // Broadcast reaches every meter on this subnet; a unicast target only the meter there.
         let broadcast = target.ends_with(".255");
         let reached: Vec<_> = lan
             .by_ip

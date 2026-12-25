@@ -92,13 +92,13 @@ async fn chain() -> Vec<Uuid> {
         .collect()
 }
 
-/// 120 readings over the last two minutes of one plug of `shop`.
+/// 120 readings over the last two minutes of one meter of `shop`.
 async fn readings(shop: &Shop, account: &Account) {
     let conn = db::default_connection().unwrap();
     let (shop, account, now) = (shop.id, account.id, now());
     let device = format!(
-        "INSERT INTO devices (id, shop_id, mac, driver, account_id, created_ms) \
-         VALUES ('{}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'fake.plug', '{account}', {now})",
+        "INSERT INTO meters (id, shop_id, mac, driver, account_id, created_ms) \
+         VALUES ('{}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'simulated', '{account}', {now})",
         laravel::str::uuid7()
     );
     conn.query(db::sqlx::AssertSqlSafe(device))
@@ -109,7 +109,7 @@ async fn readings(shop: &Shop, account: &Account) {
         let ts = now - i * 1000;
         let sql = format!(
             "INSERT INTO readings (device_id, ts_ms, shop_id, power_w, relay_on) \
-             SELECT id, {ts}, '{shop}', 1.5, 1 FROM devices WHERE shop_id = '{shop}'"
+             SELECT id, {ts}, '{shop}', 1.5, 1 FROM meters WHERE shop_id = '{shop}'"
         );
         conn.query(db::sqlx::AssertSqlSafe(sql))
             .statement()

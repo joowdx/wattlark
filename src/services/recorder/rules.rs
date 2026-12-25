@@ -1,7 +1,7 @@
-//! The per-plug gap state machine (001 data-model State transitions, research R2). Pure: the
+//! The per-meter gap state machine (001 data-model State transitions, research R2). Pure: the
 //! poller feeds it poll outcomes with timestamps and carries out the [`Action`]s it returns.
 
-/// How far the plug's on-time may lag the time since the last reading before it counts as a
+/// How far the meter's on-time may lag the time since the last reading before it counts as a
 /// restart (request latency and whole-second rounding).
 pub const RESTART_SLACK_MS: i64 = 2_000;
 
@@ -21,7 +21,7 @@ pub enum Action {
     OpenGap {
         started_ms: i64,
     },
-    /// Close the open gap. `restarted` refines its cause to `plug_restarted` with this detail.
+    /// Close the open gap. `restarted` refines its cause to `meter_restarted` with this detail.
     CloseGap {
         ended_ms: i64,
         restarted: Option<String>,
@@ -32,7 +32,7 @@ pub enum Action {
     RelayOn {
         ended_ms: i64,
     },
-    /// A restart seen without a gap: an instant `plug_restarted` event.
+    /// A restart seen without a gap: an instant `meter_restarted` event.
     Restarted {
         at_ms: i64,
         detail: String,
@@ -149,15 +149,15 @@ impl GapTracker {
         if !(now + 1 < prev || now_ms.saturating_add(RESTART_SLACK_MS) < elapsed_ms) {
             return None;
         }
-        let seen = format!("plug on-time went from {prev} s to {now} s");
+        let seen = format!("meter on-time went from {prev} s to {now} s");
         Some(if self.gap_open {
             format!(
-                "{seen} across the gap: power was lost or the plug was unplugged; a relay \
+                "{seen} across the gap: power was lost or the meter was unplugged; a relay \
                  switch-off while it was unreachable cannot be ruled out"
             )
         } else if self.failed_since_ok {
             format!(
-                "{seen} while polls were failing: power was lost or the plug was unplugged; a \
+                "{seen} while polls were failing: power was lost or the meter was unplugged; a \
                  relay switch-off cannot be ruled out"
             )
         } else {
@@ -166,7 +166,7 @@ impl GapTracker {
     }
 }
 
-/// Refuses a meter value no plug can report: negative or not a number.
+/// Refuses a meter value no meter can report: negative or not a number.
 pub fn check_meter(
     power_w: f64,
     voltage_v: Option<f64>,

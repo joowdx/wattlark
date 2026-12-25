@@ -20,7 +20,7 @@ const INK: Record<string, string> = {
     running: 'text-foreground',
     finished: 'text-good',
     offline: 'text-destructive-foreground',
-    no_plug: 'text-warning',
+    no_meter: 'text-warning',
     no_reading: 'text-warning',
 };
 

@@ -1,26 +1,26 @@
 //! T009: one suite every `NetworkScanner` must pass (constitution VII: L).
 
-mod tplink_plug;
+mod tplink_meter;
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use app::services::{Credentials, DriverError, NetworkScanner, Secret};
-use app::support::fake::{FakeLan, PlugState};
+use app::support::fake::{FakeLan, MeterState};
 use app::support::lan_scanner::LanScanner;
 use app::support::tplink::discovery::{self, AuthProtocol};
 use app::support::tplink::{self, TplinkDriver};
 use async_trait::async_trait;
 use serde_json::Value;
-use tplink_plug::{FakeTplinkLan, Kind, hex, klap_vectors};
+use tplink_meter::{FakeTplinkLan, Kind, hex, klap_vectors};
 
 const USERNAME: &str = "owner@example.com";
-const PASSWORD: &str = "plug-password";
+const PASSWORD: &str = "meter-password";
 
 #[async_trait]
 trait Bench {
     fn scanner(&self) -> Arc<dyn NetworkScanner>;
-    async fn plug(&self, ip: &str, mac: &str);
+    async fn meter(&self, ip: &str, mac: &str);
     fn offline(&self);
     /// What a scan of `ip` is sent to on this bench's network.
     fn target(&self, ip: &str) -> String {
@@ -35,15 +35,15 @@ impl Bench for Fake {
     fn scanner(&self) -> Arc<dyn NetworkScanner> {
         Arc::new(self.0.scanner())
     }
-    async fn plug(&self, ip: &str, mac: &str) {
-        self.0.add(ip, PlugState::new(mac, USERNAME, PASSWORD));
+    async fn meter(&self, ip: &str, mac: &str) {
+        self.0.add(ip, MeterState::new(mac, USERNAME, PASSWORD));
     }
     fn offline(&self) {
         self.0.set_reachable(false);
     }
 }
 
-/// KLAP or TPAP plugs answering the discovery datagram on loopback.
+/// KLAP or TPAP meters answering the discovery datagram on loopback.
 struct Tplink(FakeTplinkLan, Kind);
 
 #[async_trait]
@@ -52,7 +52,7 @@ impl Bench for Tplink {
         let driver = TplinkDriver::new(tplink::transports(&[]).unwrap());
         Arc::new(LanScanner::new(Arc::new(driver)))
     }
-    async fn plug(&self, ip: &str, mac: &str) {
+    async fn meter(&self, ip: &str, mac: &str) {
         self.0.add(ip, mac, self.1).await;
     }
     fn offline(&self) {
@@ -81,10 +81,10 @@ fn creds(password: &str) -> Credentials {
 const T: Duration = Duration::from_secs(2);
 
 #[tokio::test]
-async fn contract_broadcast_finds_every_plug_with_these_credentials() {
+async fn contract_broadcast_finds_every_meter_with_these_credentials() {
     for bench in benches().await {
-        bench.plug("10.0.0.5", "AA:BB:CC:00:00:01").await;
-        bench.plug("10.0.0.6", "AA:BB:CC:00:00:02").await;
+        bench.meter("10.0.0.5", "AA:BB:CC:00:00:01").await;
+        bench.meter("10.0.0.6", "AA:BB:CC:00:00:02").await;
         let mut found = bench
             .scanner()
             .scan(&bench.target("10.0.0.255"), &creds(PASSWORD), T)
@@ -108,8 +108,8 @@ async fn contract_broadcast_finds_every_plug_with_these_credentials() {
 #[tokio::test]
 async fn contract_unicast_reaches_only_that_address() {
     for bench in benches().await {
-        bench.plug("10.0.0.5", "AA:BB:CC:00:00:01").await;
-        bench.plug("10.0.0.6", "AA:BB:CC:00:00:02").await;
+        bench.meter("10.0.0.5", "AA:BB:CC:00:00:01").await;
+        bench.meter("10.0.0.6", "AA:BB:CC:00:00:02").await;
         let found = bench
             .scanner()
             .scan(&bench.target("10.0.0.6"), &creds(PASSWORD), T)
@@ -121,9 +121,9 @@ async fn contract_unicast_reaches_only_that_address() {
 }
 
 #[tokio::test]
-async fn contract_plugs_refusing_the_credentials_give_an_auth_error() {
+async fn contract_meters_refusing_the_credentials_give_an_auth_error() {
     for bench in benches().await {
-        bench.plug("10.0.0.5", "AA:BB:CC:00:00:01").await;
+        bench.meter("10.0.0.5", "AA:BB:CC:00:00:01").await;
         let err = bench
             .scanner()
             .scan(&bench.target("10.0.0.255"), &creds("wrong"), T)
@@ -144,7 +144,7 @@ async fn contract_an_empty_or_unreachable_network_finds_nothing() {
                 .unwrap()
                 .is_empty()
         );
-        bench.plug("10.0.0.5", "AA:BB:CC:00:00:01").await;
+        bench.meter("10.0.0.5", "AA:BB:CC:00:00:01").await;
         bench.offline();
         assert!(
             bench

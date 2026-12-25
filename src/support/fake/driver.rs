@@ -4,14 +4,16 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use async_trait::async_trait;
 use tokio::sync::watch;
 
-use crate::services::{DeviceInfo, DriverError, Meter, PlugAddress, PlugConnection, PlugDriver};
+use crate::services::{
+    DeviceInfo, DriverError, Meter as Measured, PlugAddress, PlugConnection, PlugDriver,
+};
 use crate::support::Mac;
 
-pub const FAKE_DRIVER: &str = "fake.plug";
+pub const FAKE_DRIVER: &str = "simulated";
 pub const FAKE_VENDOR: &str = "tplink";
 pub const FAKE_MODEL: &str = "P110M";
 
-/// What a fake plug does when polled.
+/// What a fake meter does when polled.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Behaviour {
     Ok,
@@ -19,7 +21,7 @@ pub enum Behaviour {
 }
 
 #[derive(Debug, Clone)]
-pub struct PlugState {
+pub struct MeterState {
     pub mac: Mac,
     pub model: String,
     pub username: String,
@@ -34,7 +36,7 @@ pub struct PlugState {
     pub calls: u64,
 }
 
-impl PlugState {
+impl MeterState {
     pub fn new(mac: &str, username: &str, password: &str) -> Self {
         Self {
             mac: mac.parse().expect("valid MAC"),
@@ -52,16 +54,16 @@ impl PlugState {
     }
 }
 
-/// Handle to one fake plug; clones share state.
+/// Handle to one fake meter; clones share state.
 #[derive(Clone)]
-pub struct FakePlug(Arc<Mutex<PlugState>>);
+pub struct FakeMeter(Arc<Mutex<MeterState>>);
 
-impl FakePlug {
-    pub fn state(&self) -> MutexGuard<'_, PlugState> {
+impl FakeMeter {
+    pub fn state(&self) -> MutexGuard<'_, MeterState> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    pub fn set(&self, f: impl FnOnce(&mut PlugState)) {
+    pub fn set(&self, f: impl FnOnce(&mut MeterState)) {
         f(&mut self.state());
     }
 
@@ -71,13 +73,13 @@ impl FakePlug {
 }
 
 pub(super) struct Lan {
-    pub(super) by_ip: BTreeMap<String, FakePlug>,
+    pub(super) by_ip: BTreeMap<String, FakeMeter>,
     pub(super) reachable: bool,
     /// While true, scans wait (tests use it to overlap two scans).
     pub(super) scan_hold: watch::Sender<bool>,
     pub(super) scans_held: usize,
     pub(super) scans: usize,
-    /// Plugs on another subnet, which broadcast discovery does not reach.
+    /// Meters on another subnet, which broadcast discovery does not reach.
     pub(super) beyond_broadcast: BTreeSet<String>,
 }
 
@@ -107,22 +109,22 @@ impl FakeLan {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Adds a plug at `ip` and returns its handle.
-    pub fn add(&self, ip: &str, state: PlugState) -> FakePlug {
-        let plug = FakePlug(Arc::new(Mutex::new(state)));
-        self.lan().by_ip.insert(ip.into(), plug.clone());
-        plug
+    /// Adds a meter at `ip` and returns its handle.
+    pub fn add(&self, ip: &str, state: MeterState) -> FakeMeter {
+        let meter = FakeMeter(Arc::new(Mutex::new(state)));
+        self.lan().by_ip.insert(ip.into(), meter.clone());
+        meter
     }
 
     /// Moves whatever is at `from` to `to` (DHCP gave it a new address).
-    pub fn move_plug(&self, from: &str, to: &str) {
+    pub fn move_meter(&self, from: &str, to: &str) {
         let mut lan = self.lan();
         if let Some(p) = lan.by_ip.remove(from) {
             lan.by_ip.insert(to.into(), p);
         }
     }
 
-    pub fn remove(&self, ip: &str) -> Option<FakePlug> {
+    pub fn remove(&self, ip: &str) -> Option<FakeMeter> {
         self.lan().by_ip.remove(ip)
     }
 
@@ -148,7 +150,7 @@ impl FakeLan {
         self.lan().scans_held
     }
 
-    pub fn plug_at(&self, ip: &str) -> Option<FakePlug> {
+    pub fn meter_at(&self, ip: &str) -> Option<FakeMeter> {
         let lan = self.lan();
         if !lan.reachable {
             return None;
@@ -165,7 +167,7 @@ impl FakeLan {
     }
 }
 
-/// The `fake.plug` driver over a [`FakeLan`].
+/// The `simulated` driver over a [`FakeLan`].
 pub struct FakeDriver(FakeLan);
 
 impl PlugDriver for FakeDriver {
@@ -195,13 +197,13 @@ struct FakeConnection {
 }
 
 impl FakeConnection {
-    fn reach(&self) -> Result<FakePlug, DriverError> {
+    fn reach(&self) -> Result<FakeMeter, DriverError> {
         let ip = &self.address.ip;
-        let plug = self
+        let meter = self
             .lan
-            .plug_at(ip)
+            .meter_at(ip)
             .ok_or_else(|| DriverError::Unreachable(format!("no answer from {ip}")))?;
-        let mut s = plug.state();
+        let mut s = meter.state();
         s.calls += 1;
         if let Behaviour::Fail(e) = &s.behaviour {
             return Err(e.clone());
@@ -211,15 +213,15 @@ impl FakeConnection {
             return Err(DriverError::Auth);
         }
         drop(s);
-        Ok(plug)
+        Ok(meter)
     }
 }
 
 #[async_trait]
 impl PlugConnection for FakeConnection {
     async fn info(&mut self) -> Result<DeviceInfo, DriverError> {
-        let plug = self.reach()?;
-        let s = plug.state();
+        let meter = self.reach()?;
+        let s = meter.state();
         Ok(DeviceInfo {
             mac: s.mac,
             model: s.model.clone(),
@@ -228,10 +230,10 @@ impl PlugConnection for FakeConnection {
         })
     }
 
-    async fn read(&mut self) -> Result<Meter, DriverError> {
-        let plug = self.reach()?;
-        let s = plug.state();
-        Ok(Meter {
+    async fn read(&mut self) -> Result<Measured, DriverError> {
+        let meter = self.reach()?;
+        let s = meter.state();
+        Ok(Measured {
             power_w: if s.relay_on { s.power_w } else { 0.0 },
             voltage_v: s.voltage_v,
             current_a: if s.relay_on { s.current_a } else { Some(0.0) },

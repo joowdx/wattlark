@@ -34,7 +34,7 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     let logs = Logs::default();
     let _capture = logs.capture();
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     let mut seen = String::new();
 
@@ -45,7 +45,7 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     assert!(r.json()[0]["password_set_ms"].is_i64());
     seen += &shown(&r);
 
-    // The plug refuses the wrong password, and the refusals get logged.
+    // The meter refuses the wrong password, and the refusals get logged.
     let password = format!("/api/accounts/{}/password", f.account);
     let r = t.put(&password, json!({ "password": WRONG })).await;
     r.assert_ok();
@@ -53,7 +53,7 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     t.run_secs(15).await;
     seen += &shown(&t.put(&password, json!({ "password": TAPO_PASSWORD })).await);
     t.run_secs(2).await;
-    for list in ["accounts", "devices", "machines"] {
+    for list in ["accounts", "meters", "machines"] {
         seen += &shown(&t.get(&format!("/api/shops/{}/{list}", f.shop)).await);
     }
     seen += &shown(&t.get("/api/shops").await);
@@ -78,7 +78,7 @@ async fn sc005_api_responses_logs_and_database_never_show_password(app: Applicat
     let logs = Logs::default();
     let _capture = logs.capture();
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let accounts = format!("/api/shops/{}/accounts", f.shop);
     let password = format!("/api/accounts/{}/password", f.account);
     let mut seen = String::new();
@@ -89,12 +89,12 @@ async fn sc005_api_responses_logs_and_database_never_show_password(app: Applicat
     let r = t.put(&password, json!({ "password": WRONG })).await;
     r.assert_ok();
     seen += &shown(&r);
-    // The plugs refuse the wrong password: the 422 does not echo it.
+    // The meters refuse the wrong password: the 422 does not echo it.
     let r = t.scan(f.shop, f.account).await;
     r.assert_status(422);
     seen += &shown(&r);
     seen += &shown(&t.put(&password, json!({ "password": TAPO_PASSWORD })).await);
-    for list in ["accounts", "devices", "machines"] {
+    for list in ["accounts", "meters", "machines"] {
         seen += &shown(&t.get(&format!("/api/shops/{}/{list}", f.shop)).await);
     }
     seen += &shown(&t.get("/api/shops").await);
@@ -121,7 +121,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         "typed-on-a-screen-2",
         "typed-on-a-screen-3",
     ];
-    let list = format!("/shops/{shop}/plugs");
+    let list = format!("/shops/{shop}/meters");
     let add = format!("/shops/{shop}/accounts");
     let mut seen = String::new();
     let post = async |login: &str, password: &str| {
@@ -162,7 +162,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         .page()
         .version
         .clone();
-    let screens = "settings status events machines plugs";
+    let screens = "settings status events machines meters";
     let mut paths: Vec<String> = screens
         .split(' ')
         .map(|s| format!("/shops/{shop}/{s}"))
@@ -189,7 +189,7 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
     let t = Api::with_owner(&app).await;
     let owner = t.owner();
     let shop = t.create_shop("Main").await;
-    let list = format!("/shops/{shop}/plugs");
+    let list = format!("/shops/{shop}/meters");
     let add = format!("/shops/{shop}/accounts");
     let post = async |login: &str| {
         let form = [

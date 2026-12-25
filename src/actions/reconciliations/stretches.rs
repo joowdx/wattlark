@@ -1,11 +1,11 @@
-//! What the plug could not see, per machine and once for the whole shop (research R5). Every
-//! stretch is clipped to the period's windows, and a machine's own to each plug's assignment.
+//! What the meter could not see, per machine and once for the whole shop (research R5). Every
+//! stretch is clipped to the period's windows, and a machine's own to each meter's assignment.
 
 use std::collections::BTreeMap;
 
 use laravel::str::Uuid;
 
-use super::{AssignmentIn, Cause, EventIn, ShiftIn, Stretch};
+use super::{Cause, EventIn, FittingIn, ShiftIn, Stretch};
 use crate::models::EventKind;
 
 /// Half-open epoch-ms time, `[from, to)`.
@@ -36,31 +36,31 @@ pub fn no_shift(shifts: &[ShiftIn], days: Span, grace_ms: i64, now_ms: i64) -> V
     uncovered(&[(from, to)], &merge(owned))
 }
 
-/// `machine_id`'s own stretches: its plugs' gaps (not shop-wide ones), relay-off and disabled
-/// time, each only while that plug held the machine, and "no plug fitted" for the rest.
+/// `machine_id`'s own stretches: its meters' gaps (not shop-wide ones), relay-off and disabled
+/// time, each only while that meter held the machine, and "no meter fitted" for the rest.
 pub fn machine(
     machine_id: Uuid,
     events: &[EventIn],
-    assignments: &[AssignmentIn],
+    assignments: &[FittingIn],
     windows: &[Span],
     now_ms: i64,
 ) -> Vec<Stretch> {
-    let mine: Vec<&AssignmentIn> = assignments
+    let mine: Vec<&FittingIn> = assignments
         .iter()
         .filter(|a| a.machine_id == machine_id)
         .collect();
     let mut out = Vec::new();
     for a in &mine {
         let held: Vec<Span> = clip((a.from_ms, a.to_ms.unwrap_or(FOREVER)), windows).collect();
-        let plug: Vec<&EventIn> = events
+        let meter: Vec<&EventIn> = events
             .iter()
             .filter(|e| e.device_id == a.device_id)
             .collect();
-        for e in &plug {
+        for e in &meter {
             let cause = match (e.kind, e.cause) {
                 (EventKind::Gap, Some(c)) if c.is_shop_wide() => continue,
                 (EventKind::Gap, Some(c)) => Cause::from(c),
-                (EventKind::Gap, None) => Cause::PlugUnreachable,
+                (EventKind::Gap, None) => Cause::MeterUnreachable,
                 (EventKind::RelayOff, _) => Cause::RelayOff,
                 _ => continue,
             };
@@ -68,9 +68,9 @@ pub fn machine(
             let open = e.ended_ms.is_none();
             out.extend(clip(span, &held).map(|s| stretch(s, cause, open, now_ms, false)));
         }
-        for (span, open) in disabled(&plug) {
+        for (span, open) in disabled(&meter) {
             out.extend(
-                clip(span, &held).map(|s| stretch(s, Cause::PlugDisabled, open, now_ms, false)),
+                clip(span, &held).map(|s| stretch(s, Cause::MeterDisabled, open, now_ms, false)),
             );
         }
     }
@@ -82,13 +82,13 @@ pub fn machine(
     out.extend(
         uncovered(windows, &assigned)
             .into_iter()
-            .map(|s| stretch(s, Cause::NoPlug, true, now_ms, false)),
+            .map(|s| stretch(s, Cause::NoMeter, true, now_ms, false)),
     );
     out.sort_by_key(|s| (s.from_ms, s.to_ms));
     out
 }
 
-/// Gaps the server caused, merged across every plug of the shop, one list per cause.
+/// Gaps the server caused, merged across every meter of the shop, one list per cause.
 pub fn shop(events: &[EventIn], windows: &[Span], now_ms: i64) -> Vec<Stretch> {
     let mut by_cause: BTreeMap<Cause, (Vec<Span>, bool)> = BTreeMap::new();
     for e in events {
@@ -126,11 +126,11 @@ pub fn covered_ms<'a>(stretches: impl IntoIterator<Item = &'a Stretch>) -> i64 {
     ))
 }
 
-/// No plug, or a disabled one, for the whole period (research R7 row 1).
+/// No meter, or a disabled one, for the whole period (research R7 row 1).
 pub fn not_metered(stretches: &[Stretch], windows: &[Span]) -> bool {
     let blind = stretches
         .iter()
-        .filter(|s| matches!(s.cause, Cause::NoPlug | Cause::PlugDisabled));
+        .filter(|s| matches!(s.cause, Cause::NoMeter | Cause::MeterDisabled));
     let period = total(windows);
     period > 0 && covered_ms(blind) >= period
 }
@@ -145,18 +145,18 @@ fn stretch(span: Span, cause: Cause, open: bool, now_ms: i64, shop_wide: bool) -
     }
 }
 
-/// From each `device_disabled` to the next `device_enabled`; still open when none follows.
-fn disabled(plug: &[&EventIn]) -> Vec<(Span, bool)> {
-    let mut toggles: Vec<&&EventIn> = plug
+/// From each `meter_disabled` to the next `meter_enabled`; still open when none follows.
+fn disabled(meter: &[&EventIn]) -> Vec<(Span, bool)> {
+    let mut toggles: Vec<&&EventIn> = meter
         .iter()
-        .filter(|e| matches!(e.kind, EventKind::DeviceDisabled | EventKind::DeviceEnabled))
+        .filter(|e| matches!(e.kind, EventKind::MeterDisabled | EventKind::MeterEnabled))
         .collect();
     toggles.sort_by_key(|e| e.started_ms);
     let (mut out, mut since) = (Vec::new(), None);
     for e in toggles {
         match (e.kind, since) {
-            (EventKind::DeviceDisabled, None) => since = Some(e.started_ms),
-            (EventKind::DeviceEnabled, Some(from)) => {
+            (EventKind::MeterDisabled, None) => since = Some(e.started_ms),
+            (EventKind::MeterEnabled, Some(from)) => {
                 out.push(((from, e.started_ms), false));
                 since = None;
             }

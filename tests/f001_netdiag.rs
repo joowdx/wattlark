@@ -151,7 +151,7 @@ impl Runner for FakeRunner {
     }
 }
 
-const PLUG: &str = "192.168.1.50";
+const METER: &str = "192.168.1.50";
 const GW: &str = "192.168.1.1";
 
 fn mac_ping(ip: &str) -> String {
@@ -172,16 +172,16 @@ fn cause(d: &Diagnosis) -> &'static str {
     match d {
         Diagnosis::ServerOffline(_) => "server_offline",
         Diagnosis::RouterUnreachable(_) => "router_unreachable",
-        Diagnosis::PlugUnreachable(_) => "plug_unreachable",
-        Diagnosis::PlugAnswers(_) => "plug_error",
+        Diagnosis::MeterUnreachable(_) => "meter_unreachable",
+        Diagnosis::MeterAnswers(_) => "meter_error",
     }
 }
 
 #[tokio::test]
-async fn no_route_to_the_plug_is_server_offline_and_nothing_is_pinged() {
+async fn no_route_to_the_meter_is_server_offline_and_nothing_is_pinged() {
     let r = macos().local(None);
     let d = OsNetDiag::new(r.clone(), Os::MacOs)
-        .diagnose(Some(PLUG))
+        .diagnose(Some(METER))
         .await;
     assert_eq!(cause(&d), "server_offline");
     assert!(r.asked().is_empty(), "asked {:?}", r.asked());
@@ -192,15 +192,15 @@ async fn no_default_gateway_is_server_offline() {
     let r = FakeRunner::default()
         .local(Some("192.168.1.20"))
         .cmd("route -n get default", out(false, ROUTE_MACOS_NONE));
-    let d = OsNetDiag::new(r, Os::MacOs).diagnose(Some(PLUG)).await;
+    let d = OsNetDiag::new(r, Os::MacOs).diagnose(Some(METER)).await;
     assert_eq!(cause(&d), "server_offline");
 }
 
 #[tokio::test]
-async fn silent_router_is_router_unreachable_and_the_plug_is_not_tried() {
+async fn silent_router_is_router_unreachable_and_the_meter_is_not_tried() {
     let r = macos().cmd(&mac_ping(GW), out(false, PING_MACOS_LOST));
     let d = OsNetDiag::new(r.clone(), Os::MacOs)
-        .diagnose(Some(PLUG))
+        .diagnose(Some(METER))
         .await;
     assert_eq!(cause(&d), "router_unreachable");
     let Diagnosis::RouterUnreachable(detail) = &d else {
@@ -208,49 +208,49 @@ async fn silent_router_is_router_unreachable_and_the_plug_is_not_tried() {
     };
     assert!(detail.contains(GW), "{detail}");
     assert!(
-        !r.asked().iter().any(|a| a.contains(PLUG)),
+        !r.asked().iter().any(|a| a.contains(METER)),
         "{:?}",
         r.asked()
     );
 }
 
 #[tokio::test]
-async fn silent_plug_behind_a_live_router_is_plug_unreachable() {
+async fn silent_meter_behind_a_live_router_is_meter_unreachable() {
     let r = macos()
         .cmd(&mac_ping(GW), out(true, PING_MACOS_OK))
-        .cmd(&mac_ping(PLUG), out(false, PING_MACOS_LOST));
+        .cmd(&mac_ping(METER), out(false, PING_MACOS_LOST));
     let d = OsNetDiag::new(r.clone(), Os::MacOs)
-        .diagnose(Some(PLUG))
+        .diagnose(Some(METER))
         .await;
-    assert_eq!(cause(&d), "plug_unreachable");
+    assert_eq!(cause(&d), "meter_unreachable");
     assert!(
-        r.asked().contains(&format!("tcp {PLUG}:80")),
+        r.asked().contains(&format!("tcp {METER}:80")),
         "TCP 80 tried too"
     );
 }
 
 #[tokio::test]
-async fn plug_answering_ping_or_tcp_is_plug_error() {
+async fn meter_answering_ping_or_tcp_is_meter_error() {
     let r = macos()
         .cmd(&mac_ping(GW), out(true, PING_MACOS_OK))
-        .cmd(&mac_ping(PLUG), out(true, PING_MACOS_OK));
-    let d = OsNetDiag::new(r, Os::MacOs).diagnose(Some(PLUG)).await;
-    assert_eq!(cause(&d), "plug_error");
+        .cmd(&mac_ping(METER), out(true, PING_MACOS_OK));
+    let d = OsNetDiag::new(r, Os::MacOs).diagnose(Some(METER)).await;
+    assert_eq!(cause(&d), "meter_error");
 
-    // ICMP filtered, but the plug's web port answers.
+    // ICMP filtered, but the meter's web port answers.
     let r = macos()
         .cmd(&mac_ping(GW), out(true, PING_MACOS_OK))
-        .cmd(&mac_ping(PLUG), out(false, PING_MACOS_LOST))
-        .tcp(PLUG);
-    let d = OsNetDiag::new(r, Os::MacOs).diagnose(Some(PLUG)).await;
-    assert_eq!(cause(&d), "plug_error");
+        .cmd(&mac_ping(METER), out(false, PING_MACOS_LOST))
+        .tcp(METER);
+    let d = OsNetDiag::new(r, Os::MacOs).diagnose(Some(METER)).await;
+    assert_eq!(cause(&d), "meter_error");
 }
 
 #[tokio::test]
-async fn unknown_plug_address_stops_at_the_router() {
+async fn unknown_meter_address_stops_at_the_router() {
     let r = macos().cmd(&mac_ping(GW), out(true, PING_MACOS_OK));
     let d = OsNetDiag::new(r, Os::MacOs).diagnose(None).await;
-    assert_eq!(cause(&d), "plug_unreachable");
+    assert_eq!(cause(&d), "meter_unreachable");
 }
 
 #[tokio::test]
@@ -259,16 +259,16 @@ async fn linux_reads_proc_net_route_and_uses_linux_ping_flags() {
         .local(Some("192.168.1.20"))
         .file("/proc/net/route", PROC_NET_ROUTE)
         .cmd(&linux_ping(GW), out(true, PING_LINUX_OK))
-        .cmd(&linux_ping(PLUG), out(false, PING_LINUX_LOST));
+        .cmd(&linux_ping(METER), out(false, PING_LINUX_LOST));
     let d = OsNetDiag::new(r.clone(), Os::Linux)
-        .diagnose(Some(PLUG))
+        .diagnose(Some(METER))
         .await;
-    assert_eq!(cause(&d), "plug_unreachable");
+    assert_eq!(cause(&d), "meter_unreachable");
     assert!(r.asked().contains(&"read /proc/net/route".to_string()));
 
     let r = FakeRunner::default()
         .local(Some("192.168.1.20"))
         .file("/proc/net/route", PROC_NET_ROUTE_NO_DEFAULT);
-    let d = OsNetDiag::new(r, Os::Linux).diagnose(Some(PLUG)).await;
+    let d = OsNetDiag::new(r, Os::Linux).diagnose(Some(METER)).await;
     assert_eq!(cause(&d), "server_offline");
 }

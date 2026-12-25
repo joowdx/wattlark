@@ -1,5 +1,5 @@
-//! Machines: open, rename and retire (001 FR-004). Which plug measures a machine is
-//! [`super::machine_plugs`].
+//! Machines: open, rename and retire (001 FR-004). Which meter measures a machine is
+//! [`super::machine_channels`].
 
 use laravel::model::{create, update};
 use laravel::str::Uuid;

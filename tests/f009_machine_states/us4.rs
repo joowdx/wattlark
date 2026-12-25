@@ -4,30 +4,30 @@ use laravel::time::Timestamp;
 
 use super::*;
 
-/// A second machine, "Dryer 1", with its own plug.
-async fn dryer(f: &Fixture) -> Plug {
+/// A second machine, "Dryer 1", with its own meter.
+async fn dryer(f: &Fixture) -> Meter {
     let machine = Machine::factory()
         .recycle(&f.shop)
         .state(|m, _| m.name("Dryer 1"))
         .create()
         .await
         .unwrap();
-    let plug = Plug::factory().recycle(&f.shop).create().await.unwrap();
-    create!(Assignment {
+    let meter = Meter::factory().recycle(&f.shop).create().await.unwrap();
+    create!(Fitting {
         shop_id: f.shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        device_id: meter.id,
         from_ms: f.now - 120 * MIN,
     })
     .await
     .unwrap();
-    plug
+    meter
 }
 
-async fn gap(f: &Fixture, plug: Uuid, cause: GapCause, started_ms: i64, ended_ms: Option<i64>) {
+async fn gap(f: &Fixture, meter: Uuid, cause: GapCause, started_ms: i64, ended_ms: Option<i64>) {
     create!(Event {
         shop_id: f.shop.id,
-        device_id: Some(plug),
+        meter_id: Some(meter),
         machine_id: None,
         kind: EventKind::Gap,
         cause: Some(cause),
@@ -40,15 +40,15 @@ async fn gap(f: &Fixture, plug: Uuid, cause: GapCause, started_ms: i64, ended_ms
     .unwrap();
 }
 
-/// Both plugs as their pollers publish them during a server-side gap.
+/// Both meters as their pollers publish them during a server-side gap.
 async fn server_side(app: &Application, f: &Fixture, dryer: Uuid, cause: GapCause) {
-    for (plug, since) in [(f.plug.id, f.now - 10 * MIN), (dryer, f.now - 9 * MIN)] {
-        gap(f, plug, cause, since, None).await;
-        let live = PlugLive {
+    for (meter, since) in [(f.meter.id, f.now - 10 * MIN), (dryer, f.now - 9 * MIN)] {
+        gap(f, meter, cause, since, None).await;
+        let live = MeterLive {
             gap_cause: Some(cause),
             ..f.live(PollState::Gap, since)
         };
-        publish(app, plug, live).await;
+        publish(app, meter, live).await;
     }
 }
 
@@ -129,36 +129,36 @@ async fn f009_as4_3_once_the_network_is_back_the_notice_goes(app: Application) {
     let f = fixture(&app).await;
     gap(
         &f,
-        f.plug.id,
+        f.meter.id,
         GapCause::ServerOffline,
         f.now - 10 * MIN,
         Some(f.now - MIN),
     )
     .await;
-    publish(&app, f.plug.id, f.live(PollState::Recording, f.now - MIN)).await;
+    publish(&app, f.meter.id, f.live(PollState::Recording, f.now - MIN)).await;
 
     assert!(banners(&app, &f).await.is_empty());
     assert_eq!(status_of(&app, &f, "Washer 1").await["code"], "idle");
 }
 
 #[laravel::test]
-async fn f009_as4_4_after_a_restart_a_plug_not_yet_read_is_connecting(app: Application) {
+async fn f009_as4_4_after_a_restart_a_meter_not_yet_read_is_connecting(app: Application) {
     let f = fixture(&app).await;
     let run = f.now - 2 * MIN;
     gap(
         &f,
-        f.plug.id,
+        f.meter.id,
         GapCause::ServerStopped,
         f.now - 30 * MIN,
         Some(run),
     )
     .await;
     ServerRun::start(run).await.unwrap();
-    let live = PlugLive {
+    let live = MeterLive {
         last_reading: Some(f.reading(f.now - 30 * MIN)),
         ..f.live(PollState::Recording, f.now - 60 * MIN)
     };
-    publish(&app, f.plug.id, live).await;
+    publish(&app, f.meter.id, live).await;
 
     let s = status_of(&app, &f, "Washer 1").await;
     assert_eq!(

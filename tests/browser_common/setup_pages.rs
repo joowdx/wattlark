@@ -10,7 +10,7 @@ use super::{Api, Fixture, price_list, records, seed};
 pub fn setup_pages(shop: Uuid) -> [(&'static str, String); 7] {
     [
         ("Machines", "machines"),
-        ("Plugs", "plugs"),
+        ("Meters", "meters"),
         ("Prices", "prices"),
         ("Payments", "payments"),
         ("Attendants", "attendants"),
