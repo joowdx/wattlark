@@ -6,6 +6,16 @@ Contracts: [attendant-api](contracts/attendant-api.md), [app-ui](contracts/app-u
 ## Automated checks
 
 ```bash
+cargo fmt --check && cargo clippy --all-targets
+```
+
+The browser tests need the built pages:
+
+```bash
+npm run build
+```
+
+```bash
 cargo test f017
 ```
 
@@ -47,7 +57,8 @@ On a check server with its own data, dummy plugs and an emulator.
 8. Install the app over itself: still signed in, same PIN. (AS2-1, AS2-2)
 9. Go offline, sell, go online for a moment with the server refusing, stop the server, run `wattlark:rebuild`: it
    stops and names the device. (AS3-4)
-10. Let it send, stop the server, rebuild with yes, start. The emulator works without enrolling. The web needs only a
-    sign-in. Prices, stock, plugs and codes are there. (AS3-1 to AS3-3)
+10. Let it send with its shift still open, stop the server, rebuild with yes, start. The emulator works without
+    enrolling. The web needs only a sign-in. Prices, stock, plugs and codes are there. The emulator asks for a new
+    shift. (AS3-1 to AS3-3)
 
 The shop's own data and tablet are rebuilt and updated once at the end, on the owner's yes.

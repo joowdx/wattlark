@@ -82,7 +82,8 @@ from the web (quickstart steps 1 to 7).
   `specs/017-running-machines-updates/contracts/attendant-api.md`, and the same record goes through with the answers
 - [ ] T010 [US1] Give the status of one machine now, inside a transaction, from `src/actions/machine_statuses.rs` and
   `src/actions/plug_states.rs` (research R1), and pass the recorder's live snapshot into `queue_steps::mark` from
-  `src/http/handlers/order_steps.rs` and `src/actions/phone_records/apply.rs`. Needs T007
+  `src/http/handlers/order_steps.rs`, and from `src/actions/phone_records/apply.rs` through
+  `src/actions/phone_records/orders.rs`. Needs T007
 - [ ] T011 [US1] Refuse in `src/actions/queue_steps/loading.rs` before `machine_taken`, only for attended steps, and
   write the body in `src/http/handlers/api/attendant/refused_steps.rs`. Change `f014_as2_4_…` in `tests/f014_steps.rs`
   to "accepted after the answer", as the spec's table of changes to 014 says. Needs T008, T009, T010
@@ -182,7 +183,8 @@ anything up.
 ### The history accepts a carried set-up
 
 - [ ] T032 [P] [US3] Tests in `tests/f017_history.rs`: a price, a payment method with its code and an opening stock
-  with `carry_over` pass every ledger check, and each fails when it is changed; the page shows the first entry in the
+  with `carry_over` pass every ledger check, and each fails when it is changed; entries of a user, a vendor account, a
+  plug, a machine, a plug on a machine and a device pass too; the page shows the first entry and the others in the
   words of `specs/017-running-machines-updates/contracts/owner-web.md`
 - [ ] T033 [US3] Accept `carry_over` in `src/services/sales_ledger/entries.rs` and give it words in
   `src/http/resources/labels/history.rs`. Needs T005, T032
@@ -190,30 +192,39 @@ anything up.
 ### The rebuild
 
 - [ ] T034 [US3] `tests/f017_common/rebuild.rs`: a file database in a folder of its own, with every kind of set-up and
-  history, a second shop, a removed device, a retired item, stock below zero, numbers given to a tablet, a master key
-  and a certificate. Needs T003, T005
+  history, a second shop, a removed device, a retired item, stock below zero, numbers given to a tablet, one of them
+  on a sale that waits for the owner, an open shift, a machine without a plug, a machine on a profile that is no longer
+  shipped, receipt photos, a master key and a certificate. The same shop also in a file of before 017, made with
+  `tests/f017_common/before_017.sql`, the tables of `master` before T004. Needs T003, T005
 - [ ] T035 [P] [US3] The lists of `data-model.md` "Carried over" and "Left out" in `src/actions/rebuild/carried.rs`,
   with a test in `tests/f017_rebuild_tables.rs` that every table of the migrations is in exactly one. Needs T005
 - [ ] T036 [US3] Tests in `tests/f017_rebuild_survey.rs`: `f017_as3_4_…` a device with records waiting stops it, named
   with the number and the time, and a removed one does not; the counts, the open shift, orders in the queue, records
-  to check, stock below zero, and when each device was last seen. Needs T034
+  to check, stock below zero, and when each device was last seen; the file of before 017 passes, and one with a changed
+  history entry stops it. Needs T034
 - [ ] T037 [US3] `src/actions/rebuild/survey.rs`: read the old file, stop or give what is kept and left out. It reads
-  by the columns that exist, because the old file can be of an older version. Needs T035, T036
-- [ ] T038 [US3] Tests in `tests/f017_rebuild_copy.rs`: `f017_as3_5_…` database, key and certificate are in a new
-  folder that only this account can read; an existing folder is never written to; without a copy nothing goes on.
-  Needs T034
-- [ ] T039 [US3] `src/actions/rebuild/copy.rs`: the folder and `VACUUM INTO`. Needs T038
+  by the columns that exist and checks only the chain of the history, because the old file can be of an older version
+  (research R7). Needs T035, T036
+- [ ] T038 [US3] Tests in `tests/f017_rebuild_copy.rs`: `f017_as3_5_…` database, key, certificate and receipt photos
+  are in a new folder that only this account can read; an existing folder is never written to; without a copy nothing
+  goes on. Needs T034
+- [ ] T039 [US3] `src/actions/rebuild/copy.rs`: the folder, `VACUUM INTO`, and the other files. Needs T038
 - [ ] T040 [US3] Tests in `tests/f017_rebuild_set_up.rs`: `f017_as3_2_…` everything of "Carried over" is the same with
   the same ids, passwords work, codes show, prices and stock on hand are right, plugs are fitted from the time of the
   rebuild; nothing of "Left out" is there; the first history entry has the copy, the counts and the old last link
-  (FR-019); a new column without a default stops it by name. Needs T034
-- [ ] T041 [US3] `src/actions/rebuild/new_file.rs`: make the tables with the same program's `migrate`, copy the rows
-  by shared columns in one transaction, set `data-model.md` `phones.records_before`, write the opening stock and the
-  entries with `data-model.md` `audit_log.action`, and verify as `AuditGate` does. Split it when it nears 300 lines.
-  Needs T031, T033, T035, T040
+  (FR-019), and each thing carried has its own entry without a password, hash, token or key; a machine on a shipped
+  profile and one on an old profile keep theirs; a machine without a plug is so since the rebuild; the number of the
+  sale that waited is given to no tablet, nor the last one given when an order used it; the same from the file of before
+  017; a new column without a default stops it by name. Needs T034
+- [ ] T041 [US3] `src/actions/rebuild/new_file.rs`: make the tables with the same program's `migrate`, put in the
+  shipped profiles (`ApplianceProfile::sync_shipped`), copy the rows by shared columns in one transaction, set
+  `data-model.md` `phones.records_before`, write the opening stock and, for each thing carried, the entry of
+  `data-model.md` `audit_log.action`, and verify as `AuditGate` does. Split it when it nears 300 lines. Needs T031,
+  T033, T035, T040
 - [ ] T042 [US3] Tests in `tests/f017_rebuild_swap.rs`, `f017_as3_6_…`: made to fail at each step before the swap, the
   live file is the same byte for byte, the new file is gone and the reason is given; after the swap no old journal is
-  left; receipt photos are in the copy, and a failure there leaves the rebuild done and names the folder. Needs T034
+  left; the live receipt photos are untouched until the swap and removed after it, only those in the copy, and a failure
+  there leaves the rebuild done and names the folder. Needs T034
 - [ ] T043 [US3] `src/actions/rebuild/swap.rs` and `src/actions/rebuild/mod.rs`, which puts the steps of
   `specs/017-running-machines-updates/contracts/rebuild-command.md` in order. Needs T037, T039, T041, T042
 - [ ] T044 [US3] Tests in `tests/f017_rebuild_command.rs`: the default answer is no; `--yes`; without a terminal and
@@ -223,10 +234,12 @@ anything up.
   failing on it or changing it. Needs T043, T044
 - [ ] T046 [US3] Tests in `tests/f017_after_rebuild.rs`: `f017_as3_1_…` a tablet's token gives the same device, one
   that was offline too, and an unused code is refused; `f017_as3_3_…` a sign-in goes on; a late record from before is
-  stored or held for the owner, never dropped; `f017_sc004_…` start, the owner's sign-in and a sale on the tablet
-  within 1 minute. Needs T045
+  stored or held for the owner, never dropped; a tablet whose shift was open is told that none is, a sale in the old
+  shift is refused with `no_open_shift`, and one in a new shift is stored; `f017_sc004_…` start, the owner's sign-in
+  and a sale on the tablet within 1 minute. Needs T045
 - [ ] T047 [US3] Unit test in `$UNIT/records/ShopCacheTest.kt`, `f017_as3_7_…`: after a rebuild the tablet takes the
-  new answers, sends its next record and keeps the PIN (`f017_as3_3_…` in `$UNIT/lock/AppLockTest.kt`)
+  new answers, sends its next record and keeps the PIN (`f017_as3_3_…` in `$UNIT/lock/AppLockTest.kt`); and in
+  `$UNIT/records/ShownFiguresTest.kt`, the shift from before is gone and the app asks for a new one
 
 **Checkpoint**: quickstart steps 9 and 10 work with an emulator and a copy of data.
 
@@ -252,6 +265,8 @@ anything up.
 
 ## Dependencies
 
+- 017 is built before 018 (packages), which changes the same tables, screens and app version. 018 adds its tables to
+  `src/actions/rebuild/carried.rs`; until it does, the test of T035 fails.
 - Phase 1, then Phase 2, then the stories.
 - **US1**: server (T006 to T015), then web (T016 to T018) and app (T019 to T024) side by side.
 - **US2**: T025 to T027 need only Phase 1. T028 needs version 6 (T024).

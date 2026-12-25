@@ -22,14 +22,22 @@ Last received = the larger of `records_before` and the highest stored number. Ga
 
 ### audit_log
 
-New action `carry_over`, for the shop, an item, a payment method and stock. Order of the entries: the shop first.
+New action `carry_over`, one entry for each thing carried (FR-019). Each shop's own entry comes first.
 
 | Entity | Data |
 |---|---|
 | shop | `copy`: folder name; `kept`, `left_out`: rows by table; `old_history`: `{ entries, last_hash }` |
-| item | as when a price is set |
+| user | `username`, `role`, `shop_id`, `enabled` |
+| account | `vendor`, `username`, `status` |
+| device (a plug) | `model`, `enabled` |
+| machine | `name`, `kind`, `profile_id`, `active` |
+| assignment | `machine_id`, `device_id` |
+| phone (a device) | `name`, `revoked` |
+| item | as when an item is made, with its price, and `active` |
 | payment_method | as when a method is made or changed |
 | stock | as an opening entry |
+
+No entry holds a password, a password's hash, a token or a key.
 
 ## Worked out, never stored
 
@@ -50,7 +58,7 @@ New action `carry_over`, for the shop, an item, a payment method and stock. Orde
 |---|---|
 | `users` | all, with passwords and whether active |
 | `shops` | all columns |
-| `appliance_profiles` | those the new version does not ship itself |
+| `appliance_profiles` | first those the new version ships, as a server start puts them in; then the others |
 | `machines`, `devices`, `vendor_accounts` | all; accounts stay encrypted, their key is outside the database |
 | `machine_devices` | the open ones, from the time of the rebuild |
 | `catalogue_items` | all, retired ones too |
@@ -60,9 +68,14 @@ New action `carry_over`, for the shop, an item, a payment method and stock. Orde
 | `stock_entries` | new: one opening entry for each counted product, with the stock on hand, never below 0 |
 | `phones` | all, removed ones too, with `records_before` set |
 | `phone_sign_ins`, `phone_sessions` | all, so an attendant stays signed in |
-| `order_numbers` | those given to a tablet and not used, and the last one given |
+| `order_numbers` | those a tablet may still give, and the last one given |
 
-Ids stay the same. Pictures of items are part of the program. PINs are only on the tablets.
+**Numbers a tablet may still give**: given to it, without an order, and not on a sale that waits for the owner
+(`on_held_sales` in `src/actions/order_numbers.rs`). When the last one given is not one of these, it is carried without
+its tablet, so that no tablet gets it again and the next new number follows it.
+
+Ids stay the same, also of the profiles that come with the program. Pictures of items are part of
+the program. PINs are only on the tablets.
 
 ## Left out, and named before the start
 

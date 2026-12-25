@@ -162,13 +162,17 @@ on the web and use the tablet without setting anything up again.
 - Packed asks which machine an unmarked load was in (014): that is about the past, so a machine that runs now
   can be named without this question.
 - A plug reports a machine as running for a long time by mistake: "it has stopped" always lets the attendant go
-  on.
+  on. If the machine still runs 10 minutes later, the order shows it as running (FR-006).
 - The app is removed from the tablet and installed again, or its data is cleared in the tablet's settings: the
   enrolment is gone, and it must be enrolled again.
 - An app that cannot be installed over the old one: the update is refused with the old app left as it is. It is
   never solved by removing the app while records wait.
 - A device was offline during the whole rebuild: it is recognised when it comes back.
 - A code for enrolling that was not used before a rebuild: it is no longer valid.
+- A shift is open when the data is rebuilt: it is left out like every shift, and named in the list before the
+  start. The tablet then asks for a new shift before the next sale.
+- A sale waits for the owner's decision when the data is rebuilt: it is left out and named. No order gets the
+  number on its bag until the numbers have gone round.
 
 ## Requirements *(mandatory)*
 
@@ -186,7 +190,9 @@ on the web and use the tablet without setting anything up again.
   was opened.
 - **FR-005**: The answer MUST be kept with the step in the order's history.
 - **FR-006**: After "it has stopped", the run that was going MUST NOT be shown as this order's, and the machine's
-  next start MUST NOT be taken for a second one (014 FR-012).
+  next start MUST NOT be taken for a second one (014 FR-012). One exception: a machine that still runs after the
+  time in which a stopped one can look like running (10 minutes for the machines of today) was started again at
+  once, so from then on its run is this order's.
 - **FR-007**: A step made while the tablet was offline MUST NOT be refused or held because the machine was
   running.
 - **FR-008**: Putting an order in a machine that is not running MUST NOT need more taps than today.
@@ -209,12 +215,13 @@ on the web and use the tablet without setting anything up again.
   product's stock on hand as its starting stock, and the payment methods.
 - **FR-015**: A rebuild MUST NOT carry over sales, payments, orders, shifts, stock entries, readings, cycles or the
   change history. It MUST list what it leaves out before it starts.
-- **FR-016**: A rebuild MUST start only on an explicit yes, MUST make a full copy of the data first, and MUST NOT
-  overwrite an earlier copy.
+- **FR-016**: A rebuild MUST start only on an explicit yes, MUST make a full copy of the data first, the photos of
+  receipts included, and MUST NOT overwrite an earlier copy.
 - **FR-017**: A rebuild MUST NOT start while an enrolled device is known to have records waiting.
 - **FR-018**: A rebuild MUST either finish with the whole set-up carried over or leave the data as it was.
 - **FR-019**: The change history that starts after a rebuild MUST begin with an entry saying that the set-up was
-  carried over, when, and by whom.
+  carried over, when, and by whom. After it, each account, device, machine, plug, price, payment method and
+  starting stock that was carried over MUST have an entry of its own.
 
 ### Key Entities
 
@@ -233,7 +240,7 @@ on the web and use the tablet without setting anything up again.
 - **SC-003**: Over 5 updates of the app and 5 of the server in a row, enrolment is asked for 0 times and 0 waiting
   records are lost.
 - **SC-004**: After a rebuild, the owner and an enrolled tablet can work within 1 minute of the server's start,
-  with nothing entered again but the owner's own sign-in.
+  with no set-up entered again but the owner's own sign-in. A new shift is opened as on any day.
 
 ## Assumptions
 

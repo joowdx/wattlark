@@ -140,6 +140,9 @@ fail and are tested one by one.
 5. **US3**: numbers after a rebuild, then the list of tables, the copy, the new file, the swap, the command.
 6. **The whole**: measurements, steps by hand, then the owner's data and tablet once, on the owner's yes.
 
+017 is built before 018 (packages). Both change the queue tables and screens, the parity list and the app version, and
+018 adds its tables to the lists of what a rebuild carries and leaves out.
+
 US3 needs only step 1 and can be built beside steps 2 to 4. The server that refuses (step 2) goes to the shop together
 with app version 6, never before it.
 
@@ -159,7 +162,7 @@ with app version 6, never before it.
 | FR-011, FR-012 | research R6, R13; quickstart M1 |
 | FR-013 | research R6, R8; data-model `phones` |
 | FR-014, FR-015 | research R8; data-model "Carried over", "Left out" |
-| FR-016 | research R7; rebuild-command steps 3, 4 |
+| FR-016 | research R7; rebuild-command steps 3, 4, 9 |
 | FR-017 | research R10; rebuild-command step 2 |
 | FR-018 | research R7; rebuild-command steps 5 to 9 |
 | FR-019 | research R11; data-model `audit_log` |

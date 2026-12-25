@@ -109,6 +109,13 @@ step (FR-018). Steps are in [rebuild-command.md](contracts/rebuild-command.md).
 
 - The tables are made by the same program, started as `migrate` on the new file. The framework has no public
   way to run migrations from code.
+- The live data is mostly of the version before. The full check of a server start reads it with today's tables, so
+  it would call every old file broken. The command checks the chain of the history, whose table has the same
+  columns. The rows themselves were checked by the old version at its last start.
+- The profiles that come with the program are put in before the machines, which name them. A server start does that
+  too late. Their ids follow from key and version, so a machine finds the same one.
+- Receipt photos are copied with the rest in the first step and removed from the live folder in the last one. Moving
+  them at the end would leave a time without a full copy.
 - Rows are copied by the columns both files have, with the same ids, in one transaction. A new column without a
   default stops the rebuild with its name, and nothing has changed.
 - The new file must pass the check that every server start does (`AuditGate`) before the swap.
@@ -128,7 +135,11 @@ product; less than zero becomes 0 and is named in the list; a product never coun
 their machines, from the time of the rebuild on.
 
 The numbers each tablet holds are kept with the last one given: a tablet keeps up to 200 and would otherwise sell
-with a number that the server refuses or gives to someone else.
+with a number that the server refuses or gives to someone else. A number on a bag whose sale waits for the owner is
+left out: with the sale gone the number would look unused, and two bags could get it. The same holds for the last one given when an order used it; it is carried without its tablet.
+
+An open shift is left out like all shifts and named in the list. The tablet learns that no shift is open and asks for
+a new one.
 
 **Alternatives**: Starting order numbers again at 1: two bags in the shop could have one number.
 
@@ -154,10 +165,13 @@ like any late record (013): what cannot be stored is held for the owner.
 
 **Decision**: A new action `carry_over`. The first entry is about the shop: who, when, the name of the copy, how
 many rows were kept and left out, and the last link and length of the old history, so that the copy can be proved to
-be the one. After it, one entry for each carried price, payment method and opening stock, with the same data as when
-an owner sets one. The ledger checks accept these without exceptions.
+be the one. After it, one entry for each user, vendor account, plug, machine, plug on a machine, device, item with its
+price, payment method and opening stock, as in [data-model.md](data-model.md#audit_log). The ledger checks accept
+those of prices, methods and stock without exceptions.
 
-**Rationale**: Principle II. The old history is not lost: it is in the copy, and its last link ties the two.
+**Rationale**: Principle II wants every write to devices and users in the history, and a count would not show an
+account that was slipped in. The old history is not lost: it is in the copy, and its last link ties the two. A machine
+without a plug also shows since when from its first entry.
 
 **Alternatives**: Copying the old history: it speaks of sales that are not there, so its check would fail.
 
@@ -178,4 +192,5 @@ Every scenario gets a test named after its ID, written first. What needs more th
 - **AS2-1 to AS2-3, SC-003**: an app with an enrolment, a PIN and waiting records gets five newer versions on an
   emulator, by a script; five server starts with different versions in a server test.
 - **AS3-6**: the rebuild is made to fail at each of its steps; the live file is the same byte for byte.
+- **An old file**: the rebuild also runs on a file with the tables of before 017, as the shop's own is.
 - **FR-010**: 014's generated days run with both answers mixed in; the check's totals do not change.

@@ -22,3 +22,4 @@ After a rebuild the list is as before. `Last seen` is the time before the rebuil
 ## Change history
 
 The first row after a rebuild: `Set-up carried over from the data before`, with when, by whom, and the name of the copy.
+After it, one row for each thing carried: `Carried over`, with its kind and name as in every other row.

@@ -10,16 +10,18 @@ Run on the shop's computer with the server stopped, by the new version of the pr
 ## Order of work
 
 1. Take the server's lock. Is the server running: `Stop the server first.`
-2. Read the live data. Stop when its history check fails, or a device has records waiting (FR-017).
+2. Read the live data, which can be of an older version. Stop when the chain of its history is broken, or a device
+   has records waiting (FR-017).
 3. Show the list below and ask `Rebuild the shop's data now?` The default is no. Without a terminal and without
    `--yes`: stop.
 4. Copy the data into a new folder: `data/before-rebuild-<date>-<time>/` with the database, `master.key`, the
-   certificate and its key. Folder for the owner of the computer's account only. Does the name exist: stop.
-5. Make a new database file beside the live one, with its tables.
+   certificate and its key, and the receipt photos. Folder for the owner of the computer's account only. Does the name
+   exist, or is a file missing in the copy: stop.
+5. Make a new database file beside the live one, with its tables and the profiles that come with the program.
 6. Copy the set-up in one transaction and write the first entries of the history.
 7. Check the new file as a server start does.
 8. Swap: the new file takes the live one's name.
-9. Move the receipt photos into the copy.
+9. Remove the live receipt photos that are in the copy.
 
 A stop before step 8 removes the new file, leaves the live one as it was and says why. The copy of step 4 stays. When
 step 9 fails, the rebuild is done; the message names the folder that is left.
