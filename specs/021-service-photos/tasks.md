@@ -602,7 +602,7 @@ the owner's Queue. Press Start: no button is left. Undo it: they are back.
 - [X] T103 [US4] The numbered rows with their buttons in `resources/js/components/OrderSheet.tsx`, with `ItemPhotos.tsx`
   and `LinePhotos.tsx` of T094, `resources/js/types/queue.ts` and `src/http/resources/orders.rs`, as screen 6 of
   `specs/021-service-photos/mockups/items.html`. Needs T101, T102
-- [ ] T104 [US4] A browser test in `tests/browser_service_photos.rs`: replace a photo in the Queue, start, and nothing
+- [X] T104 [US4] A browser test in `tests/browser_service_photos.rs`: replace a photo in the Queue, start, and nothing
   can be changed; axe finds nothing, at 360 pixels too. Needs T103
 
 ### Tablet
@@ -658,7 +658,7 @@ item 2, and "Changed after the sale" has the old one, who and when.
 - [X] T113 [US5] The sheet of a sale under Shift: `f021_as5_1_…` in `$UNIT/shift/SoldSheetTest.kt` first, numbered and
   with the photos that stand, with no button; then `$APP/ui/shift/SoldSheet.kt` and `$APP/ui/components/SoldPhotos.kt`,
   as screen 2 of `specs/021-service-photos/mockups/items.html`. Needs T089, T106
-- [ ] T114 [US5] A browser test in `tests/browser_service_photos.rs`: an order with a change, the old picture large and
+- [X] T114 [US5] A browser test in `tests/browser_service_photos.rs`: an order with a change, the old picture large and
   closed with the keyboard, axe finds nothing, at 360 pixels too. Needs T112
 
 **Checkpoint**: the numbered rows are the same on all six screens of the mock-up.

@@ -158,7 +158,7 @@ resources/js/
 │   ├── LinePhotos.tsx                   # new: add and skip in a row, at the Counter and in the Queue
 │   ├── PhotoChanges.tsx                 # new: changed after the sale
 │   ├── QueueParts.tsx, ReleasedGroup.tsx                           # new
-│   └── Bought, ItemForm, ItemRows, ItemCards, ItemTable, SaleForm, SaleLineFields, NameField, SaleList,
+│   └── Bought, ItemForm, ItemRows, ItemTable, SaleForm, SaleLineFields, NameField, SaleList,
 │       QueueGroups, OrderRow, OrderSheet, OrderSteps, StageSign, LoadSteps, ReleaseForm,
 │       HeldRecordCard                                              # edited
 ├── lib/                                 # new: asks, linePhotos; edited: queue, labels
