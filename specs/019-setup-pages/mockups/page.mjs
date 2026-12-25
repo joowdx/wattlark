@@ -11,7 +11,7 @@ export async function buildPage(root, alias = {}) {
         configFile: false,
         logLevel: 'warn',
         plugins: [react(), tailwindcss()],
-        resolve: { alias: { '@': resolve(root, '../../../../resources/js'), ...alias } },
+        resolve: { alias: { ...alias, '@': resolve(root, '../../../../resources/js') } },
         build: { write: false, assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false },
     });
     const text = (end) => {
