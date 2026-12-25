@@ -112,17 +112,21 @@ src/
 │   ├── package_part.rs                  # new: a set of parts, the present one, the one at a time
 │   ├── item_picture.rs                  # edited: the drawing `package`
 │   ├── phone_record.rs                  # edited: unknown_parts
+│   ├── sale.rs, stock_entry.rs          # edited: SaleLinePart; sale_part_id
+│   ├── audit_entry/kinds.rs             # edited: set_parts
 │   └── sale/
 │       ├── sold_items.rs                # new: lines into what was sold
 │       ├── shares.rs                    # new: a package's money over its items
 │       └── totals.rs                    # edited: both views
 ├── actions/
 │   ├── catalogue_items.rs               # edited: retire and put back rules
+│   ├── item_pictures.rs                 # edited: the kind `package`
 │   ├── package_parts.rs                 # new: checks and saves a set
 │   ├── sale_pricing.rs                  # edited: price and parts of each line
 │   ├── sale_packages.rs                 # new: do these parts fit a set
 │   ├── sales.rs, orders.rs              # edited: save the copy; read the sold items
-│   └── phone_records/                   # edited: held.rs, decisions.rs
+│   ├── phone_records/                   # edited: held.rs, decisions.rs
+│   └── rebuild/                         # edited: carried.rs, first_entries.rs
 ├── services/
 │   ├── order_states.rs                  # edited: runs with their names
 │   ├── queue_ledger.rs                  # edited: reads the sold items
@@ -130,14 +134,13 @@ src/
 │   ├── stock_ledger.rs                  # edited: sale_part_id
 │   └── sales_ledger/                    # edited: a slot for each set; parts of lines in the check
 └── http/
-    ├── api_errors.rs                    # edited: message when parts changed
-    ├── handlers/                        # edited: catalogue_items, item_sales,
+    ├── handlers/                        # edited: catalogue_items, item_sales, stock,
     │                                    #   api/attendant/records
     ├── middleware/app_version.rs        # edited: 7
-    ├── requests/                        # edited: catalogue, sales, records/sales
+    ├── requests/                        # edited: catalogue, sales, shifts, records/sales
     └── resources/                       # edited: catalogue, counters, sales, app_sales, app_orders,
-                                         #   app_payments, later_payments, held_contents, history, labels,
-                                         #   orders, stock, system; new: sold_items
+                                         #   app_payments, held_contents, held_records, history, labels,
+                                         #   orders, system; new: sold_items
 resources/
 ├── pictures/items.json                  # edited: the drawing
 └── js/
@@ -146,29 +149,33 @@ resources/
     │   ├── ItemForm.tsx                 # edited: the kind, hands over to PackageFields
     │   ├── PackageFields.tsx            # new: parts, choices, the sum
     │   ├── PackageContents.tsx          # new: what is in it, wherever lines are listed
-    │   ├── ItemPicture, ItemTable, ItemRows, ItemCards, RetireItem     # edited
+    │   ├── ItemPicture, PicturePicker, ItemTable, ItemRows, ItemCards, RetireItem     # edited
     │   ├── SaleForm, SaleLineFields, SaleList, HeldRecordCard          # edited
     │   └── OrderRow, OrderSheet, LoadSteps, PackedQuestions            # edited: names
     ├── lib/packages.ts                  # new: sum, contents in words, same picks
-    ├── lib/                             # edited: labels, queue
+    ├── lib/                             # edited: labels, queue, queueSteps
     └── types/                           # edited: index, queue, held
 android/app/src/main/java/app/wattlark/attendant/
 ├── api/                                 # edited: Dto, Orders
 ├── sale/Packages.kt                     # new: usual picks, same picks, what changed
 ├── queue/SoldItems.kt                   # new: runs and names of a waiting sale, as on the server
-├── queue/Bags.kt                        # edited: names of a load
-├── records/                             # edited: Entry, ShownFigures, ShopCache
-├── ui/components/                       # edited: KindChips, SaleLine, SaleSheet; new: PackageCard
-├── ui/sale/                             # edited: Sell, its view model; new: PickSheet
-├── ui/shift/                            # edited: SaleRow, OrderMoney; new: SoldSale, SoldSheet
-├── ui/queue/                            # edited: OrderStatus, OrderRow, OrderSheet; new: WhichOne
+├── queue/                               # edited: Bags, names of a load; OrderEdits, OrderReplay
+├── records/                             # edited: Entry, ShownFigures
+├── ui/components/                       # edited: ItemCard, KindChips, SaleLine, SaleSheet; new: PackageCard
+├── ui/sale/                             # edited: Sell, its view model, SaleOverScreen; new: PickSheet
+├── ui/pay/PayScreen.kt                  # edited: what changed in a package
+├── ui/shift/                            # edited: SaleRow, OrderMoney, ShiftScreen, ShiftSheets, ShiftViewModel;
+│                                        #   new: SoldSale, SoldSheet
+├── ui/queue/                            # edited: OrderStatus, OrderRow, OrderSheet, PackedSheet, ReleaseSheet,
+│                                        #   QueueScreenState, QueueViewModel; new: WhichOne
 └── ui/theme/PictureSet.kt               # edited
 tests/f018_*.rs, tests/f018_common/      # new; tests/parity.rs lists 018
 tests/fixtures/sold_items.json           # new: read by the Rust and the Kotlin tests
 ```
 
-**Structure Decision**: The existing server, web and Android projects. `sale_pricing.rs`, `catalogue_items.rs`,
-`app_sales.rs` and `app_orders.rs` are close to 300 lines, so what is about packages gets files of its own.
+**Structure Decision**: The existing server, web and Android projects. `catalogue_items.rs`, `app_sales.rs`,
+`app_orders.rs`, `held_contents.rs` and `sales.rs` (resources) are close to 300 lines, so what is about packages gets
+files of its own.
 
 ## Order of Work
 
@@ -208,7 +215,7 @@ mock-ups on 2026-12-25.
 | FR-015 | research R5; data-model `sale_line_parts` |
 | FR-016 | research R4; app-ui "Something changed" |
 | FR-017, FR-018, FR-019 | research R7; data-model `stock_entries` |
-| FR-020, FR-021 | research R10; app-ui "Shift"; attendant-api `GET /shift` |
+| FR-020, FR-021 | research R10; app-ui "Shift"; attendant-api `GET /shifts/current` |
 | FR-022 | owner-web "Sales, wherever they are listed" |
 | FR-023, FR-025 | research R14; owner-web "Item totals" |
 | FR-024 | research R6; data-model "Shares" |

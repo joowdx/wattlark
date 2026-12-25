@@ -4,7 +4,8 @@ Changes to 014's contract. Lowest app version: 7.
 
 ## `GET /catalogue`
 
-Packages come first, by name. `kind` is `package`; `unit`, `on_hand`, `low` and `below_zero` are null.
+Packages come first, by name. `kind` is `package`; `unit`, `on_hand`, `low` and `below_zero` are left out, as
+for a service.
 
 ```json
 { "id": "…", "name": "Full", "kind": "package", "price_minor": 18000, "icon": "package", "colour": 7,
@@ -45,7 +46,7 @@ The same package can be on several lines.
 | fits only earlier parts, from before the sale | `409 price_changed` | stored |
 | fits none from before the sale | `409 price_changed` | held, `unknown_parts` |
 
-`409 price_changed`: as today, with `field` `lines.{i}.item_id` and the message
+`409 price_changed`: as today, with, under `errors["lines.{i}.item_id"]`, the message
 `What is in Full changed. Check the sale again.` The app loads the catalogue again and shows the difference.
 
 The answer's `on_hand` has every product that left the stock, also those in packages.
@@ -56,11 +57,15 @@ The answer's `on_hand` has every product that left the stock, also those in pack
 |---|---|
 | `lines[].parts[]` | only for a package: `item_id`, `item_name`, `item_kind`, `quantity` (in one), `choice` (name or null), as sold |
 
-## `GET /shift`
+## `GET /shifts/current`
 
 | Where | New |
 |---|---|
 | `earlier[].sale` | the sale that the payment is for, as in `sales[]` |
+| `not_paid[].sale` | only when `sales[]` does not have it: the sale, as in `sales[]` |
+| answer of a `payment` record: `sale` | the same, when the order is of an earlier shift |
+
+The closing summary has `earlier` and `not_paid` in the same shape.
 
 ## `GET /queue`
 
@@ -68,6 +73,9 @@ The answer's `on_hand` has every product that left the stock, also those in pack
 |---|---|
 | `orders[].items[]` | `kind`, `name` as sold, `quantity`, `package` (name or null) |
 | `orders[].washes`, `orders[].dries` | gone |
+
+The same in `GET /released-orders`, in the `order` of a refused step and in the order that `POST /records` answers for
+a step: they are one shape (014).
 
 `items` are in the order of the sale's lines, then of the parts, with the quantities multiplied. They have no amounts.
 

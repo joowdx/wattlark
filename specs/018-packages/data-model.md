@@ -12,7 +12,7 @@ the newest `from_ms` is the present one, as with `item_prices`. Append-only.
 
 | Column | Type | Rule |
 |---|---|---|
-| `id`, `shop_id` | text | |
+| `id`, `shop_id` | text | UNIQUE (`id`, `shop_id`) |
 | `package_id` | text | a `catalogue_items` row of kind `package` (trigger) |
 | `from_ms` | integer | server clock |
 | `part_no` | integer | 1 and up, in the owner's order; UNIQUE (`package_id`, `from_ms`, `part_no`) |
@@ -42,7 +42,7 @@ What was in a package when it was sold. Append-only.
 | `part_no` | integer | UNIQUE (`sale_line_id`, `part_no`) |
 | `item_id`, `item_name`, `item_kind` | text | as sold; the kind is one of the four others |
 | `quantity` | integer | in one package; the line's quantity multiplies it |
-| `unit_price_minor` | integer | the item's own price at the time of the sale, above 0; its first price if it had none yet, which only a sale that the owner accepted can have |
+| `unit_price_minor` | integer | the item's own price at the time of the sale, above 0; its first price if it had none yet, which a sale that the owner accepted can have, and one made before a rebuild and sent after it |
 | `choice_name` | text, null | set when the item was picked |
 
 ## Changed tables
@@ -68,8 +68,11 @@ What was in a package when it was sold. Append-only.
 | the same item is in one fixed part only | `422`, field `parts.{i}`: `Wash is already in it. Change how many instead.` |
 | a choice has a name, two or more different items, all products, and one of them is the usual one | `422`, field of the part |
 | parts on another kind, or a package without parts | `422`, field `parts` |
-| retiring an item that is in the present set of a package on sale | `409 in_package`: `Wash is in Standard and Full. Change those packages first.` (for one: `that package`) |
-| putting a package back with a retired item in it | `409 parts_retired`: `Folding is retired. Put it back or change what is in Standard first.` |
+| retiring an item that is in the present set of a package on sale | `409 in_package`, field `active`: `Wash is in Standard and Full. Change those packages first.` (for one: `that package`) |
+| putting a package back with a retired item in it | `409 parts_retired`, field `active`: `Folding is retired. Put it back or change what is in Standard first.` |
+
+The `422` rules are collected in one `InvalidInput`, as in `price_lines`; a `Refusal` takes only a fixed field.
+Without a field the web shows the fixed sentence of the code (`src/http/web_errors.rs`).
 
 A save that leaves the parts as they are writes nothing.
 
@@ -89,6 +92,7 @@ items. The price is checked by itself, as for any item.
 | Entry | Data |
 |---|---|
 | item, `set_parts` | `package_from_ms`, `set_by`, `parts` as stored, and `contents` `{ from, to }`: the same in words, with names as they were |
+| item, `carry_over` of 017 | a second one for a package, with the data of its set |
 | sale, `record` | each line of a package also has `parts` as stored |
 | stock data | `sale_part_id` |
 
@@ -117,8 +121,9 @@ go one each to the largest remainders, the first part first on a tie.
 
 ## Lists of 017
 
-`package_parts` and `package_part_items` are carried over by a rebuild: the present set of each package, with new
-`from_ms`, like prices. `sale_line_parts` is left out, like sales.
+`package_parts` and `package_part_items` are carried over by a rebuild: the present set of each package, with the
+`from_ms` it has, like prices, so a sale made before the rebuild and sent after it still finds its set.
+`sale_line_parts` is left out, like sales.
 
 ## On the tablet
 

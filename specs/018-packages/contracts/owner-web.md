@@ -36,7 +36,9 @@ A package's row: picture, name, `Package`, price. Under the name its contents,
 row.
 
 A refused retire shows the server's message, with the packages named, in the question that asked; only `Close` is left
-there. A refused put back shows it in the page's alert, as today.
+there. A refused put back shows it in an alert on the page, which is new: a destructive `Alert` with
+`errors.active`, filled by `onError` and emptied by `onStart` as in `resources/js/pages/Plugs.tsx`; `FormError` does
+not show a refusal that has a field.
 
 ## Counter
 
@@ -52,8 +54,11 @@ there. A refused put back shows it in the page's alert, as today.
 ## Sales, wherever they are listed
 
 Under a package's line, indented: `1 × Wash, 1 × Dry, 1 × Surf`, in one package. In shifts, `No shift`, an order,
-the Counter's day, void requests and held records. A held sale with `unknown_parts` says
-`Full never had these parts before this sale.` and can be accepted, as with an unknown price.
+the Counter's day, void requests and held records. On Voids, where the whole sale is the title of a row, the contents
+stand under the title, before `Sold ...`, one line for each package: `Full: 1 × Wash, 1 × Dry, 1 × Surf`.
+
+A held sale with `unknown_parts` says `Full never had these parts before this sale.` and can be accepted, as with an
+unknown price.
 
 ## Item totals
 
@@ -64,6 +69,7 @@ Beside the days a toggle: `As sold` (first) and `By item`; in the address as `vi
 - Under the table, whenever a share is shown: `The amounts inside a package are its price shared over its items, worked
   out from the prices then, not charged.` By item it starts `The money of packages is shared over their items`.
 - Total and `Not paid yet` are the same in both.
+- `Show` and `Clear` keep `view`, and the toggle keeps the days.
 
 ## Stock of a product
 
@@ -73,15 +79,15 @@ An entry of a package says `Sale, in Full` where others say `Sale`.
 
 | Where | New |
 |---|---|
-| list | under the name, the washes and dries not done: `Hot wash, 2 × Dry` |
-| order's sheet and page | `Bought`, as in the app; loads and questions named as in the app |
+| list | under the name, the washes and dries not done: `Hot wash, 2 × Dry`; at most two lines, then `+3 more`; in a machine `Hot wash in Washer 1, running`, with the comma the web has today |
+| order's sheet and page | `Bought`, as in the app; loads and questions named as in the app; the steps on the page say the name too, `Hot wash put in Washer 1`, with its number only when the order has that name more than once; `What to check` keeps `wash 2` |
 | `orders[]` | `items[]`, as in attendant-api |
 
 ## Change history
 
 | Entry | Text |
 |---|---|
-| `set_parts` | `What is in it`, `Full`: `from 1 × Wash, 1 × Dry` `to 1 × Wash, 1 × Dry, 1 × Folding` |
+| `set_parts` | `Item #1a2b3c4d changed — what is in it: 1 × Wash, 1 × Dry to 1 × Wash, 1 × Dry, 1 × Folding`; the first set, whose `from` is null, shows only `what is in it: 1 × Wash, 1 × Dry` |
 | sale | contents in brackets after the package: `1 × Full (Wash, Dry, Surf)` |
 
 If the check on System finds a row without an entry, it names it `package part` or `sale line part`.
@@ -91,6 +97,7 @@ If the check on System finds a row without an entry, it names it `package part` 
 | Page | New |
 |---|---|
 | Prices, Counter | items of kind `package` with `parts[{ name, quantity, items[], usual }]` |
-| every sale line | `parts[{ name, kind, quantity, choice }]`, empty without a package |
+| every sale line | `parts[{ item_id, item_name, item_kind, quantity, choice }]`, as in attendant-api, empty without a package |
 | Item totals | `view`; rows of packages have `items[{ item_id, name, kind, icon, colour, quantity, amount, unpaid }]` |
 | stock entries | `package`, name or null |
+| held record | `wrong_parts` `{ item }`, the first package in it that never had its parts, or null; as `wrong_price` |
