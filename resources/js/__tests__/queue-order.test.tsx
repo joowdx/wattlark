@@ -347,7 +347,7 @@ describe('released orders', () => {
         fireEvent.submit(container.querySelector('form')!);
 
         expect(page.got).toEqual([
-            { url: '/shops/s1/released-orders', data: { day: '2026-01-15' } },
+            { url: '/shops/s1/released', data: { day: '2026-01-15' } },
         ]);
     });
 

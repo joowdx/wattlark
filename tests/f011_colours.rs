@@ -113,9 +113,9 @@ async fn f011_colours_reach_every_list_of_products(app: Application) {
         .unwrap();
 
     for (path, list, at) in [
-        ("items", "items", "/colour"),
+        ("prices", "items", "/colour"),
         ("stock", "rows", "/item/colour"),
-        ("item-sales", "rows", "/colour"),
+        ("items", "rows", "/colour"),
     ] {
         let page = app
             .get(format!("/shops/{}/{path}", fx.shop.id))
@@ -144,7 +144,7 @@ async fn f011_colours_reach_every_list_of_products(app: Application) {
     let now = shop_time::local_text(now_ms(), &fx.shop.time_zone).unwrap();
     let today = &now[..10];
     let page = app
-        .get(format!("/shops/{}/no-shift-sales/{today}", fx.shop.id))
+        .get(format!("/shops/{}/counter/{today}", fx.shop.id))
         .acting_as(&fx.owner)
         .await
         .assert_inertia();

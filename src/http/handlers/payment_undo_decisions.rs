@@ -1,4 +1,4 @@
-//! `POST /payment-undo-requests/{payment_undo_request}/decision`: the owner answers an attendant who
+//! `POST /undos/{payment_undo_request}/decision`: the owner answers an attendant who
 //! asked to take back a payment (014 FR-035).
 
 use laravel::inertia;

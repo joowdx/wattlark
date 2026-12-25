@@ -464,7 +464,7 @@ async fn f014_fr016_a_release_of_an_unpaid_order_is_refused_online_and_held_when
     assert_eq!(outcomes(&app, &waited).await, ["not_paid"]);
     assert_eq!(stage(1).await, Stage::ToWash);
 
-    let page = owner_page(&app, &kit, "held-records").await;
+    let page = owner_page(&app, &kit, "held").await;
     page.assert_inertia()
         .equals("open.0.content.type", "queue")
         .equals("open.0.content.order.number", 1)
@@ -481,7 +481,7 @@ async fn f014_fr016_a_release_of_an_unpaid_order_is_refused_online_and_held_when
 async fn accept(app: &Application, kit: &Kit, seq: i64) {
     let record = PhoneRecord::query().filter(PhoneRecord::record_key.eq(key(seq)));
     let id = record.first_or_fail().await.unwrap().id;
-    app.post(format!("/held-records/{id}/decision"))
+    app.post(format!("/held/{id}/decision"))
         .acting_as(&kit.pos.owner)
         .form([("outcome", "accept"), ("reason", "She pays on Friday")])
         .await
@@ -509,14 +509,14 @@ async fn f014_as6_1_a_step_of_a_held_sale_waits_for_it(app: Application) {
     );
     assert_eq!(HeldName::query().count().await.unwrap(), 1);
 
-    let page = owner_page(&app, &kit, "held-records").await;
+    let page = owner_page(&app, &kit, "held").await;
     page.assert_inertia()
         .equals("open.1.content.order", Value::Null)
         .equals("open.1.content.steps.0.machine", "Washer 1")
         .equals("open.2.content.name", "Mrs. Reyes");
     let sale = PhoneRecord::query().filter(PhoneRecord::record_key.eq(key(2)));
     let sale = sale.first_or_fail().await.unwrap().id;
-    app.post(format!("/held-records/{sale}/decision"))
+    app.post(format!("/held/{sale}/decision"))
         .acting_as(&kit.pos.owner)
         .form([
             ("outcome", "accept"),

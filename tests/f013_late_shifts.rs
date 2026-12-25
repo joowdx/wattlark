@@ -265,7 +265,7 @@ async fn f013_an_owners_sale_with_no_shift_counts_in_the_late_shift_that_covers_
         .equals("totals.cash.minor", 4_500);
     let shop = &kit.pos.shop;
     let day = &shop_time::local_text(sale.ts_ms, &shop.time_zone).unwrap()[..10];
-    let path = format!("/shops/{}/no-shift-sales/{day}", shop.id);
+    let path = format!("/shops/{}/counter/{day}", shop.id);
     page(&app, &kit, path).await.has_count("sales", 0);
 }
 

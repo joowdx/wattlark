@@ -53,7 +53,7 @@ async fn approve_void(app: &Application, kit: &Kit, token: &str, sale: &str) {
     .await;
     let request = VoidRequest::query().first().await.unwrap().unwrap();
     assert_eq!(on_hand(kit).await, 22, "a pending void leaves stock alone");
-    app.post(format!("/void-requests/{}/decision", request.id))
+    app.post(format!("/voids/{}/decision", request.id))
         .acting_as(&kit.pos.owner)
         .form([("outcome", "approve")])
         .await
@@ -239,7 +239,7 @@ async fn f010_sc006_a_rejected_void_moves_no_stock(app: Application) {
     )
     .await;
     let request = VoidRequest::query().first().await.unwrap().unwrap();
-    app.post(format!("/void-requests/{}/decision", request.id))
+    app.post(format!("/voids/{}/decision", request.id))
         .acting_as(&kit.pos.owner)
         .form([("outcome", "reject")])
         .await

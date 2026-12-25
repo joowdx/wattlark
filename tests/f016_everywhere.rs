@@ -73,15 +73,11 @@ async fn everywhere(app: &Application, service: (&str, i64), product: (&str, i64
     let today = shop_time::local_text(now_ms(), &fx.shop.time_zone).unwrap();
     let every = ["Bar", "Shoes", "Wash"].as_slice();
     for (path, prop, names) in [
-        (format!("{shop}/items"), "items", every),
+        (format!("{shop}/prices"), "items", every),
         (format!("{shop}/counter"), "items", every),
         (format!("{shop}/counter"), "sales", every),
-        (format!("{shop}/item-sales"), "rows", every),
-        (
-            format!("{shop}/no-shift-sales/{}", &today[..10]),
-            "sales",
-            every,
-        ),
+        (format!("{shop}/items"), "rows", every),
+        (format!("{shop}/counter/{}", &today[..10]), "sales", every),
         (format!("/shifts/{}", shift.id), "sales", every),
         (format!("{shop}/stock"), "rows", &["Bar"]),
         (format!("/items/{}/stock", bar.id), "item", &["Bar"]),

@@ -216,7 +216,7 @@ async fn f014_as5_4_released_orders_are_listed_by_day_and_by_who_released_them(a
     let early = released(f.p.ana.id, Some("In a hurry")).await;
     let bens = released(f.p.ben.id, None).await;
 
-    let url = f.p.path("/released-orders");
+    let url = f.p.path("/released");
     let today = opened(&f, &url).await;
     today
         .component("Queue/Released")
@@ -239,7 +239,7 @@ async fn f014_as5_4_released_orders_are_listed_by_day_and_by_who_released_them(a
 #[laravel::test]
 async fn f014_as5_4_a_day_or_a_person_that_is_not_one_is_refused(app: Application) {
     let f = floor(&app).await;
-    let url = f.p.path("/released-orders");
+    let url = f.p.path("/released");
     let page = app
         .get(format!(
             "{url}?day=yesterday&released_by={}",
@@ -357,11 +357,7 @@ async fn f014_as5_2_attendants_and_other_shops_reach_no_order_on_the_web(app: Ap
     let order = f.sell(1, 0, None).await;
     let of_order = format!("/orders/{}", order.id);
     for (who, own) in [(&f.p.ana, true), (&f.p.stranger, false)] {
-        for path in [
-            of_order.clone(),
-            f.p.path("/queue"),
-            f.p.path("/released-orders"),
-        ] {
+        for path in [of_order.clone(), f.p.path("/queue"), f.p.path("/released")] {
             let answer = app.get(&path).acting_as(who).await;
             let refused = if own || path == of_order { 403 } else { 404 };
             answer.assert_status(refused);

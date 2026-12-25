@@ -259,7 +259,7 @@ async fn f014_as8_5_sold_to_be_paid_later_then_paid_and_released(app: Applicatio
     assert_eq!(eventually(given, 1).await, 1);
     let paid = "SELECT sum(amount_minor) FROM later_payments";
     assert_eq!(eventually(paid, 6_000).await, 6_000);
-    tab.open(&p.path("/unpaid-orders")).await;
+    tab.open(&p.path("/unpaid")).await;
     tab.must(
         "document.body.textContent.includes('Every order is paid.')",
         "the order is still owed",

@@ -25,7 +25,7 @@ async fn send_all(app: &Application, kit: &Kit, ana: &Signed, seqs: &[i64], from
 }
 
 async fn assert_missing(app: &Application, kit: &Kit, expected: Value) {
-    app.get(format!("/shops/{}/phones", kit.pos.shop.id))
+    app.get(format!("/shops/{}/devices", kit.pos.shop.id))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()

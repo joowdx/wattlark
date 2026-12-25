@@ -1,4 +1,4 @@
-//! `POST /held-records/{phone_record}/decision`: the owner accepts or refuses a held record, and
+//! `POST /held/{phone_record}/decision`: the owner accepts or refuses a held record, and
 //! with it, when they say so, what belongs to it (013 AS6-4).
 
 use laravel::inertia;

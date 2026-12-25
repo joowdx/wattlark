@@ -115,7 +115,7 @@ async fn f003_as3_2_a_second_decision_is_refused(app: Application) {
         .unwrap();
     let request = latest_request(&sale).await;
     decide(&app, &p, &request, "reject", "").await;
-    app.post(format!("/void-requests/{}/decision", request.id))
+    app.post(format!("/voids/{}/decision", request.id))
         .acting_as(&p.owner)
         .from(&p.voids())
         .form([("outcome", "approve")])
@@ -127,7 +127,7 @@ async fn f003_as3_2_a_second_decision_is_refused(app: Application) {
 
     // Only the owner decides; owner screens are 403 to an attendant.
     let other = one_more_request(&p, &sale).await;
-    app.post(format!("/void-requests/{}/decision", other.id))
+    app.post(format!("/voids/{}/decision", other.id))
         .acting_as(&p.ana)
         .form([("outcome", "approve")])
         .await
@@ -182,7 +182,7 @@ async fn f003_as3_4_a_reason_is_required(app: Application) {
     let p = pos().await;
     let sale = one_sale(&app, &p).await;
     for bad in ["", "   ", &"x".repeat(201)] {
-        app.post(format!("/sales/{}/void-requests", sale.id))
+        app.post(format!("/sales/{}/voids", sale.id))
             .acting_as(&p.owner)
             .from(&p.counter())
             .form([("reason", bad)])
@@ -198,7 +198,7 @@ async fn f003_as3_4_a_reason_is_required(app: Application) {
         .await
         .unwrap();
     let request = latest_request(&sale).await;
-    app.post(format!("/void-requests/{}/decision", request.id))
+    app.post(format!("/voids/{}/decision", request.id))
         .acting_as(&p.owner)
         .from(&p.voids())
         .form([("outcome", "reject"), ("note", &"n".repeat(201))])
@@ -214,7 +214,7 @@ async fn f003_as3_5_one_live_void_per_sale(app: Application) {
     let p = pos().await;
     let sale = one_sale(&app, &p).await;
     let again = async |p: &Pos| {
-        app.post(format!("/sales/{}/void-requests", sale.id))
+        app.post(format!("/sales/{}/voids", sale.id))
             .acting_as(&p.owner)
             .from(&p.counter())
             .form([("reason", "again")])

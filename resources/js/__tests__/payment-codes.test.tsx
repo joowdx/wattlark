@@ -148,7 +148,7 @@ describe('a method from its code', () => {
     it('f015 AS1-1 shows what the code says and adds nothing yet', () => {
         addFrom(reading());
         expect(state.sent.map((s) => s.to)).toEqual([
-            'post /shops/shop-1/payment-code-readings',
+            'post /shops/shop-1/codes',
         ]);
         expect(state.sent[0].body.picture).toBeInstanceOf(File);
 
@@ -169,7 +169,7 @@ describe('a method from its code', () => {
         fireEvent.change(field('Name'), { target: { value: 'BPI Laundry' } });
         press('Add');
         expect(state.sent[1]).toEqual({
-            to: 'post /shops/shop-1/payment-methods',
+            to: 'post /shops/shop-1/payments',
             body: {
                 content: '000201…',
                 name: 'BPI Laundry',
@@ -279,7 +279,7 @@ describe('trying a code', () => {
             dialog
                 .getByRole('img', { name: 'Code for ₱1.00, BPI' })
                 .getAttribute('src'),
-        ).toBe('/payment-methods/bpi/code-trial?code_id=code-1');
+        ).toBe('/methods/bpi/trial?code_id=code-1');
     });
 
     it('f015 AS3-1 says that a code was not tried', () => {
@@ -295,7 +295,7 @@ describe('trying a code', () => {
         press(button);
         expect(state.sent).toEqual([
             {
-                to: 'post /payment-methods/bpi/code-trial',
+                to: 'post /methods/bpi/trial',
                 body: { code_id: 'code-1', worked },
             },
         ]);
@@ -359,7 +359,7 @@ describe('another code', () => {
         expect(field('Full name').value).toBe('');
         press('Change the account');
         expect(state.sent[1]).toEqual({
-            to: 'put /payment-methods/bpi/code',
+            to: 'put /methods/bpi/code',
             body: { content: '000201…', full_name: '', other_account: '1' },
         });
     });
@@ -382,7 +382,7 @@ describe('another code', () => {
         press('Add a code');
         read(reading());
         press('Use this code');
-        expect(state.sent[1].to).toBe('put /payment-methods/card/code');
+        expect(state.sent[1].to).toBe('put /methods/card/code');
     });
 
     it('f015 changes the full name only of a method with a code', () => {

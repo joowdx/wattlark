@@ -183,7 +183,7 @@ async fn f015_a_held_sale_shows_its_marks(app: Application) {
         outcomes(&app, &sent).await,
         ["stored", "stored", "reference_used"]
     );
-    app.get(kit.pos.path("/held-records"))
+    app.get(kit.pos.path("/held"))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()

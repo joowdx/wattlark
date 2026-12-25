@@ -206,7 +206,7 @@ impl Floor<'_> {
     }
 
     pub async fn unpaid(&self) -> AssertablePage {
-        self.owner_opens(&self.p.path("/unpaid-orders")).await
+        self.owner_opens(&self.p.path("/unpaid")).await
     }
 
     /// `user` asks from the app that `payment` be taken back.
@@ -224,7 +224,7 @@ impl Floor<'_> {
     }
 
     pub async fn answers(&self, request: &PaymentUndoRequest, outcome: Outcome) -> AssertablePage {
-        let url = format!("/payment-undo-requests/{}/decision", request.id);
+        let url = format!("/undos/{}/decision", request.id);
         let page = self.owner_posts(&url, &json!({ "outcome": outcome })).await;
         self.wait(SEC);
         page

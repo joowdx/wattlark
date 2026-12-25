@@ -32,7 +32,7 @@ async fn f016_as1_8_an_empty_list_says_so_and_offers_add_item(app: Application) 
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/items", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/prices", f.shop)).await;
     tab.must(
         "document.querySelector('main').innerText.includes('There are no items yet')",
         "it does not say so",
@@ -71,7 +71,7 @@ async fn f016_as1_9_one_row_for_each_item_in_a_narrow_window(app: Application) {
     t.clock.advance(60_000);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    let path = format!("/shops/{}/items", f.shop);
+    let path = format!("/shops/{}/prices", f.shop);
     tab.sign_in(&path).await;
 
     for width in [360, 480, 660, 820] {
@@ -186,7 +186,7 @@ async fn f016_fr017_the_picture_and_its_choices_at_every_width(app: Application)
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    let path = format!("/shops/{}/items", f.shop);
+    let path = format!("/shops/{}/prices", f.shop);
     tab.sign_in(&path).await;
 
     for width in [360, 480, 660, 820, 821, 1280] {
@@ -235,7 +235,7 @@ async fn f016_fr017_a_picture_is_chosen_by_keyboard_alone(app: Application) {
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/items", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/prices", f.shop)).await;
     let add = button("main", "Add item");
     tab.open_form(&add, "Add item").await;
     tab.choose("item-kind", "Service").await;

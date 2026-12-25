@@ -24,7 +24,7 @@ async fn f014_as8_11_a_payment_counts_until_its_undo_is_approved(app: Applicatio
         .await
         .equals("shift.expected.minor", 56_000)
         .equals("pendingVoids", 1);
-    let page = f.owner_opens(&f.p.path("/void-requests")).await;
+    let page = f.owner_opens(&f.p.path("/voids")).await;
     page.equals("requests.0.id", json!(refused.id))
         .equals("requests.0.reason", "Wrong order")
         .equals("requests.0.requested_by", "ana")

@@ -84,7 +84,7 @@ async fn f014_as6_6_a_held_sale_shows_its_number_and_name_and_keeps_both_when_ac
     assert_eq!(outcomes(&app, &sent).await, ["stored", held, held]);
 
     let page = async || {
-        app.get(kit.pos.path("/held-records"))
+        app.get(kit.pos.path("/held"))
             .acting_as(&kit.pos.owner)
             .await
             .assert_inertia()
@@ -98,18 +98,15 @@ async fn f014_as6_6_a_held_sale_shows_its_number_and_name_and_keeps_both_when_ac
         assert_eq!(row["content"]["name"], "Mrs. Reyes");
     }
     for (row, outcome) in waiting.iter().zip(["refuse", "accept"]) {
-        app.post(format!(
-            "/held-records/{}/decision",
-            row["id"].as_str().unwrap()
-        ))
-        .acting_as(&kit.pos.owner)
-        .form([
-            ("outcome", outcome),
-            ("reason", "Asked ana"),
-            ("anyway", "1"),
-        ])
-        .await
-        .assert_redirect();
+        app.post(format!("/held/{}/decision", row["id"].as_str().unwrap()))
+            .acting_as(&kit.pos.owner)
+            .form([
+                ("outcome", outcome),
+                ("reason", "Asked ana"),
+                ("anyway", "1"),
+            ])
+            .await
+            .assert_redirect();
     }
     let decided = rows(&page().await, "decided");
     let name = |outcome: &str| {

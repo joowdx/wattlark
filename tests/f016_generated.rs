@@ -91,7 +91,7 @@ async fn figures(app: &Application, k: &Kit, shift: &Shift, now: i64) -> Value {
             format!("/shifts/{}", shift.id),
             ["shift", "sales"].as_slice(),
         ),
-        (p.path("/item-sales"), &["rows", "total"]),
+        (p.path("/items"), &["rows", "total"]),
         (p.path("/stock"), &["rows"]),
         (
             format!("/items/{}/stock", k.product.id),
@@ -129,7 +129,7 @@ async fn figures(app: &Application, k: &Kit, shift: &Shift, now: i64) -> Value {
 
 async fn stock_in(app: &Application, k: &Kit, quantity: usize) {
     let before = count("stock_entries").await;
-    app.post(k.pos.path("/stock-entries"))
+    app.post(k.pos.path("/stock"))
         .acting_as(&k.pos.owner)
         .form([
             ("submit_key", laravel::str::random(20)),

@@ -40,7 +40,7 @@ async fn f010_as7_6_every_web_counter_route_refuses_an_attendant(app: Applicatio
     let writes = [
         p.path("/sales"),
         format!("/shifts/{}/closing", shift.id),
-        format!("/sales/{}/void-requests", sale.id),
+        format!("/sales/{}/voids", sale.id),
     ];
     for path in writes {
         app.post(&path)

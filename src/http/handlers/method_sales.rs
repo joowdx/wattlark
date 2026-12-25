@@ -1,4 +1,4 @@
-//! `GET /payment-methods/{payment_method}/sales`: the sales behind one method's total, in a shift, a
+//! `GET /methods/{payment_method}/sales`: the sales behind one method's total, in a shift, a
 //! day without one or a period, voided ones left out (015 AS4-5).
 
 use laravel::inertia::{self, Page, props};

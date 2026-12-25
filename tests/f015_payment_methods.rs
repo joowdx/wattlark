@@ -79,7 +79,7 @@ async fn f015_a_name_has_1_to_40_characters(app: Application) {
 #[laravel::test]
 async fn f015_as5_6_cash_is_not_a_method_to_change(app: Application) {
     let p = pos().await;
-    app.get(p.path("/payment-methods"))
+    app.get(p.path("/payments"))
         .acting_as(&p.owner)
         .await
         .assert_inertia()
@@ -147,7 +147,7 @@ async fn f015_each_change_adds_a_version_and_its_history_entry(app: Application)
 #[laravel::test]
 async fn f015_as1_11_an_attendant_is_refused(app: Application) {
     let p = pos().await;
-    let list = p.path("/payment-methods");
+    let list = p.path("/payments");
     app.get(&list).acting_as(&p.ana).await.assert_status(403);
     app.post(&list)
         .acting_as(&p.ana)
@@ -158,7 +158,7 @@ async fn f015_as1_11_an_attendant_is_refused(app: Application) {
         ])
         .await
         .assert_status(403);
-    app.patch(format!("/payment-methods/{}", p.gcash.method_id))
+    app.patch(format!("/methods/{}", p.gcash.method_id))
         .acting_as(&p.ana)
         .form([("active", "0")])
         .await
@@ -170,11 +170,11 @@ async fn f015_as1_11_an_attendant_is_refused(app: Application) {
 async fn f015_a_shop_or_method_that_does_not_exist_is_404(app: Application) {
     let p = pos().await;
     let none = laravel::str::uuid7();
-    app.get(format!("/shops/{none}/payment-methods"))
+    app.get(format!("/shops/{none}/payments"))
         .acting_as(&p.owner)
         .await
         .assert_not_found();
-    app.patch(format!("/payment-methods/{none}"))
+    app.patch(format!("/methods/{none}"))
         .acting_as(&p.owner)
         .form([("active", "0")])
         .await

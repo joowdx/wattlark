@@ -32,7 +32,7 @@ fn stock_in(kit: &Kit, ana: &Signed, seq: i64) -> Value {
 
 async fn assert_missing(app: &Application, kit: &Kit, expected: &[(i64, i64)]) {
     let page = app
-        .get(format!("/shops/{}/phones", kit.pos.shop.id))
+        .get(format!("/shops/{}/devices", kit.pos.shop.id))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia();

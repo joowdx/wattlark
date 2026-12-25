@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import SalesTabs from '@/components/SalesTabs';
 import SetupTabs from '@/components/SetupTabs';
 import { sectionHref } from '@/lib/nav';
+import pictures from '@/lib/sales-pictures.json';
+import { SALES } from '@/lib/sales';
+import setupPictures from '@/lib/setup-pictures.json';
 import type { SharedProps } from '@/types';
 
 // The tabs under a page's title (011 US4): their order, and what waits said in their names.
@@ -54,7 +57,7 @@ describe('the Sales tabs', () => {
         expect(names('Sales')).toEqual([
             'Shifts',
             'Voids',
-            'Item totals',
+            'Items',
             'Stock',
             'Machines',
             'Counter',
@@ -81,8 +84,8 @@ describe('the Sales tabs', () => {
         expect(names('Sales')).toEqual([
             'Shifts',
             'Voids, 2 waiting',
-            'Held records, 3 waiting',
-            'Item totals',
+            'Held, 3 waiting',
+            'Items',
             'Stock, 1 low or below zero',
             'Machines',
             'Counter',
@@ -90,6 +93,21 @@ describe('the Sales tabs', () => {
         expect(
             screen.getByRole('link', { name: 'Voids, 2 waiting' }).textContent,
         ).toBe('Voids2');
+    });
+});
+
+describe('the pages of Sales', () => {
+    it('f019 FR-033 no two have the same colour', () => {
+        const { shift, ...pages } = pictures;
+        const all = { ...pages, machines: setupPictures.machines };
+        const washes = Object.values(SALES).map(({ tint }) => tint);
+
+        expect(Object.keys(all).sort()).toEqual(Object.keys(SALES).sort());
+        expect(new Set(washes).size).toBe(washes.length);
+        expect(new Set(Object.values(all).map(({ light }) => light)).size).toBe(
+            washes.length,
+        );
+        expect(shift.light).toBe(pictures.shifts.light);
     });
 });
 

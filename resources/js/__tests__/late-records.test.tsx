@@ -221,7 +221,7 @@ describe('held records', () => {
             />,
         );
         expect(link().getAttribute('href')).toBe(
-            '/shops/shop-1/no-shift-sales/2026-12-24',
+            '/shops/shop-1/counter/2026-12-24',
         );
     });
 
@@ -401,11 +401,11 @@ describe('held records', () => {
         const body = { reason: 'She worked that day', anyway: false };
         expect(state.posted).toEqual([
             {
-                url: '/held-records/rec-1/decision',
+                url: '/held/rec-1/decision',
                 body: { ...body, outcome: 'refuse', with_waiting: false },
             },
             {
-                url: '/held-records/rec-1/decision',
+                url: '/held/rec-1/decision',
                 body: { ...body, outcome: 'accept', with_waiting: true },
             },
         ]);
@@ -474,18 +474,18 @@ describe('held records', () => {
 
     it('f013 AS6-4 the menu counts them, and leaves the page out until there was one', () => {
         const { rerender } = render(<SalesTabs current="shifts" />);
-        expect(screen.queryByText(/Held records/)).toBeNull();
+        expect(screen.queryByText(/^Held/)).toBeNull();
 
         state.props = { heldRecords: { waiting: 2, ever: true } };
         rerender(<SalesTabs current="shifts" />);
         const link = screen.getByRole('link', {
-            name: 'Held records, 2 waiting',
+            name: 'Held, 2 waiting',
         });
-        expect(link.getAttribute('href')).toBe('/shops/shop-1/held-records');
+        expect(link.getAttribute('href')).toBe('/shops/shop-1/held');
 
         state.props = { heldRecords: { waiting: 0, ever: true } };
         rerender(<SalesTabs current="shifts" />);
-        expect(screen.getByRole('link', { name: 'Held records' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Held' })).toBeTruthy();
     });
 });
 

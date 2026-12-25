@@ -21,7 +21,7 @@ async fn on_sale(p: &Pos) -> Vec<(String, i64)> {
 async fn f003_as2_5_a_price_change_applies_to_new_sales_only(app: Application) {
     let p = pos().await;
     let earlier = past_sale(&p, &p.wash, 6_000).await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     app.patch(format!("/items/{}", p.wash.id))
         .acting_as(&p.owner)
         .from(&list)
@@ -73,7 +73,7 @@ async fn f003_as2_5_a_price_change_applies_to_new_sales_only(app: Application) {
 async fn f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales(app: Application) {
     let p = pos().await;
     let earlier = past_sale(&p, &p.detergent, 1_500).await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     app.patch(format!("/items/{}", p.detergent.id))
         .acting_as(&p.owner)
         .from(&list)
@@ -105,7 +105,7 @@ async fn f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales(app: Ap
 #[laravel::test]
 async fn f003_as2_7_bad_prices_are_refused(app: Application) {
     let p = pos().await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     let items = count("catalogue_items").await;
     let prices = count("item_prices").await;
     for bad in ["-5", "0", "0.00", "1,000", "1.234", "abc", ""] {

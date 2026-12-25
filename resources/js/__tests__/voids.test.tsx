@@ -152,7 +152,7 @@ describe('voids', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
         expect(state.posted).toEqual([
             {
-                url: '/sales/sale-1/void-requests',
+                url: '/sales/sale-1/voids',
                 body: { reason: 'rang up twice' },
             },
         ]);
@@ -168,11 +168,11 @@ describe('voids', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Approve void' }));
         expect(state.posted).toEqual([
             {
-                url: '/void-requests/req-1/decision',
+                url: '/voids/req-1/decision',
                 body: { outcome: 'reject', note: 'ok' },
             },
             {
-                url: '/void-requests/req-1/decision',
+                url: '/voids/req-1/decision',
                 body: { outcome: 'approve', note: 'ok' },
             },
         ]);
@@ -206,7 +206,7 @@ describe('voids', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Undo payment' }));
         expect(state.posted).toEqual([
             {
-                url: '/payment-undo-requests/req-1/decision',
+                url: '/undos/req-1/decision',
                 body: { outcome: 'approve', note: '' },
             },
         ]);

@@ -264,12 +264,12 @@ async fn f013_as6_4_a_refused_answer_stays_on_the_held_records(app: Application)
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in(&format!("/shops/{}/shifts", f.shop)).await;
 
-    tab.click(&q("nav a[href$='/held-records']")).await;
+    tab.click(&q("nav a[href$='/held']")).await;
     let accept = button("main", "Accept");
     tab.must(format!("{accept} != null"), "no held record")
         .await;
     tab.click(&accept).await;
-    let told = "location.pathname.endsWith('/held-records') && document.querySelector('main').textContent.includes('Say why.')";
+    let told = "location.pathname.endsWith('/held') && document.querySelector('main').textContent.includes('Say why.')";
     tab.must(told, "the error is not shown on the page").await;
     chrome.close().await;
 }
@@ -374,7 +374,7 @@ async fn f016_as4_4_the_code_stays_until_it_is_closed(app: Application) {
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/phones", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/devices", f.shop)).await;
 
     for way_out in ["Done", "Close"] {
         tab.open_form(&button("main", "Enrol a device"), "Enrol a device")
@@ -475,7 +475,7 @@ async fn f016_fr024_a_refused_form_keeps_all_but_the_password(app: Application) 
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
-    for page in ["machines", "plugs", "attendants", "phones"] {
+    for page in ["machines", "plugs", "attendants", "devices"] {
         tab.open(&format!("/shops/{shop}/{page}")).await;
         assert!(!tab.form_is_open().await, "{page}: a form opened by itself");
         let empty = "document.querySelector('main [data-slot=empty] button') !== null

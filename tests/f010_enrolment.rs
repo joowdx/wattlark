@@ -24,9 +24,9 @@ async fn code(kit: &common::Kit, name: &str) -> String {
 #[laravel::test]
 async fn f010_as7_1_the_owner_sees_a_code_once_with_its_qr(app: Application) {
     let kit = kit().await;
-    let page = format!("/shops/{}/phones", kit.pos.shop.id);
+    let page = format!("/shops/{}/devices", kit.pos.shop.id);
     let response = app
-        .post(format!("/shops/{}/phones/enrolments", kit.pos.shop.id))
+        .post(format!("/shops/{}/devices/enrolments", kit.pos.shop.id))
         .acting_as(&kit.pos.owner)
         .from(&page)
         .form([("phone_name", "Till 2")])
@@ -58,7 +58,7 @@ async fn f010_as7_1_the_owner_sees_a_code_once_with_its_qr(app: Application) {
 async fn f010_as7_1_the_qr_link_carries_host_code_and_fingerprint(app: Application) {
     let kit = kit().await;
     let response = app
-        .post(format!("/shops/{}/phones/enrolments", kit.pos.shop.id))
+        .post(format!("/shops/{}/devices/enrolments", kit.pos.shop.id))
         .acting_as(&kit.pos.owner)
         .form([("phone_name", "Till 2")])
         .follow_redirects()
@@ -162,7 +162,7 @@ async fn f010_as7_1_redeeming_is_throttled(app: Application) {
 #[laravel::test]
 async fn f010_as7_1_no_code_is_made_for_a_name_in_use(app: Application) {
     let kit = kit().await;
-    let page = format!("/shops/{}/phones", kit.pos.shop.id);
+    let page = format!("/shops/{}/devices", kit.pos.shop.id);
     enrol(&app, &code(&kit, "Till 2").await).await;
     app.post(format!("{page}/enrolments"))
         .acting_as(&kit.pos.owner)

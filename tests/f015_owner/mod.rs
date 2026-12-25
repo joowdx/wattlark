@@ -18,14 +18,14 @@ pub type Form<'a> = [(&'a str, &'a str)];
 async fn sent(p: &Pos, request: TestRequest) -> AssertablePage {
     request
         .acting_as(&p.owner)
-        .from(&p.path("/payment-methods"))
+        .from(&p.path("/payments"))
         .follow_redirects()
         .await
         .assert_inertia()
 }
 
 pub async fn list(app: &Application, p: &Pos) -> Vec<Value> {
-    let page = app.get(p.path("/payment-methods")).acting_as(&p.owner);
+    let page = app.get(p.path("/payments")).acting_as(&p.owner);
     let page = page.await.assert_inertia();
     page.prop("methods").unwrap().as_array().unwrap().clone()
 }
@@ -38,7 +38,7 @@ pub async fn row(app: &Application, p: &Pos, name: &str) -> Value {
 }
 
 pub async fn add(app: &Application, p: &Pos, form: &Form<'_>) -> AssertablePage {
-    let request = app.post(p.path("/payment-methods")).form(form.to_vec());
+    let request = app.post(p.path("/payments")).form(form.to_vec());
     sent(p, request).await
 }
 
@@ -74,12 +74,12 @@ pub async fn change(
     method: &PaymentMethodVersion,
     form: &Form<'_>,
 ) -> AssertablePage {
-    let url = format!("/payment-methods/{}", method.method_id);
+    let url = format!("/methods/{}", method.method_id);
     sent(p, app.patch(url).form(form.to_vec())).await
 }
 
 pub async fn delete(app: &Application, p: &Pos, method: &PaymentMethodVersion) -> AssertablePage {
-    let url = format!("/payment-methods/{}", method.method_id);
+    let url = format!("/methods/{}", method.method_id);
     sent(p, app.delete(url)).await
 }
 
@@ -96,7 +96,7 @@ pub async fn read(
     }
     let picture = Attachment::from_data(picture, "code.png");
     let request = app
-        .post(p.path("/payment-code-readings"))
+        .post(p.path("/codes"))
         .form(form)
         .attach("picture", picture);
     sent(p, request).await
@@ -108,7 +108,7 @@ pub async fn give_code(
     method: &PaymentMethodVersion,
     form: &Form<'_>,
 ) -> AssertablePage {
-    let url = format!("/payment-methods/{}/code", method.method_id);
+    let url = format!("/methods/{}/code", method.method_id);
     sent(p, app.put(url).form(form.to_vec())).await
 }
 
@@ -119,7 +119,7 @@ pub async fn answer(
     method: &PaymentMethodVersion,
     worked: bool,
 ) -> AssertablePage {
-    let url = format!("/payment-methods/{}/code-trial", method.method_id);
+    let url = format!("/methods/{}/trial", method.method_id);
     let form = [
         ("code_id", method.code_id.unwrap().to_string()),
         ("worked", if worked { "1" } else { "0" }.to_owned()),

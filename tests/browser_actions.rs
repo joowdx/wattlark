@@ -84,19 +84,13 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
     .await;
     has(
         &tab,
-        &shop("/void-requests"),
+        &shop("/voids"),
         &["Approve void", "Reject"],
         &[&format!("void-note-{}", r.waiting.id)],
     )
     .await;
     let items = days("items");
-    has(
-        &tab,
-        &shop("/item-sales"),
-        &["Show"],
-        &[&items[0], &items[1]],
-    )
-    .await;
+    has(&tab, &shop("/items"), &["Show"], &[&items[0], &items[1]]).await;
     let stock = [
         "stock-from",
         "stock-to",
@@ -142,7 +136,7 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
         &[],
     )
     .await;
-    has(&tab, &shop("/items"), &["Add item", "Edit", "Retire"], &[]).await;
+    has(&tab, &shop("/prices"), &["Add item", "Edit", "Retire"], &[]).await;
     has(
         &tab,
         &shop("/attendants"),
@@ -150,7 +144,7 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
         &[],
     )
     .await;
-    has(&tab, &shop("/phones"), &["Enrol a device", "Revoke"], &[]).await;
+    has(&tab, &shop("/devices"), &["Enrol a device", "Revoke"], &[]).await;
     has(
         &tab,
         &shop("/settings"),
@@ -269,7 +263,7 @@ async fn f011_sc008_the_setup_pages_work(app: Application) {
     let renamed = "SELECT count(*) FROM machines WHERE name = 'Dryer 10'";
     assert_eq!(eventually(renamed, 1).await, 1, "not renamed");
 
-    tab.open(&shop("/items")).await;
+    tab.open(&shop("/prices")).await;
     tab.click(&button("main", "Add item")).await;
     tab.fill("#item-name", "Fold").await;
     tab.choose("item-kind", "Service").await;
@@ -301,7 +295,7 @@ async fn f011_sc008_the_setup_pages_work(app: Application) {
     press_in(&tab, "ben", "Enable").await;
     assert_eq!(eventually(off, 0).await, 0, "not enabled");
 
-    tab.open(&shop("/phones")).await;
+    tab.open(&shop("/devices")).await;
     press_in(&tab, "Old phone", "Revoke").await;
     confirm(&tab, "Revoke").await;
     let revoked = "SELECT count(*) FROM phones WHERE revoked_ms IS NOT NULL";

@@ -100,7 +100,7 @@ async fn f013_as7_8_a_disabled_attendant_opens_no_session(app: Application) {
 async fn f013_as7_8_a_revoked_tablet_opens_no_session(app: Application) {
     let kit = kit().await;
     let ana = sign_in(&app, "ana").await;
-    app.delete(format!("/phones/{}", kit.phone.id))
+    app.delete(format!("/devices/{}", kit.phone.id))
         .acting_as(&kit.pos.owner)
         .await
         .assert_redirect();

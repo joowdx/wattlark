@@ -4,14 +4,15 @@ import DateField from '@/components/DateField';
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Filters from '@/components/Filters';
-import Mosaic, { ONE_OF_EACH } from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
 import Picture from '@/components/Picture';
 import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import { Button } from '@/components/ui/button';
 import { ITEM_KINDS, counted } from '@/lib/labels';
 import { itemSales } from '@/lib/routes';
+import { salesLayout } from '@/lib/sales';
 import type { ItemKind, Money, SharedProps } from '@/types';
 
 type Row = {
@@ -52,8 +53,8 @@ export default function ItemSales({
         <>
             <SalesHeader
                 current="items"
-                title="Item totals"
-                picture={<Mosaic of={rows.length > 0 ? rows : ONE_OF_EACH} />}
+                title="Items"
+                picture={<SalesPicture page="items" />}
                 now={`${counted(rows.length, 'item')} · ${total.text}`}
                 about="What sold and for how much, without voids."
             />
@@ -112,7 +113,7 @@ export default function ItemSales({
                 <Empty>Nothing sold on these days.</Empty>
             ) : (
                 <DataTable
-                    label="Item totals"
+                    label="Items sold"
                     rows={rows}
                     rowKey={(r) => r.item_id}
                     columns={[
@@ -167,8 +168,4 @@ export default function ItemSales({
     );
 }
 
-ItemSales.layout = {
-    title: 'Item totals',
-    section: 'sales',
-    tint: '#7A1B4C',
-};
+ItemSales.layout = salesLayout('items');

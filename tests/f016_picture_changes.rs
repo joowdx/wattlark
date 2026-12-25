@@ -57,7 +57,7 @@ async fn f016_as3_2_every_page_shows_the_new_picture(app: Application) {
     let items = counter.prop("items").unwrap().as_array().unwrap();
     let tile = items.iter().find(|i| i["name"] == "Detergent").unwrap();
     assert_eq!(picture(tile), new);
-    let totals = fx.page(&app, &p.path("/item-sales")).await;
+    let totals = fx.page(&app, &p.path("/items")).await;
     assert_eq!(picture(&totals.prop("rows").unwrap()[0]), new);
     let shift = format!("/shifts/{}", sale.shift_id.unwrap());
     let shift = fx.page(&app, &shift).await;

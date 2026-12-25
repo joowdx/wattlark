@@ -1,4 +1,4 @@
-//! `GET /shops/{shop}/item-sales`: what each item sold over a range of the shop's days, voided
+//! `GET /shops/{shop}/items`: what each item sold over a range of the shop's days, voided
 //! sales left out (003 AS4-5).
 
 use laravel::inertia::{self, Page, props};

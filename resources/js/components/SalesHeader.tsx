@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import SalesTabs from '@/components/SalesTabs';
-import type { SalesPage } from '@/components/SalesTabs';
 import TabbedHeader from '@/components/TabbedHeader';
+import type { SalesPage } from '@/lib/sales';
 
 /** The top of every page of Sales, also of one that is opened from a tab's page. */
 export default function SalesHeader({

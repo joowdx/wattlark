@@ -172,7 +172,7 @@ async fn f014_fr032_a_used_reference_is_refused_online_and_held_when_it_waited(a
     refused(&app, &ana.token, "payment", data.clone(), "reference_used").await;
     let waited = [ana.record(4, "payment", from + MINUTE, data)];
     assert_eq!(outcomes(&app, &waited).await, ["reference_used"]);
-    let page = owner_page(&app, &kit, "held-records").await;
+    let page = owner_page(&app, &kit, "held").await;
     page.assert_inertia()
         .equals("open.0.content.type", "payment")
         .equals("open.0.content.order.number", 1)
@@ -221,7 +221,7 @@ async fn f014_fr035_an_attendant_asks_to_undo_a_payment_of_their_open_shift(app:
     refused(&app, &ana.token, "payment_undo", undo(3), "void_live").await;
     let again = [ana.record(5, "payment_undo", from + MINUTE, undo(3))];
     assert_eq!(outcomes(&app, &again).await, ["void_live"]);
-    let page = owner_page(&app, &kit, "held-records").await;
+    let page = owner_page(&app, &kit, "held").await;
     page.assert_inertia()
         .equals("open.0.content.type", "payment_undo")
         .equals("open.0.content.reason", "Wrong order")

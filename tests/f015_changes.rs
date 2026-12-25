@@ -28,7 +28,7 @@ async fn f015_as5_1_old_sales_keep_their_account_after_a_new_code(app: Applicati
     let new = current(&p, "Bank").await;
     sell_by(&app, &p, new.id, Some("0012345678902")).await;
 
-    let url = format!("/payment-methods/{}/sales?from=2020-01-01", old.method_id);
+    let url = format!("/methods/{}/sales?from=2020-01-01", old.method_id);
     let page = app.get(url).acting_as(&p.owner).await.assert_inertia();
     let sales = page.prop("sales").unwrap().as_array().unwrap();
     let mut ends: Vec<_> = sales

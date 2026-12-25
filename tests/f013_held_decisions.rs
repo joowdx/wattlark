@@ -28,11 +28,11 @@ async fn record(seq: i64) -> PhoneRecord {
 }
 
 fn page(kit: &Kit) -> String {
-    format!("/shops/{}/held-records", kit.pos.shop.id)
+    format!("/shops/{}/held", kit.pos.shop.id)
 }
 
 fn decide(app: &Application, kit: &Kit, id: Uuid, answer: &[(&str, &str)]) -> TestRequest {
-    app.post(format!("/held-records/{id}/decision"))
+    app.post(format!("/held/{id}/decision"))
         .acting_as(&kit.pos.owner)
         .from(&page(kit))
         .form(answer.to_vec())
@@ -355,14 +355,14 @@ async fn f013_held_an_attendant_who_never_signed_in_there(app: Application) {
 async fn f013_held_only_the_owner_decides(app: Application) {
     let (kit, _, _) = revoked(&app).await;
     let held = record(3).await;
-    app.post(format!("/held-records/{}/decision", held.id))
+    app.post(format!("/held/{}/decision", held.id))
         .acting_as(&kit.pos.ana)
         .form([("outcome", "accept"), ("reason", "Mine")])
         .await
         .assert_status(403);
     // One that was stored, and one that does not exist.
     for id in [record(2).await.id, Uuid::nil()] {
-        app.post(format!("/held-records/{id}/decision"))
+        app.post(format!("/held/{id}/decision"))
             .acting_as(&kit.pos.owner)
             .form([("outcome", "accept"), ("reason", "Mine")])
             .await

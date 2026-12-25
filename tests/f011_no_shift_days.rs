@@ -47,7 +47,7 @@ fn minor(value: &Value) -> i64 {
 }
 
 async fn void_by_owner(app: &Application, p: &Pos, sale: &Sale) {
-    app.post(format!("/sales/{}/void-requests", sale.id))
+    app.post(format!("/sales/{}/voids", sale.id))
         .acting_as(&p.owner)
         .from(&p.counter())
         .form([("reason", "wrong item")])
@@ -72,7 +72,7 @@ async fn f011_as2_1_item_totals_count_the_owners_sales(app: Application) {
             .map(|r| r["quantity"].as_i64().unwrap())
     };
     for (from, to, expected) in [(DAY, DAY, 3), (NEXT, NEXT, 4), (DAY, NEXT, 7)] {
-        let url = p.path(&format!("/item-sales?from={from}&to={to}"));
+        let url = p.path(&format!("/items?from={from}&to={to}"));
         let page = owner_page(&app, &p, &url).await;
         assert_eq!(washes(page), Some(expected), "{from} to {to}");
     }
@@ -171,7 +171,7 @@ async fn f011_as2_6_the_row_opens_the_days_sales(app: Application) {
     let shift = open_shift(&app, &p.ana, &p).await;
     owner_sells(&app, &p, Some(&shift), None, &[p.line(&p.dry, 1).await]).await;
 
-    let url = p.path(&format!("/no-shift-sales/{DAY}"));
+    let url = p.path(&format!("/counter/{DAY}"));
     let page = owner_page(&app, &p, &url).await;
     page.component("Shifts/NoShift")
         .equals("date", DAY)
@@ -187,12 +187,12 @@ async fn f011_as2_6_the_row_opens_the_days_sales(app: Application) {
 
     app.get(&url).acting_as(&p.ana).await.assert_status(403);
     for wrong in ["2026-13-01", "2026-02-30", "yesterday", "2026-12-1"] {
-        app.get(p.path(&format!("/no-shift-sales/{wrong}")))
+        app.get(p.path(&format!("/counter/{wrong}")))
             .acting_as(&p.owner)
             .await
             .assert_status(404);
     }
-    owner_page(&app, &p, &p.path(&format!("/no-shift-sales/{NEXT}")))
+    owner_page(&app, &p, &p.path(&format!("/counter/{NEXT}")))
         .await
         .has_count("sales", 0);
 }
@@ -214,7 +214,7 @@ async fn f011_as2_6_a_sale_near_midnight_is_on_the_shops_day(app: Application) {
     for (day, sale) in [(DAY, &late), (NEXT, &early)] {
         let listed = shifts_page(&app, &p, &format!("from={day}&to={day}")).await;
         assert_eq!(no_shift(&listed)[0]["last_ms"], json!(sale.ts_ms), "{day}");
-        owner_page(&app, &p, &p.path(&format!("/no-shift-sales/{day}")))
+        owner_page(&app, &p, &p.path(&format!("/counter/{day}")))
             .await
             .has_count("sales", 1)
             .equals("sales.0.id", sale.id.to_string());
@@ -253,14 +253,14 @@ async fn f011_as2_6_two_owners_have_a_row_each(app: Application) {
 
     let url = |owner: &Value| {
         let id = owner.as_str().expect("owner_id");
-        p.path(&format!("/no-shift-sales/{DAY}?owner={id}"))
+        p.path(&format!("/counter/{DAY}?owner={id}"))
     };
     let one = owner_page(&app, &p, &url(&rows[0]["owner_id"])).await;
     one.equals("sold_by", "partner")
         .has_count("sales", 1)
         .equals("sales.0.id", theirs.id.to_string())
         .equals("cash.minor", 700);
-    let both = owner_page(&app, &p, &p.path(&format!("/no-shift-sales/{DAY}"))).await;
+    let both = owner_page(&app, &p, &p.path(&format!("/counter/{DAY}"))).await;
     both.equals("sold_by", "owner, partner")
         .has_count("sales", 2)
         .equals("cash.minor", 6_700);

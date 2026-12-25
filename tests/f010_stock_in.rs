@@ -90,7 +90,7 @@ async fn f010_as4_1_a_retried_submission_is_stored_once(app: Application) {
 #[laravel::test]
 async fn f010_as4_1_the_owner_records_a_delivery_in_the_browser(app: Application) {
     let kit = kit().await;
-    app.post(format!("/shops/{}/stock-entries", kit.pos.shop.id))
+    app.post(format!("/shops/{}/stock", kit.pos.shop.id))
         .acting_as(&kit.pos.owner)
         .form([
             ("submit_key", "stock-0001-0001-01"),
@@ -125,7 +125,7 @@ async fn f010_as4_3_the_owner_reverses_a_mistake_and_the_original_stays(app: App
     )
     .await;
     let id = body["entries"][0]["id"].as_str().unwrap().to_owned();
-    let path = format!("/stock-entries/{id}/reversal");
+    let path = format!("/entries/{id}/reversal");
 
     app.post(&path)
         .acting_as(&kit.pos.owner)
@@ -184,7 +184,7 @@ async fn f010_as4_3_an_attendant_cannot_reverse(app: Application) {
     )
     .await;
     let path = format!(
-        "/stock-entries/{}/reversal",
+        "/entries/{}/reversal",
         body["entries"][0]["id"].as_str().unwrap()
     );
     let status = api_post(&app, &path, &token, json!({ "note": "mine" }))

@@ -88,7 +88,7 @@ async fn f014_as6_6_the_number_of_a_held_sale_is_not_given_again_until_it_is_ref
 
     let sale = PhoneRecord::query().filter(PhoneRecord::record_key.eq(key(2)));
     let sale = sale.first_or_fail().await.unwrap().id;
-    app.post(format!("/held-records/{sale}/decision"))
+    app.post(format!("/held/{sale}/decision"))
         .acting_as(&kit.pos.owner)
         .form([("outcome", "refuse"), ("reason", "Entered twice")])
         .await

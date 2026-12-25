@@ -7,8 +7,8 @@ current look if this is built before 011 US4. Owner only.
 
 | Route | Handler | Notes |
 |---|---|---|
-| `GET /shops/{shop}/held-records` | `held_records::index` | open ones first, then the last 50 decided |
-| `POST /held-records/{phone_record}/decision` | `held_decisions::store` | behind the history check |
+| `GET /shops/{shop}/held` | `held_records::index` | open ones first, then the last 50 decided |
+| `POST /held/{phone_record}/decision` | `held_decisions::store` | behind the history check |
 
 `POST` takes `outcome` (`accept`, `refuse`), `reason` (1 to 200 characters), `with_waiting` (also
 decide the records that wait for this one) and `anyway` (accept although the reference is already

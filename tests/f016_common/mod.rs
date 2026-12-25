@@ -36,7 +36,7 @@ pub fn with(mut form: Vec<(String, String)>, picture: &[(&str, &str)]) -> Vec<(S
 
 impl Fx {
     pub fn list(&self) -> String {
-        format!("/shops/{}/items", self.shop.id)
+        format!("/shops/{}/prices", self.shop.id)
     }
 
     /// The Price list after the form was sent.

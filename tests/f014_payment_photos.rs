@@ -44,7 +44,7 @@ async fn paid_with_a_photo(f: &Floor<'_>) -> LaterPayment {
 }
 
 fn address(payment: &LaterPayment) -> String {
-    format!("/payments/{}/receipt-photo", payment.id)
+    format!("/payments/{}/photo", payment.id)
 }
 
 #[laravel::test]
@@ -55,7 +55,7 @@ async fn f014_as8_8_the_owner_sees_the_photo_of_a_later_payment(app: Application
     let get = || app.get(address(&payment));
     get().acting_as(&f.p.owner).await.assert_ok();
     get().acting_as(&f.p.ben).await.assert_status(403);
-    let sale = format!("/sales/{}/receipt-photo", payment.sale_id);
+    let sale = format!("/sales/{}/photo", payment.sale_id);
     let of_the_sale = app.get(sale).acting_as(&f.p.owner).await;
     of_the_sale.assert_status(404);
 }

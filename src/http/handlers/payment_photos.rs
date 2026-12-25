@@ -1,4 +1,4 @@
-//! `GET /payments/{later_payment}/receipt-photo` (014 US8), for the owner and for the app.
+//! `GET /payments/{later_payment}/photo` (014 US8), for the owner; for the app at `receipt-photo`.
 
 use laravel::http::Response;
 use laravel::prelude::*;

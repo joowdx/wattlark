@@ -132,7 +132,7 @@ async fn f013_as6_4_a_revoke_ends_every_sign_in_on_the_tablet(app: Application) 
     let kit = kit().await;
     let (ana, ben) = (sign_in(&app, "ana").await, sign_in(&app, "ben").await);
     let since = now_ms();
-    app.delete(format!("/phones/{}", kit.phone.id))
+    app.delete(format!("/devices/{}", kit.phone.id))
         .acting_as(&kit.pos.owner)
         .await
         .assert_redirect();
