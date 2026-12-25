@@ -65,6 +65,9 @@ The shop's own data and tablet are rebuilt and updated once at the end, on the o
 
 ## Results (2026-12-25)
 
+- Automated checks: all pass but the ones of parity for 015/AS8-11 and for 020, which wait for their own specs. Some
+  tests passed only when run again: those that measure time while everything else ran, and those that found the
+  database locked at their start (005, 011, 014, 015, 017).
 - M1: versions 7 to 11 over each other: 0 enrolments, 0 records lost.
 - M2: rebuild with yes, server start, web sign-in, a shift opened and a sale on the enrolled emulator: 24 s, 22 s of them
   after the server was up.

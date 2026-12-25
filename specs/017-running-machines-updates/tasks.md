@@ -248,7 +248,7 @@ anything up.
 - [X] T048 [P] Read every new text in `android/app/src/main/res/values/strings.xml`, `resources/js/` and
   `src/console/rebuild.rs` against the contracts: the same words, plain, and "device", never "phone"
 - [X] T049 [P] Write `wattlark:rebuild` into `README.md`: when it is needed, how it is run, where the copy is
-- [ ] T050 Run every automated check of `specs/017-running-machines-updates/quickstart.md`, the whole suites included
+- [X] T050 Run every automated check of `specs/017-running-machines-updates/quickstart.md`, the whole suites included
 - [X] T051 Measure M1 and M2 on an emulator and a copy of data, and write the results into
   `specs/017-running-machines-updates/quickstart.md`. Needs T050
 - [X] T052 Do steps 1 to 10 of `specs/017-running-machines-updates/quickstart.md` by hand on a check server. Needs
