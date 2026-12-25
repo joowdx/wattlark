@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { useChartGestures } from '@/hooks/useChartGestures';
 import type { Gesture } from '@/lib/chartWindow';
+import { wattsText } from '@/lib/power';
 import { timeOfDay } from '@/lib/time';
 
 export type PowerPoint = { ts_ms: number; power_w: number };
@@ -38,11 +39,6 @@ export function bandBoxes(
             },
         ];
     });
-}
-
-/** Watts with a thousands separator: `1,903 W`. */
-export function wattsText(w: number): string {
-    return `${Math.round(w).toLocaleString('en-US')} W`;
 }
 
 /** The top of the scale: four even steps that clear the peak. */

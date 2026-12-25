@@ -31,6 +31,19 @@ export function stateText(labels: Labels, code: string): string {
     return labels.states[code] ?? 'Unknown state';
 }
 
+/** The causes that are not the plug's own, so its gap reads No reading (009 FR-007). */
+const SERVER_SIDE = ['server_offline', 'router_unreachable'];
+
+/** A plug's own state, as the server words it on Plugs. */
+export function plugStateText(
+    labels: Labels,
+    plug: { state: string; gap_cause: string | null },
+): string {
+    return plug.state === 'gap' && SERVER_SIDE.includes(plug.gap_cause ?? '')
+        ? statusText(labels, 'no_reading')
+        : stateText(labels, plug.state);
+}
+
 /** A machine's one status (spec 009). */
 export function statusText(labels: Labels, code: string): string {
     return labels.statuses?.[code] ?? 'Unknown status';
@@ -40,6 +53,9 @@ export function statusText(labels: Labels, code: string): string {
 export function cycleText(labels: Labels, code: string): string {
     return labels.cycles?.[code] ?? `Other (${code})`;
 }
+
+export const cyclesTodayText = (count: number) =>
+    count === 1 ? '1 cycle today' : `${count} cycles today`;
 
 /** The flag codes a cycle carries, in reading order. */
 export function cycleFlags(cycle: {

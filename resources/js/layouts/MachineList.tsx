@@ -8,6 +8,7 @@ import {
 import { useFrameMachines } from '@/hooks/useFrameMachines';
 import type { LiveMachine } from '@/hooks/useFrameMachines';
 import { statusText, useLabels } from '@/lib/labels';
+import { wattsText } from '@/lib/power';
 import { machineReadings } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { CurrentShop, Frame } from '@/types';
@@ -77,8 +78,7 @@ function Row({ machine, shopId }: { machine: LiveMachine; shopId: string }) {
                             <span data-status={status?.code ?? 'no_plug'}>
                                 {word}
                             </span>
-                            {watts !== null &&
-                                ` · ${Math.round(watts).toLocaleString('en-US')} W`}
+                            {watts !== null && ` · ${wattsText(watts)}`}
                         </span>
                     </span>
                 </Link>

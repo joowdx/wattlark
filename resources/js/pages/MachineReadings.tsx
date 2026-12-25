@@ -8,7 +8,7 @@ import MachineStatusBadge, {
 } from '@/components/MachineStatusBadge';
 import PageHeader from '@/components/PageHeader';
 import { machineColour, MachinePicture } from '@/components/Picture';
-import PowerChart, { wattsText } from '@/components/PowerChart';
+import PowerChart from '@/components/PowerChart';
 import ReadingStats from '@/components/ReadingStats';
 import ReadingsTable from '@/components/ReadingsTable';
 import type { Row } from '@/components/ReadingsTable';
@@ -20,10 +20,11 @@ import type { DeviceLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
 import { useShownWindow } from '@/hooks/useShownWindow';
 import type { ReadingWindow, Series, Totals } from '@/hooks/useReadingsView';
+import { needsLook } from '@/lib/fixes';
 import { cycleText, useLabels } from '@/lib/labels';
+import { wattsText } from '@/lib/power';
 import { machineReadings, shopStatuses } from '@/lib/routes';
 import { fmtInZone } from '@/lib/time';
-import type { StatusMachine } from '@/pages/Status';
 import type { Limits } from '@/lib/chartWindow';
 import type {
     Cycle,
@@ -31,6 +32,7 @@ import type {
     MachineStay,
     SharedProps,
 } from '@/types';
+import type { StatusMachine } from '@/types/status';
 
 /**
  * One machine's readings over a window the owner chooses (008): the chart, cycles, totals and the
@@ -180,7 +182,7 @@ export default function MachineReadings(props: {
                             className="mt-1 text-sm"
                         />
                     )}
-                    {status.code === 'offline' && (
+                    {device && needsLook(status) && (
                         <div className="mt-1 text-sm">
                             <OfflineDetail status={status} />
                         </div>

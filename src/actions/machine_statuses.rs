@@ -56,7 +56,6 @@ impl From<&Cycle> for CycleNote {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct NextStep {
-    pub text: String,
     pub href: String,
 }
 
@@ -201,23 +200,14 @@ pub fn derive(i: &StatusInputs, now_ms: i64) -> MachineStatus {
     }
 }
 
-/// What the owner can do about an Offline plug (contract `next` by cause).
+/// Where the owner puts an Offline plug right (contract `next` by cause); the page has the words.
 pub fn next_step(cause: GapCause, shop: Uuid, account: Option<Uuid>) -> Option<NextStep> {
-    let step = |text: &str, href: String| {
-        Some(NextStep {
-            text: text.to_owned(),
-            href,
-        })
+    let anchor = match cause {
+        GapCause::PlugUnreachable | GapCause::PlugRestarted => "scan".to_owned(),
+        GapCause::AuthFailed => format!("account-{}", account?),
+        _ => return None,
     };
-    match cause {
-        GapCause::PlugUnreachable | GapCause::PlugRestarted => step(
-            "Check the plug has power, then scan for its address.",
-            format!("/shops/{shop}/plugs#scan"),
-        ),
-        GapCause::AuthFailed => step(
-            "Re-enter the account password.",
-            format!("/shops/{shop}/plugs#account-{}", account?),
-        ),
-        _ => None,
-    }
+    Some(NextStep {
+        href: format!("/shops/{shop}/plugs#{anchor}"),
+    })
 }

@@ -1,4 +1,4 @@
-import { wattsText } from '@/components/PowerChart';
+import { wattsText } from '@/lib/power';
 import type { Row } from '@/components/ReadingsTable';
 import { ShopTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';

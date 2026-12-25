@@ -1,53 +1,28 @@
 import { usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactNode } from 'react';
 import Empty from '@/components/Empty';
-import MachineCard, { needsLook } from '@/components/MachineCard';
+import FitPlug from '@/components/FitPlug';
+import type { Fitting } from '@/components/FitPlug';
+import MachineCard from '@/components/MachineCard';
 import PageHeader from '@/components/PageHeader';
+import Problems from '@/components/Problems';
 import SectionHeading from '@/components/SectionHeading';
+import UnassignedPlugs from '@/components/UnassignedPlugs';
 import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
-import type { DeviceLive, LiveReading, MachineLive } from '@/hooks/useLiveShop';
+import type { DeviceLive, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
+import { needsLook } from '@/lib/fixes';
 import { statusText, useLabels } from '@/lib/labels';
-import {
-    machineReadings,
-    machines as machineRoutes,
-    plugs,
-} from '@/lib/routes';
+import { machineReadings, plugs } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import type { Cycle, MachineLoad, MachineStatus, SharedProps } from '@/types';
+import type { SharedProps } from '@/types';
+import type { StatusDevice, StatusMachine } from '@/types/status';
 
-type Reading = Required<Omit<LiveReading, 'device_id' | 'machine_id'>>;
-
-export type StatusDevice = {
-    id: string;
-    mac: string;
-    model: string | null;
-    ip: string | null;
-    enabled: boolean;
-    state: string;
-    gap_cause: string | null;
-    since_ms: number;
-    last_reading: Reading | null;
-    /** The last minute's stored watts, one a second, oldest first. */
-    strip: (number | null)[];
-};
-
-export type StatusMachine = {
-    id: string;
-    name: string;
-    kind: string;
-    device: StatusDevice | null;
-    /** The open cycle and today's count (spec 002). */
-    cycle: Cycle | null;
-    cycles_today: number;
-    /** The machine's one status (spec 009). */
-    status: MachineStatus;
-    /** The orders in it (014); null when it is empty. */
-    load: MachineLoad | null;
-};
-
-/** Every machine as it is now, then the plugs on no machine (005 AS2-1 to AS2-5). */
+/**
+ * Every machine as it is now, what needs a look with what to do about it, and the plugs on no
+ * machine (005 AS2-1 to AS2-5, 019 US4).
+ */
 export default function Status({
     machines,
     unassigned,
@@ -63,15 +38,13 @@ export default function Status({
     const labels = useLabels();
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
+    const [fitting, setFitting] = useState<Fitting | null>(null);
 
     useQueueNews(['machines']);
 
-    const devices = useMemo(
-        () => [
-            ...machines.flatMap((m) => (m.device ? [m.device] : [])),
-            ...unassigned,
-        ],
-        [machines, unassigned],
+    const fitted = useMemo(
+        () => machines.flatMap((m) => (m.device ? [m.device] : [])),
+        [machines],
     );
     const initial = useMemo(() => {
         const statusOf = new Map(
@@ -81,7 +54,7 @@ export default function Status({
         );
 
         return Object.fromEntries(
-            devices.map((d): [string, DeviceLive] => [
+            [...fitted, ...unassigned].map((d): [string, DeviceLive] => [
                 d.id,
                 {
                     state: {
@@ -94,7 +67,7 @@ export default function Status({
                 },
             ]),
         );
-    }, [machines, devices]);
+    }, [machines, fitted, unassigned]);
     const initialMachines = useMemo(
         () =>
             Object.fromEntries(
@@ -115,7 +88,8 @@ export default function Status({
     /** The live view of a plug: its state and status, and its reading unless old or not recording. */
     const view = (d: StatusDevice) => {
         const l = live.device(d.id);
-        const state = d.enabled ? (l.state?.state ?? d.state) : 'disabled';
+        const now = d.enabled ? (l.state ?? d) : { ...d, state: 'disabled' };
+        const state = now.state;
         const reading = l.reading;
         const shown =
             reading &&
@@ -127,25 +101,29 @@ export default function Status({
 
         return {
             state,
+            gap_cause: now.gap_cause,
+            since_ms: now.since_ms,
             status: l.state?.status ?? null,
             reading: shown,
             ageMs: shown ? live.ageMs(d.id) : null,
         };
     };
     const strip = useStrip(
-        devices.map((d) => d.id),
+        fitted.map((d) => d.id),
         (id) => {
-            const d = devices.find((x) => x.id === id);
+            const d = fitted.find((x) => x.id === id);
 
             return d ? (view(d).reading?.power_w ?? null) : null;
         },
-        (id) => devices.find((d) => d.id === id)?.strip ?? [],
+        (id) => fitted.find((d) => d.id === id)?.strip ?? [],
     );
 
     const now = machines.map((m) => ({
         ...m,
         status: (m.device && view(m.device).status) || m.status,
+        cycles_today: live.machine(m.id).cycles_today,
     }));
+    const spare = unassigned.map((d) => ({ ...d, ...view(d) }));
     const groups = {
         running: now.filter((m) => m.status.code === 'running'),
         ready: now.filter(
@@ -161,22 +139,12 @@ export default function Status({
         return (
             <MachineCard
                 key={m.id}
-                id={m.device ? `device-${m.device.id}` : `machine-${m.id}`}
+                id={m.device ? `device-${m.device.id}` : undefined}
                 name={m.name}
                 kind={m.kind}
                 href={machineReadings.index.url(shopId, m.id)}
-                status={
-                    m.status.code === 'no_plug'
-                        ? {
-                              ...m.status,
-                              next: m.status.next ?? {
-                                  text: 'Fit a plug',
-                                  href: machineRoutes.index.url(shopId),
-                              },
-                          }
-                        : m.status
-                }
-                state={v?.state ?? 'unassigned'}
+                status={m.status}
+                state={v?.state}
                 watts={v?.reading?.power_w ?? null}
                 volts={v?.reading?.voltage_v}
                 amps={v?.reading?.current_a}
@@ -184,12 +152,14 @@ export default function Status({
                 nowMs={live.now}
                 tz={tz}
                 strip={m.device ? strip(m.device.id) : []}
-                cyclesToday={live.machine(m.id).cycles_today}
+                cyclesToday={m.cycles_today}
                 load={m.load}
             />
         );
     };
     const count = groups.running.length;
+    const ready = groups.ready.length;
+    const look = groups.look.length;
 
     return (
         <>
@@ -197,13 +167,16 @@ export default function Status({
                 label="Status"
                 title={count === 0 ? 'Nothing is running' : `${count} running`}
             >
-                {[
-                    groups.ready.length > 0 && `${groups.ready.length} ready`,
-                    groups.look.length > 0 &&
-                        `${groups.look.length} ${groups.look.length === 1 ? 'needs' : 'need'} a look`,
-                ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                {ready > 0 && `${ready} ready`}
+                {ready > 0 && look > 0 && ' · '}
+                {look > 0 && (
+                    <a
+                        href="#look-heading"
+                        className="-my-2.5 inline-flex min-h-11 items-center underline underline-offset-4"
+                    >
+                        {look} {look === 1 ? 'needs' : 'need'} a look
+                    </a>
+                )}
             </PageHeader>
             <p data-moved aria-live="polite" className="sr-only">
                 {moved
@@ -223,42 +196,64 @@ export default function Status({
                 </Empty>
             )}
 
-            <Group id="running" title="Running" className={LARGE}>
-                {groups.running.map(card)}
-            </Group>
-            <Group id="ready" title="Ready" className={SMALL}>
-                {groups.ready.map(card)}
-            </Group>
-            <Group id="look" title="Needs a look" className={LARGE}>
-                {groups.look.map(card)}
-            </Group>
-            <Group
-                id="unassigned"
-                title="Unassigned plugs"
-                note="Plugs on no machine."
-                className={SMALL}
-            >
-                {unassigned.map((d) => {
-                    const v = view(d);
-
-                    return (
-                        <MachineCard
-                            key={d.id}
-                            id={`device-${d.id}`}
-                            name={[d.mac, d.ip].filter(Boolean).join(' · ')}
-                            status={null}
-                            state={v.state}
-                            watts={v.reading?.power_w ?? null}
-                            volts={v.reading?.voltage_v}
-                            amps={v.reading?.current_a}
-                            ageMs={v.ageMs}
-                            nowMs={live.now}
-                            tz={tz}
-                            strip={strip(d.id)}
-                        />
-                    );
-                })}
-            </Group>
+            {count > 0 && (
+                <Section id="running" title="Running">
+                    <div className={cn('grid', LARGE)}>
+                        {groups.running.map(card)}
+                    </div>
+                </Section>
+            )}
+            {ready > 0 && (
+                <Section id="ready" title="Ready">
+                    <div className={cn('grid', SMALL)}>
+                        {groups.ready.map(card)}
+                    </div>
+                </Section>
+            )}
+            {look > 0 && (
+                <Section
+                    id="look"
+                    title="Needs a look"
+                    note="Nothing is recorded for these until they are fixed."
+                >
+                    <Problems
+                        machines={groups.look}
+                        nowMs={live.now}
+                        tz={tz}
+                        onFit={
+                            spare.length > 0
+                                ? (m) => setFitting({ machineId: m.id })
+                                : undefined
+                        }
+                    />
+                </Section>
+            )}
+            {spare.length > 0 && (
+                <Section
+                    id="unassigned"
+                    title="Unassigned plugs"
+                    note="No cycles are counted for a plug until it is on a machine."
+                >
+                    <UnassignedPlugs
+                        plugs={spare}
+                        nowMs={live.now}
+                        tz={tz}
+                        onFit={
+                            machines.length > 0
+                                ? (p) => setFitting({ plugId: p.id })
+                                : undefined
+                        }
+                    />
+                </Section>
+            )}
+            {fitting && machines.length > 0 && (
+                <FitPlug
+                    from={fitting}
+                    plugs={spare}
+                    machines={now}
+                    onClose={() => setFitting(null)}
+                />
+            )}
         </>
     );
 }
@@ -270,24 +265,17 @@ const LARGE =
 const SMALL =
     'grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-2 -mx-3 phone:-mx-2.5 phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]';
 
-/** Machines in the same way of being; nothing at all when there are none. */
-function Group({
+function Section({
     id,
     title,
     note,
-    className,
     children,
 }: {
     id: string;
     title: string;
     note?: string;
-    className: string;
-    children: ReactElement[];
+    children: ReactNode;
 }) {
-    if (children.length === 0) {
-        return null;
-    }
-
     return (
         <section
             aria-labelledby={`${id}-heading`}
@@ -296,7 +284,7 @@ function Group({
             <SectionHeading id={`${id}-heading`} note={note}>
                 {title}
             </SectionHeading>
-            <div className={cn('grid', className)}>{children}</div>
+            {children}
         </section>
     );
 }

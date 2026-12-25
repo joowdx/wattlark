@@ -277,7 +277,8 @@ export type MachineStatus = {
         | 'boundary_uncertain'
         | 'profile_not_validated'
     >;
-    next?: { text: string; href: string };
+    /** Where the owner solves it; `lib/fixes.ts` words it. */
+    next?: { href: string };
 };
 
 export type Cycle = {

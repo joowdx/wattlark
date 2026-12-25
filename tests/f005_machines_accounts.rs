@@ -230,7 +230,7 @@ async fn f005_as3_2_move_plug_with_confirm_two_audit_entries(app: Application) {
         .await
         .assert_inertia();
     assert_eq!(errors(&page), json!({}));
-    page.flash("success", "Plug assigned.");
+    page.flash("success", "Plug fitted to Washer 2.");
     assert_eq!(row(&page, "machines", b.id)["device_id"], json!(p.id));
     assert_eq!(row(&page, "machines", a.id)["device_id"], Value::Null);
     assert_eq!(audit_count().await, before + 2);

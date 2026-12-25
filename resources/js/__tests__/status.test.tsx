@@ -1,17 +1,27 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeEventSource } from '@/__tests__/fakeEventSource';
 import CycleHistory from '@/components/CycleHistory';
 import { profileLabel } from '@/lib/profiles';
+import { machineReadings } from '@/lib/routes';
 import Status from '@/pages/Status';
-import type { StatusMachine } from '@/pages/Status';
 import type { Cycle, MachineStatus, ProfileOption } from '@/types';
+import type { StatusDevice, StatusMachine } from '@/types/status';
 
 // 011 AS3-1: Status starts with the machines that are running, then the ones that are ready, then
 // the ones that need a look with what is wrong and what to do.
 
-const { CYCLES } = vi.hoisted(() => ({
+const { CAUSES, CYCLES } = vi.hoisted(() => ({
+    CAUSES: {
+        auth_failed: 'Plug refused the account password',
+        plug_error: 'Plug answered with an error',
+        plug_restarted: 'Plug restarted',
+        plug_unreachable: 'Plug not answering on the network',
+        router_unreachable: 'Server cannot reach the router',
+        server_offline: 'Server lost its network',
+        server_stopped: 'Server was stopped',
+    },
     CYCLES: {
         incomplete: 'Incomplete',
         stopped_midway: 'Stopped before the final spin',
@@ -26,24 +36,30 @@ vi.mock('@inertiajs/react', () => ({
         props: {
             currentShop: { id: '4', name: 'Main St', time_zone: 'UTC' },
             labels: {
-                causes: { plug_unreachable: 'Plug not answering' },
+                causes: CAUSES,
                 cycles: CYCLES,
                 kinds: {},
-                states: {},
+                states: {
+                    recording: 'Online',
+                    gap: 'Offline',
+                    relay_off: 'Switched off',
+                    disabled: 'Disabled',
+                },
                 statuses: {
                     running: 'Running',
                     finished: 'Finished',
                     idle: 'Idle',
                     offline: 'Offline',
                     no_plug: 'No plug',
+                    no_reading: 'No reading',
                     connecting: 'Connecting',
                 },
             },
         },
     }),
     Head: () => null,
-    Link: ({ href, children }: { href: string; children: ReactNode }) => (
-        <a href={href}>{children}</a>
+    Link: ({ children, ...link }: ComponentProps<'a'>) => (
+        <a {...link}>{children}</a>
     ),
     router: { reload: vi.fn() },
 }));
@@ -63,6 +79,32 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+const LIZA = { id: 'a-liza', login: 'liza@example.com' };
+const MARK = { id: 'a-mark', login: 'mark@example.com' };
+
+function plug(id: string, over: Partial<StatusDevice> = {}): StatusDevice {
+    return {
+        id,
+        mac: 'AA:BB:CC:DD:EE:01',
+        model: 'P110',
+        ip: '10.0.0.9',
+        enabled: true,
+        account: LIZA,
+        state: 'recording',
+        gap_cause: null,
+        since_ms: 0,
+        last_reading: {
+            ts_ms: NOW - 1_000,
+            power_w: 2,
+            voltage_v: 229.4,
+            current_a: 5.38,
+            relay_on: true,
+        },
+        strip: [],
+        ...over,
+    };
+}
+
 function machine(
     name: string,
     kind: string,
@@ -70,40 +112,30 @@ function machine(
     watts = 2,
     cycles = 0,
 ): StatusMachine {
-    const recording = !['offline', 'no_plug'].includes(status.code);
+    const id = `d-${name}`;
+    const { last_reading } = plug(id);
+    const device = ['offline', 'no_reading'].includes(status.code)
+        ? plug(id, {
+              state: 'gap',
+              gap_cause: status.cause ?? null,
+              since_ms: status.since_ms,
+              last_reading: null,
+          })
+        : plug(id, {
+              since_ms: status.since_ms,
+              last_reading: { ...last_reading!, power_w: watts },
+          });
 
     return {
         id: `m-${name}`,
         name,
         kind,
-        device:
-            status.code === 'no_plug'
-                ? null
-                : {
-                      id: `d-${name}`,
-                      mac: 'AA:BB:CC:DD:EE:01',
-                      model: 'P110',
-                      ip: '10.0.0.9',
-                      enabled: true,
-                      state: recording ? 'recording' : 'gap',
-                      gap_cause: recording ? null : 'plug_unreachable',
-                      since_ms: status.since_ms,
-                      last_reading: recording
-                          ? {
-                                ts_ms: NOW - 1_000,
-                                power_w: watts,
-                                voltage_v: 229.4,
-                                current_a: 5.38,
-                                relay_on: true,
-                            }
-                          : null,
-                      strip: [],
-                  },
+        device: status.code === 'no_plug' ? null : device,
         cycle: null,
         cycles_today: cycles,
         load: null,
         status,
-    } as StatusMachine;
+    };
 }
 
 const idle = machine('Washer 1', 'washer', { code: 'idle', since_ms: 0 });
@@ -115,7 +147,7 @@ const offline = machine('Dryer 1', 'dryer', {
     code: 'offline',
     since_ms: NOW - 9 * MIN,
     cause: 'plug_unreachable',
-    next: { text: 'Scan the network', href: '/shops/4/plugs#scan' },
+    next: { href: '/shops/4/plugs#scan' },
 });
 const bare = machine('Dryer 2', 'dryer', { code: 'no_plug', since_ms: 0 });
 const running = machine(
@@ -126,16 +158,91 @@ const running = machine(
     7,
 );
 
-function open(machines: StatusMachine[]) {
+function open(machines: StatusMachine[], unassigned: StatusDevice[] = []) {
     return render(
         <Status
             machines={machines}
-            unassigned={[]}
+            unassigned={unassigned}
             server_now_ms={NOW}
             threshold_ms={10_000}
         />,
     );
 }
+
+const noted = {
+    status: 'in_progress',
+    incomplete_reason: null,
+    spans_gap: true,
+    boundary_uncertain: true,
+    profile_not_validated: true,
+} as const;
+
+/** The rows of a part of the page. */
+function rows(title: string): HTMLElement[] {
+    const section = screen
+        .getByRole('heading', { name: title })
+        .closest('section')!;
+
+    return [...section.querySelectorAll<HTMLElement>(':scope > ul > li')];
+}
+
+const names = (row: HTMLElement) =>
+    [...row.querySelectorAll('[id^=device-], [id^=machine-]')].map(
+        (stopped) =>
+            within(stopped as HTMLElement).getByRole('link').textContent,
+    );
+
+/** What can be pressed in a row besides the machines' names. */
+const buttons = (row: HTMLElement) =>
+    [...row.querySelectorAll('[data-slot=button]')].map((b) => [
+        b.textContent,
+        b.getAttribute('href'),
+    ]);
+
+const PLUGS = '/shops/4/plugs';
+const AGAIN = 'Reading starts again by itself.';
+
+/** What each cause says to do, and where its button leads. */
+const FIXES: {
+    status: Pick<MachineStatus, 'code' | 'cause' | 'next'>;
+    advice: string;
+    button?: [string, string];
+}[] = [
+    ...['plug_unreachable', 'plug_restarted'].map((cause) => ({
+        status: {
+            code: 'offline',
+            cause,
+            next: { href: `${PLUGS}#scan` },
+        },
+        advice: 'Check that it has power, then scan the network for it.',
+        button: ['Scan the network', `${PLUGS}#scan`] as [string, string],
+    })),
+    {
+        status: {
+            code: 'offline',
+            cause: 'auth_failed',
+            next: { href: `${PLUGS}#account-a-liza` },
+        },
+        advice: 'Enter the new password of liza@example.com.',
+        button: ['New password', `${PLUGS}#account-a-liza`],
+    },
+    {
+        status: { code: 'no_reading', cause: 'router_unreachable' },
+        advice: `Check that the router is on. ${AGAIN}`,
+    },
+    {
+        status: { code: 'no_reading', cause: 'server_offline' },
+        advice: `Check the server's cable or Wi-Fi. ${AGAIN}`,
+    },
+    { status: { code: 'offline', cause: 'server_stopped' }, advice: AGAIN },
+    { status: { code: 'offline', cause: 'plug_error' }, advice: AGAIN },
+    { status: { code: 'offline' }, advice: AGAIN },
+    {
+        status: { code: 'no_plug' },
+        advice: 'It is recorded once a plug is fitted.',
+        button: ['Fit a plug', `${PLUGS}#scan`],
+    },
+];
 
 function cards(): string[] {
     return screen
@@ -152,12 +259,10 @@ describe('Status', () => {
                 .getAllByRole('heading', { level: 2 })
                 .map((h) => h.textContent),
         ).toEqual(['Running', 'Ready', 'Needs a look']);
-        expect(cards()).toEqual([
-            'Washer 3',
-            'Washer 1',
-            'Washer 2',
-            'Dryer 1',
-            'Dryer 2',
+        expect(cards()).toEqual(['Washer 3', 'Washer 1', 'Washer 2']);
+        expect(rows('Needs a look').map(names)).toEqual([
+            ['Dryer 1'],
+            ['Dryer 2'],
         ]);
         expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
             '1 running',
@@ -181,24 +286,217 @@ describe('Status', () => {
         ).toBe('small');
     });
 
-    it('f011 AS3-1 says why a machine needs a look and what to do', () => {
-        open([offline, bare]);
-        const section = screen
-            .getByRole('heading', { name: 'Needs a look' })
-            .closest('section')!;
-        const [first, second] = within(section).getAllByRole('article');
+    it('f019 AS4-1 says once why machines are stopped and what to do, for every cause', () => {
+        for (const { status, advice, button } of FIXES) {
+            const washer = (n: number) =>
+                machine(`Washer ${n}`, 'washer', {
+                    ...status,
+                    since_ms: NOW - n * MIN,
+                });
+            open([1, 2].map(washer));
+            const [row, ...others] = rows('Needs a look');
+            const said = row.textContent;
+            const why = status.cause && CAUSES[status.cause as 'plug_error'];
 
-        expect(first.textContent).toContain('Plug not answering');
+            expect(others).toEqual([]);
+            expect(names(row)).toEqual(['Washer 1', 'Washer 2']);
+            expect(row.querySelectorAll('[data-picture=washer]')).toHaveLength(
+                2,
+            );
+            expect(buttons(row)).toEqual(button ? [button] : []);
+            expect(said.split(advice)).toHaveLength(2);
+            expect(said.split(AGAIN).length).toBe(
+                advice.includes(AGAIN) ? 2 : 1,
+            );
+
+            if (why) {
+                expect(said.split(why)).toHaveLength(2);
+            } else {
+                expect(row.querySelector('[data-cause]')).toBeNull();
+            }
+
+            cleanup();
+        }
+    });
+
+    it('f019 AS4-1 gives each machine in a row its status, since when and its cycles', () => {
+        const cut = { ...offline.status, cycle: noted };
+        open([
+            { ...offline, status: cut, cycles_today: 3 },
+            machine('Dryer 5', 'dryer', offline.status, 2, 2),
+            machine('Dryer 6', 'dryer', offline.status),
+        ]);
+        const [row] = rows('Needs a look');
+        const [first, second, third] = [
+            ...row.querySelectorAll('[id^=device-]'),
+        ].map((stopped) => stopped.textContent);
+
+        expect(first).toContain('Offline');
+        expect(first).toContain('since 5:51 AM');
+        expect(first).toContain('A cycle was running');
+        expect(first).not.toContain('today');
+        expect(second).toContain('2 cycles today');
+        expect(third).not.toContain('today');
         expect(
-            within(first)
-                .getByRole('link', { name: 'Scan the network' })
+            within(row)
+                .getByRole('link', { name: 'Dryer 1' })
                 .getAttribute('href'),
-        ).toBe('/shops/4/plugs#scan');
+        ).toBe(machineReadings.index.url('4', 'm-Dryer 1'));
         expect(
-            within(second)
-                .getByRole('link', { name: 'Fit a plug' })
-                .getAttribute('href'),
-        ).toBe('/shops/4/machines');
+            screen.getByText(
+                'Nothing is recorded for these until they are fixed.',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('f019 SC-008 makes one row for each thing that is wrong, however many it stopped', () => {
+        for (const many of [1, 5]) {
+            const all = FIXES.flatMap(({ status }, i) =>
+                Array.from({ length: many }, (_, n) =>
+                    machine(`Dryer ${i}${n}`, 'dryer', {
+                        ...status,
+                        since_ms: 0,
+                    }),
+                ),
+            );
+            open(all);
+            const found = rows('Needs a look');
+
+            expect(found).toHaveLength(FIXES.length);
+            found.forEach((row) => {
+                expect(names(row)).toHaveLength(many);
+                expect(buttons(row).length).toBeLessThanOrEqual(1);
+            });
+            // The refused password, the other Offline ones, No reading, then No plug.
+            expect(found.map((row) => names(row)[0])).toEqual(
+                [2, 0, 1, 5, 6, 7, 3, 4, 8].map((i) => `Dryer ${i}0`),
+            );
+            cleanup();
+        }
+    });
+
+    it('f019 AS4-3 names the account of a refused password, each account in its own row', () => {
+        const refused = (name: string, account: typeof LIZA) => {
+            const m = machine(name, 'washer', {
+                code: 'offline',
+                since_ms: 0,
+                cause: 'auth_failed',
+                next: { href: `${PLUGS}#account-${account.id}` },
+            });
+
+            return { ...m, device: { ...m.device!, account } };
+        };
+        open([
+            refused('Washer 1', MARK),
+            refused('Washer 2', LIZA),
+            refused('Washer 3', MARK),
+        ]);
+        const [mark, liza, ...others] = rows('Needs a look');
+
+        expect(others).toEqual([]);
+        expect(names(mark)).toEqual(['Washer 1', 'Washer 3']);
+        expect(mark.textContent).toContain(
+            'Enter the new password of mark@example.com.',
+        );
+        expect(buttons(mark)).toEqual([
+            ['New password', `${PLUGS}#account-a-mark`],
+        ]);
+        expect(names(liza)).toEqual(['Washer 2']);
+        expect(liza.textContent).toContain('liza@example.com');
+        expect(buttons(liza)).toEqual([
+            ['New password', `${PLUGS}#account-a-liza`],
+        ]);
+    });
+
+    it('f019 AS4-5 leads to the scan when no unassigned plug can be fitted', () => {
+        open([bare]);
+        expect(buttons(rows('Needs a look')[0])).toEqual([
+            ['Fit a plug', `${PLUGS}#scan`],
+        ]);
+        cleanup();
+
+        // With one, it opens the form over Status, so it leads nowhere.
+        open([bare], [plug('d-spare')]);
+        expect(buttons(rows('Needs a look')[0])).toEqual([
+            ['Fit a plug', null],
+        ]);
+    });
+
+    it('f019 AS4-6 lists each unassigned plug with its power as it changes', () => {
+        open([idle], [plug('d-spare', { mac: 'AA:BB:CC:DD:EE:07' })]);
+        const [row] = rows('Unassigned plugs');
+
+        expect(row.id).toBe('device-d-spare');
+        expect(row.textContent).toContain('P110');
+        expect(row.textContent).toContain('Online');
+        expect(row.textContent).toContain('2 W · 229.4 V · 5.38 A');
+        expect(row.textContent).toContain('10.0.0.9');
+        expect(row.textContent).toContain('AA:BB:CC:DD:EE:07');
+        expect(buttons(row)).toEqual([['Choose machine', null]]);
+        expect(
+            screen.getByText(
+                'No cycles are counted for a plug until it is on a machine.',
+            ),
+        ).toBeTruthy();
+
+        act(() => {
+            FakeEventSource.last().open();
+            FakeEventSource.last().send('reading', {
+                device_id: 'd-spare',
+                ts_ms: NOW,
+                power_w: 1186,
+                voltage_v: 228.1,
+                current_a: 5.2,
+            });
+        });
+        expect(row.textContent).toContain('1,186 W · 228.1 V · 5.20 A');
+    });
+
+    it('f019 AS4-6 says why an unassigned plug is not read, and since when', () => {
+        const gap = { state: 'gap', since_ms: NOW - 9 * MIN };
+        const silent = [
+            plug('d-1', { ...gap, gap_cause: 'plug_unreachable' }),
+            plug('d-2', { ...gap, gap_cause: 'router_unreachable' }),
+            plug('d-3', {
+                enabled: false,
+                state: 'disabled',
+                since_ms: NOW - 9 * MIN,
+            }),
+        ];
+        open([idle], silent);
+        const said = rows('Unassigned plugs').map((row) => [
+            row.querySelector('[data-state]')?.textContent,
+            row.querySelector('[data-power]')?.textContent,
+        ]);
+
+        expect(said).toEqual([
+            ['Offline', `${CAUSES.plug_unreachable} since 5:51 AM`],
+            ['No reading', `${CAUSES.router_unreachable} since 5:51 AM`],
+            ['Disabled', 'Disabled since 5:51 AM'],
+        ]);
+    });
+
+    it('f019 AS4-6 leads to Machines from an unassigned plug in a shop without a machine', () => {
+        open([], [plug('d-spare')]);
+
+        expect(buttons(rows('Unassigned plugs')[0])).toEqual([
+            ['Add a machine', '/shops/4/machines'],
+        ]);
+    });
+
+    it('f019 AS4-11 leads from the count in the header to the machines that need a look', () => {
+        const count = () =>
+            within(screen.getByRole('banner')).getByRole('link');
+
+        open([idle, offline, bare]);
+        expect(count().textContent).toBe('2 need a look');
+        expect(
+            document.querySelector(count().getAttribute('href')!)?.textContent,
+        ).toBe('Needs a look');
+        cleanup();
+
+        open([bare]);
+        expect(count().textContent).toBe('1 needs a look');
     });
 
     it('f011 AS3-1 says so when nothing runs, and starts with the ready machines', () => {
@@ -267,14 +565,6 @@ describe('Status', () => {
             screen.getByRole('article', { name: 'Washer 1' }).textContent,
         ).toContain('The last orders in it were 27 and 28.');
     });
-
-    const noted = {
-        status: 'in_progress',
-        incomplete_reason: null,
-        spans_gap: true,
-        boundary_uncertain: true,
-        profile_not_validated: true,
-    } as const;
 
     it('f019 AS4-8 speaks of every note on a cycle but the general profile', () => {
         open([

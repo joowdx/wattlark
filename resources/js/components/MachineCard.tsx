@@ -1,12 +1,14 @@
 import { Link } from '@inertiajs/react';
-import { PlugIcon } from 'lucide-react';
-import GapBadge from '@/components/GapBadge';
 import MachineOrders from '@/components/MachineOrders';
-import MachineStatusBadge, {
-    OfflineDetail,
-} from '@/components/MachineStatusBadge';
+import MachineStatusBadge from '@/components/MachineStatusBadge';
 import { machineColour, MachinePicture } from '@/components/Picture';
-import { cycleFlags, cycleText, useLabels } from '@/lib/labels';
+import {
+    cycleFlags,
+    cyclesTodayText,
+    cycleText,
+    useLabels,
+} from '@/lib/labels';
+import { electricalText, wattsText } from '@/lib/power';
 import { cn } from '@/lib/utils';
 import type { MachineLoad, MachineStatus } from '@/types';
 
@@ -22,11 +24,11 @@ export type MachineCardProps = {
     kind?: string;
     /** The machine's readings page; the name links there. */
     href?: string;
-    /** The machine's one status from the server (spec 009); `null` for a plug on no machine. */
-    status: MachineStatus | null;
-    /** The plug-level state code; it words only a plug on no machine. */
+    /** The machine's one status from the server (spec 009). */
+    status: MachineStatus;
+    /** The plug-level state code. */
     state?: string;
-    /** The live reading; `null` when there is none to show (a gap, a stale value, no plug). */
+    /** The live reading; `null` when there is none to show (a gap, a stale value). */
     watts: number | null;
     volts?: number | null;
     amps?: number | null;
@@ -46,12 +48,9 @@ export type MachineCardProps = {
     className?: string;
 };
 
-type Look = 'large' | 'small' | 'row';
-
-const LOOKS: Record<Look, string> = {
+const LOOKS = {
     large: 'flex min-h-56 flex-col rounded-[10px] p-4.5 transition-transform hover:-translate-y-0.5 phone:min-h-48 phone:p-4',
     small: 'flex flex-col rounded-lg p-3 transition-colors hover:bg-muted phone:p-2.5',
-    row: 'flex flex-wrap items-start gap-4 rounded-[10px] bg-[#1c1c1c] p-4.5 phone:p-4',
 };
 
 /** The large card's background; white text on every part of it is readable. */
@@ -61,9 +60,9 @@ const LARGE_FILL = {
 };
 
 /**
- * A machine as a card: its picture, its one status, the reading that proves it, and a 60-second
- * strip where a blank is a missed second. It is large while the machine runs, small while it is
- * ready, and a row with the cause and what to do when it needs a look (011 AS3-1).
+ * A machine that is read, as a card: its picture, its one status, the reading that proves it, and
+ * a 60-second strip where a blank is a missed second. It is large while the machine runs and small
+ * while it is ready (011 AS3-1); one that needs a look is in `Problems`.
  */
 export default function MachineCard({
     name,
@@ -83,16 +82,7 @@ export default function MachineCard({
     id,
     className,
 }: MachineCardProps) {
-    const offline = status ? status.code === 'offline' : state === 'gap';
-    const notes =
-        status?.cycle && status.code !== 'offline' ? status.cycle : null;
-    const look: Look =
-        status?.code === 'running'
-            ? 'large'
-            : status && needsLook(status)
-              ? 'row'
-              : 'small';
-    const large = look === 'large';
+    const large = status.code === 'running';
     const machine = kind === 'dryer' ? 'dryer' : 'washer';
     const quiet = large ? 'text-foreground' : 'text-muted-foreground';
 
@@ -105,43 +95,26 @@ export default function MachineCard({
             style={large ? { background: LARGE_FILL[machine] } : undefined}
             className={cn(
                 'relative scroll-mt-4 overflow-hidden',
-                LOOKS[look],
-                offline && 'border border-destructive/60',
+                large ? LOOKS.large : LOOKS.small,
                 className,
             )}
         >
             <div
-                className={cn(
-                    large &&
-                        'absolute -top-6 -right-6.5 w-44 rotate-14 phone:w-35',
-                    look === 'small' &&
-                        'mb-3 rounded-md shadow-[0_8px_24px_rgba(0,0,0,.5)]',
-                    look === 'row' && 'w-16 shrink-0',
-                )}
+                className={
+                    large
+                        ? 'absolute -top-6 -right-6.5 w-44 rotate-14 phone:w-35'
+                        : 'mb-3 rounded-md shadow-[0_8px_24px_rgba(0,0,0,.5)]'
+                }
             >
-                {status ? (
-                    <MachinePicture
-                        kind={machine}
-                        status={status}
-                        bare={large}
-                    />
-                ) : (
-                    <NoMachine />
-                )}
+                <MachinePicture kind={machine} status={status} bare={large} />
             </div>
 
-            <div
-                className={cn(
-                    'relative flex min-w-0 flex-1 flex-col',
-                    look === 'row' && 'basis-52',
-                )}
-            >
+            <div className="relative flex min-w-0 flex-1 flex-col">
                 <h3
                     className={cn(
                         'max-w-full truncate leading-tight font-semibold tracking-[-.015em]',
                         large &&
                             'max-w-[calc(100%-7.5rem)] text-[1.625rem] font-bold tracking-[-.035em]',
-                        look === 'row' && 'text-[1.0625rem]',
                     )}
                 >
                     {href ? (
@@ -162,25 +135,10 @@ export default function MachineCard({
                             'max-w-[calc(100%-7.5rem)] *:text-foreground phone:max-w-[calc(100%-5.5rem)]',
                     )}
                 >
-                    {status ? (
-                        <MachineStatusBadge
-                            status={status}
-                            nowMs={nowMs}
-                            tz={tz}
-                        />
-                    ) : (
-                        <span aria-live="polite">
-                            <GapBadge state={state ?? 'unassigned'} />
-                        </span>
-                    )}
+                    <MachineStatusBadge status={status} nowMs={nowMs} tz={tz} />
                 </div>
-                {status && look === 'row' && (
-                    <div className="text-sm text-muted-foreground">
-                        <OfflineDetail status={status} />
-                    </div>
-                )}
 
-                {(notes || cyclesToday != null) && (
+                {(status.cycle || cyclesToday != null) && (
                     <div
                         data-cycles
                         className={cn(
@@ -191,12 +149,10 @@ export default function MachineCard({
                     >
                         {cyclesToday != null && (
                             <span className="whitespace-nowrap">
-                                {cyclesToday === 1
-                                    ? '1 cycle today'
-                                    : `${cyclesToday} cycles today`}
+                                {cyclesTodayText(cyclesToday)}
                             </span>
                         )}
-                        {notes && <CycleNotes cycle={notes} />}
+                        {status.cycle && <CycleNotes cycle={status.cycle} />}
                     </div>
                 )}
 
@@ -217,11 +173,7 @@ export default function MachineCard({
                     )}
                 >
                     {watts === null ? (
-                        status?.code !== 'no_plug' && (
-                            <span className={cn('text-sm', quiet)}>
-                                No reading
-                            </span>
-                        )
+                        <span className={cn('text-sm', quiet)}>No reading</span>
                     ) : (
                         <span
                             className={cn(
@@ -231,7 +183,7 @@ export default function MachineCard({
                                     : 'text-xl tracking-[-.03em]',
                             )}
                         >
-                            {Math.round(watts).toLocaleString('en-US')} W
+                            {wattsText(watts)}
                         </span>
                     )}
                     <span
@@ -241,8 +193,8 @@ export default function MachineCard({
                             !large && 'mt-1 w-full justify-between',
                         )}
                     >
-                        <span>{electrical(volts, amps)}</span>
-                        {!offline && ageMs != null && (
+                        <span>{electricalText(volts, amps)}</span>
+                        {ageMs != null && (
                             <span className="whitespace-nowrap">
                                 {(ageMs / 1000).toFixed(1)} s ago
                             </span>
@@ -250,14 +202,11 @@ export default function MachineCard({
                     </span>
                 </div>
 
-                {status?.code !== 'no_plug' && (
-                    <Strip
-                        values={strip}
-                        gap={offline}
-                        colour={large ? '#fff' : machineColour(machine)}
-                        tall={large}
-                    />
-                )}
+                <Strip
+                    values={strip}
+                    colour={large ? '#fff' : machineColour(machine)}
+                    tall={large}
+                />
             </div>
         </article>
     );
@@ -288,46 +237,13 @@ function CycleNotes({ cycle }: { cycle: NonNullable<MachineStatus['cycle']> }) {
     );
 }
 
-/** Whether somebody has to do something before this machine can be read. */
-export function needsLook({ code }: MachineStatus): boolean {
-    return code === 'offline' || code === 'no_plug' || code === 'no_reading';
-}
-
-/** A plug on no machine has no machine to draw. */
-function NoMachine() {
-    return (
-        <div
-            aria-hidden="true"
-            className="flex aspect-square items-center justify-center rounded-md bg-secondary text-muted-foreground"
-        >
-            <PlugIcon className="size-1/3" />
-        </div>
-    );
-}
-
-function electrical(volts?: number | null, amps?: number | null): string {
-    const parts = [];
-
-    if (volts != null) {
-        parts.push(`${volts.toFixed(1)} V`);
-    }
-
-    if (amps != null) {
-        parts.push(`${amps.toFixed(2)} A`);
-    }
-
-    return parts.join(' · ');
-}
-
 /** 60 bottom-aligned bars scaled to the strip's peak; a missed second has no bar. */
 function Strip({
     values,
-    gap,
     colour,
     tall,
 }: {
     values: readonly (number | null)[];
-    gap: boolean;
     colour: string;
     tall: boolean;
 }) {
@@ -343,7 +259,7 @@ function Strip({
         <div
             aria-hidden="true"
             data-strip
-            style={{ color: gap ? 'var(--destructive)' : colour }}
+            style={{ color: colour }}
             className={cn(
                 'mt-2.5 grid grid-cols-[repeat(60,minmax(0,1fr))] items-end gap-px border-b border-current/30',
                 tall ? 'h-9 gap-x-0.5' : 'h-6',

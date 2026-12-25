@@ -1,16 +1,12 @@
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    within,
-} from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConfirmButton from '@/components/ConfirmButton';
 import FormError from '@/components/FormError';
 import MachineCard, { STRIP_SECONDS } from '@/components/MachineCard';
-import MachineStatusBadge from '@/components/MachineStatusBadge';
+import MachineStatusBadge, {
+    OfflineDetail,
+} from '@/components/MachineStatusBadge';
 import { ShopTime } from '@/components/ShopTime';
 
 // The shared pieces of the owner screens (T077): the machine card and its gap border, the
@@ -106,89 +102,51 @@ describe('MachineCard', () => {
         expect(bars[59].style.height).toBe('max(1px, 60%)');
         expect(bars[0].style.height).toBe('max(1px, 0.6%)');
     });
+});
 
-    const offline = (over = {}) => ({
+describe('OfflineDetail', () => {
+    const offline = {
         code: 'offline',
         since_ms: NOW - 125_000,
         cause: 'plug_unreachable',
-        ...over,
+        next: { href: '/shops/s1/plugs#scan' },
+    };
+
+    it('says on the page of a machine why it is not read and what to do', () => {
+        const { container } = render(<OfflineDetail status={offline} />);
+
+        expect(container.textContent).toContain(
+            'Plug not answering on the network',
+        );
+        expect(container.textContent).toContain(
+            'Check that it has power, then scan the network for it.',
+        );
+        expect(
+            screen
+                .getByRole('link', { name: 'Scan the network' })
+                .getAttribute('href'),
+        ).toBe('/shops/s1/plugs#scan');
+        expect(container.textContent).not.toContain('A cycle was running');
     });
 
-    it('says since when, why and what to do for an Offline machine', () => {
-        render(
-            <MachineCard
-                name="Dryer"
-                status={offline({
-                    next: {
-                        text: 'Check the plug has power, then scan for its address.',
-                        href: '/shops/s1/plugs#scan',
-                    },
-                })}
-                state="gap"
-                watts={null}
-                nowMs={NOW}
-                tz={TZ}
-                strip={strip([])}
+    it('says that a cycle was running, and offers nothing where nothing can be done', () => {
+        const cycle = {
+            status: 'in_progress',
+            incomplete_reason: null,
+            spans_gap: false,
+            boundary_uncertain: false,
+            profile_not_validated: false,
+        } as const;
+        const { container } = render(
+            <OfflineDetail
+                status={{ code: 'no_reading', since_ms: NOW, cycle }}
             />,
         );
-        const card = screen.getByRole('article', { name: 'Dryer' });
 
-        expect(card.className).toContain('border-destructive');
-        expect(card.querySelector('[data-status]')?.textContent).toBe(
-            'Offline',
+        expect(container.textContent).toBe(
+            'A cycle was runningReading starts again by itself.',
         );
-        expect(card.textContent).toContain('since 2:05 PM');
-        expect(card.textContent).toContain('Plug not answering on the network');
-        const link = within(card).getByRole('link', {
-            name: 'Check the plug has power, then scan for its address.',
-        });
-        expect(link.getAttribute('href')).toBe('/shops/s1/plugs#scan');
-        expect(card.textContent).not.toContain('A cycle was running');
-    });
-
-    it('adds the day to an Offline since that is not today, and no link without a next step', () => {
-        render(
-            <MachineCard
-                name="Dryer"
-                status={offline({
-                    since_ms: NOW - 24 * 60 * MIN,
-                    cycle: {
-                        status: 'in_progress',
-                        incomplete_reason: null,
-                        spans_gap: false,
-                        boundary_uncertain: false,
-                        profile_not_validated: false,
-                    },
-                })}
-                watts={null}
-                nowMs={NOW}
-                tz={TZ}
-                strip={strip([])}
-            />,
-        );
-        const card = screen.getByRole('article', { name: 'Dryer' });
-
-        expect(card.textContent).toContain('since Dec 3, 2:07 PM');
-        expect(within(card).queryByRole('link')).toBeNull();
-        expect(card.textContent).toContain('A cycle was running');
-    });
-
-    it('words a plug on no machine by its plug state', () => {
-        render(
-            <MachineCard
-                name="Plug A"
-                status={null}
-                state="recording"
-                watts={2}
-                nowMs={NOW}
-                tz={TZ}
-                strip={strip([])}
-            />,
-        );
-        const card = screen.getByRole('article', { name: 'Plug A' });
-
-        expect(card.querySelector('[data-status]')).toBeNull();
-        expect(card.textContent).toContain('Online');
+        expect(screen.queryByRole('link')).toBeNull();
     });
 });
 
@@ -236,6 +194,18 @@ describe('MachineStatusBadge', () => {
 
         expect(live?.textContent).toBe('Running');
         expect(container.textContent).toContain('32 min');
+    });
+
+    it('adds the day to a since that is not today', () => {
+        const { container } = render(
+            <MachineStatusBadge
+                status={{ code: 'offline', since_ms: NOW - 24 * 60 * MIN }}
+                nowMs={NOW}
+                tz={TZ}
+            />,
+        );
+
+        expect(container.textContent).toContain('since Dec 3, 2:07 PM');
     });
 
     it('says how long ago a cycle finished', () => {

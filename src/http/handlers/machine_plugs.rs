@@ -1,11 +1,11 @@
 //! The plug on a machine (005 AS3-2, AS3-3): put one on, take it off (`device_id` empty), or with
-//! `move=1` move it from the machine holding it, which the page confirms first.
+//! `move=1` move it from the machine holding it, which the page confirms first. Back to the page it
+//! was done on: Setup › Machines, or Status (019 AS4-4).
 
 use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::actions::machine_plugs;
-use crate::http::handlers::machines;
 use crate::http::requests::machine_plugs::UpdateMachinePlug;
 use crate::models::{Machine, User};
 use crate::services::Clock;
@@ -28,9 +28,9 @@ pub async fn update(
     )
     .await?;
     let done = match input.device_id {
-        Some(_) => "Plug assigned.",
-        None => "Plug taken off.",
+        Some(_) => format!("Plug fitted to {}.", machine.name),
+        None => "Plug taken off.".to_owned(),
     };
     inertia::flash("success", done)?;
-    Ok(redirect!(machines::index, machine.shop_id))
+    Ok(Redirect::back())
 }

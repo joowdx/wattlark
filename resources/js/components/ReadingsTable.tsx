@@ -1,6 +1,6 @@
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
-import { wattsText } from '@/components/PowerChart';
+import { wattsText } from '@/lib/power';
 import SectionHeading from '@/components/SectionHeading';
 import { ShopTime } from '@/components/ShopTime';
 

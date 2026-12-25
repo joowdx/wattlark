@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runs, scaleTop, wattsText } from '@/components/PowerChart';
+import { runs, scaleTop } from '@/components/PowerChart';
+import { wattsText } from '@/lib/power';
 
 const row = (ts_ms: number, power_w: number) => ({ ts_ms, power_w });
 

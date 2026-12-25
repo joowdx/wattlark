@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import CauseText from '@/components/CauseText';
 import CycleBadge from '@/components/CycleBadge';
-import { wattsText } from '@/components/PowerChart';
+import { wattsText } from '@/lib/power';
 import { timeOfDay } from '@/lib/time';
 import type { CycleHistory as History, HistoryItem } from '@/types';
 

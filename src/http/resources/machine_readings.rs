@@ -55,7 +55,8 @@ impl MachineReadingsPage {
                 };
                 let cycles = StoredCycles::of(shop.id).await?;
                 let queue = QueueView::of(shop.id).await?;
-                StatusMachine::new(shop, bare, &cycles, &queue, now_ms).await?
+                let no_plug = HashMap::new();
+                StatusMachine::new(shop, bare, &cycles, &queue, &no_plug, now_ms).await?
             }
         };
         let window = ReadingWindow::load(asked, shop.id, machine.id, now_ms).await?;

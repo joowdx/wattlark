@@ -281,14 +281,9 @@ describe('MachineCard cycles', () => {
                 />
                 <MachineCard
                     name="Washer 3"
-                    status={{
-                        code: 'offline',
-                        since_ms: T0,
-                        cause: 'plug_restarted',
-                        cycle: notes,
-                    }}
-                    state="gap"
-                    watts={null}
+                    status={{ code: 'finished', since_ms: T0, cycle: notes }}
+                    state="recording"
+                    watts={2}
                     nowMs={T0}
                     tz={TZ}
                     strip={[]}
@@ -300,7 +295,7 @@ describe('MachineCard cycles', () => {
         for (const [name, word] of [
             ['Washer 1', 'Running'],
             ['Washer 2', 'Idle'],
-            ['Washer 3', 'Offline'],
+            ['Washer 3', 'Finished'],
         ]) {
             expect(badges(name)).toHaveLength(1);
             expect(badges(name)[0].textContent).toBe(word);

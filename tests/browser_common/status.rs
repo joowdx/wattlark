@@ -12,8 +12,17 @@ use super::*;
 
 pub const GAP_WITHIN: Duration = Duration::from_secs(THRESHOLD_S + 3);
 
+/// The machine on the page: its card, or its place in a row of what needs a look.
 pub fn card(f: &Fixture) -> String {
     format!("document.getElementById('device-{}')", f.device)
+}
+
+/// The row of what needs a look that the machine is in, with the cause and what to do.
+fn problem(f: &Fixture) -> String {
+    format!(
+        "document.querySelector('section[aria-labelledby=look-heading] > ul > li:has(#device-{})')",
+        f.device
+    )
 }
 
 /// Opens the status page signed in, and waits for the plug's first reading on it.
@@ -32,7 +41,7 @@ pub async fn text(tab: &Tab, f: &Fixture) -> String {
     t.as_str().unwrap_or_default().to_owned()
 }
 
-/// Unplugs the plug and checks its card shows the gap with its cause within threshold + 3 s.
+/// Unplugs the plug and checks its row shows the gap with its cause within threshold + 3 s.
 pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
     let Some(chrome) = chrome(test).await else {
         return;
@@ -46,21 +55,23 @@ pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
     f.plug
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
     let gap = format!(
-        "{}.querySelector('[data-status]')?.textContent === 'Offline'",
-        card(&f)
+        "{}?.querySelector('[data-status]')?.textContent === 'Offline'",
+        problem(&f)
     );
     let took = tab.wait_for(&gap, GAP_WITHIN).await;
-    let now = text(&tab, &f).await;
     assert!(
         took.is_some(),
-        "no gap on screen within threshold + 3 s: {now}"
+        "no gap on screen within threshold + 3 s: {}",
+        text(&tab, &f).await
     );
+    let now = tab.js(format!("{}.textContent", problem(&f))).await;
+    let now = now.as_str().unwrap_or_default();
     for part in ["Offline", "Plug not answering on the network", "since "] {
         assert!(now.contains(part), "{part:?} missing: {now}");
     }
     let hint = format!(
         "{}.querySelector('a[href$=\"/plugs#scan\"]') !== null",
-        card(&f)
+        problem(&f)
     );
     assert_eq!(tab.js(hint).await, true, "no scan hint");
     assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");

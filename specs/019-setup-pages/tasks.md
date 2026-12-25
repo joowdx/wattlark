@@ -262,18 +262,18 @@ to the right place, and two plugs that can each be fitted to a machine without l
 
 ### Tests
 
-- [ ] T044 [P] [US4] `tests/f019_status.rs`: `f019_as4_4_…` every plug on Status has its `account`, fitting from Status
+- [X] T044 [P] [US4] `tests/f019_status.rs`: `f019_as4_4_…` every plug on Status has its `account`, fitting from Status
   returns there with "Plug fitted to Dryer 2.", from Setup › Machines returns there, and the change history has the
   entry of today; `f019_as4_7_…` a machine's present plug comes off and is unassigned, and a plug that is on a machine
   meanwhile is refused by that machine's name; a disabled plug can be fitted, and its machine is then Disabled; a next
   step is an address without a text, on the page and in the live stream
-- [ ] T045 [P] [US4] `$JS/__tests__/status.test.tsx`: `f019 AS4-1` and `f019 SC-008` one row, one advice and at most
+- [X] T045 [P] [US4] `$JS/__tests__/status.test.tsx`: `f019 AS4-1` and `f019 SC-008` one row, one advice and at most
   one button for each group of `data-model.md` "What needs a look (Status)", with one machine and with five, in their
   order, for every cause of `contracts/web-ui.md` "Status"; `f019 AS4-3` the login, New password and its address, and
   two accounts in two rows; `f019 AS4-5` with no unassigned plug Fit a plug leads to the scan; `f019 AS4-6` the
   unassigned plugs, live, not readable and disabled, and Add a machine in a shop without one; `f019 AS4-11` the count
   in the header leads to the section, for one and for many. Needs T042
-- [ ] T046 [P] [US4] `tests/browser_status_rows.rs`: `f019_as4_2_…` Scan the network opens Plugs with the form open;
+- [X] T046 [P] [US4] `tests/browser_status_rows.rs`: `f019_as4_2_…` Scan the network opens Plugs with the form open;
   `f019_as4_4_…` and `f019_as4_7_…` the form from both sides, once by keyboard, with the focus on the page afterwards;
   a plug taken meanwhile leaves the list; `f019_as4_9_…` and `f019_sc010_…` the longest notes at three widths cover
   nothing; `f019_as4_10_…` a plug that stops and starts answering moves its machine and the counts without a reload,
@@ -281,27 +281,27 @@ to the right place, and two plugs that can each be fitted to a machine without l
 
 ### The server
 
-- [ ] T047 [US4] `text` goes from `NextStep` in `src/actions/machine_statuses.rs`; `account.id` and `account.login` of
+- [X] T047 [US4] `text` goes from `NextStep` in `src/actions/machine_statuses.rs`; `account.id` and `account.login` of
   `data-model.md` "What needs a look (Status)" on each plug in `src/http/resources/status_pages.rs`, the shop's accounts
   read once; `update` in `src/http/handlers/machine_plugs.rs` returns to the page it came from and names the machine.
   Needs T024, T044
 
 ### The page
 
-- [ ] T048 [US4] `$JS/lib/fixes.ts`: the advice and the button's word for each cause of `contracts/web-ui.md` "Status".
+- [X] T048 [US4] `$JS/lib/fixes.ts`: the advice and the button's word for each cause of `contracts/web-ui.md` "Status".
   `OfflineDetail` in `$JS/components/MachineStatusBadge.tsx` takes its words from it, also on
   `$JS/pages/MachineReadings.tsx`; `next` loses its `text` in `$JS/types/index.ts`. Lands in one commit with T047 and
   the tests of a next step and of the message in T053. Needs T045, T047
-- [ ] T049 [P] [US4] `$JS/components/UnassignedPlugs.tsx`: a row for each unassigned plug. Needs T037, T045
-- [ ] T050 [P] [US4] `$JS/components/FitPlug.tsx`: the choices of `data-model.md` "Fit a plug", each plug's power as it
+- [X] T049 [P] [US4] `$JS/components/UnassignedPlugs.tsx`: a row for each unassigned plug. Needs T037, T045
+- [X] T050 [P] [US4] `$JS/components/FitPlug.tsx`: the choices of `data-model.md` "Fit a plug", each plug's power as it
   changes, both hints, the refusal beside Plug, and the focus on the page once saved (research R15). Needs T005, T045,
   T047
-- [ ] T051 [US4] `$JS/components/Problems.tsx`: the rows, grouped as in `data-model.md` "What needs a look (Status)"
+- [X] T051 [US4] `$JS/components/Problems.tsx`: the rows, grouped as in `data-model.md` "What needs a look (Status)"
   (research R13), each machine with its picture, link, status, cycles and orders. Needs T048
-- [ ] T052 [US4] `$JS/pages/Status.tsx`: both lists, the count that leads to Needs a look, which form is open;
+- [X] T052 [US4] `$JS/pages/Status.tsx`: both lists, the count that leads to Needs a look, which form is open;
   `$JS/components/MachineCard.tsx` loses the row and the plug without a machine. A machine's change of status is still
   read out once. `npm run check:bundle` stays under 250 KB. Needs T043, T049, T050, T051
-- [ ] T053 [US4] Earlier tests: the next step without a text in `tests/f009_machine_states/us2.rs`,
+- [X] T053 [US4] Earlier tests: the next step without a text in `tests/f009_machine_states/us2.rs`,
   `tests/services_live_status.rs` and `tests/actions_machine_statuses.rs`; the message in
   `tests/f005_machines_accounts.rs`; rows in place of cards in `tests/browser_common/status.rs`,
   `tests/browser_states.rs`, `tests/browser_a11y.rs`, `tests/browser_live.rs`, `$JS/__tests__/status.test.tsx`,
@@ -312,7 +312,7 @@ to the right place, and two plugs that can each be fitted to a machine without l
 ## Phase 7: Polish
 
 - [ ] T054 [P] `tests/browser_a11y.rs`: `f019_sc006_…` every form of Plugs with each stage of the scan, Status with
-  every kind of row, and Fit a plug pass axe at three widths in both highlight colours, with nothing scrolling sideways
+  every kind of row, and Fit a plug pass axe at three widths in every highlight colour, with nothing scrolling sideways
   and nothing to press under 44 px. The seven Setup pages are checked the same way by `f011_sc007_…` there, which takes
   every page from the routes. Needs T041, T053
 - [ ] T055 [P] Read every new text in `$JS` and `src` against `specs/019-setup-pages/contracts/web-ui.md` and

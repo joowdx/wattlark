@@ -317,10 +317,7 @@ fn each_offline_cause_has_its_next_step_or_none() {
     assert_eq!(next_step(GapCause::AuthFailed, shop, None), None);
 
     let offline = derive(&gap(GapCause::PlugRestarted), NOW).with_next(shop, Some(account));
-    assert_eq!(
-        offline.next.unwrap().text,
-        "Check the plug has power, then scan for its address."
-    );
+    assert_eq!(offline.next.map(|n| n.href), scan);
     let no_reading = derive(&gap(GapCause::ServerOffline), NOW).with_next(shop, Some(account));
     assert_eq!(no_reading.next, None);
 }

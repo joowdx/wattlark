@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { CheckIcon } from 'lucide-react';
 import CauseText from '@/components/CauseText';
 import { ShopTime } from '@/components/ShopTime';
+import { fixFor } from '@/lib/fixes';
 import { statusText, useLabels } from '@/lib/labels';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -91,18 +92,24 @@ function Since({
     }
 }
 
-/** Under an Offline status: why, what to do, and whether a cycle was cut (009 FR-005). */
+/**
+ * On the machine's own page, under a status that says it is not read: why, whether a cycle was
+ * cut, and what to do (009 FR-005), in the words of Status.
+ */
 export function OfflineDetail({ status }: { status: MachineStatus }) {
+    const { advice, button } = fixFor(status);
+
     return (
         <span className="flex flex-col items-start">
             {status.cause && <CauseText code={status.cause} />}
             {status.cycle && <span>A cycle was running</span>}
-            {status.next && (
+            <span>{advice}</span>
+            {button && status.next && (
                 <Link
                     href={status.next.href}
                     className="relative z-10 inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
                 >
-                    {status.next.text}
+                    {button}
                 </Link>
             )}
         </span>

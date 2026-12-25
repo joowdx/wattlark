@@ -1,0 +1,38 @@
+// The props of the Status page (src/http/resources/status_pages.rs), also read by a machine's page.
+
+import type { LiveReading } from '@/hooks/useLiveShop';
+import type { Cycle, MachineLoad, MachineStatus } from '@/types';
+
+export type StatusReading = Required<
+    Omit<LiveReading, 'device_id' | 'machine_id'>
+>;
+
+export type StatusDevice = {
+    id: string;
+    mac: string;
+    model: string | null;
+    ip: string | null;
+    enabled: boolean;
+    /** The account it is read with. */
+    account: { id: string; login: string };
+    state: string;
+    gap_cause: string | null;
+    since_ms: number;
+    last_reading: StatusReading | null;
+    /** The last minute's stored watts, one a second, oldest first. */
+    strip: (number | null)[];
+};
+
+export type StatusMachine = {
+    id: string;
+    name: string;
+    kind: string;
+    device: StatusDevice | null;
+    /** The open cycle and today's count (spec 002). */
+    cycle: Cycle | null;
+    cycles_today: number;
+    /** The machine's one status (spec 009). */
+    status: MachineStatus;
+    /** The orders in it (014); null when it is empty. */
+    load: MachineLoad | null;
+};

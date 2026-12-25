@@ -24,10 +24,7 @@ async fn f009_as2_1_an_unreachable_plug_says_since_when_and_to_scan_for_it(app: 
             "code": "offline",
             "since_ms": f.now - 5 * MIN,
             "cause": "plug_unreachable",
-            "next": {
-                "text": "Check the plug has power, then scan for its address.",
-                "href": format!("/shops/{}/plugs#scan", f.shop.id),
-            },
+            "next": { "href": format!("/shops/{}/plugs#scan", f.shop.id) },
         })
     );
 }
