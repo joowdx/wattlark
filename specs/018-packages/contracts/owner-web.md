@@ -42,7 +42,7 @@ not show a refusal that has a field.
 
 ## Counter
 
-- Packages come first, in the same grid, with their contents under the price.
+- Packages come after washing and drying, in the same grid, with their contents under the price.
 - A line has its contents under the name: fixed parts as text, each choice as a `Select` labelled `Detergent in Full`,
   its options with units on hand: `Surf · 12 on hand`, `Tide · none on hand`.
 - Lines are found by item and picks, as in the app.
@@ -53,9 +53,11 @@ not show a refusal that has a field.
 
 ## Sales, wherever they are listed
 
-Under a package's line, indented: `1 × Wash, 1 × Dry, 1 × Surf`, in one package. In shifts, `No shift`, an order,
-the Counter's day, void requests and held records. On Voids, where the whole sale is the title of a row, the contents
-stand under the title, before `Sold ...`, one line for each package: `Full: 1 × Wash, 1 × Dry, 1 × Surf`.
+Under a package's line, indented, a list of what is in one package: picture, name, `× 1`; `In each` above them when
+there were more packages than one. The sale's picture and its time stand at the top of its card. In shifts,
+`No shift`, an order and the Counter's day. In held records it is text, `1 × Wash, 1 × Dry, 1 × Surf`. On Voids, where
+the whole sale is the title of a row, the contents stand under the title, before `Sold ...`, one line for each package:
+`Full: 1 × Wash, 1 × Dry, 1 × Surf`.
 
 **The order of a sale** has the customer's name: `Order 28 · Ana` in shifts, `No shift`, the Counter's day and void
 requests, `Order 28 · Ana, paid later` behind a method's total, and `28 Ana` under `Not paid when it closed`, as under
@@ -85,7 +87,7 @@ An entry of a package says `Sale, in Full` where others say `Sale`.
 | Where | New |
 |---|---|
 | list | under the name, the washes and dries not done: `Hot wash, 2 × Dry`; at most two lines, then `+3 more`; in a machine `Hot wash in Washer 1, running`, with the comma the web has today |
-| order's sheet and page | `Bought`, as in the app; loads and questions named as in the app; the steps on the page say the name too, `Hot wash put in Washer 1`, with its number only when the order has that name more than once; `To check` keeps `wash 2` |
+| order's sheet and page | `Bought`, as in the app, with pictures; loads and questions named as in the app; the steps on the page say the name too, `Hot wash put in Washer 1`, with its number only when the order has that name more than once; `To check` keeps `wash 2` |
 | `orders[]` | `items[]`, as in attendant-api |
 
 ## Change history

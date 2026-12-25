@@ -4,8 +4,8 @@ Changes to 014's contract. Lowest app version: 7.
 
 ## `GET /catalogue`
 
-Packages come first, by name. `kind` is `package`; `unit`, `on_hand`, `low` and `below_zero` are left out, as
-for a service.
+Packages come after washing and drying, by name. `kind` is `package`; `unit`, `on_hand`, `low` and `below_zero` are left
+out, as for a service.
 
 ```json
 { "id": "…", "name": "Full", "kind": "package", "price_minor": 18000, "icon": "package", "colour": 7,
@@ -56,7 +56,7 @@ The answer's `on_hand` has every product that left the stock, also those in pack
 
 | Where | New |
 |---|---|
-| `lines[].parts[]` | only for a package: `item_id`, `item_name`, `item_kind`, `quantity` (in one), `choice` (name or null), as sold |
+| `lines[].parts[]` | only for a package: `item_id`, `item_name`, `item_kind`, `quantity` (in one), `unit_price_minor` (of one by itself), `choice` (name or null), as sold |
 
 ## `GET /shifts/current`
 
@@ -72,7 +72,8 @@ The closing summary has `earlier` and `not_paid` in the same shape.
 
 | Where | New |
 |---|---|
-| `orders[].items[]` | `kind`, `name` as sold, `quantity`, `package` (name or null) |
+| `orders[].items[]` | `item_id`, `kind`, `name` as sold, `quantity`, `package` (name or null) |
+| `orders[].items[].package_line` | only in a package: `line_no` in the sale, from 1, the package's `item_id`, `quantity` |
 | `orders[].washes`, `orders[].dries` | gone |
 
 The same in `GET /released-orders`, in the `order` of a refused step and in the order that `POST /records` answers for

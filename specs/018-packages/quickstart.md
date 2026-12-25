@@ -61,7 +61,8 @@ beside the shop's app.
 2. Add a choice Detergent with three products. Save as Full. Prices shows its contents and the separate cost. (AS1-9,
    AS3-1)
 3. Retire Wash: refused, naming Full. (AS1-8)
-4. App, Sell: Full is first. Tap it, tap Ariel, pick Surf, tap Full again: two lines. Record. (AS2-1, AS3-3 to AS3-6)
+4. App, Sell: Full is after washing and drying. Tap it, tap Ariel, pick Surf, tap Full again: two lines. Record. (AS2-1,
+   AS3-3 to AS3-6)
 5. The order has two washes and two dries, and names what was bought. Surf and Ariel are one lower each. (AS2-5,
    AS3-5, AS7-2)
 6. Shift: tap the sale. Lines, contents, total and payment are right. Its menu still works. (AS4-1 to AS4-3, AS4-7)

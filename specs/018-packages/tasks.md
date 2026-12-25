@@ -444,6 +444,22 @@ its order and the stock of the picked product are as if it had been online.
 - [ ] T074 The owner sets up Full in the shop (quickstart M1, under 2 minutes) and sells it once; write the result into
   `specs/018-packages/quickstart.md`. Needs T073
 
+## Phase 11: After the Owner Saw It
+
+Asked for on 2026-12-25 and drawn first, in `mockups/`.
+
+- [X] T076 Packages after washing and drying, in Sell's chips and cards and at the Counter (FR-010, AS2-1), tests first
+- [X] T077 The server sends the parts' own prices and pictures, and the package of an order's items with how many of it:
+  `src/http/resources/`, `src/models/sale/`, by `contracts/attendant-api.md`
+- [X] T078 The app's sheet of a sale: a package's items as smaller rows with their price in it and their share
+  (FR-020, AS4-2): `$APP/sale/Shares.kt`, `$APP/ui/shift/SoldSheet.kt`
+- [X] T079 `Bought` in an order with pictures, a package's items under it (FR-029, AS7-2), in the app and on the web:
+  `$APP/ui/queue/OrderSheet.kt`, `resources/js/components/Bought.tsx`
+- [X] T080 The web's lists of sales: a package's items with pictures under its line (FR-022, AS5-6):
+  `resources/js/components/SoldParts.tsx`
+- [ ] T081 Every automated check again, and the changed screens by hand on the tablet and in a browser
+- [ ] T082 With the owner's yes, bring it to the shop
+
 ## Dependencies
 
 - 017 before all of this: built, reviewed (017 T053) and merged into `master`.
