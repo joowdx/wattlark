@@ -8,6 +8,7 @@ import GapBadge from '@/components/GapBadge';
 import Choice from '@/components/Choice';
 import Empty from '@/components/Empty';
 import Picture from '@/components/Picture';
+import PlugAccounts from '@/components/PlugAccounts';
 import Row from '@/components/Row';
 import ScanForm from '@/components/ScanForm';
 import SectionHeading from '@/components/SectionHeading';
@@ -46,16 +47,18 @@ type Old = Partial<
     >
 >;
 
-/** Plugs of the shop: scan for them, add one by hand, switch one off (005 AS1-6 to AS1-9). */
+/** The shop's plugs and the accounts they answer to (005 AS1-6 to AS1-9, 019 US2). */
 export default function Plugs({
     devices,
     accounts,
+    vendors,
     machines,
     drivers,
     old,
 }: {
     devices: PlugRow[];
     accounts: Account[];
+    vendors: string[];
     machines: Machine[];
     drivers: string[];
     old: Old;
@@ -84,43 +87,52 @@ export default function Plugs({
             />
             <FormError errors={errors} />
             {refused && <Reenter shopId={shopId} account={refused} />}
-            <ScanForm
+            <PlugAccounts
                 shopId={shopId}
                 accounts={accounts}
-                errors={old.mac === undefined ? errors : {}}
-                old={old}
+                vendors={vendors}
             />
-            <section
-                aria-labelledby="plugs-heading"
-                className="flex flex-col gap-4"
-            >
-                <SectionHeading id="plugs-heading">
-                    Registered{' '}
-                    <span className="text-muted-foreground">
-                        {devices.length}
-                    </span>
-                </SectionHeading>
-                {devices.length === 0 ? (
-                    <Empty>
-                        No plugs yet. Scan the network to find them, or add one
-                        by its MAC address below.
-                    </Empty>
-                ) : (
-                    <ul className="flex flex-col gap-3">
-                        {devices.map((d) => (
-                            <PlugItem
-                                key={d.id}
-                                plug={d}
-                                machine={
-                                    d.machine_id === null
-                                        ? undefined
-                                        : byId.get(d.machine_id)
-                                }
-                            />
-                        ))}
-                    </ul>
-                )}
-            </section>
+            {accounts.length > 0 && (
+                <ScanForm
+                    shopId={shopId}
+                    accounts={accounts}
+                    errors={old.mac === undefined ? errors : {}}
+                    old={old}
+                />
+            )}
+            {(accounts.length > 0 || devices.length > 0) && (
+                <section
+                    aria-labelledby="plugs-heading"
+                    className="flex flex-col gap-4"
+                >
+                    <SectionHeading id="plugs-heading">
+                        Plugs{' '}
+                        <span className="text-muted-foreground">
+                            {devices.length}
+                        </span>
+                    </SectionHeading>
+                    {devices.length === 0 ? (
+                        <Empty>
+                            No plugs yet. Scan the network to find them, or add
+                            one by its MAC address.
+                        </Empty>
+                    ) : (
+                        <ul className="flex flex-col gap-3">
+                            {devices.map((d) => (
+                                <PlugItem
+                                    key={d.id}
+                                    plug={d}
+                                    machine={
+                                        d.machine_id === null
+                                            ? undefined
+                                            : byId.get(d.machine_id)
+                                    }
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
             {accounts.length > 0 && (
                 <RegisterByHand
                     shopId={shopId}

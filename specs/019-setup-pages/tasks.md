@@ -124,33 +124,33 @@ plugs refuse the password, follow the warning, and enter the new one.
 
 ### Tests
 
-- [ ] T021 [P] [US2] `tests/f019_plug_accounts.rs`: `f019_as2_3_…` Plugs is sent the accounts and `vendors`;
+- [X] T021 [P] [US2] `tests/f019_plug_accounts.rs`: `f019_as2_3_…` Plugs is sent the accounts and `vendors`;
   `f019_as2_4_…` adding an account returns to Plugs with its message and its entry in the change history, and the
   password is in no prop, flash or page; `f019_as2_6_…` the banner and the next step lead to `/plugs#account-{id}`;
   `f019_sc005_…` `GET /shops/{shop}/accounts` answers 405, because `POST` stays there, and neither `src` nor `$JS` has
   a link to it left
-- [ ] T022 [P] [US2] `$JS/__tests__/plugs.test.tsx`: `f019 AS2-1` seven tabs in their order and no Accounts;
+- [X] T022 [P] [US2] `$JS/__tests__/plugs.test.tsx`: `f019 AS2-1` seven tabs in their order and no Accounts;
   `f019 AS2-2` the first step, with plugs and without, offers Add account and neither the scan nor adding by hand;
   `f019 AS2-3` the rows, above the plugs; `f019 AS2-4` both forms open over the page; `f019 AS2-5` with two accounts
   refused each row says so with New password as its main button, and the header says a password is needed
-- [ ] T023 [P] [US2] `tests/browser_plug_scan.rs`: `f019_as2_6_…` pressing the warning on another page opens Plugs with
+- [X] T023 [P] [US2] `tests/browser_plug_scan.rs`: `f019_as2_6_…` pressing the warning on another page opens Plugs with
   the account's row in view
 
 ### The server
 
-- [ ] T024 [US2] `vendors` in `index` of `src/http/handlers/plugs.rs`; `index` goes and `store` returns to Plugs in
+- [X] T024 [US2] `vendors` in `index` of `src/http/handlers/plugs.rs`; `index` goes and `store` returns to Plugs in
   `src/http/handlers/accounts.rs`; the route goes from `src/routes/web.rs`; the links in `src/http/resources/banners.rs`
   and in `next_step` of `src/actions/machine_statuses.rs` (`contracts/routes.md` "Links"). Needs T021
 
 ### The page
 
-- [ ] T025 [US2] `$JS/components/PlugAccounts.tsx`: the section of `contracts/web-ui.md` "The Plugs page", with the row,
+- [X] T025 [US2] `$JS/components/PlugAccounts.tsx`: the section of `contracts/web-ui.md` "The Plugs page", with the row,
   Add account and New password moved from `$JS/pages/Accounts.tsx` unchanged, and the first step. Needs T006, T014, T022
-- [ ] T026 [US2] The section above the plugs in `$JS/pages/Plugs.tsx`; no scan and no adding by hand while the shop
+- [X] T026 [US2] The section above the plugs in `$JS/pages/Plugs.tsx`; no scan and no adding by hand while the shop
   has no account; its plugs stay listed. Needs T024, T025
-- [ ] T027 [US2] Remove `$JS/pages/Accounts.tsx` and `accounts.index` from `$JS/lib/routes.ts`. Needs T026
-- [ ] T028 [US2] Accounts leaves `$JS/components/SetupTabs.tsx`: the tabs are the table's seven. Needs T027
-- [ ] T029 [US2] Earlier tests read accounts on Plugs: `tests/f005_machines_accounts.rs`,
+- [X] T027 [US2] Remove `$JS/pages/Accounts.tsx` and `accounts.index` from `$JS/lib/routes.ts`. Needs T026
+- [X] T028 [US2] Accounts leaves `$JS/components/SetupTabs.tsx`: the tabs are the table's seven. Needs T027
+- [X] T029 [US2] Earlier tests read accounts on Plugs: `tests/f005_machines_accounts.rs`,
   `tests/f005_machines_accounts/account_screens.rs`, `tests/f005_machines_accounts/server_checks.rs`,
   `tests/f001_secrets_never_leak.rs`, `tests/f003_boundaries.rs`, `tests/browser_actions.rs`, `tests/browser_forms.rs`,
   `tests/browser_setup.rs`, `tests/browser_common/owner_forms.rs`; and the two links:

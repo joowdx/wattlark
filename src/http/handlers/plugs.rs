@@ -1,4 +1,5 @@
-//! The Plugs page (005 AS1-6 to AS1-9): the shop's plugs, the scan form and adding a plug by hand.
+//! The Plugs page (005 AS1-6 to AS1-9): the shop's plugs, the accounts they answer to, the scan form
+//! and adding a plug by hand.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -10,7 +11,7 @@ use crate::actions::plug_states;
 use crate::http::handlers::shop_statuses;
 use crate::http::requests::plugs::StorePlug;
 use crate::http::resources::{AccountResource, MachineResource, PlugRow};
-use crate::models::{Account, Assignment, Machine, Shop, User};
+use crate::models::{Account, Assignment, Machine, Shop, User, Vendor};
 use crate::services::recorder::Recorder;
 use crate::services::{Clock, Drivers, Scans};
 
@@ -35,7 +36,14 @@ pub async fn index(
     let (accounts, machines) = choices(shop.id).await?;
     Ok(inertia::render(
         "Plugs",
-        props! { devices, drivers, old, accounts, machines },
+        props! {
+            devices,
+            drivers,
+            old,
+            accounts,
+            vendors => [Vendor::Tplink],
+            machines,
+        },
     ))
 }
 

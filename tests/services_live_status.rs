@@ -210,6 +210,6 @@ async fn an_offline_plug_carries_its_next_step(_app: Application) {
     assert_eq!(status.code, StatusCode::Offline);
     assert_eq!(
         status.next.unwrap().href,
-        format!("/shops/{}/accounts#account-{account}", w.shop_id)
+        format!("/shops/{}/plugs#account-{account}", w.shop_id)
     );
 }

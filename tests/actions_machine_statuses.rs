@@ -311,7 +311,7 @@ fn each_offline_cause_has_its_next_step_or_none() {
     assert_eq!(href(GapCause::PlugRestarted), scan);
     assert_eq!(
         href(GapCause::AuthFailed),
-        Some(format!("/shops/{shop}/accounts#account-{account}"))
+        Some(format!("/shops/{shop}/plugs#account-{account}"))
     );
     assert_eq!(href(GapCause::PlugError), None);
     assert_eq!(next_step(GapCause::AuthFailed, shop, None), None);

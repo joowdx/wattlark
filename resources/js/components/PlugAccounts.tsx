@@ -6,10 +6,9 @@ import Field from '@/components/Field';
 import FormOverlay from '@/components/FormOverlay';
 import Initial from '@/components/Initial';
 import { OverlayForm } from '@/components/OverlayForm';
-import PageHeader from '@/components/PageHeader';
 import PasswordForm, { PASSWORDS } from '@/components/PasswordForm';
 import Row from '@/components/Row';
-import SetupTabs from '@/components/SetupTabs';
+import SectionHeading from '@/components/SectionHeading';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import { accountPasswords, accounts as accountRoutes } from '@/lib/routes';
@@ -18,59 +17,55 @@ import type { Account, SharedProps } from '@/types';
 const ADD = 'Add account';
 const VENDOR: Record<string, string> = { tplink: 'TP-Link (Tapo app)' };
 
-/** The shop's plug accounts: add one, enter its password again (005 AS3-5). */
-export default function Accounts({
+/** The logins the shop's plugs answer to: add one, enter its password again (019 US2). */
+export default function PlugAccounts({
+    shopId,
     accounts,
     vendors,
 }: {
+    shopId: string;
     accounts: Account[];
     vendors: string[];
 }) {
-    const { currentShop } = usePage<SharedProps>().props;
-    const shopId = currentShop!.id;
     /** The form over the page: for a new account, or for this one's password. */
     const [open, setOpen] = useState<'add' | Account | null>(null);
     const add = () => setOpen('add');
     const close = () => setOpen(null);
-    const refused = accounts.filter(isRefused).length;
+    const none = accounts.length === 0;
 
     return (
-        <>
-            <PageHeader label="Setup" title="Accounts">
-                <p>
-                    {accounts.length === 1
-                        ? '1 account'
-                        : `${accounts.length} accounts`}
-                    {refused > 0 &&
-                        ` · ${refused} ${refused === 1 ? 'needs its' : 'need their'} password`}
-                </p>
-                <p className="mt-1 text-sm">
-                    The plugs sign in with these. Passwords are kept sealed and
-                    never shown.
-                </p>
-            </PageHeader>
-            <SetupTabs shopId={shopId} current="accounts" />
-
-            {accounts.length === 0 ? (
+        <section
+            aria-labelledby="accounts-heading"
+            className="flex flex-col gap-4"
+        >
+            <SectionHeading
+                id="accounts-heading"
+                actions={
+                    !none && (
+                        <Button variant="outline" onClick={add}>
+                            {ADD}
+                        </Button>
+                    )
+                }
+            >
+                Accounts{' '}
+                <span className="text-muted-foreground">{accounts.length}</span>
+            </SectionHeading>
+            {none ? (
                 <Empty action={{ label: ADD, onClick: add }}>
-                    There are no accounts yet. Add the one the Tapo app signs in
-                    with, then the shop’s plugs can be found.
+                    The plugs need the login of your Tapo app. Add it first,
+                    then the shop&apos;s plugs can be found.
                 </Empty>
             ) : (
-                <>
-                    <Button data-add className="self-start" onClick={add}>
-                        {ADD}
-                    </Button>
-                    <ul className="flex flex-col gap-3">
-                        {accounts.map((a) => (
-                            <AccountItem
-                                key={a.id}
-                                account={a}
-                                onNewPassword={() => setOpen(a)}
-                            />
-                        ))}
-                    </ul>
-                </>
+                <ul className="flex flex-col gap-3">
+                    {accounts.map((a) => (
+                        <AccountItem
+                            key={a.id}
+                            account={a}
+                            onNewPassword={() => setOpen(a)}
+                        />
+                    ))}
+                </ul>
             )}
             {open === 'add' && (
                 <AddAccount shopId={shopId} vendors={vendors} onClose={close} />
@@ -78,11 +73,9 @@ export default function Accounts({
             {open !== null && open !== 'add' && (
                 <NewPassword account={open} onClose={close} />
             )}
-        </>
+        </section>
     );
 }
-
-Accounts.layout = { title: 'Accounts', section: 'setup', tint: '#333333' };
 
 /** The plug maker no longer takes the account's password. */
 function isRefused(account: Account): boolean {

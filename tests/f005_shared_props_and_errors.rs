@@ -99,7 +99,7 @@ async fn f005_banners_a_broken_history_and_a_refused_account_password(app: Appli
                 {
                     "kind": "needs_password",
                     "text": "The plugs refused the password of account tapo@example.test, so its plugs are not recording.",
-                    "href": format!("/shops/{}/accounts#account-{}", main.id, refused.id),
+                    "href": format!("/shops/{}/plugs#account-{}", main.id, refused.id),
                 },
             ]),
         );

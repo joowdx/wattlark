@@ -49,6 +49,7 @@ const plugs = (count: number, accounts: Account[]) => (
     <Plugs
         devices={many(count, plug)}
         accounts={accounts}
+        vendors={['tplink']}
         machines={[]}
         drivers={[]}
         old={{}}

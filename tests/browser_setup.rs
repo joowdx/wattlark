@@ -136,7 +136,7 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
         .expect("the machine")
         .id;
 
-    tab.open(&format!("/shops/{shop}/accounts")).await;
+    tab.open(&format!("/shops/{shop}/plugs")).await;
     tab.open_form(&button("main", "Add account"), "Add account")
         .await;
     tab.fill("#account-username", TAPO_USERNAME).await;
@@ -243,13 +243,10 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     .await;
     tab.form_closed().await;
 
-    tab.tab_to(&section("Setup", "accounts")).await;
+    tab.tab_to(&section("Setup", "plugs")).await;
     tab.enter().await;
-    tab.must(
-        "location.pathname.endsWith('/accounts')",
-        "no accounts page",
-    )
-    .await;
+    tab.must("location.pathname.endsWith('/plugs')", "no plugs page")
+        .await;
     tab.tab_to(&button("main", "Add account")).await;
     tab.enter().await;
     tab.still().await;
@@ -265,10 +262,6 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     .await;
     tab.form_closed().await;
 
-    tab.tab_to(&section("Setup", "plugs")).await;
-    tab.enter().await;
-    tab.must("location.pathname.endsWith('/plugs')", "no plugs page")
-        .await;
     tab.tab_to(&q("#scan button[type=submit]")).await;
     tab.enter().await;
     let add = q(&format!("li[data-mac='{PLUG_MAC}'] button[type=submit]"));

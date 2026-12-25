@@ -99,7 +99,6 @@ describe('the Setup tabs', () => {
         expect(names('Setup')).toEqual([
             'Machines',
             'Plugs',
-            'Accounts',
             'Prices',
             'Payments',
             'Attendants',

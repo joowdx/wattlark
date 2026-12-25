@@ -59,7 +59,7 @@ async fn f005_as3_inertia_json_writes_are_taken(app: Application) {
 #[laravel::test]
 async fn f005_manage_pages_of_an_unknown_shop_or_machine_are_not_found(app: Application) {
     let s = scene(&app).await;
-    for path in ["/shops/999/machines", "/shops/999/accounts"] {
+    for path in ["/shops/999/machines", "/shops/999/plugs"] {
         app.get(path).acting_as(&s.user).await.assert_not_found();
     }
     app.patch("/machines/999")
@@ -86,10 +86,10 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
     let account = s.k.account(s.k.shop.id, USERNAME).await;
     let long = "a".repeat(101);
     let too_long_login = "a".repeat(255);
-    let (machines, accounts) = (s.machines(), s.accounts());
+    let (machines, plugs) = (s.machines(), s.plugs());
     let add_machine = machines.clone();
     let edit_machine = format!("/machines/{}", m.id);
-    let add_account = accounts.clone();
+    let add_account = s.accounts();
     let password = format!("/accounts/{}/password", account.id);
     // (page, method, path, form, the field refused)
     type Case<'a> = (&'a str, &'a str, &'a str, Vec<(&'a str, &'a str)>, &'a str);
@@ -116,14 +116,14 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             "name",
         ),
         (
-            &accounts,
+            &plugs,
             "post",
             &add_account,
             vec![("vendor", "tplink"), ("username", ""), ("password", "pw")],
             "username",
         ),
         (
-            &accounts,
+            &plugs,
             "post",
             &add_account,
             vec![
@@ -134,7 +134,7 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             "username",
         ),
         (
-            &accounts,
+            &plugs,
             "post",
             &add_account,
             vec![
@@ -144,13 +144,7 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             ],
             "password",
         ),
-        (
-            &accounts,
-            "put",
-            &password,
-            vec![("password", "")],
-            "password",
-        ),
+        (&plugs, "put", &password, vec![("password", "")], "password"),
         (
             &machines,
             "put",

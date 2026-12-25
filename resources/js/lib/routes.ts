@@ -140,7 +140,6 @@ export const machinePlugs = {
 };
 
 export const accounts = {
-    index: route('get', '/shops/{shop}/accounts'),
     store: route('post', '/shops/{shop}/accounts'),
 };
 

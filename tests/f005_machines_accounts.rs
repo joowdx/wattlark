@@ -1,4 +1,4 @@
-//! The Machines and Accounts screens (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
+//! The Machines screen and the accounts on Plugs (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
 //! validated on the server. A refused form is a redirect back with field errors, or `_form` and
 //! `_code`; each form on the page shows its own.
 use laravel::str::Uuid;
@@ -40,6 +40,11 @@ async fn scene(app: &Application) -> Scene {
 impl Scene {
     fn machines(&self) -> String {
         format!("/shops/{}/machines", self.k.shop.id)
+    }
+
+    /// Plugs shows the accounts (019 US2).
+    fn plugs(&self) -> String {
+        format!("/shops/{}/plugs", self.k.shop.id)
     }
 
     fn accounts(&self) -> String {

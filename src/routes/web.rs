@@ -58,7 +58,6 @@ pub fn routes(route: &mut Router) {
                     "/shops/{shop}/machines/{machine}/readings",
                     machine_readings::index,
                 );
-                route.get("/shops/{shop}/accounts", accounts::index);
                 route.get("/shops/{shop}/attendants", attendants::index);
                 route.get("/shops/{shop}/phones", phones::index);
                 route.get("/shops/{shop}/items", catalogue_items::index);

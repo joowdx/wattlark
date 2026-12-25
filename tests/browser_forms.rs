@@ -38,7 +38,7 @@ async fn f005_sc005_no_password_in_browser_storage(app: Application) {
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/accounts", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
 
     let row = format!("#account-{}", f.account);
     let title = format!("New password for {TAPO_USERNAME}");
@@ -441,7 +441,7 @@ async fn f016_as4_6_a_refused_account_says_so_in_its_row(app: Application) {
         .unwrap();
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/accounts", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
     let row = format!("[id=\"account-{account}\"]");
     let said = format!(
         "{}.textContent.includes('Password needs re-entry')",
@@ -471,7 +471,7 @@ async fn f016_fr024_a_refused_form_keeps_all_but_the_password(app: Application) 
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
-    for page in ["machines", "accounts", "attendants", "phones"] {
+    for page in ["machines", "plugs", "attendants", "phones"] {
         tab.visit(&format!("/shops/{shop}/{page}")).await;
         assert!(!tab.form_is_open().await, "{page}: a form opened by itself");
         let empty = "document.querySelector('main [data-slot=empty] button') !== null

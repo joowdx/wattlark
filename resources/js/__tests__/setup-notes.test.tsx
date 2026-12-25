@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Accounts from '@/pages/Accounts';
+import PlugAccounts from '@/components/PlugAccounts';
 import Attendants from '@/pages/Attendants';
 import Catalogue from '@/pages/Catalogue';
 import PaymentMethods from '@/pages/PaymentMethods/Index';
@@ -57,7 +57,9 @@ const prices = (
         suggested_colour={0}
     />
 );
-const accounts = <Accounts accounts={[account()]} vendors={['tplink']} />;
+const accounts = (
+    <PlugAccounts shopId="shop-1" accounts={[account()]} vendors={['tplink']} />
+);
 const attendants = (
     <Attendants
         attendants={[attendant(), attendant({ id: 'u2', enabled: false })]}
@@ -120,6 +122,7 @@ describe('what the headers used to explain', () => {
             <Plugs
                 devices={[]}
                 accounts={[account()]}
+                vendors={['tplink']}
                 machines={[]}
                 drivers={[]}
                 old={{}}

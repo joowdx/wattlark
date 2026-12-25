@@ -63,7 +63,6 @@ async fn f003_as5_1_owner_screens_refuse_an_attendant(app: Application) {
         "/counter",
         "/machines",
         "/plugs",
-        "/accounts",
         "/events",
         "/settings",
         "/status",

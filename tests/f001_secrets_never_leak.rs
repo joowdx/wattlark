@@ -121,7 +121,8 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         "typed-on-a-screen-2",
         "typed-on-a-screen-3",
     ];
-    let list = format!("/shops/{shop}/accounts");
+    let list = format!("/shops/{shop}/plugs");
+    let add = format!("/shops/{shop}/accounts");
     let mut seen = String::new();
     let post = async |login: &str, password: &str| {
         let form = [
@@ -129,12 +130,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
             ("username", login),
             ("password", password),
         ];
-        let r = app
-            .post(&list)
-            .acting_as(owner)
-            .from(&list)
-            .form(form)
-            .await;
+        let r = app.post(&add).acting_as(owner).from(&list).form(form).await;
         r.assert_redirect_to(&list);
         let next = app.get(&list).acting_as(owner).with_cookies_from(&r).await;
         kept(&r) + &kept(&next)
@@ -166,7 +162,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         .page()
         .version
         .clone();
-    let screens = "settings status events machines accounts plugs plugs/scan";
+    let screens = "settings status events machines plugs plugs/scan";
     let mut paths: Vec<String> = screens
         .split(' ')
         .map(|s| format!("/shops/{shop}/{s}"))
@@ -193,19 +189,15 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
     let t = Api::with_owner(&app).await;
     let owner = t.owner();
     let shop = t.create_shop("Main").await;
-    let list = format!("/shops/{shop}/accounts");
+    let list = format!("/shops/{shop}/plugs");
+    let add = format!("/shops/{shop}/accounts");
     let post = async |login: &str| {
         let form = [
             ("vendor", "tplink"),
             ("username", login),
             ("password", TAPO_PASSWORD),
         ];
-        let r = app
-            .post(&list)
-            .acting_as(owner)
-            .from(&list)
-            .form(form)
-            .await;
+        let r = app.post(&add).acting_as(owner).from(&list).form(form).await;
         r.assert_redirect_to(&list)
             .assert_session_missing_input("password");
         assert!(!r.header("location").unwrap().contains(TAPO_PASSWORD));

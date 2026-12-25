@@ -216,7 +216,7 @@ pub fn next_step(cause: GapCause, shop: Uuid, account: Option<Uuid>) -> Option<N
         ),
         GapCause::AuthFailed => step(
             "Re-enter the account password.",
-            format!("/shops/{shop}/accounts#account-{}", account?),
+            format!("/shops/{shop}/plugs#account-{}", account?),
         ),
         _ => None,
     }

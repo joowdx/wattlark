@@ -5,12 +5,12 @@ use super::*;
 #[laravel::test]
 async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Application) {
     let s = scene(&app).await;
-    let list = s.accounts();
+    let (list, add) = (s.plugs(), s.accounts());
     app.get(&list)
         .acting_as(&s.user)
         .await
         .assert_inertia()
-        .component("Accounts")
+        .component("Plugs")
         .equals("vendors", ["tplink"])
         .equals("accounts", json!([]));
 
@@ -20,7 +20,7 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
         ("password", PASSWORD),
     ];
     let r = app
-        .post(&list)
+        .post(&add)
         .acting_as(&s.user)
         .from(&list)
         .form(form)
@@ -33,7 +33,7 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
             a.equals("username", USERNAME).equals("status", "ok").etc()
         });
 
-    app.post(&list)
+    app.post(&add)
         .acting_as(&s.user)
         .from(&list)
         .form(form)
@@ -42,7 +42,7 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
         .assert_session_has_input("username", USERNAME)
         .assert_session_missing_input("password");
     let r = app
-        .post(&list)
+        .post(&add)
         .acting_as(&s.user)
         .from(&list)
         .form(form)
@@ -61,9 +61,9 @@ async fn f005_as3_5_reenter_password_sets_its_time(app: Application) {
     accounts::change_status(account.id, AccountStatus::NeedsPassword, "auth_failed")
         .await
         .unwrap();
-    let list = s.accounts();
+    let list = s.plugs();
     let page = app.get(&list).acting_as(&s.user).await.assert_inertia();
-    page.component("Accounts").equals(
+    page.component("Plugs").equals(
         "labels.account_status.needs_password",
         "Password needs re-entry",
     );

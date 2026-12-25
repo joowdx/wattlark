@@ -85,7 +85,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Add the account",
             says: "The email the Tapo app signs in with.",
             ..form(
-                path("accounts"),
+                path("plugs"),
                 button("main", "Add account"),
                 "Add account",
                 &ids("account", &["vendor", "username", "password"]),
@@ -95,7 +95,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Save the password",
             says: "The one set in the Tapo app for this account.",
             ..form(
-                path("accounts"),
+                path("plugs"),
                 button(&format!("[id=\"{account}\"]"), "New password"),
                 &format!("New password for {}", TAPO_USERNAME),
                 &ids(&account, &["password"]),

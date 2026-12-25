@@ -59,7 +59,7 @@ impl Banner {
                     "The plugs refused the password of account {}, so its plugs are not recording.",
                     account.username
                 ),
-                href: Some(format!("/shops/{shop}/accounts#account-{}", account.id)),
+                href: Some(format!("/shops/{shop}/plugs#account-{}", account.id)),
             }));
             banners.extend(server_network(shop, now).await?);
         }

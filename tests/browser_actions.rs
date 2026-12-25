@@ -132,18 +132,11 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
     has(
         &tab,
         &shop("/plugs"),
-        &["Disable", "Add the plug"],
+        &["Add account", "New password", "Disable", "Add the plug"],
         &["register-mac", "register-ip", "register-account"],
     )
     .await;
     has(&tab, &shop("/plugs/scan"), &["Back to plugs"], &[]).await;
-    has(
-        &tab,
-        &shop("/accounts"),
-        &["Add account", "New password"],
-        &[],
-    )
-    .await;
     has(&tab, &shop("/items"), &["Add item", "Edit", "Retire"], &[]).await;
     has(
         &tab,

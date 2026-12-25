@@ -158,7 +158,7 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     assert!(banner["text"].as_str().unwrap().contains(&account.username));
     assert_eq!(
         banner["href"],
-        format!("/shops/{}/accounts#account-{}", f.shop.id, account.id)
+        format!("/shops/{}/plugs#account-{}", f.shop.id, account.id)
     );
     let d = status_device(&page, f.plug.id);
     assert_eq!(

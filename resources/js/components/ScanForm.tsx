@@ -22,15 +22,6 @@ export default function ScanForm({
     errors?: FormErrors;
     old?: { account_id?: string; target?: string };
 }) {
-    if (accounts.length === 0) {
-        return (
-            <p id="scan" className={cn(PANEL, 'text-muted-foreground')}>
-                Add the shop&rsquo;s TP-Link account first: the plugs answer a
-                scan only when it signs in with that account.
-            </p>
-        );
-    }
-
     return (
         <Form
             {...plugScans.store.form(shopId)}
@@ -80,6 +71,7 @@ export default function ScanForm({
                     />
                     <Button
                         type="submit"
+                        data-add
                         className="col-span-full justify-self-start"
                         disabled={processing}
                         aria-busy={processing || undefined}

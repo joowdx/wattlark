@@ -42,10 +42,7 @@ async fn f009_as2_2_a_refused_password_points_to_its_account(app: Application) {
     assert_eq!(s["cause"], "auth_failed");
     assert_eq!(
         s["next"]["href"],
-        format!(
-            "/shops/{}/accounts#account-{}",
-            f.shop.id, f.plug.account_id
-        )
+        format!("/shops/{}/plugs#account-{}", f.shop.id, f.plug.account_id)
     );
 }
 
