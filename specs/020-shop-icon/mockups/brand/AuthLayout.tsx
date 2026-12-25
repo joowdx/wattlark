@@ -23,9 +23,7 @@ export default function AuthLayout({ heading, children }: { heading: ReactNode; 
                             </p>
                         ) : (
                             <p className="mb-2.5 flex items-center gap-2 font-semibold">
-                                <span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground">
-                                    <AppLogoIcon className="size-4" />
-                                </span>
+                                <AppLogoIcon className="size-7 rounded-full" />
                                 Wattlark
                             </p>
                         )}

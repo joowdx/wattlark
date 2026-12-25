@@ -4,8 +4,9 @@
 
 **Created**: 2026-12-25
 
-**Status**: Approved 2026-12-25. Wattlark's own mark is being redrawn at the owner's word: "I need you to redesign the
-wattlark icon."
+**Status**: Approved 2026-12-25. Wattlark's own mark was redrawn the same day (User Story 5, built first) at the
+owner's word: "I need you to redesign the wattlark icon", "I like split lark", "I don't want the color to be confused
+with the apps color with green / amba" and "we can use black and white".
 
 **Input**: User description: "be able to add shop icon (?) We keep wattlark. Wattlark branding is the app
 brand made by me. Shop be it's own Brand icon where user can upload SVG/PNG/WEBP or the newer av1 was that?
@@ -16,6 +17,21 @@ for us to be able to change the shop settings with this spec", and that there is
 a picture of the bolt beside "Fresh Bubbles" at the top of the side panel: "icon of shop should be displayed here
 replacing wattlark icon. If no shop icon we use wattlarks icon." And after the
 mock-up: "Black white or transparent should be configurable in settings as well."
+
+## Clarifications
+
+### Session 2026-12-25
+
+- Q: Is there one shop on a server? → A: Yes, one server for each shop. So the sign-in page can greet with it.
+- Q: Where does the icon stand, and what without one? → A: In the place of Wattlark's mark beside the shop's name. Without
+  one, Wattlark's mark.
+- Q: What is behind a see-through logo? → A: White, black or nothing, as the owner sets it.
+- Q: Does Wattlark keep a brand? → A: Yes, "Wattlark branding is the app brand made by me". The mock-up with its mark and name at
+  the foot of the panel was approved with the spec.
+- Q: Which mark, and in which colour? → A: The Split lark, black on white, in the browser tab too. No colour that a
+  highlight uses.
+
+Still open: whether an SVG with text that is not turned into shapes is refused (see Edge Cases).
 
 ## Overview
 
@@ -52,7 +68,7 @@ every size, so it is kept as it is.
 | 005: the Shop page has a name, a time zone, a gap threshold and a currency | It has an icon too, above the name, and what stands behind the icon: white, black or nothing |
 
 Out of scope: icons for attendants, machines, items or payment methods; drawing, cropping or turning a
-picture in the site; colours or a theme taken from the icon; changing Wattlark's own mark or name; the shop's
+picture in the site; colours or a theme taken from the icon; letting the owner change Wattlark's mark or name; the shop's
 icon on printed paper; an icon on the "Add a shop" page (it is added afterwards on the Shop page); the wall of
 pictures on the sign-in page, which is a change to [011](../011-owner-web-look/spec.md); the fixed picture at
 the top of the Shop page ([019](../019-setup-pages/spec.md)), which stands for the page and not for the shop.
@@ -180,6 +196,28 @@ the tablet has lost its connection.
 6. **AS4-6** **Given** a shop without an icon, **When** the same screens are opened, **Then** they look as they
    do today.
 
+---
+
+### User Story 5 - Wattlark has a mark of its own (Priority: P1)
+
+Wattlark's mark is the Split lark: a bird cut in two by a bolt, black on white. It is the same bird beside the
+shop's name, on the sign-in page, in the browser tab and on the device's home screen. It has no colour, so it is
+never taken for the highlight, a good result or a warning.
+
+**Why this priority**: The shop's icon takes the place of this mark and can be removed again, so the mark comes
+first. It needs nothing from the other stories.
+
+**Independent Test**: Open a page and the sign-in page in each highlight, look at the browser tab, and find the app
+on the device's home screen.
+
+**Acceptance Scenarios**:
+
+1. **AS5-1** **Given** any highlight, **When** the owner looks at the side panel or the sign-in page, **Then**
+   Wattlark's mark is the Split lark in black on white.
+2. **AS5-2** **Given** any page, **When** the owner looks at the browser tab, **Then** it has the same mark.
+3. **AS5-3** **Given** a device with the attendant app, **When** the attendant looks at its home screen, **Then** the
+   app's icon is the same mark, whole in every shape the device cuts it to.
+
 ### Edge Cases
 
 - The file's name says PNG but it is something else: what the file holds decides, not its name.
@@ -190,7 +228,11 @@ the tablet has lost its connection.
   spends long on it, and selling and metering go on as usual meanwhile.
 - An SVG over its limit usually has a photo inside: refused, "This SVG is too heavy, usually because it has a
   photo in it. Export it as PNG instead."
+- An SVG with text that is not turned into shapes: refused, because each device would show it in another font. The
+  owner turns the text into shapes in their drawing program, or exports the logo as PNG. (Added by the plan,
+  research R5; the owner has not confirmed it yet.)
 - A moving picture: its first frame is kept, still.
+- A device that was just enrolled has not had the price list yet, so its first sign-in shows the shop's name alone.
 - A logo that cannot be seen on its background, such as a white one on White, or a white one on Transparent on the
   payment card: the preview shows this before it is saved, and the owner picks another background.
 - A picture with nothing see-through in it: the background is seen only beside it, where the picture is not square.
@@ -256,6 +298,8 @@ the tablet has lost its connection.
 - **FR-021**: Wattlark's mark and name MUST stay as the brand of the software: at the foot of the side panel when
   the shop's icon takes the place of the mark, on the sign-in page, the first-time setup and the error page, in
   the browser tab, and as the name and icon of the attendant app. The owner MUST NOT be able to change them.
+- **FR-025**: Wattlark's mark MUST be the Split lark in black on white, the same drawing in every place of FR-021,
+  and MUST NOT change with the highlight.
 - **FR-022**: The sign-in page MUST show the shop's icon and name when the server has exactly one shop, and
   nothing else about it.
 - **FR-023**: The attendant app MUST get the icon with the price list, keep it for use without a connection, and

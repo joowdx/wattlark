@@ -32,9 +32,7 @@ export function ShopMark({ icon, className }: { icon: ShopIcon | null | undefine
             <img src={icon.picture} alt="" className="size-full object-contain p-[7%]" />
         </span>
     ) : (
-        <span className={cn('grid shrink-0 place-items-center bg-primary text-primary-foreground', className)}>
-            <AppLogoIcon className="size-[55%] text-primary-foreground" />
-        </span>
+        <AppLogoIcon className={className} />
     );
 }
 
@@ -42,9 +40,7 @@ export function ShopMark({ icon, className }: { icon: ShopIcon | null | undefine
 export function MadeWith({ className, nameClass }: { className?: string; nameClass?: string }) {
     return (
         <p className={cn('flex items-center gap-2 text-sm font-semibold text-muted-foreground', className)}>
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                <AppLogoIcon className="size-3.5" />
-            </span>
+            <AppLogoIcon className="size-6 rounded-full" />
             <span className={nameClass}>Wattlark</span>
         </p>
     );
