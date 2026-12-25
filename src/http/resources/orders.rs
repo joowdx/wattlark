@@ -79,6 +79,8 @@ pub struct RunRow {
     pub finished_ms: Option<i64>,
     /// Its machine started again since: somebody has to say whether it was taken out.
     pub again: bool,
+    /// Until then its machine may still show the run it was said to have stopped (017 FR-006).
+    pub old_run_until_ms: Option<i64>,
     pub reason: Option<String>,
 }
 
@@ -210,6 +212,7 @@ impl RunRow {
             put_in_ms: now.put_in.map(|p| p.ms),
             finished_ms: view.finished_ms(state.order.id, now.run),
             again: view.started_again(state.order.id, now.run),
+            old_run_until_ms: view.old_run_until_ms(state.order.id, now.run),
             reason: now.reason.clone(),
         }
     }

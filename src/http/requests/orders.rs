@@ -9,7 +9,7 @@ use super::days::Refused;
 use super::people;
 use crate::actions::Refusal;
 use crate::actions::queue_steps::{Into, NewStep, NewSteps, Others};
-use crate::models::{MachineKind, OrderPolicy, QueueStep, Shop, User};
+use crate::models::{MachineKind, OrderPolicy, QueueStep, Running, Shop, User};
 use crate::services::order_replay::Run;
 use crate::support::shop_time;
 
@@ -33,6 +33,7 @@ pub struct StepInput {
     #[validate(max_length(200).message("Keep the reason to 200 characters."))]
     reason: Option<String>,
     others: Option<OthersInput>,
+    running: Option<Running>,
     undoes: Option<Uuid>,
 }
 
@@ -79,6 +80,11 @@ impl StoreSteps {
 
 impl StepInput {
     pub(super) fn step(self) -> laravel::Result<NewStep> {
+        let loads = matches!(self.step, QueueStep::PutIn | QueueStep::Move);
+        if self.running.is_some() && !loads {
+            let message = "Only a wash or dry that is put in a machine says whether it runs.";
+            return Err(Refusal::invalid("running", message));
+        }
         let reason = written(self.reason);
         let run = self.run.map(|r| Run {
             kind: r.kind,
@@ -92,6 +98,7 @@ impl StepInput {
                 machine: machine
                     .ok_or_else(|| Refusal::invalid("machine_id", "Pick a machine."))?,
                 others: self.others.map(Others::from),
+                running: self.running,
             })
         };
         Ok(match self.step {

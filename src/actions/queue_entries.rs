@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 
 use super::Made;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueEntry, QueueStep,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueEntry, QueueStep, Running,
 };
 use crate::services::order_replay::Run;
 use crate::services::queue_ledger;
@@ -22,6 +22,7 @@ pub(super) struct Submission<'a> {
 pub(super) struct Details {
     pub run: Option<Run>,
     pub machine: Option<Uuid>,
+    pub running: Option<Running>,
     pub reason: Option<String>,
     pub undoes: Option<Uuid>,
 }
@@ -40,6 +41,7 @@ pub(super) async fn store(
         run_kind: details.run.map(|r| r.kind),
         run_no: details.run.map(|r| r.no),
         machine_id: details.machine,
+        running: details.running,
         reason: details.reason,
         undoes_id: details.undoes,
         user_id: by.user,

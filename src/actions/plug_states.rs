@@ -200,6 +200,20 @@ pub async fn of_plugs(
     Ok(ShopPlugs { plugs, fitted })
 }
 
+/// The state of the plug on `machine`; None without one.
+pub async fn on_machine(
+    machine: &Machine,
+    live: &HashMap<Uuid, PlugLive>,
+    now_ms: i64,
+) -> laravel::Result<Option<PlugState>> {
+    let Some(fitting) = Assignment::open_for_machine(machine.id).await? else {
+        return Ok(None);
+    };
+    let plug = Plug::find_or_fail(fitting.device_id).await?;
+    let stored = Stored::of(machine.shop_id).await?;
+    Ok(Some(stored.state(&plug, live, now_ms)))
+}
+
 /// A machine with no plug: since its last plug came off, or else since it was created.
 async fn of_bare_machine(machine: Uuid) -> laravel::Result<PlugState> {
     let since = match Assignment::last_closed_for_machine(machine).await? {

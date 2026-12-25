@@ -11,7 +11,7 @@ use super::orders::FOUND_MS;
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{
-    Machine, MachineKind, Order, OrderName, QueueEntry, QueueStep, SaleState, Shop, User,
+    Machine, MachineKind, Order, OrderName, QueueEntry, QueueStep, Running, SaleState, Shop, User,
 };
 use crate::services::PlugLive;
 use crate::services::order_replay::{Run, RunState};
@@ -58,6 +58,9 @@ pub struct AppEntry {
     pub run: Option<Run>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub machine: Option<Named>,
+    /// What was said about the machine, when it ran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub running: Option<Running>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub undoes: Option<Uuid>,
     pub ts_ms: i64,
@@ -78,6 +81,9 @@ pub struct AppLoad {
     pub since_ms: i64,
     /// It started again after its work on this order.
     pub again: bool,
+    /// Until then `Running` may be the run that it was said to have stopped (017 FR-006).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub old_run_until_ms: Option<i64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -209,6 +215,7 @@ fn loads(
             state,
             since_ms,
             again: view.started_again(id, now.run),
+            old_run_until_ms: view.old_run_until_ms(id, now.run),
         });
     }
     loads
@@ -235,6 +242,7 @@ impl Known {
                 .zip(entry.run_no)
                 .map(|(kind, no)| Run { kind, no }),
             machine: entry.machine_id.map(machine),
+            running: entry.running,
             undoes: entry.undoes_id,
             ts_ms: entry.ts_ms,
             reason: entry.reason.clone(),

@@ -4,18 +4,19 @@
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
+use crate::actions::machine_statuses;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, Work, order_named};
-use crate::actions::queue_steps::NewStep;
+use crate::actions::queue_steps::{Into, NewStep};
 use crate::http::resources::{AppOrder, AppReader};
-use crate::models::{Order, OrderName, Phone, User};
+use crate::models::{Machine, Order, OrderName, Phone, User};
 use crate::services::order_replay::RunState;
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 
-/// Which order an attended record marks, and the machines it puts loads in.
+/// Which order an attended record marks, and what it said about the machines it puts loads in.
 pub(super) struct Marked {
     order: Reference,
-    machines: Vec<Uuid>,
+    loads: Vec<Into>,
 }
 
 impl Marked {
@@ -27,16 +28,13 @@ impl Marked {
             Marks::Steps(steps) => steps.as_slice(),
             Marks::Undo { .. } | Marks::Named(_) => &[],
         };
-        // Those whose other order nobody was asked about yet.
-        let machine = |step: &NewStep| match step {
-            NewStep::PutIn(into) | NewStep::Move(into) => {
-                into.others.is_none().then_some(into.machine)
-            }
+        let load = |step: &NewStep| match step {
+            NewStep::PutIn(into) | NewStep::Move(into) => Some(into.clone()),
             _ => None,
         };
         Some(Self {
             order: order.clone(),
-            machines: steps.iter().filter_map(machine).collect(),
+            loads: steps.iter().filter_map(load).collect(),
         })
     }
 
@@ -57,11 +55,14 @@ impl Marked {
                 body["order"] = json!(AppOrder::one(reader, &order).await?);
             }
             "machine_taken" => {
-                if let Some((number, name)) = self.other(reader, &order).await? {
-                    body["number"] = json!(number);
-                    if let Some(name) = name {
-                        body["name"] = json!(name);
-                    }
+                // Those whose other order nobody was asked about yet.
+                let unasked = self.loads.iter().filter(|load| load.others.is_none());
+                let machines: Vec<Uuid> = unasked.map(|load| load.machine).collect();
+                name_other(reader, &order, &machines, body).await?;
+            }
+            "machine_running" => {
+                if let Some(machine) = self.running(reader).await? {
+                    name_other(reader, &order, &[machine], body).await?;
                 }
             }
             "not_paid" => {
@@ -92,21 +93,37 @@ impl Marked {
         Ok(())
     }
 
-    /// The order that is in one of the machines now, with the customer's name.
-    async fn other(
-        &self,
-        reader: &AppReader<'_>,
-        order: &Order,
-    ) -> laravel::Result<Option<(i64, Option<String>)>> {
-        let view = QueueView::of(reader.shop.id).await?;
-        let held = self.machines.iter().flat_map(|m| view.in_machine(*m));
-        let mut others = held.filter(|(other, _)| other.order.id != order.id);
-        let Some((other, _)) = others.next() else {
-            return Ok(None);
-        };
-        let name = OrderName::of([other.order.id]).await?;
-        Ok(Some((other.order.number, name.into_values().next())))
+    /// The first machine that runs and that nothing was said about.
+    async fn running(&self, reader: &AppReader<'_>) -> laravel::Result<Option<Uuid>> {
+        for load in self.loads.iter().filter(|load| load.running.is_none()) {
+            let machine = Machine::find_or_fail(load.machine).await?;
+            if machine_statuses::is_running(&machine, reader.live, reader.now_ms).await? {
+                return Ok(Some(machine.id));
+            }
+        }
+        Ok(None)
     }
+}
+
+/// Adds the number and the customer's name of another order that is in one of `machines` now.
+async fn name_other(
+    reader: &AppReader<'_>,
+    order: &Order,
+    machines: &[Uuid],
+    body: &mut Value,
+) -> laravel::Result<()> {
+    let view = QueueView::of(reader.shop.id).await?;
+    let held = machines.iter().flat_map(|m| view.in_machine(*m));
+    let mut others = held.filter(|(other, _)| other.order.id != order.id);
+    let Some((other, _)) = others.next() else {
+        return Ok(());
+    };
+    body["number"] = json!(other.order.number);
+    let name = OrderName::of([other.order.id]).await?;
+    if let Some(name) = name.into_values().next() {
+        body["name"] = json!(name);
+    }
+    Ok(())
 }
 
 async fn state(order: &Order) -> laravel::Result<Option<OrderState>> {

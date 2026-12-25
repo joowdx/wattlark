@@ -82,10 +82,12 @@ impl QueueEntry {
             QueueStep::PutIn => Step::PutIn {
                 run: self.run()?,
                 machine: self.machine_id?,
+                running: self.running,
             },
             QueueStep::Move => Step::Move {
                 run: self.run()?,
                 machine: self.machine_id?,
+                running: self.running,
             },
             QueueStep::TakeOut => Step::TakeOut { run: self.run()? },
             QueueStep::StillIn => Step::StillIn { run: self.run()? },

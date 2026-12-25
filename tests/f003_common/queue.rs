@@ -4,7 +4,7 @@
 
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, Machine, MachineKind, NewAuditEntry, Order, OrderNumber,
-    QueueEntry, QueueStep, Sale, SaleLine,
+    QueueEntry, QueueStep, Running, Sale, SaleLine,
 };
 use app::services::queue_ledger;
 use laravel::model::create;
@@ -102,6 +102,8 @@ pub struct Step {
     pub machine: Option<Uuid>,
     pub reason: Option<&'static str>,
     pub undoes: Option<Uuid>,
+    /// What was said about the machine, when it ran (017).
+    pub running: Option<Running>,
     /// The tablet it came from, and how long it waited there.
     pub from: Option<(Uuid, i64)>,
 }
@@ -114,6 +116,7 @@ impl Step {
             machine: None,
             reason: None,
             undoes: None,
+            running: None,
             from: None,
         }
     }
@@ -133,6 +136,7 @@ impl Step {
             machine_id: self.machine,
             reason: self.reason.map(str::to_owned),
             undoes_id: self.undoes,
+            running: self.running,
             user_id: by,
             ts_ms,
             arrived_ms: ts_ms + self.from.map_or(0, |(_, waited)| waited),

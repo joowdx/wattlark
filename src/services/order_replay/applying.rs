@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::{Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Sold, Stage, Step};
-use crate::models::MachineKind;
+use crate::models::{MachineKind, Running};
 
 /// The runs of an order while its standing steps are applied one after the other.
 pub(super) struct Replay {
@@ -25,6 +25,7 @@ impl Replay {
                 machine: None,
                 put_in: None,
                 watched_ms: None,
+                stopped_ms: None,
                 reason: None,
             })
         };
@@ -65,11 +66,23 @@ impl Replay {
             Step::Named => {}
             Step::Undo { .. } => return Err(NoEffect::NotLast),
             _ if self.released => return Err(NoEffect::Released),
-            Step::PutIn { run, machine } => self.put_in(entry, *run, *machine)?,
-            Step::Move { run, machine } => {
+            Step::PutIn {
+                run,
+                machine,
+                running,
+            } => self.put_in(entry, *run, *machine, *running)?,
+            Step::Move {
+                run,
+                machine,
+                running,
+            } => {
                 let now = self.run(*run)?;
                 now.put_in.ok_or(NoEffect::NotPutIn)?;
                 now.machine = Some(*machine);
+                now.stopped_ms = stopped_ms(entry, *running);
+                if running.is_some() {
+                    now.watched_ms = Some(entry.ts_ms);
+                }
             }
             Step::TakeOut { run } => self.in_machine(*run)?.state = RunState::Out,
             Step::StillIn { run } => self.in_machine(*run)?.watched_ms = Some(entry.ts_ms),
@@ -102,7 +115,13 @@ impl Replay {
         Ok(())
     }
 
-    fn put_in(&mut self, entry: &Entry, run: Run, machine: Uuid) -> Result<(), NoEffect> {
+    fn put_in(
+        &mut self,
+        entry: &Entry,
+        run: Run,
+        machine: Uuid,
+        running: Option<Running>,
+    ) -> Result<(), NoEffect> {
         if self.packed {
             return Err(NoEffect::Packed);
         }
@@ -119,6 +138,7 @@ impl Replay {
                 ms: entry.ts_ms,
             }),
             watched_ms: Some(entry.ts_ms),
+            stopped_ms: stopped_ms(entry, running),
             reason: None,
         };
         self.handled = true;
@@ -186,4 +206,8 @@ impl Replay {
             Stage::ToFold
         }
     }
+}
+
+fn stopped_ms(entry: &Entry, running: Option<Running>) -> Option<i64> {
+    (running == Some(Running::Stopped)).then_some(entry.ts_ms)
 }

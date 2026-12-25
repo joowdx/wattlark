@@ -11,7 +11,7 @@ use laravel::str::Uuid;
 
 use super::queue_entries::{self, Details, Submission};
 use super::{Made, Refusal};
-use crate::models::{Order, QueueEntry, QueueStep, User};
+use crate::models::{Order, QueueEntry, QueueStep, Running, User};
 use crate::services::order_replay::{NoEffect, OrderNow, Outcome, Run, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_news;
@@ -24,12 +24,13 @@ pub enum Others {
     Together,
 }
 
-/// A machine for a run, and the answer about the order in it.
+/// A machine for a run, and the answers about the order in it and about the machine when it runs.
 #[derive(Clone, Debug)]
 pub struct Into {
     pub run: Run,
     pub machine: Uuid,
     pub others: Option<Others>,
+    pub running: Option<Running>,
 }
 
 #[derive(Clone, Debug)]
@@ -131,6 +132,8 @@ struct Marking<'a> {
     now: OrderNow,
     added: Vec<QueueEntry>,
     position: i64,
+    /// The save says that the order is packed, so its machines are those of the past.
+    packs: bool,
 }
 
 impl<'a> Marking<'a> {
@@ -144,6 +147,7 @@ impl<'a> Marking<'a> {
             order,
             added: Vec::new(),
             position: 0,
+            packs: false,
         })
     }
 
@@ -152,6 +156,7 @@ impl<'a> Marking<'a> {
         if left && !self.waited() {
             return Err(checks::does_not_fit());
         }
+        self.packs = steps.iter().any(|step| matches!(step, NewStep::Packed));
         for step in steps {
             self.one(step).await?;
         }

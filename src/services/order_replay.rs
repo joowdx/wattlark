@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::MachineKind;
+use crate::models::{MachineKind, Running};
 use applying::Replay;
 
 /// One wash or one dry of an order, by its number among those sold.
@@ -20,15 +20,35 @@ pub struct Run {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Step {
-    PutIn { run: Run, machine: Uuid },
-    Move { run: Run, machine: Uuid },
-    TakeOut { run: Run },
-    StillIn { run: Run },
-    NotDone { run: Run, reason: String },
+    PutIn {
+        run: Run,
+        machine: Uuid,
+        /// What was said about the machine, when it ran.
+        running: Option<Running>,
+    },
+    Move {
+        run: Run,
+        machine: Uuid,
+        running: Option<Running>,
+    },
+    TakeOut {
+        run: Run,
+    },
+    StillIn {
+        run: Run,
+    },
+    NotDone {
+        run: Run,
+        reason: String,
+    },
     Packed,
-    Released { reason: Option<String> },
+    Released {
+        reason: Option<String>,
+    },
     Named,
-    Undo { undoes: Uuid },
+    Undo {
+        undoes: Uuid,
+    },
 }
 
 /// A step as it was saved. Entries of one submission are taken back together.
@@ -109,6 +129,8 @@ pub struct RunNow {
     pub put_in: Option<PutIn>,
     /// From when its machine's cycles are watched: put in, or said to be still in it (R5).
     pub watched_ms: Option<i64>,
+    /// When it went in a machine that was said to have stopped (017 research R4).
+    pub stopped_ms: Option<i64>,
     pub reason: Option<String>,
 }
 

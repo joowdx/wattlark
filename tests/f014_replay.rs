@@ -56,10 +56,12 @@ impl ExampleEntry {
             "put_in" => Step::PutIn {
                 run: run(),
                 machine: machine(),
+                running: None,
             },
             "move" => Step::Move {
                 run: run(),
                 machine: machine(),
+                running: None,
             },
             "take_out" => Step::TakeOut { run: run() },
             "still_in" => Step::StillIn { run: run() },
@@ -177,7 +179,15 @@ fn f014_as2_12_saying_that_it_is_still_in_watches_the_machine_from_then_on() {
         ms: 0,
     };
     let machine = Uuid::from_u128(9);
-    let mut entries = vec![entry(1, 10, Step::PutIn { run, machine })];
+    let mut entries = vec![entry(
+        1,
+        10,
+        Step::PutIn {
+            run,
+            machine,
+            running: None,
+        },
+    )];
     assert_eq!(replay(sold, &entries).runs[0].watched_ms, Some(10));
     entries.push(entry(2, 60, Step::StillIn { run }));
     let now = replay(sold, &entries);
@@ -197,7 +207,18 @@ fn f014_as2_3_a_run_that_was_not_sold_is_no_run_of_the_order() {
         ms: 0,
     };
     let machine = Uuid::from_u128(9);
-    let now = replay(sold, &[entry(1, 10, Step::PutIn { run, machine })]);
+    let now = replay(
+        sold,
+        &[entry(
+            1,
+            10,
+            Step::PutIn {
+                run,
+                machine,
+                running: None,
+            },
+        )],
+    );
     let why = Outcome::NoEffect(NoEffect::NoSuchRun);
     assert_eq!(now.outcome(Uuid::from_u128(1)), Some(why));
     assert!(now.runs.iter().all(|r| r.state == RunState::Waiting));

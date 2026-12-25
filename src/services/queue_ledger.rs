@@ -27,6 +27,7 @@ pub fn entry_data(entry: &QueueEntry) -> Value {
         "run_kind": entry.run_kind,
         "run_no": entry.run_no,
         "machine_id": entry.machine_id,
+        "running": entry.running,
         "reason": entry.reason,
         "undoes_id": entry.undoes_id,
         "user_id": entry.user_id,

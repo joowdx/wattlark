@@ -1,0 +1,166 @@
+//! 017 AS1-6: after "it has stopped", which of its machine's cycles are an order's (research R4).
+
+mod f017_common;
+
+use app::models::Order;
+use f017_common::*;
+use laravel::inertia::AssertablePage;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+/// How long a stopped machine can still look like running: `abandon_quiet_ms` of its profile.
+const QUIET: i64 = 10 * MIN;
+
+/// Washer 2 runs, or looks like it, and a wash was put in it with what was said about that.
+struct Load<'a> {
+    f: Floor<'a>,
+    order: Order,
+    on: Plugged,
+    old: i64,
+    put_in_ms: i64,
+}
+
+impl<'a> Load<'a> {
+    async fn after(app: &'a Application, running: &str) -> Self {
+        let f = floor(app).await;
+        let (on, old) = f.running(&f.washer2).await;
+        let order = f.sell(1, 0, None).await;
+        let step = said(put_in(wash(1), &f.washer2), running);
+        f.marked(&order, &[step]).await;
+        Self {
+            // A second passes after each save.
+            put_in_ms: f.now() - SEC,
+            f,
+            order,
+            on,
+            old,
+        }
+    }
+
+    async fn page(&self) -> AssertablePage {
+        self.f.page().await
+    }
+}
+
+/// When the work on the first order's wash ended, whether its machine started again since, and until
+/// when the run that was going may still show.
+fn shows(page: &AssertablePage, finished: Option<i64>, again: bool, old_until: Option<i64>) {
+    page.equals("orders.0.runs.0.finished_ms", json!(finished))
+        .equals("orders.0.runs.0.again", again)
+        .equals("orders.0.runs.0.old_run_until_ms", json!(old_until));
+}
+
+#[laravel::test]
+async fn f017_as1_6_the_run_that_was_going_is_not_the_orders(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    let until = l.put_in_ms + QUIET;
+    shows(&l.page().await, None, false, Some(until));
+
+    // It ends, dated to when it went quiet; the next start is the order's.
+    l.f.wait(4 * MIN);
+    l.on.ends(l.old, l.put_in_ms - 2 * MIN).await;
+    shows(&l.page().await, None, false, None);
+    let next = l.on.starts(l.f.now()).await;
+    shows(&l.page().await, None, false, None);
+    l.f.wait(30 * MIN);
+    l.on.ends(next, l.f.now()).await;
+    shows(&l.page().await, Some(l.f.now()), false, None);
+
+    // And only the one after that is a second one.
+    l.f.wait(MIN);
+    l.on.starts(l.f.now()).await;
+    let second = l.page().await;
+    second.equals("orders.0.runs.0.again", true);
+}
+
+/// A door that was opened, or a lamp that went out: the old cycle can end after the answer.
+#[laravel::test]
+async fn f017_as1_6_an_old_run_that_ends_a_little_later_is_no_first_start(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.on.ends(l.old, l.put_in_ms + 2 * MIN).await;
+    l.f.wait(5 * MIN);
+    shows(&l.page().await, None, false, None);
+    let next = l.on.starts(l.f.now()).await;
+    shows(&l.page().await, None, false, None);
+    l.f.wait(30 * MIN);
+    l.on.ends(next, l.f.now()).await;
+    shows(&l.page().await, Some(l.f.now()), false, None);
+}
+
+/// Started again so soon that the start joined the old cycle.
+#[laravel::test]
+async fn f017_as1_6_a_run_that_goes_on_is_the_orders(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.f.wait(QUIET + MIN);
+    // The time has passed, so from now on it shows as running.
+    shows(&l.page().await, None, false, Some(l.put_in_ms + QUIET));
+    l.f.wait(30 * MIN);
+    l.on.ends(l.old, l.f.now()).await;
+    let ended = l.f.now();
+    shows(&l.page().await, Some(ended), false, None);
+    l.f.wait(MIN);
+    l.on.starts(l.f.now()).await;
+    let second = l.page().await;
+    second.equals("orders.0.runs.0.again", true);
+}
+
+#[laravel::test]
+async fn f017_as1_6_already_in_it_keeps_the_run_that_was_going(app: Application) {
+    let l = Load::after(&app, "in_it").await;
+    shows(&l.page().await, None, false, None);
+    l.f.wait(MIN);
+    l.on.ends(l.old, l.f.now()).await;
+    shows(&l.page().await, Some(l.f.now()), false, None);
+}
+
+#[laravel::test]
+async fn f017_as1_6_still_in_it_does_not_extend_the_time(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.f.wait(3 * MIN);
+    l.f.marked(&l.order, &[on("still_in", wash(1))]).await;
+    shows(&l.page().await, None, false, Some(l.put_in_ms + QUIET));
+}
+
+/// An order moved to a machine that had stopped is watched from then, not from its first machine.
+#[laravel::test]
+async fn f017_as1_9_a_move_counts_from_the_move(app: Application) {
+    let f = floor(&app).await;
+    let (on, old) = f.running(&f.washer2).await;
+    let order = f.sell(1, 0, None).await;
+    let washer1 = &f.p.washer;
+    f.marked(&order, &[put_in(wash(1), washer1)]).await;
+    f.wait(MIN);
+    // Between the two steps Washer 2 ended one run and started another.
+    on.ends(old, f.now()).await;
+    f.wait(MIN);
+    let other = on.starts(f.now()).await;
+    f.wait(20 * MIN);
+
+    f.marked(&order, &[said(moved(wash(1), &f.washer2), "stopped")])
+        .await;
+    let until = f.now() - SEC + QUIET;
+    shows(&f.page().await, None, false, Some(until));
+    on.ends(other, f.now() - MIN).await;
+    f.wait(MIN);
+    on.starts(f.now()).await;
+    shows(&f.page().await, None, false, None);
+}
+
+#[laravel::test]
+async fn f017_as1_9_a_move_into_its_own_run_keeps_that_run(app: Application) {
+    let f = floor(&app).await;
+    let (on, old) = f.running(&f.washer2).await;
+    let order = f.sell(1, 0, None).await;
+    f.marked(&order, &[put_in(wash(1), &f.p.washer)]).await;
+    f.wait(MIN);
+    on.ends(old, f.now()).await;
+    f.wait(MIN);
+    let own = on.starts(f.now()).await;
+    f.wait(2 * MIN);
+    f.marked(&order, &[said(moved(wash(1), &f.washer2), "in_it")])
+        .await;
+    shows(&f.page().await, None, false, None);
+    f.wait(30 * MIN);
+    on.ends(own, f.now()).await;
+    shows(&f.page().await, Some(f.now()), false, None);
+}

@@ -63,44 +63,44 @@ from the web (quickstart steps 1 to 7).
 
 ### The server: the answer is kept
 
-- [ ] T006 [US1] Tests in `tests/f017_steps.rs`: `f017_as1_4_…` a step with `in_it` stores the answer with the entry
+- [X] T006 [US1] Tests in `tests/f017_steps.rs`: `f017_as1_4_…` a step with `in_it` stores the answer with the entry
   and in the history, and the order is washing in it; the ledger check finds a changed answer; `running` on another
   step is `422 invalid`; an answer for a machine that does not run is stored
-- [ ] T007 [US1] Take `running` in `src/http/requests/orders.rs` and `src/http/requests/records/queue.rs`, carry it in
+- [X] T007 [US1] Take `running` in `src/http/requests/orders.rs` and `src/http/requests/records/queue.rs`, carry it in
   `Into` of `src/actions/queue_steps/mod.rs` and `Details` of `src/actions/queue_entries.rs`, and add it to
   `entry_data` in `src/services/queue_ledger.rs`. Needs T005, T006
 
 ### The server: a running machine asks
 
-- [ ] T008 [US1] Tests in `tests/f017_steps.rs`: `f017_as1_2_…` a free machine takes the order with no answer;
+- [X] T008 [US1] Tests in `tests/f017_steps.rs`: `f017_as1_2_…` a free machine takes the order with no answer;
   `f017_as1_3_…` a running one without an answer is `409 machine_running` and stores nothing; `f017_as1_5_…` with
   Ben's order the refusal names it, and both pairs of answers of research R3 work; `f017_as1_7_…` the machine starts
   after the list was read; `f017_as1_9_…` a move asks the same; a machine with no plug, or an offline one, asks
   nothing; a second load of the same order asks; `packed` with a past machine does not ask
-- [ ] T009 [US1] Tests in `tests/f017_records.rs`: a waited step on a running machine is stored, with and without an
+- [X] T009 [US1] Tests in `tests/f017_records.rs`: a waited step on a running machine is stored, with and without an
   answer (FR-007); an attended record gets the body of `machine_running` in
   `specs/017-running-machines-updates/contracts/attendant-api.md`, and the same record goes through with the answers
-- [ ] T010 [US1] Give the status of one machine now, inside a transaction, from `src/actions/machine_statuses.rs` and
+- [X] T010 [US1] Give the status of one machine now, inside a transaction, from `src/actions/machine_statuses.rs` and
   `src/actions/plug_states.rs` (research R1), and pass the recorder's live snapshot into `queue_steps::mark` from
   `src/http/handlers/order_steps.rs`, and from `src/actions/phone_records/apply.rs` through
   `src/actions/phone_records/orders.rs`. Needs T007
-- [ ] T011 [US1] Refuse in `src/actions/queue_steps/loading.rs` before `machine_taken`, only for attended steps, and
+- [X] T011 [US1] Refuse in `src/actions/queue_steps/loading.rs` before `machine_taken`, only for attended steps, and
   write the body in `src/http/handlers/api/attendant/refused_steps.rs`. Change `f014_as2_4_…` in `tests/f014_steps.rs`
   to "accepted after the answer", as the spec's table of changes to 014 says. Needs T008, T009, T010
 
 ### The server: whose run it is
 
-- [ ] T012 [US1] Tests in `tests/f017_whose_run.rs` over replayed cycles, `f017_as1_6_…`: after `stopped` the open run
+- [X] T012 [US1] Tests in `tests/f017_whose_run.rs` over replayed cycles, `f017_as1_6_…`: after `stopped` the open run
   is not the order's; it closes and the next start is; a new cycle is at once; a start joined to the old cycle is the
   order's when it ends and after `old_run_until_ms`; no start is taken for a second one; `in_it` keeps 014's rule;
   `still in it` does not extend the time
-- [ ] T013 [US1] Carry `running` through `src/services/order_replay.rs` and `src/services/order_replay/applying.rs`,
+- [X] T013 [US1] Carry `running` through `src/services/order_replay.rs` and `src/services/order_replay/applying.rs`,
   and work out `old_run_until_ms` in `src/services/queue_view.rs` as in `data-model.md` "Worked out, never stored",
   with `abandon_quiet_ms` of the machine's profile. Needs T012
-- [ ] T014 [US1] Give `old_run_until_ms` and `running` in `src/http/resources/orders.rs` and
+- [X] T014 [US1] Give `old_run_until_ms` and `running` in `src/http/resources/orders.rs` and
   `src/http/resources/app_orders.rs`; tests in `tests/f017_queue.rs` for the shapes in
   `specs/017-running-machines-updates/contracts/`. Needs T013
-- [ ] T015 [US1] Generated days in `tests/f017_generated.rs`, on 014's generator: `f017_sc001_…` no attended step
+- [X] T015 [US1] Generated days in `tests/f017_generated.rs`, on 014's generator: `f017_sc001_…` no attended step
   without an answer is on a running machine and no waited step is refused; and the check's totals are the same
   whatever the answers say (FR-010). Needs T011, T014
 

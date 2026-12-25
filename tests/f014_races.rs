@@ -51,6 +51,7 @@ async fn load(f: &Floor<'_>, order: &Order, machine: &Machine) -> Result<(), Str
             run: run(MachineKind::Washer, 1),
             machine: machine.id,
             others: None,
+            running: None,
         })],
     };
     queue_steps::mark(&f.p.owner, order, new, None, &Made::at(f.now()))

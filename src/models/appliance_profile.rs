@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::db;
 use laravel::model::model;
 use laravel::str::Uuid;
@@ -5,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::models::MachineKind;
+use crate::models::{Machine, MachineKind};
 use crate::support::sha256_hex;
 
 /// The profiles compiled into the server (contracts/profile-schema.md). A shipped file never
@@ -234,6 +236,21 @@ impl ApplianceProfile {
             ))
         });
         Ok(all)
+    }
+
+    /// `abandon_quiet_ms` of each machine of `shop`, by its profile.
+    pub async fn quiet_ms_in(shop: Uuid) -> laravel::Result<HashMap<Uuid, i64>> {
+        let machines = Machine::query()
+            .filter(Machine::shop_id.eq(shop))
+            .get()
+            .await?;
+        let used = Self::id.is_in(machines.iter().map(|m| m.profile_id));
+        let mut quiet = HashMap::new();
+        for profile in Self::query().filter(used).get().await? {
+            quiet.insert(profile.id, profile.parsed()?.abandon_quiet_ms());
+        }
+        let of = |m: Machine| Some((m.id, *quiet.get(&m.profile_id)?));
+        Ok(machines.into_iter().filter_map(of).collect())
     }
 
     pub fn parsed(&self) -> laravel::Result<ProfileParams> {

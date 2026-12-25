@@ -1,11 +1,11 @@
 //! The queue of a shop beside its machines: what each machine holds, and which of them started
-//! again after their load (014 research R5).
+//! again after their load (014 research R5, 017 research R4).
 
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::models::Cycle;
+use crate::models::{ApplianceProfile, Cycle};
 use crate::services::order_replay::{Run, RunNow, RunState};
 use crate::services::order_states::{self, OrderState};
 
@@ -22,6 +22,8 @@ struct Work {
     finished_ms: Option<i64>,
     /// It started again after that.
     again: bool,
+    /// Until when the run that was going before can still show.
+    old_run_until_ms: Option<i64>,
 }
 
 impl QueueView {
@@ -34,7 +36,8 @@ impl QueueView {
     /// Read with a fixed number of queries.
     pub async fn of(shop: Uuid) -> laravel::Result<Self> {
         let orders = order_states::in_queue(shop).await?;
-        let watched: Vec<_> = orders.iter().flat_map(watched).collect();
+        let quiet = ApplianceProfile::quiet_ms_in(shop).await?;
+        let watched: Vec<_> = orders.iter().flat_map(|o| watched(o, &quiet)).collect();
         let cycles = match watched.iter().map(|w| w.since_ms).min() {
             Some(oldest_ms) => Cycle::not_ended_by(shop, oldest_ms).await?,
             None => Vec::new(),
@@ -52,6 +55,10 @@ impl QueueView {
 
     pub fn finished_ms(&self, order: Uuid, run: Run) -> Option<i64> {
         self.work.get(&(order, run))?.finished_ms
+    }
+
+    pub fn old_run_until_ms(&self, order: Uuid, run: Run) -> Option<i64> {
+        self.work.get(&(order, run))?.old_run_until_ms
     }
 
     /// The runs in `machine` now, with their orders. After it started again it holds none of them.
@@ -76,17 +83,32 @@ struct Watched {
     run: Run,
     machine: Uuid,
     since_ms: i64,
+    stopped: Option<Stopped>,
 }
 
-fn watched(order: &OrderState) -> impl Iterator<Item = Watched> {
+/// The machine was said to have stopped when the run went in.
+#[derive(Clone, Copy)]
+struct Stopped {
+    ms: i64,
+    /// Until when a stopped machine can still look like running.
+    quiet_by_ms: i64,
+}
+
+fn watched(order: &OrderState, quiet: &HashMap<Uuid, i64>) -> impl Iterator<Item = Watched> {
     let id = order.order.id;
     let runs = order.now.runs.iter();
     runs.filter_map(move |now: &RunNow| {
+        let machine = now.machine.filter(|_| now.state == RunState::In)?;
+        let quiet_ms = quiet.get(&machine).copied().unwrap_or_default();
         Some(Watched {
             order: id,
             run: now.run,
-            machine: now.machine.filter(|_| now.state == RunState::In)?,
+            machine,
             since_ms: now.watched_ms?,
+            stopped: now.stopped_ms.map(|ms| Stopped {
+                ms,
+                quiet_by_ms: ms + quiet_ms,
+            }),
         })
     })
 }
@@ -94,13 +116,29 @@ fn watched(order: &OrderState) -> impl Iterator<Item = Watched> {
 impl Watched {
     /// The first cycle that had not ended yet is the work on this run; another one is not.
     fn work(&self, cycles: &[Cycle]) -> Work {
-        let later = cycles.iter().filter(|c| {
-            c.machine_id == self.machine && c.ended_ms.is_none_or(|end| end > self.since_ms)
-        });
+        let own = |c: &&Cycle| c.machine_id == self.machine && self.owns(c);
+        let later = cycles.iter().filter(own);
         let first = later.clone().min_by_key(|c| c.started_ms);
+        let old = first
+            .filter(|c| c.ended_ms.is_none())
+            .and_then(|c| self.old(c));
         Work {
             finished_ms: first.and_then(|c| c.ended_ms),
             again: later.count() > 1,
+            old_run_until_ms: old.map(|stopped| stopped.quiet_by_ms),
         }
+    }
+
+    /// It had not ended yet. A cycle that was going when its machine was said to have stopped also
+    /// has to go on for longer than a stopped machine looks like running.
+    fn owns(&self, cycle: &Cycle) -> bool {
+        let ended_by = |ms| cycle.ended_ms.is_some_and(|end| end <= ms);
+        let old = self.old(cycle);
+        !ended_by(self.since_ms) && !old.is_some_and(|stopped| ended_by(stopped.quiet_by_ms))
+    }
+
+    /// What was said, when `cycle` was going then.
+    fn old(&self, cycle: &Cycle) -> Option<Stopped> {
+        self.stopped.filter(|stopped| cycle.started_ms < stopped.ms)
     }
 }

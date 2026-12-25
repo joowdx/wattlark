@@ -9,7 +9,7 @@ use serde::Serialize;
 use super::orders::FOUND_MS;
 use super::{OrderRow, SaleResource, Till};
 use crate::actions::is_late;
-use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Shop, User};
+use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Running, Shop, User};
 use crate::services::order_replay::{Outcome, Run};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -34,6 +34,8 @@ pub struct StepRow {
     pub step: QueueStep,
     pub run: Option<Run>,
     pub machine: Option<String>,
+    /// What was said about the machine, when it ran.
+    pub running: Option<Running>,
     /// The step an undo takes back.
     pub undoes: Option<Uuid>,
     pub reason: Option<String>,
@@ -103,6 +105,7 @@ impl StepRow {
                 step: entry.step,
                 run: entry.run(),
                 machine: entry.machine_id.and_then(|id| machines.get(&id).cloned()),
+                running: entry.running,
                 undoes: entry.undoes_id,
                 reason: entry.reason.clone(),
                 by: people.get(&entry.user_id).cloned().unwrap_or_default(),

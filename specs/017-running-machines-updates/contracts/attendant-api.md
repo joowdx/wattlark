@@ -18,18 +18,20 @@ Changes to 014's contract. Lowest app version: 6.
 | it runs, with `running`, holds another order, no `others` | `409 machine_taken`, as in 014 | stored |
 | it does not run, or its state is not known, with `running` | stored with the answer | stored with the answer |
 
-`409 machine_running`: `code`, `message` (`Washer 2 is running.`), `field` `machine_id`, and `number` and `name` of the
+`409 machine_running`: `code`, `message` (`Washer 2 is running.`), the same message under
+`errors.machine_id`, and `number` and `name` of the
 other order in it, when there is one. A step refused so leaves nothing behind; the same record can be sent again
 with the answers.
 
-Several steps in one save: each `put_in` and `move` is checked by itself.
+Several steps in one save: each `put_in` and `move` is checked by itself. In a save that also has `packed`, the
+`put_in`s say where a load was, not where it goes now, so a running machine is not asked about.
 
 ## `GET /queue`
 
 | Where | New |
 |---|---|
-| `orders[].entries[]` | `running`, null when not said |
-| `orders[].machines[]` | `old_run_until_ms`, or null (data-model). Until then the app shows no `Running` for this order |
+| `orders[].entries[]` | `running`; left out when not said |
+| `orders[].machines[]` | `old_run_until_ms`; left out when there is none (data-model). Until then the app shows no `Running` for this order |
 
 ## After a rebuild
 

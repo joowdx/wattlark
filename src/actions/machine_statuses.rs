@@ -6,8 +6,9 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::actions::plug_states::{PlugState, StatusState};
+use crate::actions::plug_states::{self, PlugState, StatusState};
 use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason, Machine, ServerRun};
+use crate::services::PlugLive;
 
 /// How long a machine says Finished after its cycle ended (009 R4).
 pub const FINISHED_FOR_MS: i64 = 15 * 60_000;
@@ -140,6 +141,19 @@ impl StoredCycles {
         };
         derive(&inputs, now_ms).with_next(machine.shop_id, account)
     }
+}
+
+/// Whether the screens show `machine` as running now; not when its plug cannot tell (017 R1).
+pub async fn is_running(
+    machine: &Machine,
+    live: &HashMap<Uuid, PlugLive>,
+    now_ms: i64,
+) -> laravel::Result<bool> {
+    let Some(plug) = plug_states::on_machine(machine, live, now_ms).await? else {
+        return Ok(false);
+    };
+    let cycles = StoredCycles::of(machine.shop_id).await?;
+    Ok(cycles.status(machine, None, &plug, now_ms).code == StatusCode::Running)
 }
 
 /// The status in the FR-001 order: the first that holds wins.

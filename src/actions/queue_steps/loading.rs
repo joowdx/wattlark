@@ -1,11 +1,12 @@
-//! Putting a run in a machine that may hold another order (014 research R6).
+//! Putting a run in a machine that may run (017 research R1) or hold another order (014 research R6).
 
 use laravel::str::Uuid;
 
 use super::{Into, Marking, Others, checks};
-use crate::actions::Refusal;
 use crate::actions::queue_entries::{self, Details};
+use crate::actions::{Refusal, machine_statuses};
 use crate::models::{Machine, Order, QueueStep};
+use crate::services::LiveFeed;
 use crate::services::order_replay::{Run, RunState};
 use crate::services::queue_view::QueueView;
 
@@ -14,6 +15,10 @@ impl Marking<'_> {
     pub(super) async fn load(&mut self, into: &Into) -> laravel::Result<Details> {
         let shop = self.order.order.shop_id;
         let machine = checks::usable(shop, into, self.waited()).await?;
+        if self.asks_about(&machine, into).await? {
+            let message = format!("{} is running.", machine.name);
+            return Err(Refusal::conflict("machine_running", "machine_id", message));
+        }
         match into.others {
             None if !self.waited() => {
                 if let Some((other, _)) = self.others_in(machine.id).await?.first() {
@@ -27,8 +32,19 @@ impl Marking<'_> {
         Ok(Details {
             run: Some(into.run),
             machine: Some(machine.id),
+            running: into.running,
             ..Details::default()
         })
+    }
+
+    /// `machine` runs and nobody said what that means for the run. Asked inside the save, so a
+    /// machine that started since the list was shown counts.
+    async fn asks_about(&self, machine: &Machine, into: &Into) -> laravel::Result<bool> {
+        if self.waited() || self.packs || into.running.is_some() {
+            return Ok(false);
+        }
+        let live = laravel::resolve::<LiveFeed>().await?.snapshot();
+        machine_statuses::is_running(machine, &live, self.by.made.ms).await
     }
 
     async fn take_out_others(&mut self, machine: &Machine) -> laravel::Result<()> {
