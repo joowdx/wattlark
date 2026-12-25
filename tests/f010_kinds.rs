@@ -2,9 +2,11 @@
 
 mod f003_common;
 
+use app::http::resources::StockRow;
 use app::models::{AuditEntry, CatalogueItem, ItemKind, StockEntry, StockType};
 use f003_common::*;
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 async fn named(p: &Pos, name: &str) -> Option<CatalogueItem> {
     CatalogueItem::query()
@@ -195,4 +197,35 @@ async fn f010_as2_5_a_retired_product_keeps_its_stock(app: Application) {
     assert_eq!(StockEntry::on_hand(item.id).await.unwrap(), 7);
     let on_sale = CatalogueItem::on_sale(p.shop.id).await.unwrap();
     assert!(on_sale.iter().all(|(i, _)| i.id != item.id));
+
+    let stock = p.path("/stock");
+    let page = app.get(&stock).acting_as(&p.owner).await.assert_inertia();
+    let rows = page.prop("rows").unwrap().as_array().unwrap().clone();
+    let row = rows.iter().find(|r| r["item"]["name"] == "Starch").unwrap();
+    assert_eq!(
+        (&row["item"]["on_hand"], &row["retired"]),
+        (&json!(7), &json!(true))
+    );
+    let active = StockRow::active(&p.shop).await.unwrap();
+    assert!(active.iter().all(|r| r.id != item.id), "not in the app");
+
+    let id = item.id.to_string();
+    app.post(&stock)
+        .acting_as(&p.owner)
+        .from(&stock)
+        .form([
+            ("submit_key", "stock-0001-0001-01"),
+            ("type", "write_off"),
+            ("entries[0][item_id]", id.as_str()),
+            ("entries[0][quantity]", "7"),
+            ("entries[0][reason]", "expired"),
+        ])
+        .await
+        .assert_redirect_to(&stock);
+    let page = app.get(&stock).acting_as(&p.owner).await.assert_inertia();
+    let rows = page.prop("rows").unwrap().as_array().unwrap().clone();
+    assert!(
+        rows.iter().all(|r| r["item"]["name"] != "Starch"),
+        "none left"
+    );
 }

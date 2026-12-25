@@ -13,6 +13,7 @@ import StockRangeForm from '@/components/StockRangeForm';
 import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { counted } from '@/lib/labels';
 import { stock, stockEntries } from '@/lib/routes';
@@ -108,15 +109,17 @@ const pictureOf = ({ item }: StockRow) => ({
     colour: item.colour,
 });
 
-/** `3 products · 1 low · 1 below zero`. */
+/** `3 products · 1 low · 1 below zero · 1 retired`. */
 function summary(rows: StockRow[]): string {
     const below = rows.filter((r) => r.item.below_zero).length;
     const low = rows.filter((r) => r.item.low && !r.item.below_zero).length;
+    const retired = rows.filter((r) => r.retired).length;
 
     return [
-        counted(rows.length, 'product'),
+        counted(rows.length - retired, 'product'),
         low > 0 && `${low} low`,
         below > 0 && `${below} below zero`,
+        retired > 0 && `${retired} retired`,
     ]
         .filter(Boolean)
         .join(' · ');
@@ -142,6 +145,9 @@ function StockTable({ rows, tz }: { rows: StockRow[]; tz: string }) {
                             >
                                 {r.item.name}
                             </Link>
+                            {r.retired && (
+                                <Badge variant="secondary">Retired</Badge>
+                            )}
                         </Named>
                     ),
                 },
@@ -330,7 +336,9 @@ function RecordStock({
                             }
                             options={rows.map((r) => ({
                                 value: r.item.id,
-                                label: r.item.name,
+                                label: r.retired
+                                    ? `${r.item.name} (retired)`
+                                    : r.item.name,
                             }))}
                         />
                     </Field>
