@@ -108,7 +108,7 @@ order and for a `queue` record with `named`. The server takes it off before keep
 | Case | Attended | Waited |
 |---|---|---|
 | `after` is not the last entry | `409 order_changed`, with `order` | does not apply |
-| the machine holds another order, no `others` | `409 machine_taken`, with `number`, `name` | stored |
+| the machine holds another order, no `others` | `409 machine_taken`, with `others` (017) | stored |
 | the step does not fit the order's state | `422 step_not_possible`, with `order` | stored, without effect |
 | the order left the queue by a void | `422 step_not_possible`, with `order` | stored; a `put_in` brings it back |
 | a run was sold but never marked, and `packed` comes without it | `422 runs_open`, with the runs | stored, without effect |
@@ -119,9 +119,10 @@ order and for a `queue` record with `named`. The server takes it off before keep
 | the order's sale is held | does not apply | held, `waits_for_held` |
 | a machine that is retired | `422 invalid` | stored |
 
-What a refusal says besides `code` and `message`: `order` as in `GET /queue`; `number` and, when there is one,
-`name` of the other order; `runs`, `[{ kind, no }]`, those nobody marked for `runs_open`, with those still in a
-machine for `reason_needed`; `owed_minor`; `released`, `{ ts_ms, by }`. A message never has the name.
+What a refusal says besides `code` and `message`: `order` as in `GET /queue`; `others`, `[{ number, name }]`, every
+other order in the machine, `name` when there is one; `runs`, `[{ kind, no }]`, those nobody marked for `runs_open`,
+with those still in a machine for `reason_needed`; `owed_minor`; `released`, `{ ts_ms, by }`. A message never has the
+name.
 
 ### Kind `payment`
 

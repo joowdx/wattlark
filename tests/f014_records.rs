@@ -138,8 +138,10 @@ async fn f014_as6_1_a_machine_with_another_order_asks_first(app: Application) {
 
     let mut put = put_in("washer", 1, washer);
     let body = turned_down(&app, &token, 1, &[put.clone()], "machine_taken").await;
-    assert_eq!(body["number"], 2);
-    assert_eq!(body["name"], "Mrs. Reyes");
+    assert_eq!(
+        body["others"],
+        json!([{ "number": 2, "name": "Mrs. Reyes" }])
+    );
     assert!(!body["message"].as_str().unwrap().contains("Reyes"));
 
     put["others"] = json!("taken_out");

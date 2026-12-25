@@ -116,7 +116,7 @@ class QueueViewModelTest {
 
     @Test
     fun f014_as2_7_an_order_that_only_the_server_knows_of_is_asked_about_too() = test {
-        shop.answerRecords("""{"message":"Ben is in Washer 1.","code":"machine_taken","number":28,"name":"Ben"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Ben is in Washer 1.","code":"machine_taken","others":[{"number":28,"name":"Ben"}]}""", outcome = "refused")
         queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
 
         pick(washer1)
@@ -367,7 +367,7 @@ class QueueViewModelTest {
 
     @Test
     fun f017_as1_7_a_machine_that_only_the_server_knows_runs_is_asked_about_too() = test {
-        shop.answerRecords("""{"message":"Washer 1 is running.","code":"machine_running"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Washer 1 is running.","code":"machine_running","others":[]}""", outcome = "refused")
         queue.show(putAna)
 
         pick(washer1)
@@ -380,7 +380,7 @@ class QueueViewModelTest {
 
     @Test
     fun f017_as1_7_a_machine_and_its_order_that_only_the_server_knows_of_are_asked_about_at_once() = test {
-        shop.answerRecords("""{"message":"Washer 1 is running.","code":"machine_running","number":29,"name":"Cy"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Washer 1 is running.","code":"machine_running","others":[{"number":29,"name":"Cy"}]}""", outcome = "refused")
         queue.show(putAna)
 
         pick(washer1)
@@ -392,7 +392,7 @@ class QueueViewModelTest {
     /** Its list is as old as the last answer: Ben's clothes are out of Washer 2 since. */
     @Test
     fun f017_as1_7_the_server_says_that_the_other_order_is_out_of_the_machine() = test {
-        shop.answerRecords("""{"message":"Washer 2 is running.","code":"machine_running"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Washer 2 is running.","code":"machine_running","others":[]}""", outcome = "refused")
         queue.show(putAna)
 
         pick(washer2)
@@ -404,7 +404,7 @@ class QueueViewModelTest {
 
     @Test
     fun f017_as1_7_the_server_says_that_another_order_is_in_the_machine() = test {
-        shop.answerRecords("""{"message":"Washer 2 is running.","code":"machine_running","number":29,"name":"Cy"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Washer 2 is running.","code":"machine_running","others":[{"number":29,"name":"Cy"}]}""", outcome = "refused")
         queue.show(putAna)
 
         pick(washer2)
@@ -414,22 +414,26 @@ class QueueViewModelTest {
         assertEquals(putAna.copy(taken = Taken(Ref("w2", "Washer 2"), listOf(OrderLabel(29, "Cy")), runs = true)), state.sheet)
     }
 
-    /** The server names one order, and this tablet knows of both that are in there. */
+    /** "Taken out" is said about all of them, so all are named; one is only a number. */
     @Test
-    fun f017_as1_7_all_that_are_in_the_machine_are_named_when_the_server_names_one_of_them() = test {
-        shop.answerRecords("""{"message":"Washer 2 is running.","code":"machine_running","number":28,"name":"Ben"}""", outcome = "refused")
+    fun f017_as1_7_all_that_the_server_knows_in_the_machine_are_named() = test {
+        shop.answerRecords(
+            """{"message":"Washer 2 is running.","code":"machine_running","others":[{"number":28,"name":"Ben"},{"number":29}]}""",
+            outcome = "refused",
+        )
         queue.show(putAna)
 
         pick(washer2)
         queue.wasDone()
         val state = queue.state.first { !it.busy && (it.sheet as? QueueSheet.PickMachine)?.taken?.runs == true }
 
-        assertEquals(putAna.copy(taken = Taken(Ref("w2", "Washer 2"), listOf(OrderLabel(28, "Ben")), runs = true)), state.sheet)
+        val both = listOf(OrderLabel(28, "Ben"), OrderLabel(29, null))
+        assertEquals(putAna.copy(taken = Taken(Ref("w2", "Washer 2"), both, runs = true)), state.sheet)
     }
 
     @Test
     fun f017_as1_7_an_order_that_only_the_server_knows_of_is_asked_about_with_the_machine_that_runs() = test {
-        shop.answerRecords("""{"message":"Cy is in Washer 1.","code":"machine_taken","number":29,"name":"Cy"}""", outcome = "refused")
+        shop.answerRecords("""{"message":"Cy is in Washer 1.","code":"machine_taken","others":[{"number":29,"name":"Cy"}]}""", outcome = "refused")
         queue.show(putAna)
 
         pick(washer1, washer1Runs)

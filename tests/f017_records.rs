@@ -77,10 +77,7 @@ async fn f017_fr002_the_tablet_is_told_which_machine_runs(app: Application) {
     let body = c.refused(&app, 1, &[step], "machine_running").await;
     assert_eq!(body["message"], "Washer 2 is running.");
     assert_eq!(body["errors"]["machine_id"][0], "Washer 2 is running.");
-    assert_eq!(
-        (&body["number"], &body["name"]),
-        (&Value::Null, &Value::Null)
-    );
+    assert_eq!(body["others"], json!([]));
     assert_eq!(order(1).await.entries.len(), 0);
 
     let body = c
@@ -101,11 +98,11 @@ async fn f017_as1_5_the_tablet_is_told_whose_order_is_in_it(app: Application) {
     for said in [json!({}), json!({ "others": "taken_out" })] {
         let step = c.put_in(&said);
         let body = c.refused(&app, 2, &[step], "machine_running").await;
-        assert_eq!(body["number"], 1);
+        assert_eq!(body["others"], json!([{ "number": 1 }]));
     }
     let half = c.put_in(&json!({ "running": "stopped" }));
     let body = c.refused(&app, 2, &[half], "machine_taken").await;
-    assert_eq!(body["number"], 1);
+    assert_eq!(body["others"], json!([{ "number": 1 }]));
 
     let answers = json!({ "running": "stopped", "others": "taken_out" });
     c.stored(&app, 2, &[c.put_in(&answers)]).await;
@@ -127,7 +124,41 @@ async fn f017_as1_5_the_order_named_is_the_one_in_the_running_machine(app: Appli
     let body = c
         .refused(&app, 2, &[first, second], "machine_running")
         .await;
-    assert_eq!(body["number"], Value::Null, "Washer 2 holds nobody's");
+    assert_eq!(body["others"], json!([]), "Washer 2 holds nobody's");
+}
+
+/// "Taken out" is about all of them, so the question has to name all of them.
+#[laravel::test]
+async fn f017_as1_5_every_order_in_the_machine_is_named(app: Application) {
+    let c = Counter::open(&app).await;
+    let mut sale = laundry(&c.kit, 1, 3, 2, 0);
+    let fields = sale.as_object_mut().unwrap();
+    fields.remove("shift");
+    fields.remove("order_number");
+    fields.insert("name".to_owned(), json!("Mrs. Reyes"));
+    stored(&app, &c.token, "sale", sale).await;
+    let on = c.free(&app).await;
+    c.stored(&app, 1, &[c.put_in(&json!({}))]).await;
+    // Both her washes are in it, and she is one order.
+    let mut both = [
+        c.put_in(&json!({ "others": "together" })),
+        c.put_in(&json!({})),
+    ];
+    both[1]["run"]["no"] = json!(2);
+    both[1]["others"] = json!("together");
+    c.stored(&app, 3, &both).await;
+
+    let others = json!([{ "number": 1 }, { "number": 3, "name": "Mrs. Reyes" }]);
+    let body = c
+        .refused(&app, 2, &[c.put_in(&json!({}))], "machine_taken")
+        .await;
+    assert_eq!(body["others"], others);
+    assert!(!body["message"].as_str().unwrap().contains("Reyes"));
+    on.starts(now_ms()).await;
+    let body = c
+        .refused(&app, 2, &[c.put_in(&json!({}))], "machine_running")
+        .await;
+    assert_eq!(body["others"], others);
 }
 
 #[laravel::test]

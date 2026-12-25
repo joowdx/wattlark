@@ -112,7 +112,7 @@ shows one order too long; the check is not touched.
 **Decision**: The device asks: `They were taken out`, `Both are in it`, or back. The answer goes with the step as
 `others`: `taken_out` or `together`. For `taken_out` the server writes a `take_out` for the other order in the
 same save. Online, a step without an answer into a machine that holds another order is refused as
-`machine_taken` with the order's number. A step that waited on a tablet is stored without it, and both orders
+`machine_taken` with the orders' numbers. A step that waited on a tablet is stored without it, and both orders
 show the machine.
 
 **Rationale**: The second answer is the edge case of a shared dryer. An offline tablet cannot know of an order

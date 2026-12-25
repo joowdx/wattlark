@@ -130,6 +130,40 @@ async fn f017_as1_6_already_in_it_is_also_the_run_that_had_just_ended(app: Appli
     shows(&l.page().await, None, false, None);
 }
 
+/// The first order's answer is still true: the run that was going then is nobody's who came after it.
+#[laravel::test]
+async fn f017_as1_5_both_are_in_it_after_it_had_stopped_is_the_next_run(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.f.wait(MIN);
+    let second = l.f.sell(1, 0, None).await;
+    let mut both = said(put_in(wash(1), &l.f.washer2), "in_it");
+    both["others"] = json!("together");
+    l.f.marked(&second, &[both]).await;
+    let until = Some(l.put_in_ms + QUIET);
+    both_show(&l.page().await, None, until);
+
+    l.f.wait(MIN);
+    l.on.ends(l.old, l.put_in_ms - 2 * MIN).await;
+    let next = l.on.starts(l.f.now()).await;
+    both_show(&l.page().await, None, None);
+    // Also once the first one is out of it.
+    l.f.wait(30 * MIN);
+    l.on.ends(next, l.f.now()).await;
+    let ended = l.f.now();
+    both_show(&l.page().await, Some(ended), None);
+    l.f.marked(&l.order, &[on("take_out", wash(1))]).await;
+    let page = l.page().await;
+    page.equals("orders.1.runs.0.finished_ms", ended)
+        .equals("orders.1.runs.0.again", false);
+}
+
+fn both_show(page: &AssertablePage, finished: Option<i64>, old_until: Option<i64>) {
+    shows(page, finished, false, old_until);
+    page.equals("orders.1.runs.0.finished_ms", json!(finished))
+        .equals("orders.1.runs.0.again", false)
+        .equals("orders.1.runs.0.old_run_until_ms", json!(old_until));
+}
+
 #[laravel::test]
 async fn f017_as1_6_still_in_it_does_not_extend_the_time(app: Application) {
     let l = Load::after(&app, "stopped").await;
@@ -201,4 +235,33 @@ async fn f017_as1_9_a_move_into_its_own_run_that_had_just_ended_keeps_that_run(a
     shows(&f.page().await, Some(ended), false, None);
     on.starts(f.now()).await;
     shows(&f.page().await, Some(ended), true, None);
+}
+
+#[laravel::test]
+async fn f017_as1_9_moved_back_from_a_run_it_has_its_own(app: Application) {
+    moved_back(&app, "in_it").await;
+}
+
+#[laravel::test]
+async fn f017_as1_9_moved_back_from_a_stopped_machine_it_has_its_own(app: Application) {
+    moved_back(&app, "stopped").await;
+}
+
+/// It never was in Washer 2: what was said there does not count in Washer 1.
+async fn moved_back(app: &Application, answer: &str) {
+    let f = floor(app).await;
+    f.running(&f.washer2).await;
+    let on = f.free(&f.p.washer).await;
+    let order = f.sell(1, 0, None).await;
+    f.marked(&order, &[put_in(wash(1), &f.p.washer)]).await;
+    let own = on.starts(f.now()).await;
+    f.wait(40 * MIN);
+    let ended = f.now();
+    on.ends(own, ended).await;
+    f.wait(20 * MIN);
+
+    let wrong = said(moved(wash(1), &f.washer2), answer);
+    f.marked(&order, &[wrong]).await;
+    f.marked(&order, &[moved(wash(1), &f.p.washer)]).await;
+    shows(&f.page().await, Some(ended), false, None);
 }

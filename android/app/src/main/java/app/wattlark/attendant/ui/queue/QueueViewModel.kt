@@ -36,11 +36,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import kotlinx.serialization.json.longOrNull
 
 /** The shop's orders as this tablet knows them, with or without a shift (014 US2). */
 class QueueViewModel(private val container: AppContainer) : ViewModel() {
@@ -276,17 +277,16 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     private fun QueueScreenState.refused(why: ApiResult.Refused, of: Which, entry: Entry): QueueScreenState {
         val picking = sheet as? QueueSheet.PickMachine
         val picked = (entry as? Entry.OrderMarked)?.steps?.last()?.machine
-        // An order that another tablet put in there, and this one may not have heard of yet.
-        val other = why.body?.get("number")?.jsonPrimitive?.longOrNull
-            ?.let { OrderLabel(it, why.body["name"]?.jsonPrimitive?.contentOrNull) }
+        // All that are in there now: this app may not have heard of what another tablet marked yet.
+        val others = (why.body?.get("others") as? JsonArray).orEmpty().map { it.jsonObject.label() }
         val released = why.body?.get("released") as? JsonObject
         return when {
             why.code == ErrorCode.OrderChanged -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.OrderChanged)
-            why.code == ErrorCode.MachineTaken && picking != null && picked != null && other != null ->
-                copy(sheet = picking.copy(taken = Taken(picked, listOf(other), runs = picking.taken?.runs == true)))
+            why.code == ErrorCode.MachineTaken && picking != null && picked != null && others.isNotEmpty() ->
+                copy(sheet = picking.copy(taken = Taken(picked, others, runs = picking.taken?.runs == true)))
             // It started after the list was read.
             why.code == ErrorCode.MachineRunning && picking != null && picked != null ->
-                copy(sheet = picking.copy(taken = Taken(picked, othersNow(picked.id, of, other), runs = true)))
+                copy(sheet = picking.copy(taken = Taken(picked, others, runs = true)))
             why.code == ErrorCode.AlreadyReleased && released != null -> copy(sheet = QueueSheet.Steps(of), problem = released.already())
             why.code == ErrorCode.AlreadyPaid -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.AlreadyPaid)
             else -> copy(
@@ -297,13 +297,9 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
-/** The server names one order that is in the machine now, or none: what this app last heard can be older than that. */
-private fun QueueScreenState.othersNow(machineId: String, of: Which, named: OrderLabel?): List<OrderLabel> {
-    val known = othersIn(machineId, of)
-    return if (known.any { it.number == named?.number }) known else listOfNotNull(named)
-}
-
 private val Machine.ref get() = Ref(id, name)
+
+private fun JsonObject.label() = OrderLabel(getValue("number").jsonPrimitive.long, get("name")?.jsonPrimitive?.contentOrNull)
 
 private fun JsonObject.already() =
     QueueProblem.AlreadyReleased(getValue("ts_ms").jsonPrimitive.long, get("by")?.jsonPrimitive?.contentOrNull)

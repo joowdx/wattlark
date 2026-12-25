@@ -66,7 +66,7 @@ async fn says_what_is_there(shop: Computer) {
     let owners: Vec<_> = found.owners.iter().map(|o| o.username.as_str()).collect();
     assert_eq!(owners, ["owner"]);
     let kept = &found.kept;
-    assert_eq!((kept.accounts, kept.machines, kept.plugs), (4, 4, 4));
+    assert_eq!((kept.accounts, kept.machines, kept.plugs), (4, 4, 5));
     // The method that the owner deleted is not one that the shop has.
     assert_eq!((kept.items, kept.payment_methods), (8, 3));
     let mut stock: Vec<_> = found

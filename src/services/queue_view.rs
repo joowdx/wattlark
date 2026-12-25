@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::models::{ApplianceProfile, Cycle, Running};
-use crate::services::order_replay::{Run, RunNow, RunState};
+use crate::models::{ApplianceProfile, Cycle, Order, Running};
+use crate::services::order_replay::{Run, RunState};
 use crate::services::order_states::{self, OrderState};
 
 pub struct QueueView {
@@ -37,7 +37,7 @@ impl QueueView {
     pub async fn of(shop: Uuid) -> laravel::Result<Self> {
         let orders = order_states::in_queue(shop).await?;
         let quiet = ApplianceProfile::quiet_ms_in(shop).await?;
-        let watched: Vec<_> = orders.iter().flat_map(|o| watched(o, &quiet)).collect();
+        let watched: Vec<_> = watched(&orders, &quiet).collect();
         let cycles = match watched.iter().map(|w| w.since_ms).min() {
             Some(oldest_ms) => Cycle::not_ended_by(shop, oldest_ms).await?,
             None => Vec::new(),
@@ -67,6 +67,14 @@ impl QueueView {
             .filter(|(order, run)| !self.started_again(order.order.id, *run))
     }
 
+    /// The orders in `machine` now, but `order`.
+    pub fn others_in(&self, machine: Uuid, order: Uuid) -> Vec<&Order> {
+        let held = self.in_machine(machine).map(|(other, _)| &other.order);
+        let mut others: Vec<_> = held.filter(|other| other.id != order).collect();
+        others.dedup_by_key(|other| other.id);
+        others
+    }
+
     /// The runs nobody took out of `machine` yet, whether or not it started again.
     pub fn last_in(&self, machine: Uuid) -> impl Iterator<Item = (&OrderState, Run)> {
         self.orders
@@ -88,7 +96,7 @@ struct Watched {
     stopped: Option<Stopped>,
 }
 
-/// The machine was said to have stopped when the run went in.
+/// The machine was said to have stopped when the run went in, or before that by whom it joined.
 #[derive(Clone, Copy)]
 struct Stopped {
     ms: i64,
@@ -96,27 +104,45 @@ struct Stopped {
     quiet_by_ms: i64,
 }
 
-fn watched(order: &OrderState, quiet: &HashMap<Uuid, i64>) -> impl Iterator<Item = Watched> {
-    let id = order.order.id;
-    let runs = order.now.runs.iter();
-    runs.filter_map(move |now: &RunNow| {
+fn watched(orders: &[OrderState], quiet: &HashMap<Uuid, i64>) -> impl Iterator<Item = Watched> {
+    let runs = orders
+        .iter()
+        .flat_map(|o| o.now.runs.iter().map(|run| (o.order.id, run)));
+    runs.filter_map(move |(order, now)| {
         let machine = now.machine.filter(|_| now.state == RunState::In)?;
         let quiet_ms = quiet.get(&machine).copied().unwrap_or_default();
-        let said = |running| Some(now.said.filter(|said| said.running == running)?.ms);
-        let in_it_ms = said(Running::InIt);
+        let (since_ms, in_it_ms, stopped_ms) = match now.said {
+            Some(said) if said.running == Running::InIt => {
+                let stopped_ms = stopped_by(orders, machine, said.ms);
+                // The run it went in with can turn out to have ended up to so long before.
+                (said.ms - quiet_ms, Some(said.ms), stopped_ms)
+            }
+            // A move says it later than the run was put in.
+            Some(said) => (now.watched_ms?.max(said.ms), None, Some(said.ms)),
+            None => (now.watched_ms?, None, None),
+        };
         Some(Watched {
-            order: id,
+            order,
             run: now.run,
             machine,
-            // That run can turn out to have ended up to so long before.
-            since_ms: in_it_ms.map(|ms| ms - quiet_ms).or(now.watched_ms)?,
+            since_ms,
             in_it_ms,
-            stopped: said(Running::Stopped).map(|ms| Stopped {
+            stopped: stopped_ms.map(|ms| Stopped {
                 ms,
                 quiet_by_ms: ms + quiet_ms,
             }),
         })
     })
+}
+
+/// When `machine` was last said to have stopped, by `ms`.
+fn stopped_by(orders: &[OrderState], machine: Uuid, ms: i64) -> Option<i64> {
+    let runs = orders.iter().flat_map(|o| &o.now.runs);
+    runs.filter(|now| now.machine == Some(machine))
+        .filter_map(|now| now.said)
+        .filter(|said| said.running == Running::Stopped && said.ms <= ms)
+        .map(|said| said.ms)
+        .max()
 }
 
 impl Watched {

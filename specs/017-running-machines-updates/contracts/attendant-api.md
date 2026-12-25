@@ -18,10 +18,15 @@ Changes to 014's contract. Lowest app version: 6.
 | it runs, with `running`, holds another order, no `others` | `409 machine_taken`, as in 014 | stored |
 | it does not run, or its state is not known, with `running` | stored with the answer | stored with the answer |
 
-`409 machine_running`: `code`, `message` (`Washer 2 is running.`), the same message under
-`errors.machine_id`, and `number` and `name` of the
-other order in it, when there is one. A step refused so leaves nothing behind; the same record can be sent again
-with the answers.
+`409 machine_running`: `code`, `message` (`Washer 2 is running.`), the same message under `errors.machine_id`, and
+`others`: every other order in it, those sold first at the front, `[]` when there is none. `409 machine_taken` has the
+same `others` instead of 014's one order, since the answer is about all of them:
+
+```json
+{ "others": [{ "number": 28, "name": "Ben" }, { "number": 29 }] }
+```
+
+A step refused so leaves nothing behind; the same record can be sent again with the answers.
 
 Several steps in one save: each `put_in` and `move` is checked by itself. In a save that also has `packed`, the
 `put_in`s say where a load was, not where it goes now, so a running machine is not asked about.

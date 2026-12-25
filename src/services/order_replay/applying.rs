@@ -80,9 +80,6 @@ impl Replay {
                 now.put_in.ok_or(NoEffect::NotPutIn)?;
                 now.machine = Some(*machine);
                 now.said = said(entry, *running);
-                if running.is_some() {
-                    now.watched_ms = Some(entry.ts_ms);
-                }
             }
             Step::TakeOut { run } => self.in_machine(*run)?.state = RunState::Out,
             Step::StillIn { run } => {

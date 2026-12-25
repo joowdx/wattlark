@@ -58,11 +58,11 @@ impl Marked {
                 // Those whose other order nobody was asked about yet.
                 let unasked = self.loads.iter().filter(|load| load.others.is_none());
                 let machines: Vec<Uuid> = unasked.map(|load| load.machine).collect();
-                name_other(reader, &order, &machines, body).await?;
+                name_others(reader, &order, &machines, body).await?;
             }
             "machine_running" => {
                 if let Some(machine) = self.running(reader).await? {
-                    name_other(reader, &order, &[machine], body).await?;
+                    name_others(reader, &order, &[machine], body).await?;
                 }
             }
             "not_paid" => {
@@ -105,24 +105,24 @@ impl Marked {
     }
 }
 
-/// Adds the number and the customer's name of another order that is in one of `machines` now.
-async fn name_other(
+/// Adds the other orders in the first of `machines` that holds any, for the question to name each:
+/// its answer is about all of them.
+async fn name_others(
     reader: &AppReader<'_>,
     order: &Order,
     machines: &[Uuid],
     body: &mut Value,
 ) -> laravel::Result<()> {
     let view = QueueView::of(reader.shop.id).await?;
-    let held = machines.iter().flat_map(|m| view.in_machine(*m));
-    let mut others = held.filter(|(other, _)| other.order.id != order.id);
-    let Some((other, _)) = others.next() else {
-        return Ok(());
+    let held = machines.iter().map(|m| view.others_in(*m, order.id));
+    let others = held.into_iter().find(|others| !others.is_empty());
+    let others = others.unwrap_or_default();
+    let names = OrderName::of(others.iter().map(|other| other.id)).await?;
+    let other = |other: &&Order| match names.get(&other.id) {
+        Some(name) => json!({ "number": other.number, "name": name }),
+        None => json!({ "number": other.number }),
     };
-    body["number"] = json!(other.order.number);
-    let name = OrderName::of([other.order.id]).await?;
-    if let Some(name) = name.into_values().next() {
-        body["name"] = json!(name);
-    }
+    body["others"] = others.iter().map(other).collect();
     Ok(())
 }
 
