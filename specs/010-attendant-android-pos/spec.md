@@ -59,6 +59,7 @@ adds, with its QR code on the screen and the reference number read from a photo.
   picture for every item and machine, inspired by Spotify but not copying its brand.
 - Q: Is there a light theme? → A: No. The app is always dark, whatever the phone is set to.
 - Q: Is the highlight green or amber? → A: Both. It is a setting in the app, green by default.
+  *Sky was added on 2026-12-25.*
 - Q: Do the pictures move? → A: Yes. The pictures of running washers and dryers move.
 - Q: May attendants see which machines count as running, although they could then notice a machine that
   is washing without being counted? → A: Yes, show it. The app still gives no plug problem or cause.
@@ -309,7 +310,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
 2. **AS8-2** **Given** a phone on which no highlight was chosen, **When** the app is opened,
    **Then** the highlight is green.
 3. **AS8-3** **Given** a signed-in attendant on Sell or Stock, **When** they open the account sheet
-   and choose Amber or Green, **Then** the highlight changes at once on every screen, and the
+   and choose Amber, Sky or Green, **Then** the highlight changes at once on every screen, and the
    colours for warnings and problems do not change.
 4. **AS8-4** **Given** a chosen highlight, **When** the app is restarted, the attendant signs out,
    another attendant signs in, or the phone is enrolled again, **Then** the highlight is still the
@@ -438,7 +439,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
   is decoration: the name MUST always be text next to it, and a product MUST keep its colour from
   day to day. *Changed by [016](../016-item-icons/spec.md): a service or product has the icon and
   colour the owner chose for it.*
-- **FR-026**: The app MUST offer a highlight setting with green and amber, green by default. The
+- **FR-026**: The app MUST offer a highlight setting with green, amber and sky, green by default. The
   choice belongs to the phone, not to the attendant: it MUST last through restarts, sign-outs and
   enrolment, and MUST NOT be sent to the server. It is a display setting, not a record (FR-015).
 - **FR-027**: The colours for warnings (low, void requested) and problems (below zero, not recorded)
@@ -462,7 +463,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
   seen, app version.
 - **Enrolment code**: shop, one-time code, created by, expiry, used by which device.
 - **Sale, sale line, shift, void** (from 003): unchanged, plus the device each was recorded from.
-- **Highlight choice**: green or amber, kept on the phone only.
+- **Highlight choice**: green, amber or sky, kept on the phone only.
 
 ## Success Criteria *(mandatory)*
 

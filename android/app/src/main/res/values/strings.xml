@@ -106,6 +106,7 @@
     <string name="account_highlight">Highlight</string>
     <string name="highlight_green">Green</string>
     <string name="highlight_amber">Amber</string>
+    <string name="highlight_sky">Sky</string>
 
 
     <string name="kind_all">All</string>

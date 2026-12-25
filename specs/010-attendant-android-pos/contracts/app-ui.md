@@ -32,10 +32,11 @@ The ratios below are the lowest for each row.
 |---|---|---|---|---|---|
 | Green (default) | `#4ADE80` | `#04210F` | 10.8:1 | 7.9:1 | 9.8:1 |
 | Amber | `#FFC247` | `#1A1200` | 11.7:1 | 8.5:1 | 11.6:1 |
+| Sky | `#38CDF7` | `#03202B` | 10.0:1 | 7.4:1 | 9.0:1 |
 
 - The highlight is used for main buttons, the selected chip, the count badge, the avatar, the
   selected payment and field focus, and nothing else. It never means good, warning or problem.
-- Warning and problem are the same in both highlights and always have words (FR-027).
+- Warning and problem are the same in every highlight and always have words (FR-027).
 - Filled banners use `#121212` text on the warning colour (11.7:1) or the problem colour (7.7:1).
 - Problem text is never placed on the top 60 dp of a coloured header, where it can fall to 4.3:1. Messages that belong to
   a coloured screen sit on a sheet-coloured panel.
@@ -116,7 +117,7 @@ today.
 | `Picture` | Square drawing by kind: a round door with water and bubbles (washer), a door with three heat lines (dryer), a sachet (product), three stars (service). No meaning for screen readers. Moves only when given `running` (below). |
 | `ScreenHeader` | Coloured fade, optional avatar, screen title. |
 | Avatar | Round, highlight colour, the attendant's first letter. On Sell and Stock. Opens `AccountSheet`. Read as "Account, *name*". |
-| `AccountSheet` | Attendant's name; phone and shop name; **Highlight** with two 56 dp rows, Green and Amber, as one radio group, each with a colour dot and a tick on the chosen one; Sign out. A choice applies at once and the sheet stays open. |
+| `AccountSheet` | Attendant's name; phone and shop name; **Highlight** with three 56 dp rows, Green, Amber and Sky, as one radio group, each with a colour dot and a tick on the chosen one; Sign out. A choice applies at once and the sheet stays open. |
 | `AccountSheet`, changed by 013 | `Lock` and `Change PIN` stand above Sign out. |
 | `KindChips` | All · Wash · Dry · Services · Products (in this order since 014), wrapping to a second line. One selected at a time. Filters without a server call. |
 | `MachineServiceCard` | Washer and dryer services, two side by side, at least 116 dp high (170 on a tablet): name, price, the picture half out of the corner, count badge, and a state line. Opens `MachineSheet`. |
@@ -231,7 +232,7 @@ Every action of the app as built, and where it is in the new look (FR-030, AS8-1
 | Write off | Quantity, reason, note for Other, record, close and keep the draft | Stepper or typing |
 | Count | Type units per product, record all at once, close and keep the draft | Same |
 
-New: open the account sheet, and choose Green or Amber.
+New: open the account sheet, and choose Green, Amber or Sky.
 
 ## States every screen handles
 

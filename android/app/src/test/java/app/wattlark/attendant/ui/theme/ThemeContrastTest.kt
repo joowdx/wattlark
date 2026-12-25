@@ -51,7 +51,7 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun sc009_both_highlights() = Highlight.entries.forEach { highlight ->
+    fun sc009_every_highlight() = Highlight.entries.forEach { highlight ->
         assertText("text on ${highlight.name}", highlight.onFill, highlight.fill)
         assertText("${highlight.name} on background", highlight.fill, AppColors.Background)
         val option = AppColors.PaymentOption.compositeOver(AppColors.SaleFoot)
@@ -59,7 +59,7 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun f013_as2_6_the_bar_in_both_highlights() = Highlight.entries.forEach { highlight ->
+    fun f013_as2_6_the_bar_in_every_highlight() = Highlight.entries.forEach { highlight ->
         BarTone.entries.forEach { tone ->
             val (surface, text) = tone.colors(highlight.scheme())
             assertText("$tone bar with ${highlight.name}", text, surface)
@@ -73,12 +73,10 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun as8_3_warning_and_problem_are_the_same_in_both_highlights() {
-        val (green, amber) = Highlight.entries.map { it.scheme() }
-        assertEquals(green.error, amber.error)
-        assertEquals(AppColors.Problem, green.error)
-        assertEquals(Highlight.Green.fill, green.primary)
-        assertEquals(Highlight.Amber.fill, amber.primary)
+    fun as8_3_warning_and_problem_are_the_same_in_every_highlight() = Highlight.entries.forEach { highlight ->
+        val scheme = highlight.scheme()
+        assertEquals(AppColors.Problem, scheme.error)
+        assertEquals(highlight.fill, scheme.primary)
     }
 
     private fun assertText(pair: String, text: Color, surface: Color) {

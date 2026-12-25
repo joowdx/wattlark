@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 enum class Highlight(val word: String, val fill: Color, val onFill: Color) {
     Green("green", Color(0xFF4ADE80), Color(0xFF04210F)),
     Amber("amber", Color(0xFFFFC247), Color(0xFF1A1200)),
+    Sky("sky", Color(0xFF38CDF7), Color(0xFF03202B)),
     ;
 
     companion object {

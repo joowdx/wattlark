@@ -85,4 +85,5 @@ private val Highlight.label: Int
     get() = when (this) {
         Highlight.Green -> R.string.highlight_green
         Highlight.Amber -> R.string.highlight_amber
+        Highlight.Sky -> R.string.highlight_sky
     }

@@ -39,8 +39,10 @@ class DisplayStoreTest {
 
     @Test
     fun as8_4_the_highlight_is_kept_after_a_restart() {
-        onFile { DisplayStore(it).choose(Highlight.Amber) }
-        onFile { assertEquals(Highlight.Amber, DisplayStore(it).highlight.first()) }
+        Highlight.entries.forEach { chosen ->
+            onFile { DisplayStore(it).choose(chosen) }
+            onFile { assertEquals(chosen, DisplayStore(it).highlight.first()) }
+        }
     }
 
     @Test
