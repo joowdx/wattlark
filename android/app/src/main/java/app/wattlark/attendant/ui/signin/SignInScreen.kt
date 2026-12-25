@@ -2,10 +2,16 @@ package app.wattlark.attendant.ui.signin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
@@ -24,19 +31,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.device.EnrolledPhone
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.FormField
+import app.wattlark.attendant.ui.components.FormWidth
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.ShopMark
+import app.wattlark.attendant.ui.components.ShopPicture
 import app.wattlark.attendant.ui.components.StillKeptText
+import app.wattlark.attendant.ui.components.WattlarkMark
 import app.wattlark.attendant.ui.components.WayBack
 import app.wattlark.attendant.ui.components.WideButton
+import app.wattlark.attendant.ui.components.formWidth
 import app.wattlark.attendant.ui.components.rememberShopPicture
 import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
@@ -44,6 +57,12 @@ import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.components.waitText
 import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
+
+/** Up to here the wall of pictures is above the form, and beside it on a wider screen, as on the website. */
+private val OneColumnWidth = 820.dp
+
+/** Of the screen's height, for the wall above the form. */
+private const val WALL_SHARE = 0.34f
 
 /**
  * Attendant sign-in on an enrolled phone (AS1-1, AS7-2..4); [reason] is why the last session ended.
@@ -54,12 +73,17 @@ fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?, onBack: (() -> 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val place by viewModel.place.collectAsStateWithLifecycle()
     val stillKept by viewModel.stillKept.collectAsStateWithLifecycle()
-    WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
-        Form(state, place, reason, stillKept, viewModel)
-        onBack?.let {
-            WayBack(stringResource(R.string.lock_back), Modifier.topInset().padding(8.dp), enabled = !state.busy) {
-                viewModel.startAgain()
-                it()
+    BoxWithConstraints {
+        val beside = maxWidth > OneColumnWidth
+        val screenHeight = maxHeight
+        val form: @Composable (Modifier) -> Unit = { Form(state, place, reason, stillKept, viewModel, it) }
+        WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
+            if (beside) BesideTheWall(screenHeight, form) else UnderTheWall(screenHeight * WALL_SHARE, form)
+            onBack?.let {
+                WayBack(stringResource(R.string.lock_back), Modifier.topInset().padding(8.dp), enabled = !state.busy) {
+                    viewModel.startAgain()
+                    it()
+                }
             }
         }
     }
@@ -75,42 +99,73 @@ private fun ClearSaleSheet(name: String, viewModel: SignInViewModel) = ConfirmSh
     cancelLabel = stringResource(R.string.lock_keep_sale),
 )
 
+/** [screenHeight] is without a keyboard, which covers the wall and does not make it smaller. */
 @Composable
-private fun Form(state: SignInState, place: SignInPlace?, reason: ErrorCode?, stillKept: Int, viewModel: SignInViewModel) {
-    Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Collage()
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = CollageHeight - 56.dp, bottom = 12.dp),
-        ) {
-            Text(
-                stringResource(R.string.signin_title),
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.semantics { heading() },
-            )
-            place?.let { Place(it) }
-            reasonText(reason)?.let { NoticeText(it) }
-            if (stillKept > 0) StillKeptText(stillKept)
-            Fields(state, viewModel)
-            state.problem?.let { SignInProblemText(it) }
-            WideButton(
-                stringResource(R.string.signin_submit),
-                viewModel::signIn,
-                enabled = state.username.isNotBlank() && state.password.isNotEmpty(),
-                busy = state.busy,
-            )
-        }
+private fun BesideTheWall(screenHeight: Dp, form: @Composable (Modifier) -> Unit) = Row {
+    Box(Modifier.weight(1.2f).fillMaxHeight().clipToBounds().wrapContentHeight(Alignment.Top, unbounded = true)) {
+        PictureWall(WallFade.ToTheRight, Modifier.fillMaxWidth().height(screenHeight))
+    }
+    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f).fillMaxHeight()) {
+        form(Modifier.verticalScroll(rememberScrollState()).topInset().widthIn(max = FormWidth).padding(32.dp))
     }
 }
 
 @Composable
-private fun Place(place: SignInPlace) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    rememberShopPicture(place.icon)?.let { ShopMark(it) }
-    Text(
-        stringResource(R.string.signin_phone, place.phone.shop.name, place.phone.name),
-        style = MaterialTheme.typography.bodyLarge,
-        color = AppColors.SecondaryText,
-    )
+private fun UnderTheWall(wallHeight: Dp, form: @Composable (Modifier) -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    PictureWall(WallFade.Down, Modifier.fillMaxWidth().height(wallHeight))
+    form(Modifier.formWidth().padding(ScreenMargin))
+}
+
+@Composable
+private fun Form(state: SignInState, place: SignInPlace?, reason: ErrorCode?, stillKept: Int, viewModel: SignInViewModel, modifier: Modifier) {
+    val icon = rememberShopPicture(place?.icon)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
+        place?.let { Brand(it.phone.shop.name, icon) }
+        Text(
+            stringResource(R.string.signin_title),
+            style = MaterialTheme.typography.displaySmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        place?.let { Place(it.phone, named = icon != null) }
+        reasonText(reason)?.let { NoticeText(it) }
+        if (stillKept > 0) StillKeptText(stillKept)
+        Fields(state, viewModel)
+        state.problem?.let { SignInProblemText(it) }
+        WideButton(
+            stringResource(R.string.signin_submit),
+            viewModel::signIn,
+            enabled = state.username.isNotBlank() && state.password.isNotEmpty(),
+            busy = state.busy,
+        )
+        if (icon != null) MadeWith()
+    }
+}
+
+/** The shop once it has an icon, and Wattlark until then. */
+@Composable
+private fun Brand(shop: String, icon: ShopPicture?) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (icon == null) 8.dp else 14.dp)) {
+    if (icon == null) {
+        WattlarkMark(28.dp)
+        Text(stringResource(R.string.wattlark), style = MaterialTheme.typography.titleSmall)
+    } else {
+        ShopMark(icon, side = 64.dp, corner = 16.dp)
+        Text(shop, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** The shop is left out when it is [named] above. */
+@Composable
+private fun Place(phone: EnrolledPhone, named: Boolean) = Text(
+    if (named) phone.name else stringResource(R.string.signin_phone, phone.shop.name, phone.name),
+    style = MaterialTheme.typography.bodyLarge,
+    color = AppColors.SecondaryText,
+)
+
+/** Wattlark as the maker of the app, where the shop's icon took the place of its mark. */
+@Composable
+private fun MadeWith() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    WattlarkMark(20.dp)
+    Text(stringResource(R.string.wattlark), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
 }
 
 @Composable

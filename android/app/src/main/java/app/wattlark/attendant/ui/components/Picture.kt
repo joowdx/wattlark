@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
@@ -116,15 +117,17 @@ private fun Modifier.pieces(build: () -> List<Piece>): Modifier = drawWithCache 
     onDrawBehind { drawPieces(pieces) }
 }
 
-/** From the top left, as far as the opposite corner. */
-private fun Modifier.gradient(colors: PictureColors): Modifier = drawWithCache {
-    val brush = Brush.radialGradient(
-        listOf(colors.light, colors.dark),
-        center = Offset(size.width * 0.25f, size.height * 0.15f),
-        radius = size.width * 1.134f,
-    )
+internal fun Modifier.gradient(colors: PictureColors): Modifier = drawWithCache {
+    val brush = pictureGround(colors, size)
     onDrawBehind { drawRect(brush) }
 }
+
+/** From the top left, as far as the opposite corner. */
+internal fun pictureGround(colors: PictureColors, size: Size) = Brush.radialGradient(
+    listOf(colors.light, colors.dark),
+    center = Offset(size.width * 0.25f, size.height * 0.15f),
+    radius = size.width * 1.134f,
+)
 
 private val DoorShape = GenericShape { size, _ ->
     addOval(Rect(Offset(size.width / 2, size.height / 2), size.width * DOOR_RADIUS / GRID))
