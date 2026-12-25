@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -234,28 +235,24 @@ class ReceiptPhotoTest : ScreenTest() {
         assertEquals(listOf<Any?>(Manifest.permission.CAMERA), asked)
     }
 
-    @OptIn(ExperimentalLayoutApi::class)
     @Test
     fun f015_as8_4_the_number_can_be_corrected_on_a_short_screen() {
-        var keyboard = false
-        showAt(DpSize(360.dp, 640.dp)) {
-            // As in the app: the keyboard covers the window instead of making it smaller.
-            val activity = LocalActivity.current as ComponentActivity
-            LaunchedEffect(Unit) { activity.enableEdgeToEdge() }
-            keyboard = WindowInsets.isImeVisible
-            HomeScreen(shop.container, inTurn(madeUpReceipt("Ref No. $NUMBER")))
-        }
+        showInWindow(DpSize(360.dp, 640.dp), madeUpReceipt("Ref No. $NUMBER"))
         payByGCash()
         tap(button("Take photo"))
+        see("Check the number")
 
-        tap(field("Reference number"))
-        compose.waitUntil(WAIT_MS) { keyboard }
-        // The keyboard moves in real time.
-        Thread.sleep(1_000)
-        compose.waitForIdle()
+        keyboardStaysFor(field("Reference number"))
+    }
 
-        see(field("Reference number")).assertIsFocused()
-        assertTrue("the keyboard stays", keyboard)
+    @Test
+    fun f015_the_number_can_be_typed_on_the_shops_tablet() {
+        showInWindow(SHOPS_TABLET)
+        payByGCash()
+
+        keyboardStaysFor(field("Reference number"))
+        type("Reference number", NUMBER)
+        see(field("Reference number")).assertTextEquals(NUMBER)
     }
 
     @Test
@@ -353,6 +350,27 @@ class ReceiptPhotoTest : ScreenTest() {
 
     private fun showWith(vararg receipts: Bitmap) = show { HomeScreen(shop.container, inTurn(*receipts)) }
 
+    private var keyboard = false
+
+    /** In a window as the app's own, which the keyboard covers instead of making it smaller. */
+    @OptIn(ExperimentalLayoutApi::class)
+    private fun showInWindow(size: DpSize, vararg receipts: Bitmap) = showAt(size) {
+        val activity = LocalActivity.current as ComponentActivity
+        LaunchedEffect(Unit) { activity.enableEdgeToEdge() }
+        keyboard = WindowInsets.isImeVisible
+        HomeScreen(shop.container, inTurn(*receipts))
+    }
+
+    private fun keyboardStaysFor(field: SemanticsMatcher) {
+        tap(field)
+        compose.waitUntil(WAIT_MS) { keyboard }
+        // The keyboard moves in real time.
+        Thread.sleep(1_000)
+        compose.waitForIdle()
+        see(field).assertIsFocused()
+        assertTrue("the keyboard stays", keyboard)
+    }
+
     /** In place of the camera: takes one of [receipts] at each visit, then only says that there is none. */
     private fun inTurn(vararg receipts: Bitmap): TakePhoto {
         val left = ArrayDeque(receipts.toList())
@@ -372,6 +390,8 @@ class ReceiptPhotoTest : ScreenTest() {
 
     private companion object {
         const val NUMBER = "7012345678901"
+        /** About that of a Samsung SM-X133 held upright. */
+        val SHOPS_TABLET = DpSize(601.dp, 1007.dp)
         const val NO_MORE = "No more receipts"
         val PHOTO = hasContentDescription("Photo of the receipt")
         val PHOTOGRAPHED = TestShop.SHIFT
