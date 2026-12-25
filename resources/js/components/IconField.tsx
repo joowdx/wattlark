@@ -225,7 +225,7 @@ function BackgroundField({
                     <ToggleGroupItem
                         key={b.value}
                         value={b.value}
-                        className="min-h-11 px-4"
+                        className="min-h-11 px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                     >
                         {b.label}
                     </ToggleGroupItem>
