@@ -66,8 +66,9 @@ Shift | null }`
 ### `GET /catalogue` → `200` (AS1-4)
 
 `{ "items": [ { "id", "name", "kind": "washer|dryer|product|service", "price_minor", "unit"?,
-"on_hand"?, "low"?, "below_zero"? } ], "machines": [ { "id", "name", "kind": "washer|dryer" } ] }`
+"on_hand"?, "low"?, "low_stock"?, "below_zero"? } ], "machines": [ { "id", "name", "kind": "washer|dryer" } ] }`
 — active items and active machines only; stock fields only for products.
+`low_stock` is the level at which a product is low; the app marks it by its own count offline (AS2-4).
 
 ### `GET /machine-states` → `200` (AS8-5, AS8-6, AS8-10, AS8-11)
 
@@ -129,8 +130,8 @@ per submission (a count of a shelf). → `201 { "entries": [StockEntry], "on_han
 a repeated `submit_key` returns the stored entries with `200`. 422 for zero, negative, fractional,
 non-product items, missing reason/note.
 
-### `GET /stock` → `200 { "items": [ { "id", "name", "unit", "on_hand", "low", "below_zero",
-"last_count_ms" } ] }`
+### `GET /stock` → `200 { "items": [ { "id", "name", "unit", "on_hand", "low", "low_stock",
+"below_zero", "last_count_ms" } ] }`
 
 ## Shapes
 

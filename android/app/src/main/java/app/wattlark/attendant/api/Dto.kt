@@ -101,6 +101,7 @@ data class CatalogueItem(
     val colour: Int? = null,
     /** Of a package only. */
     val parts: List<PackagePart> = emptyList(),
+    @SerialName("low_stock") val lowStock: Long? = null,
 )
 
 /** Of the [items] one is in the package; with a [name] the attendant may pick another than the [usual]. */
@@ -318,6 +319,7 @@ data class StockItem(
     val low: Boolean,
     @SerialName("below_zero") val belowZero: Boolean,
     @SerialName("last_count_ms") val lastCountMs: Long? = null,
+    @SerialName("low_stock") val lowStock: Long? = null,
 )
 
 @Serializable

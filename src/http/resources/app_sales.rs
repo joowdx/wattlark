@@ -37,6 +37,9 @@ pub struct AppItem {
     pub on_hand: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub low: Option<bool>,
+    /// The level at which the app itself marks it low while offline (010 AS2-4).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub low_stock: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub below_zero: Option<bool>,
     /// The picture that the owner chose; a machine's service has none (016 US5).
@@ -99,6 +102,7 @@ impl AppItem {
     ) -> Self {
         Self {
             low: on_hand.map(|units| item.is_low(units)),
+            low_stock: item.low_stock,
             below_zero: on_hand.map(|units| units < 0),
             id: item.id,
             kind: item.kind,
