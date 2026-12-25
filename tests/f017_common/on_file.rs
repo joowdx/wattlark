@@ -1,5 +1,6 @@
 //! The shop's computer: a folder with a database file, the master key and the certificate, and the
 //! program started on it, as often as a test wants.
+#![allow(dead_code)]
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -7,13 +8,17 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 use app::actions::rebuild::Places;
+use app::actions::server_runs;
 use app::models::{ApplianceProfile, ChainStatus};
 use app::services::{AuditGate, SecretBox};
+use app::support::now_ms;
 use app::support::tls_front::TlsFront;
 use laravel::testing::prelude::*;
 use tempfile::TempDir;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
+
+pub const PROGRAM: &str = env!("CARGO_BIN_EXE_wattlark");
 
 pub struct Computer(TempDir);
 
@@ -56,7 +61,7 @@ impl Computer {
             photos: self.data().join("receipt-photos"),
             data: self.data().to_owned(),
             lock: self.data().join("wattlark.lock"),
-            program: env!("CARGO_BIN_EXE_wattlark").into(),
+            program: PROGRAM.into(),
         }
     }
 
@@ -66,11 +71,8 @@ impl Computer {
 
     /// What a new version of the program does to the tables first.
     pub fn migrate(&self) {
-        let out = Command::new(env!("CARGO_BIN_EXE_wattlark"))
-            .args(["migrate", "--force"])
-            .env("DATABASE_URL", self.url())
-            .output()
-            .unwrap();
+        let mut migrate = self.command(PROGRAM);
+        let out = migrate.args(["migrate", "--force"]).output().unwrap();
         assert!(
             out.status.success(),
             "{}",
@@ -78,19 +80,30 @@ impl Computer {
         );
     }
 
+    /// `program` as it is started on this computer.
+    pub fn command(&self, program: &str) -> Command {
+        let mut command = Command::new(program);
+        command.envs(self.envs());
+        command
+    }
+
+    fn envs(&self) -> [(&'static str, String); 6] {
+        let file = |name: &str| self.data().join(name).to_str().unwrap().to_owned();
+        [
+            ("SESSION_DRIVER", "memory".to_owned()),
+            ("CACHE_STORE", "memory".to_owned()),
+            ("DATABASE_URL", self.url()),
+            ("WATTLARK_DATA", self.data().to_str().unwrap().to_owned()),
+            ("WATTLARK_KEY", file("master.key")),
+            ("WATTLARK_LOCK", file("wattlark.lock")),
+        ]
+    }
+
     /// The program on this computer's data, serving nobody.
     pub fn app(&self) -> Application {
-        let file = |name: &str| self.data().join(name).to_str().unwrap().to_owned();
         app::configure()
             .for_testing(env!("CARGO_MANIFEST_DIR"))
-            .with_envs([
-                ("SESSION_DRIVER", "memory".to_owned()),
-                ("CACHE_STORE", "memory".to_owned()),
-                ("DATABASE_URL", self.url()),
-                ("WATTLARK_DATA", self.data().to_str().unwrap().to_owned()),
-                ("WATTLARK_KEY", file("master.key")),
-                ("WATTLARK_LOCK", file("wattlark.lock")),
-            ])
+            .with_envs(self.envs())
             .create()
     }
 
@@ -130,6 +143,7 @@ async fn ready_to_serve() {
     let history = gate.verify().await.unwrap();
     assert!(matches!(history, ChainStatus::Intact { .. }), "{history:?}");
     ApplianceProfile::sync_shipped().await.unwrap();
+    server_runs::start(now_ms()).await.unwrap();
 }
 
 impl Running {

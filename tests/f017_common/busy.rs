@@ -321,7 +321,7 @@ fn machines_ran(at: i64) -> String {
          INSERT INTO cycle_gaps VALUES ('a-cycle', 'a-gap');
          INSERT INTO unrecognised_activity
            SELECT 'a-bump', shop, machine, plug, profile, {start}, {end}, 1, 20, {start} FROM ran;
-         INSERT INTO server_runs VALUES ('a-run', {start}, {end}, '1');
+         INSERT INTO server_runs VALUES ('01a2aa56-0000-7000-8000-000000000001', {start}, {end}, '1');
          INSERT INTO sessions VALUES ('a-session', NULL, NULL, NULL, '', {at});
          INSERT INTO cache VALUES ('a-key', '1', {at});
          INSERT INTO cache_locks VALUES ('a-lock', 'someone', {at});

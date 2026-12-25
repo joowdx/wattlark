@@ -1,14 +1,28 @@
 //! A database file that is not the server's own: the one a rebuild reads, and the one it makes.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use laravel::config::database::ConnectionConfig;
+use laravel::config::database::{ConnectionConfig, Source};
 use laravel::db;
 use laravel::db::sqlx::sqlite::SqliteConnectOptions;
 use laravel::db::sqlx::{AssertSqlSafe, ConnectOptions, Connection, query};
 
 /// Its name among the connections while work is done on it.
 const NAME: &str = "data-file";
+
+/// The file that the server keeps the shop's data in, whether or not it can be read.
+pub fn of_the_server() -> laravel::Result<PathBuf> {
+    let connections = db::manager();
+    let server = connections.configuration(&connections.default_connection_name())?;
+    let options = match server.source {
+        Source::Sqlite(options) => options,
+        // What follows the file's name is for the framework to read.
+        Source::Url(url) => url.split('?').next().unwrap_or_default().parse()?,
+        _ => return Err(laravel::Error::msg("The shop's data is not in a file.")),
+    };
+    let base = &laravel::config().app.base_path;
+    Ok(base.join(options.get_filename()))
+}
 
 /// `work` with every query going to the file at `path`, which it cannot change.
 pub async fn reading<T>(

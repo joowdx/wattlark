@@ -75,8 +75,27 @@ setup.
 ## Commands
 
 - `wattlark:parity` lists every acceptance ID of the specs with its tests.
+- `wattlark:rebuild` puts the shop's set-up into a new database, when a new version cannot use the old one.
+  See [Rebuilding the shop's data](#rebuilding-the-shops-data).
 
 See `specs/007-laravel-rust/contracts/cli.md`.
+
+## Rebuilding the shop's data
+
+Needed only when a new version of the program has other tables than the old one. The accounts, devices,
+machines, plugs, items, prices, payment methods and stock are kept, and no tablet is enrolled again. The sales,
+orders, shifts and the change history are left out; they stay in the copy.
+
+1. Let every tablet connect, so that nothing waits on it.
+2. Stop the server.
+3. Run the new version with `wattlark:rebuild`. It shows what is kept and what is left out, and asks before it
+   changes anything.
+4. Start the server.
+
+The copy is in `data/before-rebuild-<date>-<time>/`: the database, its key, the certificate and the receipt
+photos. It is never deleted. If the rebuild stops before the end, the shop's data is as it was.
+
+`--by <name>` names the owner when there is more than one; `--yes` answers yes for a run without a terminal.
 
 ## Tests
 

@@ -125,6 +125,24 @@ class AppLockTest {
         assertEquals("session-token", container.session.token)
     }
 
+    /** The server is away while the shop's data is rebuilt, and then knows the tablet and the sign-in as before. */
+    @Test
+    fun f017_as3_3_after_a_rebuild_the_same_attendant_goes_on_with_the_same_pin() = runTest(timeout = 20.seconds) {
+        container.pins.choose("u1", "4826")
+        server.away = true
+        shop.tablet.elapsed += LIMIT_MS
+        container.lock.whenDue()
+        server.away = false
+        container.contactUntil { server.count("POST contact") > 0 }
+
+        assertEquals(Screen.Locked(ANA), container.shown())
+        LockViewModel(container, "u1").apply { "4826".forEach { digit(it.digitToInt()) } }
+
+        assertEquals(Screen.Home(ANA), container.screen.first { it is Screen.Home })
+        assertEquals("session-token", container.session.token)
+        assertEquals("nobody signed in again", 0, server.count("POST sessions"))
+    }
+
     @Test
     fun f013_as7_7_days_later_ana_is_still_signed_in_and_types_her_pin() = runTest(timeout = 20.seconds) {
         container.pins.choose("u1", "4826")

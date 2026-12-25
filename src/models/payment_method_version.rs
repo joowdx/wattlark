@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
-use crate::models::{PaymentCode, PaymentMethod, Sale, Shop, User};
+use crate::models::{PaymentCode, PaymentMethod, Sale, ServerRun, Shop, User};
 use crate::support::Money;
 
 /// A payment method from `from_ms` until the next version replaced it or the method was deleted. A
@@ -56,12 +56,13 @@ impl PaymentMethodVersion {
     }
 
     /// Rises with every change of a method of `shop`: a change adds a version, and deleting ends one
-    /// (015 research R7).
+    /// (015 research R7). It counts on from the server's start, as a rebuild carries over fewer
+    /// versions and no tablet may meet a number again.
     pub async fn revision(shop: Uuid) -> laravel::Result<i64> {
         let versions = || Self::query().filter(Self::shop_id.eq(shop));
         let ended = versions().filter(Self::superseded_ms.is_not_null());
-        let revision = versions().count().await? + ended.count().await?;
-        Ok(i64::try_from(revision)?)
+        let changes = i64::try_from(versions().count().await? + ended.count().await?)?;
+        Ok(ServerRun::latest_start().await?.unwrap_or(0) + changes)
     }
 
     pub fn was_current(&self, at_ms: i64) -> bool {

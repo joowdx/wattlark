@@ -243,6 +243,20 @@ class ShownFiguresTest {
         assertEquals(first, shown.shift.sales.single().taken)
     }
 
+    @Test
+    fun f017_as3_3_the_shift_from_before_a_rebuild_is_gone_and_another_can_open() = runTest {
+        cache.keep(Answer.OpenShift("u1"), ApiResult.Ok(shift, through = 21))
+        cache.keep(Answer.ShiftInShop, ApiResult.Ok(Holder(ana), through = 21))
+
+        cache.drop(Answer.OpenShift("u1"), seen = cache.last(Answer.OpenShift("u1")))
+        cache.keep(Answer.ShiftInShop, ApiResult.Ok(Holder(null), through = 21))
+
+        assertNull(figures.openShift("u1").first())
+        assertNull("nobody is in the way", figures.shiftHolder())
+        val opening = made(Entry.ShiftOpened(floatMinor = 20_000))
+        assertEquals(Which(key = opening), figures.openShift("u1").first()?.which)
+    }
+
     private fun paid(order: Which, number: Long, minor: Long, paid: Paid = Paid.Cash) = Entry.OrderPaid(order, number, Which(id = "shift1"), paid, minor)
 
     private fun sale(minor: Long, paid: Paid = Paid.Cash, quantity: Long = 1, shift: Which = Which(id = "shift1")) =

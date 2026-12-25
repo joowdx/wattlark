@@ -8,9 +8,11 @@ import app.wattlark.attendant.api.CodeKind
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PaymentCode
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.PaymentMethods
+import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Stock
@@ -128,7 +130,7 @@ class ShopCacheTest {
         val counted = Entry.StockMoved(StockEntryType.Count, listOf(StockEntryLine("soap", counted = 1)))
         val record = store.add(enrolment, counted.madeBy(Seller("sign-in-1", Ref("u1", "Ana")), tablet), RecordState.Waiting)
         val cache = cache()
-        cache.keep(Answer.Units, ApiResult.Ok(Stock(listOf(StockItem("soap", "Detergent", "sachet", 10, low = false, belowZero = false))), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(soap(onHand = 10), through = 0))
 
         val stored = StockEntries(listOf(StockEntry("e1", "soap", "count", delta = -9, counted = 1, expected = 10, tsMs = 1_234)), mapOf("soap" to 1))
         cache.include(record, ApiJson.encodeToJsonElement(stored).jsonObject)
@@ -136,6 +138,24 @@ class ShopCacheTest {
         val soap = cache.last(Answer.Units)!!.value.items.single()
         assertEquals(1L to 1_234L, soap.onHand to soap.lastCountMs)
     }
+
+    /** The new data has none of the tablet's records, and the server still says that it had them all. */
+    @Test
+    fun f017_as3_7_after_a_rebuild_the_new_answers_take_the_place_of_the_old_ones() = runTest {
+        val order = Order("o1", number = 27, soldMs = 1_000, washes = 1, dries = 0, machines = emptyList())
+        val cache = cache()
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(revision = 5_000, listOf(order)), through = 21))
+        cache.keep(Answer.Units, ApiResult.Ok(soap(onHand = 0), through = 21))
+
+        val empty = Queue(revision = 9_000, emptyList())
+        cache.keep(Answer.InQueue, ApiResult.Ok(empty, through = 21))
+        cache.keep(Answer.Units, ApiResult.Ok(soap(onHand = 7), through = 21))
+
+        assertEquals(empty, cache.last(Answer.InQueue)?.value)
+        assertEquals(soap(onHand = 7), cache.last(Answer.Units)?.value)
+    }
+
+    private fun soap(onHand: Long) = Stock(listOf(StockItem("soap", "Detergent", "sachet", onHand, low = false, belowZero = false)))
 
     private fun cache(): ShopCache {
         val store = MemoryRecordStore(disk)

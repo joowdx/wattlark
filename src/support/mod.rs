@@ -6,6 +6,7 @@ pub mod instance_lock;
 pub mod lan_scanner;
 pub mod mac;
 pub mod money;
+pub mod numbers;
 pub mod os_net_diag;
 pub mod parity;
 pub mod payment_qr;

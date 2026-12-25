@@ -1,4 +1,5 @@
 mod parity;
+mod rebuild;
 
 use laravel::schedule::{self, Schedule};
 

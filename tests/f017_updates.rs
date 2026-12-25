@@ -1,52 +1,20 @@
 //! 017 US2: a newer app or a newer server never ends the enrolment of a tablet.
 
+#[path = "f017_common/calls.rs"]
+mod calls;
 mod f013_common;
 #[path = "f017_common/on_file.rs"]
 mod on_file;
 
 use app::actions::phones;
 use app::support::now_ms;
+use calls::{call, contact, now};
 use f013_common::f010::f003::ledger::{audit_catalogue, audit_stock};
-use f013_common::f010::tls;
-use f013_common::f010::{APP, Kit, PASSWORD, PHONE_TOKEN, api_get, kit};
+use f013_common::f010::{Kit, PASSWORD, api_get, kit};
 use f013_common::{Signed, opening, sachets, sign_in};
-use http_body_util::{BodyExt, Full};
-use hyper::Request;
-use hyper::body::Bytes;
 use laravel::testing::prelude::*;
-use on_file::{Computer, Running};
-use serde_json::{Value, json};
-
-/// Calls the attendant API as a tablet on the shop's network does; `token` is of its attendant.
-async fn call(server: &Running, path: &str, token: Option<&str>, body: Value) -> (u16, Value) {
-    let mut request = Request::post(format!("/api/attendant/v1{path}"))
-        .header("host", server.address.to_string())
-        .header("content-type", "application/json")
-        .header("accept", "application/json")
-        .header("x-wattlark-app", APP)
-        .header("x-wattlark-phone", PHONE_TOKEN);
-    if let Some(token) = token {
-        request = request.header("authorization", format!("Bearer {token}"));
-    }
-    let body = Full::new(Bytes::from(body.to_string()));
-    let response = tls::send(server.address, request.body(body).unwrap()).await;
-    let status = response.status().as_u16();
-    let answer = response.into_body().collect().await.unwrap().to_bytes();
-    (
-        status,
-        serde_json::from_slice(&answer).unwrap_or(Value::Null),
-    )
-}
-
-/// The time as the program has it.
-async fn now(server: &Running) -> i64 {
-    server.app.scope(async || now_ms()).await
-}
-
-async fn contact(server: &Running, ana: &Signed) -> (u16, Value) {
-    let asked = json!({ "waiting": 0, "on_screen": true, "sign_in_id": ana.sign_in });
-    call(server, "/contact", Some(&ana.token), asked).await
-}
+use on_file::Computer;
+use serde_json::json;
 
 /// A shop with a tablet on which Ana is signed in.
 async fn shop_with_a_tablet(computer: &Computer) -> (Kit, Signed) {

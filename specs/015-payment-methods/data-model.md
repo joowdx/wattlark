@@ -143,7 +143,7 @@ erased.
 | Used, so not deletable | research R17 |
 | Date of the try-out answer | `from_ms` of the first version since which code and `takes_amount` are unchanged; the same answer again adds no version |
 | Name of a method's total | that of the newest sale in it |
-| Methods revision | number of versions of the shop, plus the number of ended ones |
+| Methods revision | when the server started (ms), plus the number of versions of the shop, plus the number of ended ones |
 | Photo state of a sale | none; `waiting` (hash, no row); `here`; `missing` (row, no file); `erased` (`erased_ms`, or the sale is over 90 days old) |
 | Amount differs | `amount_read_minor` is set and is not the total |
 

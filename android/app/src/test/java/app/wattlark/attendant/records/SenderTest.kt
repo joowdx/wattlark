@@ -175,6 +175,21 @@ class SenderTest {
     }
 
     @Test
+    fun f017_as3_7_after_a_rebuild_the_tablet_sends_its_next_record() = runTest {
+        opened()
+        kept(3)
+        runCurrent()
+        val rebuilt = RecordingServer()
+        answer = { rebuilt.answer(it) }
+
+        kept(1)
+        runCurrent()
+
+        assertEquals(listOf(4L), rebuilt.records.map { it.seq })
+        assertTrue(store.records.first().isEmpty())
+    }
+
+    @Test
     fun f013_only_one_sender_works_at_a_time() = runTest {
         kept(2)
         answer = { request ->

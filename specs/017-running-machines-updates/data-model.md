@@ -64,7 +64,7 @@ No entry holds a password, a password's hash, a token or a key.
 | `catalogue_items` | all, retired ones too |
 | `item_prices` | the current one of each item |
 | `payment_methods` | all |
-| `payment_method_versions`, `payment_codes` | the current version of each method and its code |
+| `payment_method_versions`, `payment_codes` | the current version of each method and its code; the number that tells a tablet of a change counts on from the server's start (015 research R7) |
 | `stock_entries` | new: one opening entry for each counted product, with the stock on hand, never below 0 |
 | `phones` | all, removed ones too, with `records_before` set |
 | `phone_sign_ins`, `phone_sessions` | all, so an attendant stays signed in |

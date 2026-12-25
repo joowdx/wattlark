@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use super::numbers::grouped;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
 pub struct Money(pub i64);
 
@@ -42,21 +44,14 @@ impl Money {
     pub fn format(self, currency: &str) -> String {
         let sign = if self.0 < 0 { "-" } else { "" };
         let abs = self.0.unsigned_abs();
-        let whole = (abs / 100).to_string();
-        let mut grouped = String::with_capacity(whole.len() + whole.len() / 3);
-        for (i, c) in whole.chars().enumerate() {
-            if i > 0 && (whole.len() - i).is_multiple_of(3) {
-                grouped.push(',');
-            }
-            grouped.push(c);
-        }
+        let whole = grouped(abs / 100);
         let symbol = match currency {
             "PHP" => "₱".to_string(),
             "USD" => "$".to_string(),
             "EUR" => "€".to_string(),
             code => format!("{code} "),
         };
-        format!("{sign}{symbol}{grouped}.{:02}", abs % 100)
+        format!("{sign}{symbol}{whole}.{:02}", abs % 100)
     }
 }
 

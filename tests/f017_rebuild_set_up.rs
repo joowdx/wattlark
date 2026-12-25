@@ -310,8 +310,13 @@ struct Entry {
 
 /// The new history from its first entry on, all by the owner and at the time of the rebuild.
 async fn history(r: &Rebuilt) -> Vec<Entry> {
-    let entries = "SELECT json_array(entity, entity_id, json(data), action, u.username, ts_ms)
-                   FROM audit_log a JOIN users u ON u.id = a.actor_user_id ORDER BY a.id";
+    // Only the links tell the order of entries of one millisecond.
+    let entries = "WITH RECURSIVE chain (hash, at) AS (
+                       SELECT zeroblob(32), 0 UNION ALL
+                       SELECT a.hash, at + 1 FROM audit_log a JOIN chain c ON a.prev_hash = c.hash)
+                   SELECT json_array(entity, entity_id, json(data), action, u.username, ts_ms)
+                   FROM chain JOIN audit_log a USING (hash)
+                   JOIN users u ON u.id = a.actor_user_id ORDER BY at";
     let entries = texts(&r.new, entries).await;
     assert_eq!(entries.len() as i64, count(&r.new, "audit_log").await);
     let entry = |text: String| {

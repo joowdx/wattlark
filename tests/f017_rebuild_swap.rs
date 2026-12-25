@@ -172,7 +172,7 @@ async fn takes_its_place(shop: Computer) {
     let machines = texts(&shop.database(), MACHINES).await;
 
     let (copy, done) = rebuild(&shop, shop.places()).await.unwrap();
-    assert_eq!(copies(&shop), [copy.clone()]);
+    assert_eq!(copies(&shop), std::slice::from_ref(&copy));
     assert!(done.photos_left.is_none());
     let names: Vec<_> = live(&shop).into_iter().map(|(path, _)| path).collect();
     let expected = ["master.key", "tls/cert.pem", "tls/key.pem", "wattlark.db"];

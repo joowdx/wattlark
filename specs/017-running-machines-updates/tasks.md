@@ -227,17 +227,17 @@ anything up.
   there leaves the rebuild done and names the folder. Needs T034
 - [X] T043 [US3] `src/actions/rebuild/swap.rs` and `src/actions/rebuild/mod.rs`, which puts the steps of
   `specs/017-running-machines-updates/contracts/rebuild-command.md` in order. Needs T037, T039, T041, T042
-- [ ] T044 [US3] Tests in `tests/f017_rebuild_command.rs`: the default answer is no; `--yes`; without a terminal and
+- [X] T044 [US3] Tests in `tests/f017_rebuild_command.rs`: the default answer is no; `--yes`; without a terminal and
   without `--yes` it stops; `--by` with two owners; the server running stops it; exit codes and words; no password,
   token or key in what it prints. Needs T034
-- [ ] T045 [US3] `src/console/rebuild.rs`, registered in `src/console/mod.rs`. It must start on an old file without
+- [X] T045 [US3] `src/console/rebuild.rs`, registered in `src/console/mod.rs`. It must start on an old file without
   failing on it or changing it. Needs T043, T044
-- [ ] T046 [US3] Tests in `tests/f017_after_rebuild.rs`: `f017_as3_1_…` a tablet's token gives the same device, one
+- [X] T046 [US3] Tests in `tests/f017_after_rebuild.rs`: `f017_as3_1_…` a tablet's token gives the same device, one
   that was offline too, and an unused code is refused; `f017_as3_3_…` a sign-in goes on; a late record from before is
   stored or held for the owner, never dropped; a tablet whose shift was open is told that none is, a sale in the old
   shift is refused with `no_open_shift`, and one in a new shift is stored; `f017_sc004_…` start, the owner's sign-in
   and a sale on the tablet within 1 minute. Needs T045
-- [ ] T047 [US3] Unit test in `$UNIT/records/ShopCacheTest.kt`, `f017_as3_7_…`: after a rebuild the tablet takes the
+- [X] T047 [US3] Unit test in `$UNIT/records/ShopCacheTest.kt`, `f017_as3_7_…`: after a rebuild the tablet takes the
   new answers, sends its next record and keeps the PIN (`f017_as3_3_…` in `$UNIT/lock/AppLockTest.kt`); and in
   `$UNIT/records/ShownFiguresTest.kt`, the shift from before is gone and the app asks for a new one
 
@@ -245,9 +245,9 @@ anything up.
 
 ## Phase 6: Polish
 
-- [ ] T048 [P] Read every new text in `android/app/src/main/res/values/strings.xml`, `resources/js/` and
+- [X] T048 [P] Read every new text in `android/app/src/main/res/values/strings.xml`, `resources/js/` and
   `src/console/rebuild.rs` against the contracts: the same words, plain, and "device", never "phone"
-- [ ] T049 [P] Write `wattlark:rebuild` into `README.md`: when it is needed, how it is run, where the copy is
+- [X] T049 [P] Write `wattlark:rebuild` into `README.md`: when it is needed, how it is run, where the copy is
 - [ ] T050 Run every automated check of `specs/017-running-machines-updates/quickstart.md`, the whole suites included
 - [ ] T051 Measure M1 and M2 on an emulator and a copy of data, and write the results into
   `specs/017-running-machines-updates/quickstart.md`. Needs T050

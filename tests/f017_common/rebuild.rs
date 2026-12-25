@@ -35,7 +35,8 @@ type Files = Vec<(PathBuf, Vec<u8>)>;
 /// The shop, its server stopped and no device with records waiting.
 pub async fn busy_shop() -> Computer {
     static BUILT: OnceCell<Files> = OnceCell::const_new();
-    with(BUILT.get_or_init(busy::build).await)
+    // Boxed: it is deep, and the thread of a test has a small stack.
+    with(BUILT.get_or_init(|| Box::pin(busy::build())).await)
 }
 
 /// [`busy_shop`] as the version before 017 kept it.

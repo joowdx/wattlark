@@ -164,12 +164,13 @@ online only: two rules for one case, and the customer has paid there too.
 ## R7. Tablets learn of a change in 5 seconds
 
 **Decision**: The answer to `POST /contact`, asked every 3 seconds, gains `methods_revision`: how many versions the
-shop has, plus how many of them have ended. When it differs from the kept list's, the app fetches `GET
-/payment-methods` at once. The list is a new `Answer` in `ShopCache`.
+shop has, plus how many of them have ended, counted on from the time the server started. When it differs from the
+kept list's, the app fetches `GET /payment-methods` at once. The list is a new `Answer` in `ShopCache`.
 
 **Rationale**: Versions are only added and end only once, so the number rises with every change, and also when a
-method is deleted (R16), which ends a version and adds none. No new polling: 3 seconds plus one small request
-(AS7-3).
+method is deleted (R16), which ends a version and adds none. A rebuild of the shop's data (017) carries over the
+current versions only; counted from the server's start, the number is one that no tablet has met. No new polling: 3
+seconds plus one small request (AS7-3).
 
 **Alternatives considered**: Methods inside `/catalogue`: it is fetched when a screen opens, not on change. A
 push connection for the app: a new mechanism for a rare event.
