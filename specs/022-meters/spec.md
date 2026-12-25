@@ -43,7 +43,9 @@ account, a password of the meter, and nothing.
 | Rule today | With this feature |
 |---|---|
 | Setup has a tab Plugs (019) | The tab is Meters, in the same place |
-| 019 AS2-1 to AS2-3: accounts are listed above the plugs, and without one there is no scan and no adding | There is no list of accounts. Scan and Add by hand are always there |
+| 019 AS2-1 to AS2-3: accounts are listed above the plugs, and without one there is no scan and no adding | There is no list of accounts. Add meter is always there |
+| 019 AS3-1, AS3-2, AS3-7: two buttons, Scan the network and Add by hand, and by hand asks for the MAC address, IP address, plug type and account | One button, Add meter. It scans at once, and takes an IP address for a meter the scan did not find. The meter itself tells the rest |
+| The type of a plug is shown and chosen by a name of the program, as "tapo.p110m" | Only names an owner knows, as "Tapo P110M" |
 | 019 AS2-5, AS2-6, AS4-3: a refused password leads to the account's row | It leads to a meter that uses the account |
 | 001 FR-009: every plug records the account it signs in with | Only one that needs an account |
 | 001 FR-003: a machine has one plug, a plug has one machine | A machine has one channel, a channel has one machine |
@@ -82,9 +84,10 @@ account's password, and see that all six use it.
 
 ### User Story 2 - Sign in only when a meter needs it (Priority: P1)
 
-Liza bought a new meter. She presses Scan the network. It is in the list, with its maker and model. She presses Add.
-It needs a password, so the site asks for one, and only for that. Her Tapo plug asks for an account, and the one she
-already has is chosen. A third one asks for nothing.
+Liza bought a new meter. She presses Add meter. The site looks around the network, and there it is, with its maker and
+model. She presses Add. It needs a password, so the site asks for one, and only for that. Her Tapo plug asks for an
+account, and the one she already has is chosen. A third one asks for nothing. The fourth hangs on another part of the
+network and is not in the list, so she types its IP address, and the site tells her what it is.
 
 **Why this priority**: Without this, a meter without an account cannot be added at all.
 
@@ -94,7 +97,7 @@ with a password and one with neither.
 **Acceptance Scenarios**:
 
 1. **AS2-1** **Given** a shop with no account and no meter, **When** the owner opens Meters, **Then** the page offers
-   Scan the network and Add by hand, and says nothing of accounts.
+   Add meter, and says nothing of accounts.
 2. **AS2-2** **Given** a scan that is done, **When** the meters found are listed, **Then** each has its maker, model,
    addresses and, when it tells one, the name it has in its maker's app.
 3. **AS2-3** **Given** a found meter that needs an account, **When** the owner adds it, **Then** they choose an account
@@ -111,8 +114,19 @@ with a password and one with neither.
    Status, **Then** it is one row with one way out, as in 019.
 9. **AS2-9** **Given** a saved password, **When** anyone looks at a page, an export, the change history or the log,
    **Then** it is never there.
-10. **AS2-10** **Given** Add by hand, **When** the owner chooses a type of meter, **Then** only the sign-in of that type
-    is asked for.
+10. **AS2-10** **Given** the Meters page, **When** the owner presses Add meter, **Then** a form opens over the page and
+    the scan starts by itself, with a field "Not in the list? Type its IP address" below what it finds.
+11. **AS2-11** **Given** a meter that the scan did not find, **When** the owner types its IP address, **Then** the site
+    asks the meter what it is and lists it as one found by the scan, with its maker, model and Add. The owner never
+    types a MAC address and never chooses a type or a maker.
+12. **AS2-12** **Given** an IP address where nothing answers, **When** the owner tries it, **Then** the form says so,
+    asks to check that the meter is on and on the network, and keeps the address.
+13. **AS2-13** **Given** an IP address of something that is no supported meter, **When** the owner tries it, **Then**
+    the form says what it is when that is known, that it is not supported, and which meters are.
+14. **AS2-14** **Given** an IP address of a meter the shop has, **When** the owner tries it, **Then** it is listed as
+    added, with its machine.
+15. **AS2-15** **Given** the form of Add meter, **When** the owner asks which meters work, **Then** they are listed by
+    maker and model, as "Tapo P110, P110M, P115" and "Shelly Plus 1PM", and those not tried on a real one say so.
 
 ---
 
@@ -172,6 +186,9 @@ the same time. Each cycle is counted for its own machine.
 
 ### Edge Cases
 
+- A meter answers at its address but does not tell its model before the sign-in: the form says which maker it is and
+  asks for that maker's sign-in, and the model is shown after it.
+- A meter that is off or not on the network cannot be added, as it cannot be asked what it is. The form says so.
 - A meter without a password gets one later, or loses it after a reset: the server uses what the meter asks for. When
   it asks for one that is not known, it is AS2-7.
 - A meter without a password: anyone on the shop's network can switch it. Its details say "No password set".
@@ -209,7 +226,8 @@ the same time. Each cycle is counted for its own machine.
   a meter that needs one.
 - **FR-006**: A meter's row MUST show its machine or machines, its model and its state. Its details MUST also show its
   addresses and how the server signs in.
-- **FR-007**: Scan and Add by hand MUST be offered at all times, also without an account.
+- **FR-007**: The page MUST have one button to add a meter, Add meter, at all times and also without an account. A link
+  that tells the owner to scan MUST open the same form.
 
 **Signing in**
 
@@ -248,6 +266,15 @@ the same time. Each cycle is counted for its own machine.
 **For the next maker**
 
 - **FR-025**: Adding another maker or model later MUST NOT change the pages, the counting or the way others sign in.
+
+**Adding a meter**
+
+- **FR-026**: Add meter MUST start the scan by itself, and MUST take an IP address for a meter the scan did not find.
+- **FR-027**: The maker, model, MAC address and number of channels MUST be read from the meter. The owner MUST NOT be
+  asked for any of them.
+- **FR-028**: Makers and models MUST be named as on the box of the meter. A name the program uses for itself MUST NOT be
+  shown anywhere. A simulated meter MUST be called "Simulated meter".
+- **FR-029**: The form MUST list the supported meters.
 
 ### Key Entities
 

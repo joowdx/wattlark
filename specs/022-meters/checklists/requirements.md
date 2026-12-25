@@ -36,3 +36,5 @@
 - The owner's Shelly was found on the network the same day, with their OK: a Plus 1PM with one channel and a password.
 - Maker and model names are in the spec because they are what the owner buys and sees, not how it is built.
 - FR-002 (the renaming reaches all the way down) is about the code, because the owner asked for it in those words.
+- Changed the same day, before the approval: Add by hand is gone. One button, Add meter, scans and takes an IP address,
+  and the meter itself tells its maker, model and MAC address (AS2-10 to AS2-15, FR-026 to FR-029).
