@@ -208,7 +208,7 @@ that could be done before is missing.
 **The pictures**
 
 - **FR-007**: The seven pictures MUST look as in the mock-up: two washing machines, a smart plug, a price tag, a
-  wallet, a person in a cap and apron, a tablet with a phone, and a shop front.
+  wallet, a name badge on a lanyard, a tablet with a phone, and a shop front.
 - **FR-008**: A page's picture MUST be the same in every shop and MUST NOT depend on what is in its list. It
   MUST NOT move, since movement means a running machine (011 FR-017).
 - **FR-009**: The colour at the top of each page MUST go with its picture, as in the mock-up.
