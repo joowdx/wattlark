@@ -122,7 +122,7 @@ pub async fn kit() -> Kit {
         .create()
         .await
         .unwrap();
-    let data = sales_ledger::sale_data(&sale, &sale.lines().await.unwrap());
+    let data = sales_ledger::sale_data(&sale, &sale.lines().await.unwrap(), &[]);
     record(
         &owner,
         &shop,

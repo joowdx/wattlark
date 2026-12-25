@@ -8,15 +8,12 @@ use serde::Serialize;
 
 use super::held_orders::{self, HeldOrder, HeldStep};
 use super::held_records::money;
+use super::held_sales::{self, HeldSaleLine, WrongParts, WrongPrice};
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::phone_records::{Reference, Work};
-use crate::actions::sale_payments;
-use crate::actions::sales::NewSale;
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::records::read_back;
-use crate::models::{
-    CatalogueItem, HeldName, HeldReason, Order, OrderName, PhoneRecord, Sale, Shop, WriteOffReason,
-};
+use crate::models::{CatalogueItem, PhoneRecord, Sale, Shop, WriteOffReason};
 use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
@@ -72,13 +69,6 @@ pub enum HeldContent {
 }
 
 #[derive(Debug, Serialize)]
-pub struct HeldSaleLine {
-    pub name: String,
-    pub quantity: i64,
-    pub unit_price: MoneyResource,
-}
-
-#[derive(Debug, Serialize)]
 pub struct HeldStockLine {
     pub name: String,
     pub quantity: Option<i64>,
@@ -96,17 +86,12 @@ pub struct SaleRef {
     pub date: String,
 }
 
-#[derive(Debug, Serialize)]
-pub struct WrongPrice {
-    pub item: String,
-    pub price: MoneyResource,
-}
-
 #[derive(Default)]
 pub(super) struct Read {
     pub content: Option<HeldContent>,
     pub clash: Option<SaleRef>,
     pub wrong_price: Option<WrongPrice>,
+    pub wrong_parts: Option<WrongParts>,
 }
 
 pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<Read> {
@@ -120,7 +105,7 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
         Work::ShiftClose { counted, .. } => HeldContent::ShiftClose {
             counted: money(counted.0, shop),
         },
-        Work::Sale { sale, .. } => return read_sale(shop, record, sale).await,
+        Work::Sale { sale, .. } => return held_sales::read(shop, record, sale).await,
         Work::VoidRequest { sale, reason } => {
             let sale = match sale {
                 Reference::Id(id) => Sale::query().filter(Sale::id.eq(id)),
@@ -149,71 +134,6 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
     })
 }
 
-async fn read_sale(shop: &Shop, record: &PhoneRecord, sale: NewSale) -> laravel::Result<Read> {
-    let items = items(shop, sale.lines.iter().map(|l| l.item_id).collect()).await?;
-    let order_number = sale.order_number;
-    let mut wrong_price = None;
-    if record.held_reason == Some(HeldReason::UnknownPrice) {
-        for line in &sale.lines {
-            let Some(item) = items.get(&line.item_id) else {
-                continue;
-            };
-            if !item.had_price(line.shown_minor, record.made_ms).await? {
-                wrong_price = Some(WrongPrice {
-                    item: item.name.clone(),
-                    price: money(line.shown_minor, shop),
-                });
-                break;
-            }
-        }
-    }
-    let total = sale.lines.iter().fold(0_i64, |sum, l| {
-        sum.saturating_add(l.shown_minor.saturating_mul(l.quantity))
-    });
-    let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
-    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
-    let payment = match known.into_values().next() {
-        Some(payment) => payment,
-        None => SalePaymentResource::held(shop, record, sale.payment, total).await?,
-    };
-    let clash = match &payment.reference {
-        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
-            sale_payments::live_with_reference(shop.id, number.trim()).await?
-        }
-        _ => None,
-    };
-    let lines = sale.lines.into_iter().map(|l| HeldSaleLine {
-        name: name(&items, l.item_id),
-        quantity: l.quantity,
-        unit_price: money(l.shown_minor, shop),
-    });
-    Ok(Read {
-        content: Some(HeldContent::Sale {
-            payment,
-            name: name_on_bag(record, stored.as_ref()).await?,
-            sale_id: stored.map(|s| s.id),
-            order_number,
-            total: money(total, shop),
-            lines: lines.collect(),
-        }),
-        clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
-        wrong_price,
-    })
-}
-
-/// The customer's name: kept with the record until the owner decides, then with the order.
-async fn name_on_bag(
-    record: &PhoneRecord,
-    stored: Option<&Sale>,
-) -> laravel::Result<Option<String>> {
-    let Some(sale) = stored else {
-        return Ok(HeldName::find(record.id).await?.map(|held| held.name));
-    };
-    let order = Order::of_sale(sale.id).await?;
-    let names = OrderName::of(order.map(|o| o.id)).await?;
-    Ok(names.into_values().next())
-}
-
 async fn read_stock(shop: &Shop, new: NewStock) -> laravel::Result<HeldContent> {
     let items = items(shop, new.lines.iter().map(|l| l.item_id).collect()).await?;
     let lines = new.lines.into_iter().map(|l| HeldStockLine {
@@ -229,7 +149,10 @@ async fn read_stock(shop: &Shop, new: NewStock) -> laravel::Result<HeldContent> 
     })
 }
 
-async fn items(shop: &Shop, ids: Vec<Uuid>) -> laravel::Result<HashMap<Uuid, CatalogueItem>> {
+pub(super) async fn items(
+    shop: &Shop,
+    ids: Vec<Uuid>,
+) -> laravel::Result<HashMap<Uuid, CatalogueItem>> {
     let items = CatalogueItem::query()
         .filter(CatalogueItem::shop_id.eq(shop.id))
         .filter(CatalogueItem::id.is_in(ids))
@@ -238,7 +161,7 @@ async fn items(shop: &Shop, ids: Vec<Uuid>) -> laravel::Result<HashMap<Uuid, Cat
     Ok(items.into_iter().map(|i| (i.id, i)).collect())
 }
 
-fn name(items: &HashMap<Uuid, CatalogueItem>, id: Uuid) -> String {
+pub(super) fn name(items: &HashMap<Uuid, CatalogueItem>, id: Uuid) -> String {
     let known = items.get(&id).map(|i| i.name.clone());
     known.unwrap_or_else(|| "Unknown item".to_owned())
 }

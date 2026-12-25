@@ -21,6 +21,7 @@ pub fn stock_data(entry: &StockEntry) -> Value {
         "reason": entry.reason,
         "note": entry.note,
         "sale_id": entry.sale_id,
+        "sale_part_id": entry.sale_part_id,
         "void_decision_id": entry.void_decision_id,
         "reverses_id": entry.reverses_id,
         "recorded_by": entry.recorded_by,

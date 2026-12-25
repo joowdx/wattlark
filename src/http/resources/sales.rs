@@ -4,26 +4,12 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::later_payments::{LaterSale, PaymentInfo};
-use super::{MoneyResource, SalePaymentResource};
+use super::{MoneyResource, SaleLineResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    CatalogueItem, ItemKind, Order, Outcome, Phone, Sale, SaleLine, SaleState, Shift, ShiftPolicy,
-    User, VoidHistory,
+    Order, Outcome, Phone, Sale, SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
-
-#[derive(Clone, Debug, Serialize)]
-pub struct SaleLineResource {
-    pub item_id: Uuid,
-    pub item_name: String,
-    pub item_kind: ItemKind,
-    /// The item's picture as it is now; None for a washer or dryer item.
-    pub icon: Option<String>,
-    pub colour: Option<i64>,
-    pub quantity: i64,
-    pub unit_price: MoneyResource,
-    pub line_total: MoneyResource,
-}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct DecisionInfo {
@@ -120,19 +106,10 @@ impl SaleResource {
     ) -> laravel::Result<Vec<Self>> {
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let shifts = with_missing(shifts, &sales).await?;
-        let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
-        for line in SaleLine::query()
-            .filter(SaleLine::sale_id.is_in(ids.iter().copied()))
-            .order_by(SaleLine::line_no)
-            .get()
-            .await?
-        {
-            lines.entry(line.sale_id).or_default().push(line);
-        }
+        let mut lines = SaleLineResource::of_sales(&ids, currency).await?;
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut later = LaterSale::of(&sales, viewer, currency).await?;
         let mut orders = OrderRef::of_sales(&ids).await?;
-        let pictures = CatalogueItem::pictures(lines.values().flatten().map(|l| l.item_id)).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -187,22 +164,7 @@ impl SaleResource {
                     owed: state != SaleState::Voided && later.as_ref().is_some_and(LaterSale::owed),
                     payments: later.map(|l| l.payments).unwrap_or_default(),
                     total: money(sale.total_minor),
-                    lines: lines
-                        .remove(&sale.id)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(|l| (pictures.get(&l.item_id).cloned().unzip(), l))
-                        .map(|((icon, colour), l)| SaleLineResource {
-                            item_id: l.item_id,
-                            icon,
-                            colour,
-                            item_name: l.item_name,
-                            item_kind: l.item_kind,
-                            quantity: l.quantity,
-                            unit_price: money(l.unit_price_minor),
-                            line_total: money(l.line_total_minor),
-                        })
-                        .collect(),
+                    lines: lines.remove(&sale.id).unwrap_or_default(),
                     can_request_void: reachable
                         && matches!(state, SaleState::Recorded | SaleState::VoidRejected),
                     state,

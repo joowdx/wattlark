@@ -42,7 +42,7 @@ CREATE TABLE phone_records (
     held_reason   TEXT    CHECK (held_reason IN ('made_after_revoke', 'made_after_disable',
                       'unknown_sign_in', 'reference_used', 'unknown_price',
                       'shift_already_closed', 'void_live', 'waits_for_held', 'unreadable',
-                      'cannot_store', 'not_paid')),
+                      'cannot_store', 'not_paid', 'unknown_parts')),
     waits_for_key TEXT,
     CHECK ((outcome = 'held') = (held_reason IS NOT NULL)),
     CHECK (kind IS NOT NULL OR (held_reason IS NOT NULL AND held_reason = 'unreadable')),

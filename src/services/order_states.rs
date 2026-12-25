@@ -6,7 +6,7 @@ use laravel::db;
 use laravel::str::Uuid;
 
 use crate::models::{
-    LaterPayment, MachineKind, Order, Payment, QueueEntry, QueueStep, Sale, SaleLine, SaleState,
+    LaterPayment, MachineKind, Order, Payment, QueueEntry, QueueStep, Sale, SaleState, SoldItem,
     VoidHistory,
 };
 use crate::services::order_replay::{self, Entry, OrderNow, Outcome, Run, RunState, Sold, Stage};
@@ -14,7 +14,9 @@ use crate::services::order_replay::{self, Entry, OrderNow, Outcome, Run, RunStat
 pub struct OrderState {
     pub order: Order,
     pub sale: Sale,
-    /// Each wash and dry sold with the item's name, washes first, in the order of the sale's lines.
+    /// All that was bought, in the order of the sale.
+    pub bought: Vec<SoldItem>,
+    /// Each wash and dry of it with the item's name, washes first.
     pub items: Vec<(Run, String)>,
     pub entries: Vec<QueueEntry>,
     pub now: OrderNow,
@@ -197,15 +199,7 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
         .into_iter()
         .map(|s| (s.id, s))
         .collect();
-    let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
-    for line in SaleLine::query()
-        .filter(SaleLine::sale_id.is_in(sale_ids))
-        .order_by(SaleLine::line_no.asc())
-        .get()
-        .await?
-    {
-        lines.entry(line.sale_id).or_default().push(line);
-    }
+    let mut bought = SoldItem::of_sales(sale_ids).await?;
     let mut entries: HashMap<Uuid, Vec<QueueEntry>> = HashMap::new();
     for entry in QueueEntry::query()
         .filter(QueueEntry::order_id.is_in(orders.iter().map(|o| o.id)))
@@ -222,11 +216,11 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
         .into_iter()
         .filter_map(|order| {
             let sale = sales.remove(&order.sale_id)?;
-            let lines = lines.remove(&order.sale_id).unwrap_or_default();
+            let bought = bought.remove(&order.sale_id).unwrap_or_default();
             let entries = entries.remove(&order.id).unwrap_or_default();
             let history = voids.get(&sale.id).cloned().unwrap_or_default();
             let owed = sale.payment == Payment::Later && !paid.contains_key(&sale.id);
-            Some(state(order, sale, &lines, entries, &history, owed))
+            Some(state(order, sale, bought, entries, &history, owed))
         })
         .collect())
 }
@@ -234,17 +228,18 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
 fn state(
     order: Order,
     sale: Sale,
-    lines: &[SaleLine],
+    bought: Vec<SoldItem>,
     entries: Vec<QueueEntry>,
     voids: &VoidHistory,
     owed: bool,
 ) -> OrderState {
-    let items = [MachineKind::Washer, MachineKind::Dryer].map(|kind| runs(lines, kind));
+    let items = [MachineKind::Washer, MachineKind::Dryer].map(|kind| runs(&bought, kind));
     let items = items.concat();
     OrderState {
         now: order_replay::replay(sold(&items, sale.ts_ms), &steps(&entries)),
         owed_minor: (owed && voids.approved_ms().is_none()).then_some(sale.total_minor),
         items,
+        bought,
         order,
         sale,
         entries,
@@ -267,13 +262,10 @@ fn sold(items: &[(Run, String)], ms: i64) -> Sold {
     }
 }
 
-/// The runs of `kind` in `lines`, numbered from 1, each with its item's name.
-fn runs(lines: &[SaleLine], kind: MachineKind) -> Vec<(Run, String)> {
-    lines
-        .iter()
-        .filter(|l| l.item_kind.machine() == Some(kind))
-        .flat_map(|l| (0..l.quantity).map(|_| l.item_name.clone()))
-        .zip(1..)
-        .map(|(name, no)| (Run { kind, no }, name))
+/// The runs of `kind` in `bought`, numbered from 1, each with its item's name.
+fn runs(bought: &[SoldItem], kind: MachineKind) -> Vec<(Run, String)> {
+    (1..)
+        .map(|no| Run { kind, no })
+        .zip(SoldItem::runs(bought, kind))
         .collect()
 }

@@ -12,8 +12,8 @@ use serde_json::{Map, Value, json};
 use super::carried::{CARRIED, LEFT_OUT};
 use crate::models::{
     Account, Assignment, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine,
-    NewAuditEntry, PaymentCode, PaymentMethodVersion, Phone, Plug, Shop, StockEntry, StockType,
-    User,
+    NewAuditEntry, PartSet, PaymentCode, PaymentMethodVersion, Phone, Plug, Shop, StockEntry,
+    StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 
@@ -56,6 +56,7 @@ pub async fn write(
         .await?
     {
         self::item(owner, &item).await?;
+        parts(owner, &item).await?;
         if let Some(units) = on_hand.get(&item.id) {
             opening(owner, &item, *units, now_ms).await?;
         }
@@ -201,6 +202,15 @@ async fn item(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
         data["icon"] = json!(icon);
         data["colour"] = json!(colour);
     }
+    carried(owner, Some(item.shop_id), AuditEntity::Item, item.id, data).await
+}
+
+/// What is in a package now, as the entry that set it.
+async fn parts(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
+    let Some(set) = PartSet::present([item.id]).await?.remove(&item.id) else {
+        return Ok(());
+    };
+    let data = sales_ledger::part_set_data(&set);
     carried(owner, Some(item.shop_id), AuditEntity::Item, item.id, data).await
 }
 

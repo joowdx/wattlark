@@ -7,6 +7,7 @@ use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
+use super::package_parts::{self, NewPart};
 use super::{Refusal, item_pictures};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice, NewAuditEntry,
@@ -26,6 +27,8 @@ pub struct NewItem {
     /// The picture of a product or service; None takes the one the form suggests (016 AS2-5).
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// What is in a package, None for another kind.
+    pub parts: Option<Vec<NewPart>>,
 }
 
 /// What an owner changes on an item; `None` keeps the stored value.
@@ -41,6 +44,7 @@ pub struct ItemChanges {
     pub low_stock: Option<Option<i64>>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    pub parts: Option<Vec<NewPart>>,
 }
 
 pub async fn create(
@@ -100,6 +104,10 @@ pub async fn create(
         if product {
             open_stock(actor, &item, new.opening.unwrap_or(0), now_ms).await?;
         }
+        if item.kind == ItemKind::Package || new.parts.is_some() {
+            let parts = new.parts.as_deref().unwrap_or_default();
+            package_parts::save(actor, &item, parts, now_ms).await?;
+        }
         Ok(item)
     })
     .await
@@ -150,6 +158,7 @@ pub async fn update(
         low_stock,
         icon,
         colour,
+        parts,
     } = changes;
     if kind.is_some_and(|k| k != item.kind) {
         return Err(Refusal::conflict(
@@ -208,6 +217,12 @@ pub async fn update(
             let mut data = sales_ledger::price_data(&row);
             data["previous_minor"] = json!(previous);
             audit(actor, item, AuditAction::SetPrice, data).await?;
+        }
+        if let Some(parts) = &parts {
+            package_parts::save(actor, item, parts, now_ms).await?;
+        }
+        if let Some(active) = active.filter(|a| *a != item.active) {
+            package_parts::check_active(item, active).await?;
         }
         Ok(())
     })

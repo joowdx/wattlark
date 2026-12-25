@@ -14,7 +14,7 @@ use crate::http::guards::{PhoneTokens, session_on};
 use crate::http::requests::records::StoreRecords;
 use crate::http::resources::{
     AppClosing, AppOrder, AppOrdersMoney, AppPayment, AppPaymentUndo, AppReader, AppSale, AppShift,
-    AppVoidRequest, EarlierPayment, ShiftSummary, StockSubmission,
+    AppVoidRequest, EarlierPayment, SaleResource, ShiftSummary, StockSubmission,
 };
 use crate::models::{
     LaterPayment, Order, PaymentUndoRequest, Phone, PhoneRecord, QueueEntry, RecordKind, Sale,
@@ -155,7 +155,7 @@ async fn closed(phone: &Phone, user: &User, key: &str) -> laravel::Result<AppClo
         .get()
         .await?;
     let sales = app_sales(sales, &shift, user).await?;
-    let orders = AppOrdersMoney::load(&shop, &shift, user).await?;
+    let orders = AppOrdersMoney::load(&shop, &shift, &sales, user).await?;
     let shift = AppShift::load(shift).await?;
     Ok(AppClosing::new(shift, &summary[0], &sales, orders))
 }
@@ -172,8 +172,8 @@ async fn sold(phone: &Phone, user: &User, key: &str) -> laravel::Result<Sold> {
     let on_hand = sale
         .lines
         .iter()
-        .filter(|line| line.item_kind.stocked())
-        .map(|line| (line.item_id, stock.get(&line.item_id).copied().unwrap_or(0)))
+        .flat_map(|line| line.products())
+        .map(|item| (item, stock.get(&item).copied().unwrap_or(0)))
         .collect();
     Ok(Sold { sale, on_hand })
 }
@@ -204,8 +204,16 @@ async fn paid(
 ) -> laravel::Result<Option<AppPayment>> {
     let payment = LaterPayment::recorded_on(phone.id, key).await?;
     let payment = payment.or_abort(500)?;
-    let taken = EarlierPayment::one(&payment, user, &reader.shop.currency).await?;
-    Ok(taken.map(AppPayment::from))
+    let currency = &reader.shop.currency;
+    let taken = EarlierPayment::one(&payment, user, currency).await?;
+    let sale = Sale::find_or_fail(payment.sale_id).await?;
+    let sale = if sale.shift_id == payment.shift_id {
+        None
+    } else {
+        let sales = SaleResource::many(vec![sale], &[], user, currency).await?;
+        sales.into_iter().next().map(AppSale::from)
+    };
+    Ok(taken.map(|taken| AppPayment::from(taken).for_sale(sale)))
 }
 
 async fn undo_asked(phone: &Phone, key: &str) -> laravel::Result<AppPaymentUndo> {

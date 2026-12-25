@@ -16,14 +16,17 @@ async fn named(p: &Pos, name: &str) -> Option<CatalogueItem> {
 }
 
 #[laravel::test]
-async fn f010_as2_1_an_item_needs_one_of_four_kinds(app: Application) {
+async fn f010_as2_1_an_item_needs_one_of_five_kinds(app: Application) {
     let p = pos().await;
     let list = p.path("/items");
     app.get(&list)
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .equals("kinds", ["washer", "dryer", "service", "product"]);
+        .equals(
+            "kinds",
+            ["package", "washer", "dryer", "service", "product"],
+        );
 
     for kind in ["", "other", "machine"] {
         app.post(&list)

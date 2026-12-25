@@ -18,7 +18,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 /// The app build every request claims to be.
-pub const APP: &str = "6";
+pub const APP: &str = "7";
 pub const PHONE_TOKEN: &str = "phone-token-0123456789abcdefghijklmnopqrstuv";
 /// Attendant factory accounts sign in with this.
 pub const PASSWORD: &str = "password";
@@ -160,10 +160,13 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
     .await
 }
 
-/// Whether `lines` sell a wash or a dry, which needs an order number.
+/// Whether `lines` sell a wash or a dry, alone or in a package, which needs an order number.
 async fn has_run(lines: &Value) -> bool {
-    let lines = lines.as_array().into_iter().flatten();
-    let ids = lines.filter_map(|l| l["item_id"].as_str()?.parse::<Uuid>().ok());
+    let lines = || lines.as_array().into_iter().flatten();
+    let parts = lines().filter_map(|l| l["parts"].as_array()).flatten();
+    let ids = lines()
+        .chain(parts)
+        .filter_map(|l| l["item_id"].as_str()?.parse::<Uuid>().ok());
     let items = CatalogueItem::query().filter(CatalogueItem::id.is_in(ids));
     let items = items.get().await.unwrap();
     items.iter().any(|i| i.kind.machine().is_some())

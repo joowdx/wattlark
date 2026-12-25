@@ -17,25 +17,30 @@ pub enum ItemKind {
     Product,
     /// Sold work with nothing to count (folding, shoe cleaning).
     Service,
+    /// Items of the other kinds sold together at one price (018).
+    Package,
 }
 
 impl ItemKind {
-    /// The machine kind a line of this item names; None for products and services.
+    /// The machine kind a line of this item names; None for what no machine does. A
+    /// package has none itself: its parts have (`SoldItem`).
     pub fn machine(self) -> Option<MachineKind> {
         match self {
             Self::Washer => Some(MachineKind::Washer),
             Self::Dryer => Some(MachineKind::Dryer),
-            Self::Product | Self::Service => None,
+            Self::Product | Self::Service | Self::Package => None,
         }
     }
 
-    /// Its place on the counter: in the order the work is done, a wash before a dry (014 FR-026).
+    /// Its place on the counter: packages first, then in the order the work is done, a wash
+    /// before a dry (014 FR-026).
     fn place(self) -> u8 {
         match self {
-            Self::Washer => 0,
-            Self::Dryer => 1,
-            Self::Service => 2,
-            Self::Product => 3,
+            Self::Package => 0,
+            Self::Washer => 1,
+            Self::Dryer => 2,
+            Self::Service => 3,
+            Self::Product => 4,
         }
     }
 
@@ -78,6 +83,28 @@ pub struct ItemPrice {
     pub set_by: Uuid,
 }
 
+impl ItemPrice {
+    /// The price that each of `items` had at `ms`; its first one when it had none yet.
+    pub async fn at(
+        items: impl IntoIterator<Item = Uuid>,
+        ms: i64,
+    ) -> laravel::Result<HashMap<Uuid, i64>> {
+        let prices = Self::query()
+            .filter(Self::item_id.is_in(items))
+            .order_by(Self::from_ms)
+            .order_by(Self::id);
+        let mut at = HashMap::new();
+        for price in prices.get().await? {
+            if price.from_ms <= ms {
+                at.insert(price.item_id, price.price_minor);
+            } else {
+                at.entry(price.item_id).or_insert(price.price_minor);
+            }
+        }
+        Ok(at)
+    }
+}
+
 impl CatalogueItem {
     /// A product at or below its low-stock level (AS2-4).
     pub fn is_low(&self, on_hand: i64) -> bool {
@@ -103,7 +130,7 @@ impl CatalogueItem {
             .await
     }
 
-    /// The icon and colour of those of `ids` that have them: products and services.
+    /// The icon and colour of those of `ids` that have them: all but washes and dries.
     pub async fn pictures(
         ids: impl IntoIterator<Item = Uuid>,
     ) -> laravel::Result<HashMap<Uuid, (String, i64)>> {
@@ -159,6 +186,7 @@ impl CatalogueItemFactory {
         let colour = match kind {
             ItemKind::Service => Some(item_picture::TEAL),
             ItemKind::Product => Some(0),
+            ItemKind::Package => Some(7),
             ItemKind::Washer | ItemKind::Dryer => None,
         };
         self.state(move |item, _| {

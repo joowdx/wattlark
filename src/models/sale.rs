@@ -1,3 +1,5 @@
+mod shares;
+mod sold_items;
 mod totals;
 
 use std::collections::HashMap;
@@ -8,11 +10,10 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{
-    ItemKind, LaterPayment, MachineKind, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User,
-};
+use crate::models::{ItemKind, LaterPayment, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User};
 
-pub use totals::ItemTotal;
+pub use sold_items::SoldItem;
+pub use totals::{ItemTotal, ItemTotals};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -84,6 +85,60 @@ pub struct SaleLine {
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
+}
+
+/// What was in the package of a line when it was sold, copied like the line itself (018).
+#[model]
+pub struct SaleLinePart {
+    pub id: Uuid,
+    pub shop_id: Uuid,
+    pub sale_line_id: Uuid,
+    pub part_no: i64,
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    /// In one package.
+    pub quantity: i64,
+    /// The item's own price at the time of the sale.
+    pub unit_price_minor: i64,
+    /// The name of the choice it was picked in; None for a fixed part.
+    pub choice_name: Option<String>,
+}
+
+impl SaleLinePart {
+    /// `parts` by the line they are of, in their order.
+    pub fn by_line(mut parts: Vec<Self>) -> HashMap<Uuid, Vec<Self>> {
+        parts.sort_by_key(|p| p.part_no);
+        let mut of_line: HashMap<Uuid, Vec<Self>> = HashMap::new();
+        for part in parts {
+            of_line.entry(part.sale_line_id).or_default().push(part);
+        }
+        of_line
+    }
+
+    /// The parts of every package among `lines`.
+    pub async fn of(lines: &[SaleLine]) -> laravel::Result<Vec<Self>> {
+        let packages = lines.iter().filter(|l| l.item_kind == ItemKind::Package);
+        Self::query()
+            .filter(Self::sale_line_id.is_in(packages.map(|l| l.id)))
+            .get()
+            .await
+    }
+
+    /// The name of the package that each of the parts `ids` was sold in.
+    pub async fn packages(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashMap<Uuid, String>> {
+        let parts = Self::query().filter(Self::id.is_in(ids)).get().await?;
+        let lines = SaleLine::query()
+            .filter(SaleLine::id.is_in(parts.iter().map(|p| p.sale_line_id)))
+            .get()
+            .await?;
+        let names: HashMap<Uuid, &str> =
+            lines.iter().map(|l| (l.id, l.item_name.as_str())).collect();
+        let named = |p: &Self| Some((p.id, (*names.get(&p.sale_line_id)?).to_owned()));
+        Ok(parts.iter().filter_map(named).collect())
+    }
 }
 
 impl Sale {
@@ -219,13 +274,5 @@ impl SalePolicy {
         } else {
             Access::deny_as_not_found()
         })
-    }
-}
-
-impl SaleLine {
-    /// How many washes, or dries, `lines` sold.
-    pub fn runs(lines: &[Self], kind: MachineKind) -> i64 {
-        let of_kind = lines.iter().filter(|l| l.item_kind.machine() == Some(kind));
-        of_kind.map(|l| l.quantity).sum()
     }
 }

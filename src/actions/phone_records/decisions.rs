@@ -131,6 +131,7 @@ async fn accept(
         despite.extend([
             HeldReason::ReferenceUsed,
             HeldReason::UnknownPrice,
+            HeldReason::UnknownParts,
             HeldReason::NotPaid,
         ]);
     }

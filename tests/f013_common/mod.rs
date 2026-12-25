@@ -227,6 +227,7 @@ pub async fn owner_sells(kit: &Kit, shown: Option<&Shift>) -> Sale {
         item_id: kit.product.id,
         quantity: 1,
         shown_minor: 1_500,
+        parts: Vec::new(),
     };
     owner_sells_line(kit, shown, sachet).await
 }

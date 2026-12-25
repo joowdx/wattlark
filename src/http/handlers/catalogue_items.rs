@@ -6,28 +6,31 @@ use laravel::prelude::*;
 use crate::actions::{catalogue_items, item_pictures};
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
 use crate::http::resources::{CatalogueRow, PictureChoices};
-use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
+use crate::models::{CatalogueItem, ItemKind, PartSet, Shop, StockEntry, User};
 use crate::services::Clock;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
     let on_hand = StockEntry::on_hand_all(shop.id).await?;
     let mut items = Vec::new();
-    for item in CatalogueItem::query()
+    let stored = CatalogueItem::query()
         .filter(CatalogueItem::shop_id.eq(shop.id))
         .order_by(CatalogueItem::name)
         .get()
-        .await?
-    {
+        .await?;
+    let packages = stored.iter().filter(|i| i.kind == ItemKind::Package);
+    let mut parts = PartSet::present(packages.map(|p| p.id)).await?;
+    for item in stored {
         if let Some(price) = item.current_price().await? {
             let units = on_hand.get(&item.id).copied();
-            items.push(CatalogueRow::new(item, price, units, &shop.currency));
+            let parts = parts.remove(&item.id);
+            items.push(CatalogueRow::new(item, price, units, parts, &shop.currency));
         }
     }
     Ok(inertia::render(
         "Catalogue",
         props! {
             items,
-            kinds => [ItemKind::Washer, ItemKind::Dryer, ItemKind::Service, ItemKind::Product],
+            kinds => [ItemKind::Package, ItemKind::Washer, ItemKind::Dryer, ItemKind::Service, ItemKind::Product],
             pictures => PictureChoices::all(),
             suggested_colour => item_pictures::suggested_colour(shop.id).await?,
         },

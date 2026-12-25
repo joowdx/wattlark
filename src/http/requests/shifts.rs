@@ -42,6 +42,31 @@ pub struct ItemSalesFilter {
     pub to: Option<String>,
 }
 
+/// How the item totals show packages (018 FR-023).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ItemSalesView {
+    /// A row for each package.
+    Sold,
+    /// What was in packages is in the items' own rows.
+    Items,
+}
+
+/// The view that the address says; as sold when it says none that there is.
+#[laravel::query]
+pub struct ItemSalesViewFilter {
+    pub view: Option<String>,
+}
+
+impl ItemSalesViewFilter {
+    pub fn view(&self) -> ItemSalesView {
+        match self.view.as_deref() {
+            Some("items") => ItemSalesView::Items,
+            _ => ItemSalesView::Sold,
+        }
+    }
+}
+
 /// Whose sales a no-shift day shows; everyone's when not given.
 #[laravel::query]
 pub struct NoShiftFilter {

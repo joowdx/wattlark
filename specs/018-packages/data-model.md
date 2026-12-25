@@ -64,7 +64,7 @@ What was in a package when it was sold. Append-only.
 |---|---|
 | the parts add up to 2 units or more | `422`, field `parts`: `A package needs at least two things in it.` |
 | each item is of this shop, not retired, not a package | `422`, field `parts.{i}` |
-| a quantity is 1 to 99, and a choice's name 1 to 40 characters | `422`, field `parts.{i}.quantity` or `parts.{i}.name`, in the words of today's limits |
+| a quantity is 1 to 99, and a choice's name 1 to 40 characters | `422`, field `parts.{i}.quantity` or `parts.{i}.name`, `Use a number from 1 to 99.` or `Use 1 to 40 characters.` |
 | the same item is in one fixed part only | `422`, field `parts.{i}`: `Wash is already in it. Change how many instead.` |
 | a choice has a name, two or more different items, all products, and one of them is the usual one | `422`, field of the part |
 | parts on another kind, or a package without parts | `422`, field `parts` |

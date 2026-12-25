@@ -65,6 +65,16 @@ pub const CARRIED: &[Carried] = &[
         "o.id = (SELECT p.id FROM old.item_prices p WHERE p.item_id = o.item_id
                  ORDER BY p.from_ms DESC, p.id DESC LIMIT 1)",
     ),
+    // The present set of each package, from when it was: a sale made before may still arrive.
+    some(
+        "package_parts",
+        "o.from_ms = (SELECT MAX(p.from_ms) FROM old.package_parts p
+                      WHERE p.package_id = o.package_id)",
+    ),
+    some(
+        "package_part_items",
+        "o.part_id IN (SELECT id FROM main.package_parts)",
+    ),
     all("payment_methods"),
     some(
         "payment_codes",
@@ -104,6 +114,7 @@ pub const CARRIED: &[Carried] = &[
 pub const LEFT_OUT: &[&str] = &[
     "sales",
     "sale_lines",
+    "sale_line_parts",
     "void_requests",
     "void_decisions",
     "later_payments",

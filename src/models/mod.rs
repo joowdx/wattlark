@@ -14,6 +14,7 @@ mod no_shift_day;
 mod order;
 mod order_name;
 mod order_number;
+pub mod package_part;
 mod payment_code;
 mod payment_method;
 mod payment_method_version;
@@ -60,6 +61,7 @@ pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
 pub use order_name::OrderName;
 pub use order_number::OrderNumber;
+pub use package_part::{PackagePart, PackagePartItem, PartSet, SetPart};
 pub use payment_code::{PaymentCode, PaymentCodeFactory};
 pub use payment_method::{PaymentMethod, PaymentMethodFactory, PaymentMethodPolicy};
 pub use payment_method_version::{PaymentMethodVersion, PaymentMethodVersionFactory};
@@ -82,7 +84,10 @@ pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
 pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, Receipt, ReceiptPhoto, ReceiptPhotoPolicy};
 pub use reconciliation::ReconciliationInputs;
-pub use sale::{ItemTotal, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SalePolicy};
+pub use sale::{
+    ItemTotal, ItemTotals, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SaleLinePart,
+    SalePolicy, SoldItem,
+};
 pub use server_run::ServerRun;
 pub use shift::{Adjustment, AfterClosing, Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shift_method_total::ShiftMethodTotal;

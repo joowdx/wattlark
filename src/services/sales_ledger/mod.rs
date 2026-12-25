@@ -11,7 +11,7 @@ mod entries;
 
 pub use check::check;
 pub use data::{
-    method_data, method_end_data, payment_data, payment_undo_decision_data,
+    method_data, method_end_data, part_set_data, payment_data, payment_undo_decision_data,
     payment_undo_request_data, price_data, sale_data, shift_close_data, shift_open_data,
     void_decision_data, void_request_data,
 };

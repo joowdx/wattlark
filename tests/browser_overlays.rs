@@ -162,6 +162,7 @@ async fn f016_as1_4_a_mistake_keeps_the_form_and_what_was_typed(app: Application
     };
     let tab = &page.tab;
     tab.open_form(&page.add(), "Add item").await;
+    tab.choose("item-kind", "Service").await;
     tab.fill("#item-name", "Folding").await;
     tab.fill("#item-price", "sixty").await;
     tab.click(&button(OVERLAY, "Add the item")).await;
@@ -287,6 +288,7 @@ async fn f016_us1_save_pressed_twice_sends_once_and_nothing_closes_it(app: Appli
     let tab = &page.tab;
     tab.hold_writes(1_000).await;
     tab.open_form(&page.add(), "Add item").await;
+    tab.choose("item-kind", "Service").await;
     tab.fill("#item-name", "Folding").await;
     tab.fill("#item-price", "60").await;
     tab.double_click(&button(OVERLAY, "Add the item")).await;
@@ -300,6 +302,7 @@ async fn f016_us1_save_pressed_twice_sends_once_and_nothing_closes_it(app: Appli
 
     // Enter in a field saves too.
     tab.open_form(&page.add(), "Add item").await;
+    tab.choose("item-kind", "Service").await;
     tab.fill("#item-price", "40").await;
     tab.fill("#item-name", "Ironing").await;
     tab.enter().await;
@@ -315,6 +318,7 @@ async fn f016_us1_a_form_that_does_not_arrive_keeps_what_was_typed(app: Applicat
     };
     let add = page.add();
     page.tab.open_form(&add, "Add item").await;
+    page.tab.choose("item-kind", "Service").await;
     page.tab.fill("#item-price", "60").await;
     page.tab.fill("#item-name", "Folding").await;
     page.server.cut();

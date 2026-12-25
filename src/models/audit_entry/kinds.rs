@@ -43,6 +43,8 @@ pub enum AuditAction {
     StatusChange,
     AddressChange,
     SetPrice,
+    /// What is in a package from then on (spec 018).
+    SetParts,
     Open,
     Close,
     Record,

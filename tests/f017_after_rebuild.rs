@@ -118,7 +118,7 @@ async fn f017_as3_1_a_code_from_before_is_refused() {
     rebuild(&shop);
 
     let after = shop.start(0).await;
-    let asked = json!({ "code": code, "app_version": 6 });
+    let asked = json!({ "code": code, "app_version": 7 });
     let (status, answer) = call(&after, "/enrolments", None, asked).await;
     assert_eq!(status, 422, "{answer}");
     assert_eq!(texts(&shop.database(), DEVICES).await.len(), 3);

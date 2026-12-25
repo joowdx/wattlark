@@ -42,6 +42,7 @@ async fn f016_as1_8_an_empty_list_says_so_and_offers_add_item(app: Application) 
 
     let add = button("main", "Add item");
     tab.open_form(&add, "Add item").await;
+    tab.choose("item-kind", "Service").await;
     tab.fill("#item-name", "Folding").await;
     tab.fill("#item-price", "60").await;
     tab.click(&button(OVERLAY, "Add the item")).await;

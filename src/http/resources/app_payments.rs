@@ -1,11 +1,13 @@
 //! The attendant API's money taken for an order after it was sold (014 contracts/attendant-api.md
 //! "Changed shapes").
 
+use std::collections::HashMap;
+
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{EarlierPayment, MethodRef, OrderRef, PaymentInfo};
-use crate::models::{PaymentUndoRequest, PhotoState, Shift, Shop, UndoState, User};
+use super::{AppSale, EarlierPayment, MethodRef, OrderRef, PaymentInfo, SaleResource};
+use crate::models::{PaymentUndoRequest, PhotoState, Sale, Shift, Shop, UndoState, User};
 use crate::services::money_taken::{self, Taken};
 use crate::services::shift_places;
 
@@ -28,6 +30,9 @@ pub struct AppPayment {
     /// What became of the last request to take it back.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub undo: Option<AppUndo>,
+    /// What it paid for, when that is a sale of another shift (018 FR-020).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sale: Option<Box<AppSale>>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -62,7 +67,13 @@ impl AppPayment {
                 UndoState::Undone => Some(AppUndo::Undone),
                 UndoState::Rejected => Some(AppUndo::Rejected),
             },
+            sale: None,
         }
+    }
+
+    pub fn for_sale(self, sale: Option<AppSale>) -> Self {
+        let sale = sale.map(Box::new);
+        Self { sale, ..self }
     }
 }
 
@@ -71,6 +82,9 @@ impl AppPayment {
 pub struct AppUnpaid {
     pub order: OrderRef,
     pub total_minor: i64,
+    /// None when it is among the shift's sales.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sale: Option<Box<AppSale>>,
 }
 
 /// What a shift's money has besides its sales.
@@ -83,7 +97,13 @@ pub struct AppOrdersMoney {
 }
 
 impl AppOrdersMoney {
-    pub async fn load(shop: &Shop, shift: &Shift, viewer: &User) -> laravel::Result<Self> {
+    /// `listed` are the shift's sales as the app gets them, which are not told twice.
+    pub async fn load(
+        shop: &Shop,
+        shift: &Shift,
+        listed: &[AppSale],
+        viewer: &User,
+    ) -> laravel::Result<Self> {
         let placed = shift_places::sales_of(std::slice::from_ref(shift)).await?;
         let mut taken = money_taken::in_shifts(std::slice::from_ref(shift), &placed).await?;
         taken.retain(|t| {
@@ -97,16 +117,40 @@ impl AppOrdersMoney {
         let not_paid = money_taken::not_paid(shift, &placed).await?;
         let ids: Vec<Uuid> = not_paid.iter().map(|s| s.id).collect();
         let orders = OrderRef::of_sales(&ids).await?;
+        let of_others = taken.iter().map(|t| &t.sale).chain(&not_paid);
+        let mut sales = Self::unlisted(shop, shift, listed, of_others, viewer).await?;
+        let earlier = earlier.into_iter().map(AppPayment::from).map(|payment| {
+            let sale = sales.remove(&payment.order.id);
+            payment.for_sale(sale)
+        });
+        let earlier = earlier.collect();
         let unpaid = not_paid.iter().filter_map(|sale| {
+            let order = *orders.get(&sale.id)?;
             Some(AppUnpaid {
-                order: *orders.get(&sale.id)?,
+                order,
                 total_minor: sale.total_minor,
+                sale: sales.remove(&order.id).map(Box::new),
             })
         });
         Ok(Self {
             not_paid: unpaid.collect(),
-            earlier: earlier.into_iter().map(AppPayment::from).collect(),
+            earlier,
         })
+    }
+
+    /// By order, those of `sales` that are not `listed`.
+    async fn unlisted(
+        shop: &Shop,
+        shift: &Shift,
+        listed: &[AppSale],
+        sales: impl Iterator<Item = &Sale>,
+        viewer: &User,
+    ) -> laravel::Result<HashMap<Uuid, AppSale>> {
+        let sales = sales.filter(|s| !listed.iter().any(|l| l.id == s.id));
+        let shifts = std::slice::from_ref(shift);
+        let sales = SaleResource::many(sales.cloned().collect(), shifts, viewer, &shop.currency);
+        let sales = sales.await?.into_iter().map(AppSale::from);
+        Ok(sales.filter_map(|s| Some((s.order?.id, s))).collect())
     }
 }
 

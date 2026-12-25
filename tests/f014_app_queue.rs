@@ -27,6 +27,12 @@ async fn queue(app: &Application, token: &str) -> Value {
     response.json()
 }
 
+/// A wash and a dry, neither in a package.
+fn bought() -> Value {
+    let one = |kind, name| json!({ "kind": kind, "name": name, "quantity": 1, "package": null });
+    json!([one("washer", "Wash"), one("dryer", "Dry")])
+}
+
 async fn released(app: &Application, token: &str) -> Value {
     let response = api_get(app, "/released-orders", token).await;
     response.assert_status(200);
@@ -62,7 +68,7 @@ async fn f014_as6_1_the_queue_has_each_order_with_its_steps(app: Application) {
         json!([{
             "id": state.order.id, "sale_id": state.sale.id, "key": key(2),
             "number": 1, "name": "Mrs. Reyes",
-            "sold_ms": sold_ms, "washes": 1, "dries": 1,
+            "sold_ms": sold_ms, "items": bought(),
             "entries": [{
                 "id": state.entries[0].id, "key": state.entries[0].submit_key,
                 "step": "named", "ts_ms": sold_ms,

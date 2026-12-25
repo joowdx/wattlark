@@ -5,7 +5,8 @@ use laravel::db::AnyTransaction;
 // each sale, void request and shift came from (`phones` is created in 000010). Spec 011 lets the
 // owner sell with no shift. Spec 016 gives each product and service an icon and a colour. Spec 013 keeps two times for what a
 // tablet may send later: when it was made (`ts_ms`, `opened_ms`, `closed_ms`) and when it arrived.
-// Spec 014 takes the machine out of a sale and lets a sale be paid later.
+// Spec 014 takes the machine out of a sale and lets a sale be paid later. Spec 018 adds packages: what
+// is in one from a time on, and what was in one when it was sold.
 const SQL: &str = r#"
 ALTER TABLE users ADD COLUMN shop_id TEXT REFERENCES shops (id);
 
@@ -13,7 +14,8 @@ CREATE TABLE catalogue_items (
     id         TEXT    NOT NULL PRIMARY KEY,
     shop_id    TEXT    NOT NULL REFERENCES shops (id),
     name       TEXT    NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60),
-    kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'product', 'service')),
+    kind       TEXT    NOT NULL CHECK (kind IN ('washer', 'dryer', 'product', 'service',
+                                              'package')),
     unit       TEXT    CHECK (unit IS NULL OR length(trim(unit)) BETWEEN 1 AND 20),
     low_stock  INTEGER CHECK (low_stock IS NULL OR (low_stock >= 0 AND kind = 'product')),
     icon       TEXT,
@@ -21,8 +23,9 @@ CREATE TABLE catalogue_items (
     active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     created_ms INTEGER NOT NULL,
     CHECK ((kind = 'product') = (unit IS NOT NULL)),
-    CHECK ((kind IN ('product', 'service')) = (icon IS NOT NULL)),
-    CHECK ((kind IN ('product', 'service')) = (colour IS NOT NULL)),
+    CHECK ((kind IN ('product', 'service', 'package')) = (icon IS NOT NULL)),
+    CHECK (kind <> 'package' OR icon = 'package'),
+    CHECK ((kind IN ('product', 'service', 'package')) = (colour IS NOT NULL)),
     UNIQUE (shop_id, name),
     UNIQUE (id, shop_id)
 );
@@ -37,6 +40,34 @@ CREATE TABLE item_prices (
     FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id)
 );
 CREATE INDEX item_prices_item_from ON item_prices (item_id, from_ms);
+
+-- The rows of a package with the same `from_ms` are one set; the newest set is what is in it.
+CREATE TABLE package_parts (
+    id         TEXT    NOT NULL PRIMARY KEY,
+    shop_id    TEXT    NOT NULL,
+    package_id TEXT    NOT NULL,
+    from_ms    INTEGER NOT NULL,
+    part_no    INTEGER NOT NULL CHECK (part_no >= 1),
+    quantity   INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+    -- of a choice; a fixed part has none
+    name       TEXT    CHECK (length(trim(name)) BETWEEN 1 AND 40),
+    set_by     TEXT    NOT NULL REFERENCES users (id),
+    FOREIGN KEY (package_id, shop_id) REFERENCES catalogue_items (id, shop_id),
+    UNIQUE (package_id, from_ms, part_no),
+    UNIQUE (id, shop_id)
+);
+
+CREATE TABLE package_part_items (
+    id      TEXT    NOT NULL PRIMARY KEY,
+    shop_id TEXT    NOT NULL,
+    part_id TEXT    NOT NULL,
+    item_id TEXT    NOT NULL,
+    usual   INTEGER NOT NULL CHECK (usual IN (0, 1)),
+    FOREIGN KEY (part_id, shop_id) REFERENCES package_parts (id, shop_id),
+    FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
+    UNIQUE (part_id, item_id)
+);
+CREATE UNIQUE INDEX package_part_items_one_usual ON package_part_items (part_id) WHERE usual = 1;
 
 CREATE TABLE shifts (
     id             TEXT    NOT NULL PRIMARY KEY,
@@ -118,13 +149,33 @@ CREATE TABLE sale_lines (
     item_id          TEXT    NOT NULL,
     item_name        TEXT    NOT NULL,
     item_kind        TEXT    NOT NULL
-                     CHECK (item_kind IN ('washer', 'dryer', 'product', 'service')),
+                     CHECK (item_kind IN ('washer', 'dryer', 'product', 'service', 'package')),
     quantity         INTEGER NOT NULL CHECK (quantity >= 1),
     unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
     line_total_minor INTEGER NOT NULL CHECK (line_total_minor = quantity * unit_price_minor),
     FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
     FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
-    UNIQUE (sale_id, line_no)
+    UNIQUE (sale_id, line_no),
+    UNIQUE (id, shop_id)
+);
+
+CREATE TABLE sale_line_parts (
+    id               TEXT    NOT NULL PRIMARY KEY,
+    shop_id          TEXT    NOT NULL,
+    sale_line_id     TEXT    NOT NULL,
+    part_no          INTEGER NOT NULL CHECK (part_no >= 1),
+    item_id          TEXT    NOT NULL,
+    item_name        TEXT    NOT NULL,
+    item_kind        TEXT    NOT NULL
+                     CHECK (item_kind IN ('washer', 'dryer', 'product', 'service')),
+    -- in one package; the line's quantity multiplies it
+    quantity         INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+    unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
+    choice_name      TEXT    CHECK (length(trim(choice_name)) BETWEEN 1 AND 40),
+    FOREIGN KEY (sale_line_id, shop_id) REFERENCES sale_lines (id, shop_id),
+    FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
+    UNIQUE (sale_line_id, part_no),
+    UNIQUE (id, shop_id)
 );
 
 CREATE TABLE void_requests (
@@ -170,6 +221,26 @@ BEGIN SELECT RAISE(ABORT, 'prices are append-only; add a new price'); END;
 CREATE TRIGGER item_prices_no_delete BEFORE DELETE ON item_prices
 BEGIN SELECT RAISE(ABORT, 'prices are append-only'); END;
 
+CREATE TRIGGER package_parts_of_a_package BEFORE INSERT ON package_parts
+WHEN NOT EXISTS (SELECT 1 FROM catalogue_items i WHERE i.id = NEW.package_id AND i.kind = 'package')
+BEGIN SELECT RAISE(ABORT, 'only a package has parts'); END;
+
+CREATE TRIGGER package_parts_no_update BEFORE UPDATE ON package_parts
+BEGIN SELECT RAISE(ABORT, 'the parts of a package are append-only; add a new set'); END;
+
+CREATE TRIGGER package_parts_no_delete BEFORE DELETE ON package_parts
+BEGIN SELECT RAISE(ABORT, 'the parts of a package are append-only'); END;
+
+CREATE TRIGGER package_part_items_no_package BEFORE INSERT ON package_part_items
+WHEN EXISTS (SELECT 1 FROM catalogue_items i WHERE i.id = NEW.item_id AND i.kind = 'package')
+BEGIN SELECT RAISE(ABORT, 'a package has no package in it'); END;
+
+CREATE TRIGGER package_part_items_no_update BEFORE UPDATE ON package_part_items
+BEGIN SELECT RAISE(ABORT, 'the parts of a package are append-only; add a new set'); END;
+
+CREATE TRIGGER package_part_items_no_delete BEFORE DELETE ON package_part_items
+BEGIN SELECT RAISE(ABORT, 'the parts of a package are append-only'); END;
+
 CREATE TRIGGER shifts_no_delete BEFORE DELETE ON shifts
 BEGIN SELECT RAISE(ABORT, 'shifts are never deleted'); END;
 
@@ -201,6 +272,17 @@ BEGIN SELECT RAISE(ABORT, 'sale lines are append-only'); END;
 
 CREATE TRIGGER sale_lines_no_delete BEFORE DELETE ON sale_lines
 BEGIN SELECT RAISE(ABORT, 'sale lines are append-only'); END;
+
+CREATE TRIGGER sale_line_parts_of_a_package BEFORE INSERT ON sale_line_parts
+WHEN NOT EXISTS (SELECT 1 FROM sale_lines l
+                 WHERE l.id = NEW.sale_line_id AND l.item_kind = 'package')
+BEGIN SELECT RAISE(ABORT, 'only a line of a package has parts'); END;
+
+CREATE TRIGGER sale_line_parts_no_update BEFORE UPDATE ON sale_line_parts
+BEGIN SELECT RAISE(ABORT, 'sale line parts are append-only'); END;
+
+CREATE TRIGGER sale_line_parts_no_delete BEFORE DELETE ON sale_line_parts
+BEGIN SELECT RAISE(ABORT, 'sale line parts are append-only'); END;
 
 CREATE TRIGGER void_requests_no_update BEFORE UPDATE ON void_requests
 BEGIN SELECT RAISE(ABORT, 'void requests are append-only'); END;

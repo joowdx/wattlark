@@ -67,6 +67,8 @@ CREATE TABLE stock_entries (
     reason           TEXT    CHECK (reason IN ('damaged', 'expired', 'shop_use', 'other')),
     note             TEXT    CHECK (note IS NULL OR length(trim(note)) BETWEEN 1 AND 200),
     sale_id          TEXT,
+    -- the part of a sold package that the units left in (018)
+    sale_part_id     TEXT    UNIQUE CHECK (sale_part_id IS NULL OR type = 'sold'),
     void_decision_id TEXT    REFERENCES void_decisions (id),
     reverses_id      TEXT    UNIQUE REFERENCES stock_entries (id),
     submit_key       TEXT    CHECK (submit_key IS NULL OR length(submit_key) BETWEEN 16 AND 64),
@@ -93,6 +95,7 @@ CREATE TABLE stock_entries (
         ELSE 1 END),
     FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
     FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
+    FOREIGN KEY (sale_part_id, shop_id) REFERENCES sale_line_parts (id, shop_id),
     FOREIGN KEY (phone_id, shop_id) REFERENCES phones (id, shop_id),
     UNIQUE (shop_id, submit_key, line_no)
 );

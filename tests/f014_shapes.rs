@@ -50,6 +50,7 @@ async fn f014_as1_7_the_owners_lists_show_the_order_of_a_sale(app: Application) 
         item_id: item,
         quantity: 1,
         shown_minor,
+        parts: Vec::new(),
     };
     owner_sells_line(&kit, Some(&shift), line(kit.pos.wash.id, 6_000)).await;
     owner_sells_line(&kit, Some(&shift), line(kit.product.id, 1_500)).await;
@@ -173,10 +174,12 @@ async fn f014_fr033_a_shift_on_the_tablet_tells_what_is_not_paid_and_what_came_f
         async |number: i64| json!({ "id": order(number).await.order.id, "number": number });
     let not_paid = json!([{ "order": order_of(2).await, "total_minor": 6_000 }]);
     let earlier = LaterPayment::query().filter(LaterPayment::submit_key.eq(key(8)));
-    let earlier = json!([{
+    let mut earlier = json!([{
         "id": earlier.first_or_fail().await.unwrap().id, "key": key(8), "order": order_of(1).await,
         "ts_ms": from + 7 * MINUTE, "amount_minor": 6_000,
     }]);
+    // What was in it is in f018_shift.
+    earlier[0]["sale"] = shift["earlier"][0]["sale"].clone();
     let closing = counted(4, 68_000);
     let closed = stored(&app, &ana.token, "shift_close", closing).await;
     for shape in [&shift, &closed["summary"]] {

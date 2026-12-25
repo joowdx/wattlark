@@ -162,6 +162,7 @@ impl Shoppe {
                 item_id: self.item.id,
                 quantity: 1,
                 shown_minor: 1_500,
+                parts: Vec::new(),
             }],
             order_number: None,
             name: None,

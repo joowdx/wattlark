@@ -6,8 +6,8 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{
-    AppMethodTotal, AppOrdersMoney, AppPayment, AppShift, MethodRef, OrderRef, PaymentInfo,
-    PaymentState, SaleResource, ShiftSummary,
+    AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, MethodRef, OrderRef,
+    PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
 };
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
@@ -43,6 +43,9 @@ pub struct AppItem {
     pub icon: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colour: Option<i64>,
+    /// What is in a package now.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parts: Option<Vec<PartResource>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -55,15 +58,17 @@ pub struct AppMachine {
 impl AppCatalogue {
     pub async fn load(shop: &Shop) -> laravel::Result<Self> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
-        let items = CatalogueItem::on_sale(shop.id)
-            .await?
+        let items = CatalogueItem::on_sale(shop.id).await?;
+        let mut parts = PartResource::of_packages(&items).await?;
+        let items = items
             .into_iter()
             .map(|(item, price)| {
+                let parts = parts.remove(&item.id);
                 let units = item
                     .kind
                     .stocked()
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
-                AppItem::new(item, &price, units)
+                AppItem::new(item, &price, units, parts)
             })
             .collect();
         let machines = Machine::listed(shop.id)
@@ -81,7 +86,12 @@ impl AppCatalogue {
 }
 
 impl AppItem {
-    fn new(item: CatalogueItem, price: &ItemPrice, on_hand: Option<i64>) -> Self {
+    fn new(
+        item: CatalogueItem,
+        price: &ItemPrice,
+        on_hand: Option<i64>,
+        parts: Option<Vec<PartResource>>,
+    ) -> Self {
         Self {
             low: on_hand.map(|units| item.is_low(units)),
             below_zero: on_hand.map(|units| units < 0),
@@ -93,6 +103,7 @@ impl AppItem {
             on_hand,
             icon: item.icon,
             colour: item.colour,
+            parts,
         }
     }
 }
@@ -172,16 +183,6 @@ pub enum Paid {
     Owed,
 }
 
-#[derive(Debug, Serialize)]
-pub struct AppSaleLine {
-    pub item_id: Uuid,
-    pub item_name: String,
-    pub item_kind: ItemKind,
-    pub quantity: i64,
-    pub unit_price_minor: i64,
-    pub line_total_minor: i64,
-}
-
 impl From<SaleResource> for AppSale {
     fn from(sale: SaleResource) -> Self {
         let shift = sale.place.map(|p| p.shift_id);
@@ -213,18 +214,7 @@ impl From<SaleResource> for AppSale {
             photo: sale.payment.photo,
             total_minor: sale.total.minor,
             state: sale.state,
-            lines: sale
-                .lines
-                .into_iter()
-                .map(|l| AppSaleLine {
-                    item_id: l.item_id,
-                    item_name: l.item_name,
-                    item_kind: l.item_kind,
-                    quantity: l.quantity,
-                    unit_price_minor: l.unit_price.minor,
-                    line_total_minor: l.line_total.minor,
-                })
-                .collect(),
+            lines: sale.lines.into_iter().map(Into::into).collect(),
         }
     }
 }

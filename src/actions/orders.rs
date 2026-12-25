@@ -6,18 +6,18 @@ use super::queue_entries::{self, Details, Submission};
 use super::sales::NewSale;
 use super::{Made, Refusal, order_names, order_numbers};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueStep, Sale, SaleLine,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueStep, Sale, SoldItem,
 };
 use crate::services::{queue_ledger, queue_news};
 
 /// Makes the order of `sale`; a sale of only products and services has none.
 pub(super) async fn make(
     sale: &Sale,
-    lines: &[SaleLine],
+    sold: &[SoldItem],
     new: &NewSale,
     made: &Made,
 ) -> laravel::Result<()> {
-    if !lines.iter().any(|l| l.item_kind.machine().is_some()) {
+    if !SoldItem::any_run(sold) {
         return refuse_extras(new);
     }
     let name = order_names::checked(new.name.clone())?;
@@ -35,7 +35,7 @@ pub(super) async fn make(
         entity: AuditEntity::Order,
         entity_id: order.id,
         action: AuditAction::Create,
-        data: queue_ledger::order_data(&order, lines),
+        data: queue_ledger::order_data(&order, sold),
     })
     .await?;
     if let Some(name) = name {

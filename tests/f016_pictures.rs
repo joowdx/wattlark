@@ -263,6 +263,8 @@ async fn f016_fr001_every_icon_has_a_drawing_and_every_colour_its_two_shades(app
     offered.sort_unstable();
     let drawings = read("items.json");
     let mut drawn: Vec<_> = drawings.as_object().unwrap().keys().collect();
+    // A package has only this one, so it is not offered (018 FR-027).
+    drawn.retain(|icon| *icon != "package");
     drawn.sort_unstable();
     assert_eq!(drawn, offered);
     for pieces in drawings.as_object().unwrap().values() {

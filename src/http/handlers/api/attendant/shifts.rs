@@ -18,7 +18,7 @@ pub async fn show(
         .await?;
     let sales = app_sales(sales, &shift, &user).await?;
     let shop = Shop::find_or_fail(shift.shop_id).await?;
-    let orders = AppOrdersMoney::load(&shop, &shift, &user).await?;
+    let orders = AppOrdersMoney::load(&shop, &shift, &sales, &user).await?;
     Ok(Json(AppShiftSales {
         shift: AppShift::load(shift).await?,
         sales,

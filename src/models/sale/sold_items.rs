@@ -1,0 +1,109 @@
+//! What was really sold (018 research R1): a package gives its parts, any other line itself.
+
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+
+use super::shares::shares;
+use super::{SaleLine, SaleLinePart};
+use crate::models::{ItemKind, MachineKind};
+
+/// An item that left the shop's shelves or machines with a sale, alone or in a package.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoldItem {
+    pub item_id: Uuid,
+    pub name: String,
+    pub kind: ItemKind,
+    /// In all, for every one of the package sold.
+    pub quantity: i64,
+    /// The line's amount, or its share of the package's.
+    pub amount_minor: i64,
+    /// The name of the package it was in.
+    pub package: Option<String>,
+    /// The part of the sale's line that it was.
+    pub part_id: Option<Uuid>,
+}
+
+impl SoldItem {
+    /// What each of `sales` sold, by line and then by part, with two queries for all of them.
+    pub async fn of_sales(
+        sales: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
+        let lines = SaleLine::query().filter(SaleLine::sale_id.is_in(sales));
+        let lines = lines.get().await?;
+        let parts = SaleLinePart::of(&lines).await?;
+        Ok(Self::by_sale(lines, parts))
+    }
+
+    pub async fn of_sale(sale: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut sold = Self::of_sales([sale]).await?;
+        Ok(sold.remove(&sale).unwrap_or_default())
+    }
+
+    /// What every sale of `lines` sold, by sale.
+    pub fn by_sale(mut lines: Vec<SaleLine>, parts: Vec<SaleLinePart>) -> HashMap<Uuid, Vec<Self>> {
+        lines.sort_by_key(|l| l.line_no);
+        let mut of_line = SaleLinePart::by_line(parts);
+        let mut sold: HashMap<Uuid, Vec<Self>> = HashMap::new();
+        for line in lines {
+            let parts = of_line.remove(&line.id).unwrap_or_default();
+            let items = sold.entry(line.sale_id).or_default();
+            items.extend(Self::of_line(line, parts));
+        }
+        sold
+    }
+
+    /// What `line` sold: the `parts` of a package in their order, or the item itself.
+    pub fn of_line(line: SaleLine, parts: Vec<SaleLinePart>) -> Vec<Self> {
+        if line.item_kind != ItemKind::Package {
+            return vec![Self::alone(line)];
+        }
+        let own: Vec<i64> = parts
+            .iter()
+            .map(|p| p.unit_price_minor * p.quantity)
+            .collect();
+        let amounts = shares(line.line_total_minor, &own);
+        let parts = parts.into_iter().zip(amounts);
+        parts
+            .map(|(part, amount)| Self::in_package(&line, part, amount))
+            .collect()
+    }
+
+    /// The name of each wash, or dry, in `items`: run n is the nth.
+    pub fn runs(items: &[Self], kind: MachineKind) -> Vec<String> {
+        let of_kind = items.iter().filter(|i| i.kind.machine() == Some(kind));
+        of_kind
+            .flat_map(|i| (0..i.quantity).map(|_| i.name.clone()))
+            .collect()
+    }
+
+    /// Whether one of `items` is a wash or a dry.
+    pub fn any_run(items: &[Self]) -> bool {
+        items.iter().any(|i| i.kind.machine().is_some())
+    }
+
+    /// The line itself, a package too.
+    pub(super) fn alone(line: SaleLine) -> Self {
+        Self {
+            item_id: line.item_id,
+            name: line.item_name,
+            kind: line.item_kind,
+            quantity: line.quantity,
+            amount_minor: line.line_total_minor,
+            package: None,
+            part_id: None,
+        }
+    }
+
+    fn in_package(line: &SaleLine, part: SaleLinePart, amount_minor: i64) -> Self {
+        Self {
+            item_id: part.item_id,
+            name: part.item_name,
+            kind: part.item_kind,
+            quantity: line.quantity * part.quantity,
+            amount_minor,
+            package: Some(line.item_name.clone()),
+            part_id: Some(part.id),
+        }
+    }
+}

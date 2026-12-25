@@ -4,7 +4,7 @@
 
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, Machine, MachineKind, NewAuditEntry, Order, OrderNumber,
-    QueueEntry, QueueStep, Running, Sale, SaleLine,
+    QueueEntry, QueueStep, Running, Sale, SoldItem,
 };
 use app::services::queue_ledger;
 use laravel::model::create;
@@ -43,9 +43,13 @@ pub async fn order_of(sale: &Sale) -> Order {
     })
     .await
     .unwrap();
-    let data = queue_ledger::order_data(&order, &sale.lines().await.unwrap());
+    let data = queue_ledger::order_data(&order, &sold(sale).await);
     record(sale, AuditEntity::Order, order.id, data).await;
     order
+}
+
+async fn sold(sale: &Sale) -> Vec<SoldItem> {
+    SoldItem::of_sale(sale.id).await.unwrap()
 }
 
 async fn record(sale: &Sale, entity: AuditEntity, entity_id: Uuid, data: Value) {
@@ -68,7 +72,7 @@ async fn record(sale: &Sale, entity: AuditEntity, entity_id: Uuid, data: Value) 
 /// Puts every wash or dry of `sale` in `machine` at `ts_ms`, by whoever recorded the sale.
 pub async fn put_in(sale: &Sale, machine: Uuid, ts_ms: i64) {
     let machine = Machine::find_or_fail(machine).await.unwrap();
-    let runs = SaleLine::runs(&sale.lines().await.unwrap(), machine.kind);
+    let runs = SoldItem::runs(&sold(sale).await, machine.kind).len() as i64;
     if runs == 0 {
         return;
     }

@@ -76,6 +76,8 @@ impl From<ChainStatus> for VerifyResult {
                         "sale_lines" => "sale line",
                         "shifts" => "shift",
                         "item_prices" => "price",
+                        "package_parts" => "package part",
+                        "sale_line_parts" => "sale line part",
                         "void_requests" => "void request",
                         "void_decisions" => "void decision",
                         other => other,

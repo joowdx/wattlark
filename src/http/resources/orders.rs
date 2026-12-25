@@ -7,6 +7,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
+use super::sold_items::SoldItemResource;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{Machine, MachineKind, OrderName, Phone, SaleState, Shop, User};
@@ -39,6 +40,7 @@ pub struct OrderRow {
     pub last_entry: Option<Uuid>,
     /// What an undo takes back.
     pub undoes_next: Option<Uuid>,
+    pub items: Vec<SoldItemResource>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
     /// What the customer still has to pay (014 FR-031).
@@ -170,6 +172,7 @@ impl OrderRow {
             sold_ms: state.sale.ts_ms,
             last_entry: state.entries.last().map(|e| e.id),
             undoes_next: state.now.undoes_next,
+            items: SoldItemResource::list(&state.bought),
             runs: state
                 .now
                 .runs

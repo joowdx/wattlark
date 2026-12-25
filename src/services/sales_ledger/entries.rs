@@ -9,6 +9,8 @@ use crate::models::AuditEntry;
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum Slot {
     Price(Uuid),
+    /// What is in a package from a time on.
+    Parts(Uuid, i64),
     /// A version of a payment method.
     Method(Uuid),
     /// The end of a method's last version, which deleted the method.
@@ -27,7 +29,11 @@ pub(super) enum Slot {
 pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
     let id = entry.entity_id;
     let named = |field: &str| data[field].as_str()?.parse().ok();
+    let parts = data["package_from_ms"].as_i64();
+    let parts = parts.map(|from_ms| Slot::Parts(id, from_ms));
     Some(match (entry.entity.as_str(), entry.action.as_str()) {
+        ("item", "set_parts") => parts?,
+        ("item", "carry_over") if parts.is_some() => parts?,
         ("item", "create" | "set_price" | "carry_over") => Slot::Price(named("price_id")?),
         ("payment_method", "create" | "update" | "carry_over") => {
             Slot::Method(named("version_id")?)

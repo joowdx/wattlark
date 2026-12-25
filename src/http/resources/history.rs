@@ -123,21 +123,37 @@ fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
             let lines: Vec<_> = lines.iter().filter_map(sale_line).collect();
             (!lines.is_empty()).then(|| lines.join(", "))
         }
-        Value::Object(change) => Some(format!(
-            "{} to {}",
-            text(key, change.get("from")?, currency)?,
-            text(key, change.get("to")?, currency)?
-        )),
+        Value::Object(change) => {
+            let to = text(key, change.get("to")?, currency)?;
+            // Nothing before is a first value.
+            Some(match text(key, change.get("from")?, currency) {
+                Some(from) => format!("{from} to {to}"),
+                None => to,
+            })
+        }
     }
 }
 
-/// `2 × Detergent`, for one line of a recorded sale.
+/// `2 × Detergent`, for one line of a recorded sale; `1 × Full (Wash, 2 × Dry)` for a package.
 fn sale_line(line: &Value) -> Option<String> {
-    Some(format!(
-        "{} × {}",
-        line.get("quantity")?,
-        line.get("item_name")?.as_str()?
-    ))
+    let name = line.get("item_name")?.as_str()?;
+    let sold = format!("{} × {name}", line.get("quantity")?);
+    let parts = line.get("parts").and_then(Value::as_array);
+    let parts: Vec<_> = parts.into_iter().flatten().filter_map(part).collect();
+    Some(if parts.is_empty() {
+        sold
+    } else {
+        format!("{sold} ({})", parts.join(", "))
+    })
+}
+
+/// One part of a package: `Wash`, or `2 × Wash`.
+fn part(part: &Value) -> Option<String> {
+    let name = part.get("item_name")?.as_str()?;
+    Some(match part.get("quantity")?.as_i64()? {
+        1 => name.to_owned(),
+        many => format!("{many} × {name}"),
+    })
 }
 
 /// The random tail of a UUIDv7; its head is a timestamp shared by records made together.

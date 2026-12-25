@@ -15,7 +15,9 @@ mod frame;
 mod held_contents;
 mod held_orders;
 mod held_records;
+mod held_sales;
 mod history;
+mod item_totals;
 pub mod labels;
 mod later_payments;
 mod live_events;
@@ -36,11 +38,13 @@ mod queue_checks;
 mod readings;
 mod readings_window;
 mod reconciliations;
+mod sale_lines;
 mod sale_payments;
 mod sales;
 mod shifts;
 mod shop_statuses;
 mod shops;
+mod sold_items;
 mod sold_loads;
 mod status_pages;
 mod stock;
@@ -58,13 +62,14 @@ pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShif
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
-pub use catalogue::{CatalogueRow, PictureChoices};
+pub use catalogue::{CatalogueRow, PartResource, PictureChoices};
 pub use counters::{CounterItem, CounterMethod};
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
 pub use event_rows::EventRow;
 pub use frame::Frame;
 pub use held_records::HeldRecordRow;
 pub use history::HistoryRow;
+pub use item_totals::ItemTotalRow;
 pub use labels::Labels;
 pub use later_payments::{EarlierPayment, PaymentInfo, PaymentState};
 pub use live_events::{LiveEvent, LiveReading, LiveState};
@@ -93,6 +98,7 @@ pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
     TogetherResource,
 };
+pub use sale_lines::{AppSaleLine, SaleLineResource, SalePartResource};
 pub use sale_payments::SalePaymentResource;
 pub use sales::{OrderRef, SaleResource, VoidInfo};
 pub use shifts::ShiftSummary;

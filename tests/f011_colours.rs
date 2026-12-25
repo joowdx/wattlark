@@ -31,6 +31,7 @@ impl Fx {
             low_stock: None,
             icon: None,
             colour: None,
+            parts: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())
             .await
