@@ -104,7 +104,7 @@ function App() {
                                 key={currentId}
                                 time_zones={['Asia/Manila', 'Asia/Singapore', 'Asia/Tokyo']}
                                 old={{}}
-                                currency_locked={false}
+                                currency_locked
                             />
                         </AppLayout>
                     )}
