@@ -80,7 +80,7 @@ export default function MachinePicker({
                 variant="secondary"
                 data-machine={machine.name}
                 disabled={disabled}
-                className="h-auto w-full justify-start gap-4 px-3 py-2.5 text-left whitespace-normal"
+                className="h-auto w-full justify-start gap-4 bg-white/8 px-3 py-2.5 text-left whitespace-normal hover:bg-white/13"
                 onClick={() => pick(machine)}
             >
                 <MachinePicture

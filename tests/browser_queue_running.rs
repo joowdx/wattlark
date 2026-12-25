@@ -86,6 +86,8 @@ async fn f017_as1_10_the_list_and_its_questions_at_two_widths(app: Application) 
         )
         .await;
         clean("the washers").await;
+        tab.point_at(&choice("Washer 3")).await;
+        clean("the washers with the mouse on one").await;
         for (name, asks) in [
             ("Washer 3", "Washer 3 is running."),
             ("Washer 2", "Washer 2 is running with 28 Ben."),

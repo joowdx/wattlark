@@ -127,6 +127,21 @@ impl Tab {
         self.press_at(self.centre(el).await, times).await;
     }
 
+    /// Moves the mouse over `el`, without a click.
+    pub async fn point_at(&self, el: &str) {
+        self.bring_to_centre(el).await;
+        let (x, y) = self.centre(el).await;
+        let ev = DispatchMouseEventParams::builder()
+            .r#type(DispatchMouseEventType::MouseMoved)
+            .x(x)
+            .y(y)
+            .build()
+            .unwrap();
+        self.page.execute(ev).await.expect("mouse");
+        self.must(format!("{el}.matches(':hover')"), "the mouse is not on it")
+            .await;
+    }
+
     /// Presses the mouse at this point of the window, whatever is there.
     pub(super) async fn press_at(&self, (x, y): (f64, f64), times: i64) {
         for count in 1..=times {
