@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft
+**Status**: Approved 2026-12-26
 
 **Input**: User description: "Another machine should be able to set up, because this is going to be deployed at a mini PC.
 No display. No mouse, no keyboard. Only SSH. It does not make sense making it accessible only on localhost."
