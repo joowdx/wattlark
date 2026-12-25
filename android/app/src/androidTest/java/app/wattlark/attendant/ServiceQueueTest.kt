@@ -1,5 +1,6 @@
 package app.wattlark.attendant
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.unit.DpSize
@@ -7,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.ItemPhoto
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.PhotoState
@@ -82,6 +84,21 @@ class ServiceQueueTest : ScreenTest() {
 
         see(hasContentDescription("Start, order 41"))
         see(spoken("Order 41, Ben, to do"))
+    }
+
+    @Test
+    fun f021_as4_5_the_photo_of_a_wash_is_in_its_row_under_laundry() {
+        val photo = ItemPhoto("p7", sha256 = "p7".padEnd(64, '0'), PhotoState.Here)
+        open(Order("o43", number = 43, name = "Dan", soldMs = now, items = washAndDry(1, 0).map { it.copy(photos = listOf(photo)) }, machines = emptyList()))
+        see(spoken("Order 43, Dan, to wash")).assert(hasContentDescription("1 photo", substring = true))
+    }
+
+    @Test
+    fun f021_as2_8_the_opened_order_says_why_there_is_no_photo() {
+        val order = shoes(now)
+        openServices(order.copy(items = order.items.map { it.copy(photos = emptyList(), noPhoto = NoPhoto.Skipped) }))
+        tap(spoken("Order 41"))
+        see("No photo: skipped")
     }
 
     @Test

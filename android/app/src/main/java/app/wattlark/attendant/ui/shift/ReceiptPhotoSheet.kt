@@ -17,6 +17,7 @@ import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.BusyIndicator
+import app.wattlark.attendant.ui.components.PhotoNow
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SheetHead
 import app.wattlark.attendant.ui.components.rememberPicture
@@ -45,13 +46,10 @@ fun ReceiptPhotoSheet(sheet: ShiftSheet.Photo, shop: Shop, onDismiss: () -> Unit
 }
 
 @Composable
-private fun ReceiptImage(jpeg: ByteArray) {
-    val image = rememberPicture(jpeg)
-    if (image == null) {
-        Notice(stringResource(R.string.photo_not_here))
-    } else {
-        Image(image, stringResource(R.string.photo_title), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
-    }
+private fun ReceiptImage(jpeg: ByteArray) = when (val photo = rememberPicture(jpeg)) {
+    is PhotoNow.Here -> Image(photo.picture, stringResource(R.string.photo_title), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+    PhotoNow.NotHere -> Notice(stringResource(R.string.photo_not_here))
+    PhotoNow.NotYet -> BusyIndicator()
 }
 
 @Composable

@@ -96,7 +96,7 @@ function send(button: string) {
 }
 
 describe('what an item asks for, in its form', () => {
-    it("f021 AS1-1: a new service offers Photo and Name on the bag, both on Don't ask", () => {
+    it("f021 AS1-1 a new service offers Photo and Name on the bag, both on Don't ask", () => {
         form(['service']);
 
         for (const label of ['Photo', 'Name on the bag']) {
@@ -127,7 +127,7 @@ describe('what an item asks for, in its form', () => {
     });
 
     it.each(['washer', 'dryer'] as const)(
-        'f021 AS1-2: a new %s has an optional name and no photo',
+        'f021 AS1-2 a new %s has an optional name and no photo',
         (kind) => {
             form([kind]);
             expect(on('Photo')).toBe("Don't ask");
@@ -138,7 +138,7 @@ describe('what an item asks for, in its form', () => {
     it.each([
         ['product', 'Nothing is asked for a product.'],
         ['package', 'A package asks for what its items ask for.'],
-    ] as const)('f021 AS1-3: a %s offers neither', (kind, line) => {
+    ] as const)('f021 AS1-3 a %s offers neither', (kind, line) => {
         for (const saved of [undefined, { asks_name: 'no' as const }]) {
             form([kind], saved);
             expect(choices('Photo')).toBeNull();
@@ -154,7 +154,7 @@ describe('what an item asks for, in its form', () => {
         }
     });
 
-    it('f021 AS1-6: changed to a product while adding, the settings go', () => {
+    it('f021 AS1-6 changed to a product while adding, the settings go', () => {
         form(['service', 'product', 'washer']);
         pick('Photo', 'Required');
         fireEvent.click(tracked()!);
@@ -177,7 +177,7 @@ describe('what an item asks for, in its form', () => {
         expect(send('Add the item')).not.toHaveProperty('asks_photo');
     });
 
-    it('f021 AS1-7: Track in Queue is for a service only, and off for a new one', () => {
+    it('f021 AS1-7 Track in Queue is for a service only, and off for a new one', () => {
         form(['service']);
         expect(tracked()!.getAttribute('aria-checked')).toBe('false');
         expect(says(tracked()!)).toBe(
@@ -194,7 +194,7 @@ describe('what an item asks for, in its form', () => {
         }
     });
 
-    it('f021 AS1-8: turning tracking off says what happens to the orders of now', () => {
+    it('f021 AS1-8 turning tracking off says what happens to the orders of now', () => {
         form(['service'], { asks_photo: 'required', tracked: true });
         expect(on('Photo')).toBe('Required');
         fireEvent.click(tracked()!);
@@ -229,10 +229,7 @@ describe('what an item asks for, in the price list', () => {
         item({ id: 'f', name: 'Folding', kind: 'service', asks_name: 'no' }),
     ];
 
-    it.each([
-        ['wide', wideWindow],
-        ['narrow', narrowWindow],
-    ])('f021 AS1-5: a %s list has a sign for each', (_, matchMedia) => {
+    const signsAreShown = (matchMedia: typeof wideWindow) => {
         vi.stubGlobal('matchMedia', matchMedia);
         render(
             <Catalogue
@@ -252,5 +249,13 @@ describe('what an item asks for, in the price list', () => {
         expect(signs('s')).toEqual(['Photo', 'Name', 'Tracked']);
         expect(signs('i')).toEqual(['Photo (optional)']);
         expect(signs('f')).toEqual([]);
+    };
+
+    it('f021 AS1-5 a wide list has a sign for each', () => {
+        signsAreShown(wideWindow);
+    });
+
+    it('f021 AS1-5 a narrow list has a sign for each', () => {
+        signsAreShown(narrowWindow);
     });
 });

@@ -154,7 +154,7 @@ sealed interface Entry {
                 get() = if (kind == ItemKind.Package) {
                     parts.map { it.copy(quantity = it.quantity * quantity) }
                 } else {
-                    listOf(Part(item, kind, quantity, tracked = tracked, photos = photos, icon = icon, colour = colour))
+                    listOf(Part(item, kind, quantity, tracked = tracked, photos = photos, noPhoto = noPhoto, icon = icon, colour = colour))
                 }
         }
 

@@ -2,6 +2,7 @@ package app.wattlark.attendant.ui.camera
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.wattlark.attendant.R
 import app.wattlark.attendant.photos.smallerPicture
 import app.wattlark.attendant.sale.AskingItem
@@ -43,34 +45,51 @@ import app.wattlark.attendant.ui.sale.SalePhotos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Shows what the camera sees and gives each picture that is taken while it is enabled, or says that the camera cannot be used. */
-typealias PhotoFinder = @Composable (enabled: Boolean, onTaken: (Bitmap) -> Unit, onRefused: () -> Unit) -> Unit
+/**
+ * Shows what the camera sees and gives each picture that is taken while it is enabled, or says that the camera cannot be
+ * used. It also says while a picture is on its way.
+ */
+typealias PhotoFinder = @Composable (enabled: Boolean, onTaking: (Boolean) -> Unit, onTaken: (Bitmap) -> Unit, onRefused: () -> Unit) -> Unit
+
+/** Why there is no camera, in [words]. */
+private enum class NoCamera(@get:StringRes val words: Int) {
+    NotAllowed(R.string.service_photo_camera_refused),
+    Missing(R.string.service_photo_camera_missing),
+}
 
 private val FootWidth = 320.dp
 
 @Composable
-fun BackCamera(enabled: Boolean, onTaken: (Bitmap) -> Unit, onRefused: () -> Unit) =
-    CameraAllowed(onRefused) { Viewfinder(onTaken, onRefused, enabled) }
+fun BackCamera(enabled: Boolean, onTaking: (Boolean) -> Unit, onTaken: (Bitmap) -> Unit, onRefused: () -> Unit) =
+    CameraAllowed(onRefused) { Viewfinder(onTaken, onRefused, enabled, onTaking) }
 
 /** The back camera in full screen for the photos of one [item] of the sale (021 US2). Each picture is made smaller at once. */
 @Composable
 fun ServicePhotoCamera(item: AskingItem, canTake: Boolean, photos: SalePhotos, finder: PhotoFinder) {
     var picture by remember { mutableStateOf<Bitmap?>(null) }
-    var refused by rememberSaveable { mutableStateOf(false) }
-    val working = picture != null
+    var taking by remember { mutableStateOf(false) }
+    var noCamera by rememberSaveable { mutableStateOf<NoCamera?>(null) }
+    val context = LocalContext.current
+    val working = taking || picture != null
     LaunchedEffect(picture) {
         picture?.let { large -> photos.taken(withContext(Dispatchers.Default) { smallerPicture(large) }) }
         picture = null
+    }
+    // It may have been allowed in the settings meanwhile.
+    LifecycleResumeEffect(context) {
+        if (noCamera == NoCamera.NotAllowed && context.allowsCamera()) noCamera = null
+        onPauseOrDispose {}
     }
     val back = { if (!working) photos.back() }
     BackHandler(onBack = back)
 
     val view = @Composable { modifier: Modifier ->
         Box(contentAlignment = Alignment.Center, modifier = modifier) {
+            val missing = noCamera
             when {
                 !canTake -> NoticeText(stringResource(if (item.photos.areAll) R.string.service_photo_all else R.string.service_photo_sale_full), Modifier.padding(ScreenMargin))
-                refused -> NoticeText(refusedText(), Modifier.padding(ScreenMargin))
-                else -> finder(!working, { picture = it }, { refused = true })
+                missing != null -> NoticeText(stringResource(missing.words), Modifier.padding(ScreenMargin))
+                else -> finder(!working, { taking = it }, { picture = it }) { noCamera = if (context.allowsCamera()) NoCamera.Missing else NoCamera.NotAllowed }
             }
         }
     }
@@ -122,7 +141,3 @@ private fun CameraDoesNotWork(onRecordWithout: () -> Unit, enabled: Boolean) {
         )
     }
 }
-
-@Composable
-private fun refusedText() =
-    stringResource(if (LocalContext.current.allowsCamera()) R.string.service_photo_camera_missing else R.string.service_photo_camera_refused)

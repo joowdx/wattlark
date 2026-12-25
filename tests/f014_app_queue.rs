@@ -32,7 +32,7 @@ fn bought() -> Value {
     let one = |kind, name| {
         json!({
             "kind": kind, "name": name, "quantity": 1, "package": null,
-            "tracked": false, "icon": null, "colour": null, "photos": [],
+            "tracked": false, "icon": null, "colour": null, "photos": [], "no_photo": null,
         })
     };
     json!([one("washer", "Wash"), one("dryer", "Dry")])

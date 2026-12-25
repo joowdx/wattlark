@@ -87,7 +87,7 @@ fun SmallPhotos(of: AskingItem, onOpen: ((ServicePhoto) -> Unit)? = null) {
         val spoken = spokenPhoto(at, of)
         val opens = onOpen?.let { Modifier.clickable(role = Role.Button) { it(photo) } } ?: Modifier
         Box(modifier = Modifier.size(SmallPhoto).clip(MaterialTheme.shapes.small).background(AppColors.Control).then(opens).semantics { contentDescription = spoken }) {
-            rememberPicture(photo.jpeg, atLeast = SmallPhoto)?.let {
+            rememberPicture(photo.jpeg, atLeast = SmallPhoto).pictureOrNull?.let {
                 Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }

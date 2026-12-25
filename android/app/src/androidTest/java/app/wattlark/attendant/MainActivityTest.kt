@@ -1,8 +1,11 @@
 package app.wattlark.attendant
 
+import android.Manifest
+import android.os.Build.VERSION.SDK_INT
 import android.view.WindowManager.LayoutParams
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Ref
@@ -18,6 +21,13 @@ import org.junit.Test
 class MainActivityTest {
     private val container = ApplicationProvider.getApplicationContext<AttendantApplication>().container
     private val gate get() = container.session.active?.gate
+
+    /** Else Android's question about the local network is in front of the app. */
+    @Before
+    fun allowLocalNetwork() {
+        val device = InstrumentationRegistry.getInstrumentation()
+        if (SDK_INT >= 37) device.uiAutomation.grantRuntimePermission(device.targetContext.packageName, Manifest.permission.ACCESS_LOCAL_NETWORK)
+    }
 
     @Before
     fun signIn() {

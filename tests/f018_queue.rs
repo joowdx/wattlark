@@ -36,12 +36,17 @@ async fn sold(app: &Application) -> (Kit, Signed, CatalogueItem, i64) {
 }
 
 fn bought() -> Value {
-    let alone = |kind, name, quantity| json!({ "kind": kind, "name": name, "quantity": quantity, "package": null });
+    let alone = |kind, name, quantity, icon: Option<&str>, colour: Option<i64>| {
+        json!({
+            "kind": kind, "name": name, "quantity": quantity, "package": null,
+            "tracked": false, "icon": icon, "colour": colour, "photos": [], "no_photo": null,
+        })
+    };
     json!([
-        alone("washer", "Wash", 2),
-        alone("washer", "Hot wash", 1),
-        alone("service", "Folding", 1),
-        alone("product", "Ariel", 2),
+        alone("washer", "Wash", 2, None, None),
+        alone("washer", "Hot wash", 1, None, None),
+        alone("service", "Folding", 1, Some("stars"), Some(12)),
+        alone("product", "Ariel", 2, Some("sachet"), Some(1)),
     ])
 }
 

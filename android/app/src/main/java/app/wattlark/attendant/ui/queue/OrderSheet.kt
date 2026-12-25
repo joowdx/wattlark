@@ -121,7 +121,7 @@ private fun BoughtItems(items: List<SoldItem>, photos: ShownPhotos) = Column(ver
             inPackage?.let { Text(stringResource(R.string.order_in_package, it), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
             things.forEach {
                 Text(stringResource(R.string.sold_quantity, it.quantity, it.name), style = MaterialTheme.typography.bodyMedium)
-                SoldPhotos(it.name, it.photos, photos)
+                SoldPhotos(it.name, it.photos, photos, it.noPhoto)
             }
         }
     }

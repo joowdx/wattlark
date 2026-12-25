@@ -55,6 +55,7 @@ private val NoPhoto.words: Int
     get() = when (this) {
         NoPhoto.Camera -> R.string.service_photo_none_camera
         NoPhoto.Space -> R.string.service_photo_none_space
+        NoPhoto.Skipped -> R.string.service_photo_none_skipped
     }
 
 /** The photos of what was sold as [name], small, and what became of the others; a tap opens one large. */

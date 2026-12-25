@@ -265,7 +265,7 @@ photo belongs to that line of the sale.
 - [X] T044 [US2] Photos on the line in `$APP/ui/components/SaleLine.kt` and `SaleSheet.kt`: small ones, one more, large
   with Take again and Remove, and "Needs a photo"; the words in `$WORDS`; "Recorded without its photos. The tablet is
   full." in `$APP/ui/sale/SaleOverScreen.kt`. Needs T043
-- [ ] T045 [US2] Device tests in `$DEVICE/ServicePhotoTest.kt`: a sale with two photos from tap to record; the camera
+- [X] T045 [US2] Device tests in `$DEVICE/ServicePhotoTest.kt`: a sale with two photos from tap to record; the camera
   refused; `f021_as2_9_…` the kept file has 300 KB at most, no place in it, and the gallery has nothing new; 48 dp,
   large text and TalkBack's texts. Needs T044
 
@@ -415,14 +415,14 @@ Services, start it, finish it and release it, and see it on top of Released.
   The other places that say a stage: `OrderStatus.kt`, `OrderSheet.kt` and `ReleaseSheet.kt` of `$APP/ui/queue/`, as in
   `contracts/app-ui.md` "Releasing early". The words in `$QUEUE_WORDS`. As in
   `specs/021-service-photos/mockups/queue.html`. Needs T074
-- [ ] T076 [US4] Device tests in `$DEVICE/ServiceQueueTest.kt`: the whole path of the independent test, Undo in the
+- [X] T076 [US4] Device tests in `$DEVICE/ServiceQueueTest.kt`: the whole path of the independent test, Undo in the
   message, a list of 50 orders with photos, 48 dp, large text and TalkBack's texts. Needs T075
 
 **Checkpoint**: quickstart "US4, Queue" steps 1, 2, 3 and 6 work on the tablet and on the page.
 
 ## Phase 8: The Whole
 
-- [ ] T077 Generated cases in `tests/f021_generated.rs` and `$UNIT/sale/SaleAsksGeneratedTest.kt`: `f021_sc003_…` an
+- [X] T077 Generated cases in `tests/f021_generated.rs` and `$UNIT/sale/SaleAsksGeneratedTest.kt`: `f021_sc003_…` an
   item that asks nothing takes the same taps; `f021_sc004_…` no sale without its required photo or name but with a
   reason; `f021_sc006_…` photos taken offline are all with their sale, whatever is cut off or repeated; orders with both
   parts give the same stages in Rust and Kotlin; a sale with 20 photos is recorded in under 1 second. Read every new

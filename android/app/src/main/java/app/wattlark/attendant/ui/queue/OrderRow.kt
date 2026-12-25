@@ -43,8 +43,8 @@ import app.wattlark.attendant.ui.theme.LocalTablet
 fun OrderRow(order: ShownOrder, part: QueuePart?, shop: Shop, nowMs: Long, photos: ShownPhotos, saysWhere: Boolean, onOpen: () -> Unit, onServe: () -> Unit) {
     val said = orderWords(order, part, shop, nowMs)
     val where = if (saysWhere) order.parts.map { stringResource(it.label) }.joinToString(stringResource(R.string.part_and)) else null
-    val services = if (part == QueuePart.Laundry) emptyList() else order.order.services
-    val pictures = services.photosToShow.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.queue_photos, it, it) }
+    val pictured = if (part == QueuePart.Laundry) order.order.photographedLaundry else order.order.services.ifEmpty { order.order.photographedLaundry }
+    val pictures = pictured.photosToShow.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.queue_photos, it, it) }
     val warnings = moneyLines(order, shop.currency) + listOfNotNull(stringResource(R.string.sale_state_waiting).takeIf { order.unsent.isNotEmpty() })
     val spoken = listOfNotNull(stringResource(R.string.order_spoken, order.order.number), order.order.name, where) + said.spoken + warnings + listOfNotNull(pictures)
     WithService(order.takeIf { part == QueuePart.Services }, onServe) { modifier ->
@@ -70,7 +70,7 @@ fun OrderRow(order: ShownOrder, part: QueuePart?, shop: Shop, nowMs: Long, photo
                 said.lines.forEach { Text(it.shown, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
                 warnings.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
             }
-            if (services.isNotEmpty()) ServicePicture(services, photos, Modifier.clearAndSetSemantics {})
+            if (pictured.isNotEmpty()) SoldPicture(pictured, photos, Modifier.clearAndSetSemantics {})
         }
     }
 }

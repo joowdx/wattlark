@@ -15,6 +15,8 @@ import kotlinx.coroutines.withContext
 
 /** A picture that is read from the tablet or comes from the server. */
 sealed interface PhotoNow {
+    val pictureOrNull: ImageBitmap? get() = (this as? Here)?.picture
+
     data object NotYet : PhotoNow
 
     data object NotHere : PhotoNow

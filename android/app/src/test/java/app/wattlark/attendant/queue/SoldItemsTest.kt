@@ -3,6 +3,7 @@ package app.wattlark.attendant.queue
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
@@ -71,6 +72,32 @@ class SoldItemsTest {
             listOf("Full" to listOf("Wash" to 2L, "Surf" to 1L, "Ariel" to 1L), null to listOf("Wash" to 1L)),
             bought.map { (inPackage, items) -> inPackage to items.map { it.name to it.quantity } },
         )
+    }
+
+    @Test
+    fun f021_as2_8_what_was_sold_says_why_a_required_photo_is_missing() {
+        val cleaning = Ref("i1", "Shoe cleaning")
+        val lines = listOf(
+            Entry.SaleMade.Line(cleaning, ItemKind.Service, 1, priceMinor = 100, noPhoto = NoPhoto.Space),
+            Entry.SaleMade.Line(
+                Ref("i2", "Full care"), ItemKind.Package, 1, priceMinor = 100,
+                parts = listOf(Entry.SaleMade.Part(cleaning, ItemKind.Service, 1, noPhoto = NoPhoto.Camera)),
+            ),
+        )
+        val sold = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, lines, number = 27, name = null).soldItems
+
+        assertEquals(listOf(NoPhoto.Space, NoPhoto.Camera), sold.map { it.noPhoto })
+        val photographed = SoldItem(ItemKind.Service, "Shoe cleaning", 1)
+        assertEquals("one of two has none", NoPhoto.Space, (listOf(photographed) + sold.take(1)).boughtTogether.single().items.single().noPhoto)
+    }
+
+    @Test
+    fun f021_as2_8_every_reason_of_the_server_is_understood() {
+        val reasons = listOf("camera" to NoPhoto.Camera, "space" to NoPhoto.Space, "skipped" to NoPhoto.Skipped)
+        reasons.forEach { (sent, reason) ->
+            val sold = ApiJson.decodeFromString<SoldItem>("""{"kind":"service","name":"Shoe cleaning","quantity":1,"no_photo":"$sent"}""")
+            assertEquals(reason, sold.noPhoto)
+        }
     }
 
     private fun sale(lines: List<Line>) = Entry.SaleMade(

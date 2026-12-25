@@ -22,6 +22,8 @@ data class SoldItem(
     val icon: String? = null,
     val colour: Int? = null,
     val photos: List<ItemPhoto> = emptyList(),
+    /** Why it has none although one was required. */
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 /** A photo of what was sold; without an [id] while only this tablet knows of its sale. */

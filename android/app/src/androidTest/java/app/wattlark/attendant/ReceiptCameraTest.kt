@@ -47,7 +47,7 @@ class ReceiptCameraTest : ScreenTest() {
     fun f021_as2_4_the_camera_takes_one_photo_after_the_other() {
         val taken = mutableListOf<Bitmap>()
         var refused = 0
-        show { BackCamera(enabled = true, onTaken = { taken += it }, onRefused = { refused++ }) }
+        show { BackCamera(enabled = true, onTaking = {}, onTaken = { taken += it }, onRefused = { refused++ }) }
 
         repeat(2) { before ->
             tap(hasContentDescription("Take photo") and isEnabled())

@@ -68,6 +68,21 @@ class SalePhotosTest {
     }
 
     @Test
+    fun f021_as2_1_what_a_removed_line_lacked_is_not_said_of_the_next() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.tap("shoes")
+        sale.photos.back()
+        sale.confirm()
+        assertTrue(sale.state.value.problem is SaleProblem.PhotoNeeded)
+
+        sale.remove(sale.state.value.lines.single())
+        sale.tap("shoes")
+        sale.photos.back()
+
+        assertNull(sale.state.value.photoNeeded)
+    }
+
+    @Test
     fun f021_as2_1_the_photo_comes_before_the_name() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
         sale.tap("suit")

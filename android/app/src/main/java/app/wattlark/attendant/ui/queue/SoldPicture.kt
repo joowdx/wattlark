@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.api.ItemPhoto
+import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.ui.components.PhotoNow
@@ -31,11 +32,15 @@ import app.wattlark.attendant.ui.theme.PillShape
 internal val List<SoldItem>.photosToShow: List<ItemPhoto>
     get() = flatMap { it.photos }.filterNot { it.isGone }
 
+/** A wash that was photographed has its picture in the row too; the others have no need of one. */
+internal val Order.photographedLaundry: List<SoldItem>
+    get() = items.filter { !it.tracked && !it.photos.all(ItemPhoto::isGone) }
+
 /** The first photo of what was brought, with how many there are, or else the picture of the item (021 AS4-5). */
 @Composable
-fun ServicePicture(services: List<SoldItem>, from: ShownPhotos, modifier: Modifier = Modifier) {
-    val item = services.firstOrNull() ?: return
-    val photos = services.photosToShow
+fun SoldPicture(sold: List<SoldItem>, from: ShownPhotos, modifier: Modifier = Modifier) {
+    val item = sold.firstOrNull() ?: return
+    val photos = sold.photosToShow
     val size = if (LocalTablet.current) 104.dp else 72.dp
     val photo = photos.firstOrNull()?.let { rememberSmallPhoto(it, from, atLeast = size) } ?: PhotoNow.NotHere
     Box(modifier = modifier.size(size).clip(RoundedCornerShape(8.dp)).background(AppColors.Control)) {

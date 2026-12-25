@@ -142,6 +142,8 @@ private const val MOST_PHOTOS = 20
 /** Once a method is chosen the prices stay: the customer may already be paying the total on screen. So does a package under the camera. */
 internal fun SaleScreenState.withPricesOfNow() = if (payment.method == null && photographing == null) withLines(lines.pricedBy(catalogue)) else this
 
+private fun SaleScreenState.lacksPhotoAt(place: PhotoPlace) = askingItems.any { it.place == place && it.lacksPhoto }
+
 /** A sale that no longer makes an order cannot be paid later. The banner stands while a package differs from what was shown. */
 internal fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
     val settled = now.isEmpty() || lines.packagesChanged
@@ -149,5 +151,6 @@ internal fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
         lines = now,
         banner = if (now.packagesChanged) Status.PricesChanged else banner.takeUnless { it == Status.PricesChanged && settled },
     )
-    return if (payment.isLater && !changed.makesOrder) changed.copy(payment = payment.cash()) else changed
+    val said = changed.copy(problem = problem.takeUnless { it is SaleProblem.PhotoNeeded && !changed.lacksPhotoAt(it.place) })
+    return if (payment.isLater && !changed.makesOrder) said.copy(payment = payment.cash()) else said
 }

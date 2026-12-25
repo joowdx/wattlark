@@ -94,11 +94,12 @@ enum class Asks {
     @SerialName("required") Required,
 }
 
-/** Why something was sold without the photo that it needs. */
+/** Why something was sold without the photo that it needs. The owner's Counter can skip it. */
 @Serializable
 enum class NoPhoto {
     @SerialName("camera") Camera,
     @SerialName("space") Space,
+    @SerialName("skipped") Skipped,
 }
 
 @Serializable

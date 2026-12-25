@@ -33,7 +33,8 @@ val Enlarged = SemanticsPropertyKey<Float>("Enlarged")
 /** All of the photo; two fingers enlarge it, and then one moves it. */
 @Composable
 fun EnlargeablePhoto(jpeg: ByteArray, spoken: String, modifier: Modifier = Modifier) {
-    val picture = rememberPicture(jpeg) ?: return
+    val photo = rememberPicture(jpeg)
+    if (photo == PhotoNow.NotHere) return
     var scale by remember(jpeg) { mutableFloatStateOf(1f) }
     var offset by remember(jpeg) { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -47,19 +48,21 @@ fun EnlargeablePhoto(jpeg: ByteArray, spoken: String, modifier: Modifier = Modif
         offset = Offset(moved.x.coerceIn(-farthest.x, farthest.x), moved.y.coerceIn(-farthest.y, farthest.y))
     }
     Box(modifier = modifier.fillMaxWidth().clipToBounds().onSizeChanged { size = it }) {
-        Image(
-            picture,
-            spoken,
-            modifier = Modifier
-                .fillMaxSize()
-                .transformable(fingers, canPan = { scale > 1f })
-                .semantics { this[Enlarged] = scale }
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                },
-        )
+        photo.pictureOrNull?.let { picture ->
+            Image(
+                picture,
+                spoken,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .transformable(fingers, canPan = { scale > 1f })
+                    .semantics { this[Enlarged] = scale }
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    },
+            )
+        }
     }
 }

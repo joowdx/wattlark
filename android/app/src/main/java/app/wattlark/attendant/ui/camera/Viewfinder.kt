@@ -65,13 +65,14 @@ import kotlinx.coroutines.withContext
 private val LARGEST = Size(3264, 2448)
 private const val DISABLED_ALPHA = 0.4f
 
-/** What the back camera sees, with a button that takes a photo. The photo stays in memory (015 research R11). */
+/** What the back camera sees, with a button that takes a photo. The photo stays in memory (015 research R11); [onTaking] says while one is on its way. */
 @Composable
-fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit, enabled: Boolean = true) {
+fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit, enabled: Boolean = true, onTaking: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val unavailable by rememberUpdatedState(onUnavailable)
     val taken by rememberUpdatedState(onTaken)
+    val taking by rememberUpdatedState(onTaking)
     val scope = rememberCoroutineScope()
     val controller = remember { stillController(context) }
     var ready by remember { mutableStateOf(false) }
@@ -99,11 +100,13 @@ fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit, enabled: Bo
     val shutter = @Composable {
         Shutter(enabled = enabled && ready) {
             ready = false
+            taking(true)
             scope.launch {
                 val photo = controller.photo()
                 failed = photo == null
                 ready = true
                 photo?.let { taken(it) }
+                taking(false)
             }
         }
     }

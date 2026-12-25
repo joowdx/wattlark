@@ -17,7 +17,7 @@ import app.wattlark.attendant.records.Entry
 val Entry.SaleMade.soldItems: List<SoldItem>
     get() = lines.flatMap { line ->
         val inPackage = line.item.name.takeIf { line.kind == ItemKind.Package }
-        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage, it.tracked, it.icon, it.colour, it.photos.shown) }
+        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage, it.tracked, it.icon, it.colour, it.photos.shown, it.noPhoto) }
     }
 
 /** As the server gives them once it has the sale. */
@@ -62,4 +62,10 @@ val ShownOrder.unfinishedServices: List<SoldItem>
     get() = if (now.services?.stage in listOf(Stage.ToDo, Stage.InProgress)) order.services else emptyList()
 
 private fun List<SoldItem>.sameTogether(): List<SoldItem> =
-    groupBy { it.kind to it.name }.values.map { it.first().copy(quantity = it.sumOf(SoldItem::quantity), photos = it.flatMap(SoldItem::photos)) }
+    groupBy { it.kind to it.name }.values.map { same ->
+        same.first().copy(
+            quantity = same.sumOf(SoldItem::quantity),
+            photos = same.flatMap(SoldItem::photos),
+            noPhoto = same.firstNotNullOfOrNull(SoldItem::noPhoto),
+        )
+    }

@@ -127,11 +127,18 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
             combine(container.cache.watch(Answer.ThisShop), container.figures.openShift(attendantId), asked, ::Triple)
                 .collect { (shop, shown, asked) -> _state.update { it.showing(shop?.value, shown, asked) } }
         }
-        viewModelScope.launch { container.photosWaiting.collect { waiting -> _state.update { it.copy(photosToSend = waiting) } } }
+        viewModelScope.launch { container.photosWaiting.collect(::showWaiting) }
         viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
         viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.copy(names = orders.names) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
+    }
+
+    /** A photo that was sent is on the server now, which the shift's last answer does not say yet. */
+    private fun showWaiting(photos: Int) {
+        val wereSent = photos < _state.value.photosToSend
+        _state.update { it.copy(photosToSend = photos) }
+        if (wereSent) load()
     }
 
     fun refresh() {

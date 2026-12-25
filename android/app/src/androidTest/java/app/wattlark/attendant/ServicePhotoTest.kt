@@ -1,25 +1,40 @@
 package app.wattlark.attendant
 
+import android.Manifest
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.provider.MediaStore
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.photos.PhotoFiles
@@ -129,8 +144,8 @@ class ServicePhotoTest : ScreenTest() {
 
     @Test
     fun f021_as2_8_a_refused_camera_says_why_and_the_sale_is_recorded_without_a_photo() {
-        sell("Shoe cleaning") { _, _, onRefused -> LaunchedEffect(Unit) { onRefused() } }
-        see(hasText("camera", substring = true))
+        sell("Shoe cleaning") { _, _, _, onRefused -> LaunchedEffect(Unit) { onRefused() } }
+        see("This app may not use the camera. Allow it in the settings of the device.")
         gone(button(TAKE))
 
         tap(button("The camera does not work"))
@@ -144,6 +159,48 @@ class ServicePhotoTest : ScreenTest() {
         sent("POST records/sale")
         assertEquals("camera", soldLine()["no_photo"]!!.jsonPrimitive.content)
         assertNull(soldLine()["photos"])
+    }
+
+    @Test
+    fun f021_as2_8_the_camera_opens_once_it_is_allowed_in_the_settings() {
+        val device = AskedDevice(ApplicationProvider.getApplicationContext())
+        val owner = Owner()
+        show {
+            CompositionLocalProvider(LocalContext provides device, LocalLifecycleOwner provides owner) {
+                HomeScreen(shop.container) { _, _, _, onRefused ->
+                    if (device.allows) Text(TAKE) else LaunchedEffect(Unit) { onRefused() }
+                }
+            }
+        }
+        find(spoken("Shoe cleaning"))
+        tap(spoken("Shoe cleaning"))
+        see("This app may not use the camera. Allow it in the settings of the device.")
+
+        owner.moveTo(Lifecycle.State.STARTED)
+        device.allows = true
+        owner.moveTo(Lifecycle.State.RESUMED)
+
+        see(TAKE)
+        gone(hasText("This app may not use the camera.", substring = true))
+    }
+
+    @Test
+    fun f021_as2_4_nothing_goes_on_while_the_camera_takes_the_picture() {
+        sell("Curtains") { _, onTaking, onTaken, _ ->
+            Text("Press", modifier = Modifier.clickable { onTaking(true) })
+            Text("Arrive", modifier = Modifier.padding(top = 80.dp).clickable {
+                onTaken(plain(0))
+                onTaking(false)
+            })
+        }
+        see(button("Skip")).assertIsEnabled()
+        tap(button("Press"))
+        see(button("Skip")).assertIsNotEnabled()
+        tap(hasContentDescription("Back to the sale"))
+
+        tap(button("Arrive"))
+        see(hasContentDescription("Photo 1 of 1, Curtains"))
+        see(button("Done")).assertIsEnabled()
     }
 
     @Test
@@ -186,6 +243,23 @@ class ServicePhotoTest : ScreenTest() {
         return Bitmap.createBitmap(IntArray(2400 * 1800) { random.nextInt() or (0xFF shl 24) }, 2400, 1800, Bitmap.Config.ARGB_8888)
     }
 
+    /** A device whose owner has not allowed the camera yet. */
+    private class AskedDevice(base: Context) : ContextWrapper(base) {
+        var allows by mutableStateOf(false)
+
+        override fun checkPermission(permission: String, pid: Int, uid: Int) = when {
+            permission != Manifest.permission.CAMERA -> super.checkPermission(permission, pid, uid)
+            allows -> PackageManager.PERMISSION_GRANTED
+            else -> PackageManager.PERMISSION_DENIED
+        }
+    }
+
+    private inner class Owner : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+
+        fun moveTo(state: Lifecycle.State) = compose.runOnIdle { lifecycle.currentState = state }
+    }
+
     companion object {
         const val TAKE = "Take one"
         private val NEEDED = hasContentDescription("Shoe cleaning needs a photo")
@@ -198,7 +272,7 @@ class ServicePhotoTest : ScreenTest() {
         )
 
         /** Gives another picture at each tap. */
-        fun inPlaceOfCamera(picture: (Int) -> Bitmap = ::plain): PhotoFinder = { enabled, onTaken, _ ->
+        fun inPlaceOfCamera(picture: (Int) -> Bitmap = ::plain): PhotoFinder = { enabled, _, onTaken, _ ->
             val taken = remember { mutableIntStateOf(0) }
             Text(TAKE, modifier = Modifier.heightIn(min = 48.dp).clickable(enabled) { onTaken(picture(taken.intValue++)) })
         }

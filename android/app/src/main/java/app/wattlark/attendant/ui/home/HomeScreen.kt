@@ -88,7 +88,7 @@ import app.wattlark.attendant.ui.theme.MOTION_MS
 fun HomeScreen(
     container: AppContainer,
     camera: TakePhoto = { onTaken, onRefused, onBack -> ReceiptCamera(onTaken, onRefused, onBack) },
-    finder: PhotoFinder = { enabled, onTaken, onRefused -> BackCamera(enabled, onTaken, onRefused) },
+    finder: PhotoFinder = { enabled, onTaking, onTaken, onRefused -> BackCamera(enabled, onTaking, onTaken, onRefused) },
 ) {
     val shiftViewModel = viewModel { ShiftViewModel(container) }
     val state by shiftViewModel.state.collectAsStateWithLifecycle()
