@@ -36,6 +36,9 @@ Queue" or "no longer tracked in the Queue".
   recorded.
 - A second line of the same item can be made with "Add another".
 - The name follows the strictest choice, as in the app.
+- The chosen photo is shown from a `data:` address (research R9).
+- Photos on an item that asks for none by the settings of now: "Shoe cleaning does not ask for a photo. Remove it." The
+  sale stays open.
 
 | Route | Does |
 |---|---|
@@ -59,18 +62,27 @@ As [the app's](app-ui.md#the-queue), on the page of today:
 - Released today is in the page (`released_today`). Show earlier loads the 30 days that the search already uses.
 - The page Released, by day, stays as it is.
 - Start, Done and their undo use the route of the other steps, with `started` and `finished`.
+- In the search a row says "Laundry", "Services" or both, and "Released" when it is.
+- The page Not paid says under "Where it is" the stage of the only part, or both: "Drying. Services: to do".
+- Releasing early says what is left: "Not done yet: Wash." and "Not packed yet." for laundry as today, and "Not finished
+  yet: Shoe cleaning." for services. An order without laundry never says "Not packed yet."
 
 ## An order and a sale
 
 - Each photo is small beside its line. Opening it shows it large, when it was taken, and its
-  [state](../data-model.md#state-of-a-photo) in words.
+  [state](../data-model.md#state-of-a-photo) in words. "Time not certain" is beside the time when it is beside that of
+  the sale.
+- The name on the bag is shown with the order, as today. A sale without an order shows it in the same place: "Name on
+  the bag: Ana". The message after a sale at the Counter has it too. After 30 days it is gone.
 - A line without a required photo has a sign: "No photo: camera did not work", "No photo: tablet was full" or "No photo:
   skipped". The list of sales has it too, so the owner need not open each sale.
 - A sale whose photos were erased says "2 photos, erased on 24 January".
 - There is no button to replace or remove one.
+- A record that waits for the owner's decision says on each line "2 photos, not sent yet", "No photo, though one was
+  required", or the sign of its reason, and "No name, though one was required". Its photos come after the decision.
 
 | Route | Who |
 |---|---|
-| `GET /service-photos/{photo}` and `/small` | the owner of the shop; others `404`. Attendants see them in the app |
+| `GET /service-photos/{photo}` and `/small` | the owner of the shop. All others `404`, an attendant's web session too: attendants see them in the app, at [its own address](attendant-api.md) |
 
 Sent with `Cache-Control: no-store`. The fingerprint is checked when the sale is opened, and not for lists.

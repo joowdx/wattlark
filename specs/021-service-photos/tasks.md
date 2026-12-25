@@ -13,7 +13,8 @@
 
 **Paths**: `$APP` is `android/app/src/main/java/app/wattlark/attendant`, `$UNIT` is
 `android/app/src/test/java/app/wattlark/attendant`, `$DEVICE` is
-`android/app/src/androidTest/java/app/wattlark/attendant`, `$WORDS` is `android/app/src/main/res/values/strings.xml`.
+`android/app/src/androidTest/java/app/wattlark/attendant`, `$WORDS` is `android/app/src/main/res/values/strings.xml` and
+`$QUEUE_WORDS` is `orders.xml` beside it.
 
 **Rules carried from the plan**:
 
@@ -69,11 +70,20 @@ asked. US5 comes before US4 because photos must not be kept without an end.
     `service_photos.taken_ms`; `service_photo_files.photo_id`, `service_photo_files.shop_id`,
     `service_photo_files.bytes`, `service_photo_files.small_bytes`, `service_photo_files.arrived_ms`,
     `service_photo_files.erased_ms`
-- [ ] T005 Rename the model of names to `src/models/sale_name.rs` (was `order_name.rs`) and move every reader of
-  `order_names`: `src/actions/orders.rs`, `src/actions/order_names.rs`, `src/actions/phone_records/orders.rs`,
-  `src/services/name_retention.rs`, `src/actions/rebuild/carried.rs`, `tests/f014_schema.rs`, `tests/f014_orders.rs`,
-  `tests/f014_news.rs`, `tests/browser_counter.rs`. The route and the action that change the name of an order keep their
-  names. `tests/f017_common/before_017.sql` is an old file and stays. Needs T004
+- [ ] T005 Rename the model of names to `src/models/sale_name.rs` (was `order_name.rs`), with `src/models/mod.rs`. Names
+  are now found by sale and no longer by order, so move every reader of `OrderName` and `order_names`:
+  - `src/actions/`: `orders.rs`, `order_names.rs`, `phone_records/orders.rs`, `rebuild/carried.rs`
+  - `src/services/name_retention.rs`
+  - `src/http/handlers/`: `sales.rs`, `counters.rs`, `order_names.rs`, `api/attendant/refused_steps.rs`
+  - `src/http/requests/`: `orders.rs`, `records/mod.rs`
+  - `src/http/resources/`: `orders.rs`, `app_orders.rs`, `machine_orders.rs`, `later_payments.rs`, `held_orders.rs`,
+    `held_contents.rs`
+  - `tests/`: `browser_common/orders.rs`, `browser_counter.rs`, and of `f014_*.rs` `app_queue`, `names`, `news`,
+    `order_numbers`, `orders`, `records`, `schema` and `steps`
+
+  `grep -rn "OrderName\b\|order_names" src tests` then finds only the route, the action and the handler that change the
+  name of an order, which keep their names, and the list of T013. `tests/f017_common/before_017.sql` is an old file and
+  stays. Needs T004
 - [ ] T006 [P] Tests in `tests/f021_asks.rs`, then `src/models/asks.rs`: `Asks`, ordered from `No` to `Required`; the
   start by kind, once for a new item (FR-002); the strictest of many. Then the three settings in
   `src/models/catalogue_item.rs`, per `data-model.md` `catalogue_items.asks_photo`, `catalogue_items.asks_name`,
@@ -100,10 +110,17 @@ asked. US5 comes before US4 because photos must not be kept without an end.
   `src/config/filesystems.rs`, as those of the receipts
 - [ ] T012 [P] Move the viewfinder, the shutter and the turning upright of `$APP/ui/pay/ReceiptCamera.kt` to
   `$APP/ui/camera/`, with `ReceiptCamera.kt` as one use of it; `$DEVICE/ReceiptCameraTest.kt` stays green
-- [ ] T013 The rebuild of 017, with a test in `tests/f021_rebuild.rs`: the three settings are carried with their item;
-  `service_photos`, `service_photo_files` and `sale_names` are left out; the folder of the photos is in the copy and out
-  of the live data, with that of the receipts; a file from before 021 is read. Then `src/actions/rebuild/carried.rs`,
-  `copy.rs`, `swap.rs`, `mod.rs` and `src/console/rebuild/summary.rs`. Needs T005, T011
+- [ ] T013 The rebuild of 017, with tests in `tests/f021_rebuild.rs`, per `data-model.md` "When a shop starts over":
+  - the three settings are carried with their item, also "Don't ask" for the name of a wash
+  - from a file from before 021, a wash and a dry get `optional` for the name (FR-002), and other items `no`; its
+    `order_names` do not stop the command
+  - the first history entry of each item has the three settings
+  - `service_photos`, `service_photo_files` and `sale_names` are left out; the folder of the photos is in the copy and
+    out of the live data, with that of the receipts
+
+  Then in `src/actions/rebuild/`: `carried.rs` with a value for a column that the old file does not have (`set` replaces
+  one that is there), `new_file.rs` that uses it, `first_entries.rs`, `copy.rs`, `swap.rs` and `mod.rs`; and
+  `src/console/rebuild/summary.rs`. Needs T005, T006, T011
 
 **Checkpoint**: all earlier tests are green on the new tables, and no screen has changed.
 
@@ -151,7 +168,7 @@ sale waits for a name.
   (FR-020); one without the new fields is read as nothing asked; `tracked` on a wash is `422 invalid`; app version 7 is
   told to update
 - [ ] T022 [P] [US3] Tests in `tests/f021_counter.rs`: `f021_as3_5_…` the Counter checks the name by the settings of
-  now, packages too
+  now, packages too; the message after a sale without an order has its name, and so has the opened sale
 - [ ] T023 [US3] `src/actions/sale_asks.rs`: a pure function that says what a sale still lacks, from what was asked, the
   name and the photos of each line or part; its cases in a new `tests/fixtures/sale_asks.json`, read by
   `tests/f021_asks.rs`. Needs T006, T021
@@ -159,16 +176,18 @@ sale waits for a name.
   kept by `src/actions/sales.rs` and `src/actions/sale_packages.rs`; the name of any sale in `sale_names`, per
   `data-model.md` `sale_names.name`, saved by `src/actions/sales.rs` and no longer by `src/actions/orders.rs`; the
   refusal `name_needed` in `src/actions/refusal.rs`; the held record in `src/actions/phone_records/`. The sale's history
-  entry says what was asked. The number is still for washes and dries only; T061 changes that. Needs T021, T023
+  entry says what was asked. The number is still for washes and dries only; T062 changes that. Needs T021, T023
 - [ ] T025 [US3] The Counter: `src/http/requests/sales.rs` and `src/http/handlers/counters.rs` give the settings of now
-  to `sale_asks`. Needs T022, T024
+  to `sale_asks`. The name of a sale without an order in `src/http/handlers/sales.rs` and `src/http/resources/sales.rs`.
+  Needs T022, T024
 - [ ] T026 [US3] Names of all sales are erased after their 30 days. Tests in `tests/f021_retention.rs`: with an order,
   voided, without an order, and an order that was never collected; then `src/services/settled.rs`, used by
   `src/services/name_retention.rs` (`data-model.md` "Keeping"). Needs T024
 - [ ] T027 [P] [US3] Vitest in `resources/js/__tests__/counter-names.test.tsx`: `f021 AS3-5` hidden, optional and
-  needed, and the strictest of the lines and picks
+  needed, and the strictest of the lines and picks; the name in the opened sale, with an order and without one
 - [ ] T028 [US3] `resources/js/components/NameField.tsx` and `SaleForm.tsx` follow `strictest` of
-  `resources/js/lib/asks.ts`. Needs T025, T027
+  `resources/js/lib/asks.ts`; `resources/js/components/SaleList.tsx` shows the name of a sale without an order, as in
+  `contracts/owner-web.md` "An order and a sale". Needs T025, T027
 - [ ] T029 [P] [US3] Unit tests in `$UNIT/sale/AsksTest.kt` over `tests/fixtures/sale_asks.json`, and in
   `$UNIT/sale/SaleViewModelTest.kt`: `f021_as3_1_…` to `f021_as3_4_…`; a setting changed during a sale does not change a
   line that is there. Needs T023
@@ -195,7 +214,8 @@ photo belongs to that line of the sale.
   is `422 photo_needed` with the line or part in `field`, and held when it waited; `f021_as2_4_…` up to 5, a sixth and
   the same one twice are `422`; `f021_as2_5_…` two lines of the same item, each with its own; `f021_as2_8_…` `camera`
   and `space` are kept with the line; one photo is enough for a quantity of 3; a package needs one for each item that
-  asks; `before_ms` gives the time and its bounds are refused; sending the record twice makes no second photo
+  asks; photos where none were asked are `422 invalid`; `before_ms` gives the time and its bounds are refused; sending
+  the record twice makes no second photo
 - [ ] T033 [P] [US2] Tests in `tests/f021_sending.rs`, over `POST /service-photos`: each answer of
   `contracts/attendant-api.md`; `f021_as2_7_…` a photo that comes days after its sale; the same picture on two lines is
   sent once; from a tablet that was removed and with nobody signed in; the fingerprint, the size and the pixels are
@@ -225,7 +245,7 @@ photo belongs to that line of the sale.
 - [ ] T039 [P] [US2] Unit tests in `$UNIT/photos/ServicePhotoStoreTest.kt` and `$UNIT/photos/PhotoSenderTest.kt`:
   `f021_as2_7_…` recorded offline and sent later, after the records and one at a time, together with receipt photos;
   each answer of the server; a full tablet records the sale with `space`; files without a row are removed at the start;
-  when an unsent one is erased (research R16)
+  an unsent one is erased 30 days after a sale without an order, and any other after 90 days (research R16)
 - [ ] T040 [US2] The table `service_photos` of the tablet in `$APP/records/ShopDb.kt`, with the upgrade from version 7's
   file tested in `$DEVICE/ShopDbTest.kt`, saved with the record; `$APP/photos/ServicePhotoStore.kt` over
   `$APP/photos/PhotoFiles.kt`. Needs T039
@@ -249,24 +269,31 @@ photo belongs to that line of the sale.
 
 - [ ] T046 [P] [US2] Tests in `tests/f021_counter_photos.rs`: `POST /shops/{shop}/smaller-photos` gives the smaller
   picture and keeps nothing; each refused file of `contracts/owner-web.md` with its words; a sale with photos keeps the
-  files at once, checked again; a required one is needed or skipped, kept as `skipped`; 20 in a sale and 5 on a line; an
-  attendant and another shop are refused
+  files at once, checked again; a required one is needed or skipped, kept as `skipped`; 20 in a sale and 5 on a line;
+  photos on an item that asks for none are refused with their words; an attendant and another shop are refused. Write
+  first the one that posts two lines and a package part with places in `photos[]`: it shows that the framework reads
+  such a form (research R9)
 - [ ] T047 [US2] `src/http/handlers/smaller_photos.rs` with its route in `src/routes/web.rs`; `photos[]` and
-  `skip_photo` in `src/http/requests/sales.rs`; the files kept after the sale is saved, by
-  `src/actions/service_photos.rs`. Needs T025, T037, T046
+  `skip_photo` in `src/http/requests/sales.rs`, the files as one list at the top of the form; the files kept after the
+  sale is saved, by `src/actions/service_photos.rs`. Needs T025, T037, T046
 - [ ] T048 [P] [US2] Vitest in `resources/js/__tests__/counter-photos.test.tsx`: add, look, remove, skip, refused with
-  the rest of the sale unchanged, Add another, and the places in `photos[]` after a line was removed
+  the rest of the sale unchanged, Add another, and the places in `photos[]` after a line was removed; the preview has a
+  `data:` address
 - [ ] T049 [US2] `resources/js/components/LinePhotos.tsx` in `SaleLineFields.tsx` and `SaleForm.tsx` of
-  `resources/js/components/`. Needs T028, T047, T048
+  `resources/js/components/`. The preview is read as `data:`, as in `IconField.tsx`: the content policy has no `blob:`.
+  Needs T028, T047, T048
 - [ ] T050 [US2] The owner sees a line without its required photo: a test in `tests/f021_counter_photos.rs` and
   `resources/js/__tests__/sale-marks.test.tsx`; then `src/http/resources/sales.rs`, `src/http/resources/sale_lines.rs`
   and `resources/js/components/SaleMarks.tsx` for the list of sales, with the three signs of `contracts/owner-web.md`
-  "An order and a sale". Needs T035
+  "An order and a sale". The same for a record that waits for the owner, with its photos and a name that is missing:
+  `src/http/resources/held_contents.rs` (256 lines now) and `resources/js/components/HeldRecordCard.tsx`, with
+  `resources/js/__tests__/held-photos.test.tsx`. Needs T035
 - [ ] T051 [US2] A browser test of `resources/js/pages/Counter.tsx` in `tests/browser_counter.rs`: a sale with a photo
   from a file, an SVG refused, axe finds nothing, at 360 pixels too. Needs T049, T050
 
-**Checkpoint**: quickstart "US2, photos" steps 1 to 6 and "The Counter" work on an emulator. With Phases 3 and 4 this is
-the MVP, but it goes to the shop only with Phase 6, which ends the keeping.
+**Checkpoint**: quickstart "US2, photos" steps 1 to 3, 5 and 6 and "The Counter" work on an emulator. Of step 4 the
+photo arrives on the server; the owner's page shows it from Phase 6 on. With Phases 3 and 4 this is the MVP, but it goes
+to the shop only with Phase 6, which ends the keeping.
 
 ## Phase 6: US5 - Look Back at a Photo (P2)
 
@@ -275,29 +302,32 @@ the MVP, but it goes to the shop only with Phase 6, which ends the keeping.
 **Independent test**: record a sale with two photos and open it as the owner: both are there with their time. After the
 time to keep them, neither can be found.
 
-- [ ] T052 [P] [US5] Tests in `tests/f021_showing.rs`: `f021_as5_1_…` each photo with its line and time; `f021_as5_2_…`
-  no route changes or removes one, and a file with one byte changed says so; `f021_as5_3_…` a photo still on the tablet,
-  and Never when that tablet was removed, which becomes Here when it arrives after all; Missing; the two addresses with
-  `no-store`; another shop, an attendant's session and nobody signed in get `404` or the sign-in page
+- [ ] T052 [P] [US5] Tests in `tests/f021_showing.rs`: `f021_as5_1_…` each photo with its line and time, which is not
+  certain when that of the sale is not; `f021_as5_2_…` no route changes or removes one, and a file with one byte changed
+  says so; `f021_as5_3_…` a photo still on the tablet, and Never when that tablet was removed, which becomes Here when
+  it arrives after all; Missing; the two addresses with `no-store`; another shop, an attendant's session and nobody
+  signed in get `404` or the sign-in page
 - [ ] T053 [P] [US5] Tests in `tests/f021_retention.rs`: `f021_as5_4_…` and `f021_sc007_…` both files are gone after 30
   days, the rows stay and the sale says how many it had; from the void; from the sale without an order; not while an
-  order is unpaid or not collected; a file that cannot be removed is tried the next day; a photo that comes after its
-  time is `410`
+  order is unpaid or not collected; a file that cannot be removed is tried the next day; the folder of a shop with no
+  files left is gone, and that of another shop stays; a photo that comes after its time is `410`
 - [ ] T054 [US5] The state of a photo as a pure function, and reading a file with its check, in
   `src/services/service_photos.rs` (`data-model.md` "State of a photo"). Needs T037, T052
 - [ ] T055 [US5] Erase in `src/services/photo_retention.rs` with `src/services/settled.rs`, per `data-model.md`
-  `service_photo_files.erased_ms`; the daily run in `src/app.rs` says how many. Needs T026, T053, T054
+  `service_photo_files.erased_ms`, and remove the folder of a shop with no files left; the daily run in `src/app.rs`
+  says how many. Needs T026, T053, T054
 - [ ] T056 [US5] `src/http/handlers/service_photos.rs` with both routes in `src/routes/web.rs`, behind the policy; the
   photos of an opened sale and order in `src/http/resources/sale_lines.rs` and `src/http/resources/order_pages.rs`; the
   words of the states in `src/http/resources/labels/mod.rs`. Needs T054
-- [ ] T057 [P] [US5] Vitest in `resources/js/__tests__/service-photos.test.tsx`: `f021 AS5-1` small, large and the time;
-  `f021 AS5-3` the words of each state; "2 photos, erased on 24 January"; no button to replace or remove
+- [ ] T057 [P] [US5] Vitest in `resources/js/__tests__/service-photos.test.tsx`: `f021 AS5-1` small, large and the time,
+  with "Time not certain" when the sale has it; `f021 AS5-3` the words of each state; "2 photos, erased on 24 January";
+  no button to replace or remove
 - [ ] T058 [US5] `resources/js/components/ServicePhotos.tsx`, in the opened sale of
   `resources/js/components/SaleList.tsx` and in `resources/js/pages/Queue/Order.tsx`. Needs T056, T057
 - [ ] T059 [US5] A browser test in `tests/browser_service_photos.rs`: open a sale, make a photo large and close it with
   the keyboard, axe finds nothing, at 360 pixels too. Needs T058
 
-**Checkpoint**: quickstart "US5, looking back" works.
+**Checkpoint**: quickstart "US5, looking back" and the whole of "US2, photos" step 4 work.
 
 ## Phase 7: US4 - Follow a Service in the Queue (P2)
 
@@ -312,16 +342,19 @@ Services, start it, finish it and release it, and see it on top of Released.
   and its undo, with who and when; `f021_as4_3_…` one order for a wash and shoes; `f021_as4_4_…` a release needs a
   reason while a part is not ready; `f021_as4_6_…` no order for services that are not tracked; `f021_as4_7_…` paid
   later; `f021_as4_12_…` Not released; `f021_as1_8_…` tracking turned off; a step that is not possible; a tracked item
-  in a package; an order with a step is not dropped as untouched; such an order is not in sold against counted
-- [ ] T061 [US4] An order of something to do: `src/actions/orders.rs`, the rule for `number` in
-  `src/http/requests/records/sales.rs`, Pay later in `src/actions/sales.rs`, and the web's own number. The tests of 014
-  that say services make no order now say it of services that are not tracked. Needs T024, T060
-- [ ] T062 [US4] Cases with services alone and with both parts in `tests/fixtures/queue_orders.json`: each step, each
-  undo, a release first, an early release, and steps without an effect; then `src/services/order_replay/services.rs` and
+  in a package; an order with a step is not dropped as untouched; such an order is not in sold against counted, and
+  never reads as "To fold"
+- [ ] T061 [US4] Cases with services alone and with both parts in `tests/fixtures/queue_orders.json`: each step, each
+  undo, a release first, an early release, and steps without an effect; then the two steps in
+  `src/models/queue_entry.rs`, per `data-model.md` `queue_entries.step`, `src/services/order_replay/services.rs` and
   `src/services/order_replay.rs` (research R14). Needs T008, T060
-- [ ] T063 [US4] The steps `started` and `finished`, per `data-model.md` `queue_entries.step`:
-  `src/models/queue_entry.rs`, `src/actions/queue_steps/` (`checks.rs`, `loading.rs`, `mod.rs`),
-  `src/http/requests/records/queue.rs`, `src/http/requests/orders.rs`, and their words in the history. Needs T061, T062
+- [ ] T062 [US4] An order of something to do: `src/actions/orders.rs`, the rule for `number` in
+  `src/http/requests/records/sales.rs`, Pay later in `src/actions/sales.rs`, and the web's own number. The tests of 014
+  that say services make no order now say it of services that are not tracked. The replay knows services first, or such
+  an order would read as "To fold". Needs T024, T060, T061
+- [ ] T063 [US4] Record the steps `started` and `finished`, per `data-model.md` `queue_entries.step`:
+  `src/actions/queue_steps/` (`checks.rs`, `loading.rs`, `mod.rs`), `src/http/requests/records/queue.rs`,
+  `src/http/requests/orders.rs`, and their words in the history. Needs T061, T062
 - [ ] T064 [US4] Both parts for the readers: `src/services/order_states.rs`, `src/services/queue_ledger.rs`,
   `src/services/queue_checks.rs`, and `src/models/reconciliation/queue.rs`, which leaves an order without laundry out.
   Needs T063
@@ -339,36 +372,44 @@ Services, start it, finish it and release it, and see it on top of Released.
 - [ ] T067 [P] [US4] Tests in `tests/f021_queue_pages.rs`: `f021_as4_9_…` when the choice is there; `f021_as4_10_…`
   `released_today` by the shop's day, last first; `f021_as4_11_…` the 30 days; the search over both parts and Released.
   And vitest in `resources/js/__tests__/queue-parts.test.tsx`: `f021 AS4-3` an order in both counts once, `f021 AS4-5`
-  the photo or the item's picture, and `f021 AS4-9` to `f021 AS4-11`
+  the photo or the item's picture, and `f021 AS4-9` to `f021 AS4-11`; which part a found order is in; Not paid and the
+  release form for services alone, for both parts and for laundry alone, which stays as it is
 - [ ] T068 [US4] The page's data: `src/http/handlers/queues.rs`, `src/http/resources/orders.rs`,
-  `src/services/queue_view.rs`, `src/http/handlers/order_steps.rs`; types in `resources/js/types/queue.ts`; stages and
-  parts in `resources/js/lib/queue.ts` and `resources/js/lib/queueSteps.ts`. Needs T066, T067
+  `src/http/resources/unpaid_orders.rs`, `src/services/queue_view.rs`, `src/http/handlers/order_steps.rs`; types in
+  `resources/js/types/queue.ts`; stages and parts in `resources/js/lib/queue.ts` and `resources/js/lib/queueSteps.ts`.
+  Needs T066, T067
 - [ ] T069 [US4] `resources/js/components/QueueParts.tsx` (shadcn `Tabs`, in the address as `?part=services`) and
   `ReleasedGroup.tsx` in `resources/js/pages/Queue/Index.tsx` and `QueueGroups.tsx`; the row, its button and the line
   about the other part in `OrderRow.tsx`, `OrderSheet.tsx`, `OrderSteps.tsx` and `StageSign.tsx`, as in
-  `specs/021-service-photos/mockups/queue.html`. Needs T058, T068
+  `specs/021-service-photos/mockups/queue.html`. Also what says or asks a stage elsewhere: `LoadSteps.tsx` (the
+  laundry's stage), `ReleaseForm.tsx` and `resources/js/pages/Queue/Unpaid.tsx`, as in `contracts/owner-web.md` "The
+  Queue". Needs T058, T068
 - [ ] T070 [US4] A browser test in `tests/browser_queue_services.rs`: Start, Done and Release with an undo, Show
   earlier, the page without a tracked service is as before, axe finds nothing, at 360 pixels too. Needs T069
 
 ### Tablet
 
-- [ ] T071 [P] [US4] Unit tests in `$UNIT/queue/OrderReplayTest.kt` over the new cases of T062, and in
+- [ ] T071 [P] [US4] Unit tests in `$UNIT/queue/OrderReplayTest.kt` over the new cases of T061, and in
   `$UNIT/queue/ShownQueueTest.kt` and `$UNIT/queue/QueueViewModelTest.kt`: `f021_as4_1_…` to `f021_as4_4_…` offline as
   well; `f021_as4_8_…` which photos are there without a connection; `f021_as4_9_…`; `f021_as4_10_…` and `f021_as4_11_…`
   from what the tablet knows; `f021_as4_12_…`; an order released on another tablet moves; the number on the tab counts
-  an order once
-- [ ] T072 [US4] The replay and the steps in `$APP/queue/OrderReplay.kt`, `ShownQueue.kt` and `SoldItems.kt`,
-  `$APP/records/Entry.kt` and `$APP/api/Orders.kt`; a sale of only tracked services takes a number and can be paid later
-  in `$APP/ui/sale/SaleViewModel.kt`. Needs T042, T062, T066, T071
+  an order once; the search finds an order in either part and in Released, whichever is chosen, and says which part;
+  what is left when an order with services is released early
+- [ ] T072 [US4] The replay and the steps in `$APP/queue/OrderReplay.kt`, `ShownQueue.kt`, `OrderEdits.kt` and
+  `SoldItems.kt`, `$APP/records/Entry.kt` and `$APP/api/Orders.kt`; a sale of only tracked services takes a number and
+  can be paid later in `$APP/ui/sale/SaleViewModel.kt`. Needs T042, T061, T062, T066, T071
 - [ ] T073 [US4] `$APP/photos/SmallPhotos.kt`: small ones of the orders in the lists are kept sealed and go with their
   order, the tablet's own are there at once, and large ones are loaded when opened (research R18). Tests in
-  `$UNIT/photos/SmallPhotosTest.kt`, with `f021_sc007_…` for the tablet. Needs T040, T072
+  `$UNIT/photos/SmallPhotosTest.kt`, with `f021_sc007_…` for the tablet: connected, gone with the order; not connected,
+  gone 90 days after the sale, and loaded again when the order is still there at the next connection. Needs T040, T072
 - [ ] T074 [US4] `$APP/ui/components/ServicePhotos.kt` in the opened order (`$APP/ui/queue/OrderSheet.kt`) and in the
   sheet of a sale (`$APP/ui/shift/SoldSheet.kt`), with each state of `contracts/app-ui.md` "An order, and the sheet of a
   sale". Needs T073
 - [ ] T075 [US4] Laundry and Services, the rows with their buttons, and Released in `$APP/ui/queue/QueueScreen.kt`,
   `OrderRow.kt`, `StageName.kt` and a new `ReleasedGroup.kt`; what they show in `$APP/ui/queue/QueueScreenState.kt`,
-  because `QueueViewModel.kt` is long already; the words in `$WORDS`. As in
+  because `QueueViewModel.kt` is long already. The search over both parts and Released, with the part on each row found.
+  The other places that say a stage: `OrderStatus.kt`, `OrderSheet.kt` and `ReleaseSheet.kt` of `$APP/ui/queue/`, as in
+  `contracts/app-ui.md` "Releasing early". The words in `$QUEUE_WORDS`. As in
   `specs/021-service-photos/mockups/queue.html`. Needs T074
 - [ ] T076 [US4] Device tests in `$DEVICE/ServiceQueueTest.kt`: the whole path of the independent test, Undo in the
   message, a list of 50 orders with photos, 48 dp, large text and TalkBack's texts. Needs T075

@@ -73,6 +73,9 @@ A step is done at once, and the message that says so has Undo. The opened order 
 the last 30 days, by day. It works without a connection. With none today it says "Nothing released today", and Show
 earlier stays.
 
+**Releasing early** says what is left: for laundry as today, and "Not finished yet: Shoe cleaning." for services. An
+order without laundry never says "Not packed yet."
+
 **The search** looks in both parts and in Released, whichever is chosen, and says in which part an order is.
 
 ## An order, and the sheet of a sale

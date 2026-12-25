@@ -29,7 +29,7 @@ The same fields are on `lines[].parts[]` for an item in a package, and then not 
 | Field | Rule |
 |---|---|
 | `asks_photo`, `asks_name`, `tracked` | what the tablet had when the item was added; missing means `no`, `no`, false |
-| `photos` | 0 to 5, in the order taken, no fingerprint twice; missing means none |
+| `photos` | 0 to 5, in the order taken, no fingerprint twice; missing means none; prohibited when `asks_photo` is `no` |
 | `photos[].before_ms` | how long before the sale it was taken, 0 to 86,400,000 |
 | `no_photo` | `camera` or `space`; only when `asks_photo` is `required` and `photos` is empty |
 | `name` | as in 014, now also on a sale without an order |
@@ -40,7 +40,7 @@ The same fields are on `lines[].parts[]` for an item in a package, and then not 
 | differs from the settings of now | stored | stored |
 | a required photo and neither `photos` nor `no_photo` | `422 photo_needed`, `field` is the line or part | held, `cannot_store` |
 | a required name and no `name` | `422 name_needed` | held, `cannot_store` |
-| `tracked` on an item that is no service, or a field out of its range | `422 invalid` | held, `cannot_store` |
+| `tracked` on an item that is no service, photos where `asks_photo` is `no`, or a field out of its range | `422 invalid` | held, `cannot_store` |
 
 The last three cannot come from the app as built. They are there so that the server does not trust it.
 
