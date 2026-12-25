@@ -6,8 +6,8 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{
-    AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, MethodRef, OrderRef,
-    PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
+    AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, AppShopIcon, MethodRef,
+    OrderRef, PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
 };
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
@@ -22,6 +22,7 @@ use crate::services::PlugLive;
 pub struct AppCatalogue {
     pub items: Vec<AppItem>,
     pub machines: Vec<AppMachine>,
+    pub shop_icon: Option<AppShopIcon>,
 }
 
 #[derive(Debug, Serialize)]
@@ -81,7 +82,11 @@ impl AppCatalogue {
                 kind: m.kind,
             })
             .collect();
-        Ok(Self { items, machines })
+        Ok(Self {
+            items,
+            machines,
+            shop_icon: AppShopIcon::of(shop.id).await?,
+        })
     }
 }
 

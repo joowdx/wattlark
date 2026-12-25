@@ -4,6 +4,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::ShopIconResource;
 use crate::models::{Account, AccountStatus, Event, EventKind, GapCause, Shop};
 use crate::services::storage::StorageMonitor;
 use crate::services::{AuditGate, Clock};
@@ -106,14 +107,16 @@ pub struct ShopChoice {
     pub id: Uuid,
     pub name: String,
     pub time_zone: String,
+    pub icon: Option<ShopIconResource>,
 }
 
-impl From<&Shop> for ShopChoice {
-    fn from(shop: &Shop) -> Self {
+impl ShopChoice {
+    pub fn new(shop: &Shop, icon: Option<ShopIconResource>) -> Self {
         Self {
             id: shop.id,
             name: shop.name.clone(),
             time_zone: shop.time_zone.clone(),
+            icon,
         }
     }
 }

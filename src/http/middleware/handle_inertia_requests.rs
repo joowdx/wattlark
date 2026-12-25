@@ -4,9 +4,9 @@ use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::http::resources::{
-    Banner, Frame, Labels, OfflineDevice, ShopChoice, StockRow, UserResource,
+    Banner, Frame, Labels, OfflineDevice, ShopChoice, ShopIconResource, StockRow, UserResource,
 };
-use crate::models::{PaymentUndoRequest, Shop, User, VoidRequest};
+use crate::models::{IconMark, PaymentUndoRequest, Shop, User, VoidRequest};
 use crate::services::{Clock, LiveFeed, held_records, unpaid_orders};
 
 const LAST_SHOP: &str = "last_shop";
@@ -36,6 +36,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             Some(_) => current_shop(request, &shops)?,
             None => None,
         };
+        let icons = IconMark::of_shops(shops.iter().map(|shop| shop.id)).await?;
+        let icon = |shop: &Shop| icons.get(&shop.id).map(ShopIconResource::from);
         let current_id = current.map(|shop| shop.id);
         let signed_in = owner.is_some();
         let role = owner.as_ref().map(|user| user.role);
@@ -45,13 +47,14 @@ impl inertia::Middleware for HandleInertiaRequests {
         Ok(props! {
             role => role,
             owner => owner.map(UserResource::from),
-            shops => shops.iter().map(ShopChoice::from).collect::<Vec<_>>(),
+            shops => shops.iter().map(|shop| ShopChoice::new(shop, icon(shop))).collect::<Vec<_>>(),
             currentShop => current.map(|shop| json!({
                 "id": shop.id,
                 "name": shop.name,
                 "time_zone": shop.time_zone,
                 "gap_threshold_s": shop.gap_threshold_s,
                 "currency": shop.currency,
+                "icon": icon(shop),
             })),
             banners => inertia::try_lazy(move || async move {
                 if signed_in { Banner::current(current_id).await } else { Ok(Vec::new()) }

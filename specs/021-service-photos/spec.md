@@ -220,7 +220,8 @@ After the time to keep them, neither can be found.
 - A photo cannot be sent: it is tried again and never holds back sales. The owner sees that it is missing.
 - The tablet is lost or reset before a photo was sent: the sale says that its photo never arrived.
 - A sale is voided: its photos stay until the time to keep them ends, counted from the void.
-- An order is never collected: its photos stay as long as the order is not released.
+- An order is never collected: its photos stay on the server as long as the order is not released.
+- A sale was made without a connection and its time is not certain: the time of its photos is marked the same.
 - The owner sells at the Counter on a computer without a camera: a photo can be added from a file, and a
   required one can be skipped, because the owner is the one who set the rule.
 - A file added at the Counter is no picture, is broken or is too large: it is refused with the reason, and the sale
@@ -288,7 +289,8 @@ After the time to keep them, neither can be found.
   sent to anyone but the shop's server.
 - **FR-018**: Photos MUST be erased from the server and the tablets 30 days after their order was released and
   paid, or left the queue by a void; for a sale without an order, 30 days after the sale. The sale MUST keep how
-  many it had.
+  many it had. A tablet that has no connection cannot know of a release elsewhere. It MUST erase its photos 90
+  days after the sale at the latest, whether they were sent or not.
 - **FR-024**: Every photo MUST be made smaller before it is kept or sent: the longest side at most 1600 pixels and
   at most 300 KB, as the receipt photos of 015. It MUST NOT be made larger than it was. The original MUST NOT be
   kept anywhere, and where it was taken and other hidden facts MUST be removed.
@@ -323,7 +325,8 @@ After the time to keep them, neither can be found.
 - **SC-005**: Given a name or a number, an attendant finds the right pair among 10 by its photo in under 15
   seconds.
 - **SC-006**: In 100% of tested cases a photo taken offline is with its sale once the connection is back.
-- **SC-007**: 31 days after an order was released and paid, its photos cannot be found on the server or a tablet.
+- **SC-007**: 31 days after an order was released and paid, its photos cannot be found on the server or on a
+  tablet that was connected since. On a tablet that was not, they cannot be found 91 days after the sale.
 - **SC-008**: In 100% of at least 20 real photos of shoes from the shop's tablet, the kept photo is at most 300 KB,
   and a person who sees only it names the same damage as one who sees the shoes.
 - **SC-009**: A list of 50 orders with photos is shown within 1 second on the shop's tablet.

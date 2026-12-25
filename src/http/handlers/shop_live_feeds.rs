@@ -45,6 +45,7 @@ pub async fn show(
         }
     })
     .without_end_event()
+    .with_header("cache-control", "no-store")
 }
 
 async fn of_plug(shop: &Shop, msg: &LiveMsg, now_ms: i64) -> Option<LiveEvent> {

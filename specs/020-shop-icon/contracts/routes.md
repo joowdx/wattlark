@@ -66,4 +66,4 @@ After a save: "Settings saved.", as today.
 ```
 
 `shop_icon` is `null` without an icon. `GET /shop-icon/{version}` answers `image/webp`: `app_picture` for an SVG, `picture` for the rest. Another
-version is a `404`; the app then keeps what it has until the next price list. The lowest app version accepted stays 5.
+version is a `404`; the app then keeps what it has until the next price list. This feature does not raise the lowest app version accepted (6 since 017, 7 since 018).

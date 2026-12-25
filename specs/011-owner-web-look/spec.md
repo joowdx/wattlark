@@ -275,7 +275,8 @@ Buttons, the current tab and running machines change at once and stay that way n
 - **FR-016**: Pictures MUST be drawn by the site from the machine's or item's kind; the owner uploads
   nothing. Items of kind product MUST differ in colour so neighbours are easy to tell apart, and an
   item's colour MUST stay the same from day to day. *Changed by [016](../016-item-icons/spec.md): the
-  owner chooses the icon and colour of a service or product.*
+  owner chooses the icon and colour of a service or product.* *Changed by
+  [020](../020-shop-icon/spec.md): the owner uploads one picture, the icon of their shop.*
 
 **Running machines**
 

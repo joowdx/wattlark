@@ -11,6 +11,7 @@ pub mod os_net_diag;
 pub mod parity;
 pub mod payment_qr;
 pub mod qr;
+pub mod shop_picture;
 pub mod shop_time;
 pub mod tls_front;
 pub mod tplink;

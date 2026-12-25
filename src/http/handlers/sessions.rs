@@ -11,11 +11,13 @@ use laravel::validation::ValidRequest;
 use crate::actions::{Refusal, logins};
 use crate::http::handlers::home;
 use crate::http::requests::sessions::StoreSession;
+use crate::http::resources::SignInShop;
 use crate::models::User;
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
-    inertia::render("Login", props! {})
+pub async fn create() -> laravel::Result<Page> {
+    let shop = SignInShop::only().await?;
+    Ok(inertia::render("Login", props! { shop }))
 }
 
 pub async fn store(

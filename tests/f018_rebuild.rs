@@ -150,6 +150,8 @@ async fn f018_a_late_sale_from_before_a_rebuild_fits_its_package() {
     assert_eq!(sold, ["Wash 1", "Detergent sachet 2"]);
     assert_checked(&shop).await;
 
+    // The copy's folder is named by the second.
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
     rebuild(&shop);
     assert_eq!(count(&shop.database(), "sale_line_parts").await, 0);
     assert_eq!(count(&shop.database(), "package_parts").await, 2);

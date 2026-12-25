@@ -10,11 +10,13 @@ use crate::http::handlers::{
     payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
     payment_undo_requests, phone_enrolments, phones, plug_enablements, plug_scans, plugs, queues,
     receipt_photos, reconciliations, released_orders, sales, sessions, setup, shift_closings,
-    shift_reconciliations, shifts, shop_events, shop_live_feeds, shop_statuses, shops, stock,
-    stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
+    shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds, shop_statuses, shops,
+    stock, stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions,
+    void_requests,
 };
 use crate::http::middleware::{
-    audit_ok, enabled_only, loopback_only, owner_only, setup_done, setup_pending,
+    HandleInertiaRequests, audit_ok, enabled_only, loopback_only, owner_only, setup_done,
+    setup_pending,
 };
 
 pub fn routes(route: &mut Router) {
@@ -30,6 +32,11 @@ pub fn routes(route: &mut Router) {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
     });
+
+    // For guests too: the sign-in page shows it. It is no page, and no visit to the shop.
+    route
+        .get("/shops/{shop}/icon/{version}", shop_icons::show)
+        .without_middleware::<HandleInertiaRequests>();
 
     route
         .middleware((setup_done, Authenticate, enabled_only))

@@ -1,0 +1,75 @@
+# Quickstart: Checking Meters
+
+What must hold is in [spec.md](spec.md), the texts are in [contracts/owner-web.md](contracts/owner-web.md).
+
+## Prepare
+
+- Use a data folder of its own, never the shop's `data/`, and not the ports 8720, 8721 or 8730. `wattlark-check` in
+  `.claude/launch.json` uses 8740 with `data/check`. Make a new database there, since tables have new names.
+- The owner's Shelly measures an air conditioner. It is only read. Never press its switch, change its settings or put
+  its password in a file, a command or a chat. The owner types it on the page.
+
+## By program
+
+```bash
+cargo test f022
+```
+
+```bash
+cargo test --test contract_meter_driver
+```
+
+```bash
+cargo test
+```
+
+```bash
+cargo clippy --all-targets
+```
+
+```bash
+npm run types && npm run lint && npm run format:check && npm test
+```
+
+```bash
+npm run build && npm run check:offline && npm run check:bundle
+```
+
+```bash
+cd android && ./gradlew lint testDebugUnitTest
+```
+
+Expected: all pass. `cargo test parity` finds a test for each of the 35 scenarios.
+
+## By hand
+
+**US1**: Open Setup, Meters. No account is listed. Open a Tapo meter: login, maker, date and "used by 5 other meters".
+New password names the meters it counts for. Look through all pages for the word plug.
+
+**US2**: In an empty shop press Add meter. It scans at once. Type an address where nothing is, then that of the router,
+then that of a meter. Read which meters work. Give a wrong password and see that the form stays.
+
+**US3, with the owner's Shelly**:
+
+1. Add it by its address, with no machine. The owner types the password. The row shows its power.
+2. Compare with its app at the same moment, then leave it for 24 hours.
+3. Energy of the day here and in its app: within 3% (SC-003). Seconds with a reading: at least 99% of those it could be
+   reached (SC-004), so losses on the Events page are taken off the 86,400 first. Both are read with the query below.
+4. Set another password in its app. Within a minute Status says it was refused, and New password leads to the field.
+5. Find it by scan with a computer on the Shelly's own network. This also shows whether that network passes mDNS on
+   (research R7). Write down the result there.
+
+```bash
+sqlite3 -readonly data/check/check.db "SELECT r.channel_id, count(*) AS seconds, sum(r.power_w)/3600000 AS kwh FROM readings r WHERE r.ts_ms >= (unixepoch()-86400)*1000 GROUP BY 1"
+```
+
+A new address (AS3-4), a lost network and a switched off meter (AS3-3) are proved with the simulated Shelly, so that
+the air conditioner is left alone.
+
+**US4**: With simulated meters: `cargo test --test browser_f022_channels`. By hand once somebody has a meter with
+clamps. Until then the page says "Not tried yet".
+
+**An older shop**: Run `wattlark:rebuild` on a copy of a shop filled before this feature. All plugs are there as meters,
+with their machines and accounts, and the server reads them without a new password.
+
+**SC-002 and SC-009** need a person who has not seen the page, and a clock.

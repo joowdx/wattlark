@@ -183,6 +183,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
                     is ApiResult.Ok -> {
                         container.cache.keep(Answer.Prices, result)
                         pricesAreOld.value = false
+                        viewModelScope.launch { container.shopIcons.follow(result.value.shopIcon) }
                     }
                     is ApiResult.Unreachable -> {
                         pricesAreOld.value = true

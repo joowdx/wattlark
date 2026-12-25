@@ -51,6 +51,7 @@ import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.ShopPicture
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.rememberPicture
 import app.wattlark.attendant.ui.components.topInset
@@ -71,6 +72,8 @@ private const val SECOND_TAP_MS = 500L
 /** What the payment screen needs; the view model owns all of it. */
 data class PayModel(
     val shopName: String,
+    /** Null without one. */
+    val icon: ShopPicture?,
     val method: PaymentMethod,
     val code: ShownCode?,
     val amount: String,
@@ -159,7 +162,7 @@ private fun Payment(model: PayModel, actions: PayActions, cameraRefused: Boolean
             }
             BesideOrBelow(
                 wide = wide,
-                first = { Card(model, side) },
+                first = { room -> Card(model, side, room) },
                 rest = { Rest(model, actions, cameraRefused, onTakePhoto) },
                 foot = { WideButton(model.record, actions.onRecord, FootPadding, enabled = model.canRecord && settled, busy = model.busy) },
             )
@@ -176,12 +179,12 @@ internal fun BoxWithConstraintsScope.isWide(): Boolean {
     return maxWidth > maxHeight + keyboard
 }
 
-/** On a [wide] screen [first] left and the rest right, else one under the other; only [foot] stays in place. */
+/** On a [wide] screen [first] left and the rest right, else one under the other; only [foot] stays in place. [first] is told the height that is seen at once. */
 @Composable
-internal fun BesideOrBelow(wide: Boolean, first: @Composable () -> Unit, rest: @Composable () -> Unit, foot: @Composable () -> Unit) {
+internal fun BesideOrBelow(wide: Boolean, first: @Composable (room: Dp) -> Unit, rest: @Composable () -> Unit, foot: @Composable () -> Unit) {
     if (wide) {
         Row(modifier = Modifier.fillMaxSize()) {
-            Scrolling(Modifier.weight(1f)) { first() }
+            Scrolling(Modifier.weight(1f)) { room -> first(room) }
             Column(modifier = Modifier.weight(1f)) {
                 Scrolling(Modifier.weight(1f)) { rest() }
                 foot()
@@ -189,8 +192,8 @@ internal fun BesideOrBelow(wide: Boolean, first: @Composable () -> Unit, rest: @
         }
     } else {
         Column(modifier = Modifier.fillMaxSize()) {
-            Scrolling(Modifier.weight(1f)) {
-                first()
+            Scrolling(Modifier.weight(1f)) { room ->
+                first(room)
                 rest()
             }
             foot()
@@ -199,11 +202,14 @@ internal fun BesideOrBelow(wide: Boolean, first: @Composable () -> Unit, rest: @
 }
 
 @Composable
-private fun Scrolling(modifier: Modifier, content: @Composable () -> Unit) =
-    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin)) { content() }
+private fun Scrolling(modifier: Modifier, content: @Composable (room: Dp) -> Unit) = BoxWithConstraints(modifier = modifier) {
+    val room = maxHeight
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin)) { content(room) }
+}
+
 
 @Composable
-private fun Card(model: PayModel, codeSide: Dp) = PaymentCard(model.shopName, model.method, model.code, model.amount, codeSide)
+private fun Card(model: PayModel, codeSide: Dp, room: Dp) = PaymentCard(model.shopName, model.icon, model.method, model.code, model.amount, codeSide, room)
 
 @Composable
 private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, onTakePhoto: () -> Unit) {

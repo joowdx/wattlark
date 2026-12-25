@@ -3,6 +3,7 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.IconBackground
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderNumberList
@@ -45,6 +46,9 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
     /** The shop's name, currency and time zone. */
     data object ThisShop : Answer<Shop>("shop", Shop.serializer())
 
+    /** The shop's icon, with its picture (020). */
+    data object Icon : Answer<KeptIcon>("shop_icon", KeptIcon.serializer())
+
     /** What the shop takes besides cash, with the payment codes. */
     data object Methods : Answer<PaymentMethods>("payment_methods", PaymentMethods.serializer())
 
@@ -63,6 +67,10 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
     /** Whose shift is open in the shop; only one can be. */
     data object ShiftInShop : Answer<Holder>("shift_in_shop", Holder.serializer())
 }
+
+/** [picture] is a WebP in base64. */
+@Serializable
+data class KeptIcon(val version: String, val background: IconBackground, val picture: String)
 
 /** Null when no shift is open. */
 @Serializable

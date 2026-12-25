@@ -46,7 +46,8 @@ not asked").
 
 - photo required, no photo and no reason: refused with `photo_needed`
 - name required and no name: refused with `name_needed`
-- more than 5 photos on a line, or `tracked` on something that is no service: refused as invalid
+- more than 5 photos on a line, photos where none were asked, or `tracked` on something that is no service: refused as
+  invalid
 
 A record without these fields was made before the update and is read as "nothing asked". A name is always accepted.
 The Counter has a connection, so it is checked by the settings of that moment.
@@ -60,10 +61,12 @@ only the tablet knows them. The server still refuses a record that breaks its ow
 ## R4. When a photo was taken
 
 **Decision**: The tablet sends how long before the sale each photo was taken (`before_ms`, 0 to 24 hours), from the
-clock that runs since the tablet started. The server keeps `taken_ms`, the time of the sale less that.
+clock that runs since the tablet started. The server keeps `taken_ms`, the time of the sale less that. Photos of an open
+sale are only in memory (R10), so a restart of the tablet leaves none without its span. The time is as certain as the
+time of the sale: where that says "Time not certain", so do its photos. Nothing more is stored for it.
 
-**Rationale**: Principle II: the tablet's own date can be wrong or changed, and the time of a sale is already worked
-out without it.
+**Rationale**: Principle II: the tablet's own date can be wrong or changed, and the time of a sale is already worked out
+without it. The span is the one part that only the tablet knows, also when it is connected; the plan justifies it.
 
 **Alternatives**: The tablet's date (not to be trusted); the time of the sale for all (says less than AS5-1 asks).
 
@@ -118,12 +121,16 @@ So the cleaning happens before the fingerprint is made.
 ## R9. Files at the Counter
 
 **Decision**: Two steps. A chosen file goes to the server, which checks it, makes it smaller and gives the smaller
-picture back. Nothing is kept. The page shows it and sends it with the sale. The server then checks it once more, as
-one from a tablet, and keeps the files after the sale is saved. A sale at the Counter holds up to 20 photos, 5 on a
-line.
+picture back. Nothing is kept. The page shows it and sends it with the sale. It shows it as a `data:` address, because
+the content policy of the pages allows no `blob:` pictures. The server then checks it once more, as one from a tablet,
+and keeps the files after the sale is saved. A sale at the Counter holds up to 20 photos, 5 on a line.
 
 The checking of 020 (first bytes, 10 MB, 50 megapixels, one at a time) is moved to a shared place. JPEG, PNG, WebP and
 AVIF are taken. SVG is refused: it is a drawing and not a photo.
+
+In the form of the sale the files are one list at the top, `photos[]`, and each line has the places of its own in it.
+The framework takes a list of files at the top of a form and numbers in nested fields (its docs, `requests.md`); files
+inside nested fields are not described there and are not used.
 
 **Rationale**: A bad file is refused at once with the reason, while the sale stays open. Nothing is left behind by a
 sale that is not finished, so there is nothing to clean up. 20 is the number of files one form may hold, and 20 × 300
@@ -191,9 +198,9 @@ Rust and Kotlin work the stages out with the same cases, from `tests/fixtures/qu
 
 ## R15. Laundry, Services and Released
 
-**Decision**: The app and the page split the list they already have. The app works out both stages of an order from what
-was sold and its steps, as it does today, so there is no new list. The choice is shown when the shop has a tracked service, or an order with one that is in the queue or was
-released in the last 30 days.
+**Decision**: The app and the page split the list they already have. The app works out both stages of an order from
+what was sold and its steps, as it does today, so there is no new list. The choice is shown when the shop has a
+tracked service, or an order with one that is in the queue or was released in the last 30 days.
 
 Released today is cut from the released orders. The app has 30 days of them already. The page gets today's with the
 queue and loads the 30 days with Show earlier. "Today" is the shop's day, as on the page Released, which stays.
@@ -209,8 +216,9 @@ the void, and a sale without an order from the sale. Names and photos both use i
 run erases the files and sets `erased_ms`.
 
 On the tablet a photo goes when it was sent and its order is in none of its lists, or when the server says it is not
-needed any more. An unsent photo of a sale without an order goes 30 days after the sale. Any other unsent one goes
-after 90 days at the latest, as in 015.
+needed any more. An unsent photo of a sale without an order goes 30 days after the sale. A tablet without a connection
+erases every other photo it has, unsent or small, 90 days after its sale at the latest, as 015 does with receipts. A
+small one that was erased too early, of an order never collected, is loaded again with the next connection.
 
 **Rationale**: FR-018 and SC-007 for a tablet in use. A tablet that never connects again cannot know of a release
 elsewhere, so it has a last limit.
@@ -220,9 +228,9 @@ elsewhere, so it has a last limit.
 ## R17. Who sees a photo
 
 **Decision**: Photos are on a disk that is not public. The app reads them with the attendant's sign-in
-(`WatchingTokens`, the same check as the queue, not counted as use). The web reads them with the session.
-`ServicePhotoPolicy` allows the owner and the attendants of the shop. Another shop gets "not found". Answers say
-`no-store`.
+(`WatchingTokens`, the same check as the queue, not counted as use). The web reads them with the session. The app's
+address is for any attendant of the shop. The web's address is for the owner only, by `ServicePhotoPolicy`: the web is
+the owner's, and an attendant's session there gets "not found", as another shop does. Answers say `no-store`.
 
 **Rationale**: FR-017.
 

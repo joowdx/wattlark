@@ -57,8 +57,8 @@ async fn f005_every_page_gets_owner_shops_current_shop_banners_and_labels(app: A
         .equals(
             "shops",
             json!([
-                { "id": main.id, "name": "Main", "time_zone": "Asia/Manila" },
-                { "id": second.id, "name": "Second", "time_zone": "Asia/Manila" },
+                { "id": main.id, "name": "Main", "time_zone": "Asia/Manila", "icon": null },
+                { "id": second.id, "name": "Second", "time_zone": "Asia/Manila", "icon": null },
             ]),
         )
         .equals("currentShop.id", main.id)

@@ -7,10 +7,18 @@ export type Owner = {
     role: string;
 };
 
+/** The shop's own picture, and what stands behind it (020). */
+export type ShopIcon = {
+    url: string;
+    background: 'white' | 'black' | 'transparent';
+};
+
 export type ShopSummary = {
     id: string;
     name: string;
     time_zone: string;
+    /** Null: Wattlark's mark stands in its place. */
+    icon: ShopIcon | null;
 };
 
 export type CurrentShop = ShopSummary & {

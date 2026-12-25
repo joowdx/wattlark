@@ -42,6 +42,7 @@ macro_rules! may_be_given {
 /// In an order that has each row after those it names.
 pub const CARRIED: &[Carried] = &[
     all("shops"),
+    all("shop_icons"),
     Carried {
         // Signing in on the web again is left to each person, as `sessions` are left out.
         set: &[("remember_token", "NULL")],

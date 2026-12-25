@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 import CodeKindTag from '@/components/CodeKindTag';
+import ShopMark from '@/components/ShopMark';
 import { Button } from '@/components/ui/button';
 import { moneyText } from '@/lib/money';
 import { paymentMethodCodes, withFilters } from '@/lib/routes';
@@ -34,6 +35,7 @@ export default function PaymentCard({
         >
             {/* The code has a white edge of its own, so only the text keeps away from the card's edge. */}
             <div className="flex flex-col items-center gap-1 rounded-xl bg-white py-4 text-center text-neutral-900 [&>p]:px-4">
+                {shop.icon && <ShopMark icon={shop.icon} size={56} />}
                 <p className="text-sm">{shop.name}</p>
                 <p className="text-lg font-semibold">{method.name}</p>
                 {code && (

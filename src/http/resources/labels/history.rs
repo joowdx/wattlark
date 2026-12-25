@@ -69,6 +69,19 @@ pub fn said_of_running(stored: &str) -> Option<&'static str> {
     }
 }
 
+/// What a save did to the icon of a shop, said without the name of a field (020 data-model.md).
+pub fn shop_icon(key: &str, value: &str) -> Option<&'static str> {
+    Some(match (key, value) {
+        ("icon", "added") => "icon added",
+        ("icon", "changed") => "icon changed",
+        ("icon", "removed") => "icon removed",
+        ("icon_background", "white") => "icon background White",
+        ("icon_background", "black") => "icon background Black",
+        ("icon_background", "transparent") => "icon background Transparent",
+        _ => return None,
+    })
+}
+
 /// The name of a field an entry holds.
 pub fn audit_field(key: &str) -> String {
     match key {

@@ -23,6 +23,7 @@ const settings = (locked: boolean) =>
             time_zones={['Asia/Manila']}
             old={{ currency: 'USD' }}
             currency_locked={locked}
+            icon_limit={{ bytes: 10, message: 'Too large.' }}
         />,
     );
 const sent = () =>

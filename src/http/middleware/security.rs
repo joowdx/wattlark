@@ -16,13 +16,21 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
              frame-ancestors 'none'"
         )
     });
-    let mut response = next
+    let response = next
         .run(request)
         .await
-        .with_header("referrer-policy", "same-origin")
-        .with_header("cache-control", "no-store");
-    if let Some(csp) = csp {
-        response = response.with_header("content-security-policy", csp);
+        .with_header("referrer-policy", "same-origin");
+    let response = unless_its_own(response, "cache-control", "no-store");
+    match csp {
+        Some(csp) => unless_its_own(response, "content-security-policy", &csp),
+        None => response,
     }
-    response
+}
+
+/// An answer that says itself how long it is kept, or what it may do, stays as it is.
+fn unless_its_own(response: Response, name: &str, value: &str) -> Response {
+    if response.headers().contains_key(name) {
+        return response;
+    }
+    response.with_header(name, value)
 }

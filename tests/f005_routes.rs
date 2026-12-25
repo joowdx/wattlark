@@ -4,6 +4,9 @@
 use std::collections::BTreeSet;
 use std::process::Command;
 
+/// No page builds this address: it comes whole in the props `icon.url` (020).
+const TOLD_IN_PROPS: &str = "/shops/{shop}/icon/{version}";
+
 fn camel(snake: &str) -> String {
     let mut out = String::new();
     let mut upper = false;
@@ -40,7 +43,7 @@ fn server_routes() -> BTreeSet<(String, String, String)> {
             continue;
         };
         let uri = r["uri"].as_str().unwrap();
-        if rest.starts_with("api::") || uri.starts_with("/api/") {
+        if rest.starts_with("api::") || uri.starts_with("/api/") || uri == TOLD_IN_PROPS {
             continue;
         }
         let (group, name) = rest.split_once("::").unwrap();

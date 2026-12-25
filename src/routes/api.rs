@@ -55,6 +55,7 @@ pub fn routes(route: &mut Router) {
                     route.middleware(last_record).group(|route| {
                         route.get("/me", attendant::me::show);
                         route.get("/catalogue", attendant::catalogue::index);
+                        route.get("/shop-icon/{version}", attendant::shop_icons::show);
                         route.get("/shifts/current", attendant::shifts::show);
                         route.get("/stock", attendant::stock::index);
                     });

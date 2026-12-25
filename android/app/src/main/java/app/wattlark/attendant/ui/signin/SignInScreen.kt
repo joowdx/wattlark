@@ -3,6 +3,7 @@ package app.wattlark.attendant.ui.signin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
@@ -26,15 +28,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ErrorCode
-import app.wattlark.attendant.device.EnrolledPhone
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.ShopMark
 import app.wattlark.attendant.ui.components.StillKeptText
 import app.wattlark.attendant.ui.components.WayBack
 import app.wattlark.attendant.ui.components.WideButton
+import app.wattlark.attendant.ui.components.rememberShopPicture
 import app.wattlark.attendant.ui.components.sideAndBottomInset
 import app.wattlark.attendant.ui.components.throttledText
 import app.wattlark.attendant.ui.components.topInset
@@ -49,10 +52,10 @@ import app.wattlark.attendant.ui.theme.AppColors
 @Composable
 fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?, onBack: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val phone by viewModel.phone.collectAsStateWithLifecycle()
+    val place by viewModel.place.collectAsStateWithLifecycle()
     val stillKept by viewModel.stillKept.collectAsStateWithLifecycle()
     WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
-        Form(state, phone, reason, stillKept, viewModel)
+        Form(state, place, reason, stillKept, viewModel)
         onBack?.let {
             WayBack(stringResource(R.string.lock_back), Modifier.topInset().padding(8.dp), enabled = !state.busy) {
                 viewModel.startAgain()
@@ -73,7 +76,7 @@ private fun ClearSaleSheet(name: String, viewModel: SignInViewModel) = ConfirmSh
 )
 
 @Composable
-private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, stillKept: Int, viewModel: SignInViewModel) {
+private fun Form(state: SignInState, place: SignInPlace?, reason: ErrorCode?, stillKept: Int, viewModel: SignInViewModel) {
     Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Collage()
         Column(
@@ -85,13 +88,7 @@ private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, 
                 style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier.semantics { heading() },
             )
-            phone?.let {
-                Text(
-                    stringResource(R.string.signin_phone, it.shop.name, it.name),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = AppColors.SecondaryText,
-                )
-            }
+            place?.let { Place(it) }
             reasonText(reason)?.let { NoticeText(it) }
             if (stillKept > 0) StillKeptText(stillKept)
             Fields(state, viewModel)
@@ -104,6 +101,16 @@ private fun Form(state: SignInState, phone: EnrolledPhone?, reason: ErrorCode?, 
             )
         }
     }
+}
+
+@Composable
+private fun Place(place: SignInPlace) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    rememberShopPicture(place.icon)?.let { ShopMark(it) }
+    Text(
+        stringResource(R.string.signin_phone, place.phone.shop.name, place.phone.name),
+        style = MaterialTheme.typography.bodyLarge,
+        color = AppColors.SecondaryText,
+    )
 }
 
 @Composable

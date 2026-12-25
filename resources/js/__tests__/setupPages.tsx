@@ -18,24 +18,37 @@ type Shared = { errors?: Record<string, string> };
 
 type Refused = Record<string, string>;
 
-/** Answers the form sent last, as the server does. */
+/** The form sent last, and the server's answer to it. */
 export const server = {
+    sent: {} as Record<string, unknown>,
     refuse: (() => {}) as (errors: Refused) => void,
     save: (() => {}) as (flash: object) => void,
 };
 
+type FormState = {
+    errors: Refused;
+    processing: boolean;
+    setError: (field: string, message: string) => void;
+    clearErrors: (field: string) => void;
+};
+
 function Form({
     children,
+    transform = (data) => data,
     onSuccess,
     onError,
 }: {
-    children: (form: { errors: Refused; processing: boolean }) => ReactNode;
+    children: (form: FormState) => ReactNode;
+    transform?: (data: Record<string, unknown>) => Record<string, unknown>;
     onSuccess?: (page: { flash: object }) => void;
     onError?: (errors: Refused) => void;
 }) {
     const [errors, setErrors] = useState<Refused>({});
-    const send = (e: SubmitEvent) => {
+    const send = (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+        server.sent = transform(
+            Object.fromEntries(new FormData(e.currentTarget)),
+        );
         server.refuse = (refused) => {
             setErrors(refused);
             onError?.(refused);
@@ -44,12 +57,26 @@ function Form({
     };
 
     return (
-        <form onSubmit={send}>{children({ errors, processing: false })}</form>
+        <form onSubmit={send}>
+            {children({
+                errors,
+                processing: false,
+                setError: (field, message) =>
+                    setErrors((now) => ({ ...now, [field]: message })),
+                clearErrors: (field) =>
+                    setErrors((now) =>
+                        Object.fromEntries(
+                            Object.entries(now).filter(([f]) => f !== field),
+                        ),
+                    ),
+            })}
+        </form>
     );
 }
 
 export const inertia = {
     Form,
+    Head: () => null,
     Link: ({ children, ...link }: ComponentProps<'a'>) => (
         <a {...link}>{children}</a>
     ),
@@ -63,6 +90,7 @@ export function inShop(name = 'Main', currency = 'PHP') {
             id: 'shop-1',
             name,
             time_zone: 'Asia/Manila',
+            icon: null,
             gap_threshold_s: 10,
             currency,
         },

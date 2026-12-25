@@ -272,6 +272,9 @@ After the server returns, the owner sees every step once, at the time it was mad
    told.
 5. **AS6-5** **Given** steps that arrive late, **When** the owner views the check, **Then** the runs are
    placed by the time they were made.
+6. **AS6-6** **Given** a tablet that may lose its connection, **When** it asks for order numbers, **Then** it
+   has 200 that no other device gets, and a number is given again only when no order on the shelf, no record
+   that waits for the owner and no tablet still has it.
 
 ---
 

@@ -54,7 +54,7 @@ No open clarifications.
 | Principle | Check | Status |
 |---|---|---|
 | I. Laravel for Rust in production | The server decides what a record needs, makes orders and keeps photos. The app asks early and works offline | Pass |
-| II. Append-only, tamper-evident | Photos of a sale are rows that never change, and are in the hash-chained history. Only files and names are erased, by one rule | Pass |
+| II. Append-only, tamper-evident | Photos of a sale are rows that never change, and are in the hash-chained history. Only files and names are erased, by one rule. The time of a photo uses a span from the tablet | Pass, one deviation justified below |
 | III. Machines are the witness | Tracked services stay out of sold against counted; no cycle is touched | Pass |
 | IV. Adapters and profiles | Not touched | Pass |
 | V. Test-first | 38 scenarios, each with a test named after it, written first and seen failing | Pass (planned) |
@@ -62,12 +62,18 @@ No open clarifications.
 | VII. Laravel structure and SOLID | See "Design principles" | Pass |
 | Security constraints | Only the owner changes settings; photos need a sign-in, are not public and not cached; files are checked by content; sealed on the tablet | Pass |
 
-**Post-design re-check (after Phase 1)**: Pass. Four points looked at again:
+**Post-design re-check (after Phase 1)**: Pass, with one justified deviation. Five points looked at again:
 
 - The server believes the tablet about which settings it had (principle I). FR-020 needs this, because nobody else
   knows. The statement is kept in the history, where it can be compared with the changes of the settings (research R3).
 - Files and names are erased, though sales are append-only (principle II). The rows, fingerprints and counts stay, and
   no figure is worked out from what is erased (research R5, R16).
+- **Deviation, principle II**: the time of a photo needs a span measured by the tablet, also for a sale made with a
+  connection. The constitution allows a time from the device only for records made without one. No server sees the
+  moment a photo is taken, and AS5-1 asks for it. The date is still the server's: it is the time of the sale less the
+  span, and the span comes from the clock that runs since the tablet started, which nobody can set. It is bounded, is
+  never after the sale, and nothing is worked out from it. When the time of the sale is not certain, that of its photos
+  is marked "Time not certain" too (research R4).
 - The stages are worked out in both Rust and Kotlin, as since 014. Both read the same cases from one file (research
   R14).
 - The app asks for a missing photo or name before recording. It is a help: the server checks again (principle I).
@@ -119,7 +125,7 @@ src/
 │   ├── sales.rs, orders.rs              # edited: save photos; when an order is made
 │   ├── service_photos.rs                # new: a file arrives
 │   ├── queue_steps/                     # edited: started, finished, undo by part
-│   └── rebuild/                         # edited: lists and the folder
+│   └── rebuild/                         # edited: lists, the start of the settings, the folder
 ├── services/
 │   ├── order_replay/                    # edited: laundry and services
 │   ├── order_states.rs, queue_ledger.rs # edited: both parts
@@ -133,9 +139,10 @@ src/
     │                                    # edited: sales, queues
     ├── middleware/app_version.rs        # edited: 8
     ├── requests/                        # edited: catalogue, sales, records/sales, records/queue
-    └── resources/                       # edited: catalogue, sales, app_sales, app_orders, orders, history, labels
+    └── resources/                       # edited: catalogue, sales, app_sales, app_orders, orders,
+                                         # unpaid_orders, held_contents, history, labels
 resources/js/
-├── pages/                               # edited: Catalogue, Counter, Queue/Index, Queue/Order
+├── pages/                               # edited: Catalogue, Counter, Queue/Index, Queue/Order, Queue/Unpaid
 ├── components/
 │   ├── AsksFields.tsx                   # new: photo, name, tracking in the item form
 │   ├── AsksSigns.tsx                    # new: what an item asks for, in the price list
@@ -143,7 +150,8 @@ resources/js/
 │   ├── LinePhotos.tsx                   # new: add and skip at the Counter
 │   ├── QueueParts.tsx, ReleasedGroup.tsx                           # new
 │   └── ItemForm, ItemRows, ItemCards, ItemTable, SaleForm, SaleLineFields, NameField, SaleList,
-│       QueueGroups, OrderRow, OrderSheet, OrderSteps, StageSign    # edited
+│       QueueGroups, OrderRow, OrderSheet, OrderSteps, StageSign, LoadSteps, ReleaseForm,
+│       HeldRecordCard                                              # edited
 ├── lib/                                 # new: asks; edited: queue, labels
 └── types/                               # edited: index, queue
 android/app/src/main/java/app/wattlark/attendant/
@@ -151,12 +159,13 @@ android/app/src/main/java/app/wattlark/attendant/
 ├── sale/Asks.kt                         # new: what a sale still needs, as on the server
 ├── photos/                              # new: DraftPhotos, ServicePhotoStore, SmallPhotos
 │                                        # edited: PhotoSender, PhotoFiles, SmallerPicture
-├── queue/                               # edited: OrderReplay, ShownQueue
+├── queue/                               # edited: OrderReplay, ShownQueue, OrderEdits
 ├── records/                             # edited: Entry, ShopDb
 ├── ui/camera/                           # new: the camera of ui/pay, for both uses
 ├── ui/components/                       # edited: SaleLine, SaleSheet; new: ServicePhotos
 ├── ui/sale/                             # edited: SaleScreen; new: SalePhotos beside its view model
-└── ui/queue/                            # edited: QueueScreen, OrderRow, OrderSheet, StageName; new: ReleasedGroup
+└── ui/queue/                            # edited: QueueScreen, OrderRow, OrderSheet, OrderStatus, ReleaseSheet,
+                                         # StageName; new: ReleasedGroup
 tests/f021_*.rs, tests/f021_common/      # new; tests/parity.rs lists 021
 tests/fixtures/queue_orders.json         # edited: read by the Rust and the Kotlin tests
 ```

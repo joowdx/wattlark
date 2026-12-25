@@ -57,6 +57,7 @@ import app.wattlark.attendant.records.photo
 import app.wattlark.attendant.session.ServerSession
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.shop.ShopIcons
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.util.concurrent.ConcurrentHashMap
@@ -109,6 +110,8 @@ class AppContainer(
     val waitingSales = WaitingSales(records, clock)
 
     val paymentMethods = PaymentMethodList(cache) { call { paymentMethods() } }
+
+    val shopIcons = ShopIcons(cache) { version -> call { shopIcon(version) } }
 
     val orderNumbers = OrderNumbers(cache, records) {
         val token = deviceStore.deviceToken().orEmpty()

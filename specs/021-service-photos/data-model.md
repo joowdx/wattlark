@@ -59,7 +59,7 @@ Can be erased. Changing one is allowed only when the sale made an order (trigger
 | `sale_part_id` | NULL | a part of that line, when the photo is of an item in a package |
 | `position` | INTEGER NOT NULL | 1 to 5; once for each line or part |
 | `sha256` | TEXT NOT NULL | 64 characters, of the large picture |
-| `taken_ms` | INTEGER NOT NULL | not after the sale |
+| `taken_ms` | INTEGER NOT NULL | not after the sale; as certain as the `time_certain` of the sale |
 
 Never changed or removed (triggers). A fingerprint is there once for each line or part. Index on (`sale_id`,
 `sha256`).
@@ -87,6 +87,7 @@ is not public.
 | Required photo missing, and no reason given | FR-006 | `422 photo_needed` |
 | Required name missing, or only spaces | FR-012 | `422 name_needed` |
 | More than 5 photos on a line or part; the same photo twice on it | FR-007 | `422` |
+| Photos on a line or part that asked for none | R3 | `422` |
 | `before_ms` outside 0 to 86,400,000 | R4 | `422` |
 | An order number, exactly when the sale has a wash, a dry or a tracked service | FR-013 | as in 014 |
 | A file that matches no photo of the sale | FR-016 | `409 photo_differs` |
@@ -149,9 +150,12 @@ says how many there were.
 
 ## When a shop starts over (017)
 
-`catalogue_items` is carried with the three settings. `service_photos`, `service_photo_files` and `sale_names` are
-left out, as sales are. The folder of the photos goes into the copy, and out of the live data, with that of the
-receipts.
+`catalogue_items` is carried with the three settings. A file from before 021 does not have them: then a wash and a dry
+get `optional` for the name (FR-002), and everything else the defaults of the columns. The first history entry of each
+item in the new file has the three settings too. The `order_names` of such a file are known and left out.
+
+`service_photos`, `service_photo_files` and `sale_names` are left out, as sales are. The folder of the photos goes into
+the copy, and out of the live data, with that of the receipts.
 
 ## On the tablet
 
@@ -161,7 +165,7 @@ receipts.
 | Photos of an open sale | memory | Confirm, or the sale is left |
 | `service_photos` (record key, fingerprint, enrolment, clock) | database | sent, or not needed any more |
 | The large file of an unsent photo | sealed file, named by record key and fingerprint | the same |
-| Small ones of the orders in its lists | sealed files, named by photo | the order leaves its lists |
+| Small ones of the orders in its lists | sealed files, named by photo | the order leaves its lists; without a connection 90 days after the sale at the latest |
 | Large ones that were loaded | memory | the order is closed |
 
 The table `photos` of 015 stays for receipts, one for each record.
