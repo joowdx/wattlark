@@ -37,7 +37,7 @@ export default function SaleLineFields({
 
     return (
         <li className="flex flex-col gap-2">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
                 {item && (
                     <Picture
                         kind={item.kind}
@@ -47,7 +47,7 @@ export default function SaleLineFields({
                         className="tablet:hidden"
                     />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-20 flex-1">
                     <p className="font-bold wrap-anywhere">{name}</p>
                     <p className="text-sm text-muted-foreground tabular-nums">
                         {amount}
@@ -108,7 +108,7 @@ function InPackage({
     const fixed = parts.filter((part) => !isChoice(part));
 
     return (
-        <div className="flex flex-col gap-2 pl-13.5 tablet:pl-0">
+        <div className="flex flex-col gap-2 pl-13.5 phone:pl-0 tablet:pl-0">
             <p className="text-sm wrap-anywhere text-muted-foreground empty:hidden">
                 {shortContents(partsSold(fixed, []), items)}
             </p>

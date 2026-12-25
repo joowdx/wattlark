@@ -110,7 +110,7 @@ export default function SaleForm({
         <>
             <form
                 onSubmit={submit}
-                className="grid items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
+                className="grid grid-cols-1 items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
                 aria-label="New sale"
             >
                 <ItemCards
@@ -178,7 +178,7 @@ export default function SaleForm({
                         />
                         <FormError errors={errors} />
                     </div>
-                    <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
+                    <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:flex-wrap phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
                         <p
                             ref={total}
                             tabIndex={-1}
