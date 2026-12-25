@@ -6,6 +6,8 @@
 
 **Status**: Approved (2026-12-24)
 
+**Changed by**: `022-meters`: see "Rules this feature changes" in [its spec](../022-meters/spec.md)
+
 **Input**: User description: "I like the washer and dryer icon which is animated. But for products and
 services, I'd like us to have preset icons. Like we have shoe cleaning, a shoe icon." After seeing the
 24 drawings: "Icons I think are already good. But the color, can we select tint instead? When we add or

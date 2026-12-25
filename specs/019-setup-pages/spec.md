@@ -6,6 +6,8 @@
 
 **Status**: Approved 2026-12-25. User Story 4 (Status) added the same day at the owner's word: "Add to 019"
 
+**Changed by**: `022-meters`: see "Rules this feature changes" in [its spec](../022-meters/spec.md)
+
 **Input**: User description: "Don't you think accounts should be under plugs? Or how do we set this up?" Then,
 with pictures of Plugs, Prices and Machines: "And no inline form like that inside PLUGS. We can utilize
 popups-sheets! Another thing is prices and machines have icons, while the rest dont. The tabs don't also

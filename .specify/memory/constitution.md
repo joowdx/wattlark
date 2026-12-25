@@ -1,14 +1,14 @@
 # Wattlark Constitution
 
-Wattlark is the main server of a laundry-shop point of sale. Attendants ring up sales; metered
-smart plugs independently count every washer and dryer cycle; the server reconciles the two so
+Wattlark is the main server of a laundry-shop point of sale. Attendants ring up sales; meters
+on the machines independently count every washer and dryer cycle; the server reconciles the two so
 unrecorded sales become visible to the owner.
 
 ## Core Principles
 
 ### I. Laravel for Rust in Production, Python in the Lab
 
-- The production server, the plug recorder and every POS feature MUST be written in Rust as one
+- The production server, the meter recorder and every POS feature MUST be written in Rust as one
   application on the Laravel for Rust framework (crate `laravel-rust`). Browser code served by
   the app (Inertia pages in TypeScript and React) is allowed; every rule, validation and write
   stays on the Rust side. Transport pieces such as the in-process TLS front are part of the Rust
@@ -23,11 +23,11 @@ unrecorded sales become visible to the owner.
   again on arrival, and its result counts.
 - The earlier Rust crates and the PHP Laravel app were removed on 2026-12-05, once the same
   acceptance tests passed on the Laravel for Rust app (spec 007 T043, T044); they MUST NOT come back.
-- Python MUST be used only as the bench and profiling lab: recording a plug on the bench,
+- Python MUST be used only as the bench and profiling lab: recording a meter on the bench,
   labelling machine programs, and deriving detection rules and appliance profiles.
 - Python code MUST NOT run in a shop or be a runtime dependency of the server, and the
   two MUST NOT share a database.
-- Only one poller may talk to a given plug at a time.
+- Only one poller may talk to a given meter at a time.
 
 Rationale: one production stack to secure and operate, compiled to one binary for a shop PC;
 fast iteration on detection rules stays in Python where the analysis happens.
@@ -52,7 +52,7 @@ path that lets records change silently defeats it.
 
 - Every metered machine's cycles MUST be detected and stored without any input from the
   attendant, and MUST be reconciled against sold service units.
-- Loss of metering (plug offline, relay switched off, plug bypassed) MUST itself be recorded
+- Loss of metering (meter offline, relay switched off, meter bypassed) MUST itself be recorded
   as an event with its diagnosed cause and surfaced to the owner.
 
 Rationale: reconciliation is only as trustworthy as the witness; a silent witness gap is a
@@ -84,7 +84,7 @@ Rationale: reconciliation results are accusations against staff; they must be pr
 - Every record MUST be keyed by shop and, where applicable, device, so that a later central
   server can aggregate many shops without a schema redesign.
 
-Rationale: plugs are only reachable on the shop LAN, and a POS that stops when the internet
+Rationale: meters are only reachable on the shop LAN, and a POS that stops when the internet
 drops loses sales.
 
 ### VII. Laravel Structure and SOLID Design
@@ -101,7 +101,7 @@ drops loses sales.
   in the container (`Inject<dyn Trait>`); adding a vendor or transport is a new implementation
   and one registration. No repository traits or wrappers without a second real implementation.
 - Liskov: every implementation of a contract, fakes included, passes the same contract tests.
-- Interface segregation: contracts stay small (reading a plug is separate from finding plugs).
+- Interface segregation: contracts stay small (reading a meter is separate from finding meters).
 - The current time is read only through `laravel::now()`, so tests control it with
   `app.travel`.
 
@@ -110,7 +110,7 @@ hardware really varies.
 
 ## Security and Data Constraints
 
-- Plug addresses and vendor account passwords MUST NOT be stored in environment files. Devices
+- Meter addresses and vendor account passwords MUST NOT be stored in environment files. Devices
   are identified by MAC address with the IP kept as last-seen; account passwords are stored
   encrypted at rest (XChaCha20-Poly1305) with a master key kept outside the database.
 - APIs MUST NEVER return stored secrets. Environment configuration is limited to bootstrap
@@ -139,4 +139,4 @@ hardware really varies.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 4.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-24
+**Version**: 4.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-26

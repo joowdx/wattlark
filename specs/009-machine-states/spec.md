@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Changed by**: `022-meters`: see "Rules this feature changes" in [its spec](../022-meters/spec.md)
+
 **Input**: User description: "Clearer machine states on the status page, machine cards and readings page. Today each machine shows a connection badge (Recording; Not recording in red; Relay switched off; Disabled; No plug) and, only while recording, a second activity badge (Running while a cycle is open, Idle between cycles). Owners cannot tell what the red "Not recording" means. Replace the two badges with one plain state per machine that says what is happening and what to act on: Running (a cycle is open, with how long it has run), Idle (the plug answers and no cycle is open), Finished (a cycle ended a short while ago, so staff know a load is ready to take out), Offline (the plug stopped answering; say since when and the cause in plain words), Switched off (the plug's relay is off, so the machine has no power), Disabled, and No plug. When the server itself was stopped or lost the network, say that once for the whole shop instead of marking every machine Offline. States come from what the server already records; count cycles only, never classify wash or dry modes."
 
 ## User Scenarios & Testing *(mandatory)*

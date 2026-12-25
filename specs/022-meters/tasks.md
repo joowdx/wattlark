@@ -65,7 +65,7 @@ both, the tests come first.
   of `android/`, and finds "plug" only where `contracts/owner-web.md` "Words elsewhere" allows it. `f022_as1_6_…` in
   `tests/f022_figures.rs`: entries of the history say meter, and have the same time, person and details as before. Needs
   T003
-- [ ] T005 Rename in the database and the code, with no other change (research R1, `data-model.md` "Names"):
+- [X] T005 Rename in the database and the code, with no other change (research R1, `data-model.md` "Names"):
   - `database/migrations/`: `devices` becomes `meters`; in `events` `device_id` becomes `meter_id`; the stored kinds,
     causes, ends of cycles and the entity of the change history. The triggers of `000006` and `12_05_000007` follow.
     `machine_devices` and the other `device_id` wait for T009, which gives them channels
@@ -81,19 +81,19 @@ both, the tests come first.
   - not `src/services/{plug_driver,network_scanner}.rs`, which T011 replaces
 
   Needs T004
-- [ ] T006 Rename the routes and the site, with no other change: `src/routes/{web,api}.rs` and
+- [X] T006 Rename the routes and the site, with no other change: `src/routes/{web,api}.rs` and
   `resources/js/lib/routes.ts` as in `contracts/http.md` "Routes", only those that exist today; `pages/Plugs.tsx` to
   `Meters.tsx`, each component, hook, type and test with plug in its name; the page `plugs` in
   `resources/pictures/{setup,wall}.json`, which the site and the app's sign-in both read, becomes `meters` in one
   commit. All words on screen, in messages, labels, stored event details and `src/console/` as in
   `contracts/owner-web.md` "Words elsewhere". The two comments in `android/`. `tests/f005_routes.rs` compares both
   lists. The tests of T003 and T004 pass. Needs T005
-- [ ] T007 Test first in `tests/f017_rebuild_tables.rs` and `tests/f017_after_rebuild.rs` with
+- [X] T007 Test first in `tests/f017_rebuild_tables.rs` and `tests/f017_after_rebuild.rs` with
   `tests/f017_common/before_017.sql` and with `before_022.sql`: a filled shop of either version has all its plugs as
   meters, with machines, accounts and what was disabled, and nothing that 018 to 021 added is lost. Then the old names
   in a new `src/actions/rebuild/old_names.rs`, used by `carried.rs`, `survey.rs` and `first_entries.rs`, as in
   `data-model.md` "A shop that was filled before". An empty model becomes "P110M". Needs T006
-- [ ] T008 [P] Change the words, and no rule, of `.specify/memory/constitution.md` with `/speckit-constitution`, as
+- [X] T008 [P] Change the words, and no rule, of `.specify/memory/constitution.md` with `/speckit-constitution`, as
   version 4.0.1. By hand in `README.md`, `PRODUCT.md`, `compose.yaml`, `Dockerfile` and
   `build/systemd/wattlark.service`. One line in the `spec.md` of `specs/001-*`, `005-*`, `009-*`, `016-*` and
   `specs/019-setup-pages/` that points to "Rules this feature changes" here (research R19)

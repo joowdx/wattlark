@@ -14,7 +14,7 @@
 #   cd /var/lib/wattlark && sudo -u wattlark ./wattlark migrate
 
 [Unit]
-Description=wattlark plug recorder and web server
+Description=wattlark meter recorder and web server
 Wants=network-online.target
 After=network-online.target
 # Restart=always must never give up on an unattended shop machine (the default start limit
