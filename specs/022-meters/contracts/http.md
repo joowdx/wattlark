@@ -60,7 +60,9 @@ For an address: 422 on `ip` with `nothing_there` or `not_a_meter`. A meter that 
 ```
 
 Only `mac` and `ip` are always there. `account_id` or `username` with `password` for a meter with an account, `password`
-alone for one with its own. `machine_id` only counts for one channel. Refusals are in data-model "Rules on save".
+alone for one with its own. `account_id` with `password` when the saved password of that account was refused: the new
+one is tried on this meter, and saved for the account with it. `machine_id` only counts for one channel. Refusals are in
+data-model "Rules on save".
 
 The answer has the meter with its channels and the power of each, as read a moment ago. It never has a password.
 

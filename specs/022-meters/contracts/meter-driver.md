@@ -127,3 +127,9 @@ These are all requests there are. Generation 2 and later. The answer's parts bec
 For tests and trying out. Called "Simulated meter" wherever it is shown. It has models for each of the three ways to
 sign in, with and without a switch, and with one to four channels. Its accounts belong to `simulated`. It can be told to
 fail, be silent on a channel, lose its password or move to another address.
+
+**On a check server**: with `WATTLARK_SIMULATED=true` the registry has only simulated meters, so nothing on the network
+is asked and no real password is sent. Without it, as in a shop, it has none. They follow the real clock: two on one
+account, one with a password of its own, one that needs nothing, one with three channels and two loads that run at the
+same time, one model that is not supported, and one address of something else. Their addresses are private, 10.99.0.x.
+Their logins and passwords stand in `src/support/fake/check_meters.rs` and open nothing real.

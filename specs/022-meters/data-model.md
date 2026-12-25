@@ -98,12 +98,14 @@ changes, and is no entry in the change history, because nobody did it.
 | The account is of this shop and of the meter's maker | 422 on `account_id` |
 | A new account is not there already | 422 `username_taken` on `username` |
 | The meter took the sign-in | 422 `password_refused` on `password`; 422 `locked` there, with the minutes |
+| The saved password of the account was refused, and a new one came with `account_id` | it is tried on this meter, and saved for the account when taken; else as the row above |
 | It measures at least one thing | 422 `no_channels` on `ip` |
 | The machine is of this shop and active | 422 on `machine_id` |
 | The machine or the channel is free, or the move was confirmed | 409 `machine_taken` or `channel_taken`, with the names |
 
 What needs the network is done before the transaction, and what the database knows is checked in it. The meter, its
-channels, a new account and the fitting are one transaction with their entries in the change history.
+channels, a new account or a new password of a saved one, and the fitting are one transaction with their entries in the
+change history.
 
 ## States
 
