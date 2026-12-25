@@ -1,7 +1,7 @@
 //! The queue page's props (014 contracts/owner-web.md): each order with its washes and dries, and
 //! each machine in use with the orders in it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 use serde::Serialize;
@@ -10,7 +10,9 @@ use super::MoneyResource;
 use super::sold_items::SoldItemResource;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
-use crate::models::{Machine, MachineKind, OrderName, Phone, SaleState, Shop, User};
+use crate::models::{
+    CatalogueItem, Machine, MachineKind, OrderName, Phone, SaleState, Shop, SoldItem, User,
+};
 use crate::services::PlugLive;
 use crate::services::order_replay::{RunNow, RunState, Stage};
 use crate::services::order_states::{self, OrderState};
@@ -163,6 +165,9 @@ impl OrderRow {
         let machines = Machine::query().filter(Machine::shop_id.eq(shop.id));
         let machines = machines.get().await?.into_iter();
         let machines: HashMap<Uuid, String> = machines.map(|m| (m.id, m.name)).collect();
+        let bought = orders.clone().flat_map(|o| &o.bought);
+        let bought = bought.flat_map(SoldItem::item_ids).collect::<HashSet<_>>();
+        let pictures = CatalogueItem::pictures(bought).await?;
         let rows = orders.map(|state| Self {
             id: state.order.id,
             number: state.order.number,
@@ -172,7 +177,7 @@ impl OrderRow {
             sold_ms: state.sale.ts_ms,
             last_entry: state.entries.last().map(|e| e.id),
             undoes_next: state.now.undoes_next,
-            items: SoldItemResource::list(&state.bought),
+            items: SoldItemResource::list(&state.bought, &pictures),
             runs: state
                 .now
                 .runs

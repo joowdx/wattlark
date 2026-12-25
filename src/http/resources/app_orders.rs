@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::Named;
 use super::orders::FOUND_MS;
-use super::sold_items::SoldItemResource;
+use super::sold_items::AppSoldItem;
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{
@@ -30,7 +30,7 @@ pub struct AppOrder {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     pub sold_ms: i64,
-    pub items: Vec<SoldItemResource>,
+    pub items: Vec<AppSoldItem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owed_minor: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -159,7 +159,7 @@ impl AppOrder {
                 number: state.order.number,
                 name: names.remove(&state.order.id),
                 sold_ms: state.sale.ts_ms,
-                items: SoldItemResource::list(&state.bought),
+                items: AppSoldItem::list(&state.bought),
                 owed_minor: state.owed_minor,
                 void: AppVoid::of(state.void),
                 entries: state.entries.iter().map(|e| known.entry(e)).collect(),

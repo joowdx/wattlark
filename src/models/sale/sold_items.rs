@@ -18,10 +18,19 @@ pub struct SoldItem {
     pub quantity: i64,
     /// The line's amount, or its share of the package's.
     pub amount_minor: i64,
-    /// The name of the package it was in.
-    pub package: Option<String>,
+    pub package: Option<SoldPackage>,
     /// The part of the sale's line that it was.
     pub part_id: Option<Uuid>,
+}
+
+/// The package that an item was in: a line of the sale.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoldPackage {
+    /// Tells two lines of one package apart.
+    pub line_no: i64,
+    pub item_id: Uuid,
+    pub name: String,
+    pub quantity: i64,
 }
 
 impl SoldItem {
@@ -77,6 +86,12 @@ impl SoldItem {
             .collect()
     }
 
+    /// The item itself and the package it was in.
+    pub fn item_ids(&self) -> impl Iterator<Item = Uuid> {
+        let package = self.package.as_ref().map(|p| p.item_id);
+        [self.item_id].into_iter().chain(package)
+    }
+
     /// Whether one of `items` is a wash or a dry.
     pub fn any_run(items: &[Self]) -> bool {
         items.iter().any(|i| i.kind.machine().is_some())
@@ -102,7 +117,12 @@ impl SoldItem {
             kind: part.item_kind,
             quantity: line.quantity * part.quantity,
             amount_minor,
-            package: Some(line.item_name.clone()),
+            package: Some(SoldPackage {
+                line_no: line.line_no,
+                item_id: line.item_id,
+                name: line.item_name.clone(),
+                quantity: line.quantity,
+            }),
             part_id: Some(part.id),
         }
     }

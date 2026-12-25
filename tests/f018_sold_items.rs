@@ -151,7 +151,7 @@ async fn f018_sc004_every_sale_is_read_as_what_it_really_sold(_app: Application)
             name: item.name.clone(),
             kind: item.kind,
             quantity: item.quantity,
-            package: item.package.clone(),
+            package: item.package.as_ref().map(|p| p.name.clone()),
         });
         assert_eq!(read.collect::<Vec<_>>(), case.sold, "{}", case.name);
         assert!(

@@ -32,13 +32,12 @@ impl ItemKind {
         }
     }
 
-    /// Its place on the counter: packages first, then in the order the work is done, a wash
-    /// before a dry (014 FR-026).
+    /// Its place on the counter: washing and drying first (014 FR-026), then packages (018 FR-010).
     fn place(self) -> u8 {
         match self {
-            Self::Package => 0,
-            Self::Washer => 1,
-            Self::Dryer => 2,
+            Self::Washer => 0,
+            Self::Dryer => 1,
+            Self::Package => 2,
             Self::Service => 3,
             Self::Product => 4,
         }

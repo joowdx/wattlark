@@ -227,13 +227,15 @@ async fn f018_as3_2_a_choice_is_set_up_and_sold_by_keyboard_in_a_narrow_window(a
     let counter = format!("/shops/{}/counter", f.shop);
     tab.open(&counter).await;
     let sale = "form[aria-label=\"New sale\"]";
-    let first = q(&format!("{sale} [aria-label=Items] button"));
-    tab.must(
-        format!("({first})?.textContent.includes('Full')"),
-        "the package is not first",
+    let on_sale = format!(
+        "[...document.querySelectorAll({:?})]",
+        format!("{sale} [aria-label=Items] button")
+    );
+    enter_on(
+        &tab,
+        &format!("{on_sale}.find(b => b.textContent.includes('Full'))"),
     )
     .await;
-    enter_on(&tab, &first).await;
     let pick = q(&format!("{sale} [role=combobox][id*=-pick-]"));
     tab.must(
         format!("({pick})?.textContent.includes('Item 03')"),
