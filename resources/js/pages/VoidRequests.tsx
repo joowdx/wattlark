@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { withDevice } from '@/lib/labels';
 import { soldContents } from '@/lib/packages';
+import { orderTitle } from '@/lib/queue';
 import { paymentUndoDecisions, voidDecisions } from '@/lib/routes';
 import { salesLayout } from '@/lib/sales';
 import type { SharedProps, VoidRequestRow } from '@/types';
@@ -130,11 +131,7 @@ function SaleRow({
     return (
         <Row
             picture={<SalePicture lines={sale.lines} />}
-            title={[
-                sale.order && `Order ${sale.order.number}`,
-                sold,
-                sale.total.text,
-            ]
+            title={[sale.order && orderTitle(sale.order), sold, sale.total.text]
                 .filter(Boolean)
                 .join(' · ')}
             actions={actions}

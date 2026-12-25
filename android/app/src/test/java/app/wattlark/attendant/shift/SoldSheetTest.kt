@@ -34,6 +34,7 @@ import app.wattlark.attendant.ui.shift.SoldSale
 import app.wattlark.attendant.ui.shift.words
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -213,6 +214,16 @@ class SoldSheetTest {
 
     private suspend fun ShiftViewModel.shown(isThere: (ShownShift) -> Boolean = { true }) =
         state.mapNotNull { (it.view as? ShiftView.Open)?.shown }.first(isThere)
+
+    @Test
+    fun f018_as4_8_the_rows_know_the_customers_name_without_a_connection() = runTest(timeout = 20.seconds) {
+        shop.hasInQueue(order("o28", 28, "Mira"))
+        shop.hasReleased(order("o27", 27, "Ben"))
+
+        val names = ShiftViewModel(container).state.map { it.names }.first { it.isNotEmpty() }
+
+        assertEquals(mapOf("o28" to "Mira", "o27" to "Ben"), names)
+    }
 
     private suspend fun ShiftViewModel.sold(tap: ShiftViewModel.() -> Unit): SoldSale {
         dismissSheet()

@@ -432,7 +432,7 @@ describe('Orders paid later', () => {
     it('f014 AS8-7 a shift lists what was not paid when it closed, and what it took for earlier orders', () => {
         const sold = {
             id: 's1',
-            order: { id: 'o27', number: 27 },
+            order: { id: 'o27', number: 27, name: null },
             ts_ms: open.opened_ms,
             total: peso(14_000),
         } as Sale;

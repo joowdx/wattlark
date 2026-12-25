@@ -87,7 +87,7 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
 const money = (minor: number, text: string) => ({ minor, text });
 const sale = {
     id: 'sale1',
-    order: { id: 'o27', number: 27 },
+    order: { id: 'o27', number: 27, name: 'Ana' },
     ts_ms: NOW - 60 * MIN,
     arrived_ms: NOW - 60 * MIN,
     time_certain: true,

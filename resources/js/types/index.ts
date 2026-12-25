@@ -492,7 +492,7 @@ export type SalePayment = {
 export type Sale = SalePayment & {
     id: string;
     /** Its order, when it sold a wash or a dry (014). */
-    order: OrderRef | null;
+    order: OrderMade | null;
     ts_ms: number;
     arrived_ms: number;
     time_certain: boolean;

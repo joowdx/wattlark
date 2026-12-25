@@ -93,4 +93,7 @@ private fun withoutLines(order: OrderRef, totalMinor: Long, orders: ShownOrders)
     )
 }
 
+internal val ShownOrders.names: Map<String, String>
+    get() = (queue + released).mapNotNull { (order) -> order.name?.let { order.id to it } }.toMap()
+
 private fun ShownOrders.find(order: OrderRef): ShownOrder? = (queue + released).find { it.order.id == order.id }

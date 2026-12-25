@@ -41,10 +41,11 @@ import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /**
  * One sale: what was sold, when and how it was paid, the owner's name when they sold it (011 AS1-6),
- * and its state when it is not simply recorded; [waiting] while the tablet still has to send it.
+ * and its state when it is not simply recorded; [waiting] while the tablet still has to send it. [customer] is the
+ * name of its order.
  */
 @Composable
-fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPictures, onOpen: () -> Unit, onMenu: () -> Unit) {
+fun SaleRow(sale: Sale, customer: String?, waiting: Boolean, shop: Shop, pictures: PriceListPictures, onOpen: () -> Unit, onMenu: () -> Unit) {
     val time = saleTime(sale, shop)
     val payment = howPaidText(sale.howPaid)
     val amount = formatMoney(sale.totalMinor, shop.currency)
@@ -54,7 +55,7 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPicture
         sale.taken?.undo?.label,
     ).map { stringResource(it) }.joinToString(" · ")
     val owner = sale.ownerName?.let { stringResource(R.string.sale_by_owner, it) }
-    val spoken = listOfNotNull(sale.words, "$time, $payment", owner, amount, state).joinToString(", ")
+    val spoken = listOfNotNull(sale.words, sale.order?.let { orderText(it, customer, ", ") }, "$time, $payment", owner, amount, state).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
@@ -70,6 +71,7 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPicture
                     Text(sale.words, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp).weight(1f, fill = !largeFont()))
                     Text(amount, style = MaterialTheme.typography.titleSmall)
                 }
+                sale.order?.let { Text(orderText(it, customer), style = MaterialTheme.typography.bodyMedium) }
                 Text("$time · $payment", style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
                 owner?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryText) }
                 if (waiting || sale.state != SaleState.Recorded || sale.taken?.undo != null) {

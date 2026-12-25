@@ -10,6 +10,7 @@ import SetupPicture from '@/components/SetupPicture';
 import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
 import { withDevice } from '@/lib/labels';
+import { orderTitle } from '@/lib/queue';
 import { paymentPhotos } from '@/lib/routes';
 import { salesLayout } from '@/lib/sales';
 import type {
@@ -184,7 +185,7 @@ function TakenAt({ sale, tz }: { sale: MethodSale; tz: string }) {
             />
             {sale.taken && sale.order && (
                 <span className="block text-sm text-muted-foreground">
-                    Order {sale.order.number}, paid later
+                    {orderTitle(sale.order)}, paid later
                 </span>
             )}
         </>

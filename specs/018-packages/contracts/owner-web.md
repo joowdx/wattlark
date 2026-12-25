@@ -57,6 +57,10 @@ Under a package's line, indented: `1 × Wash, 1 × Dry, 1 × Surf`, in one packa
 the Counter's day, void requests and held records. On Voids, where the whole sale is the title of a row, the contents
 stand under the title, before `Sold ...`, one line for each package: `Full: 1 × Wash, 1 × Dry, 1 × Surf`.
 
+**The order of a sale** has the customer's name: `Order 28 · Ana` in shifts, `No shift`, the Counter's day and void
+requests, `Order 28 · Ana, paid later` behind a method's total, and `28 Ana` under `Not paid when it closed`, as under
+`Paid for earlier orders`. Only the number without a name, or once it is erased.
+
 A held sale with `unknown_parts` says `Full never had these parts before this sale.` and can be accepted, as with an
 unknown price.
 
@@ -99,6 +103,7 @@ If the check on System finds a row without an entry, it names it `package part` 
 |---|---|
 | Prices, Counter | items of kind `package` with `parts[{ name, quantity, items[], usual }]` |
 | every sale line | `parts[{ item_id, item_name, item_kind, quantity, choice }]`, as in attendant-api, empty without a package |
+| every sale | `order` `{ id, number, name }`, name null when there is none or it is erased; the app's API keeps `{ id, number }` |
 | Items | `view`; rows of packages have `items[{ item_id, name, kind, icon, colour, quantity, amount, unpaid }]` |
 | stock entries | `package`, name or null |
 | held record | `wrong_parts` `{ item }`, the first package in it that never had its parts, or null; as `wrong_price` |

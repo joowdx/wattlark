@@ -193,12 +193,16 @@ describe('voids', () => {
             ...request(decided),
             reason: 'wrong order',
             payment,
-            sale: { ...sale, payment: 'later', order: { id: 'o', number: 27 } },
+            sale: {
+                ...sale,
+                payment: 'later',
+                order: { id: 'o', number: 27, name: 'Mira' },
+            },
         });
         render(<VoidRequests requests={[undo(false), undo(true)]} />);
 
         const [waiting, answered] = screen.getAllByRole('listitem');
-        expect(waiting.textContent).toContain('Order 27 · Wash');
+        expect(waiting.textContent).toContain('Order 27 · Mira · Wash');
         expect(waiting.textContent).toMatch(/Paid ₱60\.00, Cash, .*ben/);
         expect(waiting.textContent).toContain('ana asked to undo the payment');
         expect(answered.textContent).toContain(

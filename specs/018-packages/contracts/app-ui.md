@@ -46,6 +46,10 @@ before it. With a pick that is gone, its button is off and the message says to g
 
 Tapping a row opens the sheet; the menu button is where it was. TalkBack: the row is a button, `Show what was sold`.
 
+**The order in a row**: a sale with an order has a line of its own for it, `Order 28 · Ana`, under what was sold; a row
+under `Not paid` or `Paid for earlier orders` starts with it. The name is from the same place as the sheet's, so it is
+there without a connection; `Order 28` when the tablet has no name. TalkBack reads `Order 28, Ana`.
+
 **The sheet**, title `Sale`:
 
 1. Time and state: `Today, 2:41 PM`, with `Waiting to send`, `Void requested`, `Voided` or `Void rejected`;

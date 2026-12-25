@@ -141,6 +141,13 @@ export const orderText = ({
 }: Pick<OrderRow, 'number' | 'name'>) =>
     name ? `${number} ${name}` : `${number}`;
 
+/** The same with the word before it, where the list is not one of orders. */
+export const orderTitle = ({
+    number,
+    name,
+}: Pick<OrderRow, 'number' | 'name'>) =>
+    name ? `Order ${number} · ${name}` : `Order ${number}`;
+
 /** What a step names a run by. */
 export const runOf = ({ kind, no }: RunRow): RunSent => ({ kind, no });
 

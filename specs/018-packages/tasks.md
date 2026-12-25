@@ -430,6 +430,9 @@ its order and the stock of the picked product are as if it had been online.
   `src/actions/rebuild/first_entries.rs`: a second `carry_over` entry of the item, with the data of its set. Needs T031,
   T065
 - [X] T070 [P] Read every new text in `$WORDS`, `resources/js/` and `src/` against the contracts
+- [ ] T075 Add the customer's name to every list of sales (FR-031, AS4-8), tests first: `tests/f018_names.rs`,
+  `resources/js/__tests__/sale-names.test.tsx`, `SoldSheetTest.kt`; then `src/http/resources/sales.rs`, the web's lists
+  and `$APP/ui/shift/`. The user asked for it after T070
 - [ ] T071 Run every automated check of `specs/018-packages/quickstart.md`, the whole suites included; then a review of
   the whole change by a fresh reader against constitution II, III and VII and the contracts, and fix what it finds
 - [ ] T072 Do M2, M3 and steps 1 to 12 of `specs/018-packages/quickstart.md` by hand on a check server with a

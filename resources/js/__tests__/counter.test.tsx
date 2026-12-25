@@ -452,7 +452,7 @@ const record = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Record sale' }));
 
 const owners: Sale = {
-    order: { id: 'order-1', number: 27 },
+    order: { id: 'order-1', number: 27, name: null },
     id: 'sale-1',
     ts_ms: Date.UTC(2026, 11, 24, 2),
     arrived_ms: Date.UTC(2026, 11, 24, 2),

@@ -46,7 +46,7 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, o
         TextAndAmount(stringResource(R.string.sale_total), formatMoney(sold.totalMinor, shop.currency), Modifier.fillMaxWidth().padding(horizontal = ScreenMargin))
         Column(modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
             Text(howPaidText(sold.paid), style = MaterialTheme.typography.bodyLarge, color = if (sold.paid == HowPaid.NotPaid) AppColors.Warning else Color.Unspecified)
-            sold.order?.let { Fact(listOfNotNull(stringResource(R.string.order_spoken, it.number), sold.bagName).joinToString(" · ")) }
+            sold.order?.let { Fact(orderText(it, sold.bagName)) }
             sold.owner?.let { Fact(stringResource(R.string.sold_by_owner, it)) }
         }
     }
