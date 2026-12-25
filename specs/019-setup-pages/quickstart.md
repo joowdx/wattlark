@@ -87,6 +87,20 @@ Look at 360, 768 and 1280 px wide.
 
 Steps 4 to 6 and 8 to 10 need a real plug on the network, or the test server's made-up ones (`cargo test f019` uses those).
 
+**Results (2026-12-25, on master)**: steps 1, 2, 3 and 5 done by hand on `wattlark-check`, which has no plug.
+
+- 1 and 2: the tabs are at the same place on all seven pages, at 360, 768 and 1280 px, also with a shop name of 60
+  letters. That name ends in "…" at 360 px and is whole at 768 px.
+- 3: a shop without an account shows only Add account. With one, Scan the network and Add by hand are there.
+- 5: scanning 127.0.0.1 found nothing and said what to try. Scan again kept the address; Escape went back to the button.
+- 7: Plugs opened with `#scan` had the form open and the address field ready. Its address then had no `#scan`, so
+  loading it again does not open the form.
+- 4, 6, 8, 9, 10, 11 and the two links of 7 need a plug. The browser tests do them in Chrome with made-up plugs:
+  `f019_as3_4`, `f019_as3_6`, `f019_as4_10`, `f019_as4_4` and `f019_as4_7`, `f019_as4_9`, `f019_as2_6` and
+  `f019_as3_8`; without a mouse `f019_sc002_the_same_by_keyboard_alone` and `f019_as4_4`. They were not done by hand
+  with a real plug.
+- 12: not done, it needs a real phone.
+
 ## The owner's check
 
 - SC-007: accepts the finished pages beside the three mock-ups as the same design.

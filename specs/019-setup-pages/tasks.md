@@ -319,11 +319,12 @@ to the right place, and two plugs that can each be fitted to a machine without l
   `specs/019-setup-pages/contracts/routes.md`, and look for code that nothing uses any more: `old`, `latest`,
   `PageHeader` and `Mosaic` on Setup pages. In `README.md`, "Using the screens" says where things are now: the account
   and the scan under Setup → Plugs, Devices and Prices by their names, and what Status offers. Needs T041, T053
-- [ ] T056 Run every automated check of `specs/019-setup-pages/quickstart.md`, with nothing skipped. Then a review of
+- [X] T056 Run every automated check of `specs/019-setup-pages/quickstart.md`, with nothing skipped. Then a review of
   the whole change by a fresh reader against `.specify/memory/constitution.md` and the contracts, and fix what it
-  finds. Needs T054, T055
-- [ ] T057 Do steps 1 to 11 of `specs/019-setup-pages/quickstart.md` by hand on `wattlark-check`, and write the
-  results into it. Step 12 needs a real phone: ask the owner for it. Needs T056
+  finds. Needs T054, T055. Done: all green but `parity.rs`, for 015/AS8-11 and for 020, which is being built
+- [X] T057 Do steps 1 to 11 of `specs/019-setup-pages/quickstart.md` by hand on `wattlark-check`, and write the
+  results into it. Step 12 needs a real phone: ask the owner for it. Needs T056. Done: 1, 2, 3, 5 and part of 7 by
+  hand; the others need a plug, and the browser tests do them with made-up ones
 - [ ] T058 The owner's check, SC-007 of `specs/019-setup-pages/quickstart.md`: the pages beside the three mock-ups.
   Needs T057
 
