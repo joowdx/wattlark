@@ -171,7 +171,7 @@ impl OrderRow {
             since_ms: state.now.since_ms,
             sold_ms: state.sale.ts_ms,
             last_entry: state.entries.last().map(|e| e.id),
-            undoes_next: state.now.undoes_next,
+            undoes_next: state.now.laundry.as_ref().and_then(|l| l.undoes_next),
             items: SoldItemResource::list(&state.bought),
             runs: state
                 .now

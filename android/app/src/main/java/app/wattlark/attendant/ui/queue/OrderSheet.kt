@@ -169,7 +169,7 @@ private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, nowM
     Pills {
         if (canPack && !packIsNext) OutlinedPill(stringResource(R.string.order_packed), viewModel::pack, enabled = enabled)
         if (canPack) OutlinedPill(stringResource(R.string.order_release_now), viewModel::release, enabled = enabled)
-        if (order.now.undoesNext != null) OutlinedPill(stringResource(R.string.order_undo_last), viewModel::undoLast, enabled = enabled)
+        if (order.now.laundry?.undoesNext != null) OutlinedPill(stringResource(R.string.order_undo_last), viewModel::undoLast, enabled = enabled)
         SaleSteps(order, mayAskVoid, enabled, viewModel)
     }
 }

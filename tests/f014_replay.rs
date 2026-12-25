@@ -1,7 +1,7 @@
 //! Spec 014: what its steps make of an order, over the examples that the app's tests read too.
 
 use app::services::order_replay::{
-    Entry, NoEffect, OrderNow, Outcome, Run, RunNow, RunState, Sold, Step, replay,
+    Entry, NoEffect, OrderNow, Outcome, PartNow, Run, RunNow, RunState, Sold, Step, replay,
 };
 use laravel::str::Uuid;
 use serde::Deserialize;
@@ -22,7 +22,8 @@ struct Example {
     runs: Value,
     stage: Value,
     since_ms: i64,
-    undoes_next: Option<u128>,
+    laundry: Value,
+    services: Value,
     no_effect: Value,
     taken_back: Value,
     handled: bool,
@@ -106,6 +107,16 @@ fn run_json(now: &RunNow) -> Value {
     run
 }
 
+fn part_json(part: &Option<PartNow>) -> Value {
+    part.as_ref().map_or(Value::Null, |part| {
+        json!({
+            "stage": part.stage,
+            "since_ms": part.since_ms,
+            "undoes_next": part.undoes_next.map(|id| id.as_u128() as u64),
+        })
+    })
+}
+
 fn no_effect(now: &OrderNow) -> Value {
     let found = now
         .outcomes
@@ -147,8 +158,12 @@ fn f014_as2_10_each_order_is_in_the_stage_its_steps_say() {
         assert_eq!(now.since_ms, example.since_ms, "{what}: since");
         let runs: Value = now.runs.iter().map(run_json).collect();
         assert_eq!(runs, example.runs, "{what}: runs");
-        let undoes = now.undoes_next.map(|id| id.as_u128());
-        assert_eq!(undoes, example.undoes_next, "{what}: undone next");
+        assert_eq!(part_json(&now.laundry), example.laundry, "{what}: laundry");
+        assert_eq!(
+            part_json(&now.services),
+            example.services,
+            "{what}: services"
+        );
         assert_eq!(no_effect(&now), example.no_effect, "{what}: without effect");
         assert_eq!(taken_back(&now), example.taken_back, "{what}: taken back");
         assert_eq!(now.handled, example.handled, "{what}: handled");

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::{
-    Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Stay, Step,
+    Entry, NoEffect, Outcome, PartNow, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Stay, Step,
 };
 use crate::models::{MachineKind, Others, Running};
 
@@ -14,6 +14,7 @@ pub(super) struct Replay {
     released: bool,
     pub(super) handled: bool,
     pub(super) since_ms: i64,
+    /// The last step that did something.
     pub(super) last: Option<Uuid>,
     pub(super) stays: Vec<Stay>,
     pub(super) said: Vec<Said>,
@@ -257,6 +258,14 @@ impl Replay {
 
     fn any(&self, state: RunState) -> bool {
         self.runs.iter().any(|r| r.state == state)
+    }
+
+    pub(super) fn laundry(&self) -> Option<PartNow> {
+        (!self.runs.is_empty()).then(|| PartNow {
+            stage: self.stage(),
+            since_ms: self.since_ms,
+            undoes_next: self.last,
+        })
     }
 
     /// The earliest stage with something to do.

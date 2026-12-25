@@ -49,7 +49,7 @@ impl OrderState {
 
     /// The step it was released by; None while it is not.
     pub fn release(&self) -> Option<&QueueEntry> {
-        let last = self.now.undoes_next?;
+        let last = self.now.parts().find_map(|part| part.undoes_next)?;
         let entry = self.entries.iter().find(|e| e.id == last)?;
         (self.now.stage == Stage::Released).then_some(entry)
     }

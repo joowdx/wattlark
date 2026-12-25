@@ -309,7 +309,7 @@ private fun JsonObject.already() =
  * A release needs a [reason], also right after it.
  */
 private fun ShownOrder.undo(reason: String? = BY_MISTAKE.takeIf { now.stage == Stage.Released }): Entry.StepUndone? =
-    now.undoesNext?.let { Entry.StepUndone(which, after, which(it), reason) }
+    now.laundry?.undoesNext?.let { Entry.StepUndone(which, after, which(it), reason) }
 
 private const val BY_MISTAKE = "Tapped by mistake"
 

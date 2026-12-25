@@ -31,16 +31,21 @@ sealed interface Outcome {
 /** [putInMs] is when it was first put in a machine. */
 data class RunNow(val run: Run, val state: RunState, val machine: Ref? = null, val putInMs: Long? = null, val reason: String? = null)
 
+/** How far the laundry or the services of an order are. An undo takes back everything recorded with [undoesNext]. */
+data class PartNow(val stage: Stage, val sinceMs: Long, val undoesNext: OrderEntry?)
+
 /**
- * [runs] are the washes first, by number. An undo takes back everything recorded with [undoesNext].
+ * [laundry] is null when no wash and no dry was sold, [services] when no tracked service was (021 research R13).
+ * [stage] is that of the part with the most left to do. [runs] are the washes first, by number.
  * [handled] says that a run was put in or the order was packed, and that was not taken back.
  * [outcomes] says by its id what came of each entry, in the order they were made.
  */
 data class OrderNow(
-    val runs: List<RunNow>,
+    val laundry: PartNow?,
+    val services: PartNow?,
     val stage: Stage,
     val sinceMs: Long,
-    val undoesNext: OrderEntry?,
+    val runs: List<RunNow>,
     val handled: Boolean,
     val outcomes: Map<String, Outcome>,
 )
@@ -67,10 +72,11 @@ fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {
     }
     val replayed = Replay(sold, standing)
     return OrderNow(
-        runs = replayed.runs,
+        laundry = replayed.laundry,
+        services = null,
         stage = replayed.stage,
         sinceMs = replayed.sinceMs,
-        undoesNext = replayed.last,
+        runs = replayed.runs,
         handled = replayed.handled,
         outcomes = sorted.associate { it.id to (undos[it.id] ?: replayed.outcomes[it.id] ?: Outcome.TakenBack) },
     )
@@ -86,6 +92,7 @@ private class Replay(sold: Sold, standing: List<OrderEntry>) {
         private set
     var handled = false
         private set
+    val laundry get() = if (runs.isEmpty()) null else PartNow(stage, sinceMs, last)
     val outcomes = mutableMapOf<String, Outcome>()
     private var packed = false
     private var released = false

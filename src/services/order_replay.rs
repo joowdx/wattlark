@@ -159,14 +159,26 @@ pub struct RunNow {
     pub reason: Option<String>,
 }
 
+/// How far the laundry or the services of an order are (021 research R13).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OrderNow {
-    /// Washes first, by number.
-    pub runs: Vec<RunNow>,
+pub struct PartNow {
     pub stage: Stage,
     pub since_ms: i64,
-    /// The last step that did something; its submission is what an undo takes back.
+    /// Its last step that did something; the submission of it is what an undo takes back.
     pub undoes_next: Option<Uuid>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OrderNow {
+    /// None when no wash and no dry was sold.
+    pub laundry: Option<PartNow>,
+    /// None when no tracked service was sold.
+    pub services: Option<PartNow>,
+    /// That of the part with the most left to do.
+    pub stage: Stage,
+    pub since_ms: i64,
+    /// Washes first, by number.
+    pub runs: Vec<RunNow>,
     /// A run was put in or the order was packed, and that was not taken back.
     pub handled: bool,
     /// Without what was taken back. The last one of a run is where it is or was last.
@@ -178,6 +190,10 @@ pub struct OrderNow {
 }
 
 impl OrderNow {
+    pub fn parts(&self) -> impl Iterator<Item = &PartNow> {
+        self.laundry.iter().chain(&self.services)
+    }
+
     pub fn outcome(&self, entry: Uuid) -> Option<Outcome> {
         let (_, outcome) = self.outcomes.iter().find(|(id, _)| *id == entry)?;
         Some(*outcome)
@@ -222,9 +238,10 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
     };
     OrderNow {
         outcomes: sorted.iter().map(|e| (e.id, outcome(e.id))).collect(),
+        laundry: replayed.laundry(),
+        services: None,
         stage: replayed.stage(),
         since_ms: replayed.since_ms,
-        undoes_next: replayed.last,
         handled: replayed.handled,
         stays: replayed.stays,
         said: replayed.said,

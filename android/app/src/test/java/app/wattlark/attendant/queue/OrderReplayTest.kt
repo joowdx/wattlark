@@ -28,7 +28,8 @@ class OrderReplayTest {
         val runs: List<ExpectedRun>,
         val stage: String,
         @SerialName("since_ms") val sinceMs: Long,
-        @SerialName("undoes_next") val undoesNext: Int? = null,
+        val laundry: ExpectedPart?,
+        val services: ExpectedPart?,
         @SerialName("no_effect") val noEffect: List<Refused>,
         @SerialName("taken_back") val takenBack: List<Int>,
         val handled: Boolean,
@@ -60,6 +61,13 @@ class OrderReplayTest {
     }
 
     @Serializable
+    private data class ExpectedPart(
+        val stage: String,
+        @SerialName("since_ms") val sinceMs: Long,
+        @SerialName("undoes_next") val undoesNext: Int?,
+    )
+
+    @Serializable
     private data class ExpectedRun(
         val kind: MachineKind,
         val no: Int,
@@ -87,7 +95,8 @@ class OrderReplayTest {
             assertEquals("$what: stage", example.stage, now.stage.wire)
             assertEquals("$what: since", example.sinceMs, now.sinceMs)
             assertEquals("$what: runs", example.runs, now.runs.map { it.expected() })
-            assertEquals("$what: undone next", example.undoesNext?.toString(), now.undoesNext?.id)
+            assertEquals("$what: laundry", example.laundry, now.laundry?.expected())
+            assertEquals("$what: services", example.services, now.services?.expected())
             assertEquals("$what: without effect", example.noEffect, now.outcomes.mapNotNull { (id, outcome) -> (outcome as? Outcome.NoEffect)?.let { Refused(id.toInt(), it.why.wire) } })
             assertEquals("$what: taken back", example.takenBack, now.outcomes.filterValues { it == Outcome.TakenBack }.keys.map { it.toInt() })
             assertEquals("$what: handled", example.handled, now.handled)
@@ -103,6 +112,8 @@ class OrderReplayTest {
         assertEquals(Outcome.NoEffect(Why.NoSuchRun), now.outcomes["1"])
         assertTrue(now.runs.all { it.state == RunState.Waiting })
     }
+
+    private fun PartNow.expected() = ExpectedPart(stage.wire, sinceMs, undoesNext?.id?.toInt())
 
     private fun RunNow.expected() = ExpectedRun(run.kind, run.no, state.wire, machine?.id?.toInt(), putInMs, reason)
 

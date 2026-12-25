@@ -71,4 +71,4 @@ fun releasedText(ms: Long, by: String?, nowMs: Long, timeZone: String): String {
 }
 
 /** The step that released it; its [OrderEntry.reason] is there when it was early or offline. */
-private val ShownOrder.release: OrderEntry? get() = now.undoesNext?.takeIf { it.step == QueueStep.Released }
+private val ShownOrder.release: OrderEntry? get() = now.laundry?.undoesNext?.takeIf { it.step == QueueStep.Released }

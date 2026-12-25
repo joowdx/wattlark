@@ -115,7 +115,7 @@ class ShownQueueTest {
 
         val gone = shown.orders.first().released.first()
         assertEquals(30L, gone.order.number)
-        assertEquals("Ana", gone.now.undoesNext?.by)
+        assertEquals("Ana", gone.now.laundry?.undoesNext?.by)
         assertEquals("each record waits once", 5, gone.unsent.size)
     }
 
@@ -123,7 +123,7 @@ class ShownQueueTest {
     fun f014_as6_1_a_step_not_sent_is_undone_by_its_record() = runTest {
         val order = Which(id = "o1")
         val key = made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
-        val last = order(27).now.undoesNext!!
+        val last = order(27).now.laundry?.undoesNext!!
 
         assertEquals(Which(key = key), order(27).which(last))
         assertNull("the server gave no step yet", order(27).after)
@@ -135,7 +135,7 @@ class ShownQueueTest {
     @Test
     fun f014_as3_5_a_released_order_comes_back_when_the_release_is_undone() = runTest {
         val shownReleased = shown.orders.first().released.single()
-        val release = shownReleased.which(shownReleased.now.undoesNext!!)
+        val release = shownReleased.which(shownReleased.now.laundry?.undoesNext!!)
 
         made(Entry.StepUndone(shownReleased.which, shownReleased.after, release, "Wrong order"))
 

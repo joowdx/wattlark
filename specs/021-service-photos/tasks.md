@@ -97,7 +97,7 @@ asked. US5 comes before US4 because photos must not be kept without an end.
   `src/models/sale/sold_items.rs`, per `data-model.md` `sale_lines.tracked`, `sale_lines.no_photo`,
   `sale_line_parts.tracked`, `sale_line_parts.no_photo`. New cases in `tests/fixtures/sold_items.json`, read by
   `tests/f018_sold_items.rs` and `$UNIT/queue/SoldItemsTest.kt`. Needs T004
-- [ ] T008 Give the replay two parts (research R13), with only the laundry in it: `OrderNow` in
+- [X] T008 Give the replay two parts (research R13), with only the laundry in it: `OrderNow` in
   `src/services/order_replay.rs` holds an optional laundry and an optional services part and the stage of the order;
   `src/services/order_replay/applying.rs` stays the laundry's. `tests/fixtures/queue_orders.json` names the stage of
   each part, and the same is done in `$APP/queue/OrderReplay.kt`. Every reader takes the laundry's stage where it means
