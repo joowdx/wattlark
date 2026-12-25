@@ -212,7 +212,8 @@ async fn f017_as1_6_the_tablet_reads_until_when_the_old_run_may_show(app: Applic
     let marked = c.stored(&app, 1, &[step]).await;
     let put_in_ms = order(1).await.entries[0].ts_ms;
     let load = json!({
-        "id": c.washer2.id, "state": "running", "since_ms": old, "again": false,
+        "run": { "kind": "washer", "no": 1 }, "id": c.washer2.id,
+        "state": "running", "since_ms": old, "again": false,
         "old_run_until_ms": put_in_ms + 10 * MINUTE,
     });
     assert_eq!(marked["entries"][0]["running"], "stopped");
@@ -262,4 +263,75 @@ async fn f017_as1_6_an_undo_that_did_nothing_takes_no_answer_back(app: Applicati
     let queue = QueueView::of(kit.pos.shop.id).await.unwrap();
     assert_eq!(queue.finished_ms(order.order.id, load), None);
     assert!(!queue.started_again(order.order.id, load));
+}
+
+/// Two answers of the same moment: the one that came last is the last word.
+#[laravel::test]
+async fn f017_as1_6_answers_of_one_moment_count_as_they_came(app: Application) {
+    let (kit, ana, from) = hour(&app).await;
+    let washer = &kit.pos.washer;
+    let on = plugged(&app, &kit.pos.shop, washer, from).await;
+    on.starts(from).await;
+    let at = |minute: i64| from + minute * MINUTE;
+    let answer = |running: &str| {
+        let mut step = put_in("washer", 1, washer.id);
+        step["running"] = json!(running);
+        step
+    };
+    let sold = [
+        ana.record(1, "shift_open", at(0), opening()),
+        ana.record(2, "sale", at(1), laundry(&kit, 1, 1, 1, 0)),
+        ana.record(3, "sale", at(2), laundry(&kit, 1, 2, 1, 0)),
+    ];
+    assert_eq!(outcomes(&app, &sold).await, ["stored"; 3]);
+    // The order that was sold last answered first.
+    for (seq, sale, running) in [(4, 3, "stopped"), (5, 2, "in_it")] {
+        let step = ana.record(seq, "queue", at(20), marks(sale, &[answer(running)]));
+        assert_eq!(outcomes(&app, &[step]).await, ["stored"]);
+        app.travel(1.seconds());
+    }
+    let ended = at(18);
+    on.ends(from, ended).await;
+
+    let run = order(1).await.now.runs[0].run;
+    let queue = QueueView::of(kit.pos.shop.id).await.unwrap();
+    let finished = async |number| queue.finished_ms(order(number).await.order.id, run);
+    assert_eq!(finished(1).await, Some(ended));
+    assert_eq!(finished(2).await, None);
+}
+
+/// The second wash went in while the machine ran once more after the first one.
+#[laravel::test]
+async fn f017_as1_6_the_tablet_reads_what_the_machine_did_for_each_load(app: Application) {
+    let c = Counter::open(&app).await;
+    let mut sale = laundry(&c.kit, 1, 1, 2, 0);
+    let fields = sale.as_object_mut().unwrap();
+    fields.remove("shift");
+    fields.remove("order_number");
+    stored(&app, &c.token, "sale", sale).await;
+    let on = c.free(&app).await;
+    let wash = |no, answers: Value| {
+        let mut step = c.put_in(&answers);
+        step["run"]["no"] = json!(no);
+        step
+    };
+    c.stored(&app, 3, &[wash(1, json!({}))]).await;
+    let first = now_ms();
+    on.starts(first).await;
+    app.travel(40.minutes());
+    on.ends(first, now_ms()).await;
+    app.travel(5.minutes());
+    let again = now_ms();
+    on.starts(again).await;
+    app.travel(1.minutes());
+    let marked = c
+        .stored(&app, 3, &[wash(2, json!({ "running": "in_it" }))])
+        .await;
+    let load = |no: i64, started_again: bool| {
+        json!({
+            "run": { "kind": "washer", "no": no }, "id": c.washer2.id,
+            "state": "running", "since_ms": again, "again": started_again,
+        })
+    };
+    assert_eq!(marked["machines"], json!([load(1, true), load(2, false)]));
 }

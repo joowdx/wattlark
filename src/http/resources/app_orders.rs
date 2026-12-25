@@ -14,7 +14,7 @@ use crate::models::{
     Machine, MachineKind, Order, OrderName, QueueEntry, QueueStep, Running, SaleState, Shop, User,
 };
 use crate::services::PlugLive;
-use crate::services::order_replay::{Run, RunState};
+use crate::services::order_replay::{Run, RunNow, RunState};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 
@@ -71,9 +71,10 @@ pub struct AppEntry {
     pub by: Option<String>,
 }
 
-/// What a machine that holds a run of the order does.
+/// A run of the order in a machine, and what that machine does.
 #[derive(Debug, Serialize)]
 pub struct AppLoad {
+    pub run: Run,
     pub id: Uuid,
     /// None when the plug does not say. Why it does not is never sent (010 AS8-11).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -193,14 +194,8 @@ fn loads(
 ) -> Vec<AppLoad> {
     let id = state.order.id;
     let runs = state.now.runs.iter().filter(|r| r.state == RunState::In);
-    let mut loads: Vec<AppLoad> = Vec::new();
-    for now in runs {
-        let (Some(machine), Some(put_in)) = (now.machine, now.put_in) else {
-            continue;
-        };
-        if loads.iter().any(|l| l.id == machine) {
-            continue;
-        }
+    let load = |now: &RunNow| {
+        let (machine, put_in) = (now.machine?, now.put_in?);
         let running = status
             .get(&machine)
             .filter(|s| s.code == StatusCode::Running);
@@ -210,15 +205,16 @@ fn loads(
             (None, Some(ms)) => (Some(LoadState::Finished), ms),
             (None, None) => (None, put_in.ms),
         };
-        loads.push(AppLoad {
+        Some(AppLoad {
+            run: now.run,
             id: machine,
             state,
             since_ms,
             again: view.started_again(id, now.run),
             old_run_until_ms: view.old_run_until_ms(id, now.run),
-        });
-    }
-    loads
+        })
+    };
+    runs.filter_map(load).collect()
 }
 
 struct Known {

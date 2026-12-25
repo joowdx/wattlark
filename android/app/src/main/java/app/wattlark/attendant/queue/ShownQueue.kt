@@ -29,6 +29,9 @@ data class ShownOrder(val order: Order, val now: OrderNow, val machines: List<Lo
 
     val whichSale: Which get() = order.saleId?.let { Which(id = it) } ?: Which(key = order.key)
 
+    /** What the machine that it is in does; null when nobody knows. */
+    fun loadOf(run: RunNow): Load? = machines.find { it.run == run.run }
+
     fun which(entry: OrderEntry) = if (entry.key in unsent) Which(key = entry.key) else Which(id = entry.id)
 
     /** By how its number starts, or by any part of its name, as on the web. */
@@ -70,8 +73,8 @@ private fun <T> given(answer: LastAnswer<T>?, orders: (T) -> List<Order>): List<
 
 private fun Edited.shown(away: Boolean): ShownOrder {
     val now = order.now
-    val holding = now.runs.filter { it.state == RunState.In }.mapNotNull { it.machine?.id }.toSet()
-    return ShownOrder(order, now, order.machines.orEmpty().filter { !away && it.id in holding }, after, unsent)
+    val inside = now.runs.filter { it.state == RunState.In }.associate { it.run to it.machine?.id }
+    return ShownOrder(order, now, order.machines.orEmpty().filter { !away && inside[it.run] == it.id }, after, unsent)
 }
 
 private fun List<Edited>.after(record: KeptRecord, time: MadeTime, isNew: Boolean): List<Edited> {

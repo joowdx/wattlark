@@ -128,6 +128,8 @@ pub struct PutIn {
 pub struct WentIn {
     pub ms: i64,
     pub running: Option<Running>,
+    /// With clothes that were in it already.
+    pub together: bool,
 }
 
 /// What a step said by itself of a machine that ran (017 research R4).
@@ -135,6 +137,7 @@ pub struct WentIn {
 pub struct Said {
     pub machine: Uuid,
     pub ms: i64,
+    pub arrived_ms: i64,
     pub running: Running,
 }
 

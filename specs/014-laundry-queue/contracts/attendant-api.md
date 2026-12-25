@@ -26,7 +26,7 @@ queue.
         { "id": "…", "key": "…", "step": "put_in", "run": { "kind": "washer", "no": 1 },
           "machine": { "id": "…", "name": "Washer 2" }, "ts_ms": 1766571000000 }
       ],
-      "machines": [ { "id": "…", "state": "finished", "since_ms": 1766573000000, "again": false } ]
+      "machines": [ { "run": { "kind": "washer", "no": 1 }, "id": "…", "state": "finished", "since_ms": 1766573000000, "again": false } ]
     }
   ]
 }
@@ -38,7 +38,7 @@ queue.
 | `key` | the sale's record key when it came from this tablet, else missing |
 | `name`, `owed_minor`, `void` | missing when there is none; `void` is `requested` or `voided` |
 | `entries` | in the order the replay uses; `reason` where there is one; `undoes`, an entry's id, only on `undo`; `by` only on `released` |
-| `machines` | for each machine a run is in: its state, `running` or `finished`, left out when the plug does not say (010 AS8-11), and `again` when it started again (R5) |
+| `machines` | for each run that is in a machine: the `run`, the machine's `id`, its state, `running` or `finished`, left out when the plug does not say (010 AS8-11), and `again` when it started again (R5) |
 
 No seller, no payment and no amount but `owed_minor` (FR-015).
 

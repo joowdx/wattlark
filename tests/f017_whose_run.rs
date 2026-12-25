@@ -3,6 +3,7 @@
 mod f017_common;
 
 use app::models::Order;
+use app::services::PollState;
 use f017_common::*;
 use laravel::inertia::AssertablePage;
 use laravel::testing::prelude::*;
@@ -326,6 +327,58 @@ async fn f017_as1_9_moved_away_and_back_keeps_what_was_said(app: Application) {
     shows(&l.page().await, Some(ended), false, None);
 }
 
+/// The run that had just ended when they went in is theirs, also after they were somewhere else.
+#[laravel::test]
+async fn f017_as1_9_moved_away_and_back_keeps_the_run_that_had_ended(app: Application) {
+    let l = Load::after(&app, "in_it").await;
+    let ended = l.put_in_ms - MIN;
+    l.f.wait(5 * MIN);
+    l.on.ends(l.old, ended).await;
+    for machine in [&l.f.p.washer, &l.f.washer2] {
+        l.f.marked(&l.order, &[moved(wash(1), machine)]).await;
+    }
+    shows(&l.page().await, Some(ended), false, None);
+    l.f.wait(10 * MIN);
+    l.on.starts(l.f.now()).await;
+    shows(&l.page().await, Some(ended), true, None);
+}
+
+#[laravel::test]
+async fn f017_as1_9_moved_away_and_back_it_is_in_the_run_it_was_moved_to(app: Application) {
+    corrected(&app, "in_it").await;
+}
+
+#[laravel::test]
+async fn f017_as1_9_moved_away_and_back_after_it_had_stopped_the_next_is_its_own(app: Application) {
+    corrected(&app, "stopped").await;
+}
+
+/// Put in Washer 1 by mistake, then moved to Washer 2 with an answer, which still counts when it is
+/// moved away and back: the runs that Washer 2 had before are nobody's here.
+async fn corrected(app: &Application, answer: &str) {
+    let f = floor(app).await;
+    let on = f.free(&f.washer2).await;
+    let before = on.starts(f.now() - 30 * MIN).await;
+    let order = f.sell(1, 0, None).await;
+    f.marked(&order, &[put_in(wash(1), &f.p.washer)]).await;
+    f.wait(10 * MIN);
+    on.ends(before, f.now()).await;
+    f.wait(10 * MIN);
+    let own = on.starts(f.now()).await;
+    f.wait(10 * MIN);
+    let to = said(moved(wash(1), &f.washer2), answer);
+    f.marked(&order, &[to]).await;
+    f.wait(30 * MIN);
+    let ended = f.now();
+    on.ends(own, ended).await;
+    f.wait(10 * MIN);
+    shows(&f.page().await, Some(ended), false, None);
+    for machine in [&f.p.washer, &f.washer2] {
+        f.marked(&order, &[moved(wash(1), machine)]).await;
+    }
+    shows(&f.page().await, Some(ended), false, None);
+}
+
 /// What was said while it was away is about a later run, and not about those it had here.
 #[laravel::test]
 async fn f017_as1_9_moved_back_what_had_ended_long_before_stays_its_own(app: Application) {
@@ -427,4 +480,73 @@ async fn f017_as1_5_both_are_in_it_takes_no_run_before_the_stopped_one(app: Appl
     f.marked(&second, &[both_in(&f)]).await;
     on.ends(short, f.now() - MIN).await;
     both_show(&f.page().await, None, None);
+}
+
+/// The plug was away when the first one's went in, so nobody was asked; the run had just ended.
+#[laravel::test]
+async fn f017_as1_5_both_are_in_it_is_as_it_is_for_the_one_that_was_in_it(app: Application) {
+    let b = Both::in_a_run_that_had_ended(&app).await;
+    both_show(&b.f.page().await, None, None);
+    let ended = b.run_of(40 * MIN).await;
+    both_show(&b.f.page().await, Some(ended), None);
+
+    // Also when nothing of the first one is in the queue any more.
+    let given = [step("packed"), step("released")];
+    b.f.marked(&b.first, &given).await;
+    let page = b.f.page().await;
+    page.equals("orders.0.number", b.second.number);
+    shows(&page, Some(ended), false, None);
+}
+
+/// "Still in it" about the first one says nothing of the second.
+#[laravel::test]
+async fn f017_as1_5_both_are_in_it_stays_so_when_one_is_still_in_it(app: Application) {
+    let b = Both::in_a_run_that_had_ended(&app).await;
+    let ended = b.run_of(40 * MIN).await;
+    b.f.wait(MIN);
+    b.on.starts(b.f.now()).await;
+    b.f.wait(MIN);
+    b.f.marked(&b.first, &[on("still_in", wash(1))]).await;
+    let page = b.f.page().await;
+    shows(&page, None, false, None);
+    page.equals("orders.1.runs.0.finished_ms", ended)
+        .equals("orders.1.runs.0.again", true);
+}
+
+struct Both<'a> {
+    f: Floor<'a>,
+    on: Plugged,
+    first: Order,
+    second: Order,
+}
+
+impl<'a> Both<'a> {
+    async fn in_a_run_that_had_ended(app: &'a Application) -> Self {
+        let f = floor(app).await;
+        let (on, old) = f.running(&f.washer2).await;
+        on.goes_offline(app, f.now()).await;
+        let ended = f.now();
+        f.wait(40 * SEC);
+        let first = f.sell(1, 0, None).await;
+        f.marked(&first, &[put_in(wash(1), &f.washer2)]).await;
+        on.is(app, PollState::Recording, None, f.now()).await;
+        let second = f.sell(1, 0, None).await;
+        f.marked(&second, &[both_in(&f)]).await;
+        f.wait(5 * MIN);
+        on.ends(old, ended).await;
+        Self {
+            f,
+            on,
+            first,
+            second,
+        }
+    }
+
+    /// Washer 2 runs for `ms` from now; returns when it ended.
+    async fn run_of(&self, ms: i64) -> i64 {
+        let started = self.on.starts(self.f.now()).await;
+        self.f.wait(ms);
+        self.on.ends(started, self.f.now()).await;
+        self.f.now()
+    }
 }

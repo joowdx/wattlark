@@ -313,7 +313,7 @@ class ApiResultTest {
                         id = "o1", saleId = "s9", key = "k1", number = 27, name = "Ana", soldMs = 1_000, washes = 1, dries = 1,
                         owedMinor = 14_000, void = OrderVoid.Requested,
                         entries = listOf(OrderEntry("e1", "k2", QueueStep.PutIn, washer, Ref("w2", "Washer 2"), tsMs = 2_000)),
-                        machines = listOf(Load("w2", LoadState.Finished, sinceMs = 3_000, again = false), Load("w3", sinceMs = 2_000, again = true)),
+                        machines = listOf(Load(washer, "w2", LoadState.Finished, sinceMs = 3_000, again = false), Load(washer, "w3", sinceMs = 2_000, again = true)),
                     ),
                     Order(id = "o2", number = 28, soldMs = 1_500, washes = 0, dries = 1),
                 ),
@@ -390,7 +390,7 @@ class ApiResultTest {
         const val QUEUE = """{"revision":12,"orders":[
             {"id":"o1","sale_id":"s9","key":"k1","number":27,"name":"Ana","sold_ms":1000,"washes":1,"dries":1,"owed_minor":14000,"void":"requested",
                 "entries":[{"id":"e1","key":"k2","step":"put_in","run":{"kind":"washer","no":1},"machine":{"id":"w2","name":"Washer 2"},"ts_ms":2000}],
-                "machines":[{"id":"w2","state":"finished","since_ms":3000,"again":false},{"id":"w3","since_ms":2000,"again":true}]},
+                "machines":[{"run":{"kind":"washer","no":1},"id":"w2","state":"finished","since_ms":3000,"again":false},{"run":{"kind":"washer","no":1},"id":"w3","since_ms":2000,"again":true}]},
             {"id":"o2","number":28,"sold_ms":1500,"washes":0,"dries":1,"entries":[]}]}"""
         const val RELEASED = """{"released_revision":3,"orders":[
             {"id":"o3","number":5,"sold_ms":1000,"washes":1,"dries":0,

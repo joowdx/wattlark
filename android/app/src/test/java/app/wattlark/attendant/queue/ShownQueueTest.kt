@@ -67,7 +67,7 @@ class ShownQueueTest {
     private val washing = Order(
         "o2", number = 28, soldMs = 910_000, washes = 1, dries = 0, owedMinor = 7_000,
         entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, wash, washer2, tsMs = 920_000)),
-        machines = listOf(Load("w2", LoadState.Running, sinceMs = 920_000, again = false)),
+        machines = listOf(Load(wash, "w2", LoadState.Running, sinceMs = 920_000, again = false)),
     )
     private val released = Order(
         "o3", number = 127, soldMs = 800_000, washes = 0, dries = 1,
@@ -160,6 +160,23 @@ class ShownQueueTest {
         store.sent(undone)
 
         assertEquals(setOf(listOf("o1", "o2", "o3")), seen.toSet())
+    }
+
+    @Test
+    fun f017_as1_6_of_two_washes_in_one_machine_the_one_that_was_moved_has_nothing_of_it() = runTest {
+        val second = Run(MachineKind.Washer, 2)
+        val both = washing.copy(
+            washes = 2,
+            entries = washing.entries + OrderEntry("e5", "k5", QueueStep.PutIn, second, washer2, tsMs = 930_000),
+            machines = listOf(
+                Load(wash, "w2", LoadState.Running, sinceMs = 925_000, again = true),
+                Load(second, "w2", LoadState.Running, sinceMs = 925_000, again = false),
+            ),
+        )
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(both)), through = 0))
+        made(marked(Which(id = "o2"), Mark(QueueStep.Move, wash, washer1)))
+
+        assertEquals(both.machines!!.takeLast(1), order(28).machines)
     }
 
     @Test

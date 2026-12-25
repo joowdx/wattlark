@@ -69,7 +69,7 @@ class QueueViewModelTest {
     private val ben = Order(
         "o28", number = 28, name = "Ben", soldMs = 2_000, washes = 1, dries = 0,
         entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, wash, Ref("w2", "Washer 2"), tsMs = 3_000)),
-        machines = listOf(Load("w2", LoadState.Running, sinceMs = 3_000, again = false)),
+        machines = listOf(Load(wash, "w2", LoadState.Running, sinceMs = 3_000, again = false)),
     )
 
     @Before
@@ -226,12 +226,30 @@ class QueueViewModelTest {
 
     @Test
     fun f014_as2_12_a_machine_that_started_again_holds_the_order_no_more() = test {
-        val again = ben.copy(machines = listOf(Load("w2", LoadState.Running, sinceMs = 9_000, again = true)))
+        val again = ben.copy(machines = listOf(Load(wash, "w2", LoadState.Running, sinceMs = 9_000, again = true)))
         shop.hasInQueue(ana, again)
 
         queue.state.first { it.find(ben.which)?.machines?.single()?.again == true }
 
         assertEquals(emptyList<OrderLabel>(), queue.state.value.othersIn(washer2.id, ana.which))
+    }
+
+    @Test
+    fun f017_as1_5_a_machine_holds_the_order_while_one_of_its_washes_did_not_start_again() = test {
+        val second = Run(MachineKind.Washer, 2)
+        val both = ben.copy(
+            washes = 2,
+            entries = ben.entries + OrderEntry("e2", "k2", QueueStep.PutIn, second, Ref("w2", "Washer 2"), tsMs = 9_500),
+            machines = listOf(
+                Load(wash, "w2", LoadState.Running, sinceMs = 9_000, again = true),
+                Load(second, "w2", LoadState.Running, sinceMs = 9_000, again = false),
+            ),
+        )
+        shop.hasInQueue(ana, both)
+
+        queue.state.first { it.find(ben.which)?.machines?.size == 2 }
+
+        assertEquals(listOf(OrderLabel(28, "Ben")), queue.state.value.othersIn(washer2.id, ana.which))
     }
 
     @Test

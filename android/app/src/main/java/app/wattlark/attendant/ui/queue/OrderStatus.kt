@@ -49,7 +49,7 @@ private fun startedLine(runs: List<RunNow>, kind: MachineKind, @PluralsRes text:
 @Composable
 private fun machineLine(run: RunNow, order: ShownOrder, nowMs: Long): Said {
     val machine = run.machine ?: return Said("")
-    val load = order.machines.find { it.id == machine.id }
+    val load = order.loadOf(run)
     return when {
         load == null || load.oldRunUntilMs.let { it != null && nowMs < it } -> Said(machine.name)
         load.again -> Said(stringResource(R.string.queue_again, machine.name))

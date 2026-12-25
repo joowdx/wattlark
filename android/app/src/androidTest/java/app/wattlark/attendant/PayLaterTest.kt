@@ -191,7 +191,7 @@ class PayLaterTest : ScreenTest() {
         fun washing(now: Long) = Order(
             "o28", saleId = "sale28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
             entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), Ref("w2", "Washer 2"), tsMs = now - 50 * MINUTE)),
-            machines = listOf(Load("w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
+            machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
         )
 
         private const val EARLIER = """"earlier":[{"id":"pay1","key":"pay-key","order":{"id":"o12","number":12},"ts_ms":1765803000000,"amount_minor":14000,"photo":"here"}]"""

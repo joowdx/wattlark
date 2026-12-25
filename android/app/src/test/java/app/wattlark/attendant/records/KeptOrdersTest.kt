@@ -49,7 +49,7 @@ class KeptOrdersTest {
 
     private val wash = Run(MachineKind.Washer, 1)
     private val putIn = OrderEntry("e1", "k1", QueueStep.PutIn, wash, Ref("w2", "Washer 2"), tsMs = 2_000)
-    private val inWasher2 = Order("o1", key = "sale-key", number = 27, soldMs = 1_000, washes = 1, dries = 0, owedMinor = 7_000, entries = listOf(putIn), machines = listOf(Load("w2", sinceMs = 2_000, again = false)))
+    private val inWasher2 = Order("o1", key = "sale-key", number = 27, soldMs = 1_000, washes = 1, dries = 0, owedMinor = 7_000, entries = listOf(putIn), machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", sinceMs = 2_000, again = false)))
     private val released = inWasher2.copy(
         entries = listOf(putIn, OrderEntry("e2", "k2", QueueStep.Packed, tsMs = 3_000), OrderEntry("e3", "k3", QueueStep.Released, tsMs = 4_000, by = "Ana")),
         machines = null,

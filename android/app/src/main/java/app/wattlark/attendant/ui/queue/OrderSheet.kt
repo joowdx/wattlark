@@ -96,7 +96,7 @@ private fun OrderSheet(
             }
             moneyLines(order, shop.currency).forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
         }
-        order.now.runs.filter { run -> run.state == RunState.In && order.machines.any { it.id == run.machine?.id && it.again } }
+        order.now.runs.filter { order.loadOf(it)?.again == true }
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
             Released(order, nowMs, shop.timeZone, enabled, onNotReleased = { viewModel.show(QueueSheet.PutBack(order.which)) })
@@ -168,7 +168,7 @@ private fun SaleSteps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, 
 private fun BagSteps(order: ShownOrder, bag: Bag, main: Boolean, enabled: Boolean, viewModel: QueueViewModel) {
     val inside = bag.inside
     val waiting = bag.waiting
-    val again = inside != null && order.machines.any { it.id == inside.machine?.id && it.again }
+    val again = inside?.let(order::loadOf)?.again == true
     // Several bags have the same buttons, so each says which bag it is for.
     val forBag = @Composable { label: String ->
         val spoken = stringResource(R.string.order_for_load, label, bag.no)

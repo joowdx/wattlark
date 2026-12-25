@@ -16,6 +16,8 @@ pub(super) struct Replay {
     pub(super) since_ms: i64,
     pub(super) last: Option<Uuid>,
     pub(super) said: Vec<Said>,
+    /// How each run went in the machines that it was moved out of.
+    before: HashMap<(Run, Uuid), WentIn>,
     pub(super) outcomes: HashMap<Uuid, Outcome>,
 }
 
@@ -42,6 +44,7 @@ impl Replay {
             since_ms: sold.ms,
             last: None,
             said: Vec::new(),
+            before: HashMap::new(),
             outcomes: HashMap::new(),
         };
         for entry in standing {
@@ -90,6 +93,7 @@ impl Replay {
         (running == Running::Stopped || !joins).then_some(Said {
             machine: *machine,
             ms: entry.ts_ms,
+            arrived_ms: entry.arrived_ms,
             running,
         })
     }
@@ -103,28 +107,16 @@ impl Replay {
                 run,
                 machine,
                 running,
-                ..
-            } => self.put_in(entry, *run, *machine, *running)?,
+                others,
+            } => self.put_in(entry, *run, *machine, went_in(entry, *running, *others))?,
             Step::Move {
                 run,
                 machine,
                 running,
-                ..
-            } => {
-                let now = self.run(*run)?;
-                now.put_in.ok_or(NoEffect::NotPutIn)?;
-                now.machine = Some(*machine);
-                now.went_in = Some(went_in(entry, *running));
-            }
+                others,
+            } => self.moved(*run, *machine, went_in(entry, *running, *others))?,
             Step::TakeOut { run } => self.in_machine(*run)?.state = RunState::Out,
-            Step::StillIn { run } => {
-                let now = self.in_machine(*run)?;
-                now.watched_ms = Some(entry.ts_ms);
-                // Its work is what comes now, no longer the run it was put in.
-                if let Some(went_in) = &mut now.went_in {
-                    went_in.running = went_in.running.filter(|said| *said == Running::Stopped);
-                }
-            }
+            Step::StillIn { run } => self.in_machine(*run)?.watched_ms = Some(entry.ts_ms),
             Step::NotDone { run, reason } => {
                 let now = self.run(*run)?;
                 if now.state != RunState::Waiting {
@@ -159,7 +151,7 @@ impl Replay {
         entry: &Entry,
         run: Run,
         machine: Uuid,
-        running: Option<Running>,
+        went_in: WentIn,
     ) -> Result<(), NoEffect> {
         if self.packed {
             return Err(NoEffect::Packed);
@@ -177,11 +169,25 @@ impl Replay {
                 ms: entry.ts_ms,
             }),
             watched_ms: Some(entry.ts_ms),
-            went_in: Some(went_in(entry, running)),
+            went_in: Some(went_in),
             reason: None,
         };
         self.handled = true;
         self.take_out_washes_before(run);
+        Ok(())
+    }
+
+    /// Moved back without an answer, it is in there as it was before.
+    fn moved(&mut self, run: Run, machine: Uuid, went_in: WentIn) -> Result<(), NoEffect> {
+        let now = self.run(run)?;
+        now.put_in.ok_or(NoEffect::NotPutIn)?;
+        let left = now.machine.zip(now.went_in);
+        self.before
+            .extend(left.map(|(from, was)| ((run, from), was)));
+        let was = self.before.get(&(run, machine)).copied();
+        let now = self.run(run)?;
+        now.machine = Some(machine);
+        now.went_in = was.filter(|_| went_in.running.is_none()).or(Some(went_in));
         Ok(())
     }
 
@@ -247,7 +253,10 @@ impl Replay {
     }
 }
 
-fn went_in(entry: &Entry, running: Option<Running>) -> WentIn {
-    let ms = entry.ts_ms;
-    WentIn { ms, running }
+fn went_in(entry: &Entry, running: Option<Running>, others: Option<Others>) -> WentIn {
+    WentIn {
+        ms: entry.ts_ms,
+        running,
+        together: others == Some(Others::Together),
+    }
 }

@@ -56,9 +56,10 @@ enum class LoadState {
     @SerialName("finished") Finished,
 }
 
-/** A machine that a run is in; without a [state] its plug does not say. [again] when it started once more. */
+/** The machine that [run] is in, by its [id]; without a [state] its plug does not say. [again] when it started once more. */
 @Serializable
 data class Load(
+    val run: Run,
     val id: String,
     val state: LoadState? = null,
     @SerialName("since_ms") val sinceMs: Long,

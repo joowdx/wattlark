@@ -36,6 +36,7 @@ Several steps in one save: each `put_in` and `move` is checked by itself. In a s
 | Where | New |
 |---|---|
 | `orders[].entries[]` | `running`; left out when not said |
+| `orders[].machines[]` | one for each run that is in a machine, with its `run`, no longer one for each machine: two washes of an order in one machine can differ |
 | `orders[].machines[]` | `old_run_until_ms`; left out when there is none (data-model). Until then the app shows no `Running` for this order |
 
 ## After a rebuild

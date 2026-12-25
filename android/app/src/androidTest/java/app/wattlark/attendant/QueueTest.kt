@@ -30,7 +30,7 @@ class QueueTest : ScreenTest() {
     private val ben = Order(
         "o28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
         entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), washer2, tsMs = now - 50 * MINUTE)),
-        machines = listOf(Load("w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
+        machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
     )
 
     @Test
@@ -100,7 +100,7 @@ class QueueTest : ScreenTest() {
 
     @Test
     fun f014_as2_12_a_machine_that_was_started_again_is_asked_about() {
-        openQueue(ben.copy(machines = listOf(Load("w2", LoadState.Running, sinceMs = now - MINUTE, again = true))))
+        openQueue(ben.copy(machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", LoadState.Running, sinceMs = now - MINUTE, again = true))))
 
         see(spoken("Order 28, Ben, washing, Taken out of Washer 2, or still in it?"))
         shop.cutOff()
