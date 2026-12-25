@@ -1,5 +1,6 @@
 package app.wattlark.attendant
 
+import android.view.WindowManager.LayoutParams
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.wattlark.attendant.api.Enrolment
@@ -39,6 +40,16 @@ class MainActivityTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java).use { assertEquals(Gate.Locked, gate) }
+    }
+
+    /** Else Android moves the window up too, and the screens, which make room themselves, go too high. */
+    @Test
+    fun the_window_leaves_the_room_for_the_keyboard_to_the_screens() {
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            app.onActivity {
+                assertEquals(LayoutParams.SOFT_INPUT_ADJUST_RESIZE, it.window.attributes.softInputMode and LayoutParams.SOFT_INPUT_MASK_ADJUST)
+            }
+        }
     }
 
     private companion object {

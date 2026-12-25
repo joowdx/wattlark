@@ -1,6 +1,8 @@
 package app.wattlark.attendant
 
+import android.Manifest
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.semantics.SemanticsNode
@@ -10,9 +12,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.session.Gate
@@ -22,6 +27,7 @@ import app.wattlark.attendant.ui.home.HomeScreen
 import app.wattlark.attendant.ui.lock.ChoosePinScreen
 import app.wattlark.attendant.ui.lock.ChoosePinViewModel
 import app.wattlark.attendant.ui.lock.LockScreen
+import app.wattlark.attendant.ui.pay.ReceiptCamera
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import app.wattlark.attendant.ui.theme.Highlight
@@ -101,6 +107,37 @@ class AccessibilityTest : ScreenTest() {
         tap(button("Photo"))
         see(hasContentDescription("Photo of the receipt"))
         check()
+    }
+
+    @Test
+    fun f015_photographing_a_receipt_and_checking_its_number() {
+        large { HomeScreen(shop.container, camera = { onTaken, _, _ -> LaunchedEffect(Unit) { onTaken(madeUpReceipt("Amount PHP 104.00", "Trace No. 111222", "Ref No. 7012345678901")) } }) }
+        find(spoken("Detergent"))
+        tap(spoken("Detergent"))
+        tap(button("Pay"))
+        tap(button("GCash"))
+        see(button("Take photo"))
+        check()
+        tap(button("Take photo"))
+        see("Check the number")
+        check()
+        tap(hasText("7012345678901") and hasClickAction())
+        tap(button("Use this number"))
+        see(button("Take again"))
+        check()
+    }
+
+    @Test
+    fun f015_the_camera() {
+        val device = InstrumentationRegistry.getInstrumentation().uiAutomation
+        device.adoptShellPermissionIdentity(Manifest.permission.CAMERA)
+        try {
+            large { ReceiptCamera(onTaken = {}, onRefused = {}, onBack = {}) }
+            see(hasContentDescription("Take photo") and isEnabled())
+            check()
+        } finally {
+            device.dropShellPermissionIdentity()
+        }
     }
 
     @Test

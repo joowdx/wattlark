@@ -241,6 +241,10 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun pickNumber(number: String) = pay { picking(number) }
 
+    fun useNumber() = pay { compared() }
+
+    fun dropReceipt() = pay { withoutReceipt() }
+
     /** Nothing changes any more once the sale is being recorded (015 FR-035). */
     private fun pay(change: SalePayment.() -> SalePayment) = _state.update {
         if (it.busy) it else it.copy(payment = it.payment.change(), problem = null).withPricesOfNow()

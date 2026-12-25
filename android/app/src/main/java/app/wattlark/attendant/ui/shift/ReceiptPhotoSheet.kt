@@ -1,6 +1,5 @@
 package app.wattlark.attendant.ui.shift
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,10 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import app.wattlark.attendant.R
@@ -22,6 +19,7 @@ import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.BusyIndicator
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SheetHead
+import app.wattlark.attendant.ui.components.rememberPicture
 
 /** The photo of one receipt, as wide as the sheet so that its text can be read (015 AS8-9). */
 @Composable
@@ -48,7 +46,7 @@ fun ReceiptPhotoSheet(sheet: ShiftSheet.Photo, shop: Shop, onDismiss: () -> Unit
 
 @Composable
 private fun ReceiptImage(jpeg: ByteArray) {
-    val image = remember(jpeg) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() }
+    val image = rememberPicture(jpeg)
     if (image == null) {
         Notice(stringResource(R.string.photo_not_here))
     } else {

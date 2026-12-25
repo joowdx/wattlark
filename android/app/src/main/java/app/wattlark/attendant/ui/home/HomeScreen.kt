@@ -51,6 +51,8 @@ import app.wattlark.attendant.ui.components.StatusBanner
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.offline.WithOfflineBar
+import app.wattlark.attendant.ui.pay.ReceiptCamera
+import app.wattlark.attendant.ui.pay.TakePhoto
 import app.wattlark.attendant.ui.queue.QueueScreen
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
@@ -76,9 +78,12 @@ import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
 import app.wattlark.attendant.ui.theme.MOTION_MS
 
-/** After sign-in: the tabs. Without a shift only the queue works; the others open one (014 research R18). */
+/** After sign-in: the tabs. Without a shift only the queue works; the others open one (014 research R18). [camera] photographs receipts. */
 @Composable
-fun HomeScreen(container: AppContainer) {
+fun HomeScreen(
+    container: AppContainer,
+    camera: TakePhoto = { onTaken, onRefused, onBack -> ReceiptCamera(onTaken, onRefused, onBack) },
+) {
     val shiftViewModel = viewModel { ShiftViewModel(container) }
     val state by shiftViewModel.state.collectAsStateWithLifecycle()
     // Each screen adds the top inset itself, so its header's colour reaches behind the status bar.
@@ -88,7 +93,7 @@ fun HomeScreen(container: AppContainer) {
             ShiftView.Loading -> WithOfflineBar { Skeleton(48, 116, 72, 72, modifier = Modifier.topInset().padding(ScreenMargin)) }
             ShiftView.Unreachable -> WithOfflineBar { Unreachable(onRetry = shiftViewModel::load) }
             is ShiftView.Closed -> ShiftClosedScreen(view.closing, view.kept, checkNotNull(state.shop), onDone = shiftViewModel::finishClosed)
-            ShiftView.NoShift, is ShiftView.Open -> Home(container, (view as? ShiftView.Open)?.shown, state, shiftViewModel)
+            ShiftView.NoShift, is ShiftView.Open -> Home(container, (view as? ShiftView.Open)?.shown, state, shiftViewModel, camera)
         }
     }
 }
@@ -108,7 +113,7 @@ private sealed interface Over {
 
 /** The tabs, or the sale, a payment or a count over all of them; nothing behind an open one reads or moves. */
 @Composable
-private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreenState, shiftViewModel: ShiftViewModel) {
+private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreenState, shiftViewModel: ShiftViewModel, camera: TakePhoto) {
     val shop = state.shop ?: return
     val saleViewModel = viewModel { SaleViewModel(container) }
     val sale by saleViewModel.state.collectAsStateWithLifecycle()
@@ -150,7 +155,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
         label = "over the tabs",
     ) { over ->
         when (over) {
-            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, snackbar) }
+            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, snackbar, camera) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
             is Over.Payment -> WithOfflineBar {
                 TakePaymentScreen(
@@ -163,6 +168,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
                         picked = Tab.Shift
                         queueViewModel.close()
                     },
+                    camera = camera,
                 )
             }
             is Over.Number -> WithOfflineBar {

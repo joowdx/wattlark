@@ -80,3 +80,6 @@ The shop's own data and tablet are rebuilt and updated once at the end, on the o
 - The shop's data, on a copy: 1 shop, 4 accounts, 1 device, 6 machines, 6 plugs, 6 items with their prices, 1 payment
   method with its code, and the stock (Ariel 49, Detergent 23, Downy 50) are the same rows as before. Left out were 2
   sales, 1 order and 1 shift. It took 0.9 s, the copy included.
+- The shop itself (T055), 3:22 PM: the tablet had nothing waiting; the server was away for 19 s, the rebuild included. The
+  tablet went from app version 5 to 6 over the old one and connected with the same enrolment. Web sign-in works and the
+  set-up is there. Left out were 2 sales, 1 order and 1 open shift; they are in `data/before-rebuild-20261225-152259/`.

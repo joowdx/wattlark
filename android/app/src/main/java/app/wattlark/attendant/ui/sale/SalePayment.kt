@@ -66,6 +66,9 @@ data class SalePayment(
 
     fun picking(number: String) = receipt?.let { with(it.copy(picked = number)) } ?: this
 
+    /** The number of the photo agrees with the customer's screen, and may be used (015 FR-031). */
+    fun compared() = copy(receipt = receipt?.copy(isCompared = true))
+
     /** A number beside a photo goes with it: alone it would pass for a typed one. */
     fun withoutReceipt() = if (receipt == null) this else copy(receipt = null, reference = "")
 

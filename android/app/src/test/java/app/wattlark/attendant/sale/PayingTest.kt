@@ -313,6 +313,33 @@ class PayingTest {
     }
 
     @Test
+    fun f015_as8_1_a_number_from_a_photo_waits_until_it_is_compared() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.photographed(PHOTO, receipt("7012345678901"))
+        assertFalse(sale.state.value.payment.receipt!!.isCompared)
+
+        sale.useNumber()
+        assertTrue(sale.state.value.payment.receipt!!.isCompared)
+        assertEquals("7012345678901", sale.state.value.payment.reference)
+
+        sale.photographed(PHOTO, receipt("7012345678902"))
+        assertFalse("another photo is compared again", sale.state.value.payment.receipt!!.isCompared)
+    }
+
+    @Test
+    fun f015_a_number_that_was_not_compared_is_not_used() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.photographed(PHOTO, receipt("7012345678901"))
+
+        sale.dropReceipt()
+
+        val payment = sale.state.value.payment
+        assertNull(payment.receipt)
+        assertEquals("", payment.reference)
+        assertEquals("the customer still pays by it", "bpi", payment.method?.id)
+    }
+
+    @Test
     fun f015_a_method_without_references_takes_no_photo() = runTest(timeout = 20.seconds) {
         val sale = payingByBpi()
         sale.photographed(PHOTO, receipt("7012345678901"))

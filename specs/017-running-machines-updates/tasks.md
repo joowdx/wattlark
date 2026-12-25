@@ -257,7 +257,7 @@ anything up.
   fix what it finds. Needs T050
 - [X] T054 Run `wattlark:rebuild` on a copy of the shop's own data, never on the data itself, and compare the result
   with it. Needs T045, T053
-- [ ] T055 With the owner's yes: let the tablet send what waits, stop the server, run `wattlark:rebuild` on the shop's
+- [X] T055 With the owner's yes: let the tablet send what waits, stop the server, run `wattlark:rebuild` on the shop's
   data, start the new server, install app version 6 over the old one, and put a copy of the signing key into `data/`.
   The tablet is not enrolled again. Needs T054
 - [ ] T056 Go through picking a running machine with the owner on the tablet and the web, and write the result into

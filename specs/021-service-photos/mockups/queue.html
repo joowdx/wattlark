@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Services in the Queue tab</title>
+<style>
+:root{--accent:#4ADE80;--on-accent:#04210F}
+@font-face{font-family:AppInter;font-weight:400;src:url(../../../android/app/src/main/res/font/inter_regular.ttf)}
+@font-face{font-family:AppInter;font-weight:600;src:url(../../../android/app/src/main/res/font/inter_semibold.ttf)}
+@font-face{font-family:AppInter;font-weight:700;src:url(../../../android/app/src/main/res/font/inter_bold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{background:#2b2b2e;color:#fff;font:400 16px/1.4 AppInter,Inter,system-ui,sans-serif;padding:24px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:24px}
+.top h1{font-size:20px;letter-spacing:-.02em}
+.wall{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start}
+figure{width:376px}figure.tab{width:816px;max-width:100%}
+figcaption{font-weight:600;font-size:14px;color:#d0d0d4;margin:0 0 8px 8px}
+.dev{height:776px;border:8px solid #000;border-radius:36px;overflow:hidden;position:relative;background:#121212;container-type:inline-size}
+.tab .dev{height:1100px;border-radius:28px}
+/* app */
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:auto;scrollbar-width:none;padding-bottom:16px}
+.scroll::-webkit-scrollbar{display:none}
+.wash{position:absolute;inset:0 0 auto;height:300px;background:linear-gradient(var(--tint),#121212);opacity:.75;transition:background .25s}
+.scroll>:not(.wash){position:relative}
+.pad{padding:0 16px}
+.hd{display:flex;align-items:center;gap:12px;padding:28px 16px 12px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;flex:none}
+.hd h2,.h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.035em}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 16px 8px}
+.chip{min-height:36px;padding:0 10.5px;border-radius:99px;background:rgba(255,255,255,.14);font-weight:600;font-size:14px;letter-spacing:-.01em}
+.chip.on{background:var(--accent);color:var(--on-accent)}
+.sec{font-size:22px;font-weight:700;letter-spacing:-.03em;padding:18px 16px 10px}
+.mut{color:#b8b8b8;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.mach{height:116px;border-radius:10px;position:relative;overflow:hidden;padding:12px;display:flex;flex-direction:column}
+.mach b{font-size:22px;letter-spacing:-.03em;line-height:1.15}
+.mach span{font-weight:600;font-size:14px}
+.mach svg{position:absolute;width:116px;right:-22px;bottom:-26px;transform:rotate(16deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 12px;padding:0 16px}
+.card{align-self:start}
+.card b{display:block;font-size:15px;letter-spacing:-.015em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mut{display:block;line-height:1.35}
+.cov{border-radius:6px;display:block;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.45);aspect-ratio:1;overflow:hidden;flex:none}
+.cov svg{width:100%;height:100%;display:block}
+.press{transition:transform .12s}.press:active{transform:scale(.96)}
+.n{position:absolute;right:8px;top:8px;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:15px;z-index:1;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.flag{color:#FFC247;font-weight:600;font-size:14px}
+.bar{margin:0 8px 6px;border-radius:10px;display:flex;align-items:center;gap:10px;padding:8px;transition:background .25s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.bar .open{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.bar .cov{width:44px}
+.bar .t{min-width:0}.bar .t *{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t b{font-size:15px}.bar .t span{font-size:14px;color:rgba(255,255,255,.82)}
+.pill{min-height:48px;border-radius:99px;padding:0 24px;font-weight:700;background:var(--accent);color:var(--on-accent);text-align:center}
+.pill.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1px #7c7c7c}
+.pill.w{width:100%;min-height:54px;font-size:17px;letter-spacing:-.01em}
+.nav{display:flex;background:linear-gradient(rgba(18,18,18,.6),#0a0a0a);padding:6px 0 12px}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#b3b3b3;font-size:14px;padding:4px;min-height:48px}
+.nav .on{color:#fff;font-weight:600}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.on .ic{fill:currentColor}.on .ic .hand{stroke:#121212}
+.row{display:flex;align-items:center;gap:12px;padding:8px 16px;width:100%;min-height:64px}
+.row .cov{width:52px;box-shadow:none}
+.row .t{flex:1;min-width:0}
+.row b{display:block;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .amt{font-weight:600;white-space:nowrap}
+.row .big{font-size:24px;font-weight:700;letter-spacing:-.03em}
+.row.wrap b{white-space:normal;line-height:1.3}
+.dots{width:40px;height:48px;display:grid;place-items:center;color:#b8b8b8}
+.st{display:flex;align-items:center;gap:4px}
+.rb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:22px;font-weight:600;line-height:1}
+.st i{font-style:normal;font-weight:700;min-width:26px;text-align:center;font-size:18px}
+.acts{display:flex;gap:10px;padding:14px 16px 10px;align-items:center}
+.full{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:linear-gradient(var(--tint),#161616 58%)}
+.fh{display:flex;align-items:center;padding:24px 8px 0}
+.fh b{flex:1;text-align:center;font-size:15px;padding-right:48px}
+.x{width:48px;height:48px;display:grid;place-items:center}
+.tot{padding:12px 20px 18px}
+.tot strong{display:block;font-size:52px;line-height:1.05;letter-spacing:-.05em}
+.pays{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px}
+.pay{min-height:56px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700;padding:0 16px}
+.pay.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.ft{padding:4px 16px 20px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:2;width:100%}
+.sheet{position:absolute;inset:auto 0 0;z-index:3;background:#242424;border-radius:18px 18px 0 0;padding:10px 0 20px;max-height:86%;overflow:auto}
+.grab{width:36px;height:4px;border-radius:9px;background:#6a6a6a;margin:0 auto 10px}
+.sheet .line{height:1px;background:#3a3a3a;margin:8px 0}
+.act{display:flex;gap:16px;align-items:center;padding:0 20px;min-height:56px;width:100%;font-weight:600}
+.act .ic{color:#b8b8b8}
+@container (min-width:600px){
+ .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 20px}
+ .mach{height:170px;padding:18px}.mach b{font-size:32px}.mach svg{width:190px;right:-26px;bottom:-46px}.mach span{font-size:17px}
+ .hd h2{font-size:36px}.chip{min-height:44px;padding:0 20px;font-size:16px}
+ .card b{font-size:17px}
+}
+.no{font-size:32px;font-weight:700;letter-spacing:-.04em;min-width:52px}
+.find{margin:0 16px 12px;height:48px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;padding:0 14px;color:#d0d0d0}
+.sw{display:grid;grid-template-columns:1fr 1fr;margin:0 16px 4px;padding:4px;border-radius:99px;background:rgba(0,0,0,.35)}
+.sw button{min-height:44px;border-radius:99px;text-align:center;font-weight:600;color:#d0d0d0}
+.sw .on{background:#fff;color:#121212}
+.sw span{opacity:.65;margin-left:6px}
+.grp{display:flex;align-items:center;gap:10px;padding:20px 16px 4px;font-size:22px;font-weight:700;letter-spacing:-.03em}
+.grp i{font-style:normal;color:#b8b8b8}
+.sign{width:36px;height:36px;border-radius:8px;padding:4px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row .t span{display:block}.row .what{font-size:15px}
+.ph{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;flex:none;display:block}
+.ph svg{width:100%;height:100%;display:block}
+.ph em{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.72);border-radius:99px;padding:1px 8px;font:600 13px/1.4 AppInter,sans-serif}
+.strip{display:flex;gap:10px;overflow:auto;padding:4px 20px 14px;scrollbar-width:none}.strip .ph{width:158px;height:158px;border-radius:12px}
+.box{padding:0 20px}.box h4{font-size:17px;letter-spacing:-.02em}
+.track{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 20px 16px}
+.track span{border-top:4px solid #4a4a4a;padding-top:6px;font-size:13px;color:#b8b8b8;white-space:nowrap}
+.track .was{border-color:var(--accent)}.track .now{border-color:var(--accent);color:#fff;font-weight:700}
+.top2{display:flex;align-items:center;gap:14px;padding:4px 20px 12px}.top2 b{font-size:20px;display:block}.top2 div{flex:1}
+.btns{padding:4px 20px 6px}
+.snack{position:absolute;left:12px;right:12px;bottom:88px;z-index:2;background:#e8e8e8;color:#161616;border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;font-weight:600}
+.snack button{color:#0b6b33;font-weight:700}
+.past .no,.past b,.past .what{color:#c4c4c4}.past .ph{opacity:.6}
+.more{margin:8px 16px 0;min-height:48px;padding:0 20px;border-radius:99px;box-shadow:inset 0 0 0 1px #7c7c7c;font-weight:600}
+.none{padding:32px 16px;color:#b8b8b8}
+@container (min-width:600px){.sw{max-width:420px}.ph{width:104px;height:104px}.strip .ph{width:220px;height:220px}.row{gap:20px}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Services in the Queue tab</h1><span class="mut">Every screen is clickable. Made-up orders; the photos are drawings.</span></div>
+<div class="wall" id="wall"></div>
+<script>
+const SIGN={
+ wash:['#3A3A3A','<path d="M6 14h20l-3 12H9z"/><path d="M9 14c0-5 4-7 7-4c3-3 7-1 7 4M12 18v4M16 18v4M20 18v4"/>'],
+ washing:['#0B2C70','<circle cx="16" cy="16" r="10"/><path d="M7 17c3-3 6 3 9 0s6 3 9 0"/>'],
+ drying:['#7D2013','<path d="M9 26c-4-5 4-8 0-13s3-6 1-8M16 26c-4-5 4-8 0-13s3-6 1-8M23 26c-4-5 4-8 0-13s3-6 1-8"/>'],
+ todo:['#3A3A3A','<path d="M9 7h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM12 4h8v5h-8zM12 15h8M12 20h5"/>'],
+ doing:['#6B3A7A','<path d="M4 23c0-5 0-9 1-11l5 3 4-4c3 5 8 7 12 8c2 1 2 3 2 5H4zM4 20h24"/><path d="M22 5v6M19 8h6"/>'],
+ released:['#3A3A3A','<path d="M6 17l6 6L26 9"/>'],
+ ready:['#0F5C2C','<path d="M12 5h8l-2 5c5 2 8 7 8 11c0 4-2 6-6 6h-8c-4 0-6-2-6-6c0-4 3-9 8-11z"/><path d="m12 19 3 3 6-6"/>']};
+const sign=k=>`<svg class="sign" style="background:${SIGN[k][0]}" viewBox="0 0 32 32" aria-hidden="true">${SIGN[k][1]}</svg>`;
+const shoe=(c,sole,x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M4 40C3 26 4 14 7 5l17 9 12-11c9 15 22 21 38 25 9 3 11 8 11 15z" fill="${c}"/><path d="M36 3 24 14 7 5 5 16c10 7 22 7 34-6z" fill="#000" opacity=".28"/><path d="m40 14-7 6M46 19l-7 6M53 24l-7 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M2 40h84c2 7-1 11-7 11H9c-5 0-8-4-7-11z" fill="${sole}"/></g>`;
+const PIC={
+ a:['#8d8276','#6d6358',shoe('#c8402f','#f2ede4',8,20,.62)+shoe('#c8402f','#f2ede4',34,52,.68)],
+ a2:['#7c7268','#5d544b',shoe('#c8402f','#d9cdb8',10,26,.95)],
+ b:['#a9b0b3','#80888c',shoe('#22252b','#fafafa',8,18,.62)+shoe('#22252b','#fafafa',34,50,.68)],
+ c:['#b79b74','#8f7552',shoe('#f1f1ee','#c9b99b',8,20,.62)+shoe('#f1f1ee','#c9b99b',34,52,.68)],
+ c2:['#6f7d6a','#525e4e',shoe('#3e6fb0','#f4f4f4',10,26,.95)],
+ d:['#94867e','#6e625b',shoe('#d99a2b','#4a3722',8,20,.62)+shoe('#d99a2b','#4a3722',34,52,.68)]};
+const photo=(k,n)=>`<span class="ph"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${PIC[k][0]}"/><path d="M0 62 100 44V100H0Z" fill="${PIC[k][1]}"/>${PIC[k][2]}</svg>${n>1?`<em>${n}</em>`:''}</span>`;
+const plain=`<span class="ph" style="background:radial-gradient(circle at 25% 15%,#7577ff,#23207a)"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 68c2-20 14-30 32-30h24c6 0 9 4 9 10v20z" fill="#fff"/><path d="M40 38c0-8 5-12 12-12h20v8H54c-3 0-4 1-4 4z" fill="#fff" opacity=".75"/><path d="M14 70h72v6H14z" fill="#fff" opacity=".6"/></svg></span>`;
+const IC={sell:'<path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8Z"/>',queue:'<path d="M4 6h16M4 12h16M4 18h10"/>',shift:'<circle cx="12" cy="12" r="9"/><path class="hand" fill="none" d="M12 7v5l3.5 2"/>',stock:'<path d="M12 3 21 7.5v9L12 21l-9-4.5v-9Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'};
+const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const nav=`<div class="nav">${['sell','queue','shift','stock'].map(k=>`<button class="${k==='queue'?'on':''}">${icon(k)}${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
+
+const LAUNDRY=[
+ ['wash','To wash',[{no:31,n:'Ana',to:'Wash, Dry',st:'Waiting',svc:31}]],
+ ['washing','Washing',[{no:28,n:'Ben',to:'Hot wash, Dry',st:'Hot wash in Washer 1 · running',due:'₱ 240.00'}]],
+ ['drying','Drying',[{no:27,n:'Liza',to:'Dry',st:'Dry in Dryer 2 · running'}]],
+ ['ready','Ready',[{no:24,n:'Lito',to:'Wash, Dry, Folding',st:'Ready since 1:10 PM'}]]];
+const GONE={
+ laundry:[{no:23,n:'Rica',to:'Wash, Dry',when:'Released 1:52 PM · Jun'},{no:21,n:'Dan',to:'Wash, Dry, Folding',when:'Released 9:30 AM · Jun'}],
+ services:[{no:20,n:'Nina',to:'Shoe cleaning',pics:['c2'],when:'Released 12:40 PM · Jun'}]};
+const OLDER={
+ laundry:[{no:19,n:'Lito',to:'Wash, Dry',when:'Released yesterday, 6:12 PM · Ana'}],
+ services:[{no:16,n:'Gio',to:'Shoe cleaning',pics:['b'],when:'Released yesterday, 5:05 PM · Ana'},{no:14,n:'May',to:'Ironing',pics:[],when:'Released Dec 23, 3:20 PM · Jun'}]};
+const STAGES=[['todo','To do','Start'],['doing','In progress','Done'],['ready','Ready','Release']];
+const services=()=>[
+ {no:29,n:'Mark',to:'2 × Shoe cleaning',pics:['c','c2'],at:0,since:'Since 11:20 AM'},
+ {no:31,n:'Ana',to:'Shoe cleaning',pics:['b'],at:0,since:'Since 1:45 PM',also:'Wash, Dry'},
+ {no:30,n:'Carla',to:'Shoe cleaning',pics:['a','a2'],at:1,since:'Started 1:30 PM',due:'₱ 150.00'},
+ {no:26,n:'Joy',to:'Ironing',pics:[],at:1,since:'Started 12:15 PM'},
+ {no:22,n:'Paolo',to:'Shoe cleaning',pics:['d'],at:2,since:'Ready since 10:05 AM'}];
+
+function App(el,s){
+ s={side:'services',list:services(),gone:GONE,...s};
+ const row=(o,pic,a)=>`<button class="row" data-a="${a}"><span class="no">${o.no}</span><span class="t"><b>${o.n}</b><span class="what">${o.to}</span><span class="mut">${o.st||o.since}</span>${o.more?`<span class="mut">${o.more}</span>`:''}${o.due?`<span class="flag">Not paid ${o.due}</span>`:''}</span>${pic}</button>`;
+ const group=(k,name,rows)=>rows.length?`<h3 class="grp">${sign(k)}${name} <i>${rows.length}</i></h3>${rows.join('')}`:'';
+ const views={
+  laundry:()=>LAUNDRY.map(([k,name,os])=>group(k,name,os.map(o=>{const x=s.list.find(x=>x.no===o.svc);return row({...o,more:x?`Shoe cleaning · ${STAGES[x.at][1]}`:''},'',x?`open:${x.no}`:'')}))).join(''),
+  services:()=>STAGES.map(([k,name],j)=>group(k,name,s.list.filter(o=>o.at===j).map(o=>row({...o,more:o.also?(j===2?'Laundry is not ready yet':`Also ${o.also}`):''},o.pics.length?photo(o.pics[0],o.pics.length):plain,`open:${o.no}`)))).join('')||'<p class="none">No services waiting.</p>'};
+ const pic=o=>!o.pics?'':o.pics.length?photo(o.pics[0],o.pics.length):plain;
+ const released=()=>{const os=[...s.gone[s.side],...(s.older?OLDER[s.side]:[])];return `<div class="past"><h3 class="grp">${sign('released')}${s.older?'Released':'Released today'} <i>${os.length}</i></h3>${os.map(o=>row({...o,st:o.when,due:''},pic(o),'')).join('')}${s.older?'':'<button class="more" data-a="older">Show earlier</button>'}</div>`};
+ const sheet=()=>{const o=s.list.find(o=>o.no===s.open);if(!o)return'';
+  const names=[...STAGES.map(x=>x[1]),'Released'],wait=o.at===2&&o.also;
+  return `<button class="scrim" aria-label="Close" data-a="close"></button><div class="sheet" role="dialog" aria-label="Order ${o.no}"><div class="grab"></div>
+   <div class="top2"><span class="no" style="font-size:40px">${o.no}</span><div><b>${o.n}</b>${o.due?`<span class="flag">Not paid ${o.due}</span>`:'<span class="mut">Paid</span>'}</div></div>
+   ${o.pics.length?`<div class="strip">${o.pics.map(p=>photo(p)).join('')}</div>`:''}
+   <div class="box"><h4>${o.to}</h4><span class="mut">${o.since}</span></div>
+   <div class="track">${names.map((n,j)=>`<span class="${j<o.at?'was':j===o.at?'now':''}">${n}</span>`).join('')}</div>
+   ${o.also?`<div class="line"></div><div class="box" style="padding-bottom:12px"><h4>${o.also}</h4><span class="mut">Waiting for a washer</span></div>`:''}
+   <div class="btns">${wait?'<p class="flag" style="padding-bottom:10px">The laundry of this order is not ready yet.</p>':''}<button class="pill w ${wait?'ghost':''}" data-a="next:${o.no}">${o.also&&o.at<2?['Start shoe cleaning','Shoe cleaning done'][o.at]:wait?'Release now':STAGES[o.at][2]}</button></div></div>`};
+ const count={laundry:LAUNDRY.flatMap(g=>g[2]).length,services:0};
+ const draw=()=>{const y=el.querySelector('.scroll')?.scrollTop;count.services=s.list.length;
+  el.innerHTML=`<div class="app"><div class="scroll"><div class="wash" style="--tint:#27479c"></div><div class="hd"><span class="av">A</span><h2>Queue</h2></div><div class="find">Number or name</div>
+   <div class="sw" role="tablist">${['laundry','services'].map(k=>`<button role="tab" aria-selected="${s.side===k}" class="${s.side===k?'on':''}" data-a="side:${k}">${k[0].toUpperCase()+k.slice(1)}<span>${count[k]}</span></button>`).join('')}</div>
+   ${views[s.side]()}${released()}</div>${s.said?`<div class="snack"><span>${s.said}</span><button data-a="undo">Undo</button></div>`:''}${nav}${sheet()}</div>`;
+  if(y&&!s.top)el.querySelector('.scroll').scrollTop=y;s.top=0};
+ const go={side(k){s.side=k;s.said='';s.older=0;s.top=1},older(){s.older=1},open(n){s.open=+n;s.said=''},close(){s.open=0},
+  next(n){s.back=[s.list,s.gone];const o=s.list.find(o=>o.no===+n),at=o.at+1;s.said=`Order ${n}: ${['','in progress','ready','released'][at]}`;
+   s.list=at>2?s.list.filter(x=>x!==o):s.list.map(x=>x===o?{...o,at,since:at===1?'Started just now':'Ready just now'}:x);if(at>2)s.gone={...s.gone,services:[{...o,when:'Released just now · Ana'},...s.gone.services]};s.open=0},
+  undo(){[s.list,s.gone]=s.back;s.said=''}};
+ el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!b.dataset.a)return;const [a,x]=b.dataset.a.split(':');go[a](x);draw()};
+ draw()}
+[['Queue: Services',{}],['Tap an order: the photos and one button',{open:30}],['Queue: Laundry, with Released below',{side:'laundry',down:1}],['Queue: Services, with Released below',{down:1}],['One order with a wash and shoes',{open:31}],['Services on the tablet',{},'tab']].forEach(([t,s,c])=>{
+ const f=document.createElement('figure');f.className=c||'';f.innerHTML=`<figcaption>${t}</figcaption><div class="dev"></div>`;wall.append(f);App(f.lastChild,s);if(s.down){const c=f.querySelector('.scroll');c.scrollTop=c.scrollHeight}});
+</script>
+</body>
+</html>
