@@ -124,6 +124,10 @@ Found and mended:
 - The button for a photo showed a receipt. It shows a camera.
 - In the sheet of an order the photos touched the line above them.
 
+After that, lint and the 596 unit tests pass. Of the device tests on the emulator five failed: four because the camera had
+been allowed by hand in that app, one by a time-out. Their four classes (37 tests) pass on the owner's tablet, with the
+check app.
+
 Smaller than the contract, and left: the change history names an item by its number, as it does for every other change of
 an item, where [owner-web.md](contracts/owner-web.md) writes its name.
 
