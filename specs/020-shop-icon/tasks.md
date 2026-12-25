@@ -24,8 +24,8 @@ and the mock-ups of the [icon](mockups/brand.html) and of [Wattlark's mark](mock
 - **Expected red**: after T002 the parity check lists the 020 IDs that are not built yet. Nothing else may be red at a checkpoint.
 - Every commit leaves a working site, and has only this feature's files in it. Commit at the end of each phase, or sooner at a
   green point.
-- **Phase 2 is in the working tree already**, built before this plan. Its boxes stay open until each task was checked against
-  the plan and its tests were seen failing with the old mark.
+- **Phase 2 is in the working tree already**, built before this plan. Its boxes stay open until the owner says that it
+  stays. Its tests were seen failing with the old mark on 2026-12-25. Still missing: the safe circle in T004, T005 and T009.
 
 ## Phase 1: Setup
 

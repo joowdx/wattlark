@@ -47,7 +47,7 @@ most 100 ms later with an icon (SC-005); icon at most 100 KB, 4 to 10 KB as a ru
 | II. Append-only, tamper-evident | No sale, reading or shift changes. Every change of the icon is in the entry the settings write, in the same transaction, and is refused while the history is broken. | Pass |
 | III. Machines are the witness | Not touched. The heavy work runs beside the recorder and never inside a transaction (R9). | Pass |
 | IV. Adapters and profiles | Not touched. | Pass |
-| V. Test-first from ACs | 33 ACs, each with a test named after it. **US5's code was written before this plan and its tasks.** Its tests exist and pass, but were not seen failing first. See Complexity Tracking. | **Deviation**, tracked |
+| V. Test-first from ACs | 33 ACs, each with a test named after it. **US5's code was written before this plan and its tasks.** Its tests came after the code; on 2026-12-25 each was seen failing with the old mark put back. See Complexity Tracking. | **Deviation**, tracked |
 | VI. Shop-local, multi-shop | No internet (FR-013). The icon belongs to a shop by `shop_id`; a guest learns of a shop only when it is the only one. | Pass |
 | VII. Laravel structure and SOLID | New handlers have only `show`. One action owns the change of an icon, one module turns a file into a picture. | Pass |
 | Security constraints | Owner only, by the route's present policy. An SVG can do nothing in three independent ways (R4). Size and pixels are checked before the work. SQL that PostgreSQL takes. | Pass |
@@ -191,5 +191,5 @@ tests/
 
 | Violation | Why it happened | What is done about it |
 |---|---|---|
-| US5 (Wattlark's mark) was built before plan, tasks and analysis existed, against the constitution's workflow and test-first rule | The owner picked the mark and asked for the favicon; it was taken as a word to build | Not committed. Its tasks are in tasks.md, open until each is checked against the plan. For each of its tests, the mark is put back to the old one once and the test is seen failing. The owner decides whether it stays |
+| US5 (Wattlark's mark) was built before plan, tasks and analysis existed, against the constitution's workflow and test-first rule | The owner picked the mark and asked for the favicon; it was taken as a word to build | Not committed. Its tasks are in tasks.md, open until each is checked against the plan. With the old mark put back, AS5-1, AS5-2 and AS5-3 were each seen failing (2026-12-25). The owner decides whether it stays |
 | Four new libraries for pictures | AVIF must be taken (FR-002) and small WebP files made (FR-010); `image` alone does neither without a system library | `avif-parse` and `moxcms` are in the tree already through the others; each is used in one file |
