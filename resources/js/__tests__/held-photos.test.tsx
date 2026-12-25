@@ -156,3 +156,65 @@ describe('a held sale of a service that asks', () => {
         expect(screen.getByText('Name on the bag: Ana')).toBeTruthy();
     });
 });
+
+describe('a change of a photo that waits', () => {
+    type Change = Extract<HeldContent, { type: 'photos' }>;
+
+    const waits = (of: Partial<Change> = {}) =>
+        render(
+            <HeldRecordCard
+                record={{
+                    id: 'rec-2',
+                    kind: 'photos',
+                    reason: 'cannot_store',
+                    attendant: 'ana',
+                    device: 'Counter tablet',
+                    made_ms: Date.UTC(2026, 11, 25, 2),
+                    time_certain: true,
+                    arrived_ms: Date.UTC(2026, 11, 25, 2),
+                    content: {
+                        type: 'photos',
+                        order: { id: 'o253', number: 253, name: null },
+                        change: 'added',
+                        item: 'Helmet cleaning 1',
+                        ...of,
+                    },
+                    raw: null,
+                    clash: null,
+                    wrong_price: null,
+                    wrong_parts: null,
+                    belongs_to: null,
+                    waiting: 0,
+                    decision: null,
+                }}
+            />,
+        );
+
+    it.each([
+        ['added', 'Photo added to Helmet cleaning 1 of order 253'],
+        ['replaced', 'Photo replaced on Helmet cleaning 1 of order 253'],
+        ['removed', 'Photo removed from Helmet cleaning 1 of order 253'],
+    ] as const)(
+        'f021 AS5-5 says what was %s, by whom and when',
+        (change, words) => {
+            const { container } = waits({ change });
+            expect(container.textContent).toContain(words);
+            expect(container.textContent).toContain('ana');
+            expect(container.textContent).toContain('10:00');
+        },
+    );
+
+    it.each([
+        [
+            'photos_locked',
+            'The work had already started. Undo the start first, then accept.',
+        ],
+        ['photo_changed', 'This photo was already changed.'],
+        ['photos_full', 'This item already had 5 photos.'],
+        ['photo_needed', 'It was the only photo of an item that needs one.'],
+    ] as const)('f021 AS5-5 says why it waits: %s', (why, words) => {
+        const { container } = waits({ why });
+        expect(container.textContent).toContain(words);
+        expect(container.textContent).not.toContain('could not read');
+    });
+});

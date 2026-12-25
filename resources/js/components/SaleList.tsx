@@ -6,17 +6,18 @@ import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
-import ServicePhotos from '@/components/ServicePhotos';
+import PhotoChanges from '@/components/PhotoChanges';
 import SaleMarks, { LineMarks } from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import SoldParts from '@/components/SoldParts';
+import SoldRows from '@/components/SoldRows';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
-import { orderTitle } from '@/lib/queue';
+import { orderTitle, soldSingles } from '@/lib/queue';
 import { orders } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import type { Sale, SharedProps, SaleLine } from '@/types';
+import type { Sale, SalePart, SharedProps, SaleLine } from '@/types';
 
 /**
  * Sales in the order given (003 AS1-2): what was sold and how it was paid, with the
@@ -110,13 +111,12 @@ export default function SaleList({
                             <li key={i}>
                                 {line.quantity} × {line.item_name},{' '}
                                 {line.line_total.text}
-                                <LineMarks line={line} />
+                                <LineMarks line={withoutPhotos(line)} />
                                 <SoldParts line={line} />
-                                {[line, ...line.parts].map((sold, j) => (
-                                    <ServicePhotos
+                                {soldSingles(line).map((thing, j) => (
+                                    <SoldRows
                                         key={j}
-                                        photos={sold.photos}
-                                        item={sold.item_name}
+                                        thing={thing}
                                         certain={sale.time_certain}
                                         tz={tz}
                                     />
@@ -124,6 +124,7 @@ export default function SaleList({
                             </li>
                         ))}
                     </ul>
+                    <PhotoChanges sale={sale} tz={tz} />
                     <LateTimes
                         ms={sale.ts_ms}
                         arrivedMs={sale.arrived_ms}
@@ -169,6 +170,15 @@ export function payText({ payment, owed, method, state }: Sale): string {
 
     return state === 'voided' ? 'Pay later' : 'Paid later';
 }
+
+/** Why photos are missing, without what the rows of the single items say themselves. */
+const withoutPhotos = (line: SaleLine) => {
+    const why = ({ photos, no_photo }: SaleLine | SalePart) => ({
+        no_photo: photos.length > 0 ? null : no_photo,
+    });
+
+    return { ...why(line), parts: line.parts.map(why) };
+};
 
 /** What was sold: one item's picture, or several as one. */
 export function SalePicture({ lines }: { lines: SaleLine[] }) {

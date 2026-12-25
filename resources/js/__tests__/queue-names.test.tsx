@@ -143,6 +143,7 @@ const page = (of: OrderRow, steps: OrderStep[] = []) =>
                     lines: [],
                     voids: [],
                     payments: [],
+                    photo_changes: [],
                     total: {},
                 } as never as Sale
             }

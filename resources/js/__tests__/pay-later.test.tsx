@@ -518,6 +518,7 @@ describe('a sale that was to be paid later', () => {
             can_request_void: false,
             owed: true,
             payments: [],
+            photo_changes: [],
             ...more,
         }) as unknown as Sale;
     const show = (more: Partial<Sale>) =>

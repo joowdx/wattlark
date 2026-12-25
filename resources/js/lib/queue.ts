@@ -18,6 +18,8 @@ import type {
     RunKind,
     RunRow,
     RunSent,
+    SaleLine,
+    SalePart,
     ServicePhoto,
     SoldItem,
     SoldPackage,
@@ -158,6 +160,11 @@ export type Single = {
 /** The same thing sold on one line or several, and each single one of it in the order sold. */
 export type SoldThing = SoldItem & { singles: Single[] };
 
+/** What the rows of its single items need. */
+export type SoldSingles = Pick<SoldThing, 'name' | 'singles'> & {
+    package: Pick<SoldPackage, 'name'> | null;
+};
+
 /** What was bought in a package, or outside one. */
 export type Bought = { package: SoldPackage | null; items: SoldThing[] };
 
@@ -223,6 +230,38 @@ const singlesOf = (item: SoldItem): Single[] =>
             no_photo: item.no_photo,
         };
     });
+
+/** The line of a sale and what is in its package, each with its single items, only to look at. */
+export function soldSingles(line: SaleLine): SoldSingles[] {
+    const singles = (
+        { photos, no_photo }: SaleLine | SalePart,
+        part: number | null,
+        quantity: number,
+    ): Single[] =>
+        Array.from({ length: photos.length && quantity }, (_, i) => ({
+            key: `${part ?? 0}-${i + 1}`,
+            line: 0,
+            part,
+            piece: i + 1,
+            asks: 'no',
+            open: false,
+            photos: photos.filter((photo) => photo.piece === i + 1),
+            no_photo,
+        }));
+
+    return [
+        {
+            name: line.item_name,
+            package: null,
+            singles: singles(line, null, line.quantity),
+        },
+        ...line.parts.map((part, i) => ({
+            name: part.item_name,
+            package: { name: line.item_name },
+            singles: singles(part, i + 1, line.quantity * part.quantity),
+        })),
+    ];
+}
 
 /** Until when the photos of an order can change, for each part that has any; empty without them. */
 export function photosUntil({

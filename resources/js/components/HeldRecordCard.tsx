@@ -161,9 +161,23 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
         }
 
         default:
-            return 'The server could not read or store it';
+            return (
+                (record.content?.type === 'photos' &&
+                    record.content.why &&
+                    PHOTOS[record.content.why]) ||
+                'The server could not read or store it'
+            );
     }
 }
+
+/** Why a change of a photo waits (021). */
+const PHOTOS = {
+    photos_locked:
+        'The work had already started. Undo the start first, then accept.',
+    photo_changed: 'This photo was already changed.',
+    photos_full: 'This item already had 5 photos.',
+    photo_needed: 'It was the only photo of an item that needs one.',
+};
 
 function Content({
     content,
@@ -274,8 +288,21 @@ function Content({
         case 'photos':
             return (
                 <div className="flex flex-col gap-2">
-                    <OrderLink order={content.order} />
-                    <p>{changedPhoto(content)}</p>
+                    {!content.order && <OrderLink order={null} />}
+                    <p>
+                        {changedPhoto(content)}
+                        {content.order && (
+                            <>
+                                {' of '}
+                                <Link
+                                    href={orders.show.url(content.order.id)}
+                                    className={link}
+                                >
+                                    order {content.order.number}
+                                </Link>
+                            </>
+                        )}
+                    </p>
                 </div>
             );
         case 'stock':
@@ -309,7 +336,7 @@ function changedPhoto({
         case 'added':
             return `Photo added to ${of}`;
         case 'replaced':
-            return `Photo of ${of} replaced`;
+            return `Photo replaced on ${of}`;
         case 'removed':
             return `Photo removed from ${of}`;
     }

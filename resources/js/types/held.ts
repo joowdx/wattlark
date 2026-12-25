@@ -120,6 +120,13 @@ export type HeldContent =
           order: HeldOrder | null;
           change: PhotoChange;
           item: string | null;
+          /** What the order as it is now refuses it for, when that is known. */
+          why?:
+              | 'photos_locked'
+              | 'photo_changed'
+              | 'photos_full'
+              | 'photo_needed'
+              | null;
       };
 
 export type PhotoChange = 'added' | 'replaced' | 'removed';

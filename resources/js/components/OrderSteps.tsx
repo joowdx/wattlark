@@ -1,7 +1,8 @@
+import ArrivedLater from '@/components/ArrivedLater';
 import DataTable from '@/components/DataTable';
 import type { Column } from '@/components/DataTable';
 import Empty from '@/components/Empty';
-import { DayTime, ShopTime } from '@/components/ShopTime';
+import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { withDevice } from '@/lib/labels';
 import { SAID, stepText, WHY } from '@/lib/queueSteps';
@@ -77,18 +78,7 @@ function Notes({ step, tz }: { step: OrderStep; tz: string }) {
             {step.reason && (
                 <span className="wrap-anywhere">Reason: {step.reason}</span>
             )}
-            {step.late && (
-                <span className="text-muted-foreground">
-                    Arrived later, at{' '}
-                    <ShopTime
-                        ms={step.arrived_ms}
-                        tz={tz}
-                        seconds={false}
-                        showZone={false}
-                        nowMs={step.ts_ms}
-                    />
-                </span>
-            )}
+            <ArrivedLater of={step} tz={tz} />
             {!step.time_certain && (
                 <span className="text-muted-foreground">Time not certain</span>
             )}

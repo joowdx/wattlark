@@ -197,6 +197,7 @@ const SALE: Sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
 } as unknown as Sale;
 
 describe('the name in an opened sale', () => {

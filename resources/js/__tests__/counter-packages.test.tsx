@@ -393,6 +393,7 @@ const SALE: Sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
 };
 
 describe('what was in the packages of a sale', () => {

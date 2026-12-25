@@ -56,9 +56,15 @@ export function cycleText(labels: Labels, code: string): string {
     return labels.cycles?.[code] ?? `Other (${code})`;
 }
 
-/** What became of a photo taken for a service (021). */
-export const servicePhotoText = (labels: Labels, state: ServicePhotoState) =>
-    labels.photos[state];
+/** What became of a photo taken for a service; `withChange` for one that came after the sale (021). */
+export const servicePhotoText = (
+    labels: Labels,
+    state: ServicePhotoState,
+    withChange = false,
+) =>
+    state === 'here' && withChange
+        ? 'The photo taken for this change'
+        : labels.photos[state];
 
 /** "1 plug", "6 plugs". */
 export const counted = (count: number, one: string, many = `${one}s`) =>

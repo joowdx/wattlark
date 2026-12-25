@@ -1,3 +1,5 @@
+import type { PhotoChange } from './held';
+
 // Shared props of every page (contracts/ui-pages.md "Shared props"), set by
 // src/http/middleware/handle_inertia_requests.rs.
 
@@ -488,6 +490,8 @@ export type ServicePhoto = {
     taken_ms: number;
     state: ServicePhotoState;
     erased_ms: number | null;
+    /** It came with a change after the sale. */
+    with_change?: boolean;
 };
 
 /** Why a sold item has no photo although it asked for one, as in src/models/asks.rs. */
@@ -556,6 +560,28 @@ export type Sale = SalePayment & {
     owed: boolean;
     /** Of a sale to be paid later, the first made first. */
     payments: PaymentInfo[];
+    /** The changes of its photos, the last one first (021). */
+    photo_changes: SalePhotoChange[];
+};
+
+/** A photo added, replaced or removed after the sale (021 AS5-5). */
+export type SalePhotoChange = {
+    id: string;
+    change: PhotoChange;
+    /** The single item, by its number where there are several. */
+    item: string;
+    /** The one that went, or the one added. */
+    photo: ServicePhoto;
+    by: string;
+    /** The device it was made on; null on the web. */
+    phone: string | null;
+    ts_ms: number;
+    arrived_ms: number;
+    /** It reached the server more than a minute after it was made. */
+    late: boolean;
+    time_certain: boolean;
+    /** By the steps known now, the work had started. */
+    after_start: boolean;
 };
 
 /** A payment of a sale that was to be paid later (014 US8). */

@@ -54,6 +54,7 @@ const sale: MethodSale = {
     can_request_void: true,
     owed: false,
     payments: [],
+    photo_changes: [],
     taken: null,
     account: { bank: 'BPI', end: '4821' },
 };

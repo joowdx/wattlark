@@ -27,6 +27,8 @@ type Of = {
     /** Whether the time of the sale, and so of its photos, is sure. */
     certain: boolean;
     tz: string;
+    /** What to call the only one, instead of "photo 1 of 1". */
+    called?: string;
     /** What can be done with a photo that is open large. */
     footer?: (photo: ServicePhoto, close: () => void) => ReactNode;
 };
@@ -54,7 +56,10 @@ export default function ServicePhotos({
                         <OnePhoto
                             key={photo.id}
                             photo={photo}
-                            place={`${i + 1} of ${photos.length}`}
+                            place={
+                                of.called ??
+                                `photo ${i + 1} of ${photos.length}`
+                            }
                             {...of}
                         />
                     ),
@@ -67,8 +72,8 @@ export default function ServicePhotos({
 /** "2 photos, erased on 24 January", for each state that needs a word. */
 function States({ photos, tz }: { photos: ServicePhoto[]; tz: string }) {
     const labels = useLabels();
-    const word = ({ state, erased_ms }: ServicePhoto) => {
-        const text = servicePhotoText(labels, state);
+    const word = ({ state, erased_ms, with_change }: ServicePhoto) => {
+        const text = servicePhotoText(labels, state, with_change);
 
         return erased_ms === null
             ? text
@@ -111,7 +116,7 @@ function OnePhoto({
                 <Button
                     variant="ghost"
                     className="size-16 overflow-hidden rounded-[8px] p-0"
-                    aria-label={`Open photo ${place}, ${item}`}
+                    aria-label={`Open ${place}, ${item}`}
                 >
                     <img
                         src={smallPhotos.show.url(photo.id)}
@@ -124,7 +129,7 @@ function OnePhoto({
             <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
                 <SheetHeader>
                     <SheetTitle>
-                        {item}, photo {place}
+                        {item}, {place}
                     </SheetTitle>
                     <SheetDescription>
                         Taken{' '}
@@ -146,13 +151,17 @@ function OnePhoto({
                             ? 'Loading…'
                             : large.state === null
                               ? 'It could not be loaded. Open it again.'
-                              : servicePhotoText(labels, large.state)}
+                              : servicePhotoText(
+                                    labels,
+                                    large.state,
+                                    photo.with_change,
+                                )}
                     </p>
                 </SheetHeader>
                 {large?.url && (
                     <img
                         src={large.url}
-                        alt={`${item}, photo ${place}`}
+                        alt={`${item}, ${place}`}
                         className="w-full px-4 pb-4"
                     />
                 )}

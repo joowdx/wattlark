@@ -7,6 +7,7 @@ import { OwedBadge, VoidBadge } from '@/components/OrderRow';
 import OrderStages from '@/components/OrderStages';
 import OrderSteps from '@/components/OrderSteps';
 import PageHeader from '@/components/PageHeader';
+import PhotoChanges from '@/components/PhotoChanges';
 import QueueTabs from '@/components/QueueTabs';
 import SaleList from '@/components/SaleList';
 import SectionHeading from '@/components/SectionHeading';
@@ -87,6 +88,7 @@ export default function OrderPage({
                         tz={tz}
                         certain={sale.time_certain}
                     />
+                    <PhotoChanges sale={sale} tz={tz} />
                 </div>
             </section>
             {order.runs.length > 0 && (
@@ -116,9 +118,9 @@ export default function OrderPage({
             )}
             <section className="flex flex-col gap-3">
                 <SectionHeading>Sale</SectionHeading>
-                {/* This is the page its order's link goes to. */}
+                {/* This is the page its order's link goes to, and what changed is said above. */}
                 <SaleList
-                    sales={[{ ...sale, order: null }]}
+                    sales={[{ ...sale, order: null, photo_changes: [] }]}
                     tz={tz}
                     allVoids
                     showPlace

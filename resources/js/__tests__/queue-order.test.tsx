@@ -9,7 +9,13 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderPage from '@/pages/Queue/Order';
 import Released from '@/pages/Queue/Released';
-import type { OrderRow, OrderStep, RunRow, Sale } from '@/types';
+import type {
+    OrderRow,
+    OrderStep,
+    RunRow,
+    Sale,
+    SalePhotoChange,
+} from '@/types';
 import { bought, laundryOnly } from './queueRows';
 import type { LaundryRow } from './queueRows';
 
@@ -113,6 +119,7 @@ const sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
     photo: 'none',
 } as unknown as Sale;
 
@@ -138,11 +145,12 @@ const open = (
     steps: OrderStep[],
     more: Partial<OrderRow> = {},
     canMark = true,
+    sold: Sale = sale,
 ) =>
     render(
         <OrderPage
             order={order(more)}
-            sale={sale}
+            sale={sold}
             steps={steps}
             till={{ open_shift: null, methods: [] }}
             shop_id="s1"
@@ -170,6 +178,39 @@ afterEach(() => {
 });
 
 describe('an order', () => {
+    it('f021 AS5-5 says once, below what was bought, which photos changed', () => {
+        const photo = {
+            id: 'p1',
+            piece: 1,
+            sha256: 'a'.repeat(64),
+            taken_ms: NOW,
+            state: 'here',
+            erased_ms: null,
+        } as const;
+        const change: SalePhotoChange = {
+            id: 'c1',
+            change: 'replaced',
+            item: 'Helmet cleaning 1',
+            photo,
+            by: 'jun',
+            phone: 'Tablet 1',
+            ts_ms: NOW,
+            arrived_ms: NOW,
+            late: false,
+            time_certain: true,
+            after_start: true,
+        };
+        open([], {}, true, { ...sale, photo_changes: [change] });
+        const bought = screen.getByText('Bought').closest('section')!;
+        within(bought).getByText('Changed after the sale');
+        within(bought).getByText('Photo replaced');
+        within(bought).getByText('The work had already started.');
+        expect(screen.getAllByText('Changed after the sale')).toHaveLength(1);
+        expect(
+            screen.queryByRole('button', { name: /Take again|Remove|Add/ }),
+        ).toBeNull();
+    });
+
     it('f014 AS5-3 lists each step with who, when and on which tablet', () => {
         open([
             step('e1'),

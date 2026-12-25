@@ -3,7 +3,7 @@ import NumberedRows from '@/components/NumberedRows';
 import SoldPhotos from '@/components/SoldPhotos';
 import type { ChangePhoto } from '@/hooks/useChangePhoto';
 import { pieceName } from '@/lib/linePhotos';
-import type { SoldThing } from '@/lib/queue';
+import type { SoldSingles } from '@/lib/queue';
 
 /** The rows of the single items of something bought, for one that has photos or asks for them. */
 export default function SoldRows({
@@ -12,7 +12,7 @@ export default function SoldRows({
     tz,
     changing,
 }: {
-    thing: SoldThing;
+    thing: SoldSingles;
     certain: boolean;
     tz: string;
     changing?: ChangePhoto;
