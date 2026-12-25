@@ -10,7 +10,7 @@ use crate::http::handlers::payment_methods;
 use crate::http::requests::payment_codes::{CodeFilter, UpdateMethodCode};
 use crate::models::{PaymentCode, PaymentMethod, User};
 use crate::services::Clock;
-use crate::support::payment_qr::drawing;
+use crate::support::qr;
 
 pub async fn show(
     _: Authenticated<User>,
@@ -47,7 +47,7 @@ pub async fn update(
 
 /// `text` as a code to scan. It names an account and a total, so no browser keeps it.
 pub(super) fn picture(text: &str) -> Response {
-    drawing::svg(text)
+    qr::svg(text)
         .with_header("content-type", "image/svg+xml")
         .with_header("cache-control", "no-store")
         .into_response()

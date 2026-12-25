@@ -194,11 +194,11 @@ amount: the tablet must split the fields for the comparison anyway.
 
 **Decision** (the owner, 2026-12-24: no plain codes): every payment code has the look of the owner's Paayo
 app, in Wattlark's colours. Dark modules (`#04210f`) that run into each other with round ends, eyes with a
-green ring (`#16a34a`) and a dark centre, and the bolt on a light green disc (`#4ade80`) in the middle, a
+green ring (`#16a34a`) and a dark centre, and Wattlark's mark (`#111111`, the Split lark of 020) in the middle, a
 twentieth of the code's area. Error correction H (30 %) makes up for the modules under it. The white edge is a
 tenth of the picture on each side, more than the 4 modules a scanner needs.
 
-Web: the server's `support/payment_qr/drawing.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the
+Web: the server's `support/qr.rs` as SVG in an `<img>`. App: ZXing `core` 3.6.0 for the
 pattern, `pay/QrPattern.kt`, drawn on a Compose canvas. The picture with its edge is at least 320 dp wide on a
 phone (the code itself 4 cm) and 440 dp on a tablet, smaller only if the screen is. On the web it is 352 CSS
 pixels wide, and never under 280. The code that enrols a phone is not a payment code and stays plain.

@@ -2,10 +2,12 @@
 
 #[path = "f010_common/mod.rs"]
 mod common;
+mod f015_common;
 
 use app::actions::enrolments;
 use app::models::{AuditEntry, EnrolmentCode, Phone, token_hash};
 use common::{APP, enrol, kit};
+use f015_common::{assert_has_wattlarks_mark, read_back};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -73,7 +75,9 @@ async fn f010_as7_1_the_qr_link_carries_host_code_and_fingerprint(app: Applicati
             "wattlark://enrol?h=localhost:8721&c={code}&p={fingerprint}"
         ))
     );
-    assert!(flash["qr_svg"].as_str().unwrap().starts_with("<?xml"));
+    let picture = flash["qr_svg"].as_str().unwrap();
+    assert_eq!(flash["link"], read_back(picture));
+    assert_has_wattlarks_mark(picture);
 }
 
 #[laravel::test]

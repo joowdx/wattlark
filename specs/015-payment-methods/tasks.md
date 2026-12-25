@@ -279,7 +279,7 @@ A code that takes an amount comes from a factory until US3.
   `contracts/app-ui.md`; the screen stays on while it shows; its way in and back in
   `$APP/ui/sale/SaleOverScreen.kt` and `$APP/ui/sale/SalePayment.kt`. Needs T054 to T056
 - [X] T058 [US2] `src/actions/payment_codes.rs` gives the text for a total,
-  `src/support/payment_qr/drawing.rs` draws it by research R9, `show` in
+  `src/support/qr.rs` draws it by research R9, `show` in
   `src/http/handlers/payment_method_codes.rs`, `src/routes/web.rs`,
   `resources/js/lib/routes.ts`. Needs T053
 - [X] T059 [US2] `resources/js/components/PaymentCard.tsx` and `resources/js/components/PaymentChoice.tsx` in

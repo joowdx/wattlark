@@ -54,7 +54,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 ## R3. Pin distribution at enrolment
 
 - **Decision**: The owner's phones screen shows a QR code (SVG via the `qrcode` crate, rendered
-  server-side, no internet) encoding `wattlark://enrol?h=<host:tlsport>&c=<code>&p=<spki-sha256>`.
+  server-side, no internet, in the look of 015 research R9) encoding `wattlark://enrol?h=<host:tlsport>&c=<code>&p=<spki-sha256>`.
   The app scans it with CameraX + ML Kit barcode scanning (bundled model, works offline). A typed
   fallback takes host and code; the app then shows the server's fingerprint in groups of four and
   the attendant must confirm it matches the screen before redeeming the code.

@@ -67,6 +67,8 @@ class PayScreenTest : ScreenTest() {
         pattern.places().filterNot { (row, col) -> pattern.isInEye(row, col) || pattern.isUnderMark(row, col) }.forEach { (row, col) ->
             assertEquals("row $row, column $col", pattern.isDark(row, col), pixels[at(col), at(row)].luminance() < 0.5f)
         }
+        val mark = pattern.places().filter { (row, col) -> pattern.isUnderMark(row, col) }.map { (row, col) -> pixels[at(col), at(row)] }.toList()
+        assertTrue("the launcher icon's bird is in the middle", mark.count { it == Color(0xFF111111) } > mark.size / 5)
         listOf(0, pixels.width - 1).forEach { assertEquals("the edge is white", Color.White, pixels[it, it]) }
     }
 

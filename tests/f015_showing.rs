@@ -125,7 +125,7 @@ async fn f015_sc003_a_scanner_reads_the_exact_total(_app: Application) {
                     let text = code.with_amount(Money(*total)).unwrap();
                     let amount = format!("{}.{:02}", total / 100, total % 100);
                     let field = format!("54{:02}{amount}", amount.len());
-                    let scanned = read_back(&app::support::payment_qr::drawing::svg(&text));
+                    let scanned = read_back(&app::support::qr::svg(&text));
                     assert_eq!(scanned, text);
                     assert!(scanned.contains(&field), "{amount} is not in {scanned}");
                 }
@@ -141,9 +141,10 @@ async fn f015_the_code_is_drawn_in_the_shops_look(app: Application) {
     let p = pos().await;
     let method = method(&app, &p, true).await;
     let svg = svg(&app, &p, code_url(&method, "?amount_minor=14000")).await;
-    for color in ["#fff", "#04210f", "#16a34a", "#4ade80"] {
+    for color in ["#fff", "#04210f", "#16a34a"] {
         assert!(svg.contains(color), "{color} is missing");
     }
+    assert_has_wattlarks_mark(&svg);
     assert!(!svg.contains("<image") && !svg.contains("<text"));
 
     let picture = rendered(&svg);
@@ -156,11 +157,10 @@ async fn f015_the_code_is_drawn_in_the_shops_look(app: Application) {
     let side = f64::from(RENDERED) * 0.8;
     let mark = picture
         .pixels()
-        .filter(|shade| (182..=186).contains(&shade.0[0]));
-    assert!(
-        mark.count() as f64 <= side * side / 20.0,
-        "the mark is too large"
-    );
+        .filter(|shade| (15..=19).contains(&shade.0[0]))
+        .count() as f64;
+    let share = mark / (side * side);
+    assert!((0.01..=0.05).contains(&share), "the mark covers {share}");
 }
 
 #[laravel::test]

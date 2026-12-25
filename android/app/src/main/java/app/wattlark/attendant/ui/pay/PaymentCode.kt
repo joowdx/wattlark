@@ -14,9 +14,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import app.wattlark.attendant.R
 import app.wattlark.attendant.pay.QrPattern
 import app.wattlark.attendant.pay.RoundCorners
 
@@ -24,7 +26,6 @@ const val PAYMENT_CODE = "payment code"
 
 private val Dark = Color(0xFF04210F)
 private val Eye = Color(0xFF16A34A)
-private val Mark = Color(0xFF4ADE80)
 
 /** White on every side, as a share of the picture: always more than the four modules a scanner needs. */
 private const val EDGE = 0.1f
@@ -32,33 +33,26 @@ private const val EDGE = 0.1f
 /** Added to a module, or a thin line shows between two of them. */
 private const val OVERLAP = 0.3f
 
-/** The bolt in the middle, around [BOLT_CENTRE] in a box of 108. */
-private const val BOLT = "M58,30L40,58h12l-4,20 18,-28H54z"
-private val BOLT_CENTRE = Offset(52f, 54f)
-private const val BOLT_SCALE = 1.55f / 108
+/** The launcher icon's picture beside the mark, so that the bird in it just fits in the mark's circle. */
+private const val ICON_SCALE = 1.92f
 
-/** [content] in the shop's look (015 research R9), as the server's `payment_qr/drawing.rs` draws it; [modifier] gives a square. */
+/** [content] in the shop's look (015 research R9), as the server's `support/qr.rs` draws it; [modifier] gives a square. */
 @Composable
 fun PaymentCode(content: String, modifier: Modifier = Modifier) {
     val pattern = remember(content) { QrPattern.of(content) }
-    val bolt = remember { PathParser().parsePathString(BOLT).toPath() }
-    Spacer(modifier = modifier.testTag(PAYMENT_CODE).drawWithCache { drawing(pattern, bolt) })
+    val icon = painterResource(R.drawable.ic_launcher_foreground)
+    Spacer(modifier = modifier.testTag(PAYMENT_CODE).drawWithCache { drawing(pattern, icon) })
 }
 
-private fun CacheDrawScope.drawing(pattern: QrPattern, bolt: Path) = Drawing(pattern, size.minDimension).run {
+private fun CacheDrawScope.drawing(pattern: QrPattern, icon: Painter) = Drawing(pattern, size.minDimension).run {
     val (modules, rings, centres) = Triple(modules(), eyeRings(), eyeCentres())
-    val centre = Offset(size.width / 2, size.height / 2)
-    val mark = pattern.markDiameter * module
+    val mark = pattern.markDiameter * module * ICON_SCALE
     onDrawBehind {
         drawRect(Color.White)
         drawPath(modules, Dark)
         drawPath(rings, Eye)
         drawPath(centres, Dark)
-        drawCircle(Mark, mark / 2, centre)
-        withTransform({
-            translate(centre.x - BOLT_CENTRE.x, centre.y - BOLT_CENTRE.y)
-            scale(mark * BOLT_SCALE, mark * BOLT_SCALE, BOLT_CENTRE)
-        }) { drawPath(bolt, Dark) }
+        translate((size.width - mark) / 2, (size.height - mark) / 2) { with(icon) { draw(Size(mark, mark)) } }
     }
 }
 
