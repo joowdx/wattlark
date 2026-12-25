@@ -33,8 +33,7 @@ async fn f022_sc007_the_figures_of_every_page_are_as_before(app: Application) {
         std::fs::write(FIGURES, text + "\n").unwrap();
         return;
     }
-    let before: Value = serde_json::from_str(&std::fs::read_to_string(FIGURES).unwrap()).unwrap();
-    let before = renamed(&before);
+    let before = renamed(&before());
     let (before, now) = (before.as_object().unwrap(), now.as_object().unwrap());
     assert_eq!(
         before.keys().collect::<Vec<_>>(),
@@ -43,6 +42,43 @@ async fn f022_sc007_the_figures_of_every_page_are_as_before(app: Application) {
     for (page, figures) in before {
         assert_same(page, figures, &now[page]);
     }
+}
+
+#[laravel::test]
+async fn f022_as1_6_the_history_says_meter_and_keeps_time_person_and_details(app: Application) {
+    let past = past::two_weeks(&app).await;
+    let now = &figures(&past.floor, &past).await["api audit"];
+    let before = &before()["api audit"];
+    let mut meters = 0;
+    for (was, is) in before
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(now.as_array().unwrap())
+    {
+        if was["entity"] != "device" {
+            continue;
+        }
+        meters += 1;
+        assert_eq!(is["entity"], "meter");
+        for same in ["ts_ms", "actor_user_id", "entity_id", "action"] {
+            assert_eq!(was[same], is[same], "{same}");
+        }
+        assert_same("details", &renamed(&was["data"]), &is["data"]);
+    }
+    assert_eq!(meters, 6, "five were added and one was disabled");
+
+    let system = past.floor.app.get("/system").acting_as(&past.floor.p.owner);
+    let page = system.await;
+    let shown = page.assert_inertia().prop("history").unwrap().to_string();
+    assert!(
+        shown.contains("Meter") && !shown.contains("Plug"),
+        "{shown}"
+    );
+}
+
+fn before() -> Value {
+    serde_json::from_str(&std::fs::read_to_string(FIGURES).unwrap()).unwrap()
 }
 
 /// Says where two answers differ, which a whole page would hide.

@@ -60,7 +60,7 @@ both, the tests come first.
 
 ### The name
 
-- [ ] T004 [P] Tests first. `tests/f022_words.rs` with `f022_as1_1_…` and `f022_sc001_…`: goes through all texts of
+- [X] T004 [P] Tests first. `tests/f022_words.rs` with `f022_as1_1_…` and `f022_sc001_…`: goes through all texts of
   `resources/js/`, the names in `resources/pictures/`, the labels, messages and stored details in `src/` and the texts
   of `android/`, and finds "plug" only where `contracts/owner-web.md` "Words elsewhere" allows it. `f022_as1_6_…` in
   `tests/f022_figures.rs`: entries of the history say meter, and have the same time, person and details as before. Needs
