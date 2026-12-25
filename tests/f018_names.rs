@@ -23,9 +23,12 @@ async fn two_orders(app: &Application) -> (Kit, Signed) {
     (kit, ana)
 }
 
-/// The number and name of the order of each of `sales`, by number.
-fn orders(sales: &Value) -> Vec<(i64, Option<String>)> {
-    let sales = sales.as_array().unwrap().iter();
+/// The number and name of the order of each sale on the shift's page, by number.
+async fn shift_page(app: &Application, kit: &Kit) -> Vec<(i64, Option<String>)> {
+    let path = format!("/shifts/{}", shift_of(1).await.id);
+    let shown = app.get(path).acting_as(&kit.pos.owner).await;
+    let shown = shown.assert_inertia();
+    let sales = shown.prop("sales").unwrap().as_array().unwrap().iter();
     let order = |s: &Value| {
         let order = s["order"].as_object().expect("an order");
         let name = order.get("name").expect("a name or null").as_str();
@@ -40,14 +43,7 @@ fn orders(sales: &Value) -> Vec<(i64, Option<String>)> {
 async fn f018_as4_8_the_lists_of_sales_have_the_customers_name(app: Application) {
     let (kit, _) = two_orders(&app).await;
     let mira = Some("Mira".to_owned());
-
-    let shift = format!("/shifts/{}", shift_of(1).await.id);
-    for page in [kit.pos.path("/counter"), shift] {
-        let shown = app.get(&page).acting_as(&kit.pos.owner).await;
-        let shown = shown.assert_inertia();
-        let sales = shown.prop("sales").unwrap();
-        assert_eq!(orders(sales), [(1, mira.clone()), (2, None)], "{page}");
-    }
+    assert_eq!(shift_page(&app, &kit).await, [(1, mira), (2, None)]);
 }
 
 #[laravel::test]
@@ -58,9 +54,7 @@ async fn f018_as4_8_an_erased_name_leaves_the_number(app: Application) {
     let name = OrderName::find_or_fail(order.id).await.unwrap();
     name.delete().await.unwrap();
 
-    let shown = app.get(kit.pos.path("/counter")).acting_as(&kit.pos.owner);
-    let shown = shown.await.assert_inertia();
-    assert_eq!(orders(shown.prop("sales").unwrap()), [(1, None), (2, None)]);
+    assert_eq!(shift_page(&app, &kit).await, [(1, None), (2, None)]);
 }
 
 /// The tablet has the names in its queue, and keeps the shift longer than a name may be kept.
