@@ -16,18 +16,18 @@ export const NOW = Date.parse('2026-12-25T09:12:40+08:00');
 const at = (time: string) => Date.parse(`2026-12-25T${time}:00+08:00`);
 
 const LOST = at('08:41');
-const CUT = {
+const CUT: MachineStatus['cycle'] = {
     status: 'in_progress',
     incomplete_reason: null,
     spans_gap: false,
     boundary_uncertain: false,
     profile_not_validated: false,
-} as MachineStatus['cycle'];
+};
 const load = (number: string): MachineLoad => ({ orders: [{ id: number, number, name: null }], again: false }) as unknown as MachineLoad;
 
 const day: Machine[] = [
-    { id: 'w1', name: 'Washer 1', kind: 'washer', status: { code: 'running', since_ms: at('08:30') }, watts: 512, cycles: 4, load: load('0142') },
-    { id: 'd1', name: 'Dryer 1', kind: 'dryer', status: { code: 'running', since_ms: at('08:54') }, watts: 798, cycles: 3 },
+    { id: 'w1', name: 'Washer 1', kind: 'washer', status: { code: 'running', since_ms: at('08:30'), cycle: { ...CUT, spans_gap: true, profile_not_validated: true } }, watts: 512, cycles: 4, load: load('0142') },
+    { id: 'd1', name: 'Dryer 1', kind: 'dryer', status: { code: 'running', since_ms: at('08:54'), cycle: { ...CUT, profile_not_validated: true } }, watts: 798, cycles: 3 },
     { id: 'w2', name: 'Washer 2', kind: 'washer', status: { code: 'finished', since_ms: at('09:07') }, watts: 2, cycles: 3 },
     { id: 'w4', name: 'Washer 4', kind: 'washer', status: { code: 'idle', since_ms: at('07:50') }, watts: 1, cycles: 1 },
     { id: 'd3', name: 'Dryer 3', kind: 'dryer', status: { code: 'idle', since_ms: at('08:12') }, watts: 1, cycles: 2 },

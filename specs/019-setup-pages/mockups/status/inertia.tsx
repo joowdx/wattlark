@@ -18,7 +18,10 @@ const labels = {
         auth_failed: 'Plug refused the account password',
         router_unreachable: 'Server cannot reach the router',
     },
-    cycles: {},
+    cycles: {
+        spans_gap: 'Metering gap during the cycle',
+        profile_not_validated: 'General profile, not checked on this machine',
+    },
     kinds: {},
 };
 

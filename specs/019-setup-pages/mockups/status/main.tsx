@@ -28,6 +28,10 @@ const ELSEWHERE: Record<string, string> = {
 
 type Look = 'new' | 'today';
 
+/** What went wrong with this cycle, as a line of text. */
+const NOTES =
+    '[&_[data-flag]]:rounded-none [&_[data-flag]]:border-0 [&_[data-flag]]:bg-transparent [&_[data-flag]]:p-0 [&_[data-flag]]:text-sm [&_[data-flag]]:font-normal [&_[data-flag]]:whitespace-normal';
+
 function Page({ shop, look, onElsewhere }: { shop: string; look: Look; onElsewhere: (text: string) => void }) {
     const [machines, setMachines] = useState(SHOPS[shop].machines);
     const [plugs, setPlugs] = useState(SHOPS[shop].plugs);
@@ -74,12 +78,12 @@ function Page({ shop, look, onElsewhere }: { shop: string; look: Look; onElsewhe
 
             {running.length > 0 && (
                 <Group id="running" title="Running" className={LARGE}>
-                    {running.map(card)}
+                    {running.map(look === 'new' ? newCard : card)}
                 </Group>
             )}
             {ready.length > 0 && (
                 <Group id="ready" title="Ready" className={SMALL}>
-                    {ready.map(card)}
+                    {ready.map(look === 'new' ? newCard : card)}
                 </Group>
             )}
             {stopped.length > 0 &&
@@ -121,6 +125,17 @@ const reading = (watts: number | null) => ({
 const card = (m: Machine) => (
     <MachineCard key={m.id} name={m.name} kind={m.kind} href="#machine" status={m.status} cyclesToday={m.cycles} load={m.load} {...reading(m.watts)} />
 );
+
+/** The machine's profile is said on Setup, Machines and beside its cycles, not here. */
+const newCard = (m: Machine) => {
+    const { cycle } = m.status;
+
+    return (
+        <div key={m.id} className={cn('contents', NOTES)}>
+            {card({ ...m, status: { ...m.status, cycle: cycle && { ...cycle, profile_not_validated: false } } })}
+        </div>
+    );
+};
 
 const plugCard = (p: Plug) => (
     <MachineCard key={p.mac} name={`${p.mac} · ${p.ip}`} status={null} state={p.watts === null ? 'gap' : 'recording'} {...reading(p.watts)} />
