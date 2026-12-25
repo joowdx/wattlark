@@ -11,7 +11,19 @@ data class Run(val kind: MachineKind, val no: Int)
 
 /** What was sold, under its name of then, or what came in a package of that sale. */
 @Serializable
-data class SoldItem(val kind: ItemKind, val name: String, val quantity: Long, @SerialName("package") val inPackage: String? = null)
+data class SoldItem(
+    val kind: ItemKind,
+    val name: String,
+    val quantity: Long,
+    @SerialName("package") val inPackage: String? = null,
+    /** For its picture; null when it was kept before orders had it. */
+    @SerialName("item_id") val itemId: String? = null,
+    @SerialName("package_line") val packageLine: PackageLine? = null,
+)
+
+/** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */
+@Serializable
+data class PackageLine(@SerialName("line_no") val lineNo: Int, @SerialName("item_id") val itemId: String, val quantity: Long)
 
 @Serializable
 enum class QueueStep {

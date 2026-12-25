@@ -222,6 +222,8 @@ data class SalePart(
     @SerialName("item_name") val itemName: String,
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
+    /** What one cost alone; null in a sale that was kept before the parts had it. */
+    @SerialName("unit_price_minor") val unitPriceMinor: Long? = null,
     /** The name of the choice that it was picked in. */
     val choice: String? = null,
 )

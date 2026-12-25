@@ -201,7 +201,7 @@ class ShownQueueTest {
         made(sold(number = 30))
 
         assertEquals(listOf(hot), order(27).order.items)
-        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1)), order(30).order.items)
+        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1, itemId = "wash")), order(30).order.items)
     }
 
     @Test

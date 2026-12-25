@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Shop
@@ -44,14 +46,18 @@ import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
+import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.sale.LONGEST_NAME
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.sale.usedReferenceText
 import app.wattlark.attendant.ui.shift.VoidRequestSheet
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.ItemPicture
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /** What is open over the queue; nothing when its order left. */
 @Composable
@@ -60,7 +66,7 @@ fun QueueSheets(state: QueueScreenState, states: MachineStates, nowMs: Long, sho
     val problem = state.problem?.let { queueProblemText(it, nowMs, shop) }
     val back = { viewModel.show(QueueSheet.Steps(order.which)) }
     when (val sheet = state.sheet) {
-        is QueueSheet.Steps -> OrderSheet(order, state.mayAskVoid(order), state.busy, problem, nowMs, shop, viewModel)
+        is QueueSheet.Steps -> OrderSheet(order, state.mayAskVoid(order), state.busy, problem, nowMs, shop, state.pictures, viewModel)
         is QueueSheet.WhichOne -> WhichOne(order, viewModel)
         is QueueSheet.PickMachine -> MachinePicker(sheet, order.label, state, states, problem, viewModel)
         is QueueSheet.NotDone -> WhyNotDone(order.order.nameApart(sheet.run), state.busy, problem, viewModel::notDone, back)
@@ -83,6 +89,7 @@ private fun OrderSheet(
     problem: String?,
     nowMs: Long,
     shop: Shop,
+    pictures: PriceListPictures,
     viewModel: QueueViewModel,
 ) = AppSheet(viewModel::close) {
     val enabled = !busy
@@ -101,7 +108,7 @@ private fun OrderSheet(
             }
             moneyLines(order, shop.currency).forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
         }
-        BoughtItems(order.order.items)
+        BoughtItems(order.order.items, pictures)
         order.now.runs.filter { order.loadOf(it)?.again == true }
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
@@ -115,14 +122,29 @@ private fun OrderSheet(
 
 /** All that was sold with it, without amounts: what is owed is said above. */
 @Composable
-private fun BoughtItems(items: List<SoldItem>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun BoughtItems(items: List<SoldItem>, pictures: PriceListPictures) = Column {
     Text(stringResource(R.string.order_bought), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
     items.boughtTogether.forEach { (inPackage, things) ->
-        Column {
-            inPackage?.let { Text(stringResource(R.string.order_in_package, it), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
-            things.forEach { Text(stringResource(R.string.sold_quantity, it.quantity, it.name), style = MaterialTheme.typography.bodyMedium) }
-        }
+        inPackage?.let { BoughtRow(it.name, it.quantity, pictures.of(it.itemId.orEmpty(), ItemKind.Package)) }
+        things.forEach { BoughtRow(it.name, it.quantity, pictures.of(it.itemId.orEmpty(), it.kind), small = inPackage != null) }
     }
+}
+
+/** [small] for an item of the package above it, whose name it is right under. */
+@Composable
+private fun BoughtRow(name: String, quantity: Long?, picture: ItemPicture, small: Boolean = false) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+        .padding(start = if (small) 24.dp else 0.dp).padding(vertical = if (small) 3.dp else 4.dp),
+) {
+    if (!largeFont()) Picture(picture, Modifier.size(if (small) 28.dp else 52.dp))
+    Text(
+        name,
+        style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
+        modifier = Modifier.weight(1f, fill = false),
+    )
+    quantity?.let { Text(stringResource(R.string.times, it), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
 }
 
 /** The number as on the bag, and the name with its button. */

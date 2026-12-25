@@ -211,7 +211,7 @@ private fun Entry.SaleMade.Line.shown() = SaleLine(
     quantity = quantity,
     unitPriceMinor = priceMinor,
     lineTotalMinor = quantity * priceMinor,
-    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.choice) },
+    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.priceMinor, it.choice) },
 )
 
 /** Under the id that its order has in [shift], which the server may have given after the payment was made. */

@@ -26,6 +26,7 @@ import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.machineStates
 import app.wattlark.attendant.ui.sale.usedReference
+import app.wattlark.attendant.ui.theme.PriceListPictures
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +62,9 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.showing(orders) } } }
         viewModelScope.launch {
-            container.figures.prices.collect { prices -> _state.update { it.copy(machines = prices?.value?.machines.orEmpty()) } }
+            container.figures.prices.collect { prices ->
+                _state.update { it.copy(machines = prices?.value?.machines.orEmpty(), pictures = PriceListPictures(prices?.value)) }
+            }
         }
         viewModelScope.launch { container.figures.openShift(attendantId).collect { shift -> _state.update { it.copy(shift = shift) } } }
         viewModelScope.launch { container.paymentMethods.methods.collect { methods -> _state.update { it.offering(methods) } } }

@@ -3,6 +3,7 @@ package app.wattlark.attendant.queue
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.machine
@@ -12,9 +13,10 @@ import app.wattlark.attendant.records.Entry
 // both are tested over tests/fixtures/sold_items.json.
 
 val Entry.SaleMade.soldItems: List<SoldItem>
-    get() = lines.flatMap { line ->
-        val inPackage = line.item.name.takeIf { line.kind == ItemKind.Package }
-        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage) }
+    get() = lines.flatMapIndexed { i, line ->
+        val sold = line.takeIf { it.kind == ItemKind.Package }
+        val packageLine = sold?.let { PackageLine(lineNo = i + 1, it.item.id, it.quantity) }
+        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id, packageLine) }
     }
 
 /** A name for each wash, or each dry, in the order of their numbers. */
@@ -43,10 +45,18 @@ val ShownOrder.nextByName: List<NamedRuns>
     }
 
 /** Things that were bought in packages of one name, or without one; the same thing is one of them, with how many. */
-data class Bought(val inPackage: String?, val items: List<SoldItem>)
+data class Bought(val inPackage: BoughtPackage?, val items: List<SoldItem>)
+
+/** Without an item and a quantity when the order was kept before it had them. */
+data class BoughtPackage(val name: String, val itemId: String?, val quantity: Long?)
 
 val List<SoldItem>.boughtTogether: List<Bought>
     get() = groupBy { it.inPackage }.map { (inPackage, items) ->
         val same = items.groupBy { it.kind to it.name }.values
-        Bought(inPackage, same.map { it.first().copy(quantity = it.sumOf(SoldItem::quantity)) })
+        Bought(inPackage?.let { items.packageOf(it) }, same.map { it.first().copy(quantity = it.sumOf(SoldItem::quantity)) })
     }
+
+private fun List<SoldItem>.packageOf(name: String): BoughtPackage {
+    val lines = mapNotNull { it.packageLine }.distinctBy { it.lineNo }
+    return BoughtPackage(name, lines.firstOrNull()?.itemId, lines.sumOf { it.quantity }.takeIf { lines.isNotEmpty() })
+}

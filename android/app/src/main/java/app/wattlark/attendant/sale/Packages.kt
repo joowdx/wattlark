@@ -108,5 +108,5 @@ fun DraftLine.sold() = Entry.SaleMade.Line(
     kind = item.kind,
     quantity = quantity,
     priceMinor = item.priceMinor,
-    parts = parts.mapNotNull { part -> part.item?.let { Entry.SaleMade.Part(Ref(it.id, it.name), it.kind, part.quantity, part.choice) } },
+    parts = parts.mapNotNull { part -> part.item?.let { Entry.SaleMade.Part(Ref(it.id, it.name), it.kind, part.quantity, part.choice, it.priceMinor) } },
 )

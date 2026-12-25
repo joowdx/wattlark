@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldItem
@@ -35,7 +36,7 @@ class SoldItemsTest {
     @Test
     fun f018_as7_5_the_lines_of_a_waiting_sale_are_what_was_sold() {
         assertTrue(examples.any { example -> example.lines.any { it.kind == ItemKind.Package } })
-        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems) }
+        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems.map { sold -> sold.copy(itemId = null, packageLine = null) }) }
     }
 
     @Test
@@ -69,8 +70,22 @@ class SoldItemsTest {
 
         assertEquals(
             listOf("Full" to listOf("Wash" to 2L, "Surf" to 1L, "Ariel" to 1L), null to listOf("Wash" to 1L)),
-            bought.map { (inPackage, items) -> inPackage to items.map { it.name to it.quantity } },
+            bought.map { (inPackage, items) -> inPackage?.name to items.map { it.name to it.quantity } },
         )
+        assertEquals("an order kept before it had them", BoughtPackage("Full", itemId = null, quantity = null), bought.first().inPackage)
+    }
+
+    @Test
+    fun f018_as7_2_a_package_says_how_many_of_it_were_bought() {
+        val full = { quantity: Long, picked: String ->
+            Line("Full", ItemKind.Package, quantity, listOf(Part("Wash", ItemKind.Washer, 1), Part(picked, ItemKind.Product, 2, "Detergent")))
+        }
+
+        val items = sale(listOf(full(2, "Surf"), Line("Wash", ItemKind.Washer, 1), full(1, "Ariel"))).soldItems
+
+        assertEquals(listOf(PackageLine(1, "i-Full", 2), null, PackageLine(3, "i-Full", 1)), items.map { it.packageLine }.distinct())
+        assertEquals(listOf(BoughtPackage("Full", "i-Full", 3), null), items.boughtTogether.map { it.inPackage })
+        assertEquals(listOf("i-Wash" to 3L, "i-Surf" to 4L, "i-Ariel" to 2L), items.boughtTogether.first().items.map { it.itemId to it.quantity })
     }
 
     private fun sale(lines: List<Line>) = Entry.SaleMade(

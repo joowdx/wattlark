@@ -127,9 +127,9 @@ sealed interface Entry {
                 get() = if (kind == ItemKind.Package) parts.map { it.copy(quantity = it.quantity * quantity) } else listOf(Part(item, kind, quantity))
         }
 
-        /** What is in one package. */
+        /** What is in one package; [priceMinor] is what one costs alone. */
         @Serializable
-        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null)
+        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null, val priceMinor: Long? = null)
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }

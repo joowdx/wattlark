@@ -27,7 +27,7 @@ private val body = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal,
 private val small = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp)
 private val label = small.copy(fontWeight = FontWeight.SemiBold)
 
-/** The names of contracts/app-ui.md "Type" on Material's slots. Nothing is under 14 sp. */
+/** The names of contracts/app-ui.md "Type" on Material's slots. Nothing is under 14 sp but [PartName] and [PartFact]. */
 val PhoneTypography = Typography(
     displayLarge = bold(56, 60, -0.05),
     displayMedium = bold(52, 56, -0.05),
@@ -45,6 +45,10 @@ val PhoneTypography = Typography(
     labelMedium = label,
     labelSmall = label,
 )
+
+/** What was in a package, under its line in a sale: smaller, so that it is not read as a line of its own (018). */
+val PartName = label.copy(fontSize = 13.sp, lineHeight = 17.sp)
+val PartFact = small.copy(fontSize = 12.sp, lineHeight = 16.sp)
 
 val TabletTypography = PhoneTypography.copy(
     headlineLarge = bold(36, 42, -0.035),
