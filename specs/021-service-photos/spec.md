@@ -10,7 +10,10 @@
 PHOTOS for it? I mean let's say shoe cleaning. Now in android, when shoe cleaning is clicked, it is either
 optional or not (settable too in owner) to provide image. That way we know initial state or which service is
 which. Also, just like a bag in wash and dry. we can also ask for bag name? We either also need to have it
-mandatory or not. That goes to both Washing and Drying services too."
+mandatory or not. That goes to both Washing and Drying services too." Later: "we should also have an option to
+have services a tracker like thing"; "To do, In progress, Ready, Release"; "The photos are too supposed to be
+optimized"; "Can we have released section too? So we can see it directly in queue? [...] The order should follow
+when they are released."
 
 ## Overview
 
@@ -25,8 +28,13 @@ With this feature the owner sets, for each washing, drying or service item, what
 | Photo | No photo is offered | Offered, can be skipped | The sale cannot be recorded without one |
 | Name on the bag | No name is offered | Offered, can be left empty | The sale cannot be recorded without one |
 
+A service item has one more setting, **Track in Queue**, on or off. A tracked service goes through To do, In
+progress, Ready and Released, beside the laundry in the Queue. It does not depend on the other two.
+
+The look of the Queue is in [mockups/queue.html](mockups/queue.html).
+
 Until the owner changes something, all works as today: washing and drying have an optional name and no photo,
-and services ask for neither.
+and services ask for neither and are not tracked. New for every shop is only the group Released in the Queue.
 
 Out of scope: a photo when the work is done or handed back; photos of products; adding, replacing or removing a
 photo after the sale; notes or marks drawn on a photo; reading anything from a photo; sending photos to
@@ -39,10 +47,11 @@ customers; phone numbers or other facts about the customer; other questions of t
 | 010 FR-001: a price list item has a name, a kind and a price | A washing, drying or service item also says whether it asks for a photo and for a name |
 | 014 FR-004: a sale that makes an order offers one optional name, never required | The name is not asked, optional or required, as the items in the sale say |
 | 014 AS1-5: a sale of only products or services asks for no name | It asks for one when a service in it does |
-| 014 FR-002 and its assumption: services do not enter the queue | See User Story 4, which waits for the owner's answer |
+| 014 FR-002 and its assumption: services do not enter the queue | A tracked service does |
+| 014 AS3-1: a released order leaves the queue and is found by search only | It is also in the group Released |
 
-All else stays: a recorded sale never changes, names are erased as in 014 FR-020, receipt photos follow 015, and
-the check of sold against counted looks only at washes and dries.
+All else stays: the stages of washing and drying do not change, a recorded sale never changes, names are erased as
+in 014 FR-020, receipt photos follow 015, and the check of sold against counted looks only at washes and dries.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -66,9 +75,13 @@ saved choice when the item is opened again.
 4. **AS1-4** **Given** a changed setting, **When** the owner saves it, **Then** it applies to sales from then on,
    and the change history says who changed what, from which choice to which, and when.
 5. **AS1-5** **Given** an item that asks for something, **When** the owner looks at the price list, **Then** they
-   see what it asks for without opening it.
+   see what it asks for, and whether it is tracked, without opening it.
 6. **AS1-6** **Given** a service with a required photo, **When** the owner changes it to a product, **Then** the
    form says nothing is asked for a product, and the settings are gone after saving.
+7. **AS1-7** **Given** the form for a service, **When** the owner opens it, **Then** it offers Track in Queue, off
+   for a new one. A washing or drying item does not offer it, because it is always in the Queue.
+8. **AS1-8** **Given** a tracked service with orders in the Queue, **When** the owner turns tracking off, **Then**
+   those orders stay until they are released, and new sales of it make none.
 
 ---
 
@@ -101,6 +114,8 @@ then the photo belongs to that line of the sale.
    same, and the photo is sent once the connection is back.
 8. **AS2-8** **Given** a required photo and a camera that cannot be used, **When** the attendant says so, **Then**
    the sale can be recorded without a photo, and the owner sees that with the sale.
+9. **AS2-9** **Given** any photo that is taken or added from a file, **When** it is kept, **Then** only a smaller
+   copy is kept, the scratches and stains on a shoe can still be seen in it, and the large one is gone.
 
 ---
 
@@ -128,36 +143,47 @@ and the sale waits for a name.
 
 ---
 
-### User Story 4 - Find the shoes again (Priority: P2)
+### User Story 4 - Follow a service in the Queue (Priority: P2)
 
-Two days later Ana comes back. Jun looks for "Ana", sees the photo of her sneakers, takes the right pair from the
-shelf and hands it over.
+Liza turned on Track in Queue for Shoe cleaning. Ana's sneakers are now under Services in the Queue, under To do,
+with their photo. Jun taps Start, and later Done. Two days later Ana comes back. Jun sees the photo of her
+sneakers under Ready, takes the right pair from the shelf and taps Release. The order moves to Released.
 
-[NEEDS CLARIFICATION: Do services that ask for a photo or a name enter the Queue? 014 decided that shoe cleaning
-does not. This story is written as if they do.]
+**Why this priority**: The photo and the name help most when the customer returns, and the next shift must see
+what is still to do. Selling and keeping the photos works without it.
 
-**Why this priority**: The photo and the name help only if they can be seen when the customer returns. Selling
-and keeping the photos works without it.
-
-**Independent Test**: Sell only a shoe cleaning with a name and a photo. Find it by the name on another tablet,
-see the photo, mark it ready and release it.
+**Independent Test**: Sell only a tracked shoe cleaning with a name and a photo. On another tablet find it under
+Services, start it, finish it and release it, and see it on top of Released.
 
 **Acceptance Scenarios**:
 
-1. **AS4-1** **Given** a sale of only services of which one asks for a photo or a name, **When** it is recorded,
-   **Then** it makes one order with a number, under the stage To do.
-2. **AS4-2** **Given** an order under To do, **When** the attendant marks it done, **Then** it is Ready, and it is
-   released like any other order.
-3. **AS4-3** **Given** a sale of a wash and a shoe cleaning, **When** it is recorded, **Then** it is one order
-   that goes through the stages of the wash, and it says that there are shoes too.
-4. **AS4-4** **Given** an order with photos, **When** any attendant of the shop opens it, **Then** they see the
-   photos with the service they belong to, and can make each one large.
-5. **AS4-5** **Given** a sale of only services that ask for neither, **When** it is recorded, **Then** it makes no
-   order, as today.
-6. **AS4-6** **Given** a sale of only services that makes an order, **When** the attendant records it, **Then**
-   it can be paid now or later, as a wash can.
-7. **AS4-7** **Given** no connection, **When** the attendant opens an order, **Then** they see the photos this
+1. **AS4-1** **Given** a sale of only services of which one is tracked, **When** it is recorded, **Then** it makes
+   one order with a number, under Services and To do.
+2. **AS4-2** **Given** a service under To do, **When** the attendant taps Start, **Then** it is In progress; with
+   Done it is Ready; with Release the order is released. Each step can be undone, and is kept with the attendant
+   and the time.
+3. **AS4-3** **Given** a sale of a wash and a tracked shoe cleaning, **When** it is recorded, **Then** it is one
+   order with one number. It is under Laundry by the stage of the wash and under Services by the stage of the
+   shoes, and each says that the other is there.
+4. **AS4-4** **Given** such an order with only one of the two ready, **When** the attendant opens it, **Then** it
+   says what is not ready, and releasing it is an early release, as in 014 AS3-4.
+5. **AS4-5** **Given** an order with photos, **When** any attendant of the shop opens it, **Then** they see the
+   photos with the service they belong to, and can make each one large. In the list the first photo is beside the
+   order, or the picture of the item when there is none.
+6. **AS4-6** **Given** a sale of only services that are not tracked, **When** it is recorded, **Then** it makes no
+   order, as today, also when one of them asked for a photo or a name.
+7. **AS4-7** **Given** a sale of only services that makes an order, **When** the attendant records it, **Then**
+   it can be paid now or later, as a wash can, and an unpaid one asks for the payment when it is released.
+8. **AS4-8** **Given** no connection, **When** the attendant opens an order, **Then** they see the photos this
    tablet has, and for others that they need the connection.
+9. **AS4-9** **Given** a shop that tracks no service and has no such order left, **When** the attendant opens the
+   Queue, **Then** there is no choice between Laundry and Services, and the stages are as today.
+10. **AS4-10** **Given** orders released today, **When** the attendant opens Laundry or Services, **Then** they are
+    in a group Released below all others, the last released first, each with when and by whom.
+11. **AS4-11** **Given** the group Released, **When** the attendant taps Show earlier, **Then** it shows all orders
+    released in the last 30 days, in the same order.
+12. **AS4-12** **Given** an order under Released, **When** the attendant opens it, **Then** they can take the
+    release back with Not released, as in 014 AS3-5.
 
 ---
 
@@ -197,6 +223,10 @@ After the time to keep them, neither can be found.
 - An order is never collected: its photos stay as long as the order is not released.
 - The owner sells at the Counter on a computer without a camera: a photo can be added from a file, and a
   required one can be skipped, because the owner is the one who set the rule.
+- A file added at the Counter is no picture, is broken or is too large: it is refused with the reason, and the sale
+  goes on.
+- An order was released on another tablet: it moves to Released here once this tablet hears of it.
+- An order with laundry and shoes is released: it is under Released in both lists, and counts once.
 - Someone is in the photo: it is kept and shown under the same limits as the customer's name.
 
 ## Requirements *(mandatory)*
@@ -211,7 +241,9 @@ After the time to keep them, neither can be found.
   optional name and no photo.
 - **FR-003**: Only the owner MUST be able to change them, when adding and when editing an item. Each change MUST
   be in the permanent change history.
-- **FR-004**: The price list MUST show what an item asks for.
+- **FR-004**: The price list MUST show what an item asks for and whether it is tracked.
+- **FR-021**: Each service item MUST have a setting Track in Queue, on or off, off until the owner turns it on. It
+  MUST NOT depend on the settings for a photo and a name. FR-003 applies to it.
 
 **Photos at the sale**
 
@@ -235,10 +267,16 @@ After the time to keep them, neither can be found.
 
 **Finding it again**
 
-- **FR-013**: A sale with a service that asks for a photo or a name MUST make an order, also without a wash or a
-  dry. One with only services MUST go through To do, Ready and Released. [NEEDS CLARIFICATION: see User Story 4]
+- **FR-013**: A sale with a tracked service MUST make an order, also without a wash or a dry. The tracked services
+  of an order MUST go together through To do, In progress, Ready and Released.
 - **FR-014**: Such an order MUST follow 014 for its number, search, paying later, release and history, and MUST
   NOT count in the check of sold against counted.
+- **FR-022**: The Queue MUST show Laundry and Services apart, each with the number of its orders that are not
+  released. An order with both MUST be in both, with one number, and is Ready only when both are. The search MUST
+  look in both. Without tracked services and their orders, the choice MUST NOT be shown.
+- **FR-023**: Laundry and Services MUST each end with a group Released: the orders released today, the last
+  released first, with when and by whom, and on request all of the last 30 days. It MUST work offline with what
+  the tablet knows.
 - **FR-015**: An order MUST show its photos to every signed-in attendant of the shop and to the owner until they
   are erased.
 
@@ -251,18 +289,27 @@ After the time to keep them, neither can be found.
 - **FR-018**: Photos MUST be erased from the server and the tablets 30 days after their order was released and
   paid, or left the queue by a void; for a sale without an order, 30 days after the sale. The sale MUST keep how
   many it had.
+- **FR-024**: Every photo MUST be made smaller before it is kept or sent: the longest side at most 1600 pixels and
+  at most 300 KB, as the receipt photos of 015. It MUST NOT be made larger than it was. The original MUST NOT be
+  kept anywhere, and where it was taken and other hidden facts MUST be removed.
+- **FR-025**: Lists MUST show a small copy of at most 20 KB, and MUST load the larger one only when an order or a
+  sale is opened.
+- **FR-026**: A file added at the Counter MUST be checked by what it holds and made smaller on the server, by the
+  same rules as a shop icon (020 FR-002, FR-003).
 - **FR-019**: A sale MUST say when a photo of it has not arrived.
 - **FR-020**: A sale made on a tablet with older settings MUST be stored as it was made and MUST NOT be refused
   for a missing photo or name.
 
 ### Key Entities
 
-- **Price list item** (003): a washing, drying or service item gains two choices, for a photo and for a name.
+- **Price list item** (003): a washing, drying or service item gains two choices, for a photo and for a name. A
+  service item also says whether it is tracked.
 - **Service photo**: belongs to one line of one sale: the picture, when it was taken, on which device, and when it
-  was erased. Never changed.
+  was erased. Kept as one smaller picture and one small copy for lists. Never changed.
 - **Sale line** (003): keeps how many photos it had, and whether a required one is missing because the camera
   could not be used.
-- **Order** (014): can now also come from a sale of only services.
+- **Order** (014): can now also come from a sale of only services, and has a stage for its tracked services beside
+  the stage of its laundry.
 
 ## Success Criteria *(mandatory)*
 
@@ -277,6 +324,10 @@ After the time to keep them, neither can be found.
   seconds.
 - **SC-006**: In 100% of tested cases a photo taken offline is with its sale once the connection is back.
 - **SC-007**: 31 days after an order was released and paid, its photos cannot be found on the server or a tablet.
+- **SC-008**: In 100% of at least 20 real photos of shoes from the shop's tablet, the kept photo is at most 300 KB,
+  and a person who sees only it names the same damage as one who sees the shoes.
+- **SC-009**: A list of 50 orders with photos is shown within 1 second on the shop's tablet.
+- **SC-010**: An attendant finds an order released today without typing, in under 10 seconds.
 
 ## Assumptions
 
@@ -286,7 +337,9 @@ After the time to keep them, neither can be found.
 - Two photos show the state of a pair of shoes; 5 is a limit for the tablet's space and not a target.
 - A required photo must not stop the shop when a camera breaks, because an unrecorded sale is worse than a sale
   without a photo.
+- Released starts with today's orders, because a month of them would bury the rest; one tap shows the others.
+- 100 photos a week for 30 days are about 130 MB at most on the server.
 - Photos are kept as long as the customer's name is, because both are there for the pick-up.
 - 018 (packages) and the receipt photos of 015 are finished first. Both change the same screens, and the receipt
-  photos bring the camera to the app.
+  photos bring the camera and the making smaller to the app. The shop icon (020) brings the checking of files.
 - No shop has records that need converting beyond giving today's items the choices of FR-002.

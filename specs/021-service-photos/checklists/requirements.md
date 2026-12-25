@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,4 @@
 
 ## Notes
 
-- One question is open: whether services that ask for a photo or a name enter the Queue (User Story 4, FR-013).
-  014 decided that services do not.
+- The owner answered on 2026-12-25: a service enters the Queue when the owner turns on Track in Queue for it.
