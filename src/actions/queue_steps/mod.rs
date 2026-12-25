@@ -11,18 +11,11 @@ use laravel::str::Uuid;
 
 use super::queue_entries::{self, Details, Submission};
 use super::{Made, Refusal};
-use crate::models::{Order, QueueEntry, QueueStep, Running, User};
+use crate::models::{Order, Others, QueueEntry, QueueStep, Running, User};
 use crate::services::order_replay::{NoEffect, OrderNow, Outcome, Run, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_news;
 use crate::support::transaction;
-
-/// What was said about the order that is in the machine already.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Others {
-    TakenOut,
-    Together,
-}
 
 /// A machine for a run, and the answers about the order in it and about the machine when it runs.
 #[derive(Clone, Debug)]

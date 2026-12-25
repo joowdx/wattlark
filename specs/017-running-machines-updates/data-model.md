@@ -21,8 +21,10 @@ was lost on the way, the tablet sends it again, and it must not be stored twice.
 | Column | Type | Rule |
 |---|---|---|
 | `running` | text, null | `in_it` or `stopped`; only with step `put_in` or `move` |
+| `others` | text, null | `together` or `taken_out`, 014's answer about the order that was in it; only with step `put_in` or `move` |
 
-It is part of the entry's data in the change history, so the ledger check covers it. Entries stay append-only.
+Both are part of the entry's data in the change history, so the ledger check covers them. Entries stay append-only.
+`others` is stored because `in_it` says less with `together` than alone (research R4).
 
 ### phones
 

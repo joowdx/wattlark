@@ -6,7 +6,7 @@ use app::models::Order;
 use f017_common::*;
 use laravel::inertia::AssertablePage;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// How long a stopped machine can still look like running: `abandon_quiet_ms` of its profile.
 const QUIET: i64 = 10 * MIN;
@@ -136,9 +136,7 @@ async fn f017_as1_5_both_are_in_it_after_it_had_stopped_is_the_next_run(app: App
     let l = Load::after(&app, "stopped").await;
     l.f.wait(MIN);
     let second = l.f.sell(1, 0, None).await;
-    let mut both = said(put_in(wash(1), &l.f.washer2), "in_it");
-    both["others"] = json!("together");
-    l.f.marked(&second, &[both]).await;
+    l.f.marked(&second, &[both_in(&l.f)]).await;
     let until = Some(l.put_in_ms + QUIET);
     both_show(&l.page().await, None, until);
 
@@ -155,6 +153,49 @@ async fn f017_as1_5_both_are_in_it_after_it_had_stopped_is_the_next_run(app: App
     let page = l.page().await;
     page.equals("orders.1.runs.0.finished_ms", ended)
         .equals("orders.1.runs.0.again", false);
+}
+
+/// Its order leaves the queue; what was said about the machine stays true.
+#[laravel::test]
+async fn f017_as1_5_both_are_in_it_stays_so_after_the_first_one_is_released(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    let second = l.f.sell(1, 1, None).await;
+    l.f.marked(&second, &[both_in(&l.f)]).await;
+    l.f.wait(MIN);
+    l.on.ends(l.old, l.put_in_ms - MIN).await;
+    let next = l.on.starts(l.f.now()).await;
+    l.f.wait(40 * MIN);
+    let ended = l.f.now();
+    l.on.ends(next, ended).await;
+
+    let given = [json!({ "step": "packed" }), json!({ "step": "released" })];
+    l.f.marked(&l.order, &given).await;
+    let page = l.page().await;
+    page.equals("orders.0.number", second.number);
+    shows(&page, Some(ended), false, None);
+}
+
+/// Nobody is in it any more by who said that it had stopped, and these clothes were in that run.
+#[laravel::test]
+async fn f017_as1_4_already_in_it_counts_after_a_stopped_of_who_is_out(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.f.marked(&l.order, &[on("take_out", wash(1))]).await;
+    let second = l.f.sell(1, 0, None).await;
+    let in_it = said(put_in(wash(1), &l.f.washer2), "in_it");
+    l.f.marked(&second, &[in_it]).await;
+    let ended = l.put_in_ms - MIN;
+    l.f.wait(4 * MIN);
+    l.on.ends(l.old, ended).await;
+    let page = l.page().await;
+    page.equals("orders.1.runs.0.finished_ms", ended)
+        .equals("orders.1.runs.0.again", false);
+    l.on.starts(l.f.now()).await;
+    let page = l.page().await;
+    page.equals("orders.1.runs.0.again", true);
+}
+
+fn both_in(f: &Floor<'_>) -> Value {
+    answered(said(put_in(wash(1), &f.washer2), "in_it"), "together")
 }
 
 fn both_show(page: &AssertablePage, finished: Option<i64>, old_until: Option<i64>) {
@@ -264,4 +305,23 @@ async fn moved_back(app: &Application, answer: &str) {
     f.marked(&order, &[wrong]).await;
     f.marked(&order, &[moved(wash(1), &f.p.washer)]).await;
     shows(&f.page().await, Some(ended), false, None);
+}
+
+/// Moved by mistake and back, with no question asked: what was said when it first went in stays.
+#[laravel::test]
+async fn f017_as1_9_moved_away_and_back_keeps_what_was_said(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.on.ends(l.old, l.put_in_ms + MIN).await;
+    l.f.wait(5 * MIN);
+    let own = l.on.starts(l.f.now()).await;
+    l.f.wait(40 * MIN);
+    let ended = l.f.now();
+    l.on.ends(own, ended).await;
+    l.f.wait(15 * MIN);
+    shows(&l.page().await, Some(ended), false, None);
+
+    for machine in [&l.f.p.washer, &l.f.washer2] {
+        l.f.marked(&l.order, &[moved(wash(1), machine)]).await;
+    }
+    shows(&l.page().await, Some(ended), false, None);
 }

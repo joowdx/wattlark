@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use super::{Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Step};
+use super::{Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Sold, Stage, Step, WentIn};
 use crate::models::{MachineKind, Running};
 
 /// The runs of an order while its standing steps are applied one after the other.
@@ -25,7 +25,7 @@ impl Replay {
                 machine: None,
                 put_in: None,
                 watched_ms: None,
-                said: None,
+                went_in: None,
                 reason: None,
             })
         };
@@ -79,14 +79,16 @@ impl Replay {
                 let now = self.run(*run)?;
                 now.put_in.ok_or(NoEffect::NotPutIn)?;
                 now.machine = Some(*machine);
-                now.said = said(entry, *running);
+                now.went_in = Some(went_in(entry, *running));
             }
             Step::TakeOut { run } => self.in_machine(*run)?.state = RunState::Out,
             Step::StillIn { run } => {
                 let now = self.in_machine(*run)?;
                 now.watched_ms = Some(entry.ts_ms);
                 // Its work is what comes now, no longer the run it was put in.
-                now.said = now.said.filter(|said| said.running == Running::Stopped);
+                if let Some(went_in) = &mut now.went_in {
+                    went_in.running = went_in.running.filter(|said| *said == Running::Stopped);
+                }
             }
             Step::NotDone { run, reason } => {
                 let now = self.run(*run)?;
@@ -140,7 +142,7 @@ impl Replay {
                 ms: entry.ts_ms,
             }),
             watched_ms: Some(entry.ts_ms),
-            said: said(entry, running),
+            went_in: Some(went_in(entry, running)),
             reason: None,
         };
         self.handled = true;
@@ -210,7 +212,7 @@ impl Replay {
     }
 }
 
-fn said(entry: &Entry, running: Option<Running>) -> Option<Said> {
+fn went_in(entry: &Entry, running: Option<Running>) -> WentIn {
     let ms = entry.ts_ms;
-    running.map(|running| Said { running, ms })
+    WentIn { ms, running }
 }

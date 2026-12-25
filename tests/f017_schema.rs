@@ -16,8 +16,8 @@ async fn f017_schema_only_putting_in_and_moving_say_what_a_running_machine_does(
     let order = f.sell(1, 0, None).await;
     f.marked(&order, &[put_in(wash(1), &f.washer2)]).await;
     let QueueEntry { id, .. } = entries(&order).await.remove(0);
-    // A copy of the stored step with another key, `step` and `running`.
-    let copy = |step: &str, running: &str| {
+    // A copy of the stored step with another key, `step`, `running` and `others`.
+    let copy = |step: &str, running: &str, others: &str| {
         let machine = match step {
             "put_in" | "move" => "machine_id",
             _ => "NULL",
@@ -26,21 +26,26 @@ async fn f017_schema_only_putting_in_and_moving_say_what_a_running_machine_does(
         let row = laravel::str::uuid7();
         format!(
             "INSERT INTO queue_entries (id, shop_id, order_id, step, run_kind, run_no, machine_id,
-                 user_id, ts_ms, arrived_ms, submit_key, position, running)
+                 user_id, ts_ms, arrived_ms, submit_key, position, running,
+                 others)
              SELECT '{row}', shop_id, order_id, '{step}', run_kind, run_no, {machine},
-                 user_id, ts_ms, arrived_ms, '{key}', 1, {running}
+                 user_id, ts_ms, arrived_ms, '{key}', 1, {running}, {others}
              FROM queue_entries WHERE id = '{id}'"
         )
     };
     for step in ["put_in", "move"] {
         for running in ["NULL", "'in_it'", "'stopped'"] {
-            accepted(&copy(step, running)).await;
+            for others in ["NULL", "'together'", "'taken_out'"] {
+                accepted(&copy(step, running, others)).await;
+            }
         }
-        refused(&copy(step, "'maybe'")).await;
+        refused(&copy(step, "'maybe'", "NULL")).await;
+        refused(&copy(step, "NULL", "'maybe'")).await;
     }
-    accepted(&copy("take_out", "NULL")).await;
-    refused(&copy("take_out", "'stopped'")).await;
-    refused(&copy("still_in", "'in_it'")).await;
+    accepted(&copy("take_out", "NULL", "NULL")).await;
+    refused(&copy("take_out", "'stopped'", "NULL")).await;
+    refused(&copy("still_in", "'in_it'", "NULL")).await;
+    refused(&copy("take_out", "NULL", "'together'")).await;
 }
 
 #[laravel::test]

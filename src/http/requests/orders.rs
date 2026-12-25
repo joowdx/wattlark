@@ -1,15 +1,13 @@
 //! Steps on an order and its name (014 US2, US3; contracts/owner-web.md, contracts/attendant-api.md
 //! kind `queue`; data-model.md `queue_entries.reason`, `order_names.name`).
 
-use laravel::prelude::Enum;
 use laravel::str::Uuid;
-use serde::{Deserialize, Serialize};
 
 use super::days::Refused;
 use super::people;
 use crate::actions::Refusal;
-use crate::actions::queue_steps::{Into, NewStep, NewSteps, Others};
-use crate::models::{MachineKind, OrderPolicy, QueueStep, Running, Shop, User};
+use crate::actions::queue_steps::{Into, NewStep, NewSteps};
+use crate::models::{MachineKind, OrderPolicy, Others, QueueStep, Running, Shop, User};
 use crate::services::order_replay::Run;
 use crate::support::shop_time;
 
@@ -32,7 +30,7 @@ pub struct StepInput {
     machine_id: Option<Uuid>,
     #[validate(max_length(200).message("Keep the reason to 200 characters."))]
     reason: Option<String>,
-    others: Option<OthersInput>,
+    others: Option<Others>,
     running: Option<Running>,
     undoes: Option<Uuid>,
 }
@@ -43,14 +41,6 @@ struct RunInput {
     kind: MachineKind,
     #[validate(required, min_value(1))]
     no: i64,
-}
-
-/// What was said about the order in the machine.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, Enum)]
-#[serde(rename_all = "snake_case")]
-enum OthersInput {
-    TakenOut,
-    Together,
 }
 
 /// No name, or an empty one, takes the name away.
@@ -97,7 +87,7 @@ impl StepInput {
                 run,
                 machine: machine
                     .ok_or_else(|| Refusal::invalid("machine_id", "Pick a machine."))?,
-                others: self.others.map(Others::from),
+                others: self.others,
                 running: self.running,
             })
         };
@@ -130,15 +120,6 @@ impl StepInput {
 pub(super) fn written(reason: Option<String>) -> Option<String> {
     let reason = reason.map(|r| r.trim().to_owned());
     reason.filter(|r| !r.is_empty())
-}
-
-impl From<OthersInput> for Others {
-    fn from(others: OthersInput) -> Self {
-        match others {
-            OthersInput::TakenOut => Self::TakenOut,
-            OthersInput::Together => Self::Together,
-        }
-    }
 }
 
 /// The released orders asked for, kept as typed so the form shows what the address says.

@@ -2,10 +2,10 @@
 
 use laravel::str::Uuid;
 
-use super::{Into, Marking, Others, checks};
+use super::{Into, Marking, checks};
 use crate::actions::queue_entries::{self, Details};
 use crate::actions::{Refusal, machine_statuses};
-use crate::models::{Machine, Order, QueueStep};
+use crate::models::{Machine, Order, Others, QueueStep};
 use crate::services::LiveFeed;
 use crate::services::order_replay::{Run, RunState};
 use crate::services::queue_view::QueueView;
@@ -33,6 +33,7 @@ impl Marking<'_> {
             run: Some(into.run),
             machine: Some(machine.id),
             running: into.running,
+            others: into.others,
             ..Details::default()
         })
     }

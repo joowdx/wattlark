@@ -113,7 +113,9 @@ fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
         }
         Value::Number(n) => Some(n.to_string()),
         Value::String(s) if s.parse::<Uuid>().is_ok() => None,
-        Value::String(s) if key == "held_reason" || key == "step" => Some(s.replace('_', " ")),
+        Value::String(s) if matches!(key, "held_reason" | "step" | "others") => {
+            Some(s.replace('_', " "))
+        }
         Value::String(s) if key == "running" => labels::said_of_running(s).map(str::to_owned),
         Value::String(s) if key == "icon" => item_picture::icon_name(s).map(str::to_owned),
         Value::String(s) => Some(s.clone()),
