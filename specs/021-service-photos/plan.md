@@ -31,7 +31,7 @@ components are there.
 one check wider. Files in `data/service-photos`. Tablet: one new table and sealed files.
 
 **Testing**: `cargo test` (HTTP, actions, replay cases, browser with axe), vitest, Gradle unit tests, instrumented tests
-on an emulator only.
+on the owner's tablet, in a build with its own id. No emulator.
 
 **Target Platform**: Shop PC on the shop network; Android 8 (API 26) and up, target 37.
 
