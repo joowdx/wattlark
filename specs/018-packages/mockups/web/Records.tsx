@@ -121,7 +121,7 @@ export function Totals() {
                 </ToggleGroupItem>
             </ToggleGroup>
             <DataTable
-                label="Item totals"
+                label="Items sold"
                 rows={rows}
                 rowKey={(r) => `${r.inside ?? ''}${r.of.id}`}
                 columns={[
