@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Approved 2026-12-25
 
 **Input**: User description: "currently you are assuming all plugs need account. we could have something like Shelly
 that don't need it. We could have a power meter from shelly. I think we need to rename it as a whole. Not just plugs
