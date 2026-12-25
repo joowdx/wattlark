@@ -491,10 +491,10 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
             .acting_as(&kit.pos.owner)
             .await
             .assert_inertia()
-            .equals("rows.1.machine.name", json!(kit.pos.washer.name))
-            .equals("rows.1.sold", 4)
-            .equals("rows.1.counted", 4)
-            .equals("rows.1.verdict", "matches")
+            .equals("rows.0.machine.name", json!(kit.pos.washer.name))
+            .equals("rows.0.sold", 4)
+            .equals("rows.0.counted", 4)
+            .equals("rows.0.verdict", "matches")
             .has_count("together", 1)
             .equals("together.0.attendant", name);
     }

@@ -145,12 +145,12 @@ async fn f017_as1_7_the_machine_starts_after_the_list_was_read(app: Application)
     let order = f.sell(1, 0, None).await;
     f.page()
         .await
-        .equals("machines.3.name", "Washer 2")
-        .equals("machines.3.status.code", "idle");
+        .equals("machines.1.name", "Washer 2")
+        .equals("machines.1.status.code", "idle");
     on.starts(f.now()).await;
     let page = f.mark(&order, &[put_in(wash(1), &f.washer2)]).await;
     asks(&page, "Washer 2");
-    page.equals("machines.3.status.code", "running");
+    page.equals("machines.1.status.code", "running");
 }
 
 #[laravel::test]

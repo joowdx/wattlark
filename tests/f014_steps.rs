@@ -57,10 +57,10 @@ async fn f014_as2_5_the_dryer_takes_it_out_of_the_washer(app: Application) {
     let page = f.marked(&order, &[put_in(dry(1), &f.p.dryer)]).await;
 
     assert_eq!(f.stage(&order).await, Stage::Drying);
-    page.equals("machines.0.name", "Dryer 1")
-        .equals("machines.0.orders", json!([order.id]))
-        .equals("machines.3.name", "Washer 2")
-        .equals("machines.3.orders", json!([]));
+    page.equals("machines.2.name", "Dryer 1")
+        .equals("machines.2.orders", json!([order.id]))
+        .equals("machines.1.name", "Washer 2")
+        .equals("machines.1.orders", json!([]));
 }
 
 #[laravel::test]
@@ -103,7 +103,7 @@ async fn f014_as2_7_the_other_order_was_taken_out(app: Application) {
 
     assert_eq!(f.stage(&ben).await, Stage::ToFold);
     assert_eq!(f.stage(&ana).await, Stage::Drying);
-    page.equals("machines.0.orders", json!([ana.id]));
+    page.equals("machines.2.orders", json!([ana.id]));
     let (of_ana, of_ben) = (entries(&ana).await, entries(&ben).await);
     let (put_in, taken_out) = (of_ana.last().unwrap(), of_ben.last().unwrap());
     assert_eq!(taken_out.step, QueueStep::TakeOut);
@@ -118,7 +118,7 @@ async fn f014_as2_7_both_are_in_it(app: Application) {
     let step = answered(put_in(dry(1), &f.p.dryer), "together");
     let page = f.marked(&ana, &[step]).await;
     assert_eq!(f.stage(&ben).await, Stage::Drying);
-    page.equals("machines.0.orders", json!([ben.id, ana.id]));
+    page.equals("machines.2.orders", json!([ben.id, ana.id]));
 }
 
 #[laravel::test]

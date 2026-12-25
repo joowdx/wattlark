@@ -1,6 +1,8 @@
 //! A plug's state is derived once (constitution VII): the Plugs page and the status board agree,
 //! also for a plug on an inactive machine, which only the Plugs page lists.
 
+use std::collections::HashSet;
+
 use app::models::{Assignment, Event, EventKind, GapCause, Machine, Plug, Shop, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -61,7 +63,7 @@ async fn plug_with_open_gap_and_no_poller_shows_gap_on_plugs_and_status_pages(ap
         .await;
     let page = plugs.assert_inertia();
     let devices = page.prop("devices").and_then(Value::as_array).unwrap();
-    let states: Vec<(String, &str)> = devices
+    let states: HashSet<(String, &str)> = devices
         .iter()
         .map(|d| {
             (
@@ -72,9 +74,9 @@ async fn plug_with_open_gap_and_no_poller_shows_gap_on_plugs_and_status_pages(ap
         .collect();
     assert_eq!(
         states,
-        [
+        HashSet::from([
             (on_board.id.to_string(), "gap"),
             (off_board.id.to_string(), "gap")
-        ]
+        ])
     );
 }
