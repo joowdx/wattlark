@@ -43,7 +43,7 @@ asked. US5 comes before US4 because photos must not be kept without an end.
 
 ## Phase 1: Setup
 
-- [ ] T001 Check that 018 and 020 are in `master`, run every automated check of `specs/021-service-photos/quickstart.md`
+- [X] T001 Check that 018 and 020 are in `master`, run every automated check of `specs/021-service-photos/quickstart.md`
   and write down there what is red before this feature. Compare the paths of these tasks with the merged code, and
   correct `specs/021-service-photos/tasks.md` where a file moved. If `android/app/build.gradle.kts` has no build type
   with the id `app.wattlark.attendant.check`, add it, as the one that device tests use

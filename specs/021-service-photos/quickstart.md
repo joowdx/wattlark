@@ -49,6 +49,12 @@ All pass, and `cargo test parity` finds a test for each of the 38 scenarios. Tes
 those that read `order_names`, those that say a sale of services makes no order (now: of services that are not
 tracked), and the lowest app version.
 
+Red before this feature, on `4f30614` with 018 and 020 merged (2026-12-25), and not always:
+
+- "database is locked" while a test starts, in another test each time, when the whole suite runs at once
+  (`f004_as1_8_an_attendant_is_refused` and `other_item_lines_are_not_counted` in that run). Each passes alone.
+- `f015_a_deletion_that_did_not_happen_is_found`, about 1 run in 8.
+
 ## By hand
 
 **US1, settings.** Add a service. Both choices are on Don't ask and Track in Queue is off (AS1-1, AS1-7). Set the photo
