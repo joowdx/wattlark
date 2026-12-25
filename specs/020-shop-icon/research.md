@@ -189,8 +189,9 @@ picture could not be kept: the server's disk is full. The icon is as it was." Th
 two paths, `#111111` on white, and take no colour from the highlight. A test compares the three. `Dockerfile` copies all of
 `public/favicon.*`.
 
-**Rationale**: FR-025. The three formats cannot share one file; a test is cheaper than a generator. The code around the
-payment QR keeps its bolt: it is out of scope in the spec.
+**Rationale**: FR-025. The three formats cannot share one file; a test is cheaper than a generator. Every QR
+code has the mark in its middle too (the owner, 2026-12-25): `support/qr.rs` on the web, for payments and for a device to enrol, and
+the launcher's own picture in the app.
 
 ## R14. Tests
 

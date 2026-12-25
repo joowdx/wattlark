@@ -6,8 +6,8 @@ import SetupTabs from '@/components/SetupTabs';
 import { sectionHref } from '@/lib/nav';
 import pictures from '@/lib/sales-pictures.json';
 import { SALES } from '@/lib/sales';
-import setupPictures from '@/lib/setup-pictures.json';
 import type { SharedProps } from '@/types';
+import setupPictures from '../../pictures/setup.json';
 
 // The tabs under a page's title (011 US4): their order, and what waits said in their names.
 

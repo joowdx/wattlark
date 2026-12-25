@@ -63,7 +63,7 @@ each page's text equally long by hand: it is what went wrong.
 
 ## R2. The pictures are the site's own data, drawn as SVG
 
-**Decision**: The mock-up's `pages.json` becomes `resources/js/lib/setup-pictures.json`, drawn by a small
+**Decision**: The mock-up's `pages.json` becomes `resources/pictures/setup.json`, drawn by a small
 `SetupPicture` with `aria-hidden`. Not in `resources/pictures/`.
 
 **Rationale**: About 8 KB for all seven, sharp at any size, nothing to load, and allowed by the content policy.

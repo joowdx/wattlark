@@ -179,7 +179,10 @@ style and every action from before still works.
 8. **AS4-8** **Given** a page without a side panel (sign-in, first-time setup, adding a shop, an error),
    **When** it opens, **Then** a large washer and a large dryer are at work in the middle of a wall of
    still pictures: those of the seven Setup pages and of what a shop sells. *Added on 2026-12-25 at the
-   owner's word; the look is in [mockups/login.html](mockups/login.html).*
+   owner's word; the look is in [mockups/login.html](mockups/login.html).* The attendant app's sign-in has the
+   same wall, made of the same files.
+9. **AS4-9** **Given** a tablet on its side or upright, **When** such a page or the attendant app's sign-in
+   opens, **Then** its form is at most 440 points wide: beside the wall, or in the middle under it.
 
 ---
 

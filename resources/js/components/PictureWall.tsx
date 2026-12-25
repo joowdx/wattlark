@@ -3,38 +3,13 @@ import Picture, { machineGround } from '@/components/Picture';
 import type { MachineKind } from '@/components/Picture';
 import SetupPicture from '@/components/SetupPicture';
 import type { SetupPage } from '@/lib/setup';
+import tiles from '../../pictures/wall.json';
 
 type Tile = { page: SetupPage } | { icon: string; colour: number };
 
-/** Setup's seven pictures twice, between twelve of the drawings an item can have. */
-const TILES: Tile[] = [
-    { page: 'attendants' },
-    { page: 'plugs' },
-    { icon: 'iron', colour: 10 },
-    { page: 'machines' },
-    { page: 'phones' },
-    { icon: 'shoe', colour: 8 },
-    { icon: 'brush', colour: 4 },
-    { page: 'shop' },
-    { icon: 'dress', colour: 6 },
-    { page: 'payment-methods' },
-    { icon: 'toy', colour: 5 },
-    { page: 'items' },
-    { icon: 'laundry-bag', colour: 8 },
-    { page: 'attendants' },
-    { page: 'plugs' },
-    { icon: 'delivery', colour: 4 },
-    { page: 'machines' },
-    { page: 'phones' },
-    { icon: 'bleach', colour: 10 },
-    { icon: 'detergent', colour: 9 },
-    { page: 'shop' },
-    { icon: 'folded', colour: 9 },
-    { page: 'payment-methods' },
-    { icon: 'polo', colour: 5 },
-    { page: 'items' },
-    { icon: 'hanger', colour: 11 },
-];
+/** Setup's seven pictures twice, between twelve of the drawings an item can have; the app's sign-in
+ * has the same wall. */
+const TILES = tiles as Tile[];
 
 const COLUMNS = 8;
 const ROWS = 12;

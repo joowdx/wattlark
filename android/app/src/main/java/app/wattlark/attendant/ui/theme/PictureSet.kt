@@ -76,9 +76,10 @@ class PictureSet(items: String, colours: String) {
             return PictureSet(text("items.json"), text("colours.json"))
         }
 
-        /** "#b45cff" */
-        private fun color(hex: String) = Color(0xFF000000 or hex.removePrefix("#").toLong(16))
     }
 }
+
+/** "#b45cff" */
+internal fun color(hex: String) = Color(0xFF000000 or hex.removePrefix("#").toLong(16))
 
 val LocalPictureSet = staticCompositionLocalOf<PictureSet> { error("AttendantTheme provides the pictures") }

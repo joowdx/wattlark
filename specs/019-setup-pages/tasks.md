@@ -86,7 +86,7 @@ the same height every time, and every page has its picture and both lines.
 ### The header
 
 - [X] T010 [P] [US1] The seven drawings of `specs/019-setup-pages/mockups/setup-icons/pages.json` in
-  `$JS/lib/setup-pictures.json`, drawn by `$JS/components/SetupPicture.tsx`, `aria-hidden` and still (research R2).
+  `resources/pictures/setup.json`, drawn by `$JS/components/SetupPicture.tsx`, `aria-hidden` and still (research R2).
   Needs T008
 - [X] T011 [P] [US1] The table of `data-model.md` "The seven pages" in `$JS/lib/setup.ts`, with each page's address, and
   a page's layout made from it. Needs T008

@@ -57,7 +57,8 @@ every size, so it is kept as it is.
 | Setup › Shop, in the form | Yes, with its preview | No |
 | Sign-in page | Yes, with the shop's name, when the server has one shop | Mark and name: at the foot of the page once the shop has an icon, as today without one |
 | Payment card that the customer looks at, on the Counter and on the tablet | Yes | No |
-| Attendant app, sign-in and account sheet | Yes, beside the shop's name | The app's name and its icon on the tablet, as today |
+| Attendant app, sign-in | Yes, beside the shop's name | Mark and name: at the foot once the shop has an icon, at the top without one, as on the site |
+| Attendant app, account sheet | Yes, beside the shop's name | The app's name and its icon on the tablet, as today |
 | Browser tab, first-time setup, error page | No | As today |
 
 ### Rules this feature changes
@@ -194,7 +195,7 @@ the tablet has lost its connection.
 5. **AS4-5** **Given** the icon is an SVG, **When** the tablet shows it, **Then** it looks as it does on the
    site.
 6. **AS4-6** **Given** a shop without an icon, **When** the same screens are opened, **Then** they look as they
-   do today.
+   do today, and the app's sign-in has Wattlark's mark and name at its top.
 
 ---
 

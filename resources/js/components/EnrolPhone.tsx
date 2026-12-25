@@ -85,7 +85,7 @@ function Code({
             </FieldDescription>
             <div className="flex flex-wrap items-center gap-6">
                 <div
-                    className="size-60 flex-none rounded-lg bg-white p-2 [&>svg]:size-full"
+                    className="size-72 flex-none overflow-hidden rounded-lg bg-white [&>svg]:size-full"
                     role="img"
                     aria-label={`QR code to enrol ${enrolment.phone_name}`}
                     dangerouslySetInnerHTML={{ __html: enrolment.qr_svg }}

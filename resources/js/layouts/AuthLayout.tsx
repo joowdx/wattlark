@@ -32,7 +32,7 @@ export default function AuthLayout({
         <div className="grid min-h-dvh grid-cols-[1.2fr_1fr] bg-card phone:grid-cols-[minmax(0,1fr)] phone:grid-rows-[auto_1fr]">
             <Head title={title} />
             <PictureWall />
-            <div className="z-10 flex w-full max-w-110 min-w-0 flex-col gap-6 self-center p-8 phone:max-w-none phone:self-start phone:px-4 phone:py-4">
+            <div className="z-10 flex w-full max-w-110 min-w-0 flex-col gap-6 self-center p-8 phone:mx-auto phone:self-start phone:px-4 phone:py-4">
                 <main className="flex flex-col gap-6">
                     <div>
                         {shop?.icon ? (

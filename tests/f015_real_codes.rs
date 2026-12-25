@@ -6,7 +6,8 @@
 use std::path::PathBuf;
 
 use app::support::Money;
-use app::support::payment_qr::{PaymentCode, banks, drawing, picture};
+use app::support::payment_qr::{PaymentCode, banks, picture};
+use app::support::qr;
 
 const ONE_PESO: Money = Money(100);
 
@@ -52,7 +53,7 @@ fn real_codes_are_read_and_take_an_amount() {
             if amount.is_some() { "yes" } else { "no" },
         );
         let text = amount.unwrap_or_else(|| code.content().to_owned());
-        std::fs::write(file.with_extension("one-peso.svg"), drawing::svg(&text))
+        std::fs::write(file.with_extension("one-peso.svg"), qr::svg(&text))
             .expect("write the drawing");
     }
     assert_eq!(refused, 0, "codes were refused");

@@ -365,6 +365,10 @@ and the owner said the same day that it stays. AS5-2 and AS5-3 were seen failing
 - [X] T084 [P] [US4] `f011 AS4-8` in `resources/js/__tests__/layouts.test.tsx` and `f011_as4_8_…` in `tests/browser_look.rs`: the two
   machines whole at five widths, nothing else moving, and still with reduced motion
 - [X] T085 [US4] The wall in `resources/js/components/PictureWall.tsx`, on the ground of `resources/js/components/Picture.tsx`. Needs T084
+- [X] T086 [US4] The same wall in the attendant app: `android/…/ui/signin/PictureWall.kt` from `resources/pictures/wall.json` and
+  `resources/pictures/setup.json`, which the website reads too; `f011 AS4-8` in `SignInLookTest.kt` and `WallPicturesTest.kt`
+- [X] T087 [US4] Forms at most 440 points wide (AS4-9): `resources/js/layouts/AuthLayout.tsx`, `android/…/ui/components/FormScreen.kt` and
+  `android/…/ui/signin/SignInScreen.kt`; tests in `tests/browser_look.rs` and `SignInLookTest.kt`
 
 ## Dependencies
 

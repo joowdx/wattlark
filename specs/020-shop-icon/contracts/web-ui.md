@@ -13,11 +13,11 @@ mark (`AppLogoIcon`).
 | Setup › Shop, preview, large | 96 | 16 |
 | Setup › Shop, preview, small | 36 | 8 |
 | Setup › Shop, on the white of the payment card (Transparent only) | 56 in a white square of 96 | 12 |
-| Sign-in page | 64 | 16 |
+| Sign-in, website and app | 64 | 16 |
 | Payment card, Counter and tablet | 56 | 12 |
 | Side panel | 36 | 8 |
 | Menu of shops | 36 (the mock-up has 28) | 8 |
-| App: sign-in, account sheet | 40 | 10 |
+| App: account sheet | 40 | 10 |
 
 So 96 is the largest place and 36 the smallest, and those two are the preview. If the picture cannot be loaded, the square stays
 empty on its background and nothing moves.
@@ -68,10 +68,11 @@ The icon, when there is one, centred above the shop's name. The code keeps its s
 
 - Payment card: the icon above the shop's name. The code keeps its size: the card gets taller, and where the screen has no
   room for that, the icon stands beside the name instead.
-- Sign-in and account sheet: the icon beside the shop's name.
+- Account sheet: the icon beside the shop's name.
+- Sign-in: as the website's, with "shop · device" or the device alone in place of "The owner of …".
 - Transparent: on the dark of the app, and on the white of the payment card.
-- A device just enrolled has no price list yet, so its first sign-in is as today.
-- Without an icon, or with one that cannot be read, every screen is as today.
+- A device just enrolled has no price list yet, so its first sign-in is as without an icon.
+- Without an icon, or with one that cannot be read, every other screen is as today.
 
 ## Wattlark's mark
 

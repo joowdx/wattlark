@@ -54,7 +54,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 ## R3. Pin distribution at enrolment
 
 - **Decision**: The owner's phones screen shows a QR code (SVG via the `qrcode` crate, rendered
-  server-side, no internet) encoding `wattlark://enrol?h=<host:tlsport>&c=<code>&p=<spki-sha256>`.
+  server-side, no internet, in the look of 015 research R9) encoding `wattlark://enrol?h=<host:tlsport>&c=<code>&p=<spki-sha256>`.
   The app scans it with CameraX + ML Kit barcode scanning (bundled model, works offline). A typed
   fallback takes host and code; the app then shows the server's fingerprint in groups of four and
   the attendant must confirm it matches the screen before redeeming the code.
@@ -288,7 +288,7 @@ authentication", `deployment.md`, `rate-limiting.md`, `database.md` "Transaction
 | `ui/sale/SaleScreen.kt` | Two service cards, then product and service sections |
 | `ui/shift/ShiftScreen.kt`, `VoidRequestSheet.kt` | Mosaic header, actions at the top, sale rows with a menu |
 | `ui/stock/StockScreen.kt`, `StockSheetFrame.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt` | Row opens an action sheet; steppers; pictures |
-| `ui/signin/SignInScreen.kt`, `ui/enrol/EnrolScreen.kt` | Picture collage on sign-in, new header and fields on both |
+| `ui/signin/SignInScreen.kt`, `ui/enrol/EnrolScreen.kt` | Picture wall on sign-in, new header and fields on both |
 | `api/AttendantApi.kt`, `api/Dto.kt` | The `machine-states` read |
 
 - **Rationale**: The rules live on the server and the flows are tested, so only what is drawn changes.

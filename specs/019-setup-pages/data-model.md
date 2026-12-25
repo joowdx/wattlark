@@ -15,7 +15,7 @@ those of 001 and 005. This page describes what is held in memory and in the brow
 | `phones` | Devices | `#38388f` | Where attendants use the Wattlark app. |
 | `shop` | Shop | `#853b1e` | The shop's name, time zone and currency. |
 
-The order is the order of the tabs. Each key also has its address and one drawing in `setup-pictures.json`:
+The order is the order of the tabs. Each key also has its address and one drawing in `resources/pictures/setup.json`:
 `{ light, deep, pieces }`, the two ends of its square's colour and its shapes. Keys are those the tabs use today.
 
 ## Latest scan of a shop (server memory, `services/scans.rs`)
