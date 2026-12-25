@@ -1,17 +1,19 @@
 import ItemCount from '@/components/ItemCount';
-import ServicePhotos from '@/components/ServicePhotos';
+import SoldRows from '@/components/SoldRows';
+import type { ChangePhoto } from '@/hooks/useChangePhoto';
 import { boughtTogether } from '@/lib/queue';
 import type { SoldItem } from '@/types';
 
 /**
- * All that was bought with an order, a package's items under it, each with its photos and no amounts
- * (018 AS7-2, 021 AS4-5).
+ * All that was bought with an order, a package's items under it, each with a row for the photos of
+ * every single one and no amounts (018 AS7-2, 021 AS4-5).
  */
 export default function Bought({
     items,
     labelledBy,
     tz,
     certain = true,
+    changing,
 }: {
     items: SoldItem[];
     /** The id of its heading. */
@@ -19,7 +21,11 @@ export default function Bought({
     tz: string;
     /** Whether the time of the sale is sure, where that is known. */
     certain?: boolean;
+    /** Changes the photos of the items whose work has not started. */
+    changing?: ChangePhoto;
 }) {
+    const photos = { certain, tz, changing };
+
     return (
         <ul
             aria-labelledby={labelledBy}
@@ -41,12 +47,7 @@ export default function Bought({
                             {bought.items.map((item) => (
                                 <li key={`${item.kind} ${item.name}`}>
                                     <ItemCount {...item} size={24} />
-                                    <ServicePhotos
-                                        photos={item.photos}
-                                        item={item.name}
-                                        certain={certain}
-                                        tz={tz}
-                                    />
+                                    <SoldRows thing={item} {...photos} />
                                 </li>
                             ))}
                         </ul>
@@ -59,12 +60,7 @@ export default function Bought({
                                 size={42}
                                 className="font-semibold"
                             />
-                            <ServicePhotos
-                                photos={item.photos}
-                                item={item.name}
-                                certain={certain}
-                                tz={tz}
-                            />
+                            <SoldRows thing={item} {...photos} />
                         </li>
                     ))
                 ),

@@ -23,9 +23,11 @@ import type { StartWith } from '@/components/ServiceButton';
 import SheetView from '@/components/SheetView';
 import TakePayment from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
+import { useChangePhoto } from '@/hooks/useChangePhoto';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
-import { runName, runOf, unmarkedRuns } from '@/lib/queue';
+import type { PictureLimit } from '@/lib/linePhotos';
+import { photosUntil, runName, runOf, unmarkedRuns } from '@/lib/queue';
 import { orders as orderPages } from '@/lib/routes';
 import type { OrderRow as Order, QueueMachine, StepSent, Till } from '@/types';
 
@@ -50,6 +52,7 @@ export default function OrderSheet({
 }: Queue & {
     order: Order;
     till: Till;
+    photoLimit: PictureLimit;
     /** What it asks first; without it, it shows the order. */
     startWith?: StartWith;
     onClose: () => void;
@@ -64,15 +67,25 @@ export default function OrderSheet({
 function Steps({
     order,
     till,
+    photoLimit,
     startWith,
     ...queue
-}: Queue & { order: Order; till: Till; startWith?: StartWith }) {
+}: Queue & {
+    order: Order;
+    till: Till;
+    photoLimit: PictureLimit;
+    startWith?: StartWith;
+}) {
     const { close, setBusy } = useOverlay();
     const boughtId = useId();
     const [view, setView] = useState<View>(() => startView(startWith));
-    const { mark, errors, unreached, sending } = useMarkStep(order.id, {
+    const busy = {
         onStart: () => setBusy(true),
         onFinish: () => setBusy(false),
+    };
+    const photo = useChangePhoto(order.id, photoLimit, busy);
+    const step = useMarkStep(order.id, {
+        ...busy,
         onMarked: close,
         onRefused: ({ _code }, [step]) => {
             if (_code === 'order_changed') {
@@ -83,6 +96,8 @@ function Steps({
             }
         },
     });
+    const { mark, errors, unreached } = step;
+    const sending = step.sending || photo.sending !== null;
     const ask = (doubt?: Doubt) =>
         setView((v) => (v?.ask === 'machine' ? { ...v, doubt } : v));
     const send = (...steps: StepSent[]) => mark(steps, order.last_entry);
@@ -121,7 +136,16 @@ function Steps({
                                 labelledBy={boughtId}
                                 tz={queue.tz}
                                 certain={order.time_certain}
+                                changing={{ ...photo, busy: sending }}
                             />
+                            {photosUntil(order).map((until) => (
+                                <p
+                                    key={until}
+                                    className="mt-2 text-sm text-muted-foreground"
+                                >
+                                    {until}
+                                </p>
+                            ))}
                         </section>
                         {order.released && (
                             <ReleasedOrder

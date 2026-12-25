@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +15,7 @@ import { smallPhotos } from '@/lib/routes';
 import { largePhoto } from '@/lib/servicePhotos';
 import type { LargePhoto } from '@/lib/servicePhotos';
 import { longDayText, zone } from '@/lib/time';
+import { cn } from '@/lib/utils';
 import type { ServicePhoto, ServicePhotoState } from '@/types';
 
 /** States with a file to open. */
@@ -25,19 +27,27 @@ type Of = {
     /** Whether the time of the sale, and so of its photos, is sure. */
     certain: boolean;
     tz: string;
+    /** What can be done with a photo that is open large. */
+    footer?: (photo: ServicePhoto, close: () => void) => ReactNode;
 };
 
 /** The photos taken of one sold item, small, and what became of those that cannot be opened (021 US5). */
 export default function ServicePhotos({
     photos,
+    className,
     ...of
-}: Of & { photos: ServicePhoto[] }) {
+}: Of & { photos: ServicePhoto[]; className?: string }) {
     if (photos.length === 0) {
         return null;
     }
 
     return (
-        <span className="mt-1 mb-2 flex flex-wrap items-center gap-2">
+        <span
+            className={cn(
+                'mt-1 mb-2 flex flex-wrap items-center gap-2',
+                className,
+            )}
+        >
             {photos.map(
                 (photo, i) =>
                     OPENS.includes(photo.state) && (
@@ -81,10 +91,13 @@ function OnePhoto({
     item,
     certain,
     tz,
+    footer,
 }: Of & { photo: ServicePhoto; place: string }) {
     const labels = useLabels();
+    const [opened, setOpened] = useState(false);
     const [large, setLarge] = useState<LargePhoto | null>(null);
     const open = async (opened: boolean) => {
+        setOpened(opened);
         setLarge(null);
 
         if (opened) {
@@ -93,7 +106,7 @@ function OnePhoto({
     };
 
     return (
-        <Sheet onOpenChange={(opened) => void open(opened)}>
+        <Sheet open={opened} onOpenChange={(opened) => void open(opened)}>
             <SheetTrigger asChild>
                 <Button
                     variant="ghost"
@@ -143,6 +156,7 @@ function OnePhoto({
                         className="w-full px-4 pb-4"
                     />
                 )}
+                {footer?.(photo, () => void open(false))}
             </SheetContent>
         </Sheet>
     );

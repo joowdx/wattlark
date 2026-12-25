@@ -49,6 +49,7 @@ const KINDS: Record<RecordKind, string> = {
     queue: 'Queue step',
     payment: 'Payment',
     payment_undo: 'Undo of a payment',
+    photos: 'Photo',
 };
 
 /** The word for the record others belong to. */
@@ -270,6 +271,13 @@ function Content({
                     </p>
                 </div>
             );
+        case 'photos':
+            return (
+                <div className="flex flex-col gap-2">
+                    <OrderLink order={content.order} />
+                    <p>{changedPhoto(content)}</p>
+                </div>
+            );
         case 'stock':
             return (
                 <ul>
@@ -288,6 +296,22 @@ function Content({
                     ))}
                 </ul>
             );
+    }
+}
+
+function changedPhoto({
+    change,
+    item,
+}: Extract<HeldContent, { type: 'photos' }>) {
+    const of = item ?? 'an unknown item';
+
+    switch (change) {
+        case 'added':
+            return `Photo added to ${of}`;
+        case 'replaced':
+            return `Photo of ${of} replaced`;
+        case 'removed':
+            return `Photo removed from ${of}`;
     }
 }
 

@@ -31,7 +31,7 @@ import type {
     Till,
     UnpaidRow,
 } from '@/types';
-import { bought, laundryOnly } from './queueRows';
+import { bought, laundryOnly, PHOTO_LIMIT } from './queueRows';
 import type { LaundryRow } from './queueRows';
 
 // Paying at pick-up (014 US8, contracts/owner-web.md): the sale, the queue, the list of what is
@@ -189,6 +189,7 @@ const openOrder = (of: OrderRow) => {
             orders={[of]}
             machines={[]}
             to_check={[]}
+            photo_limit={PHOTO_LIMIT}
             till={TILL}
             server_now_ms={NOW}
         />,
@@ -304,6 +305,7 @@ describe('an order that is not paid', () => {
                 released_today={[]}
                 has_services={false}
                 to_check={[]}
+                photo_limit={PHOTO_LIMIT}
                 orders={stages.map((stage, i) =>
                     order(stage, { id: stage, number: i + 1 }),
                 )}

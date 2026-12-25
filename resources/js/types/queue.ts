@@ -1,4 +1,6 @@
+import type { PictureLimit } from '@/lib/linePhotos';
 import type {
+    Asks,
     ItemKind,
     MachineStatus,
     Money,
@@ -42,6 +44,10 @@ export type RunRow = {
 
 /** Something bought with an order; the parts of a package stand for it. */
 export type SoldItem = {
+    /** Its place in the sale, from 1. */
+    line: number;
+    /** Its place in the package of that line. */
+    part: number | null;
     kind: ItemKind;
     /** As it was sold. */
     name: string;
@@ -51,6 +57,10 @@ export type SoldItem = {
     package: SoldPackage | null;
     /** A service that the queue follows. */
     tracked: boolean;
+    /** As it was when it was sold. */
+    asks_photo: Asks;
+    /** Whether its photos can still be changed. */
+    photos_open: boolean;
     /** In the order taken. */
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
@@ -124,6 +134,7 @@ export type QueuePage = {
     machines: QueueMachine[];
     server_now_ms: number;
     till: Till;
+    photo_limit: PictureLimit;
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
     to_check: CheckRow[];

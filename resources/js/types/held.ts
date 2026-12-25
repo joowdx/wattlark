@@ -19,7 +19,8 @@ export type RecordKind =
     | 'stock'
     | 'queue'
     | 'payment'
-    | 'payment_undo';
+    | 'payment_undo'
+    | 'photos';
 
 export type HeldReason =
     | 'made_after_revoke'
@@ -112,7 +113,16 @@ export type HeldContent =
           reason: string;
           order: HeldOrder | null;
           amount: Money | null;
+      }
+    /** `item` is null when nothing in the sale is what it names. */
+    | {
+          type: 'photos';
+          order: HeldOrder | null;
+          change: PhotoChange;
+          item: string | null;
       };
+
+export type PhotoChange = 'added' | 'replaced' | 'removed';
 
 export type HeldRecordRow = {
     id: string;

@@ -18,7 +18,7 @@ import type {
     SoldItem,
     SoldPackage,
 } from '@/types';
-import { bought as soldItem, laundryOnly } from './queueRows';
+import { bought as soldItem, laundryOnly, PHOTO_LIMIT } from './queueRows';
 import type { LaundryRow } from './queueRows';
 
 // The owner's queue names what was bought (018 US7, contracts/owner-web.md "Queue").
@@ -116,6 +116,7 @@ const show = (of: OrderRow) =>
             released_today={[]}
             has_services={false}
             to_check={[]}
+            photo_limit={PHOTO_LIMIT}
             orders={[of]}
             machines={MACHINES}
             till={till}

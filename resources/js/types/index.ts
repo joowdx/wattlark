@@ -480,6 +480,10 @@ export type ServicePhotoState =
 /** A photo of what the customer left (021). It is never replaced. */
 export type ServicePhoto = {
     id: string;
+    /** Which one of the line's quantity it shows, from 1. */
+    piece: number;
+    /** The fingerprint of its file. */
+    sha256: string;
     /** As certain as the time of its sale. */
     taken_ms: number;
     state: ServicePhotoState;

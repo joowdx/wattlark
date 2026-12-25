@@ -5,7 +5,7 @@ import type { Part } from '@/lib/queue';
 import { dayText, localDate } from '@/lib/time';
 import type { OrderRow as Order } from '@/types';
 
-/** The orders released today below the queue, the last one first, and earlier ones when asked for (021 FR-032). */
+/** The orders released today below the queue, the last one first, and earlier ones when asked for (021 FR-023). */
 export default function ReleasedGroup({
     today,
     earlier,

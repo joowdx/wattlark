@@ -64,6 +64,8 @@ const TAKEN = Date.UTC(2026, 11, 25, 2);
 
 const photo = (id: string, of: Partial<ServicePhoto> = {}): ServicePhoto => ({
     id,
+    piece: 1,
+    sha256: 'a'.repeat(64),
     taken_ms: TAKEN,
     state: 'here',
     erased_ms: null,

@@ -594,12 +594,12 @@ the owner's Queue. Press Start: no button is left. Undo it: they are back.
   another shop and a history that does not match are refused; then `src/http/handlers/order_photos.rs`,
   `src/http/requests/order_photos.rs` and `src/routes/web.rs`, with the action of T099, per `data-model.md`
   `service_photo_changes.submit_key`. Needs T092, T100
-- [ ] T102 [P] [US4] Vitest first in a new `resources/js/__tests__/queue-photos.test.tsx`: `f021 AS4-13` add, Replace
+- [X] T102 [P] [US4] Vitest first in a new `resources/js/__tests__/queue-photos.test.tsx`: `f021 AS4-13` add, Replace
   and Remove photo in the opened order; `f021 AS4-14` Remove photo is off, with its words; `f021 AS4-15` no button and
   the words after Start, and back after Undo; laundry has its own words; each refused change says why in the words of
   `contracts/owner-web.md` "The Queue", `photo_needed` and `photo_gone` too, and shows the order as it is now; "No
   photo" goes from an item that got one; a double click sends one `submit_key`
-- [ ] T103 [US4] The numbered rows with their buttons in `resources/js/components/OrderSheet.tsx`, with `ItemPhotos.tsx`
+- [X] T103 [US4] The numbered rows with their buttons in `resources/js/components/OrderSheet.tsx`, with `ItemPhotos.tsx`
   and `LinePhotos.tsx` of T094, `resources/js/types/queue.ts` and `src/http/resources/orders.rs`, as screen 6 of
   `specs/021-service-photos/mockups/items.html`. Needs T101, T102
 - [ ] T104 [US4] A browser test in `tests/browser_service_photos.rs`: replace a photo in the Queue, start, and nothing

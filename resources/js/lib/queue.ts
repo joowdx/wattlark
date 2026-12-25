@@ -9,7 +9,9 @@ import {
     timeOfDay,
 } from '@/lib/time';
 import type {
+    Asks,
     Labels,
+    NoPhoto,
     OrderRow,
     PartNow,
     QueueMachine,
@@ -139,8 +141,25 @@ export function runName({ item, no }: RunRow, runs: RunRow[]): string {
         : item;
 }
 
+/** One of what was sold, with its own photos. */
+export type Single = {
+    key: string;
+    line: number;
+    part: number | null;
+    piece: number;
+    asks: Asks;
+    /** Whether its photos can still be changed. */
+    open: boolean;
+    photos: ServicePhoto[];
+    /** Why it has none although one was required. */
+    no_photo: NoPhoto | null;
+};
+
+/** The same thing sold on one line or several, and each single one of it in the order sold. */
+export type SoldThing = SoldItem & { singles: Single[] };
+
 /** What was bought in a package, or outside one. */
-export type Bought = { package: SoldPackage | null; items: SoldItem[] };
+export type Bought = { package: SoldPackage | null; items: SoldThing[] };
 
 /**
  * What was bought, a package's things together: two lines of one package are one with how many there
@@ -172,8 +191,8 @@ function allOf(items: SoldItem[]): SoldPackage | null {
         : null;
 }
 
-function added(items: SoldItem[]): SoldItem[] {
-    const things = new Map<string, SoldItem>();
+function added(items: SoldItem[]): SoldThing[] {
+    const things = new Map<string, SoldThing>();
 
     for (const item of items) {
         const key = `${item.kind} ${item.name}`;
@@ -181,11 +200,58 @@ function added(items: SoldItem[]): SoldItem[] {
         things.set(key, {
             ...(same ?? item),
             quantity: (same?.quantity ?? 0) + item.quantity,
-            photos: [...(same?.photos ?? []), ...item.photos],
+            singles: [...(same?.singles ?? []), ...singlesOf(item)],
         });
     }
 
     return [...things.values()];
+}
+
+const singlesOf = (item: SoldItem): Single[] =>
+    Array.from({ length: item.quantity }, (_, i) => {
+        const { line, part } = item;
+        const piece = i + 1;
+
+        return {
+            key: `${line}-${part ?? 0}-${piece}`,
+            line,
+            part,
+            piece,
+            asks: item.asks_photo,
+            open: item.photos_open,
+            photos: item.photos.filter((photo) => photo.piece === piece),
+            no_photo: item.no_photo,
+        };
+    });
+
+/** Until when the photos of an order can change, for each part that has any; empty without them. */
+export function photosUntil({
+    items,
+    released,
+    void: voided,
+}: Pick<OrderRow, 'items' | 'released' | 'void'>): string[] {
+    const isLaundry = ({ kind }: SoldItem) =>
+        kind === 'washer' || kind === 'dryer';
+    const asking = items.filter(
+        (i) => i.asks_photo !== 'no' && (i.tracked || isLaundry(i)),
+    );
+
+    if (asking.length === 0 || released || voided) {
+        return [];
+    }
+
+    const open = asking.filter((i) => i.photos_open);
+    const until = [
+        open.some((i) => !isLaundry(i)) && 'you press Start',
+        open.some(isLaundry) && 'the first load is in a machine',
+    ].filter((when) => when !== false);
+
+    return until.length === 0
+        ? ['Started. The photos can no longer be changed.']
+        : until.map(
+              (when) =>
+                  `Up to 5 photos each. They can be changed until ${when}.`,
+          );
 }
 
 /** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */
