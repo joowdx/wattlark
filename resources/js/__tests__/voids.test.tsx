@@ -81,6 +81,7 @@ const money = (minor: number) => ({ minor, text: `₱${minor / 100}.00` });
 
 const sale: Sale = {
     order: null,
+    name: null,
     id: 'sale-1',
     ts_ms: 1_765_000_000_000,
     arrived_ms: 1_765_000_000_000,
@@ -197,6 +198,7 @@ describe('voids', () => {
                 ...sale,
                 payment: 'later',
                 order: { id: 'o', number: 27, name: 'Mira' },
+                name: null,
             },
         });
         render(<VoidRequests requests={[undo(false), undo(true)]} />);

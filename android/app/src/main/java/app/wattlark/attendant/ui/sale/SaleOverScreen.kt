@@ -82,8 +82,11 @@ private fun SaleScreenState.sheetModel(shop: Shop) = SaleSheetModel(
     currency = shop.currency,
     busy = busy,
     canConfirm = canConfirm,
-    problem = problemText(shop),
-    name = name.takeIf { makesOrder },
+    problem = copy(problem = problem.takeUnless { it is SaleProblem.NameNeeded }).problemText(shop),
+    makesOrder = makesOrder,
+    name = name,
+    asksName = asksName,
+    nameNeeded = (problem as? SaleProblem.NameNeeded)?.takeIf { lacksName },
     offeredNames = offeredNames,
 )
 
@@ -112,6 +115,7 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
         when (it) {
             SaleProblem.NoOpenShift -> stringResource(R.string.sale_problem_no_open_shift)
             SaleProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
+            is SaleProblem.NameNeeded -> stringResource(R.string.sale_name_needed)
             is SaleProblem.ReferenceUsed -> usedReferenceText(it.used, shop)
             is SaleProblem.Refused -> it.message ?: stringResource(R.string.problem_refused)
         }

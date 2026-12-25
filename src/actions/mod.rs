@@ -41,6 +41,7 @@ pub mod rebuild;
 pub mod receipt_photos;
 pub mod reconciliations;
 mod refusal;
+pub mod sale_asks;
 pub mod sale_packages;
 pub mod sale_payments;
 mod sale_pricing;

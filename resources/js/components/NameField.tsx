@@ -1,18 +1,25 @@
 import Field from '@/components/Field';
 import { Button } from '@/components/ui/button';
+import type { Asks } from '@/types';
 
 const MOST = 5;
+const LABELS = {
+    optional: 'Name on the bag (optional)',
+    required: 'Name on the bag',
+};
 
 /**
- * The customer's name for the bag (014 AS1-3). While one is typed, the names of orders in the queue
+ * The customer's name for the bag (014 AS1-3), where the sale asks for one (021 US3). While one is typed, the names of orders in the queue
  * that contain it can be tapped, so a second order of a customer is named the same.
  */
 export default function NameField({
+    asks,
     value,
     names,
     onChange,
     error,
 }: {
+    asks: Exclude<Asks, 'no'>;
     value: string;
     /** Of the orders in the queue. */
     names: string[];
@@ -33,7 +40,8 @@ export default function NameField({
             <Field
                 id="name-on-bag"
                 name="name"
-                label="Name on the bag (optional)"
+                label={LABELS[asks]}
+                required={asks === 'required'}
                 autoComplete="off"
                 maxLength={40}
                 value={value}

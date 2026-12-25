@@ -2,10 +2,10 @@ use laravel::str::Uuid;
 
 use super::NamedInput;
 use crate::actions::phone_records::Work;
+use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
 use crate::actions::sales::{NewLine, NewSale};
-use crate::http::requests::sales::SalePartInput;
-use crate::models::{Payment, RefSource};
+use crate::models::{AskedFor, Asks, Payment, RefSource};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -40,7 +40,22 @@ struct LineData {
     machine_id: Option<Uuid>,
     /// What the tablet showed in one package.
     #[validate(max_items(99))]
-    parts: Option<Vec<SalePartInput>>,
+    parts: Option<Vec<PartData>>,
+    asks_photo: Option<Asks>,
+    asks_name: Option<Asks>,
+    tracked: Option<bool>,
+}
+
+/// One part of a package, with the pick for a choice.
+#[laravel::input]
+struct PartData {
+    #[validate(required)]
+    item_id: Uuid,
+    #[validate(required, min_value(1), max_value(99))]
+    quantity: i64,
+    asks_photo: Option<Asks>,
+    asks_name: Option<Asks>,
+    tracked: Option<bool>,
 }
 
 #[laravel::input]
@@ -88,7 +103,27 @@ impl From<LineData> for NewLine {
             quantity: line.quantity,
             shown_minor: line.shown_minor,
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
+            asked: Some(asked(line.asks_photo, line.asks_name, line.tracked)),
         }
+    }
+}
+
+impl From<PartData> for NewLinePart {
+    fn from(part: PartData) -> Self {
+        Self {
+            item_id: part.item_id,
+            quantity: part.quantity,
+            asked: Some(asked(part.asks_photo, part.asks_name, part.tracked)),
+        }
+    }
+}
+
+/// What the tablet asked for when it sold; what it does not say it did not ask (021 FR-020).
+fn asked(photo: Option<Asks>, name: Option<Asks>, tracked: Option<bool>) -> AskedFor {
+    AskedFor {
+        photo: photo.unwrap_or(Asks::No),
+        name: name.unwrap_or(Asks::No),
+        tracked: tracked.unwrap_or(false),
     }
 }
 

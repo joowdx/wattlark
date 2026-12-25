@@ -26,17 +26,19 @@ pub async fn store(
     };
     let sale = sales::record(&user, place, input.into(), None, &Made::at(clock.wall_ms())).await?;
     let total = Money(sale.total_minor).format(&shop.currency);
-    let message = match sale.shift_id {
+    let mut message = match sale.shift_id {
         Some(id) => {
             let attendant = Shift::find_or_fail(id).await?.attendant().await?;
             format!("Recorded {total} in {attendant}'s shift.")
         }
         None => format!("Recorded {total}. No shift open."),
     };
+    let name = SaleName::find(sale.id).await?.map(|given| given.name);
     if let Some(order) = Order::of_sale(sale.id).await? {
-        let name = SaleName::find(sale.id).await?.map(|given| given.name);
         let shown = json!({ "id": order.id, "number": order.number, "name": name });
         inertia::flash("order", shown)?;
+    } else if let Some(name) = name {
+        message.push_str(&format!(" Name on the bag: {name}"));
     }
     inertia::flash("success", message)?;
     Ok(redirect!(counters::show, shop.id))

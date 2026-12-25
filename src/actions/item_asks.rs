@@ -42,6 +42,17 @@ impl AskedChanges {
     }
 }
 
+/// The field and the message when an item of `kind` cannot have asked for this at its sale.
+pub(super) fn misfit(asked: AskedFor, kind: ItemKind) -> Option<(&'static str, &'static str)> {
+    let sent = |asks: Asks| (asks != Asks::No).then_some(asks);
+    let sent = AskedChanges {
+        photo: sent(asked.photo),
+        name: sent(asked.name),
+        tracked: asked.tracked.then_some(true),
+    };
+    sent.refused(kind)
+}
+
 /// Puts the settings of `item` in the entry that adds it.
 pub fn tell(item: &CatalogueItem, entry: &mut Value) {
     entry["asks_photo"] = json!(item.asks_photo);

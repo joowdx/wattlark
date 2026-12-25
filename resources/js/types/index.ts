@@ -503,6 +503,8 @@ export type Sale = SalePayment & {
     id: string;
     /** Its order, when it sold a wash or a dry (014). */
     order: OrderMade | null;
+    /** The customer's name of a sale without an order, until it is erased (021). */
+    name: string | null;
     ts_ms: number;
     arrived_ms: number;
     time_certain: boolean;
@@ -655,7 +657,7 @@ export type OpenShift = {
 /** Where the money that the owner takes goes, and what it can be paid with. */
 export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
-export type CounterItem = {
+export type CounterItem = Asked & {
     id: string;
     name: string;
     kind: ItemKind;

@@ -1,4 +1,4 @@
-//! The customer's name of an order (014 research R9). It is kept only where it can be deleted; the
+//! The customer's name of a sale and its order (014 research R9, 021 R10). It is kept only where it can be deleted; the
 //! history says that one was set, never which.
 
 use laravel::model::{create, update};
@@ -24,12 +24,12 @@ pub fn checked(name: Option<String>) -> laravel::Result<Option<String>> {
     Ok(Some(name))
 }
 
-/// Gives `order` the name set at `ts_ms`, unless one made later is there already.
-pub(super) async fn keep(order: &Order, name: &str, ts_ms: i64) -> laravel::Result<()> {
-    let Some(mut known) = SaleName::find(order.sale_id).await? else {
+/// Gives `sale` the name set at `ts_ms`, unless one made later is there already.
+pub(super) async fn keep(shop: Uuid, sale: Uuid, name: &str, ts_ms: i64) -> laravel::Result<()> {
+    let Some(mut known) = SaleName::find(sale).await? else {
         create!(SaleName {
-            sale_id: order.sale_id,
-            shop_id: order.shop_id,
+            sale_id: sale,
+            shop_id: shop,
             name: name.to_owned(),
             ts_ms,
         })
@@ -63,7 +63,7 @@ pub async fn change(
         // The name set last stays, whichever came first (research R9).
         if !changed_after(order.id, made.ms).await? {
             match &name {
-                Some(name) => keep(order, name, made.ms).await?,
+                Some(name) => keep(order.shop_id, order.sale_id, name, made.ms).await?,
                 None => forget(order.sale_id).await?,
             }
         }

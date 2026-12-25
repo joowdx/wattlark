@@ -42,10 +42,10 @@ data class DraftLine(
     /** Another product in the choice at this place among the [parts]; two choices may have the same name. */
     fun picking(place: Int, itemId: String) = copy(parts = parts.mapIndexed { i, part -> if (i == place) part.picking(itemId) else part })
 
-    /** As [catalogue] has it now, with the same picks. An item that is gone stays as it was. */
+    /** As [catalogue] has it now, with the same picks, asking for what it did when it was added. An item that is gone stays as it was. */
     internal fun of(catalogue: Catalogue): DraftLine {
         val now = catalogue.items.firstOrNull { it.id == item.id } ?: return this
-        return copy(item = now, parts = catalogue.partsOf(now).withPicksOf(parts))
+        return copy(item = now.askingAs(item), parts = catalogue.partsOf(now).withPicksOf(parts).askingAs(parts))
     }
 
     /** A choice that is new has no pick, so that the attendant sees it. */
@@ -108,5 +108,12 @@ fun DraftLine.sold() = Entry.SaleMade.Line(
     kind = item.kind,
     quantity = quantity,
     priceMinor = item.priceMinor,
-    parts = parts.mapNotNull { part -> part.item?.let { Entry.SaleMade.Part(Ref(it.id, it.name), it.kind, part.quantity, part.choice) } },
+    parts = parts.mapNotNull { it.sold() },
+    tracked = item.tracked,
+    asksPhoto = item.asksPhoto,
+    asksName = item.asksName,
 )
+
+private fun DraftPart.sold() = item?.let {
+    Entry.SaleMade.Part(Ref(it.id, it.name), it.kind, quantity, choice, it.tracked, it.asksPhoto, it.asksName)
+}

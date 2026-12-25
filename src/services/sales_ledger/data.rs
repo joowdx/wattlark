@@ -223,6 +223,8 @@ pub(super) fn line_data(line: &SaleLine, parts: &[SaleLinePart]) -> Value {
         "quantity": line.quantity,
         "unit_price_minor": line.unit_price_minor,
         "line_total_minor": line.line_total_minor,
+        "tracked": line.tracked,
+        "no_photo": line.no_photo,
     });
     if line.item_kind == ItemKind::Package {
         data["parts"] = parts.iter().map(part_data).collect();
@@ -239,5 +241,7 @@ fn part_data(part: &SaleLinePart) -> Value {
         "quantity": part.quantity,
         "unit_price_minor": part.unit_price_minor,
         "choice_name": part.choice_name,
+        "tracked": part.tracked,
+        "no_photo": part.no_photo,
     })
 }

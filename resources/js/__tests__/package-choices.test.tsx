@@ -16,6 +16,7 @@ import {
     vi,
 } from 'vitest';
 import SaleForm from '@/components/SaleForm';
+import { startingAsks } from '@/lib/asks';
 import Catalogue from '@/pages/Catalogue';
 import type { CatalogueItem, CounterItem, PackagePart } from '@/types';
 import { inShop, item, wideWindow } from './setupPages';
@@ -379,6 +380,7 @@ describe('a choice at the Counter', () => {
         kind,
         name,
         price: money(pesos),
+        ...startingAsks(kind),
         icon: null,
         colour: null,
         unit: null,

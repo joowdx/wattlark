@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { strictest } from '@/lib/asks';
 import {
     choiceNames,
     lineLike,
@@ -52,8 +53,12 @@ export function useSaleLines(items: CounterItem[]) {
             minor: units * (item?.price.minor ?? 0),
         };
     });
-    const isLaundry = (id: string) =>
-        ['washer', 'dryer'].includes(byId.get(id)?.kind ?? '');
+    /** What is in the sale: each line's item, or for a package what is in it. */
+    const sold = lines
+        .flatMap((l): { item_id: string }[] =>
+            l.parts.length > 0 ? l.parts : [l],
+        )
+        .flatMap(({ item_id }) => byId.get(item_id) ?? []);
 
     const change = (key: number, to: Partial<Draft>) =>
         setDrafts(drafts.map((d) => (d.key === key ? { ...d, ...to } : d)));
@@ -99,10 +104,10 @@ export function useSaleLines(items: CounterItem[]) {
 
     return {
         lines,
-        /** Only a wash or a dry makes an order, and only an order has a customer's name. */
-        laundry: lines.some((l) =>
-            [l, ...l.parts].some(({ item_id }) => isLaundry(item_id)),
-        ),
+        /** Only a wash or a dry makes an order. */
+        laundry: sold.some(({ kind }) => kind === 'washer' || kind === 'dryer'),
+        /** One name is asked for the whole sale, by the strictest of what is in it (021 AS3-4). */
+        asksName: strictest(sold.map((item) => item.asks_name)),
         /** Every choice has its pick. */
         picked: lines.every((l) => !l.picks.includes('')),
         /** As shown; the server adds it up again from its own prices. */

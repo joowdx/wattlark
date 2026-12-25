@@ -63,6 +63,14 @@ export default function SaleList({
                                     </Badge>
                                 </Link>
                             )}
+                            {sale.name && (
+                                <Badge
+                                    variant="outline"
+                                    className="shrink wrap-anywhere whitespace-normal"
+                                >
+                                    Name on the bag: {sale.name}
+                                </Badge>
+                            )}
                             <Badge
                                 variant="outline"
                                 className={cn(sale.owed && 'text-warning')}

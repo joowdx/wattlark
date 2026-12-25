@@ -69,7 +69,7 @@ export default function SaleForm({
         payment: method ? 'method' : payBy,
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
-        name: (sale.laundry && d.name.trim()) || null,
+        name: (sale.asksName !== 'no' && d.name.trim()) || null,
         lines: sale.sent(),
     }));
 
@@ -158,8 +158,9 @@ export default function SaleForm({
                                 {errors.lines}
                             </p>
                         )}
-                        {sale.laundry && (
+                        {sale.asksName !== 'no' && (
                             <NameField
+                                asks={sale.asksName}
                                 value={data.name}
                                 names={names}
                                 onChange={(name) => form.setData('name', name)}

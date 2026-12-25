@@ -2,6 +2,7 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.CodeKind
@@ -104,6 +105,25 @@ class ShopCacheTest {
         MemoryRecordStore(disk).keep("units", Cached("""{"items":"another shape"}""", 0, 0))
 
         assertNull(cache().last(Answer.Units))
+    }
+
+    @Test
+    fun f021_as3_1_what_an_item_asks_for_is_there_after_the_app_was_stopped() = runTest {
+        val asking = prices.copy(items = prices.items.map { it.copy(asksPhoto = Asks.Optional, asksName = Asks.Required, tracked = true) })
+
+        cache().keep(Answer.Prices, ApiResult.Ok(asking, through = 0))
+
+        assertEquals(asking, cache().last(Answer.Prices)?.value)
+    }
+
+    /** The version before knew of nothing to ask for. */
+    @Test
+    fun f021_as3_3_a_price_list_kept_by_the_version_before_asks_for_nothing() = runTest {
+        val kept = """{"items":[{"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000}],"machines":[{"id":"w1","name":"Washer 1","kind":"washer"}]}"""
+        MemoryRecordStore(disk).keep("prices", Cached(kept, 0, 0))
+
+        assertEquals(prices, cache().last(Answer.Prices)?.value)
+        assertEquals(Triple(Asks.No, Asks.No, false), prices.items.single().run { Triple(asksPhoto, asksName, tracked) })
     }
 
     /** The version before did not keep what an order was sold as. */

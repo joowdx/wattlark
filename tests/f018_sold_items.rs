@@ -227,6 +227,7 @@ async fn f018_sc008_the_parts_of_every_package_fit_only_their_own_set(_app: Appl
             let part = |p: &SetPart| NewLinePart {
                 item_id: p.items[0].item_id,
                 quantity: p.part.quantity,
+                asked: None,
             };
             set.parts.iter().map(part).collect()
         };

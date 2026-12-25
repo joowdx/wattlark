@@ -140,7 +140,10 @@ class PackageSaleTest : ScreenTest() {
 
     private fun assertSentParts(vararg items: String) {
         val line = shop.sent("POST records/sale")["lines"]!!.jsonArray.single().jsonObject
-        val parts = items.joinToString(",", "[", "]") { """{"item_id":"$it","quantity":1}""" }
+        val parts = items.joinToString(",", "[", "]") {
+            val asked = if (it == "wash" || it == "dry") ""","asks_name":"optional"""" else ""
+            """{"item_id":"$it","quantity":1$asked}"""
+        }
         assertEquals(ApiJson.decodeFromString<JsonElement>(parts), line["parts"])
     }
 
@@ -153,8 +156,8 @@ class PackageSaleTest : ScreenTest() {
             {"quantity":1,"name":"Fabcon","items":["downy","soft"],"usual":"downy"}]}"""
         const val CATALOGUE = """{"items":[$FULL,
             {"id":"standard","name":"Standard","kind":"package","price_minor":13000,"parts":[$WASH,$DRY]},
-            {"id":"wash","name":"Wash","kind":"washer","price_minor":7000},
-            {"id":"dry","name":"Dry","kind":"dryer","price_minor":7000},
+            {"id":"wash","name":"Wash","kind":"washer","price_minor":7000,"asks_name":"optional"},
+            {"id":"dry","name":"Dry","kind":"dryer","price_minor":7000,"asks_name":"optional"},
             {"id":"fold","name":"Folding","kind":"service","price_minor":3000},
             {"id":"ariel","name":"Ariel","kind":"product","price_minor":1200,"unit":"sachet","on_hand":9,"low":false,"below_zero":false},
             {"id":"downy","name":"Downy","kind":"product","price_minor":1000,"unit":"sachet","on_hand":4,"low":false,"below_zero":false},

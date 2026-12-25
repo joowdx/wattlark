@@ -46,6 +46,8 @@ pub struct SaleResource {
     pub id: Uuid,
     /// Its order, when it sold a wash or a dry (014).
     pub order: Option<SaleOrder>,
+    /// The customer's name of a sale without an order, until it is erased (021 FR-011).
+    pub name: Option<String>,
     #[serde(skip)]
     pub key: String,
     pub ts_ms: i64,
@@ -102,18 +104,6 @@ pub struct SaleOrder {
     pub name: Option<String>,
 }
 
-impl SaleOrder {
-    async fn of_sales(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, Self>> {
-        let orders = OrderRef::of_sales(sales).await?;
-        let mut names = SaleName::of(orders.keys().copied()).await?;
-        let named = |(sale, order): (Uuid, OrderRef)| {
-            let name = names.remove(&sale);
-            (sale, Self { order, name })
-        };
-        Ok(orders.into_iter().map(named).collect())
-    }
-}
-
 impl SaleResource {
     /// `sales` with their lines, voids, names and shifts, of which `shifts` are read already.
     /// `viewer` decides `can_request_void`: a sale with no pending or approved void, within the
@@ -129,7 +119,8 @@ impl SaleResource {
         let mut lines = SaleLineResource::of_sales(&ids, currency).await?;
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut later = LaterSale::of(&sales, viewer, currency).await?;
-        let mut orders = SaleOrder::of_sales(&ids).await?;
+        let mut orders = OrderRef::of_sales(&ids).await?;
+        let mut customers = SaleName::of(ids.iter().copied()).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -165,9 +156,21 @@ impl SaleResource {
                     || viewer.is_owner()
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
+                let customer = customers.remove(&sale.id);
+                let (order, customer) = match orders.remove(&sale.id) {
+                    Some(order) => (
+                        Some(SaleOrder {
+                            order,
+                            name: customer,
+                        }),
+                        None,
+                    ),
+                    None => (None, customer),
+                };
                 Some(Self {
                     id: sale.id,
-                    order: orders.remove(&sale.id),
+                    order,
+                    name: customer,
                     key: sale.submit_key,
                     ts_ms: sale.ts_ms,
                     arrived_ms: sale.arrived_ms,

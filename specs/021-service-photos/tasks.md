@@ -50,7 +50,7 @@ asked. US5 comes before US4 because photos must not be kept without an end.
 - [X] T002 [P] Add `("021", "021")` to `SPECS` in `src/support/parity.rs`, and SC-001, SC-002, SC-005, SC-008, SC-009
   and SC-010 to its `OWNER_GATES` (timed or judged by a person, `quickstart.md` "By hand"); and the 021 checks in
   `tests/parity.rs`, as those of 020
-- [ ] T003 [P] Make `tests/f021_common/mod.rs` on top of `tests/f018_common/mod.rs`: a shop with a Wash, a Dry, a
+- [X] T003 [P] Make `tests/f021_common/mod.rs` on top of `tests/f018_common/mod.rs`: a shop with a Wash, a Dry, a
   product, the services Shoe cleaning and Ironing, and a package with Shoe cleaning in it; helpers for a JPEG of a given
   size with a place and a device name in it, its fingerprint, and a sale record with photos
 
@@ -165,41 +165,41 @@ when the item is opened again.
 **Independent test**: sell one item with each of the three choices: no name is offered, a name can be left out, and the
 sale waits for a name.
 
-- [ ] T021 [P] [US3] Tests in `tests/f021_names.rs`, over `POST /records`: `f021_as3_1_…` a required name that is
+- [X] T021 [P] [US3] Tests in `tests/f021_names.rs`, over `POST /records`: `f021_as3_1_…` a required name that is
   missing or only spaces is `422 name_needed`, and held as `cannot_store` when it waited; `f021_as3_2_…` an empty
   optional one; `f021_as3_3_…` a sale in which nothing asks is recorded without one; a name sent with a sale that makes
   no order is kept; `f021_as3_4_…` the strictest over lines and parts; a record made by older settings is stored
   (FR-020); one without the new fields is read as nothing asked; `tracked` on a wash is `422 invalid`; app version 7 is
   told to update
-- [ ] T022 [P] [US3] Tests in `tests/f021_counter.rs`: `f021_as3_5_…` the Counter checks the name by the settings of
+- [X] T022 [P] [US3] Tests in `tests/f021_counter.rs`: `f021_as3_5_…` the Counter checks the name by the settings of
   now, packages too; the message after a sale without an order has its name, and so has the opened sale
-- [ ] T023 [US3] `src/actions/sale_asks.rs`: a pure function that says what a sale still lacks, from what was asked, the
+- [X] T023 [US3] `src/actions/sale_asks.rs`: a pure function that says what a sale still lacks, from what was asked, the
   name and the photos of each line or part; its cases in a new `tests/fixtures/sale_asks.json`, read by
   `tests/f021_asks.rs`. Needs T006, T021
-- [ ] T024 [US3] `asks_photo`, `asks_name` and `tracked` on lines and parts in `src/http/requests/records/sales.rs`,
+- [X] T024 [US3] `asks_photo`, `asks_name` and `tracked` on lines and parts in `src/http/requests/records/sales.rs`,
   kept by `src/actions/sales.rs` and `src/actions/sale_packages.rs`; the name of any sale in `sale_names`, per
   `data-model.md` `sale_names.name`, saved by `src/actions/sales.rs` and no longer by `src/actions/orders.rs`; the
   refusal `name_needed` in `src/actions/refusal.rs`; the held record in `src/actions/phone_records/`. The sale's history
   entry says what was asked. The number is still for washes and dries only; T062 changes that. Needs T021, T023
-- [ ] T025 [US3] The Counter: `src/http/requests/sales.rs` and `src/http/handlers/counters.rs` give the settings of now
+- [X] T025 [US3] The Counter: `src/http/requests/sales.rs` and `src/http/handlers/counters.rs` give the settings of now
   to `sale_asks`. The name of a sale without an order in `src/http/handlers/sales.rs` and `src/http/resources/sales.rs`.
   Needs T022, T024
-- [ ] T026 [US3] Names of all sales are erased after their 30 days. Tests in `tests/f021_retention.rs`: with an order,
+- [X] T026 [US3] Names of all sales are erased after their 30 days. Tests in `tests/f021_retention.rs`: with an order,
   voided, without an order, and an order that was never collected; then `src/services/settled.rs`, used by
   `src/services/name_retention.rs` (`data-model.md` "Keeping"). Needs T024
-- [ ] T027 [P] [US3] Vitest in `resources/js/__tests__/counter-names.test.tsx`: `f021 AS3-5` hidden, optional and
+- [X] T027 [P] [US3] Vitest in `resources/js/__tests__/counter-names.test.tsx`: `f021 AS3-5` hidden, optional and
   needed, and the strictest of the lines and picks; the name in the opened sale, with an order and without one
-- [ ] T028 [US3] `resources/js/components/NameField.tsx` and `SaleForm.tsx` follow `strictest` of
+- [X] T028 [US3] `resources/js/components/NameField.tsx` and `SaleForm.tsx` follow `strictest` of
   `resources/js/lib/asks.ts`; `resources/js/components/SaleList.tsx` shows the name of a sale without an order, as in
   `contracts/owner-web.md` "An order and a sale". Needs T025, T027
-- [ ] T029 [P] [US3] Unit tests in `$UNIT/sale/AsksTest.kt` over `tests/fixtures/sale_asks.json`, and in
+- [X] T029 [P] [US3] Unit tests in `$UNIT/sale/AsksTest.kt` over `tests/fixtures/sale_asks.json`, and in
   `$UNIT/sale/SaleViewModelTest.kt`: `f021_as3_1_…` to `f021_as3_4_…`; a setting changed during a sale does not change a
   line that is there. Needs T023
-- [ ] T030 [US3] App version 8: `versionCode` in `android/app/build.gradle.kts` and `MIN_APP_VERSION` in
+- [X] T030 [US3] App version 8: `versionCode` in `android/app/build.gradle.kts` and `MIN_APP_VERSION` in
   `src/http/middleware/app_version.rs`; the settings in `$APP/api/Dto.kt`, kept by `$APP/records/ShopCache.kt`, and a
   catalogue kept by version 7 is still read; what was asked on each line in `$APP/records/Entry.kt`, and an entry kept
   by version 7 is still sent. Needs T024, T029
-- [ ] T031 [US3] `$APP/sale/Asks.kt` with the same cases as T023; the line remembers the settings from when it was added
+- [X] T031 [US3] `$APP/sale/Asks.kt` with the same cases as T023; the line remembers the settings from when it was added
   in `$APP/ui/sale/SaleViewModel.kt`; the name field and what Confirm says in `$APP/ui/components/SaleSheet.kt` and
   `$WORDS`, as in `contracts/app-ui.md` "Confirm". Needs T030
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
@@ -18,7 +19,12 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
+import app.wattlark.attendant.sale.Asking
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.Lack
+import app.wattlark.attendant.sale.asking
+import app.wattlark.attendant.sale.asksName
+import app.wattlark.attendant.sale.lacking
 import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.merged
 import app.wattlark.attendant.sale.missingPick
@@ -56,6 +62,9 @@ sealed interface SaleProblem {
     /** Nothing was kept; the sale stays on screen. */
     data object TabletFull : SaleProblem
 
+    /** Not one object: each try leads to the name again. */
+    class NameNeeded : SaleProblem
+
     data class ReferenceUsed(val used: UsedReference) : SaleProblem
 
     /** Any other refusal (`invalid`, `reference_used`, ...): the server's own words. */
@@ -80,7 +89,7 @@ data class SaleScreenState(
     val filter: KindFilter = KindFilter.All,
     val lines: List<DraftLine> = emptyList(),
     val payment: SalePayment = SalePayment(),
-    /** As typed, for the bag of the order that this sale makes. */
+    /** As typed, for the bag. */
     val name: String = "",
     private val namesInQueue: List<String> = emptyList(),
     private val nextNumber: Long? = null,
@@ -107,6 +116,11 @@ data class SaleScreenState(
 
     /** Only washes and dries make an order (014 FR-001), also those in a package. */
     val makesOrder: Boolean get() = lines.any { it.makesOrder }
+
+    /** Whether the bag needs a name, by the strictest of what is sold (021 FR-011). */
+    val asksName: Asks get() = asking.asksName
+    val lacksName: Boolean get() = Lack.Name in asking.lacking(name)
+    private val asking: List<Asking> get() = lines.flatMap { it.asking }
 
     /** Names in the queue that hold what is typed: a customer who buys one more dry is there already. */
     val offeredNames: List<String>
@@ -236,8 +250,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     /** Only an order can be paid later: its clothes stay until then (014 AS8-2). */
     fun payLater() = pay { if (_state.value.makesOrder) later() else this }
 
-    /** A line removed before stays out: the customer may already scan the total. */
+    /** A line removed before stays out: the customer may already scan the total. The name is typed before that. */
     fun payBy(methodId: String) {
+        if (_state.value.lacksName) return nameNeeded()
         forgetRemoved()
         pay { by(methodId) }
     }
@@ -267,6 +282,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         val draft = _state.value
         val paid = draft.payment.paid
         if (!draft.canConfirm || paid == null) return
+        if (draft.lacksName) return nameNeeded()
         _state.update { it.copy(busy = true, problem = null, banner = null) }
         viewModelScope.launch {
             val number = if (draft.makesOrder) container.orderNumbers.next.first() ?: return@launch noNumbers() else null
@@ -295,6 +311,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
 
+    private fun nameNeeded() = _state.update { if (it.busy) it else it.copy(problem = SaleProblem.NameNeeded()) }
+
     private fun noNumbers() = _state.update { it.copy(busy = false, banner = Status.NoNumbers) }
 
     /** Null without an open shift to sell in. */
@@ -306,7 +324,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             paid = paid,
             lines = lines.map { it.sold() },
             number = number,
-            name = name.trim().takeIf { number != null && it.isNotEmpty() },
+            name = name.trim().takeIf { asksName != Asks.No && it.isNotEmpty() },
         )
     }
 

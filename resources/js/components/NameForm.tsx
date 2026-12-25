@@ -33,6 +33,7 @@ export default function NameForm({
         >
             {({ errors }) => (
                 <NameField
+                    asks="optional"
                     value={name}
                     names={names}
                     onChange={setName}

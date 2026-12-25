@@ -20,7 +20,7 @@ pub struct Services {
 }
 
 pub async fn services(kit: &Kit) -> Services {
-    let shoes = f018::add(kit, "Shoe cleaning", ItemKind::Service, 25_000).await;
+    let shoes = kit.service.clone();
     let ironing = f018::add(kit, "Ironing", ItemKind::Service, 5_000).await;
     let parts = vec![f018::part(&shoes, 1), f018::part(&kit.pos.detergent, 1)];
     let package = f018::package(kit, "Fresh pair", 30_000, parts).await;
@@ -38,9 +38,17 @@ pub fn fingerprint(file: &[u8]) -> String {
 
 /// `line`, or one part of it, sold with `photos`, each taken `before_ms` before the sale.
 pub fn with_photos(mut line: Value, photos: &[(&[u8], i64)]) -> Value {
-    let photos = photos.iter().map(
-        |(file, before_ms)| json!({ "sha256": fingerprint(file), "before_ms": before_ms }),
-    );
+    let photos = photos
+        .iter()
+        .map(|(file, before_ms)| json!({ "sha256": fingerprint(file), "before_ms": before_ms }));
     line["photos"] = photos.collect();
+    line
+}
+
+/// `line`, or one part of it, with what the tablet asked for when it was added to the sale.
+pub fn asking(mut line: Value, photo: &str, name: &str, tracked: bool) -> Value {
+    line["asks_photo"] = json!(photo);
+    line["asks_name"] = json!(name);
+    line["tracked"] = json!(tracked);
     line
 }

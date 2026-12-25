@@ -28,7 +28,7 @@ pub struct StoreSale {
     pub reference: Option<String>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     pub lines: Vec<SaleLineInput>,
-    /// The customer's, for a wash or a dry.
+    /// The customer's.
     pub name: Option<String>,
 }
 
@@ -59,6 +59,7 @@ impl From<SalePartInput> for NewLinePart {
         Self {
             item_id: part.item_id,
             quantity: part.quantity,
+            asked: None,
         }
     }
 }
@@ -70,6 +71,7 @@ impl From<SaleLineInput> for NewLine {
             quantity: line.quantity,
             shown_minor: line.shown_minor,
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
+            asked: None,
         }
     }
 }

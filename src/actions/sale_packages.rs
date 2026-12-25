@@ -6,9 +6,10 @@ use std::collections::HashMap;
 use laravel::model::create;
 use laravel::str::Uuid;
 
-use super::Made;
+use super::{Made, item_asks};
 use crate::models::{
-    CatalogueItem, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine, SaleLinePart, SetPart,
+    AskedFor, CatalogueItem, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine, SaleLinePart,
+    SetPart,
 };
 
 /// What the seller saw in one package: a fixed item, or the pick of a choice.
@@ -16,6 +17,8 @@ use crate::models::{
 pub struct NewLinePart {
     pub item_id: Uuid,
     pub quantity: i64,
+    /// What the seller was asked for with it; None at the Counter: what its item asks for now.
+    pub asked: Option<AskedFor>,
 }
 
 /// A part that passed the check, ready to store.
@@ -25,6 +28,7 @@ pub struct PricedPart {
     /// The item's own price at the time of the sale.
     pub unit_price_minor: i64,
     pub choice: Option<String>,
+    pub asked: AskedFor,
 }
 
 /// Why the parts of a line cannot be sold.
@@ -93,7 +97,12 @@ pub async fn check(
         let Some(&unit_price_minor) = prices.get(&item.id) else {
             return invalid(format!("{} has no price.", item.name));
         };
+        let asked = sold.asked.unwrap_or_else(|| item.asked_for());
+        if let Some((_, message)) = item_asks::misfit(asked, item.kind) {
+            return invalid(message.to_owned());
+        }
         priced.push(PricedPart {
+            asked,
             choice: set.as_ref().and_then(|set| set.parts[no].part.name.clone()),
             quantity: sold.quantity,
             unit_price_minor,
@@ -135,6 +144,7 @@ pub async fn save(line: &SaleLine, parts: Vec<PricedPart>) -> laravel::Result<Ve
                 quantity: part.quantity,
                 unit_price_minor: part.unit_price_minor,
                 choice_name: part.choice,
+                tracked: part.asked.tracked,
             })
             .await?,
         );

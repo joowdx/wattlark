@@ -303,6 +303,7 @@ async fn decide(app: &Application, kit: &Kit) {
         quantity: 3,
         shown_minor: 1_000,
         parts: Vec::new(),
+        asked: None,
     };
     let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
     owner_sells_line(kit, open.as_ref(), bleach).await;

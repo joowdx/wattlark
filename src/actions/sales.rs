@@ -3,18 +3,20 @@
 //! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
+use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use super::places::{Entering, Place};
+use super::sale_asks::{self, Lack};
 use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment};
-use super::sale_pricing::price_lines;
-use super::{Made, Refusal, orders};
+use super::sale_pricing::{Priced, price_lines};
+use super::{Made, Refusal, order_names, orders};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop, SoldItem,
-    StockEntry, StockType, User,
+    AskedFor, AuditAction, AuditEntity, AuditEntry, HeldReason, NewAuditEntry, Payment, Sale,
+    SaleLine, Shop, SoldItem, StockEntry, StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -26,7 +28,7 @@ pub struct NewSale {
     pub lines: Vec<NewLine>,
     /// The number the tablet gave the order of its wash or dry; the web gets one at the sale.
     pub order_number: Option<i64>,
-    /// The customer's name for that order.
+    /// The customer's name.
     pub name: Option<String>,
 }
 
@@ -37,6 +39,8 @@ pub struct NewLine {
     pub shown_minor: i64,
     /// What the seller saw in one package; empty for any other item.
     pub parts: Vec<NewLinePart>,
+    /// What the seller was asked for with it; None at the Counter: what the item asks for now.
+    pub asked: Option<AskedFor>,
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -79,6 +83,8 @@ async fn store(
     let shift = place.shift_for(Entering::Sale, made).await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
+    let name = order_names::checked(new.name.clone())?;
+    check_name(&priced, name.as_deref(), made)?;
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()
@@ -103,6 +109,7 @@ async fn store(
         phone_id: phone,
     })
     .await?;
+    let asked = sale_asks::tell(&priced);
     let mut lines = Vec::with_capacity(priced.len());
     let mut parts = Vec::new();
     for (no, priced) in (1..).zip(priced) {
@@ -116,6 +123,7 @@ async fn store(
             quantity: priced.quantity,
             unit_price_minor: priced.unit.0,
             line_total_minor: priced.total.0,
+            tracked: priced.asked.tracked,
         })
         .await?;
         parts.extend(sale_packages::save(&line, priced.parts).await?);
@@ -129,6 +137,7 @@ async fn store(
         return Err(Refusal::invalid("payment", message));
     }
     let stock = stock_of(&sale, &sold).await?;
+    data["asked"] = asked;
     data["stock"] = stock_ledger::many(&stock);
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
@@ -140,8 +149,22 @@ async fn store(
         data,
     })
     .await?;
-    orders::make(&sale, &sold, new, made).await?;
+    if let Some(name) = &name {
+        order_names::keep(shop.id, sale.id, name, sale.ts_ms).await?;
+    }
+    orders::make(&sale, &sold, new.order_number, name.is_some(), made).await?;
     Ok(sale)
+}
+
+/// The owner may accept a sale that a tablet made without the name it asked for.
+fn check_name(lines: &[Priced], name: Option<&str>, made: &Made) -> laravel::Result<()> {
+    let lacks = sale_asks::lacking(&sale_asks::sold(lines), name);
+    if !lacks.contains(&Lack::Name) || made.accepted_despite(HeldReason::CannotStore) {
+        return Ok(());
+    }
+    let message = "Type the name on the bag.";
+    let status = StatusCode::UNPROCESSABLE_ENTITY;
+    Err(Refusal::error(status, "name_needed", Some("name"), message))
 }
 
 /// One `sold` entry for each product sold (010 AS3-1); stock may go below zero (AS3-3).

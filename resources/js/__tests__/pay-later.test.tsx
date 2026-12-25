@@ -18,6 +18,7 @@ import {
 } from 'vitest';
 import SaleForm from '@/components/SaleForm';
 import SaleList from '@/components/SaleList';
+import { startingAsks } from '@/lib/asks';
 import Queue from '@/pages/Queue/Index';
 import Unpaid from '@/pages/Queue/Unpaid';
 import type {
@@ -212,6 +213,7 @@ describe('a sale to be paid later', () => {
         name,
         kind,
         price: money(7_000),
+        ...startingAsks(kind),
         icon: null,
         colour: null,
         unit: null,

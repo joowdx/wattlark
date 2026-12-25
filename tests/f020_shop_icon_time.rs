@@ -209,6 +209,7 @@ async fn keep_selling(
                 quantity: 1,
                 shown_minor: 1_500,
                 parts: Vec::new(),
+                asked: None,
             }],
             order_number: None,
             name: None,

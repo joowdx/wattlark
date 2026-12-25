@@ -8,6 +8,12 @@ export const ASKS: { value: Asks; label: string }[] = [
     { value: 'required', label: 'Required' },
 ];
 
+const STRICTNESS: Asks[] = ['no', 'optional', 'required'];
+
+/** What a whole sale asks for, from what each of its items does. */
+export const strictest = (asks: Asks[]): Asks =>
+    STRICTNESS.findLast((a) => asks.includes(a)) ?? 'no';
+
 /** The kinds the owner sets this for; a product asks nothing and a package asks for its parts. */
 export type AskingKind = 'washer' | 'dryer' | 'service';
 

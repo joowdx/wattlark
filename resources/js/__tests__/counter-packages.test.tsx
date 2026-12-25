@@ -9,6 +9,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SaleForm from '@/components/SaleForm';
 import SaleList from '@/components/SaleList';
+import { startingAsks } from '@/lib/asks';
 import { lineLike } from '@/lib/packages';
 import HeldRecords from '@/pages/HeldRecords';
 import VoidRequests from '@/pages/VoidRequests';
@@ -93,6 +94,7 @@ const sold = (
     kind,
     name,
     price: money(pesos * 100),
+    ...startingAsks(kind),
     icon: null,
     colour: null,
     unit: null,
@@ -348,6 +350,7 @@ const line = (
 const SALE: Sale = {
     id: 'sale-1',
     order: null,
+    name: null,
     ts_ms: 1_765_000_000_000,
     arrived_ms: 1_765_000_000_000,
     time_certain: true,

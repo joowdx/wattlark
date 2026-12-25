@@ -16,6 +16,7 @@ import {
     vi,
 } from 'vitest';
 import SaleForm from '@/components/SaleForm';
+import { startingAsks } from '@/lib/asks';
 import Counter from '@/pages/Counter';
 import type { CounterMethod, OpenShift, Sale } from '@/types';
 
@@ -109,6 +110,7 @@ const items = [
         name: 'Wash',
         kind: 'washer' as const,
         price: money(6000),
+        ...startingAsks('washer'),
         ...unstocked,
     },
     {
@@ -116,6 +118,7 @@ const items = [
         name: 'Dry',
         kind: 'dryer' as const,
         price: money(5000),
+        ...startingAsks('dryer'),
         ...unstocked,
     },
     {
@@ -123,6 +126,7 @@ const items = [
         name: 'Detergent',
         kind: 'service' as const,
         price: money(1500),
+        ...startingAsks('service'),
         ...unstocked,
     },
 ];
@@ -453,6 +457,7 @@ const record = () =>
 
 const owners: Sale = {
     order: { id: 'order-1', number: 27, name: null },
+    name: null,
     id: 'sale-1',
     ts_ms: Date.UTC(2026, 11, 24, 2),
     arrived_ms: Date.UTC(2026, 11, 24, 2),

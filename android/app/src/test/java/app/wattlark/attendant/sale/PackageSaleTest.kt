@@ -4,6 +4,7 @@ import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.record
@@ -242,6 +243,23 @@ class PackageSaleTest {
         assertTrue("nothing has to be picked", sale.state.value.canConfirm)
     }
 
+    @Test
+    fun f021_as3_4_a_package_asks_for_what_its_parts_asked_when_it_was_added() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(PackageShop.FOLDING_ASKS)
+        sale.tap("standard")
+
+        shop.pricesAre(PackageShop.WITHOUT_MACHINES.replace("13000", "14000"))
+        sale.state.first { it.banner == Status.PricesChanged }
+
+        assertEquals(Asks.Required, sale.state.value.asksName)
+        sale.nameChanged("Ana")
+        shop.answerRecords(RECORDED)
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+        val sent = shop.taken("/records").record()["data"]!!.jsonObject["lines"]
+        assertEquals(ApiJson.decodeFromString<JsonElement>(ASKED), sent)
+    }
+
     private suspend fun assertSendsWhatChanged(sale: SaleViewModel) {
         shop.answerRecords(RECORDED)
         sale.confirm()
@@ -260,7 +278,9 @@ class PackageSaleTest {
             PackageChange.NowSoMany(2, "Wash"),
         )
         const val SENT = """[{"item_id":"full","quantity":1,"shown_minor":19000,"parts":[
-            {"item_id":"wash","quantity":2},{"item_id":"fold","quantity":1},{"item_id":"ariel","quantity":1},{"item_id":"downy","quantity":1}]}]"""
+            {"item_id":"wash","quantity":2,"asks_name":"optional"},{"item_id":"fold","quantity":1},{"item_id":"ariel","quantity":1},{"item_id":"downy","quantity":1}]}]"""
+        const val ASKED = """[{"item_id":"standard","quantity":1,"shown_minor":14000,"parts":[
+            {"item_id":"fold","quantity":1,"asks_photo":"required","asks_name":"required","tracked":true},{"item_id":"ariel","quantity":1}]}]"""
         const val RECORDED = """{"id":"sale1","ts_ms":1765800000000,"payment":"cash","total_minor":19000,"state":"recorded","lines":[],"on_hand":{}}"""
     }
 }

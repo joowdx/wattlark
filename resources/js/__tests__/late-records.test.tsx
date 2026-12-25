@@ -648,6 +648,7 @@ const closed: ShiftSummary = {
 
 const sale: Sale = {
     order: null,
+    name: null,
     id: 'sale-1',
     ts_ms: at('15:20'),
     arrived_ms: at('16:40'),

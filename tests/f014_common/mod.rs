@@ -118,6 +118,7 @@ impl Floor<'_> {
             quantity,
             shown_minor,
             parts: Vec::new(),
+            asked: None,
         };
         let lines = [
             line(self.p.wash.id, washes, 6_000),

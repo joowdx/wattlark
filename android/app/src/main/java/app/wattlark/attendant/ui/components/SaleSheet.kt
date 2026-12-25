@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -31,8 +33,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.ui.sale.SalePayment
+import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.picture
@@ -49,12 +53,14 @@ data class SaleSheetModel(
     val busy: Boolean,
     val canConfirm: Boolean,
     val problem: String?,
-    /** Null when the sale makes no order, so there is no bag to write on. */
-    val name: String? = null,
-    val offeredNames: List<String> = emptyList(),
-) {
-    val makesOrder: Boolean get() = name != null
-}
+    val makesOrder: Boolean,
+    /** On the bag, as [asksName] says. */
+    val name: String,
+    val asksName: Asks,
+    /** Said at the name, in place of [problem]. */
+    val nameNeeded: SaleProblem.NameNeeded?,
+    val offeredNames: List<String>,
+)
 
 class SaleSheetActions(
     val onQuantity: (DraftLine, Long) -> Unit,
@@ -76,14 +82,16 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
     // With large text or many methods only Confirm stays in place, so the lines keep some room.
     val choices = model.payment.methods.size + if (model.makesOrder) 1 else 0
     val scrolls = largeFont() || choices > METHODS_IN_PLACE
+    val list = rememberLazyListState()
+    LaunchedEffect(model.nameNeeded) { if (model.nameNeeded != null) list.animateScrollToItem(1 + model.lines.size) }
     Column(modifier = Modifier.fillMaxSize().background(saleBackground(model.lines)).topInset()) {
         BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)
         Box(modifier = Modifier.weight(1f)) {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { Total(model) }
                 items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, actions) }
-                model.name?.let { name ->
-                    item { NameOnBag(name, model.offeredNames, !model.busy, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
+                if (model.asksName != Asks.No) {
+                    item { NameOnBag(model, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
                 }
                 if (scrolls) item { Foot(model, actions, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
             }
@@ -103,17 +111,18 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
 
 /** The names of customers who have an order in the queue are one tap away. */
 @Composable
-private fun NameOnBag(name: String, offered: List<String>, enabled: Boolean, onName: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun NameOnBag(model: SaleSheetModel, onName: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
         FormField(
-            value = name,
+            value = model.name,
             onValueChange = onName,
-            label = stringResource(R.string.order_name),
-            enabled = enabled,
+            label = stringResource(if (model.asksName == Asks.Required) R.string.sale_name else R.string.order_name),
+            enabled = !model.busy,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
         )
+        if (model.nameNeeded != null) ProblemText(stringResource(R.string.sale_name_needed))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            offered.forEach { ChoiceChip(it, selected = false, onSelect = { onName(it) }) }
+            model.offeredNames.forEach { ChoiceChip(it, selected = false, onSelect = { onName(it) }) }
         }
     }
 }

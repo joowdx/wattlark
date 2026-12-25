@@ -28,6 +28,7 @@ pub mod sales_ledger;
 pub mod sales_periods;
 pub mod scans;
 pub mod secret_box;
+pub mod settled;
 pub mod shift_places;
 pub mod shift_totals;
 pub mod stock_figures;

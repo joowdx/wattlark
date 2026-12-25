@@ -223,8 +223,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         const val ME = """{"user":{"id":"u1","name":"Ana"},"phone":{"id":"p1","name":"Counter 1"},
             "shop":{"id":"s1","name":"Main St","currency":"PHP","time_zone":"Asia/Manila"}}"""
         const val CATALOGUE = """{"items":[
-            {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000},
-            {"id":"dry","name":"Regular dry","kind":"dryer","price_minor":6000},
+            {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000,"asks_name":"optional"},
+            {"id":"dry","name":"Regular dry","kind":"dryer","price_minor":6000,"asks_name":"optional"},
             {"id":"soap","name":"Detergent","kind":"product","price_minor":1500,"unit":"sachet","on_hand":22,"low":true,"below_zero":false},
             {"id":"soft","name":"Softener","kind":"product","price_minor":1200,"unit":"sachet","on_hand":9,"low":false,"below_zero":false},
             {"id":"shoe","name":"Shoe cleaning","kind":"service","price_minor":25000}

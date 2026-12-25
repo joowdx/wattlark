@@ -6,8 +6,8 @@ use laravel::validation::InvalidInput;
 
 use super::sale_packages::{self, Misfit, PricedPart};
 use super::sales::NewLine;
-use super::{Made, Refusal};
-use crate::models::{CatalogueItem, HeldReason, Machine, MachineKind, Shop};
+use super::{Made, Refusal, item_asks};
+use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop};
 use crate::support::Money;
 
 /// A line that passed every check, ready to store.
@@ -18,6 +18,8 @@ pub struct Priced {
     pub total: Money,
     /// What is in one of it, when it is a package.
     pub parts: Vec<PricedPart>,
+    /// What it asked for itself; a package leaves that to its parts.
+    pub asked: AskedFor,
 }
 
 /// Checks every line against the price list and the machines, collecting one error per line.
@@ -40,6 +42,11 @@ pub async fn price_lines(
         };
         if !item.active && !made.waited() {
             errors.add(item_field, format!("{} is no longer sold.", item.name));
+            continue;
+        }
+        let asked = line.asked.unwrap_or_else(|| item.asked_for());
+        if let Some((field, message)) = item_asks::misfit(asked, item.kind) {
+            errors.add(format!("lines.{i}.{field}"), message);
             continue;
         }
         let unit = Money(line.shown_minor);
@@ -100,6 +107,7 @@ pub async fn price_lines(
             total,
             item,
             parts,
+            asked,
         });
     }
     if errors.is_empty() {

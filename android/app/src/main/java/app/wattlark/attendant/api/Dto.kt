@@ -86,6 +86,21 @@ val ItemKind.machine: MachineKind?
         ItemKind.Product, ItemKind.Service, ItemKind.Package -> null
     }
 
+/** Whether the attendant is asked for something when an item is sold; the strictest is last (021). */
+@Serializable
+enum class Asks {
+    @SerialName("no") No,
+    @SerialName("optional") Optional,
+    @SerialName("required") Required,
+}
+
+/** Why something was sold without the photo that it needs. */
+@Serializable
+enum class NoPhoto {
+    @SerialName("camera") Camera,
+    @SerialName("space") Space,
+}
+
 @Serializable
 data class CatalogueItem(
     val id: String,
@@ -101,6 +116,10 @@ data class CatalogueItem(
     val colour: Int? = null,
     /** Of a package only. */
     val parts: List<PackagePart> = emptyList(),
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    /** A service that is followed in the queue. */
+    val tracked: Boolean = false,
 )
 
 /** Of the [items] one is in the package; with a [name] the attendant may pick another than the [usual]. */
@@ -181,11 +200,20 @@ data class SaleLineRequest(
     val quantity: Long,
     @SerialName("shown_minor") val shownMinor: Long,
     val parts: List<SalePartRequest> = emptyList(),
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    val tracked: Boolean = false,
 )
 
 /** What is in one package, in the order of its parts. */
 @Serializable
-data class SalePartRequest(@SerialName("item_id") val itemId: String, val quantity: Long)
+data class SalePartRequest(
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    val tracked: Boolean = false,
+)
 
 @Serializable
 data class SaleRequest(

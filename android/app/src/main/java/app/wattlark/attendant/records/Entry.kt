@@ -1,6 +1,7 @@
 package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentReference
@@ -118,6 +119,7 @@ sealed interface Entry {
         val lines: List<Line>,
         /** Of its order, which a sale with a wash or a dry makes. */
         val number: Long? = null,
+        /** On the bag, also without an order. */
         val name: String? = null,
     ) : Entry {
         @Serializable
@@ -129,6 +131,8 @@ sealed interface Entry {
             val parts: List<Part> = emptyList(),
             /** As its item was when it was added (021). */
             val tracked: Boolean = false,
+            val asksPhoto: Asks = Asks.No,
+            val asksName: Asks = Asks.No,
         ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
@@ -137,7 +141,15 @@ sealed interface Entry {
 
         /** What is in one package. */
         @Serializable
-        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null, val tracked: Boolean = false)
+        data class Part(
+            val item: Ref,
+            val kind: ItemKind,
+            val quantity: Long,
+            val choice: String? = null,
+            val tracked: Boolean = false,
+            val asksPhoto: Asks = Asks.No,
+            val asksName: Asks = Asks.No,
+        )
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }
@@ -290,4 +302,6 @@ fun KeptRecord.entry(): Entry? = try {
 }
 
 private fun Entry.SaleMade.Line.request() =
-    SaleLineRequest(item.id, quantity, priceMinor, parts.map { SalePartRequest(it.item.id, it.quantity) })
+    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked)
+
+private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked)
