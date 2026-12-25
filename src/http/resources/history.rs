@@ -62,12 +62,15 @@ impl HistoryRow {
 }
 
 fn what(e: &AuditEntry, currency: &str) -> String {
-    let done = format!(
-        "{} #{} {}",
-        labels::audit_entity(&e.entity),
-        short(e.entity_id),
-        labels::audit_action(&e.action)
-    );
+    let done = match (e.entity.as_str(), e.action.as_str()) {
+        ("shop", "carry_over") => "Set-up carried over from the data before".to_owned(),
+        (entity, action) => format!(
+            "{} #{} {}",
+            labels::audit_entity(entity),
+            short(e.entity_id),
+            labels::audit_action(action)
+        ),
+    };
     match e.data_json() {
         Value::Object(data) => match details(&data, currency) {
             none if none.is_empty() => done,

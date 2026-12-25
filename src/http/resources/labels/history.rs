@@ -53,6 +53,7 @@ pub fn audit_action(a: &str) -> &'static str {
         "accept" => "accepted",
         "refuse" => "refused",
         "delete" => "deleted",
+        "carry_over" => "carried over",
         _ => "changed",
     }
 }

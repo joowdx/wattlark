@@ -174,19 +174,19 @@ anything up.
 
 ### Numbers after a rebuild
 
-- [ ] T030 [P] [US3] Tests in `tests/f017_numbers.rs`, `f017_as3_7_…`: with `records_before` 40, record 41 is stored,
+- [X] T030 [P] [US3] Tests in `tests/f017_numbers.rs`, `f017_as3_7_…`: with `records_before` 40, record 41 is stored,
   nothing before it is missing, a gap at 43 still is, and `X-Wattlark-Through` starts at 40; a number the tablet held
   before is accepted, and the next new number follows the last one given
-- [ ] T031 [US3] Use `data-model.md` `phones.records_before` in `last_seq` of `src/actions/phone_records/mod.rs` and
+- [X] T031 [US3] Use `data-model.md` `phones.records_before` in `last_seq` of `src/actions/phone_records/mod.rs` and
   in `PhoneRecord::missing` of `src/models/phone_record.rs`. Needs T005, T030
 
 ### The history accepts a carried set-up
 
-- [ ] T032 [P] [US3] Tests in `tests/f017_history.rs`: a price, a payment method with its code and an opening stock
+- [X] T032 [P] [US3] Tests in `tests/f017_history.rs`: a price, a payment method with its code and an opening stock
   with `carry_over` pass every ledger check, and each fails when it is changed; entries of a user, a vendor account, a
   plug, a machine, a plug on a machine and a device pass too; the page shows the first entry and the others in the
   words of `specs/017-running-machines-updates/contracts/owner-web.md`
-- [ ] T033 [US3] Accept `carry_over` in `src/services/sales_ledger/entries.rs` and give it words in
+- [X] T033 [US3] Accept `carry_over` in `src/services/sales_ledger/entries.rs` and give it words in
   `src/http/resources/labels/history.rs`. Needs T005, T032
 
 ### The rebuild

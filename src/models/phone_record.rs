@@ -86,7 +86,7 @@ pub struct PhoneRecord {
 pub struct MissingRecords {
     pub first: i64,
     pub last: i64,
-    /// None when they come before the first one that arrived.
+    /// None when they come before the first one that arrived, or that arrived since a rebuild.
     pub after_ms: Option<i64>,
     pub before_ms: i64,
 }
@@ -118,15 +118,16 @@ impl PhoneRecord {
         Ok(rows.into_iter().map(|r| (r.phone_id, r.records)).collect())
     }
 
-    /// Every gap in the numbers of each tablet of `shop`. Worked out when read, so one that is
-    /// filled later is gone by itself.
+    /// Every gap in the numbers of each tablet of `shop`, after those it had sent before a rebuild.
+    /// Worked out when read, so one that is filled later is gone by itself.
     pub async fn missing(shop: Uuid) -> laravel::Result<HashMap<Uuid, Vec<MissingRecords>>> {
         let gaps = db::query!(
             "SELECT phone_id, before_seq, after_ms, seq, made_ms FROM (
                  SELECT phone_id, seq, made_ms,
-                        lag(seq, 1, 0) OVER numbered AS before_seq,
+                        lag(seq, 1, records_before) OVER numbered AS before_seq,
                         lag(made_ms) OVER numbered AS after_ms
-                 FROM phone_records WHERE shop_id = {shop}
+                 FROM phone_records JOIN phones ON phones.id = phone_id
+                 WHERE phone_records.shop_id = {shop} AND seq > records_before
                  WINDOW numbered AS (PARTITION BY phone_id ORDER BY seq)
              ) AS neighbours
              WHERE seq > before_seq + 1 ORDER BY phone_id, seq"

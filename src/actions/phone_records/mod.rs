@@ -113,14 +113,15 @@ pub async fn known(phone: Uuid, key: &str) -> laravel::Result<Option<PhoneRecord
         .await
 }
 
-/// The highest number stored from `phone`; 0 when there is none.
+/// The highest number received from `phone`, before a rebuild or after it; 0 when there is none.
 pub async fn last_seq(phone: Uuid) -> laravel::Result<i64> {
+    let before = Phone::find_or_fail(phone).await?.records_before;
     let last = PhoneRecord::query()
         .filter(PhoneRecord::phone_id.eq(phone))
         .order_by(PhoneRecord::seq.desc())
         .first()
         .await?;
-    Ok(last.map_or(0, |row| row.seq))
+    Ok(last.map_or(before, |row| row.seq.max(before)))
 }
 
 /// Keeps one record. `session` is that of the attendant who waits for the answer; None for a record

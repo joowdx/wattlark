@@ -28,8 +28,10 @@ pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
     let id = entry.entity_id;
     let named = |field: &str| data[field].as_str()?.parse().ok();
     Some(match (entry.entity.as_str(), entry.action.as_str()) {
-        ("item", "create" | "set_price") => Slot::Price(named("price_id")?),
-        ("payment_method", "create" | "update") => Slot::Method(named("version_id")?),
+        ("item", "create" | "set_price" | "carry_over") => Slot::Price(named("price_id")?),
+        ("payment_method", "create" | "update" | "carry_over") => {
+            Slot::Method(named("version_id")?)
+        }
         ("payment_method", "delete") => Slot::MethodEnd(named("version_id")?),
         ("shift", "open") => Slot::ShiftOpen(id),
         ("shift", "close") => Slot::ShiftClose(id),
