@@ -124,6 +124,7 @@ resources/js/
 │   ├── ScanPlugs.tsx                 # new, in place of ScanForm.tsx: the stages
 │   ├── FoundPlugs.tsx                # new: the plugs found
 │   ├── PlugByHand.tsx                # new: from Plugs
+│   ├── PlugPicture.tsx               # new: from Plugs, so that Status does not load that page
 │   ├── Problems.tsx                  # new: the rows under Needs a look
 │   ├── SparePlugs.tsx                # new: the rows of unassigned plugs
 │   ├── FitPlug.tsx                   # new: the form
