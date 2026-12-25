@@ -54,7 +54,7 @@ impl Frame {
                 kind: machine.kind,
                 device_id: meter.as_ref().map(|(meter, _)| meter.id),
                 status: meter.map(|(meter, state)| {
-                    cycles.status(&machine, Some(meter.account_id), &state, now_ms)
+                    cycles.status(&machine, meter.account_id, &state, now_ms)
                 }),
                 name: machine.name,
             })

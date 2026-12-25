@@ -4,8 +4,8 @@
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::models::{
     Account, AuditAction, AuditEntity, AuditEntry, Cycle, CycleClosing, CycleGap, Event, EventKind,
-    Fitting, GapCause, IncompleteReason, Machine, MachineKind, Meter, NewAuditEntry, Order,
-    ReadingMinute, Shift, Shop, Vendor, Witness,
+    Fitting, GapCause, IncompleteReason, Machine, MachineKind, Meter, MeterChannel, NewAuditEntry,
+    Order, ReadingMinute, Shift, Shop, Vendor, Witness,
 };
 use app::services::cycles::journal;
 use app::support::Money;
@@ -145,7 +145,7 @@ impl Past<'_> {
         self.go(self.hour(day, 8));
         if day == REPLACED {
             let (washer, old, _) = self.fitted[1].clone();
-            update!(Fitting::query().filter(Fitting::device_id.eq(old.id)) {
+            update!(Fitting::query().filter(Fitting::channel_id.eq(old.id)) {
                 to_ms: Some(self.floor.now())
             })
             .await
@@ -170,9 +170,18 @@ impl Past<'_> {
             account_id: account.id,
             mac: format!("A8:42:A1:00:00:{n:02X}"),
             driver: "simulated".to_owned(),
-            model: Some("P110M".to_owned()),
+            model: "P110M".to_owned(),
             last_ip: Some(format!("192.168.1.{}", 20 + n)),
             created_ms: self.floor.now(),
+        })
+        .await
+        .unwrap();
+        // As the rebuild makes it: the plug's id, and number 1.
+        create!(MeterChannel {
+            id: meter.id,
+            shop_id: meter.shop_id,
+            meter_id: meter.id,
+            number: 1,
         })
         .await
         .unwrap();
@@ -190,14 +199,14 @@ impl Past<'_> {
         let fitted = create!(Fitting {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: meter.id,
+            channel_id: meter.id,
             from_ms,
         })
         .await
         .unwrap();
-        let mut data = json!({ "machine_id": machine.id, "device_id": meter.id });
+        let mut data = json!({ "machine_id": machine.id, "channel_id": meter.id });
         if let Some(old) = replaced {
-            data["replaced_device_id"] = json!(old);
+            data["replaced_channel_id"] = json!(old);
         }
         self.changed(
             AuditEntity::Assignment,
@@ -241,7 +250,7 @@ impl Past<'_> {
         let (shop, machine, meter) = (machine.shop_id, machine.id, meter.id);
         sql(&format!(
             "WITH RECURSIVE s(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM s WHERE n < {reads})
-             INSERT INTO readings (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v,
+             INSERT INTO readings (channel_id, ts_ms, shop_id, machine_id, power_w, voltage_v,
                                    current_a, relay_on)
              SELECT '{meter}', {from} + n * {STEP}, '{shop}', '{machine}', {power}, 229.5,
                     ({power}) / 229.5, 1 FROM s"
@@ -250,7 +259,7 @@ impl Past<'_> {
         .unwrap();
         for minute in 0..(RUN.min(past) / MIN) {
             let minute = ReadingMinute {
-                device_id: meter,
+                channel_id: meter,
                 minute_ms: from + minute * MIN,
                 shop_id: shop,
                 machine_id: Some(machine),
@@ -261,7 +270,7 @@ impl Past<'_> {
                 voltage_avg_v: Some(229.5),
                 current_avg_a: Some(1.268),
                 energy_wh: 4.85,
-                relay_off_any: false,
+                relay_off_any: Some(false),
             };
             minute.store().await.unwrap();
         }
@@ -272,7 +281,7 @@ impl Past<'_> {
         let witness = Witness {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: meter.id,
+            channel_id: meter.id,
             profile_id: machine.profile_id,
             profile_validated: true,
         };
@@ -533,7 +542,7 @@ impl Past<'_> {
             let from = self.hour(if n == 5 { 8 } else { 2 }, 10) + 45 * MIN;
             let to = from + 2 * MIN;
             let id = meter.id;
-            let path = format!("/api/readings?device_id={id}&from_ms={from}&to_ms={to}");
+            let path = format!("/api/readings?channel_id={id}&from_ms={from}&to_ms={to}");
             answers.push(answer(&format!("readings {n}"), path));
         }
         answers

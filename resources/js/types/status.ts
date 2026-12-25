@@ -9,12 +9,14 @@ export type StatusReading = Required<
 
 export type StatusMeter = {
     id: string;
+    /** What a machine is fitted with: the meter's first channel. */
+    channel_id: string | null;
     mac: string;
-    model: string | null;
+    model: string;
     ip: string | null;
     enabled: boolean;
-    /** The account it is read with. */
-    account: { id: string; login: string };
+    /** The account it signs in with, if any. */
+    account: { id: string; login: string } | null;
     state: string;
     gap_cause: string | null;
     since_ms: number;

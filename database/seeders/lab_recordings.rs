@@ -6,7 +6,8 @@ use laravel::db::{self, seeder};
 use laravel::model::create;
 
 use crate::models::{
-    Account, ApplianceProfile, Fitting, Machine, MachineKind, Meter, Reading, Shop, Vendor,
+    Account, ApplianceProfile, Fitting, Machine, MachineKind, Meter, MeterChannel, Reading, Shop,
+    Vendor,
 };
 use crate::services::cycles::journal;
 use crate::support::tplink::DRIVER;
@@ -72,14 +73,20 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
             shop_id: shop.id,
             mac: format!("02:4C:41:42:00:{:02X}", s.id),
             driver: DRIVER,
-            account_id: account.id,
-            model: Some("P110M".to_owned()),
+            account_id: Some(account.id),
+            model: "P110M",
             enabled: false,
             created_ms: s.started_at,
         })
         .await?;
+        let channel = create!(MeterChannel {
+            shop_id: shop.id,
+            meter_id: meter.id,
+            number: 1,
+        })
+        .await?;
         let machine = match kind_of(&s.label) {
-            Some(kind) => Some(fit(shop, &meter, &s, kind).await?),
+            Some(kind) => Some(fit(shop, &channel, &s, kind).await?),
             None => None,
         };
         let readings: Vec<(i64, f64, f64, f64, bool)> = sqlx::query_as(
@@ -92,21 +99,21 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
         let rows: Vec<Reading> = readings
             .into_iter()
             .map(|(ts_ms, power_w, voltage_v, current_a, relay_on)| Reading {
-                device_id: meter.id,
+                channel_id: channel.id,
                 ts_ms,
                 shop_id: shop.id,
                 machine_id: machine.as_ref().map(|m| m.id),
                 power_w,
                 voltage_v: Some(voltage_v),
                 current_a: Some(current_a),
-                relay_on,
+                relay_on: Some(relay_on),
             })
             .collect();
         for chunk in rows.chunks(1000) {
             db::query!(
                 "INSERT INTO readings
-                     (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
-                 VALUES {...chunk(device_id, ts_ms, shop_id, machine_id, power_w, voltage_v,
+                     (channel_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
+                 VALUES {...chunk(channel_id, ts_ms, shop_id, machine_id, power_w, voltage_v,
                                   current_a, relay_on)}"
             )
             .insert()
@@ -132,7 +139,7 @@ fn kind_of(label: &str) -> Option<MachineKind> {
 
 async fn fit(
     shop: &Shop,
-    meter: &Meter,
+    channel: &MeterChannel,
     s: &Session,
     kind: MachineKind,
 ) -> laravel::Result<Machine> {
@@ -149,7 +156,7 @@ async fn fit(
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel.id,
         from_ms: s.started_at,
     })
     .await?;

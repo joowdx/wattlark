@@ -258,8 +258,8 @@ describe('the meters a scan found', () => {
         ...more,
     });
     const washer = machine();
-    const dryer = machine({ id: 'm2', name: 'Dryer 2', device_id: null });
-    const spare = machine({ id: 'm3', name: 'Dryer 3', device_id: null });
+    const dryer = machine({ id: 'm2', name: 'Dryer 2', channel_id: null });
+    const spare = machine({ id: 'm3', name: 'Dryer 3', channel_id: null });
     const onWasher = meter({ mac: `${MAC}1`, machine_id: 'm1' });
 
     const drawn = (

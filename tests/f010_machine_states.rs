@@ -4,6 +4,7 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{
@@ -35,11 +36,16 @@ async fn floor(app: &Application) -> Floor {
     app.swap_as(Arc::new(ManualClock::new(now)) as Arc<dyn Clock>);
     let kit = kit().await;
     let shop = &kit.pos.shop;
-    let meter = Meter::factory().recycle(shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: shop.id,
         machine_id: kit.pos.washer.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 120 * MIN,
     })
     .await
@@ -57,21 +63,21 @@ impl Floor {
     async fn meter_is(&self, app: &Application, state: PollState, gap_cause: Option<GapCause>) {
         let live = MeterLive {
             shop: self.kit.pos.shop.id,
-            account: Some(self.meter.account_id),
+            account: self.meter.account_id,
             machine: Some(self.kit.pos.washer.id),
             state,
             gap_cause,
             since_ms: self.now - 60 * MIN,
             ip: None,
             last_reading: Some(Reading {
-                device_id: self.meter.id,
+                channel_id: channel_of(self.meter.id, 1),
                 ts_ms: self.now - 1_000,
                 shop_id: self.kit.pos.shop.id,
                 machine_id: Some(self.kit.pos.washer.id),
                 power_w: 300.0,
                 voltage_v: Some(230.0),
                 current_a: Some(1.4),
-                relay_on: true,
+                relay_on: Some(true),
             }),
             tick_mono: 0,
             status: None,
@@ -87,7 +93,7 @@ impl Floor {
         let witness = Witness {
             shop_id: washer.shop_id,
             machine_id: washer.id,
-            device_id: self.meter.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: washer.profile_id,
             profile_validated: true,
         };

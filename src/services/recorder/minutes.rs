@@ -23,7 +23,8 @@ pub struct MinuteSummary {
     pub current_avg_a: Option<f64>,
     /// Trapezoidal integral of power over the minute, in Wh.
     pub energy_wh: f64,
-    pub relay_off_any: bool,
+    /// None when no reading knew of a switch.
+    pub relay_off_any: Option<bool>,
 }
 
 impl MinuteSummary {
@@ -84,7 +85,11 @@ impl MinuteSummary {
             voltage_avg_v: avg(|r| r.voltage_v),
             current_avg_a: avg(|r| r.current_a),
             energy_wh: energy_ws / 3600.0,
-            relay_off_any: readings.iter().any(|r| !r.relay_on),
+            relay_off_any: readings
+                .iter()
+                .filter_map(|r| r.relay_on)
+                .map(|on| !on)
+                .max(),
         })
     }
 }

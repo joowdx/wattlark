@@ -12,6 +12,7 @@ use app::models::{
     PhoneStretch, Shift, Shop, User, VoidRequest,
 };
 use app::services::{Secret, SecretBox};
+use app::support::fake::channel_of;
 use app::support::{Money, now_ms};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -159,7 +160,10 @@ async fn machines(kit: &Kit, now: i64) {
         (Some(&dryer2), hour_ago, None, &[]),
         (None, 0, None, &twice[1..]),
     ] {
-        let meter = Meter::factory().recycle(shop).recycle(&account);
+        let meter = Meter::factory()
+            .with_channels(1)
+            .recycle(shop)
+            .recycle(&account);
         let enabled = disabled.is_empty();
         let meter = meter.state(move |p, _| p.enabled(enabled));
         let meter = meter.create().await.unwrap();
@@ -181,7 +185,7 @@ async fn machines(kit: &Kit, now: i64) {
             create!(Fitting {
                 shop_id: shop.id,
                 machine_id: machine.id,
-                device_id: meter.id,
+                channel_id: channel_of(meter.id, 1),
                 from_ms,
                 to_ms,
             })
@@ -340,21 +344,22 @@ fn machines_ran(at: i64) -> String {
     let (start, end) = (at - 30 * MINUTE, at - MINUTE);
     format!(
         "CREATE TEMP TABLE ran AS
-           SELECT m.id AS machine, m.shop_id AS shop, m.profile_id AS profile, f.device_id AS meter
-           FROM machines m JOIN machine_devices f ON f.machine_id = m.id AND f.to_ms IS NULL
+           SELECT m.id AS machine, m.shop_id AS shop, m.profile_id AS profile, f.channel_id AS channel, c.meter_id AS meter
+           FROM machines m JOIN machine_channels f ON f.machine_id = m.id AND f.to_ms IS NULL
+             JOIN meter_channels c ON c.id = f.channel_id
            WHERE m.name = 'Washer 1';
-         INSERT INTO readings SELECT meter, {at}, shop, machine, 300, 230, 1.4, 1 FROM ran;
+         INSERT INTO readings SELECT channel, {at}, shop, machine, 300, 230, 1.4, 1 FROM ran;
          INSERT INTO readings_minute
-           SELECT meter, {minute}, shop, machine, 30, 300, 290, 310, 230, 1.4, 5, 0 FROM ran;
+           SELECT channel, {minute}, shop, machine, 30, 300, 290, 310, 230, 1.4, 5, 0 FROM ran;
          INSERT INTO events (id, shop_id, meter_id, machine_id, kind, cause, started_ms, ended_ms)
            SELECT 'a-gap', shop, meter, machine, 'gap', 'meter_unreachable', {start}, {end} FROM ran;
-         INSERT INTO cycles (id, shop_id, machine_id, device_id, profile_id, started_ms, ended_ms,
+         INSERT INTO cycles (id, shop_id, machine_id, channel_id, profile_id, started_ms, ended_ms,
                              status, spans_gap, profile_not_validated, energy_wh, peak_w, created_ms)
-           SELECT 'a-cycle', shop, machine, meter, profile, {start}, {end}, 'complete', 1, 0, 100,
+           SELECT 'a-cycle', shop, machine, channel, profile, {start}, {end}, 'complete', 1, 0, 100,
                   300, {start} FROM ran;
          INSERT INTO cycle_gaps VALUES ('a-cycle', 'a-gap');
          INSERT INTO unrecognised_activity
-           SELECT 'a-bump', shop, machine, meter, profile, {start}, {end}, 1, 20, {start} FROM ran;
+           SELECT 'a-bump', shop, machine, channel, profile, {start}, {end}, 1, 20, {start} FROM ran;
          INSERT INTO server_runs VALUES ('01a2aa56-0000-7000-8000-000000000001', {start}, {end}, '1');
          INSERT INTO sessions VALUES ('a-session', NULL, NULL, NULL, '', {at});
          INSERT INTO cache VALUES ('a-key', '1', {at});

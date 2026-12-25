@@ -57,7 +57,12 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
 
     let other = &k.p.other_shop;
     let theirs = Machine::factory().recycle(other).create().await.unwrap();
-    let meter = Meter::factory().recycle(other).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(other)
+        .create()
+        .await
+        .unwrap();
     assign(&theirs, &meter, k.at("08:00")).await;
     let shift = open_shift(other.id, &k.p.stranger, k.at("09:00")).await;
     let wash = CatalogueItem::factory()
@@ -98,7 +103,7 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
         assert_eq!(inputs.events.len(), 1);
         assert!(inputs.runs.iter().all(|r| ours.contains(&r.machine_id)));
         assert!(inputs.cycles.iter().all(|c| ours.contains(&c.machine_id)));
-        assert!(inputs.events.iter().all(|e| e.device_id != meter.id));
+        assert!(inputs.events.iter().all(|e| e.meter_id != meter.id));
         assert_eq!(inputs.assignments.len(), 3);
         let mut machines: Vec<_> = inputs.machines.iter().map(|m| m.id).collect();
         machines.sort();

@@ -2,14 +2,14 @@ use serde::Serialize;
 
 use crate::models::{Reading, ReadingMinute};
 
-/// `{ts_ms, power_w, voltage_v|null, current_a|null, relay_on}` (001 http-api.md).
+/// `{ts_ms, power_w, voltage_v|null, current_a|null, relay_on|null}` (001 http-api.md).
 #[derive(Debug, Clone, Serialize)]
 pub struct ReadingResource {
     pub ts_ms: i64,
     pub power_w: f64,
     pub voltage_v: Option<f64>,
     pub current_a: Option<f64>,
-    pub relay_on: bool,
+    pub relay_on: Option<bool>,
 }
 
 impl From<Reading> for ReadingResource {
@@ -35,7 +35,7 @@ pub struct ReadingMinuteResource {
     pub voltage_avg_v: Option<f64>,
     pub current_avg_a: Option<f64>,
     pub energy_wh: f64,
-    pub relay_off_any: bool,
+    pub relay_off_any: Option<bool>,
 }
 
 impl From<ReadingMinute> for ReadingMinuteResource {

@@ -16,7 +16,14 @@ import type { StatusMeter } from '@/types/status';
 /** A meter on no machine as it is now: the live state in place of the one the page came with. */
 export type UnassignedMeter = Pick<
     StatusMeter,
-    'id' | 'mac' | 'model' | 'ip' | 'state' | 'gap_cause' | 'since_ms'
+    | 'id'
+    | 'channel_id'
+    | 'mac'
+    | 'model'
+    | 'ip'
+    | 'state'
+    | 'gap_cause'
+    | 'since_ms'
 > & {
     /** What it reads now; `null` when there is nothing to show. */
     reading: LiveReading | null;

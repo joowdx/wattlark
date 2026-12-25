@@ -17,7 +17,7 @@ pub async fn update(
     machine_channels::change(
         user.id,
         &machine,
-        input.device_id,
+        input.channel_id,
         input.move_it,
         clock.wall_ms(),
         &recorder,

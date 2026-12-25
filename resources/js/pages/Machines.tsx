@@ -114,7 +114,9 @@ function MachineItem({
 }) {
     const { labels } = usePage<SharedProps>().props;
     const profile = profiles.find((p) => p.id === machine.profile_id);
-    const meter = meters.find((d) => d.id === machine.device_id);
+    const meter = meters.find(
+        (d) => d.channel_id !== null && d.channel_id === machine.channel_id,
+    );
     const state = !machine.active
         ? 'Not in use'
         : !meter

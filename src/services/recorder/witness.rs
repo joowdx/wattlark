@@ -29,6 +29,7 @@ impl Poller {
         let event = create!(Event {
             shop_id: at.shop,
             meter_id: Some(at.meter),
+            channel_id: (kind == EventKind::RelayOff).then_some(at.channel),
             machine_id: at.machine,
             kind,
             cause,
@@ -83,7 +84,8 @@ impl Poller {
     /// Looks for the meter's MAC on the LAN (shared, rate-limited scan) and moves to the address
     /// it answers at (US4-AS1).
     pub(super) async fn rediscover(&mut self) {
-        let Some(credentials) = self.conf.credentials.clone() else {
+        let (Some(credentials), Some(account)) = (self.conf.credentials.clone(), self.conf.account)
+        else {
             return;
         };
         let Some(scanner) = self
@@ -94,7 +96,7 @@ impl Poller {
         else {
             return;
         };
-        let (shop, account) = (self.conf.at.shop, self.conf.account);
+        let shop = self.conf.at.shop;
         let found = self
             .deps
             .rediscovery
@@ -218,19 +220,19 @@ impl Poller {
     /// Moves the vendor account to `ok` or `needs_password` (FR-020) unless this poller already
     /// saw it there. Only the first poller to see a change writes it.
     pub(super) async fn set_account_status(&mut self, ok: bool, reason: &str) {
-        if self.account_ok == Some(ok) {
+        let Some(account) = self.conf.account.filter(|_| self.account_ok != Some(ok)) else {
             return;
-        }
+        };
         let status = if ok {
             AccountStatus::Ok
         } else {
             AccountStatus::NeedsPassword
         };
-        match accounts::change_status(self.conf.account, status, reason).await {
+        match accounts::change_status(account, status, reason).await {
             Ok(changed) => {
                 if changed {
                     tracing::info!(
-                        account = %self.conf.account,
+                        %account,
                         ?status,
                         "account status changed"
                     );
@@ -238,7 +240,7 @@ impl Poller {
                 self.account_ok = Some(ok);
             }
             Err(e) => {
-                tracing::warn!(account = %self.conf.account, error = %e, "cannot store account status")
+                tracing::warn!(%account, error = %e, "cannot store account status")
             }
         }
     }

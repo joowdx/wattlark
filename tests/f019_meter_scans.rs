@@ -3,6 +3,7 @@
 
 mod common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -134,7 +135,8 @@ async fn f019_as3_7_adding_by_hand_is_written_in_the_change_history(app: Applica
             "driver": FAKE_DRIVER,
             "account_id": shop.account.id,
             "ip": IP,
-            "model": null,
+            "model": "P110M",
+            "channels": 1,
             "machine_id": shop.machine.id,
         })
     );
@@ -149,11 +151,16 @@ async fn f019_as3_9_a_meter_that_cannot_be_added_says_why(app: Application) {
     shop.k.lan.add(IP, unknown);
     let other = Shop::factory().create().await.unwrap();
     let theirs = Machine::factory().recycle(&other).create().await.unwrap();
-    let meter = Meter::factory().recycle(&other).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&other)
+        .create()
+        .await
+        .unwrap();
     machine_channels::set(
         shop.owner.id,
         &theirs,
-        Some(meter.id),
+        Some(channel_of(meter.id, 1)),
         shop.k.now(),
         &shop.k.recorder,
     )

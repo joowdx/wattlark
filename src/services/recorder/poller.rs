@@ -12,7 +12,7 @@ use super::conf::{
 };
 use super::rediscovery::REDISCOVER_AFTER_MS;
 use super::rules::{GapTracker, Sample, check_meter};
-use crate::actions::meters::{self, MeterRef};
+use crate::actions::meters::MeterRef;
 use crate::models::Reading;
 use crate::services::clock::slept_ms;
 use crate::services::live_feed::{MeterLive, PollState};
@@ -109,11 +109,12 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<MeterConf>) {
 impl Poller {
     pub fn publish(&self, f: impl FnOnce(&mut MeterLive)) {
         let ip = self.conf.ip.clone();
-        let account = Some(self.conf.account);
+        let account = self.conf.account;
         let MeterRef {
             meter,
             shop,
             machine,
+            ..
         } = self.conf.at;
         let now = self.deps.clock.wall_ms();
         let init = || MeterLive {
@@ -203,23 +204,15 @@ impl Poller {
     }
 
     async fn on_reading(&mut self, info: DeviceInfo, sample: Measured, wall: i64, mono: i64) {
-        if !self.conf.model_known {
-            match meters::fill_model(self.conf.at, &info.model).await {
-                Ok(_) => self.conf.model_known = true,
-                Err(e) => {
-                    tracing::warn!(meter = %self.conf.at.meter, error = %e, "cannot store model")
-                }
-            }
-        }
         let reading = Reading {
-            device_id: self.conf.at.meter,
+            channel_id: self.conf.at.channel,
             ts_ms: wall,
             shop_id: self.conf.at.shop,
             machine_id: self.conf.at.machine,
             power_w: sample.power_w,
             voltage_v: sample.voltage_v,
             current_a: sample.current_a,
-            relay_on: info.relay_on,
+            relay_on: Some(info.relay_on),
         };
         if let Err(e) = reading.record().await {
             tracing::warn!(meter = %self.conf.at.meter, error = %e, "cannot store reading");

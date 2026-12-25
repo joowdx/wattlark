@@ -1,5 +1,6 @@
 //! The shop screens (005 AS1-3, AS2, AS3-6, AS4 and 006 US2-AS2): adding a shop, its settings,
 //! the status page, a machine's readings and the events list.
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use std::sync::Arc;
@@ -45,6 +46,7 @@ async fn fixture(app: &Application) -> Fixture {
         .await
         .unwrap();
     let meter = Meter::factory()
+        .with_channels(1)
         .recycle(&shop)
         .state(|p, _| p.last_ip(Some("10.0.0.5".to_owned())))
         .create()
@@ -53,7 +55,7 @@ async fn fixture(app: &Application) -> Fixture {
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 60_000,
     })
     .await
@@ -69,14 +71,14 @@ async fn fixture(app: &Application) -> Fixture {
 
 fn reading(f: &Fixture, ts_ms: i64) -> Reading {
     Reading {
-        device_id: f.meter.id,
+        channel_id: channel_of(f.meter.id, 1),
         ts_ms,
         shop_id: f.shop.id,
         machine_id: Some(f.machine.id),
         power_w: 2.0,
         voltage_v: Some(230.0),
         current_a: Some(0.01),
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 

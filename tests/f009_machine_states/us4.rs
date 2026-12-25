@@ -1,5 +1,6 @@
 //! US4: a server outage is said once for the shop; the cards say No reading.
 use app::models::{Event, EventKind, GapCause, ServerRun};
+use app::support::fake::channel_of;
 use laravel::time::Timestamp;
 
 use super::*;
@@ -12,11 +13,16 @@ async fn dryer(f: &Fixture) -> Meter {
         .create()
         .await
         .unwrap();
-    let meter = Meter::factory().recycle(&f.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&f.shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: f.shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: f.now - 120 * MIN,
     })
     .await

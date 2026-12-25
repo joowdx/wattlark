@@ -1,6 +1,7 @@
 //! 009 R3: the live feed re-derives each machine's status on every change and every poll tick, so
 //! Finished turns Idle with no timer of its own. (Every poll tick, failing ones included, ends in
 //! `Poller::publish`, so `update` runs through a gap too.)
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::actions::machine_statuses::StatusCode;
@@ -17,13 +18,19 @@ struct Kit {
     now: i64,
     clock: Arc<ManualClock>,
     feed: LiveFeed,
+    meter: Uuid,
     w: Witness,
 }
 
 async fn kit() -> Kit {
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     let clock = Arc::new(ManualClock::now());
     let now = clock.wall_ms();
     let feed = LiveFeed::new(clock.clone(), QueueNews::new(now));
@@ -31,7 +38,7 @@ async fn kit() -> Kit {
     let w = Witness {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         profile_id: machine.profile_id,
         profile_validated: true,
     };
@@ -39,20 +46,21 @@ async fn kit() -> Kit {
         now,
         clock,
         feed,
+        meter: meter.id,
         w,
     }
 }
 
 fn reading(w: &Witness, ts_ms: i64) -> Reading {
     Reading {
-        device_id: w.device_id,
+        channel_id: w.channel_id,
         ts_ms,
         shop_id: w.shop_id,
         machine_id: Some(w.machine_id),
         power_w: 3.0,
         voltage_v: None,
         current_a: None,
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
@@ -61,7 +69,7 @@ fn tick(k: &Kit) {
     let w = k.w;
     let now = k.clock.wall_ms();
     k.feed.update(
-        w.device_id,
+        k.meter,
         || MeterLive {
             shop: w.shop_id,
             account: None,
@@ -96,7 +104,7 @@ async fn finished_after_a_cycle_ends_then_idle_fifteen_minutes_later(_app: Appli
 
     Cycle::open(k.w, k.now - 40 * MIN).await.unwrap();
     k.feed
-        .cycle(k.w.device_id, k.w.machine_id, k.now - 40 * MIN)
+        .cycle(k.meter, k.w.machine_id, k.now - 40 * MIN)
         .await;
     assert_eq!(states(&mut rx), [StatusCode::Running]);
 
@@ -110,7 +118,7 @@ async fn finished_after_a_cycle_ends_then_idle_fifteen_minutes_later(_app: Appli
         .await
         .unwrap();
     k.feed
-        .cycle(k.w.device_id, k.w.machine_id, k.now - 40 * MIN)
+        .cycle(k.meter, k.w.machine_id, k.now - 40 * MIN)
         .await;
     assert_eq!(states(&mut rx), [StatusCode::Finished]);
 
@@ -151,8 +159,8 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
         tick_mono: 0,
         status: None,
     };
-    k.feed.update(w.device_id, init, |_| {});
-    let live = k.feed.get(w.device_id).unwrap();
+    k.feed.update(k.meter, init, |_| {});
+    let live = k.feed.get(k.meter).unwrap();
     let status = live.status.unwrap();
     assert_eq!(
         (status.code, status.since_ms),
@@ -168,7 +176,7 @@ async fn a_disabled_meter_is_announced_disabled(_app: Application) {
     let mut rx = k.feed.subscribe();
     let w = k.w;
     k.feed.announce(
-        w.device_id,
+        k.meter,
         MeterLive {
             shop: w.shop_id,
             account: None,
@@ -191,7 +199,7 @@ async fn an_offline_meter_carries_its_next_step(_app: Application) {
     let w = k.w;
     let account = Uuid::from_u128(42);
     k.feed.update(
-        w.device_id,
+        k.meter,
         || MeterLive {
             shop: w.shop_id,
             account: Some(account),
@@ -206,7 +214,7 @@ async fn an_offline_meter_carries_its_next_step(_app: Application) {
         },
         |_| {},
     );
-    let status = k.feed.get(w.device_id).unwrap().status.unwrap();
+    let status = k.feed.get(k.meter).unwrap().status.unwrap();
     assert_eq!(status.code, StatusCode::Offline);
     assert_eq!(
         status.next.unwrap().href,

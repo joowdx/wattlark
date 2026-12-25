@@ -237,7 +237,12 @@ async fn f004_as2_7_unrecognised_activity_is_noted_not_counted(app: Application)
 #[laravel::test]
 async fn a_machine_moved_mid_shift_counts_both_meters_over_their_own_time(app: Application) {
     let k = kit(&app).await;
-    let new_meter = Meter::factory().recycle(&k.p.shop).create().await.unwrap();
+    let new_meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&k.p.shop)
+        .create()
+        .await
+        .unwrap();
     let s = k.shift(&k.p.ana, "08:00").await;
     k.sell(&s, &k.washer1, 2, "08:10").await;
     k.cycle(&k.washer1, "09:00", "10:00").await;

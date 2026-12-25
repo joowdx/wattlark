@@ -3,11 +3,11 @@
 
 mod f002_cycles_common;
 
-use app::models::{Cycle, Fitting, Machine, MachineKind, Meter, Reading, Shop};
+use app::models::{Cycle, Fitting, Machine, MachineKind, Meter, MeterChannel, Reading, Shop};
 use app::seeders::import_lab_recordings;
 use laravel::db::sqlx::sqlite::{SqliteConnectOptions, SqliteConnection};
 use laravel::db::sqlx::{self, Connection};
-use laravel::str::uuid7;
+use laravel::str::{Uuid, uuid7};
 use laravel::testing::prelude::*;
 
 const SCHEMA: [&str; 2] = [
@@ -46,6 +46,11 @@ async fn lab_db() -> std::path::PathBuf {
     path
 }
 
+/// The only channel of `meter`.
+async fn channel(meter: &Meter) -> Uuid {
+    MeterChannel::of(meter.id).await.unwrap()[0].id
+}
+
 #[laravel::test]
 async fn each_lab_session_becomes_a_disabled_meter_with_its_readings(_app: Application) {
     let shop = Shop::factory().create().await.unwrap();
@@ -69,13 +74,17 @@ async fn each_lab_session_becomes_a_disabled_meter_with_its_readings(_app: Appli
     assert_eq!(Fitting::query().get().await.unwrap().len(), 2);
 
     let washer_meter = meters.iter().find(|p| p.mac.ends_with(":01")).unwrap();
-    let washer = Reading::between(washer_meter.id, 0, 10_000).await.unwrap();
+    let washer = Reading::between(channel(washer_meter).await, 0, 10_000)
+        .await
+        .unwrap();
     assert_eq!(washer.len(), 2);
     assert_eq!(washer[1].power_w, 1900.0);
     assert!(washer[1].machine_id.is_some());
 
     let stray = meters.iter().find(|p| p.mac.ends_with(":02")).unwrap();
-    let stray = Reading::between(stray.id, 0, 10_000).await.unwrap();
+    let stray = Reading::between(channel(stray).await, 0, 10_000)
+        .await
+        .unwrap();
     assert_eq!(stray.len(), 1);
     assert_eq!(stray[0].machine_id, None);
 }

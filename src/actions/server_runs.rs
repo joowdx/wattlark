@@ -34,14 +34,9 @@ async fn stopped_gaps(beat: i64, now: i64, in_gap: &[Uuid]) -> laravel::Result<(
         .get()
         .await?;
     for meter in meters {
-        let machine = Fitting::query()
-            .filter(Fitting::device_id.eq(meter.id))
-            .filter(Fitting::to_ms.is_null())
-            .first()
-            .await?
-            .map(|a| a.machine_id);
+        let machine = Fitting::only_machine_of(meter.id).await?;
         // A meter already in a gap was last witnessed when that gap was closed (the heartbeat).
-        let last = Reading::latest(meter.id).await?.map(|r| r.ts_ms);
+        let last = Reading::latest_of_meter(meter.id).await?.map(|r| r.ts_ms);
         let started = if in_gap.contains(&meter.id) {
             beat
         } else {
@@ -50,6 +45,7 @@ async fn stopped_gaps(beat: i64, now: i64, in_gap: &[Uuid]) -> laravel::Result<(
         create!(Event {
             shop_id: meter.shop_id,
             meter_id: Some(meter.id),
+            channel_id: None,
             machine_id: machine,
             kind: EventKind::Gap,
             cause: Some(GapCause::ServerStopped),
@@ -86,6 +82,7 @@ pub async fn beat(run: Uuid, wall: i64, jump: i64) -> laravel::Result<()> {
             create!(Event {
                 shop_id: shop.id,
                 meter_id: None,
+                channel_id: None,
                 machine_id: None,
                 kind: EventKind::ClockAdjusted,
                 cause: None,

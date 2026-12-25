@@ -7,7 +7,7 @@ use laravel::db;
 use laravel::str::Uuid;
 
 use crate::actions::reconciliations::{EventIn, FittingIn, Inputs, MachineIn, Period, ShiftIn};
-use crate::models::{ApplianceProfile, Event, Fitting, Machine, Shift};
+use crate::models::{ApplianceProfile, Event, Machine, Shift};
 use crate::services::shift_places;
 
 pub struct ReconciliationInputs;
@@ -126,7 +126,8 @@ async fn events(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Eve
         .into_iter()
         .filter_map(|e| {
             Some(EventIn {
-                device_id: e.meter_id?,
+                meter_id: e.meter_id?,
+                channel_id: e.channel_id,
                 kind: e.kind,
                 cause: e.cause,
                 started_ms: e.started_ms,
@@ -137,21 +138,26 @@ async fn events(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Eve
 }
 
 async fn assignments(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<FittingIn>> {
-    let rows: Vec<Fitting> = db::query!(
-        "SELECT * FROM machine_devices WHERE shop_id = {shop}
-           AND from_ms < {to_ms} AND (to_ms IS NULL OR to_ms > {from_ms})
-         ORDER BY from_ms"
+    let rows: Vec<(Uuid, Uuid, Uuid, i64, Option<i64>)> = db::query!(
+        "SELECT m.machine_id, c.meter_id, m.channel_id, m.from_ms, m.to_ms
+         FROM machine_channels m JOIN meter_channels c ON c.id = m.channel_id
+         WHERE m.shop_id = {shop}
+           AND m.from_ms < {to_ms} AND (m.to_ms IS NULL OR m.to_ms > {from_ms})
+         ORDER BY m.from_ms"
     )
     .select_as()
     .await?;
     Ok(rows
         .into_iter()
-        .map(|a| FittingIn {
-            machine_id: a.machine_id,
-            device_id: a.device_id,
-            from_ms: a.from_ms,
-            to_ms: a.to_ms,
-        })
+        .map(
+            |(machine_id, meter_id, channel_id, from_ms, to_ms)| FittingIn {
+                machine_id,
+                meter_id,
+                channel_id,
+                from_ms,
+                to_ms,
+            },
+        )
         .collect())
 }
 

@@ -96,10 +96,12 @@ async fn chain() -> Vec<Uuid> {
 async fn readings(shop: &Shop, account: &Account) {
     let conn = db::default_connection().unwrap();
     let (shop, account, now) = (shop.id, account.id, now());
+    let meter = laravel::str::uuid7();
     let device = format!(
-        "INSERT INTO meters (id, shop_id, mac, driver, account_id, created_ms) \
-         VALUES ('{}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'simulated', '{account}', {now})",
-        laravel::str::uuid7()
+        "INSERT INTO meters (id, shop_id, mac, driver, model, account_id, created_ms) \
+         VALUES ('{meter}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'simulated', 'P110M', '{account}', {now}); \
+         INSERT INTO meter_channels (id, shop_id, meter_id, number) \
+         VALUES ('{meter}', '{shop}', '{meter}', 1)"
     );
     conn.query(db::sqlx::AssertSqlSafe(device))
         .statement()
@@ -108,8 +110,8 @@ async fn readings(shop: &Shop, account: &Account) {
     for i in 1..=120 {
         let ts = now - i * 1000;
         let sql = format!(
-            "INSERT INTO readings (device_id, ts_ms, shop_id, power_w, relay_on) \
-             SELECT id, {ts}, '{shop}', 1.5, 1 FROM meters WHERE shop_id = '{shop}'"
+            "INSERT INTO readings (channel_id, ts_ms, shop_id, power_w, relay_on) \
+             SELECT id, {ts}, '{shop}', 1.5, 1 FROM meter_channels WHERE shop_id = '{shop}'"
         );
         conn.query(db::sqlx::AssertSqlSafe(sql))
             .statement()

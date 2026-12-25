@@ -3,6 +3,7 @@
 
 mod f003_common;
 
+use app::support::fake::channel_of;
 use std::time::Duration;
 
 use app::actions::payment_methods::{self, MethodChanges};
@@ -48,14 +49,14 @@ async fn migrated_pos(app: &Application) -> Pos {
 
 fn reading(meter: &Meter, ts_ms: i64) -> Reading {
     Reading {
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         ts_ms,
         shop_id: meter.shop_id,
         machine_id: None,
         power_w: 1.5,
         voltage_v: None,
         current_a: None,
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
@@ -116,7 +117,12 @@ async fn change_prices(p: &Pos) {
 #[laravel::test(app = on_its_own_file)]
 async fn saves_never_fail_beside_a_constant_writer(app: Application) {
     let p = migrated_pos(&app).await;
-    let meter = Meter::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     tokio::select! {
         () = keep_recording(&meter) => unreachable!("the writer never ends"),
         () = work_shifts(&p) => {}
@@ -127,7 +133,12 @@ async fn saves_never_fail_beside_a_constant_writer(app: Application) {
 #[laravel::test(app = on_its_own_file)]
 async fn the_audit_chain_stays_whole_when_actions_run_together(app: Application) {
     let p = migrated_pos(&app).await;
-    let meter = Meter::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     tokio::select! {
         () = keep_recording(&meter) => unreachable!("the writer never ends"),
         _ = async { tokio::join!(work_shifts(&p), change_prices(&p)) } => {}
@@ -164,7 +175,12 @@ async fn the_audit_check_raises_no_alarm_while_sales_are_saved(app: Application)
 #[laravel::test(app = on_its_own_file)]
 async fn a_save_waits_for_a_long_write_to_end(app: Application) {
     let p = migrated_pos(&app).await;
-    let meter = Meter::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     let shift = shifts::open(&p.ana, p.shop.id, Money(0), None, &Made::now())
         .await
         .unwrap();

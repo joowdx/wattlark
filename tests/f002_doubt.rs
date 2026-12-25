@@ -3,6 +3,7 @@
 
 mod f002_cycles_common;
 
+use app::support::fake::channel_of;
 use std::collections::HashSet;
 
 use app::models::{
@@ -253,7 +254,7 @@ async fn f002_us3_as7_closed_cycle_and_activity_cannot_change(_app: Application)
     let w = app::models::Witness {
         shop_id: m.shop.id,
         machine_id: m.machine.id,
-        device_id: m.meter.id,
+        channel_id: channel_of(m.meter.id, 1),
         profile_id: m.machine.profile_id,
         profile_validated: true,
     };

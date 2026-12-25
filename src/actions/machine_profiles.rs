@@ -6,7 +6,7 @@ use laravel::model::update;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use super::Refusal;
+use super::{Refusal, machine_channels};
 use crate::models::{
     ApplianceProfile, AuditAction, AuditEntity, AuditEntry, Fitting, Machine, MachineKind,
     NewAuditEntry,
@@ -68,11 +68,8 @@ pub async fn change(
             .expect("updated in this transaction"))
     })
     .await?;
-    if let Some(meter) = Fitting::open_for_machine(machine.id)
-        .await?
-        .map(|a| a.device_id)
-    {
-        recorder.reload(meter).await?;
+    if let Some(on) = Fitting::open_for_machine(machine.id).await? {
+        machine_channels::reload(&[on.channel_id], recorder).await?;
     }
     Ok(machine)
 }

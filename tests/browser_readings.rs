@@ -238,9 +238,11 @@ async fn twelve_hours(t: &Api, f: &Fixture) {
     let now = t.clock.wall_ms() - 2000;
     exec(&format!(
         "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 43200)
-         INSERT OR IGNORE INTO readings (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
+         INSERT OR IGNORE INTO readings (channel_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
          SELECT '{}', {now} - i * 1000, '{}', '{}', abs((i % 1200) - 600) * 3.0, 230.0, 1.0, 1 FROM n",
-        f.device, f.shop, f.machine
+        channel(f.device).await,
+        f.shop,
+        f.machine
     ))
     .await;
 }

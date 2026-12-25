@@ -8,15 +8,23 @@ BEGIN SELECT RAISE(ABORT, 'users are never deleted; disable them'); END;
 CREATE TRIGGER machines_no_delete BEFORE DELETE ON machines
 BEGIN SELECT RAISE(ABORT, 'machines are never deleted'); END;
 
-CREATE TRIGGER machine_devices_no_delete BEFORE DELETE ON machine_devices
+CREATE TRIGGER machine_channels_no_delete BEFORE DELETE ON machine_channels
 BEGIN SELECT RAISE(ABORT, 'assignment history is append-only'); END;
 
-CREATE TRIGGER machine_devices_close_only BEFORE UPDATE ON machine_devices
+CREATE TRIGGER machine_channels_close_only BEFORE UPDATE ON machine_channels
 WHEN OLD.to_ms IS NOT NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
-  OR NEW.machine_id IS NOT OLD.machine_id OR NEW.device_id IS NOT OLD.device_id
+  OR NEW.machine_id IS NOT OLD.machine_id OR NEW.channel_id IS NOT OLD.channel_id
   OR NEW.from_ms IS NOT OLD.from_ms
 BEGIN SELECT RAISE(ABORT, 'an assignment can only be closed'); END;
+
+CREATE TRIGGER meter_channels_no_delete BEFORE DELETE ON meter_channels
+BEGIN SELECT RAISE(ABORT, 'channels are never deleted'); END;
+
+CREATE TRIGGER meter_channels_reverse_only BEFORE UPDATE ON meter_channels
+WHEN NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
+  OR NEW.meter_id IS NOT OLD.meter_id OR NEW.number IS NOT OLD.number
+BEGIN SELECT RAISE(ABORT, 'only meter_channels.reversed may change'); END;
 
 CREATE TRIGGER readings_no_update BEFORE UPDATE ON readings
 BEGIN SELECT RAISE(ABORT, 'readings are append-only'); END;
@@ -24,7 +32,7 @@ BEGIN SELECT RAISE(ABORT, 'readings are append-only'); END;
 CREATE TRIGGER readings_delete_guard BEFORE DELETE ON readings
 WHEN OLD.ts_ms >= CAST(unixepoch('subsec') * 1000 AS INTEGER) - 31536000000
   OR NOT EXISTS (SELECT 1 FROM readings_minute m
-                 WHERE m.device_id = OLD.device_id
+                 WHERE m.channel_id = OLD.channel_id
                    AND m.minute_ms = OLD.ts_ms - (OLD.ts_ms % 60000))
 BEGIN SELECT RAISE(ABORT, 'readings younger than 365 days or not summarised cannot be deleted'); END;
 
@@ -40,7 +48,8 @@ BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 CREATE TRIGGER events_close_only BEFORE UPDATE ON events
 WHEN OLD.ended_ms IS NOT NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
-  OR NEW.meter_id IS NOT OLD.meter_id OR NEW.machine_id IS NOT OLD.machine_id
+  OR NEW.meter_id IS NOT OLD.meter_id OR NEW.channel_id IS NOT OLD.channel_id
+  OR NEW.machine_id IS NOT OLD.machine_id
   OR NEW.kind IS NOT OLD.kind OR NEW.started_ms IS NOT OLD.started_ms
   OR NEW.actor_user_id IS NOT OLD.actor_user_id
 BEGIN SELECT RAISE(ABORT, 'only an open event can be closed (ended_ms, cause, detail)'); END;

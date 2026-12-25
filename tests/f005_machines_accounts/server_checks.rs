@@ -37,13 +37,13 @@ async fn f005_as3_inertia_json_writes_are_taken(app: Application) {
     send(
         "put",
         format!("/machines/{}/channel", b.id),
-        json!({ "device_id": p.id, "move": true }),
+        json!({ "channel_id": app::support::fake::channel_of(p.id, 1), "move": true }),
     )
     .await;
     send(
         "put",
         format!("/machines/{}/channel", b.id),
-        json!({ "device_id": null, "move": false }),
+        json!({ "channel_id": null, "move": false }),
     )
     .await;
     assert_eq!(
@@ -69,7 +69,7 @@ async fn f005_manage_pages_of_an_unknown_shop_or_machine_are_not_found(app: Appl
         .assert_not_found();
     app.put("/machines/999/channel")
         .acting_as(&s.user)
-        .form([("device_id", "")])
+        .form([("channel_id", "")])
         .await
         .assert_not_found();
     app.put("/accounts/999/password")
@@ -155,8 +155,8 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             &machines,
             "put",
             &format!("/machines/{}/channel", m.id),
-            vec![("device_id", "meter one")],
-            "device_id",
+            vec![("channel_id", "meter one")],
+            "channel_id",
         ),
     ];
     let before = audit_count().await;

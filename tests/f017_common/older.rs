@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub fn table(table: &str) -> &str {
     match table {
         "devices" => "meters",
+        "machine_devices" => "machine_channels",
         same => same,
     }
 }
@@ -14,6 +15,10 @@ pub fn table(table: &str) -> &str {
 pub fn value(table: &str, column: &str) -> String {
     match (table, column) {
         ("events", "device_id") => "meter_id".to_owned(),
+        // A plug had one load: what belongs to a channel now was the plug's.
+        (_, "device_id") => {
+            "(SELECT c.meter_id FROM new.meter_channels c WHERE c.id = channel_id)".to_owned()
+        }
         ("devices", "driver") => then(
             "driver",
             &[("tapo", "tapo.p110m"), ("simulated", "fake.plug")],

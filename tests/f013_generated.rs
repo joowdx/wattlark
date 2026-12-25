@@ -14,6 +14,7 @@ use app::models::{
     ReconciliationInputs, Sale, SaleState, Shift, StockEntry, StockType, VoidRequest,
 };
 use app::services::{shift_totals, stock_figures};
+use app::support::fake::channel_of;
 use app::support::now_ms;
 use f013_common::f010::f003::queue::put_in;
 use f013_common::f010::{Kit, kit};
@@ -66,6 +67,7 @@ async fn check(shop: Uuid, period: Period, now: i64) -> Reconciliation {
 async fn metered(kit: &Kit) -> [(Machine, Uuid); 2] {
     let with_meter = async |machine: &Machine, profile: Uuid| {
         let meter = Meter::factory()
+            .with_channels(1)
             .recycle(&kit.pos.shop)
             .create()
             .await
@@ -73,7 +75,7 @@ async fn metered(kit: &Kit) -> [(Machine, Uuid); 2] {
         create!(Fitting {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: meter.id,
+            channel_id: channel_of(meter.id, 1),
             from_ms: 0,
         })
         .await
@@ -104,7 +106,7 @@ async fn cycle((machine, meter): &(Machine, Uuid), from_ms: i64) {
     create!(Cycle {
         shop_id: machine.shop_id,
         machine_id: machine.id,
-        device_id: *meter,
+        channel_id: channel_of(*meter, 1),
         profile_id: machine.profile_id,
         started_ms: from_ms,
         ended_ms: Some(from_ms + 2 * MINUTE),
@@ -376,7 +378,7 @@ fn crowded(dice: &mut Dice) -> Inputs {
             let started_ms = dice.roll(1_300) * MINUTE;
             CycleIn {
                 machine_id: machine.id,
-                device_id: uuid7(),
+                channel_id: uuid7(),
                 started_ms,
                 ended_ms: Some(started_ms + 30 * MINUTE),
                 status: CycleStatus::Complete,

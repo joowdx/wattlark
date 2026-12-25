@@ -88,6 +88,7 @@ const MARK = { id: 'a-mark', login: 'mark@example.com' };
 function meter(id: string, over: Partial<StatusMeter> = {}): StatusMeter {
     return {
         id,
+        channel_id: `${id}-1`,
         mac: 'AA:BB:CC:DD:EE:01',
         model: 'P110',
         ip: '10.0.0.9',

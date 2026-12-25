@@ -239,7 +239,7 @@ async fn f005_as3_2_move_meter_through_the_confirm_in_the_browser(app: Applicati
         .await;
 
     let holder = format!(
-        "SELECT count(*) FROM machine_devices WHERE device_id = '{}' AND machine_id = '{b}' AND to_ms IS NULL",
+        "SELECT count(*) FROM machine_channels WHERE channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}') AND machine_id = '{b}' AND to_ms IS NULL",
         f.device
     );
     assert_eq!(eventually(&holder, 1).await, 1);
@@ -309,7 +309,7 @@ async fn f016_as4_2_a_machine_and_its_meter_in_one_form(app: Application) {
     tab.still().await;
 
     let here =
-        format!("SELECT count(*) FROM machine_devices WHERE machine_id = '{b}' AND to_ms IS NULL");
+        format!("SELECT count(*) FROM machine_channels WHERE machine_id = '{b}' AND to_ms IS NULL");
     tab.click(&button(OVERLAY, "Move the meter here")).await;
     tab.asks("Move this meter to Washer 9?").await;
     tab.answer("Move the meter").await;
@@ -351,7 +351,7 @@ async fn f016_as4_3_a_meter_of_another_machine_moves_after_a_yes(app: Applicatio
     .await;
 
     let here =
-        format!("SELECT count(*) FROM machine_devices WHERE machine_id = '{b}' AND to_ms IS NULL");
+        format!("SELECT count(*) FROM machine_channels WHERE machine_id = '{b}' AND to_ms IS NULL");
     tab.click(&button(OVERLAY, "Move the meter here")).await;
     tab.asks("Move this meter to Washer 2?").await;
     assert!(tab.form_is_open().await, "not asked over the form");

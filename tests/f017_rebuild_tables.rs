@@ -71,12 +71,18 @@ fn rebuild(shop: &Computer) {
     assert!(out.status.success(), "{said}");
 }
 
-/// All that is in `table`, but the times that the rebuild wrote itself.
+/// All that is in `table`, but the times that the rebuild wrote itself. A channel is called by its
+/// meter: that of a plug from before 022 has the plug's id, one of today has its own.
 async fn rows(shop: &Computer, table: &str) -> Vec<String> {
     let columns = format!(
-        "SELECT group_concat(CASE WHEN type = 'BLOB' THEN 'hex(' || name || ')' ELSE name END)
+        "SELECT group_concat(CASE
+             WHEN type = 'BLOB' THEN 'hex(' || name || ')'
+             WHEN '{table}.' || name = 'meter_channels.id' THEN 'meter_id'
+             WHEN name = 'channel_id'
+             THEN '(SELECT c.meter_id FROM meter_channels c WHERE c.id = channel_id)'
+             ELSE name END)
          FROM pragma_table_info('{table}') WHERE '{table}.' || name NOT IN
-             ('machine_devices.from_ms', 'appliance_profiles.created_ms')"
+             ('machine_channels.from_ms', 'appliance_profiles.created_ms')"
     );
     let columns = &texts(&shop.database(), &columns).await[0];
     let rows = format!("SELECT json_array({columns}) FROM {table} ORDER BY 1");
@@ -97,7 +103,7 @@ async fn has_what_a_shop_of_today_has(older: Computer, today: Computer, tables: 
 
 #[tokio::test(flavor = "multi_thread")]
 async fn f017_as3_2_the_plugs_of_before_017_are_meters() {
-    let tables = ["meters", "machine_devices", "vendor_accounts", "events"];
+    let tables = ["meters", "machine_channels", "vendor_accounts", "events"];
     has_what_a_shop_of_today_has(older_shop().await, busy_shop().await, &tables).await;
 }
 

@@ -8,6 +8,7 @@ use app::actions::machine_channels;
 use app::actions::machines::{self, MachineChanges, NewMachine};
 use app::models::{Fitting, Machine, MachineKind, Meter, Shop};
 use app::services::Secret;
+use app::support::fake::channel_of;
 use common::{PASSWORD, data, kit, last_audit, last_audit_of, refused};
 use laravel::testing::prelude::*;
 
@@ -67,35 +68,47 @@ async fn f001_fr004_a_machine_has_one_meter_at_a_time(_app: Application) {
     let k = kit().await;
     let m = Machine::factory().recycle(&k.shop).create().await.unwrap();
     let m2 = Machine::factory().recycle(&k.shop).create().await.unwrap();
-    let a = Meter::factory().recycle(&k.shop).create().await.unwrap();
-    let b = Meter::factory().recycle(&k.shop).create().await.unwrap();
+    let a = Meter::factory()
+        .with_channels(1)
+        .recycle(&k.shop)
+        .create()
+        .await
+        .unwrap();
+    let b = Meter::factory()
+        .with_channels(1)
+        .recycle(&k.shop)
+        .create()
+        .await
+        .unwrap();
     let t = k.now();
 
-    machine_channels::set(k.owner, &m, Some(a.id), t, &k.recorder)
+    machine_channels::set(k.owner, &m, Some(channel_of(a.id, 1)), t, &k.recorder)
         .await
         .unwrap();
     assert_eq!(last_audit_of("assignment").await.action, "assign");
     // The same meter again changes nothing.
     let last = last_audit_of("assignment").await.id;
-    machine_channels::set(k.owner, &m, Some(a.id), t, &k.recorder)
+    machine_channels::set(k.owner, &m, Some(channel_of(a.id, 1)), t, &k.recorder)
         .await
         .unwrap();
     assert_eq!(last_audit_of("assignment").await.id, last);
 
     assert_eq!(
-        refused(machine_channels::set(k.owner, &m2, Some(a.id), t, &k.recorder).await),
+        refused(
+            machine_channels::set(k.owner, &m2, Some(channel_of(a.id, 1)), t, &k.recorder).await
+        ),
         (409, "meter_assigned_elsewhere")
     );
 
-    machine_channels::set(k.owner, &m, Some(b.id), t + 1, &k.recorder)
+    machine_channels::set(k.owner, &m, Some(channel_of(b.id, 1)), t + 1, &k.recorder)
         .await
         .unwrap();
     let d = data(&last_audit_of("assignment").await);
     assert_eq!(
-        (d["device_id"].as_str(), d["replaced_device_id"].as_str()),
+        (d["channel_id"].as_str(), d["replaced_channel_id"].as_str()),
         (
-            Some(b.id.to_string().as_str()),
-            Some(a.id.to_string().as_str())
+            Some(channel_of(b.id, 1).to_string().as_str()),
+            Some(channel_of(a.id, 1).to_string().as_str())
         )
     );
     let open: Vec<_> = Fitting::query()
@@ -104,9 +117,9 @@ async fn f001_fr004_a_machine_has_one_meter_at_a_time(_app: Application) {
         .await
         .unwrap()
         .iter()
-        .map(|r| r.device_id)
+        .map(|r| r.channel_id)
         .collect();
-    assert_eq!(open, vec![b.id]);
+    assert_eq!(open, vec![channel_of(b.id, 1)]);
 
     machine_channels::set(k.owner, &m, None, t + 2, &k.recorder)
         .await
@@ -121,9 +134,17 @@ async fn f001_fr004_a_machine_has_one_meter_at_a_time(_app: Application) {
     );
 
     let elsewhere = Shop::factory().create().await.unwrap();
-    let foreign = Meter::factory().recycle(&elsewhere).create().await.unwrap();
+    let foreign = Meter::factory()
+        .with_channels(1)
+        .recycle(&elsewhere)
+        .create()
+        .await
+        .unwrap();
     assert_eq!(
-        refused(machine_channels::set(k.owner, &m, Some(foreign.id), t, &k.recorder).await),
+        refused(
+            machine_channels::set(k.owner, &m, Some(channel_of(foreign.id, 1)), t, &k.recorder)
+                .await
+        ),
         (400, "invalid")
     );
 }

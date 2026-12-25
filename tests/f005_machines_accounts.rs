@@ -1,6 +1,7 @@
 //! The Machines screen and the accounts on Meters (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
 //! validated on the server. A refused form is a redirect back with field errors, or `_form` and
 //! `_code`; each form on the page shows its own.
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 mod common;
@@ -66,13 +67,20 @@ impl Scene {
     async fn metered(&self) -> (Machine, Meter) {
         let m = self.machine("Washer 1").await;
         let p = Meter::factory()
+            .with_channels(1)
             .recycle(&self.k.shop)
             .create()
             .await
             .unwrap();
-        machine_channels::set(self.k.owner, &m, Some(p.id), self.k.now(), &self.k.recorder)
-            .await
-            .unwrap();
+        machine_channels::set(
+            self.k.owner,
+            &m,
+            Some(channel_of(p.id, 1)),
+            self.k.now(),
+            &self.k.recorder,
+        )
+        .await
+        .unwrap();
         (m, p)
     }
 }
@@ -170,8 +178,12 @@ async fn f005_as3_1_rename_deactivate_and_reactivate_machine(app: Application) {
     page.component("Machines");
     let r = row(&page, "machines", m.id);
     assert_eq!(
-        (&r["name"], &r["active"], &r["device_id"]),
-        (&json!("Washer 1"), &json!(true), &json!(p.id))
+        (&r["name"], &r["active"], &r["channel_id"]),
+        (
+            &json!("Washer 1"),
+            &json!(true),
+            &json!(channel_of(p.id, 1))
+        )
     );
 
     let edit = format!("/machines/{}", m.id);
@@ -225,14 +237,20 @@ async fn f005_as3_2_move_meter_with_confirm_two_audit_entries(app: Application) 
         .put(format!("/machines/{}/channel", b.id))
         .acting_as(&s.user)
         .from(&list)
-        .form([("device_id", p.id.to_string()), ("move", "1".into())])
+        .form([
+            ("channel_id", channel_of(p.id, 1).to_string()),
+            ("move", "1".into()),
+        ])
         .follow_redirects()
         .await
         .assert_inertia();
     assert_eq!(errors(&page), json!({}));
     page.flash("success", "Meter fitted to Washer 2.");
-    assert_eq!(row(&page, "machines", b.id)["device_id"], json!(p.id));
-    assert_eq!(row(&page, "machines", a.id)["device_id"], Value::Null);
+    assert_eq!(
+        row(&page, "machines", b.id)["channel_id"],
+        json!(channel_of(p.id, 1))
+    );
+    assert_eq!(row(&page, "machines", a.id)["channel_id"], Value::Null);
     assert_eq!(audit_count().await, before + 2);
     assert_eq!(
         last_audit(2).await,
@@ -253,13 +271,19 @@ async fn f005_as3_3_assign_held_meter_without_move_names_holder(app: Application
         .put(format!("/machines/{}/channel", b.id))
         .acting_as(&s.user)
         .from(&list)
-        .form([("device_id", p.id.to_string()), ("move", "0".into())])
+        .form([
+            ("channel_id", channel_of(p.id, 1).to_string()),
+            ("move", "0".into()),
+        ])
         .follow_redirects()
         .await
         .assert_inertia();
     page.equals("errors._code", "meter_assigned_elsewhere")
-        .satisfies("errors.device_id", |m: String| m.contains("Washer 1"));
-    assert_eq!(row(&page, "machines", a.id)["device_id"], json!(p.id));
+        .satisfies("errors.channel_id", |m: String| m.contains("Washer 1"));
+    assert_eq!(
+        row(&page, "machines", a.id)["channel_id"],
+        json!(channel_of(p.id, 1))
+    );
     assert_eq!(audit_count().await, before);
 
     // Taking a meter off: the empty choice.
@@ -267,10 +291,10 @@ async fn f005_as3_3_assign_held_meter_without_move_names_holder(app: Application
         .put(format!("/machines/{}/channel", a.id))
         .acting_as(&s.user)
         .from(&list)
-        .form([("device_id", ""), ("move", "0")])
+        .form([("channel_id", ""), ("move", "0")])
         .follow_redirects()
         .await
         .assert_inertia();
     page.flash("success", "Meter taken off.");
-    assert_eq!(row(&page, "machines", a.id)["device_id"], Value::Null);
+    assert_eq!(row(&page, "machines", a.id)["channel_id"], Value::Null);
 }

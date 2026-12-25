@@ -23,7 +23,7 @@ pub use heartbeat::Beat;
 
 use crate::actions::accounts;
 use crate::actions::meters::MeterRef;
-use crate::models::{Account, AccountStatus, Fitting, Machine, Meter, Shop};
+use crate::models::{Account, AccountStatus, Fitting, Machine, Meter, MeterChannel, Shop};
 use crate::services::SecretBox;
 use crate::services::live_feed::LiveFeed;
 use crate::services::plug_driver::Credentials;
@@ -153,7 +153,7 @@ impl Recorder {
 
     pub async fn reload_account(&self, account: Uuid) -> laravel::Result<()> {
         for meter in Meter::query()
-            .filter(Meter::account_id.eq(account))
+            .filter(Meter::account_id.eq(Some(account)))
             .get()
             .await?
         {
@@ -208,30 +208,35 @@ impl Recorder {
         let threshold_s = Shop::find(meter.shop_id)
             .await?
             .map_or(0, |s| s.gap_threshold_s);
-        let machine = Fitting::query()
-            .filter(Fitting::device_id.eq(id))
-            .filter(Fitting::to_ms.is_null())
-            .first()
+        // One channel a meter until the recorder reads them all (022 T016).
+        let Some(channel) = MeterChannel::of(id).await?.into_iter().next() else {
+            return Ok(None);
+        };
+        let machine = Fitting::open_for_channel(channel.id)
             .await?
             .map(|a| a.machine_id);
         let profile = match machine {
             Some(m) => Machine::find(m).await?.map(|m| m.profile_id),
             None => None,
         };
-        let credentials = match Account::find(meter.account_id).await? {
+        let account = match meter.account_id {
+            Some(account) => Account::find(account).await?,
+            None => None,
+        };
+        let credentials = match account {
             Some(a) => self.credentials(a).await?,
             None => None,
         };
         Ok(Some(MeterConf {
             at: MeterRef {
                 meter: id,
+                channel: channel.id,
                 shop: meter.shop_id,
                 machine,
             },
             mac: meter.mac.parse().expect("the store keeps canonical MACs"),
             driver: meter.driver,
             account: meter.account_id,
-            model_known: meter.model.is_some(),
             ip: meter.last_ip,
             credentials,
             gap_threshold_ms: threshold_s * 1000,

@@ -10,7 +10,7 @@ use app::models::{Cycle, CycleStatus, IncompleteReason, Machine, MachineKind};
 use app::services::cycles::journal;
 use app::services::plug_driver::DriverError;
 use app::support::fake::Behaviour;
-use f001_recorder_common::Rig;
+use f001_recorder_common::{Rig, channel};
 use f002_cycles_common::{recording, store, with_tail};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -124,7 +124,7 @@ async fn f002_us3_meter_moved_mid_cycle_closes_incomplete(_app: Application) {
     machine_channels::change(
         rig.owner.id,
         &other,
-        Some(f.device),
+        Some(channel(f.device).await),
         true,
         now,
         &rig.recorder,

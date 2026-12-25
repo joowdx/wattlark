@@ -216,7 +216,10 @@ async fn f005_disable_and_enable_a_meter_from_meters(app: Application) {
 #[laravel::test]
 async fn f005_meters_are_for_the_owner_only(app: Application) {
     let fx = meter_shop(&app).await;
-    let meter = Meter::factory().recycle(&fx.k.shop).recycle(&fx.account);
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&fx.k.shop)
+        .recycle(&fx.account);
     let meter = meter.create().await.unwrap();
     app.get(format!("/shops/{}/meters", fx.k.shop.id))
         .await

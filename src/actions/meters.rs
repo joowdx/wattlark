@@ -9,35 +9,9 @@ use crate::support::transaction;
 #[derive(Debug, Clone, Copy)]
 pub struct MeterRef {
     pub meter: Uuid,
+    pub channel: Uuid,
     pub shop: Uuid,
     pub machine: Option<Uuid>,
-}
-
-/// Fills a meter's unknown model from its own report, audited as the server's `meter/update`.
-pub async fn fill_model(at: MeterRef, model: &str) -> laravel::Result<bool> {
-    transaction::write(async || {
-        let filled = update!(
-            Meter::query()
-                .filter(Meter::id.eq(at.meter))
-                .filter(Meter::model.is_null())
-            { model: Some(model.to_owned()) }
-        )
-        .await?;
-        if filled == 0 {
-            return Ok(false);
-        }
-        AuditEntry::append(NewAuditEntry {
-            actor: None,
-            shop: Some(at.shop),
-            entity: AuditEntity::Meter,
-            entity_id: at.meter,
-            action: AuditAction::Update,
-            data: json!({ "model": model }),
-        })
-        .await?;
-        Ok(true)
-    })
-    .await
 }
 
 /// Follows a meter to the address a LAN scan found it at (001 US4-AS1): the new address, a
@@ -65,6 +39,7 @@ pub async fn move_address(
         create!(Event {
             shop_id: at.shop,
             meter_id: Some(at.meter),
+            channel_id: None,
             machine_id: at.machine,
             kind: EventKind::AddressChanged,
             cause: None,

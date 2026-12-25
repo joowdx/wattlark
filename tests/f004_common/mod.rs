@@ -5,6 +5,7 @@
 
 pub mod witness;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{
@@ -67,7 +68,12 @@ pub async fn kit(app: &Application) -> Kit {
     let since = clock.wall_ms() - 30 * 86_400_000;
     let mut meters = Vec::new();
     for m in [&washer1, &washer2, &dryer1] {
-        let meter = Meter::factory().recycle(&p.shop).create().await.unwrap();
+        let meter = Meter::factory()
+            .with_channels(1)
+            .recycle(&p.shop)
+            .create()
+            .await
+            .unwrap();
         assign(m, &meter, since).await;
         meters.push(meter);
     }
@@ -85,7 +91,7 @@ pub async fn assign(m: &Machine, meter: &Meter, from_ms: i64) {
     create!(Fitting {
         shop_id: m.shop_id,
         machine_id: m.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms,
     })
     .await

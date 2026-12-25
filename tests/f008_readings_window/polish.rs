@@ -29,14 +29,14 @@ async fn count(table: &str) -> i64 {
         .unwrap_or(0)
 }
 
-/// One reading a second for 12 hours before now from `device`, its power rising and falling.
-async fn twelve_hours(f: &Fixture, device: Uuid, machine: Option<Uuid>) {
+/// One reading a second for 12 hours before now from `channel`, its power rising and falling.
+async fn twelve_hours(f: &Fixture, channel: Uuid, machine: Option<Uuid>) {
     let from = f.now - 12 * HOUR;
     let machine = machine.map_or("NULL".to_owned(), |m| format!("'{m}'"));
     exec(&format!(
         "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 43199)
-         INSERT INTO readings (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
-         SELECT '{device}', {from} + i * 1000, '{}', {machine}, abs((i % 1200) - 600) * 3.0, 230.0, 1.0, 1 FROM n",
+         INSERT INTO readings (channel_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
+         SELECT '{channel}', {from} + i * 1000, '{}', {machine}, abs((i % 1200) - 600) * 3.0, 230.0, 1.0, 1 FROM n",
         f.shop.id
     ))
     .await;
@@ -45,10 +45,15 @@ async fn twelve_hours(f: &Fixture, device: Uuid, machine: Option<Uuid>) {
 #[laravel::test]
 async fn f008_sc001_a_12_hour_window_opens_within_2_s_in_at_most_8000_points(app: Application) {
     let f = fixture(&app).await;
-    twelve_hours(&f, f.meter.id, Some(f.machine.id)).await;
+    twelve_hours(&f, channel_of(f.meter.id, 1), Some(f.machine.id)).await;
     for _ in 0..5 {
-        let other = Meter::factory().recycle(&f.shop).create().await.unwrap();
-        twelve_hours(&f, other.id, None).await;
+        let other = Meter::factory()
+            .with_channels(1)
+            .recycle(&f.shop)
+            .create()
+            .await
+            .unwrap();
+        twelve_hours(&f, channel_of(other.id, 1), None).await;
     }
     assert_eq!(count("readings").await, 6 * 43_200);
 

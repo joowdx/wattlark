@@ -17,7 +17,7 @@ pub async fn cycles(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec
         .into_iter()
         .map(|c| CycleIn {
             machine_id: c.machine_id,
-            device_id: c.device_id,
+            channel_id: c.channel_id,
             started_ms: c.started_ms,
             ended_ms: c.ended_ms,
             status: c.status,

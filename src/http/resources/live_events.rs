@@ -32,7 +32,7 @@ pub struct LiveReading {
     pub device_id: Uuid,
     pub machine_id: Option<Uuid>,
     pub power_w: f64,
-    pub relay_on: bool,
+    pub relay_on: Option<bool>,
     pub ts_ms: i64,
     pub voltage_v: Option<f64>,
 }

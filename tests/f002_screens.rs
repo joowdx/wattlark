@@ -4,6 +4,7 @@
 mod f001_recorder_common;
 mod f002_cycles_common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::http::resources::{LiveEvent, StatusPage};
@@ -175,11 +176,16 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 30 * 86_400_000,
     })
     .await
@@ -198,7 +204,7 @@ impl Fixture {
         Witness {
             shop_id: self.shop.id,
             machine_id: self.machine.id,
-            device_id: self.meter.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: self.machine.profile_id,
             profile_validated: true,
         }

@@ -27,7 +27,7 @@ async fn health(app: &Application) -> TestResponse {
     app.get("/api/health").with_ip(REMOTE).await
 }
 
-/// `storage_low` events: (shop, device_id, ended_ms), by shop.
+/// `storage_low` events: (shop, meter_id, ended_ms), by shop.
 /// The storage-low events as (shop, device, ended), sorted.
 async fn storage_low() -> Vec<(Uuid, Option<Uuid>, Option<i64>)> {
     let mut rows: Vec<_> = Event::query()
@@ -102,7 +102,7 @@ async fn health_reports_low_storage_and_one_event_per_shop(app: Application) {
         "health itself writes nothing"
     );
 
-    // The check (run at startup and hourly) opens one event per shop, device_id NULL.
+    // The check (run at startup and hourly) opens one event per shop, meter_id NULL.
     assert!(t.storage.check(t.now()).await.unwrap().low);
     t.storage.check(t.now()).await.unwrap();
     assert_eq!(

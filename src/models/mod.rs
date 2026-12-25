@@ -12,6 +12,7 @@ pub mod item_picture;
 mod later_payment;
 mod machine;
 mod meter;
+mod meter_channel;
 mod no_shift_day;
 mod order;
 mod order_number;
@@ -61,7 +62,8 @@ pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldReco
 pub use held_name::HeldName;
 pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};
-pub use meter::{Meter, MeterFactory};
+pub use meter::{Meter, MeterFactory, PasswordStatus};
+pub use meter_channel::MeterChannel;
 pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
 pub use order_number::OrderNumber;

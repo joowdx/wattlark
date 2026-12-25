@@ -30,7 +30,9 @@ export default function FitMeter({
         ...machines.filter((m) => !m.meter),
         ...machines.filter((m) => m.meter),
     ];
-    const [meterId, setMeterId] = useState(from.meterId ?? meters[0]?.id);
+    const [meterId, setMeterId] = useState<string | undefined>(
+        from.meterId ?? meters[0]?.id,
+    );
     const [machineId, setMachineId] = useState(from.machineId ?? inOrder[0].id);
     const [replaced, setReplaced] = useState(0);
     // Either may be gone since it was chosen: another meter or machine takes its place.
@@ -57,24 +59,30 @@ export default function FitMeter({
                         <Field
                             id="fit-meter"
                             label="Meter"
-                            error={errors.device_id}
+                            error={errors.channel_id}
                             hint="Not sure which one? Start the machine and see which meter's power goes up."
                         >
                             <Choice
                                 id="fit-meter"
-                                name="device_id"
-                                value={meter?.id ?? ''}
-                                onValueChange={setMeterId}
+                                name="channel_id"
+                                value={meter?.channel_id ?? ''}
+                                onValueChange={(channel) =>
+                                    setMeterId(
+                                        meters.find(
+                                            (p) => p.channel_id === channel,
+                                        )?.id,
+                                    )
+                                }
                                 aria-invalid={
-                                    errors.device_id ? true : undefined
+                                    errors.channel_id ? true : undefined
                                 }
                                 aria-describedby={
-                                    errors.device_id
+                                    errors.channel_id
                                         ? 'fit-meter-error fit-meter-hint'
                                         : 'fit-meter-hint'
                                 }
                                 options={meters.map((p) => ({
-                                    value: p.id,
+                                    value: p.channel_id ?? '',
                                     label: [
                                         p.model,
                                         p.mac.slice(-5),

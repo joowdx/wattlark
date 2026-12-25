@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use app::models::{ApplianceProfile, AuditEntry, Cycle, Machine, MachineKind, SHIPPED};
 use app::services::cycles::{Sample, journal};
 use app::services::plug_driver::DriverError;
-use app::support::fake::{Behaviour, FakeMeter};
+use app::support::fake::{Behaviour, FakeMeter, channel_of};
 use f001_api_common::{Api, id};
 use f002_cycles_common::{profile_file, recording, recordings, store, with_tail};
 use laravel::str::Uuid;
@@ -231,7 +231,7 @@ async fn f002_us5_a_run_stored_without_its_cycle_opens_on_restart(_app: Applicat
         .collect();
     m.record(&before).await;
 
-    let (_, starts) = journal::resume(m.machine.id, m.meter.id, mid)
+    let (_, starts) = journal::resume(m.machine.id, channel_of(m.meter.id, 1), mid)
         .await
         .unwrap();
     let open = Cycle::open_of_machine(m.machine.id)

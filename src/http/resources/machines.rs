@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use crate::models::{ApplianceProfile, Fitting, Machine, MachineKind};
 
-/// `machine = {id, shop_id, name, kind, active, device_id|null}` (001 http-api.md).
+/// `machine = {id, shop_id, name, kind, active, channel_id|null}` (001 http-api.md).
 #[derive(Debug, Serialize)]
 pub struct MachineResource {
     pub id: Uuid,
@@ -11,7 +11,7 @@ pub struct MachineResource {
     pub name: String,
     pub kind: MachineKind,
     pub active: bool,
-    pub device_id: Option<Uuid>,
+    pub channel_id: Option<Uuid>,
     /// The appliance profile that detects its cycles (spec 002).
     pub profile_id: Uuid,
 }
@@ -43,17 +43,17 @@ impl From<ApplianceProfile> for ProfileOption {
 impl MachineResource {
     /// `open` holds the shop's open assignments; the machine's own gives its meter.
     pub fn new(machine: Machine, open: &[Fitting]) -> Self {
-        let device_id = open
+        let channel_id = open
             .iter()
             .find(|a| a.machine_id == machine.id)
-            .map(|a| a.device_id);
+            .map(|a| a.channel_id);
         Self {
             id: machine.id,
             shop_id: machine.shop_id,
             name: machine.name,
             kind: machine.kind,
             active: machine.active,
-            device_id,
+            channel_id,
             profile_id: machine.profile_id,
         }
     }

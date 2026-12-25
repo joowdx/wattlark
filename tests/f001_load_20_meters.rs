@@ -52,7 +52,7 @@ async fn sc002_twenty_meters_five_unreachable(_app: Application) {
     for (i, device) in devices.iter().enumerate() {
         let filled = scalar(&format!(
             "SELECT count(DISTINCT (ts_ms - {start}) / {WINDOW_MS}) FROM readings
-             WHERE device_id = '{device}' AND ts_ms >= {start} AND ts_ms < {end}"
+             WHERE channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{device}') AND ts_ms >= {start} AND ts_ms < {end}"
         ))
         .await;
         if i < UNREACHABLE {

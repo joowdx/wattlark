@@ -1,4 +1,5 @@
 //! The status page (005 AS2-1 to AS2-5).
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use super::*;
@@ -90,6 +91,7 @@ async fn f005_as2_2_gap_shows_cause_in_words_and_start(app: Application) {
 async fn f005_as2_4_unassigned_meters_grouped(app: Application) {
     let f = fixture(&app).await;
     let loose = Meter::factory()
+        .with_channels(1)
         .recycle(&f.shop)
         .state(|p, _| p.last_ip(Some("10.0.0.9".to_owned())))
         .create()
@@ -102,7 +104,7 @@ async fn f005_as2_4_unassigned_meters_grouped(app: Application) {
         .await
         .unwrap();
     Reading {
-        device_id: loose.id,
+        channel_id: channel_of(loose.id, 1),
         machine_id: None,
         ..reading(&f, f.now - 2_000)
     }
@@ -125,7 +127,10 @@ async fn f005_as2_4_unassigned_meters_grouped(app: Application) {
 #[laravel::test]
 async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     let f = fixture(&app).await;
-    let account = Account::find(f.meter.account_id).await.unwrap().unwrap();
+    let account = Account::find(f.meter.account_id.unwrap())
+        .await
+        .unwrap()
+        .unwrap();
     laravel::model::update!(Account::query().filter(Account::id.eq(account.id)) {
         status: AccountStatus::NeedsPassword,
     })

@@ -10,7 +10,7 @@ pub struct UnrecognisedActivity {
     pub id: Uuid,
     pub shop_id: Uuid,
     pub machine_id: Uuid,
-    pub device_id: Uuid,
+    pub channel_id: Uuid,
     pub profile_id: Uuid,
     pub started_ms: i64,
     pub ended_ms: i64,
@@ -29,11 +29,12 @@ impl UnrecognisedActivity {
     ) -> laravel::Result<()> {
         let id = str::uuid7();
         let now = crate::support::now_ms();
-        let (shop, machine, device, profile) = (w.shop_id, w.machine_id, w.device_id, w.profile_id);
+        let (shop, machine, channel, profile) =
+            (w.shop_id, w.machine_id, w.channel_id, w.profile_id);
         db::query!(
-            "INSERT INTO unrecognised_activity (id, shop_id, machine_id, device_id, profile_id,
+            "INSERT INTO unrecognised_activity (id, shop_id, machine_id, channel_id, profile_id,
                                                 started_ms, ended_ms, energy_wh, peak_w, created_ms)
-             VALUES ({id}, {shop}, {machine}, {device}, {profile}, {started_ms}, {ended_ms},
+             VALUES ({id}, {shop}, {machine}, {channel}, {profile}, {started_ms}, {ended_ms},
                      {energy_wh}, {peak_w}, {now})
              ON CONFLICT (machine_id, started_ms) DO NOTHING"
         )

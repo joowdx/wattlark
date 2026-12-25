@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use crate::actions::machines::{self, NewMachine};
 use crate::http::handlers::api::machines::{StoreMachine, UpdateMachine};
 use crate::http::resources::{MachineResource, MeterResource, ProfileOption};
-use crate::models::{ApplianceProfile, Fitting, Machine, MachineKind, Meter, Shop, User};
+use crate::models::{ApplianceProfile, Fitting, Machine, MachineKind, Shop, User};
 use crate::services::recorder::Recorder;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
@@ -16,15 +16,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .into_iter()
         .map(|m| MachineResource::new(m, &open))
         .collect();
-    let meters: Vec<_> = Meter::query()
-        .filter(Meter::shop_id.eq(shop.id))
-        .order_by(Meter::created_ms)
-        .order_by(Meter::mac)
-        .get()
-        .await?
-        .into_iter()
-        .map(|p| MeterResource::new(p, &open))
-        .collect();
+    let meters = MeterResource::listed(shop.id, &open).await?;
     let profiles: Vec<ProfileOption> = ApplianceProfile::listed()
         .await?
         .into_iter()

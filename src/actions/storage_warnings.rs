@@ -12,6 +12,7 @@ pub async fn raise(now_ms: i64, detail: &str) -> laravel::Result<usize> {
         let shops = Event::shops_without_open(EventKind::StorageLow).await?;
         for shop_id in &shops {
             create!(Event {
+                channel_id: None,
                 shop_id: *shop_id,
                 meter_id: None,
                 machine_id: None,

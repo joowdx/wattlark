@@ -9,6 +9,7 @@ use app::models::{
     ReconciliationInputs, Shift, Witness,
 };
 use app::services::order_states;
+use app::support::fake::channel_of;
 use app::support::now_ms;
 use f014_tablet::f010::{PHONE_TOKEN, only};
 use f014_tablet::f013::{
@@ -527,12 +528,15 @@ impl Shop {
                 .await
                 .unwrap();
             let machine = Machine::find_or_fail(id).await.unwrap();
-            let meter = Meter::factory().recycle(&kit.pos.shop).create();
+            let meter = Meter::factory()
+                .with_channels(1)
+                .recycle(&kit.pos.shop)
+                .create();
             let meter = meter.await.unwrap().id;
             create!(Fitting {
                 shop_id: machine.shop_id,
                 machine_id: machine.id,
-                device_id: meter,
+                channel_id: channel_of(meter, 1),
                 from_ms: opened,
             })
             .await
@@ -562,7 +566,7 @@ impl Shop {
             let witness = Witness {
                 shop_id: machine.shop_id,
                 machine_id: machine.id,
-                device_id: *meter,
+                channel_id: channel_of(*meter, 1),
                 profile_id: machine.profile_id,
                 profile_validated: true,
             };

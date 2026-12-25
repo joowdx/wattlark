@@ -6,6 +6,7 @@
 pub mod f003;
 pub mod money;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::actions::Made;
@@ -218,6 +219,7 @@ impl Floor<'_> {
     /// A cycle of `machine` that starts now.
     pub async fn starts(&self, machine: &Machine) -> i64 {
         let meter = Meter::factory()
+            .with_channels(1)
             .recycle(&self.p.shop)
             .create()
             .await
@@ -225,7 +227,7 @@ impl Floor<'_> {
         let witness = Witness {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: meter.id,
+            channel_id: channel_of(meter.id, 1),
             profile_id: machine.profile_id,
             profile_validated: true,
         };

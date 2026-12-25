@@ -10,7 +10,7 @@ use laravel::testing::prelude::*;
 
 async fn last_reading_ms(device: Uuid) -> i64 {
     scalar(&format!(
-        "SELECT max(ts_ms) FROM readings WHERE device_id = '{device}'"
+        "SELECT max(ts_ms) FROM readings WHERE channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{device}')"
     ))
     .await
 }

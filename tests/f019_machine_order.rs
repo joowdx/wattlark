@@ -3,6 +3,7 @@
 mod f010_common;
 
 use app::models::{ApplianceProfile, Fitting, Machine, MachineKind, Meter, Shop};
+use app::support::fake::channel_of;
 use f010_common::f003::Pos;
 use f010_common::{api_get, kit, sign_in};
 use laravel::model::create;
@@ -81,7 +82,7 @@ async fn f019_fr031_the_api_and_the_attendants_app_get_the_same_order(app: Appli
 async fn f019_fr031_meters_follow_their_machines_and_the_unassigned_come_last(app: Application) {
     let kit = kit().await;
     let p = &kit.pos;
-    let meter = || Meter::factory().recycle(&p.shop).create();
+    let meter = || Meter::factory().with_channels(1).recycle(&p.shop).create();
     let spare = meter().await.unwrap();
     let mut on = Vec::new();
     for machine in five(p).await {
@@ -89,7 +90,7 @@ async fn f019_fr031_meters_follow_their_machines_and_the_unassigned_come_last(ap
         create!(Fitting {
             shop_id: p.shop.id,
             machine_id: machine.id,
-            device_id: meter.id,
+            channel_id: channel_of(meter.id, 1),
             from_ms: 1,
         })
         .await

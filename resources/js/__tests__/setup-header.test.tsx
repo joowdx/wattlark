@@ -198,8 +198,8 @@ describe('the header of a Setup page', () => {
             now(
                 machines([
                     machine(),
-                    machine({ id: 'm2', device_id: null }),
-                    machine({ id: 'm3', active: false, device_id: null }),
+                    machine({ id: 'm2', channel_id: null }),
+                    machine({ id: 'm3', active: false, channel_id: null }),
                 ]),
             ),
         ).toBe('2 in use · 1 without a meter');

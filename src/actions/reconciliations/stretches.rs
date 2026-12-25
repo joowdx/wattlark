@@ -52,10 +52,7 @@ pub fn machine(
     let mut out = Vec::new();
     for a in &mine {
         let held: Vec<Span> = clip((a.from_ms, a.to_ms.unwrap_or(FOREVER)), windows).collect();
-        let meter: Vec<&EventIn> = events
-            .iter()
-            .filter(|e| e.device_id == a.device_id)
-            .collect();
+        let meter: Vec<&EventIn> = events.iter().filter(|e| e.is_of(a)).collect();
         for e in &meter {
             let cause = match (e.kind, e.cause) {
                 (EventKind::Gap, Some(c)) if c.is_shop_wide() => continue,

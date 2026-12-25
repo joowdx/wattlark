@@ -28,7 +28,7 @@ impl Poller {
         if let Err(e) = self.deps.live.load_cycles(machine).await {
             tracing::warn!(%machine, error = %e, "cannot read the machine's cycles");
         }
-        match journal::resume(machine, self.conf.at.meter, wall).await {
+        match journal::resume(machine, self.conf.at.channel, wall).await {
             Ok((f, starts)) => {
                 self.cycles = Some(f);
                 self.announce(machine, starts).await;

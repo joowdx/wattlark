@@ -8,7 +8,7 @@ use f001_api_common::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-const FOUND: [&str; 5] = ["driver", "ip", "mac", "model", "registered_device_id"];
+const FOUND: [&str; 5] = ["driver", "ip", "mac", "model", "registered_meter_id"];
 
 #[laravel::test]
 async fn scan_and_devices_routes(app: Application) {
@@ -24,7 +24,7 @@ async fn scan_and_devices_routes(app: Application) {
     assert_eq!(found.as_array().unwrap().len(), 1);
     assert_eq!(keys(&found[0]), FOUND);
     assert_eq!(found[0]["driver"], FAKE_DRIVER);
-    assert_eq!(found[0]["registered_device_id"], Value::Null);
+    assert_eq!(found[0]["registered_meter_id"], Value::Null);
     assert_eq!(found[0]["ip"], METER_IP);
 
     let r = audited(t.register(shop, account, METER_MAC, Some(machine))).await;
@@ -38,7 +38,7 @@ async fn scan_and_devices_routes(app: Application) {
     let dev = id(&r);
 
     let r = t.scan(shop, account).await;
-    assert_eq!(r.json()[0]["registered_device_id"], json!(dev));
+    assert_eq!(r.json()[0]["registered_meter_id"], json!(dev));
     let r = t.get(&format!("/api/shops/{shop}/meters")).await;
     r.assert_ok();
     assert_eq!(keys(&r.json()[0]), DEVICE);
@@ -133,13 +133,13 @@ async fn one_scan_at_a_time_per_shop(app: Application) {
 }
 
 #[laravel::test]
-async fn unscanned_meter_registers_with_null_model_and_open_gap(app: Application) {
+async fn unscanned_meter_registers_as_a_p110m_with_an_open_gap(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     let r = audited(t.register(shop, account, METER_MAC, None)).await;
     r.assert_status(201);
-    assert_eq!(r.json()["model"], Value::Null);
+    assert_eq!(r.json()["model"], "P110M");
     assert_eq!(r.json()["last_ip"], Value::Null);
     let dev = id(&r);
     t.settle().await;

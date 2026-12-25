@@ -265,7 +265,8 @@ export type Machine = {
     name: string;
     kind: string;
     active: boolean;
-    device_id: string | null;
+    /** The channel of a meter that measures it. */
+    channel_id: string | null;
     profile_id: string;
 };
 

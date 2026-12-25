@@ -5,6 +5,7 @@ mod common;
 
 use app::models::{Account, AuditEntry, GapCause, Machine, Meter};
 use app::services::{MeterLive, PollState};
+use app::support::fake::channel_of;
 use common::meter_shop::{MeterShop, meter_shop};
 use common::{USERNAME, data, last_audit_of};
 use laravel::inertia::AssertablePage;
@@ -31,6 +32,7 @@ impl MeterShop {
     /// A meter on no machine.
     async fn spare(&self, enabled: bool) -> Meter {
         Meter::factory()
+            .with_channels(1)
             .recycle(&self.k.shop)
             .recycle(&self.account)
             .state(move |p, _| p.enabled(enabled))
@@ -44,7 +46,7 @@ impl MeterShop {
         app.put(format!("/machines/{}/channel", machine.id))
             .acting_as(&self.owner)
             .from(from)
-            .form([("device_id", meter.id.to_string())])
+            .form([("channel_id", channel_of(meter.id, 1).to_string())])
     }
 
     async fn status(&self, app: &Application) -> AssertablePage {
@@ -78,6 +80,7 @@ async fn f019_as4_4_every_meter_on_status_names_its_account(app: Application) {
         .await
         .unwrap();
     let spare = Meter::factory()
+        .with_channels(1)
         .recycle(&s.k.shop)
         .recycle(&other)
         .create()
@@ -120,7 +123,7 @@ async fn f019_as4_4_fitting_a_meter_comes_back_to_the_page_it_was_done_on(app: A
         assert_eq!(entry.actor_user_id, Some(s.k.owner));
         let data = data(&entry);
         assert_eq!(data["machine_id"], json!(dryer.id));
-        assert_eq!(data["device_id"], json!(meter.id));
+        assert_eq!(data["channel_id"], json!(channel_of(meter.id, 1)));
     }
 }
 
@@ -159,7 +162,7 @@ async fn f019_as4_7_a_meter_fitted_elsewhere_meanwhile_is_refused_by_that_name(a
         .await
         .assert_inertia();
     page.equals("errors._code", "meter_assigned_elsewhere")
-        .satisfies("errors.device_id", |m: String| m.contains("Washer 7"))
+        .satisfies("errors.channel_id", |m: String| m.contains("Washer 7"))
         .missing_flash("success");
     assert_eq!(machine_of(&page, washer.id)["meter"]["id"], json!(meter.id));
     assert_eq!(machine_of(&page, dryer.id)["meter"], Value::Null);

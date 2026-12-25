@@ -131,7 +131,7 @@ async fn f019_as4_4_a_meter_is_fitted_from_the_machine_without_one(app: Applicat
     let gone = format!("{} === null && {} === null", q(LOOK), q(UNASSIGNED));
     tab.must(gone, "a row is still there").await;
     let on = format!(
-        "SELECT COUNT(*) FROM machine_devices WHERE to_ms IS NULL AND machine_id = '{}' AND device_id = '{}'",
+        "SELECT COUNT(*) FROM machine_channels WHERE to_ms IS NULL AND machine_id = '{}' AND channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}')",
         m.dryer, m.spare
     );
     assert_eq!(scalar(&on).await, 1);
@@ -202,7 +202,7 @@ async fn a_meter_that_is_taken_meanwhile_leaves_the_list(app: Application) {
 
     let row = format!("{UNASSIGNED} [id='meter-{}']", m.spare);
     tab.open_form(&button(&row, "Choose machine"), FIT).await;
-    let elsewhere = json!({ "device_id": m.spare });
+    let elsewhere = json!({ "channel_id": channel(m.spare).await });
     t.put(&format!("/api/machines/{washer}/channel"), elsewhere)
         .await
         .assert_ok();

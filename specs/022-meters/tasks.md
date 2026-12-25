@@ -102,7 +102,7 @@ both, the tests come first.
 
 ### Channels and the new interfaces
 
-- [ ] T009 Test first in `tests/f022_schema.rs`: every check, unique rule and reference below refuses what it should,
+- [X] T009 Test first in `tests/f022_schema.rs`: every check, unique rule and reference below refuses what it should,
   rows of another shop too, and the append-only triggers still hold. Then `database/migrations/`:
   - `data-model.md` `meters.mac`, `meters.driver`, `meters.model`, `meters.name`, `meters.account_id`,
     `meters.password_ct`, `meters.password_nonce`, `meters.password_set_ms`, `meters.password_status`, `meters.open`
@@ -117,7 +117,7 @@ both, the tests come first.
   - `data-model.md` `events.meter_id`, `events.channel_id`, `events.machine_id`, and the index of open events
 
   Needs T007
-- [ ] T010 The models for T009, and everyone who reads by plug moves to the channel. Until adding is written anew (T032)
+- [X] T010 The models for T009, and everyone who reads by plug moves to the channel. Until adding is written anew (T032)
   a meter gets one channel when it is added. Needs T009
   - `src/models/`: `meter.rs`, a new `meter_channel.rs`, `fitting.rs`, `reading.rs`, `reading_minute.rs`, `cycle.rs`,
     `unrecognised_activity.rs`, `event.rs`, `reconciliation.rs`, `reconciliation/activity.rs`. The losses of a channel

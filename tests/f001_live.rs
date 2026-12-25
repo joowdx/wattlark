@@ -1,5 +1,6 @@
 //! The shop live stream (compat.md §9). The stream never ends, so the events it sends are checked
 //! on the resource and the HTTP side only on the refusals answered before streaming.
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use std::collections::HashMap;
@@ -34,14 +35,14 @@ fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> MeterLive {
 
 fn reading(meter: Uuid) -> Reading {
     Reading {
-        device_id: meter,
+        channel_id: channel_of(meter, 1),
         ts_ms: 2_000,
         shop_id: SHOP,
         machine_id: Some(MACHINE),
         power_w: 512.5,
         voltage_v: Some(230.1),
         current_a: Some(2.2),
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 

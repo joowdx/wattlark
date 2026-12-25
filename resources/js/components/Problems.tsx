@@ -58,7 +58,7 @@ function byProblem(machines: StatusMachine[]): [string, StatusMachine[]][] {
 
     for (const machine of machines) {
         const { code, cause } = machine.status;
-        const account = cause === 'auth_failed' && machine.meter?.account.id;
+        const account = cause === 'auth_failed' && machine.meter?.account?.id;
         const key = [code, cause, account].filter(Boolean).join(' ');
         groups.set(key, [...(groups.get(key) ?? []), machine]);
     }
@@ -74,7 +74,7 @@ function Problem({
 }: Clock & { machines: StatusMachine[]; onFit?: () => void }) {
     const { currentShop } = usePage<SharedProps>().props;
     const [{ status, meter }] = machines;
-    const { advice, button } = fixFor(status, meter?.account.login);
+    const { advice, button } = fixFor(status, meter?.account?.login);
     const bare = status.code === 'no_meter';
     const href = bare ? scanUrl(currentShop!.id) : status.next?.href;
     const several = machines.length > 1;

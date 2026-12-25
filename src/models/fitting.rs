@@ -1,31 +1,55 @@
+use laravel::db;
 use laravel::model::{BelongsTo, model};
 use laravel::str::Uuid;
 
-use crate::models::{Machine, Meter};
+use crate::models::{Machine, MeterChannel};
 
-/// A meter fitted to a machine from `from_ms` until `to_ms` (open while `None`).
-#[model(table = "machine_devices")]
+/// A channel of a meter that measures a machine from `from_ms` until `to_ms` (open while `None`).
+#[model(table = "machine_channels")]
 pub struct Fitting {
     pub id: Uuid,
     pub shop_id: Uuid,
     pub machine_id: Uuid,
-    pub device_id: Uuid,
+    pub channel_id: Uuid,
     pub from_ms: i64,
     pub to_ms: Option<i64>,
 
     #[belongs_to]
     pub machine: BelongsTo<Machine>,
-    #[belongs_to(foreign_key = "device_id")]
-    pub meter: BelongsTo<Meter>,
+    #[belongs_to]
+    pub channel: BelongsTo<MeterChannel>,
 }
 
 impl Fitting {
-    pub async fn open_for_meter(meter: Uuid) -> laravel::Result<Option<Self>> {
+    pub async fn open_for_channel(channel: Uuid) -> laravel::Result<Option<Self>> {
         Self::query()
-            .filter(Self::device_id.eq(meter))
+            .filter(Self::channel_id.eq(channel))
             .filter(Self::to_ms.is_null())
             .first()
             .await
+    }
+
+    /// The machines that the meter's channels measure now, by channel number.
+    pub async fn open_for_meter(meter: Uuid) -> laravel::Result<Vec<Self>> {
+        db::query!(
+            "SELECT m.* FROM machine_channels m JOIN meter_channels c ON c.id = m.channel_id
+             WHERE c.meter_id = {meter} AND m.to_ms IS NULL ORDER BY c.number"
+        )
+        .select_as()
+        .await
+    }
+
+    /// The machine that the meter measures, when it measures exactly one.
+    pub async fn only_machine_of(meter: Uuid) -> laravel::Result<Option<Uuid>> {
+        Ok(Self::only_machine(&Self::open_for_meter(meter).await?))
+    }
+
+    /// The machine of `open` when it is exactly one.
+    pub fn only_machine(open: &[Self]) -> Option<Uuid> {
+        match open {
+            [one] => Some(one.machine_id),
+            _ => None,
+        }
     }
 
     pub async fn open_for_machine(machine: Uuid) -> laravel::Result<Option<Self>> {
@@ -44,7 +68,7 @@ impl Fitting {
             .await
     }
 
-    /// When the machine's last meter came off, if it ever had one.
+    /// When the machine's last channel came off, if it ever had one.
     pub async fn last_closed_for_machine(machine: Uuid) -> laravel::Result<Option<i64>> {
         Ok(Self::query()
             .filter(Self::machine_id.eq(machine))

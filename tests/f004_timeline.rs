@@ -273,7 +273,12 @@ async fn f004_sc005_ten_machines_two_hundred_sales_under_two_seconds(app: Applic
             .create()
             .await
             .unwrap();
-        let meter = Meter::factory().recycle(&k.p.shop).create().await.unwrap();
+        let meter = Meter::factory()
+            .with_channels(1)
+            .recycle(&k.p.shop)
+            .create()
+            .await
+            .unwrap();
         assign(&m, &meter, since).await;
         machines.push(m);
     }

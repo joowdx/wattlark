@@ -68,7 +68,7 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
         (MAC, "10.0.0.5")
     );
     assert_eq!(found[0].driver, Some(FAKE_DRIVER));
-    assert_eq!(found[0].registered_device_id, None);
+    assert_eq!(found[0].registered_meter_id, None);
 
     let m = Machine::factory().recycle(&k.shop).create().await.unwrap();
     let (meter, _) = meter_registrations::register(
@@ -81,8 +81,8 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
     .await
     .unwrap();
     assert_eq!(
-        (meter.model.as_deref(), meter.last_ip.as_deref()),
-        (Some(FAKE_MODEL), Some("10.0.0.5"))
+        (meter.model.as_str(), meter.last_ip.as_deref()),
+        (FAKE_MODEL, Some("10.0.0.5"))
     );
     assert!(meter.enabled);
     assert!(
@@ -98,7 +98,7 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
     let found = meter_scans::scan(k.shop.id, request(account.id), scanning(&k))
         .await
         .unwrap();
-    assert_eq!(found[0].registered_device_id, Some(meter.id));
+    assert_eq!(found[0].registered_meter_id, Some(meter.id));
 
     assert_eq!(
         refused(
@@ -189,7 +189,12 @@ async fn f001_fr011_scan_refusals(_app: Application) {
 #[laravel::test]
 async fn f001_fr012_disabling_stops_polling_and_closes_open_events(_app: Application) {
     let k = kit().await;
-    let meter = Meter::factory().recycle(&k.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&k.shop)
+        .create()
+        .await
+        .unwrap();
     k.recorder.reload(meter.id).await.unwrap();
     let t = k.now();
     create!(Event {

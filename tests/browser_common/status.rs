@@ -1,5 +1,6 @@
 //! The status page in a real browser: open it signed in, read a card, unplug its meter.
 
+use app::support::fake::channel_of;
 use std::time::Duration;
 
 use app::models::{Cycle, CycleClosing, Machine, Witness};
@@ -84,7 +85,7 @@ pub async fn start_run(t: &Api, (shop, machine, device): (Uuid, Uuid, Uuid), sta
     let witness = Witness {
         shop_id: shop,
         machine_id: machine,
-        device_id: device,
+        channel_id: channel_of(device, 1),
         profile_id,
         profile_validated: true,
     };

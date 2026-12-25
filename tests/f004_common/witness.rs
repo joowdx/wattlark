@@ -5,6 +5,7 @@ use app::models::{
     Cycle, CycleStatus, Event, EventKind, Fitting, GapCause, IncompleteReason, Machine, Meter,
     UnrecognisedActivity,
 };
+use app::support::fake::channel_of;
 use laravel::db;
 use laravel::model::create;
 
@@ -28,13 +29,13 @@ impl Kit {
     }
 
     pub async fn cycle_marked(&self, m: &Machine, start: &str, end: &str, marks: &[Mark]) -> Cycle {
-        let meter = self.meter_on(m, self.at(start)).await;
+        let channel = self.channel_on(m, self.at(start)).await;
         let running = marks.contains(&Mark::Running);
         let incomplete = marks.contains(&Mark::Incomplete);
         create!(Cycle {
             shop_id: m.shop_id,
             machine_id: m.id,
-            device_id: meter,
+            channel_id: channel,
             profile_id: m.profile_id,
             started_ms: self.at(start),
             ended_ms: (!running).then(|| self.at(end)),
@@ -55,8 +56,8 @@ impl Kit {
         .unwrap()
     }
 
-    /// The meter assigned to `m` at `at_ms`.
-    async fn meter_on(&self, m: &Machine, at_ms: i64) -> laravel::str::Uuid {
+    /// The channel fitted to `m` at `at_ms`.
+    async fn channel_on(&self, m: &Machine, at_ms: i64) -> laravel::str::Uuid {
         Fitting::query()
             .filter(Fitting::machine_id.eq(m.id))
             .filter(Fitting::from_ms.le(at_ms))
@@ -64,16 +65,16 @@ impl Kit {
             .first()
             .await
             .unwrap()
-            .map(|a| a.device_id)
-            .unwrap_or_else(|| self.meter_of(m).id)
+            .map(|a| a.channel_id)
+            .unwrap_or_else(|| channel_of(self.meter_of(m).id, 1))
     }
 
     pub async fn unrecognised(&self, m: &Machine, from: &str, to: &str) {
-        let meter = self.meter_on(m, self.at(from)).await;
+        let channel = self.channel_on(m, self.at(from)).await;
         create!(UnrecognisedActivity {
             shop_id: m.shop_id,
             machine_id: m.id,
-            device_id: meter,
+            channel_id: channel,
             profile_id: m.profile_id,
             started_ms: self.at(from),
             ended_ms: self.at(to),
@@ -132,7 +133,7 @@ impl Kit {
     pub async fn unassign(&self, m: &Machine, at: &str) {
         let (id, at) = (m.id, self.at(at));
         db::query!(
-            "UPDATE machine_devices SET to_ms = {at} WHERE machine_id = {id} AND to_ms IS NULL"
+            "UPDATE machine_channels SET to_ms = {at} WHERE machine_id = {id} AND to_ms IS NULL"
         )
         .update()
         .await

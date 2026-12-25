@@ -161,7 +161,7 @@ async fn f017_as3_2_the_owner_reads_what_was_carried_over(app: Application) {
     let machine = json!({
         "name": "Washer 1", "kind": "washer", "profile_id": p.washer.profile_id, "active": true,
     });
-    let fitted = json!({ "machine_id": p.washer.id, "device_id": uuid7() });
+    let fitted = json!({ "machine_id": p.washer.id, "channel_id": uuid7() });
     let phone = json!({ "name": "Counter tablet", "revoked": false });
     let things = [
         (AuditEntity::Shop, shop),

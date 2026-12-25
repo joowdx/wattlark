@@ -53,6 +53,9 @@ pub struct Event {
     pub id: Uuid,
     pub shop_id: Uuid,
     pub meter_id: Option<Uuid>,
+    /// The channel that a `relay_off` or a `gap` is of; none when it is the whole meter's.
+    pub channel_id: Option<Uuid>,
+    /// The machine when the event is of exactly one.
     pub machine_id: Option<Uuid>,
     pub kind: EventKind,
     pub cause: Option<GapCause>,
@@ -191,15 +194,18 @@ impl Event {
         .await
     }
 
-    /// The meter's gap and relay-off events that overlap `(from_ms, to_ms)`.
+    /// The channel's gap and relay-off events that overlap `(from_ms, to_ms)`: its own and those of
+    /// its whole meter.
     pub async fn losses_overlapping(
-        meter: Uuid,
+        channel: Uuid,
         from_ms: i64,
         to_ms: i64,
     ) -> laravel::Result<Vec<Uuid>> {
         db::query!(
             "SELECT id FROM events
-             WHERE meter_id = {meter} AND kind IN ('gap', 'relay_off')
+             WHERE meter_id = (SELECT meter_id FROM meter_channels WHERE id = {channel})
+               AND (channel_id IS NULL OR channel_id = {channel})
+               AND kind IN ('gap', 'relay_off')
                AND started_ms < {to_ms} AND (ended_ms IS NULL OR ended_ms > {from_ms})
              ORDER BY started_ms"
         )
@@ -207,7 +213,7 @@ impl Event {
         .await
     }
 
-    /// The shop's open gaps, one a meter at most.
+    /// The shop's open gaps, of whole meters and of single channels.
     pub async fn open_gaps_in(shop: Uuid) -> laravel::Result<Vec<Self>> {
         Self::query()
             .filter(Self::shop_id.eq(shop))

@@ -25,11 +25,11 @@ pub struct Report {
 pub async fn run(now_ms: i64) -> laravel::Result<Report> {
     let cutoff = MinuteSummary::minute_of(now_ms - RAW_KEPT_MS);
     let mut report = Report::default();
-    for device in Reading::devices_before(cutoff).await? {
-        while let Some(first) = Reading::first_before(device, cutoff).await? {
+    for channel in Reading::channels_before(cutoff).await? {
+        while let Some(first) = Reading::first_before(channel, cutoff).await? {
             let from = MinuteSummary::minute_of(first.ts_ms);
             let to = (from + CHUNK_MS).min(cutoff);
-            let r = chunk(device, from, to).await?;
+            let r = chunk(channel, from, to).await?;
             report.minutes += r.minutes;
             report.deleted += r.deleted;
         }
@@ -37,11 +37,11 @@ pub async fn run(now_ms: i64) -> laravel::Result<Report> {
     Ok(report)
 }
 
-/// One meter's readings in `[from, to)`, both minute boundaries.
-async fn chunk(device: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
-    let rows = Reading::between(device, from, to).await?;
-    let prev = Reading::last_before(device, from).await?;
-    let next = Reading::first_from(device, to).await?;
+/// One channel's readings in `[from, to)`, both minute boundaries.
+async fn chunk(channel: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
+    let rows = Reading::between(channel, from, to).await?;
+    let prev = Reading::last_before(channel, from).await?;
+    let next = Reading::first_from(channel, to).await?;
     let mut by_minute: BTreeMap<i64, Vec<Reading>> = BTreeMap::new();
     for r in rows {
         by_minute
@@ -63,7 +63,7 @@ async fn chunk(device: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
                 None => next.as_ref(),
             };
             let s = MinuteSummary::summarise(*minute, before, group, after)?;
-            Some(stored(device, &group[0], s))
+            Some(stored(channel, &group[0], s))
         })
         .collect();
     transaction::write(async || {
@@ -71,15 +71,15 @@ async fn chunk(device: Uuid, from: i64, to: i64) -> laravel::Result<Report> {
         for s in &summaries {
             report.minutes += u64::from(s.store().await?);
         }
-        report.deleted = Reading::prune(device, from, to).await?;
+        report.deleted = Reading::prune(channel, from, to).await?;
         Ok(report)
     })
     .await
 }
 
-fn stored(device_id: Uuid, head: &Reading, s: MinuteSummary) -> ReadingMinute {
+fn stored(channel_id: Uuid, head: &Reading, s: MinuteSummary) -> ReadingMinute {
     ReadingMinute {
-        device_id,
+        channel_id,
         minute_ms: s.minute_ms,
         shop_id: head.shop_id,
         machine_id: head.machine_id,

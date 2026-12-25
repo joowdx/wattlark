@@ -3,6 +3,7 @@
 
 mod f011_common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -53,11 +54,16 @@ async fn machine(shop: &Shop, name: &str) -> Machine {
 
 /// A meter fitted to `machine` two hours ago.
 async fn fit(shop: &Shop, machine: &Machine, now: i64) -> Meter {
-    let meter = Meter::factory().recycle(shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 120 * MIN,
     })
     .await
@@ -69,7 +75,7 @@ fn witness(machine: &Machine, meter: &Meter) -> Witness {
     Witness {
         shop_id: machine.shop_id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         profile_id: machine.profile_id,
         profile_validated: true,
     }
@@ -77,14 +83,14 @@ fn witness(machine: &Machine, meter: &Meter) -> Witness {
 
 fn reading(machine: &Machine, meter: &Meter, ts_ms: i64) -> Reading {
     Reading {
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         ts_ms,
         shop_id: machine.shop_id,
         machine_id: Some(machine.id),
         power_w: 2.0,
         voltage_v: Some(230.0),
         current_a: Some(0.01),
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
@@ -92,7 +98,7 @@ fn reading(machine: &Machine, meter: &Meter, ts_ms: i64) -> Reading {
 async fn publish(app: &Application, m: &Machine, p: &Meter, state: PollState, now: i64) {
     let live = MeterLive {
         shop: m.shop_id,
-        account: Some(p.account_id),
+        account: p.account_id,
         machine: Some(m.id),
         state,
         gap_cause: (state == PollState::Gap).then_some(GapCause::MeterUnreachable),

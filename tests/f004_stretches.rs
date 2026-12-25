@@ -5,6 +5,7 @@ use app::actions::reconciliations::stretches::{self, Span};
 use app::actions::reconciliations::verdict::{Facts, decide};
 use app::actions::reconciliations::{Cause, CycleIn, EventIn, FittingIn, Stretch, Verdict, counts};
 use app::models::{CycleStatus, EventKind, GapCause};
+use app::support::fake::channel_of;
 use laravel::str::{Uuid, uuid7};
 
 const NOW: i64 = 1_000;
@@ -13,7 +14,8 @@ const WINDOW: [Span; 1] = [(0, 100)];
 fn assigned(machine: Uuid, device: Uuid, from_ms: i64, to_ms: Option<i64>) -> FittingIn {
     FittingIn {
         machine_id: machine,
-        device_id: device,
+        meter_id: device,
+        channel_id: channel_of(device, 1),
         from_ms,
         to_ms,
     }
@@ -27,7 +29,8 @@ fn event(
     to: Option<i64>,
 ) -> EventIn {
     EventIn {
-        device_id: device,
+        meter_id: device,
+        channel_id: None,
         kind,
         cause,
         started_ms: from,
@@ -140,7 +143,7 @@ fn unknown_time_counts_overlaps_once() {
 fn cycle(at: i64, boundary: bool) -> CycleIn {
     CycleIn {
         machine_id: Uuid::nil(),
-        device_id: Uuid::nil(),
+        channel_id: Uuid::nil(),
         started_ms: at,
         ended_ms: Some(at + 1),
         status: CycleStatus::Complete,

@@ -5,6 +5,7 @@ mod us1;
 mod us2;
 mod us5;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{Cycle, CycleClosing, Fitting, Machine, Meter, Reading, Shop, User, Witness};
@@ -45,11 +46,16 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 30 * 86_400_000,
     })
     .await
@@ -103,14 +109,14 @@ impl Fixture {
     async fn record(&self, from: i64, to: i64, step_ms: i64, watts: f64) {
         for ts_ms in (from..to).step_by(step_ms as usize) {
             Reading {
-                device_id: self.meter.id,
+                channel_id: channel_of(self.meter.id, 1),
                 ts_ms,
                 shop_id: self.shop.id,
                 machine_id: Some(self.machine.id),
                 power_w: watts,
                 voltage_v: Some(230.0),
                 current_a: Some(0.4),
-                relay_on: true,
+                relay_on: Some(true),
             }
             .record()
             .await
@@ -123,7 +129,7 @@ impl Fixture {
         let witness = Witness {
             shop_id: self.shop.id,
             machine_id: self.machine.id,
-            device_id: self.meter.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: self.machine.profile_id,
             profile_validated: true,
         };

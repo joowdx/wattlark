@@ -71,4 +71,4 @@ export const scanUrl = (shopId: string) => meters.index.url(shopId) + SCAN;
 
 /** Whether a new meter can go on a machine: it is in use and has none. */
 export const canTakeMeter = (machine: Machine) =>
-    machine.active && machine.device_id === null;
+    machine.active && machine.channel_id === null;

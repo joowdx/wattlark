@@ -140,7 +140,7 @@ async fn machines_of(
     let shown = meter_states::of_shop(shop, live, now_ms).await?;
     let cycles = StoredCycles::of(shop.id).await?;
     let machines = shown.machines.into_iter().map(|shown| {
-        let account = shown.meter.as_ref().map(|p| p.account_id);
+        let account = shown.meter.as_ref().and_then(|p| p.account_id);
         let mut orders: Vec<Uuid> = view
             .in_machine(shown.machine.id)
             .map(|(o, _)| o.order.id)

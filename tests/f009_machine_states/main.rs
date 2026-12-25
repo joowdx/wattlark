@@ -1,4 +1,5 @@
 //! 009: one plain status per machine, on every page that shows a machine.
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{Cycle, Fitting, Machine, Meter, Reading, Shop, User, Witness};
@@ -32,11 +33,16 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let meter = Meter::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 120 * MIN,
     })
     .await
@@ -55,7 +61,7 @@ impl Fixture {
         Witness {
             shop_id: self.shop.id,
             machine_id: self.machine.id,
-            device_id: self.meter.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: self.machine.profile_id,
             profile_validated: true,
         }
@@ -63,14 +69,14 @@ impl Fixture {
 
     fn reading(&self, ts_ms: i64) -> Reading {
         Reading {
-            device_id: self.meter.id,
+            channel_id: channel_of(self.meter.id, 1),
             ts_ms,
             shop_id: self.shop.id,
             machine_id: Some(self.machine.id),
             power_w: 2.0,
             voltage_v: Some(230.0),
             current_a: Some(0.01),
-            relay_on: true,
+            relay_on: Some(true),
         }
     }
 
@@ -78,7 +84,7 @@ impl Fixture {
     fn live(&self, state: PollState, since_ms: i64) -> MeterLive {
         MeterLive {
             shop: self.shop.id,
-            account: Some(self.meter.account_id),
+            account: self.meter.account_id,
             machine: Some(self.machine.id),
             state,
             gap_cause: None,

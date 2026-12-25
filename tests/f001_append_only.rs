@@ -7,6 +7,7 @@ const DAY_MS: i64 = 86_400_000;
 const SHOP: &str = "0190a1b2-0000-7000-8000-000000000001";
 const ACCOUNT: &str = "0190a1b2-0000-7000-8000-000000000002";
 const DEVICE: &str = "0190a1b2-0000-7000-8000-000000000003";
+const CHANNEL: &str = "0190a1b2-0000-7000-8000-000000000008";
 const EVENT: &str = "0190a1b2-0000-7000-8000-000000000004";
 const RUN: &str = "0190a1b2-0000-7000-8000-000000000005";
 const MACHINE: &str = "0190a1b2-0000-7000-8000-000000000006";
@@ -36,16 +37,17 @@ async fn fixture() -> i64 {
     ))
     .await;
     ok(&format!("INSERT INTO vendor_accounts (id, shop_id, vendor, username, password_ct, password_nonce, password_set_ms) VALUES ('{ACCOUNT}', '{SHOP}', 'tplink', 'x@y', x'00', zeroblob(24), {now})")).await;
-    ok(&format!("INSERT INTO meters (id, shop_id, mac, driver, account_id, created_ms) VALUES ('{DEVICE}', '{SHOP}', 'AA:BB:CC:DD:EE:FF', 'simulated', '{ACCOUNT}', {now})")).await;
+    ok(&format!("INSERT INTO meters (id, shop_id, mac, driver, model, account_id, created_ms) VALUES ('{DEVICE}', '{SHOP}', 'AA:BB:CC:DD:EE:FF', 'simulated', 'P110M', '{ACCOUNT}', {now})")).await;
+    ok(&format!("INSERT INTO meter_channels (id, shop_id, meter_id, number) VALUES ('{CHANNEL}', '{SHOP}', '{DEVICE}', 1)")).await;
     now
 }
 
 async fn reading(ts: i64) {
-    ok(&format!("INSERT INTO readings (device_id, ts_ms, shop_id, power_w, relay_on) VALUES ('{DEVICE}', {ts}, '{SHOP}', 1.5, 1)")).await;
+    ok(&format!("INSERT INTO readings (channel_id, ts_ms, shop_id, power_w, relay_on) VALUES ('{CHANNEL}', {ts}, '{SHOP}', 1.5, 1)")).await;
 }
 
 async fn minute(ts: i64) {
-    ok(&format!("INSERT INTO readings_minute (device_id, minute_ms, shop_id, samples, power_avg_w, power_min_w, power_max_w, energy_wh, relay_off_any) VALUES ('{DEVICE}', {ts}, '{SHOP}', 1, 1.5, 1.5, 1.5, 0.0, 0)")).await;
+    ok(&format!("INSERT INTO readings_minute (channel_id, minute_ms, shop_id, samples, power_avg_w, power_min_w, power_max_w, energy_wh, relay_off_any) VALUES ('{CHANNEL}', {ts}, '{SHOP}', 1, 1.5, 1.5, 1.5, 0.0, 0)")).await;
 }
 
 #[laravel::test]
@@ -179,22 +181,22 @@ async fn f001_assignment_history_can_only_be_closed(_app: Application) {
     let now = fixture().await;
     let profile = app::models::ApplianceProfile::shipped_id("general-washer", 1);
     ok(&format!("INSERT INTO machines (id, shop_id, name, kind, profile_id) VALUES ('{MACHINE}', '{SHOP}', 'Washer 1', 'washer', '{profile}')")).await;
-    ok(&format!("INSERT INTO machine_devices (id, shop_id, machine_id, device_id, from_ms) VALUES ('{ASSIGNMENT}', '{SHOP}', '{MACHINE}', '{DEVICE}', {now})")).await;
-    assert!(exec("DELETE FROM machine_devices").await.is_err());
+    ok(&format!("INSERT INTO machine_channels (id, shop_id, machine_id, channel_id, from_ms) VALUES ('{ASSIGNMENT}', '{SHOP}', '{MACHINE}', '{CHANNEL}', {now})")).await;
+    assert!(exec("DELETE FROM machine_channels").await.is_err());
     assert!(exec("DELETE FROM machines").await.is_err());
     assert!(
-        exec("UPDATE machine_devices SET device_id = 'other'")
+        exec("UPDATE machine_channels SET channel_id = 'other'")
             .await
             .is_err()
     );
     assert_eq!(
-        exec(&format!("UPDATE machine_devices SET to_ms = {}", now + 1))
+        exec(&format!("UPDATE machine_channels SET to_ms = {}", now + 1))
             .await
             .unwrap(),
         1
     );
     assert!(
-        exec(&format!("UPDATE machine_devices SET to_ms = {}", now + 2))
+        exec(&format!("UPDATE machine_channels SET to_ms = {}", now + 2))
             .await
             .is_err()
     );

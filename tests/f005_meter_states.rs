@@ -1,6 +1,7 @@
 //! A meter's state is derived once (constitution VII): the Meters page and the status board agree,
 //! also for a meter on an inactive machine, which only the Meters page lists.
 
+use app::support::fake::channel_of;
 use std::collections::HashSet;
 
 use app::models::{Event, EventKind, Fitting, GapCause, Machine, Meter, Shop, User};
@@ -16,11 +17,16 @@ async fn gapped_meter(shop: &Shop, active: bool, now: i64) -> Meter {
         .create()
         .await
         .unwrap();
-    let meter = Meter::factory().recycle(shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 60_000,
     })
     .await

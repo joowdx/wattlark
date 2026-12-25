@@ -39,6 +39,12 @@ const NAMES: [(&str, &str); 19] = [
     ("api plugs", "api meters"),
 ];
 
+/// What a page tells beside the figures of before.
+const NEW: [&str; 1] = ["channel_id"];
+
+/// What the computer that answers says of itself: its certificate, and the program's name.
+const OF_THE_COMPUTER: [&str; 2] = ["fingerprint", "head"];
+
 const FIGURES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/tests/fixtures/figures_before_022.json"
@@ -123,13 +129,18 @@ fn compare(at: &str, before: &Value, now: &Value, other: &mut Vec<String>) {
                     .or_else(|| b.keys().find(|k| renamed(key, k)))
                 {
                     Some(key) => {
-                        compare(&format!("{at}.{key}"), value, &b[key], other);
                         known.push(key);
+                        if OF_THE_COMPUTER.contains(&key.as_str()) {
+                            continue;
+                        }
+                        compare(&format!("{at}.{key}"), value, &b[key], other);
                     }
                     None => other.push(format!("{at}.{key} is gone")),
                 }
             }
-            let new = b.keys().filter(|key| !known.contains(key));
+            let new = b
+                .keys()
+                .filter(|key| !known.contains(key) && !NEW.contains(&key.as_str()));
             other.extend(new.map(|key| format!("{at}.{key} is new")));
         }
         (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {

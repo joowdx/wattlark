@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use app::actions::setup;
-use app::models::User;
+use app::models::{MeterChannel, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::storage::{FreeSpace, StorageMonitor};
@@ -33,8 +33,8 @@ pub const REMOTE: [u8; 4] = [192, 168, 1, 20];
 pub const FREE_BYTES: u64 = 1_000_000_000_000;
 
 #[rustfmt::skip]
-pub const DEVICE: [&str; 9] = [
-    "account_id", "driver", "enabled", "id", "last_ip", "mac", "machine_id", "model", "shop_id",
+pub const DEVICE: [&str; 10] = [
+    "account_id", "channel_id", "driver", "enabled", "id", "last_ip", "mac", "machine_id", "model", "shop_id",
 ];
 pub const READING: [&str; 5] = ["current_a", "power_w", "relay_on", "ts_ms", "voltage_v"];
 
@@ -43,6 +43,11 @@ pub fn keys(v: &Value) -> Vec<String> {
     let mut k: Vec<String> = v.as_object().expect("object").keys().cloned().collect();
     k.sort();
     k
+}
+
+/// The first channel of a meter.
+pub async fn channel(meter: Uuid) -> Uuid {
+    MeterChannel::of(meter).await.unwrap()[0].id
 }
 
 pub struct Api {

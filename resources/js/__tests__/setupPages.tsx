@@ -123,13 +123,14 @@ export const machine = (more: Partial<Machine> = {}): Machine => ({
     name: 'Washer 1',
     kind: 'washer',
     active: true,
-    device_id: 'd1',
+    channel_id: 'c1',
     profile_id: 'p1',
     ...more,
 });
 
 export const meter = (more: object = {}) => ({
     id: 'd1',
+    channel_id: 'c1',
     mac: 'AA:BB:CC:DD:EE:01',
     ip: '192.168.1.21',
     driver: 'tapo',

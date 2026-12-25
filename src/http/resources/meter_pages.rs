@@ -24,11 +24,14 @@ impl MeterRow {
         let mut rows: Vec<Self> = shop
             .meters
             .into_iter()
-            .map(|(p, s)| Self {
-                meter: MeterResource::new(p, &shop.fitted),
-                ip: s.ip,
-                word: labels::meter_state(s.state, s.gap_cause),
-                state: s.state,
+            .map(|(p, s)| {
+                let channels = shop.channels.get(&p.id).map_or(&[][..], Vec::as_slice);
+                Self {
+                    meter: MeterResource::new(p, channels, &shop.fitted),
+                    ip: s.ip,
+                    word: labels::meter_state(s.state, s.gap_cause),
+                    state: s.state,
+                }
             })
             .collect();
         rows.sort_by_key(|row| {
@@ -67,7 +70,7 @@ impl From<ScannedMeter> for FoundRow {
             ip: meter.ip,
             model: meter.model,
             driver: meter.driver,
-            registered: meter.registered_device_id.is_some(),
+            registered: meter.registered_meter_id.is_some(),
         }
     }
 }

@@ -175,7 +175,7 @@ async fn meters_and_machines(owner: Uuid) -> laravel::Result<()> {
         .await?;
     }
     for on in Fitting::query().order_by(Fitting::id).get().await? {
-        let data = json!({ "machine_id": on.machine_id, "device_id": on.device_id });
+        let data = json!({ "machine_id": on.machine_id, "channel_id": on.channel_id });
         carried(
             owner,
             Some(on.shop_id),

@@ -9,7 +9,7 @@ CREATE TABLE cycles (
     id                    TEXT    NOT NULL PRIMARY KEY,
     shop_id               TEXT    NOT NULL REFERENCES shops (id),
     machine_id            TEXT    NOT NULL REFERENCES machines (id),
-    device_id             TEXT    NOT NULL REFERENCES meters (id),
+    channel_id            TEXT    NOT NULL REFERENCES meter_channels (id),
     profile_id            TEXT    NOT NULL REFERENCES appliance_profiles (id),
     started_ms            INTEGER NOT NULL,
     ended_ms              INTEGER CHECK (ended_ms IS NULL OR ended_ms >= started_ms),
@@ -43,7 +43,7 @@ CREATE TABLE unrecognised_activity (
     id         TEXT    NOT NULL PRIMARY KEY,
     shop_id    TEXT    NOT NULL REFERENCES shops (id),
     machine_id TEXT    NOT NULL REFERENCES machines (id),
-    device_id  TEXT    NOT NULL REFERENCES meters (id),
+    channel_id TEXT    NOT NULL REFERENCES meter_channels (id),
     profile_id TEXT    NOT NULL REFERENCES appliance_profiles (id),
     started_ms INTEGER NOT NULL,
     ended_ms   INTEGER NOT NULL CHECK (ended_ms >= started_ms),
@@ -60,7 +60,7 @@ BEGIN SELECT RAISE(ABORT, 'cycles are append-only'); END;
 CREATE TRIGGER cycles_close_only BEFORE UPDATE ON cycles
 WHEN OLD.ended_ms IS NOT NULL
   OR NEW.id IS NOT OLD.id OR NEW.shop_id IS NOT OLD.shop_id
-  OR NEW.machine_id IS NOT OLD.machine_id OR NEW.device_id IS NOT OLD.device_id
+  OR NEW.machine_id IS NOT OLD.machine_id OR NEW.channel_id IS NOT OLD.channel_id
   OR NEW.profile_id IS NOT OLD.profile_id OR NEW.started_ms IS NOT OLD.started_ms
   OR NEW.profile_not_validated IS NOT OLD.profile_not_validated
   OR NEW.created_ms IS NOT OLD.created_ms

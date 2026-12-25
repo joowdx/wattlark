@@ -3,6 +3,7 @@
 
 use app::models::{Cycle, CycleClosing, Fitting, GapCause, Machine, Meter, Reading, Shop, Witness};
 use app::services::{LiveFeed, MeterLive, PollState};
+use app::support::fake::channel_of;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -15,11 +16,16 @@ pub struct Metered {
 
 /// `machine` gets a meter that has recorded for an hour.
 pub async fn metered(app: &Application, shop: &Shop, machine: &Machine, now_ms: i64) -> Metered {
-    let meter = Meter::factory().recycle(shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
     create!(Fitting {
         shop_id: machine.shop_id,
         machine_id: machine.id,
-        device_id: meter.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now_ms - 2 * HOUR,
     })
     .await
@@ -45,21 +51,21 @@ impl Metered {
     ) {
         let live = MeterLive {
             shop: self.machine.shop_id,
-            account: Some(self.meter.account_id),
+            account: self.meter.account_id,
             machine: Some(self.machine.id),
             state,
             gap_cause,
             since_ms,
             ip: None,
             last_reading: Some(Reading {
-                device_id: self.meter.id,
+                channel_id: channel_of(self.meter.id, 1),
                 ts_ms: since_ms,
                 shop_id: self.machine.shop_id,
                 machine_id: Some(self.machine.id),
                 power_w: 300.0,
                 voltage_v: Some(230.0),
                 current_a: Some(1.4),
-                relay_on: true,
+                relay_on: Some(true),
             }),
             tick_mono: 0,
             status: None,
@@ -80,7 +86,7 @@ impl Metered {
         let witness = Witness {
             shop_id: self.machine.shop_id,
             machine_id: self.machine.id,
-            device_id: self.meter.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: self.machine.profile_id,
             profile_validated: true,
         };

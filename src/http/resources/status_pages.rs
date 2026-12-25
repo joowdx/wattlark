@@ -11,7 +11,7 @@ use super::machine_orders::MachineLoad;
 use super::shop_statuses::MeterStatus;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::meter_states::{self, MachineState};
-use crate::models::{Account, Cycle, MachineKind, Meter, Reading, Shop};
+use crate::models::{Account, Cycle, MachineKind, Meter, MeterChannel, Reading, Shop};
 use crate::services::MeterLive;
 use crate::services::queue_view::QueueView;
 
@@ -37,10 +37,13 @@ async fn logins(shop: Uuid) -> laravel::Result<HashMap<Uuid, String>> {
 #[derive(Debug, Serialize)]
 pub struct StatusMeter {
     pub id: Uuid,
+    /// What a machine is fitted with: the meter's first channel.
+    pub channel_id: Option<Uuid>,
     pub mac: String,
-    pub model: Option<String>,
+    pub model: String,
     pub enabled: bool,
-    pub account: MeterAccount,
+    /// None for a meter that signs in without one.
+    pub account: Option<MeterAccount>,
     #[serde(flatten)]
     pub status: MeterStatus,
     /// The last minute's watts, one value a second, oldest first; `None` where nothing was read.
@@ -54,27 +57,34 @@ impl StatusMeter {
         logins: &HashMap<Uuid, String>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
-        let login = logins.get(&meter.account_id).cloned().unwrap_or_default();
+        let account = meter.account_id.map(|id| MeterAccount {
+            id,
+            login: logins.get(&id).cloned().unwrap_or_default(),
+        });
+        let channel = MeterChannel::of(meter.id).await?.into_iter().next();
+        let channel_id = channel.map(|c| c.id);
+        let strip = match channel_id {
+            Some(id) => strip(id, now_ms).await?,
+            None => vec![None; STRIP_SECONDS as usize],
+        };
         Ok(Self {
             id: meter.id,
+            channel_id,
             mac: meter.mac.clone(),
             model: meter.model.clone(),
             enabled: meter.enabled,
-            account: MeterAccount {
-                id: meter.account_id,
-                login,
-            },
+            account,
             status,
-            strip: strip(meter.id, now_ms).await?,
+            strip,
         })
     }
 }
 
 /// The newest reading of each second of the last minute.
-async fn strip(device_id: Uuid, now_ms: i64) -> laravel::Result<Vec<Option<f64>>> {
+async fn strip(channel_id: Uuid, now_ms: i64) -> laravel::Result<Vec<Option<f64>>> {
     let from_ms = now_ms - STRIP_SECONDS * 1000;
     let mut bars = vec![None; STRIP_SECONDS as usize];
-    for r in Reading::between(device_id, from_ms, now_ms).await? {
+    for r in Reading::between(channel_id, from_ms, now_ms).await? {
         bars[((r.ts_ms - from_ms) / 1000) as usize] = Some(r.power_w);
     }
     Ok(bars)
@@ -111,7 +121,7 @@ impl StatusMachine {
             state,
         } = shown;
         let id = machine.id;
-        let account = fitted.as_ref().map(|p| p.account_id);
+        let account = fitted.as_ref().and_then(|p| p.account_id);
         let status = cycles.status(&machine, account, &state, now_ms);
         let meter = match fitted {
             Some(p) => Some(StatusMeter::new(&p, state.into(), logins, now_ms).await?),

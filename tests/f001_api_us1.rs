@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 const SHOP: [&str; 4] = ["gap_threshold_s", "id", "name", "time_zone"];
 const MACHINE: [&str; 7] = [
     "active",
-    "device_id",
+    "channel_id",
     "id",
     "kind",
     "name",
@@ -84,7 +84,7 @@ async fn machines_routes(app: Application) {
     r.assert_status(201);
     assert_eq!(keys(&r.json()), MACHINE);
     assert_eq!(r.json()["active"], true);
-    assert_eq!(r.json()["device_id"], Value::Null);
+    assert_eq!(r.json()["channel_id"], Value::Null);
     let id = id(&r);
 
     audited(t.post(&path, json!({ "name": "Iron", "kind": "iron" })))
@@ -111,10 +111,10 @@ async fn machine_device_assignment(app: Application) {
     let t = Api::with_owner(&app).await;
     let f = t.register_meter().await;
     let other = t.create_machine(f.shop, "Washer 2").await;
-    let dev = f.device;
+    let dev = channel(f.device).await;
     let fit = async |machine: Uuid, device: Option<Uuid>| {
         let path = format!("/api/machines/{machine}/channel");
-        t.put(&path, json!({ "device_id": device })).await
+        t.put(&path, json!({ "channel_id": device })).await
     };
 
     // Already on Washer 1.
@@ -126,10 +126,10 @@ async fn machine_device_assignment(app: Application) {
     let r = audited(fit(f.machine, None)).await;
     r.assert_ok();
     assert_eq!(keys(&r.json()), MACHINE);
-    assert_eq!(r.json()["device_id"], Value::Null);
+    assert_eq!(r.json()["channel_id"], Value::Null);
     let r = audited(fit(other, Some(dev))).await;
     r.assert_ok();
-    assert_eq!(r.json()["device_id"], json!(dev));
+    assert_eq!(r.json()["channel_id"], json!(dev));
 
     // A device from another shop.
     let shop2 = t.create_shop("Second").await;

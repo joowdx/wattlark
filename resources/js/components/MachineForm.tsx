@@ -17,8 +17,9 @@ import type { Machine, ProfileOption, SharedProps } from '@/types';
 
 export type MachineChannel = {
     id: string;
+    channel_id: string | null;
     mac: string;
-    model: string | null;
+    model: string;
     enabled: boolean;
     machine_id: string | null;
 };
@@ -240,12 +241,12 @@ function Meter({
     machines: Machine[];
     meters: MachineChannel[];
 }) {
-    const now = machine.device_id ?? '';
+    const now = machine.channel_id ?? '';
     const [choice, setChoice] = useState(now);
     const id = `machine-${machine.id}-meter`;
     const holderOf = (meter?: MachineChannel) =>
         machines.find((m) => m.id !== machine.id && m.id === meter?.machine_id);
-    const holder = holderOf(meters.find((d) => d.id === choice));
+    const holder = holderOf(meters.find((d) => d.channel_id === choice));
     const save = choice === '' ? 'Take the meter off' : 'Put this meter on';
 
     return (
@@ -253,7 +254,7 @@ function Meter({
             form={{
                 ...machineChannels.update.form(machine.id),
                 transform: () => ({
-                    device_id: choice || null,
+                    channel_id: choice || null,
                     move: holder !== undefined,
                 }),
             }}
@@ -269,17 +270,17 @@ function Meter({
             }
         >
             {({ errors }) => (
-                <Field id={id} label="Meter" error={errors.device_id}>
+                <Field id={id} label="Meter" error={errors.channel_id}>
                     <Choice
                         id={id}
-                        name="device_id"
+                        name="channel_id"
                         value={choice}
                         onValueChange={setChoice}
-                        aria-invalid={errors.device_id ? true : undefined}
+                        aria-invalid={errors.channel_id ? true : undefined}
                         options={[
                             { value: '', label: 'No meter' },
                             ...meters.map((d) => ({
-                                value: d.id,
+                                value: d.channel_id ?? '',
                                 label: meterLabel(d, machine, holderOf(d)),
                             })),
                         ]}

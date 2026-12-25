@@ -161,15 +161,15 @@ async fn us4_two_meters_swap_addresses(_app: Application) {
     // Each meter's readings come from its own meter, under its own machine.
     let wrong = scalar(&format!(
         "SELECT count(*) FROM readings WHERE ts_ms > {set_at}
-            AND ((device_id = '{}' AND power_w != 500.0)
-                 OR (device_id = '{device2}' AND power_w != 7.0))",
+            AND ((channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}') AND power_w != 500.0)
+                 OR (channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{device2}') AND power_w != 7.0))",
         f.device
     ))
     .await;
     assert_eq!(wrong, 0, "a reading was stored under the wrong device");
     let off_machine = scalar(&format!(
-        "SELECT count(*) FROM readings WHERE (device_id = '{}' AND machine_id != '{}')
-            OR (device_id = '{device2}' AND machine_id != '{machine2}')",
+        "SELECT count(*) FROM readings WHERE (channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}') AND machine_id != '{}')
+            OR (channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{device2}') AND machine_id != '{machine2}')",
         f.device, f.machine
     ))
     .await;

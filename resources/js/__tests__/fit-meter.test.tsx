@@ -28,6 +28,7 @@ afterEach(() => {
 
 const spare = (n: number): UnassignedMeter => ({
     id: `d${n}`,
+    channel_id: `c${n}`,
     mac: `AA:BB:CC:DD:EE:0${n}`,
     model: 'P110M',
     ip: null,
@@ -70,11 +71,11 @@ describe('Fit a meter', () => {
         const { rerender } = render(
             form([spare(1), spare(2)], [bare(1), bare(2)]),
         );
-        expect(chosen()).toEqual({ device_id: 'd2', machine_id: 'm1' });
+        expect(chosen()).toEqual({ channel_id: 'c2', machine_id: 'm1' });
 
         // The meter was put on a machine meanwhile, and that machine was the one chosen.
         rerender(form([spare(1)], [bare(2)]));
-        expect(chosen()).toEqual({ device_id: 'd1', machine_id: 'm2' });
+        expect(chosen()).toEqual({ channel_id: 'c1', machine_id: 'm2' });
         cancel();
 
         expect(asked()).toBe(false);
@@ -90,7 +91,7 @@ describe('Fit a meter', () => {
         fireEvent.keyDown(screen.getByRole('option', { name: /EE:03/ }), {
             key: 'Enter',
         });
-        expect(chosen()).toEqual({ device_id: 'd3', machine_id: 'm1' });
+        expect(chosen()).toEqual({ channel_id: 'c3', machine_id: 'm1' });
         cancel();
 
         expect(asked()).toBe(true);

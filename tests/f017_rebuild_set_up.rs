@@ -157,12 +157,12 @@ async fn f017_as3_2_meters_are_on_their_machines_from_now_on() {
     let r = rebuild(busy_shop().await).await.unwrap();
     let at = r.at;
     r.same(
-        "machine_devices",
-        "id, shop_id, machine_id, device_id",
+        "machine_channels",
+        "id, shop_id, machine_id, channel_id",
         "to_ms IS NULL",
     )
     .await;
-    let since = "SELECT DISTINCT from_ms || ' ' || ifnull(to_ms, 'on') FROM machine_devices";
+    let since = "SELECT DISTINCT from_ms || ' ' || ifnull(to_ms, 'on') FROM machine_channels";
     assert_eq!(texts(&r.new, since).await, [format!("{at} on")]);
 
     let shop = r.in_use();
@@ -462,7 +462,7 @@ async fn f017_as3_2_each_thing_carried_has_its_own_entry_and_no_secret() {
         ("account", "vendor_accounts"),
         ("meter", "meters"),
         ("machine", "machines"),
-        ("assignment", "machine_devices"),
+        ("assignment", "machine_channels"),
         ("phone", "phones"),
         ("item", "catalogue_items"),
         ("stock", "stock_entries"),

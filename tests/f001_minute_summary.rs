@@ -8,14 +8,14 @@ const M: i64 = 1_700_000_040_000; // a minute boundary
 
 fn r(ts: i64, w: f64) -> Reading {
     Reading {
-        device_id: Uuid::nil(),
+        channel_id: Uuid::nil(),
         ts_ms: ts,
         shop_id: Uuid::nil(),
         machine_id: None,
         power_w: w,
         voltage_v: Some(230.0),
         current_a: Some(w / 230.0),
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
@@ -44,7 +44,7 @@ fn avg_min_max_and_samples() {
     assert_eq!(s.power_max_w, 40.0);
     assert!(close(s.voltage_avg_v.unwrap(), 230.0));
     assert!(close(s.current_avg_a.unwrap(), 25.0 / 230.0));
-    assert!(!s.relay_off_any);
+    assert_eq!(s.relay_off_any, Some(false));
 }
 
 #[test]
@@ -119,9 +119,9 @@ fn gaps_longer_than_the_threshold_are_not_integrated() {
 #[test]
 fn relay_off_any() {
     let mut off = r(M + 1000, 0.0);
-    off.relay_on = false;
+    off.relay_on = Some(false);
     let s = MinuteSummary::summarise(M, None, &[r(M, 5.0), off], None).unwrap();
-    assert!(s.relay_off_any);
+    assert_eq!(s.relay_off_any, Some(true));
 }
 
 #[test]

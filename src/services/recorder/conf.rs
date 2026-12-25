@@ -37,8 +37,7 @@ pub struct MeterConf {
     pub at: MeterRef,
     pub mac: Mac,
     pub driver: String,
-    pub account: Uuid,
-    pub model_known: bool,
+    pub account: Option<Uuid>,
     pub ip: Option<String>,
     /// None when the stored password cannot be opened.
     pub credentials: Option<Credentials>,

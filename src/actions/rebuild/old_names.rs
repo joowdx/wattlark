@@ -3,7 +3,7 @@
 
 use laravel::db;
 
-use super::carried::Carried;
+use super::carried::{Carried, NOW};
 
 /// Where the rows of a table are in older data, when that is not under its own name and columns.
 pub struct Older {
@@ -31,13 +31,36 @@ const OLDER: &[Older] = &[
         },
     },
     Older {
+        from: "devices",
+        carried: Carried {
+            table: "meter_channels",
+            rows: "1",
+            // Each of these had one load, whose readings are found by the same id.
+            set: &[("meter_id", "o.id"), ("number", "1"), ("reversed", "0")],
+            missing: &[],
+        },
+    },
+    Older {
+        from: "machine_devices",
+        carried: Carried {
+            table: "machine_channels",
+            rows: "o.to_ms IS NULL",
+            set: &[("channel_id", "o.device_id"), ("from_ms", NOW)],
+            missing: &[],
+        },
+    },
+    Older {
         from: "events",
         carried: Carried {
             table: "events",
             rows: "o.id = (SELECT e.id FROM old.events e JOIN old.devices d ON d.id = e.device_id
                  WHERE d.id = o.device_id AND NOT d.enabled AND e.kind = 'device_disabled'
                  ORDER BY e.started_ms DESC, e.id DESC LIMIT 1)",
-            set: &[("kind", "'meter_disabled'"), ("meter_id", "o.device_id")],
+            set: &[
+                ("kind", "'meter_disabled'"),
+                ("meter_id", "o.device_id"),
+                ("channel_id", "NULL"),
+            ],
             missing: &[],
         },
     },

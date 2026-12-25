@@ -64,7 +64,7 @@ impl Feed {
             self.set_profile(profile)?;
             return Ok(Vec::new());
         }
-        let (machine, device) = (self.witness.machine_id, self.witness.device_id);
+        let (machine, device) = (self.witness.machine_id, self.witness.channel_id);
         let s = setup(machine, device, Some(profile.id)).await?;
         let from_ms = Cycle::latest_end(machine)
             .await?
@@ -139,7 +139,7 @@ async fn apply_one(w: Witness, o: Output) -> laravel::Result<()> {
             let Some(c) = Cycle::find_started(machine, started_ms).await? else {
                 return Ok(());
             };
-            for event in Event::losses_overlapping(w.device_id, from_ms, to_ms).await? {
+            for event in Event::losses_overlapping(w.channel_id, from_ms, to_ms).await? {
                 CycleGap::link(c.id, event).await?;
             }
             Ok(())
@@ -190,7 +190,7 @@ async fn setup(machine: Uuid, device: Uuid, profile: Option<Uuid>) -> laravel::R
         witness: Witness {
             shop_id: m.shop_id,
             machine_id: m.id,
-            device_id: device,
+            channel_id: device,
             profile_id: profile.id,
             profile_validated: profile.validated,
         },
@@ -206,7 +206,7 @@ pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> lara
     let mut feed: Option<Feed> = None;
     for r in readings {
         if let Some(f) = feed.as_mut()
-            && f.witness.device_id != r.device_id
+            && f.witness.channel_id != r.channel_id
         {
             f.meter_changed().await?;
             feed = None;
@@ -214,7 +214,7 @@ pub async fn replay_machine(machine: &Machine, from_ms: i64, to_ms: i64) -> lara
         let f = match feed.as_mut() {
             Some(f) => f,
             None => {
-                let s = setup(machine.id, r.device_id, None).await?;
+                let s = setup(machine.id, r.channel_id, None).await?;
                 let detector = Detector::new(&s.params, s.gap_ms);
                 feed.insert(Feed {
                     witness: s.witness,
@@ -271,10 +271,10 @@ async fn readings_since(
     let readings = Reading::of_machine_between(w.shop_id, w.machine_id, from_ms, i64::MAX)
         .await?
         .iter()
-        .filter(|r| r.device_id == w.device_id)
+        .filter(|r| r.channel_id == w.channel_id)
         .map(sample)
         .collect();
-    let prev = Reading::last_before(w.device_id, from_ms)
+    let prev = Reading::last_before(w.channel_id, from_ms)
         .await?
         .map(|r| sample(&r));
     Ok((prev, readings))

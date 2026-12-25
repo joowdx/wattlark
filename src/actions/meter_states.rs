@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use crate::models::{
-    AuditEntity, AuditEntry, Event, Fitting, GapCause, Machine, Meter, Reading, Shop,
+    AuditEntity, AuditEntry, Event, Fitting, GapCause, Machine, Meter, MeterChannel, Reading, Shop,
 };
 use crate::services::{MeterLive, PollState};
 
@@ -67,14 +67,17 @@ pub struct ShopState {
     pub unassigned: Vec<(Meter, MeterState)>,
 }
 
-/// Every meter of the shop by id, inactive machines' included, and the shop's open fittings.
+/// Every meter of the shop by id, inactive machines' included, the channels of each, and the
+/// shop's open fittings.
 pub struct ShopMeters {
     pub meters: Vec<(Meter, MeterState)>,
+    pub channels: HashMap<Uuid, Vec<MeterChannel>>,
     pub fitted: Vec<Fitting>,
 }
 
 /// What the database knows of a shop's meters, read at once so no meter needs its own query.
 struct Stored {
+    channels: HashMap<Uuid, Vec<MeterChannel>>,
     latest: HashMap<Uuid, Reading>,
     open_gaps: HashMap<Uuid, Event>,
     disabled_ms: HashMap<Uuid, i64>,
@@ -86,7 +89,8 @@ impl Stored {
         let gaps = Event::open_gaps_in(shop).await?.into_iter();
         let disabled = Event::disabled_in(shop).await?.into_iter();
         Ok(Self {
-            latest: latest.map(|r| (r.device_id, r)).collect(),
+            channels: MeterChannel::by_meter(shop).await?,
+            latest: latest.map(|r| (r.channel_id, r)).collect(),
             open_gaps: gaps.filter_map(|g| Some((g.meter_id?, g))).collect(),
             // Oldest first, so the last one stays.
             disabled_ms: disabled
@@ -117,8 +121,17 @@ impl Stored {
             state,
             gap_cause,
             since_ms,
-            last_reading: read.or_else(|| self.latest.get(&meter.id).cloned()),
+            last_reading: read.or_else(|| self.latest_of(meter.id)),
         }
+    }
+
+    /// The last stored reading of the meter's first channel that has one.
+    fn latest_of(&self, meter: Uuid) -> Option<Reading> {
+        let channels = self.channels.get(&meter)?;
+        channels
+            .iter()
+            .find_map(|c| self.latest.get(&c.id))
+            .cloned()
     }
 }
 
@@ -132,10 +145,19 @@ pub async fn fitted(
     now_ms: i64,
 ) -> laravel::Result<(Vec<Fitted>, Vec<(Meter, MeterState)>)> {
     let machines = Machine::listed(shop.id).await?;
-    let ShopMeters { mut meters, fitted } = of_meters(shop, live, now_ms).await?;
+    let ShopMeters {
+        mut meters,
+        channels,
+        fitted,
+    } = of_meters(shop, live, now_ms).await?;
+    let meter_of: HashMap<Uuid, Uuid> = channels
+        .into_values()
+        .flatten()
+        .map(|c| (c.id, c.meter_id))
+        .collect();
     let on: HashMap<Uuid, Uuid> = fitted
         .into_iter()
-        .map(|a| (a.machine_id, a.device_id))
+        .filter_map(|a| Some((a.machine_id, *meter_of.get(&a.channel_id)?)))
         .collect();
     let machines = machines
         .into_iter()
@@ -197,7 +219,11 @@ pub async fn of_meters(
         })
         .collect();
     let fitted = Fitting::open_in_shop(shop.id).await?;
-    Ok(ShopMeters { meters, fitted })
+    Ok(ShopMeters {
+        meters,
+        channels: stored.channels,
+        fitted,
+    })
 }
 
 /// The state of the meter on `machine`; None without one.
@@ -209,7 +235,8 @@ pub async fn on_machine(
     let Some(fitting) = Fitting::open_for_machine(machine.id).await? else {
         return Ok(None);
     };
-    let meter = Meter::find_or_fail(fitting.device_id).await?;
+    let channel = MeterChannel::find_or_fail(fitting.channel_id).await?;
+    let meter = Meter::find_or_fail(channel.meter_id).await?;
     let stored = Stored::of(machine.shop_id).await?;
     Ok(Some(stored.state(&meter, live, now_ms)))
 }

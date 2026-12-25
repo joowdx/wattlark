@@ -2,7 +2,7 @@
 use laravel::str::Uuid;
 
 use app::actions::Refusal;
-use app::models::{Event, EventKind};
+use app::models::{Event, EventKind, MeterChannel};
 use laravel::db;
 
 /// The refusal's status and code.
@@ -58,10 +58,21 @@ pub async fn count(table: &str) -> i64 {
     scalar(&format!("SELECT count(*) FROM {table}")).await
 }
 
+/// The first channel of a meter.
+pub async fn channel(meter: Uuid) -> Uuid {
+    MeterChannel::of(meter).await.unwrap()[0].id
+}
+
+/// The channels of a meter, for SQL.
+fn channels_of(meter: Uuid) -> String {
+    format!("SELECT id FROM meter_channels WHERE meter_id = '{meter}'")
+}
+
 /// Newest reading time of a meter.
 pub async fn last_reading_ms(device: Uuid) -> i64 {
     scalar(&format!(
-        "SELECT max(ts_ms) FROM readings WHERE device_id = '{device}'"
+        "SELECT max(ts_ms) FROM readings WHERE channel_id IN ({})",
+        channels_of(device)
     ))
     .await
 }
@@ -69,14 +80,16 @@ pub async fn last_reading_ms(device: Uuid) -> i64 {
 /// First reading time of a meter at or after `ms`.
 pub async fn first_reading_from(device: Uuid, ms: i64) -> i64 {
     scalar(&format!(
-        "SELECT min(ts_ms) FROM readings WHERE device_id = '{device}' AND ts_ms >= {ms}"
+        "SELECT min(ts_ms) FROM readings WHERE channel_id IN ({}) AND ts_ms >= {ms}",
+        channels_of(device)
     ))
     .await
 }
 
 pub async fn readings_since(device: Uuid, ms: i64) -> i64 {
     scalar(&format!(
-        "SELECT count(*) FROM readings WHERE device_id = '{device}' AND ts_ms > {ms}"
+        "SELECT count(*) FROM readings WHERE channel_id IN ({}) AND ts_ms > {ms}",
+        channels_of(device)
     ))
     .await
 }

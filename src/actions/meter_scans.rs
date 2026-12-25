@@ -45,7 +45,7 @@ pub struct ScannedMeter {
     pub ip: String,
     pub model: String,
     pub driver: Option<&'static str>,
-    pub registered_device_id: Option<Uuid>,
+    pub registered_meter_id: Option<Uuid>,
 }
 
 pub struct Scanning<'a> {
@@ -127,7 +127,7 @@ async fn marked(
             ip: f.ip.clone(),
             model: f.model.clone(),
             driver: drivers.driver_for_model(vendor, &f.model).map(|d| d.name()),
-            registered_device_id: registered.map(|p| p.id),
+            registered_meter_id: registered.map(|p| p.id),
         });
     }
     Ok(out)

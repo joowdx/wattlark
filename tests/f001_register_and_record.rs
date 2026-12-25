@@ -24,7 +24,7 @@ async fn us1_as1_register_starts_recording_within_10s(_app: Application) {
         first - start
     );
     let tagged = scalar(&format!(
-        "SELECT count(*) FROM readings WHERE device_id = '{}' AND shop_id = '{}' AND machine_id = '{}'",
+        "SELECT count(*) FROM readings WHERE channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}') AND shop_id = '{}' AND machine_id = '{}'",
         f.device, f.shop.id, f.machine
     ))
     .await;
@@ -47,7 +47,7 @@ async fn us1_as2_95_percent_of_2s_windows_filled(_app: Application) {
 
     let windows = scalar(&format!(
         "SELECT count(DISTINCT (ts_ms - {t0}) / 2000) FROM readings
-         WHERE device_id = '{}' AND ts_ms >= {t0} AND ts_ms < {t0} + 600000
+         WHERE channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}') AND ts_ms >= {t0} AND ts_ms < {t0} + 600000
            AND voltage_v IS NOT NULL AND current_a IS NOT NULL",
         f.device
     ))
@@ -111,9 +111,15 @@ async fn meter_replaced_readings_follow_assignment_history(_app: Application) {
     t.clock.advance(500);
     let swap = t.now();
     let machine = Machine::find(f.machine).await.unwrap().unwrap();
-    machine_channels::set(t.owner.id, &machine, Some(new), swap, &t.recorder)
-        .await
-        .unwrap();
+    machine_channels::set(
+        t.owner.id,
+        &machine,
+        Some(channel(new).await),
+        swap,
+        &t.recorder,
+    )
+    .await
+    .unwrap();
     t.run_secs(3).await;
 
     let (old, m) = (f.device, f.machine);
@@ -124,15 +130,15 @@ async fn meter_replaced_readings_follow_assignment_history(_app: Application) {
     // Old meter: on the machine before the swap, unassigned after.
     assert_eq!(
         n(format!(
-            "device_id='{old}' AND ts_ms<{swap} AND machine_id IS NOT '{m}'"
+            "channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{old}') AND ts_ms<{swap} AND machine_id IS NOT '{m}'"
         ))
         .await,
         0
     );
-    assert!(n(format!("device_id='{old}' AND ts_ms<{swap}")).await >= 3);
+    assert!(n(format!("channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{old}') AND ts_ms<{swap}")).await >= 3);
     assert_eq!(
         n(format!(
-            "device_id='{old}' AND ts_ms>={swap} AND machine_id IS NOT NULL"
+            "channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{old}') AND ts_ms>={swap} AND machine_id IS NOT NULL"
         ))
         .await,
         0
@@ -140,14 +146,14 @@ async fn meter_replaced_readings_follow_assignment_history(_app: Application) {
     // New meter: unassigned before, on the machine after.
     assert_eq!(
         n(format!(
-            "device_id='{new}' AND ts_ms<{swap} AND machine_id IS NOT NULL"
+            "channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{new}') AND ts_ms<{swap} AND machine_id IS NOT NULL"
         ))
         .await,
         0
     );
     assert!(
         n(format!(
-            "device_id='{new}' AND ts_ms>={swap} AND machine_id='{m}'"
+            "channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{new}') AND ts_ms>={swap} AND machine_id='{m}'"
         ))
         .await
             >= 3
@@ -155,14 +161,14 @@ async fn meter_replaced_readings_follow_assignment_history(_app: Application) {
     // Both meters attributed to the machine over time.
     assert_eq!(
         scalar(&format!(
-            "SELECT count(DISTINCT device_id) FROM readings WHERE machine_id='{m}'"
+            "SELECT count(DISTINCT channel_id) FROM readings WHERE machine_id='{m}'"
         ))
         .await,
         2
     );
     assert_eq!(
         scalar(&format!(
-            "SELECT count(*) FROM machine_devices WHERE machine_id='{m}'"
+            "SELECT count(*) FROM machine_channels WHERE machine_id='{m}'"
         ))
         .await,
         2

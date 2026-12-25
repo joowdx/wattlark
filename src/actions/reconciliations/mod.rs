@@ -59,7 +59,7 @@ pub struct NotDoneIn {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CycleIn {
     pub machine_id: Uuid,
-    pub device_id: Uuid,
+    pub channel_id: Uuid,
     pub started_ms: i64,
     pub ended_ms: Option<i64>,
     pub status: CycleStatus,
@@ -80,7 +80,9 @@ pub struct SpanIn {
 /// A `gap`, `relay_off`, `meter_disabled` or `meter_enabled` event of a meter.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EventIn {
-    pub device_id: Uuid,
+    pub meter_id: Uuid,
+    /// The one channel it is of; none is the whole meter.
+    pub channel_id: Option<Uuid>,
     pub kind: EventKind,
     pub cause: Option<GapCause>,
     pub started_ms: i64,
@@ -90,7 +92,8 @@ pub struct EventIn {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FittingIn {
     pub machine_id: Uuid,
-    pub device_id: Uuid,
+    pub meter_id: Uuid,
+    pub channel_id: Uuid,
     pub from_ms: i64,
     pub to_ms: Option<i64>,
 }
@@ -103,6 +106,13 @@ pub struct MachineIn {
     pub active: bool,
     #[serde(skip)]
     pub validated: bool,
+}
+
+impl EventIn {
+    /// Whether it is of what `on` measured: its channel, or its whole meter.
+    pub fn is_of(&self, on: &FittingIn) -> bool {
+        self.meter_id == on.meter_id && self.channel_id.is_none_or(|c| c == on.channel_id)
+    }
 }
 
 /// Every stored row a reconciliation reads (data-model.md "What is read"). `shifts` also holds

@@ -59,9 +59,10 @@ pub const CARRIED: &[Carried] = &[
     all("machines"),
     all("vendor_accounts"),
     all("meters"),
+    all("meter_channels"),
     Carried {
         set: &[("from_ms", NOW)],
-        ..some("machine_devices", "o.to_ms IS NULL")
+        ..some("machine_channels", "o.to_ms IS NULL")
     },
     Carried {
         // As a new item starts (021 FR-002).
@@ -160,7 +161,7 @@ pub const LEFT_OUT: &[&str] = &[
 const GONE: &[&str] = &["order_names"];
 
 /// Tables that have another name in older data, and are carried over (`old_names`).
-const RENAMED: &[&str] = &["devices"];
+const RENAMED: &[&str] = &["devices", "machine_devices"];
 
 /// The database's own.
 pub const OWN: &[&str] = &["migrations", "sqlite_sequence"];

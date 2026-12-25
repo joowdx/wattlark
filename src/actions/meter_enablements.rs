@@ -46,13 +46,13 @@ async fn set(
     }
     let written = write(actor, &meter, enabled, now_ms).await;
     recorder.reload(meter.id).await?;
-    let (meter, machine) = written?;
+    let (meter, fitted) = written?;
     if !enabled {
-        if let Some(m) = machine {
-            match journal::metering_stopped(m, meter.id, now_ms).await {
+        for on in &fitted {
+            match journal::metering_stopped(on.machine_id, on.channel_id, now_ms).await {
                 Ok(starts) => {
                     for s in starts {
-                        recorder.live().cycle(meter.id, m, s).await;
+                        recorder.live().cycle(meter.id, on.machine_id, s).await;
                     }
                 }
                 Err(e) => {
@@ -64,8 +64,8 @@ async fn set(
             meter.id,
             MeterLive {
                 shop: meter.shop_id,
-                account: Some(meter.account_id),
-                machine,
+                account: meter.account_id,
+                machine: fitted.first().map(|on| on.machine_id),
                 state: PollState::Disabled,
                 gap_cause: None,
                 since_ms: now_ms,
@@ -84,12 +84,10 @@ async fn write(
     meter: &Meter,
     enabled: bool,
     now_ms: i64,
-) -> laravel::Result<(Meter, Option<Uuid>)> {
+) -> laravel::Result<(Meter, Vec<Fitting>)> {
     transaction::write(async || {
         update!(Meter::query().filter(Meter::id.eq(meter.id)) { enabled }).await?;
-        let machine = Fitting::open_for_meter(meter.id)
-            .await?
-            .map(|a| a.machine_id);
+        let fitted = Fitting::open_for_meter(meter.id).await?;
         let (kind, action, detail) = if enabled {
             (
                 EventKind::MeterEnabled,
@@ -108,7 +106,8 @@ async fn write(
         create!(Event {
             shop_id: meter.shop_id,
             meter_id: Some(meter.id),
-            machine_id: machine,
+            channel_id: None,
+            machine_id: Fitting::only_machine(&fitted),
             kind,
             cause: None,
             started_ms: now_ms,
@@ -129,7 +128,7 @@ async fn write(
         let meter = Meter::find(meter.id)
             .await?
             .expect("updated in this transaction");
-        Ok((meter, machine))
+        Ok((meter, fitted))
     })
     .await
 }
