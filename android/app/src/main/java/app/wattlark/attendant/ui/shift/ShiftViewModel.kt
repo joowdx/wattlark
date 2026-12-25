@@ -101,7 +101,7 @@ data class ShiftScreenState(
     val busy: Boolean = false,
     val problem: ShiftProblem? = null,
     val refreshing: Boolean = false,
-    /** Receipts' photos that are still on this tablet. */
+    /** Photos of receipts and of services that are still on this tablet. */
     val photosToSend: Int = 0,
     val pictures: PriceListPictures = PriceListPictures(),
     /** The customers' names that this tablet has, by the order's id (018 FR-031). */
@@ -125,7 +125,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
             combine(container.cache.watch(Answer.ThisShop), container.figures.openShift(attendantId), asked, ::Triple)
                 .collect { (shop, shown, asked) -> _state.update { it.showing(shop?.value, shown, asked) } }
         }
-        viewModelScope.launch { container.photos.kept.collect { kept -> _state.update { it.copy(photosToSend = kept.size) } } }
+        viewModelScope.launch { container.photosWaiting.collect { waiting -> _state.update { it.copy(photosToSend = waiting) } } }
         viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
         viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.copy(names = orders.names) } } }
         load()

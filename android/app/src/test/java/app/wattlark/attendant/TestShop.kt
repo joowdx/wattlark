@@ -70,6 +70,8 @@ class TestShop(private val folder: File) : AutoCloseable {
         records,
         records,
         PhotoFiles(File(folder, "photos"), PlainCipher),
+        records,
+        PhotoFiles(File(folder, "service-photos"), PlainCipher),
         tablet,
         pinKey,
         appVersion = 3,

@@ -241,28 +241,28 @@ photo belongs to that line of the sale.
 
 ### Tablet
 
-- [ ] T038 [P] [US2] Unit tests in `$UNIT/photos/DraftPhotosTest.kt` and `$UNIT/sale/SalePhotosTest.kt`: `f021_as2_1_…`
+- [X] T038 [P] [US2] Unit tests in `$UNIT/photos/DraftPhotosTest.kt` and `$UNIT/sale/SalePhotosTest.kt`: `f021_as2_1_…`
   what Confirm says and which line it leads to; `f021_as2_2_…` one tap skips, and the next tap on the item joins that
   line; `f021_as2_3_…` an item that asks nothing takes no more taps; `f021_as2_4_…` take, look, remove, take again, 5 at
   most; `f021_as2_5_…` each tap makes a new line; `f021_as2_6_…` nothing is left after removing the line or leaving the
   sale; `f021_as2_8_…` the reason, and that it goes when a photo is taken after all; a package asks for each item in it
-- [ ] T039 [P] [US2] Unit tests in `$UNIT/photos/ServicePhotoStoreTest.kt` and `$UNIT/photos/PhotoSenderTest.kt`:
+- [X] T039 [P] [US2] Unit tests in `$UNIT/photos/ServicePhotoStoreTest.kt` and `$UNIT/photos/PhotoSenderTest.kt`:
   `f021_as2_7_…` recorded offline and sent later, after the records and one at a time, together with receipt photos;
   each answer of the server; a full tablet records the sale with `space`; files without a row are removed at the start;
   an unsent one is erased 30 days after a sale without an order, and any other after 90 days (research R16)
-- [ ] T040 [US2] The table `service_photos` of the tablet in `$APP/records/ShopDb.kt`, with the upgrade from version 7's
+- [X] T040 [US2] The table `service_photos` of the tablet in `$APP/records/ShopDb.kt`, with the upgrade from version 7's
   file tested in `$DEVICE/ShopDbTest.kt`, saved with the record; `$APP/photos/ServicePhotoStore.kt` over
   `$APP/photos/PhotoFiles.kt`. Needs T039
-- [ ] T041 [US2] `$APP/photos/PhotoSender.kt` sends both kinds, with the call in `$APP/api/AttendantApi.kt` and the
+- [X] T041 [US2] `$APP/photos/PhotoSender.kt` sends both kinds, with the call in `$APP/api/AttendantApi.kt` and the
   wiring in `$APP/AppContainer.kt`; the number in `$APP/ui/components/AccountSheet.kt` counts both. Needs T037, T040
-- [ ] T042 [US2] The photos of an open sale, in memory and made smaller at once by `$APP/photos/SmallerPicture.kt`, in
+- [X] T042 [US2] The photos of an open sale, in memory and made smaller at once by `$APP/photos/SmallerPicture.kt`, in
   `$APP/photos/DraftPhotos.kt`; what the screen does with them in `$APP/ui/sale/SalePhotos.kt`, beside
   `$APP/ui/sale/SaleViewModel.kt`, which must not grow. Confirm writes the files, then the record. Needs T031, T038,
   T040
-- [ ] T043 [US2] The camera of a photo in `$APP/ui/camera/ServicePhotoCamera.kt`, opened by
+- [X] T043 [US2] The camera of a photo in `$APP/ui/camera/ServicePhotoCamera.kt`, opened by
   `$APP/ui/sale/SaleScreen.kt`: the title, Take, Done, Skip, the small ones, and "Record without a photo?", as in
   `contracts/app-ui.md` "Selling". There is no way to the gallery. Needs T012, T042
-- [ ] T044 [US2] Photos on the line in `$APP/ui/components/SaleLine.kt` and `SaleSheet.kt`: small ones, one more, large
+- [X] T044 [US2] Photos on the line in `$APP/ui/components/SaleLine.kt` and `SaleSheet.kt`: small ones, one more, large
   with Take again and Remove, and "Needs a photo"; the words in `$WORDS`; "Recorded without its photos. The tablet is
   full." in `$APP/ui/sale/SaleOverScreen.kt`. Needs T043
 - [ ] T045 [US2] Device tests in `$DEVICE/ServicePhotoTest.kt`: a sale with two photos from tap to record; the camera

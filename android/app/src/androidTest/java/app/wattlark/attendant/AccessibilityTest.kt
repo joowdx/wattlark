@@ -339,6 +339,34 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
+    fun f021_as2_4_the_camera_of_a_photo_and_the_photos_on_the_line() {
+        shop.answer("GET catalogue", ServicePhotoTest.CATALOGUE)
+        large { HomeScreen(shop.container, finder = ServicePhotoTest.inPlaceOfCamera()) }
+        find(spoken("Shoe cleaning"))
+        tap(spoken("Shoe cleaning"))
+        see("Photo of Shoe cleaning")
+        check()
+        tap(button("The camera does not work"))
+        see("Record without a photo?")
+        check()
+        tap(sheetButton("Cancel"))
+        tap(hasContentDescription("Back to the sale"))
+        tap(button("Pay"))
+        find(hasContentDescription("Shoe cleaning needs a photo"))
+        check()
+        tap(hasContentDescription("Shoe cleaning needs a photo"))
+        repeat(2) { tap(button(ServicePhotoTest.TAKE)) }
+        see(hasContentDescription("Photo 2 of 2, Shoe cleaning"))
+        check()
+        tap(button("Done"))
+        find(hasContentDescription("Photo 1 of 2, Shoe cleaning"))
+        check()
+        tap(hasContentDescription("Photo 1 of 2, Shoe cleaning"))
+        see(button("Take again"))
+        check()
+    }
+
+    @Test
     fun sc009_the_bar_and_what_waits() {
         shop.keepContact()
         shop.answer("POST contact", TestShop.NOT_RECORDING)

@@ -42,6 +42,10 @@ import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.R
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.records.ShownShift
+import app.wattlark.attendant.sale.AskingItem
+import app.wattlark.attendant.ui.camera.BackCamera
+import app.wattlark.attendant.ui.camera.PhotoFinder
+import app.wattlark.attendant.ui.camera.ServicePhotoCamera
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.ScreenMargin
@@ -79,11 +83,12 @@ import app.wattlark.attendant.ui.stock.StockViewModel
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
 import app.wattlark.attendant.ui.theme.MOTION_MS
 
-/** After sign-in: the tabs. Without a shift only the queue works; the others open one (014 research R18). [camera] photographs receipts. */
+/** After sign-in: the tabs. Without a shift only the queue works; the others open one (014 research R18). [camera] photographs receipts, [finder] what is sold. */
 @Composable
 fun HomeScreen(
     container: AppContainer,
     camera: TakePhoto = { onTaken, onRefused, onBack -> ReceiptCamera(onTaken, onRefused, onBack) },
+    finder: PhotoFinder = { enabled, onTaken, onRefused -> BackCamera(enabled, onTaken, onRefused) },
 ) {
     val shiftViewModel = viewModel { ShiftViewModel(container) }
     val state by shiftViewModel.state.collectAsStateWithLifecycle()
@@ -94,7 +99,7 @@ fun HomeScreen(
             ShiftView.Loading -> WithOfflineBar { Skeleton(48, 116, 72, 72, modifier = Modifier.topInset().padding(ScreenMargin)) }
             ShiftView.Unreachable -> WithOfflineBar { Unreachable(onRetry = shiftViewModel::load) }
             is ShiftView.Closed -> ShiftClosedScreen(view.closing, view.kept, checkNotNull(state.shop), onDone = shiftViewModel::finishClosed)
-            ShiftView.NoShift, is ShiftView.Open -> Home(container, (view as? ShiftView.Open)?.shown, state, shiftViewModel, camera)
+            ShiftView.NoShift, is ShiftView.Open -> Home(container, (view as? ShiftView.Open)?.shown, state, shiftViewModel, camera, finder)
         }
     }
 }
@@ -102,6 +107,9 @@ fun HomeScreen(
 /** A full screen over the tabs. */
 private sealed interface Over {
     data object Sale : Over
+
+    /** Right after a tap on an item that asks for a photo, or from its line. */
+    data class Photo(val item: AskingItem, val canTake: Boolean) : Over
 
     data object Count : Over
 
@@ -114,7 +122,14 @@ private sealed interface Over {
 
 /** The tabs, or the sale, a payment or a count over all of them; nothing behind an open one reads or moves. */
 @Composable
-private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreenState, shiftViewModel: ShiftViewModel, camera: TakePhoto) {
+private fun Home(
+    container: AppContainer,
+    shown: ShownShift?,
+    state: ShiftScreenState,
+    shiftViewModel: ShiftViewModel,
+    camera: TakePhoto,
+    finder: PhotoFinder,
+) {
     val shop = state.shop ?: return
     val saleViewModel = viewModel { SaleViewModel(container) }
     val sale by saleViewModel.state.collectAsStateWithLifecycle()
@@ -136,6 +151,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
     val motion = LocalMotionAllowed.current
     val numbered = sale.recorded?.run { order?.let { Over.Number(this, it) } }
     val payment = (queue.sheet as? QueueSheet.Payment)?.let { sheet -> queue.open?.let { Over.Payment(it, sheet) } }
+    val photo = sale.photographed?.let { Over.Photo(it, sale.canTakePhoto) }
     UndoAndRecorded(sale, saleViewModel, shop.currency, snackbar)
 
     AnimatedContent(
@@ -143,6 +159,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
             numbered != null -> numbered
             payment != null -> payment
             shown == null -> null
+            photo != null -> photo
             sale.sheetOpen -> Over.Sale
             stock.counting -> Over.Count
             else -> null
@@ -159,6 +176,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
     ) { over ->
         when (over) {
             Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, icon, snackbar, camera) }
+            is Over.Photo -> WithOfflineBar { ServicePhotoCamera(over.item, over.canTake, saleViewModel.photos, finder) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
             is Over.Payment -> WithOfflineBar {
                 TakePaymentScreen(

@@ -2,13 +2,9 @@ package app.wattlark.attendant.ui.pay
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,28 +19,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsPropertyKey
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toOffset
 import app.wattlark.attendant.R
 import app.wattlark.attendant.pay.FoundNumber
 import app.wattlark.attendant.pay.ReceiptReader
@@ -54,11 +36,9 @@ import app.wattlark.attendant.photos.smallerPicture
 import app.wattlark.attendant.photos.textLines
 import app.wattlark.attendant.ui.components.BackBar
 import app.wattlark.attendant.ui.components.BusyIndicator
-import app.wattlark.attendant.ui.components.NoticeText
+import app.wattlark.attendant.ui.components.EnlargeablePhoto
 import app.wattlark.attendant.ui.components.OutlinedPill
-import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
-import app.wattlark.attendant.ui.components.rememberPicture
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.sale.TakenReceipt
 import app.wattlark.attendant.ui.theme.AppColors
@@ -67,10 +47,6 @@ import kotlinx.coroutines.withContext
 
 /** Of the height on a tall screen; the number stays in view under it. */
 private const val PHOTO_HEIGHT = 0.45f
-private const val MOST_ENLARGED = 5f
-
-/** How many times larger the photo is shown than it fits, for the tests. */
-val Enlarged = SemanticsPropertyKey<Float>("Enlarged")
 
 /** Reads [picture] on the tablet, with or without a connection (015 AS8-7). Back forgets it. */
 @Composable
@@ -102,7 +78,7 @@ fun CheckNumberScreen(receipt: TakenReceipt, model: PayModel, actions: PayAction
             val height = if (wide) maxHeight else maxHeight * PHOTO_HEIGHT
             BesideOrBelow(
                 wide = wide,
-                first = { EnlargeablePhoto(receipt.photo, height) },
+                first = { EnlargeablePhoto(receipt.photo.jpeg, stringResource(R.string.photo_title), Modifier.height(height)) },
                 rest = { NumberToCompare(receipt, model, actions, onTakeAgain) },
                 foot = {
                     WideButton(stringResource(R.string.pay_use_number), actions.onUseNumber, FootPadding, enabled = ReferenceNumber.of(model.reference) != null)
@@ -150,37 +126,3 @@ private fun NumberChoice(numbers: List<FoundNumber>, picked: String?, onPick: (S
             }
         }
     }
-
-/** All of the photo; two fingers enlarge it, and then one moves it. */
-@Composable
-private fun EnlargeablePhoto(photo: ReceiptPhoto, height: Dp) {
-    val picture = rememberPicture(photo.jpeg) ?: return
-    var scale by remember(photo) { mutableFloatStateOf(1f) }
-    var offset by remember(photo) { mutableStateOf(Offset.Zero) }
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val fingers = rememberTransformableState { centroid, zoom, pan, _ ->
-        val before = scale
-        scale = (scale * zoom).coerceIn(1f, MOST_ENLARGED)
-        // What is between the fingers stays between them.
-        val fromCentre = if (centroid.isSpecified) centroid - size.center.toOffset() else Offset.Zero
-        val moved = fromCentre - (fromCentre - offset) * (scale / before) + pan
-        val farthest = Offset(size.width.toFloat(), size.height.toFloat()) * ((scale - 1) / 2)
-        offset = Offset(moved.x.coerceIn(-farthest.x, farthest.x), moved.y.coerceIn(-farthest.y, farthest.y))
-    }
-    Box(modifier = Modifier.fillMaxWidth().height(height).clipToBounds().onSizeChanged { size = it }) {
-        Image(
-            picture,
-            stringResource(R.string.photo_title),
-            modifier = Modifier
-                .fillMaxSize()
-                .transformable(fingers, canPan = { scale > 1f })
-                .semantics { this[Enlarged] = scale }
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                },
-        )
-    }
-}

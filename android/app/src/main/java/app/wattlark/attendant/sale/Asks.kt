@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.NoPhoto
+import app.wattlark.attendant.photos.DraftPhotos
 
 // What a sale still lacks of what its items ask for (021 FR-007, FR-011). The server decides the same,
 // and both are tested over tests/fixtures/sale_asks.json.
@@ -30,11 +31,23 @@ fun List<Asking>.lacking(name: String?): List<Lack> {
 
 private val Asking.lacksPhoto: Boolean get() = photo == Asks.Required && photos == 0 && noPhoto == null
 
-/** A package leaves it to its parts. */
-val DraftLine.asking: List<Asking>
-    get() = if (item.kind == ItemKind.Package) parts.mapNotNull { it.item?.asking } else listOf(item.asking)
+/** Where a photo belongs in the sale on screen: to a line, or to the part of a package at this place among its parts. */
+data class PhotoPlace(val lineId: Int, val part: Int? = null)
 
-private val CatalogueItem.asking get() = Asking(asksPhoto, asksName)
+/** An item of the sale on screen that asks for itself, with the photos it has. */
+data class AskingItem(val place: PhotoPlace, val item: CatalogueItem, val photos: DraftPhotos) {
+    val asking get() = Asking(item.asksPhoto, item.asksName, photos.taken.size, photos.noPhoto)
+    val asksPhoto: Boolean get() = item.asksPhoto != Asks.No
+    val lacksPhoto: Boolean get() = asking.lacksPhoto
+}
+
+/** A package leaves it to its parts. */
+val DraftLine.askingItems: List<AskingItem>
+    get() = if (item.kind == ItemKind.Package) {
+        parts.mapIndexedNotNull { at, part -> part.item?.let { AskingItem(PhotoPlace(id, at), it, part.photos) } }
+    } else {
+        listOf(AskingItem(PhotoPlace(id), item, photos))
+    }
 
 /** These parts, whose items ask for what they asked for in the parts [before]. */
 internal fun List<DraftPart>.askingAs(before: List<DraftPart>): List<DraftPart> {

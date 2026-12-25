@@ -20,11 +20,13 @@ fun HomeAccountSheet(container: AppContainer, icon: ShopPicture?, onSignOut: () 
     val session by container.session.state.collectAsStateWithLifecycle()
     val phone by container.deviceStore.phone.collectAsStateWithLifecycle(null)
     val highlight by container.displayStore.highlight.collectAsStateWithLifecycle(Highlight.Green)
+    val photosWaiting by container.photosWaiting.collectAsStateWithLifecycle(0)
     val scope = rememberCoroutineScope()
     AccountSheet(
         name = (session as? SessionState.Active)?.user?.name.orEmpty(),
         place = phone?.let { stringResource(R.string.signin_phone, it.name, it.shop.name) }.orEmpty(),
         icon = icon,
+        photosWaiting = photosWaiting,
         highlight = highlight,
         onHighlight = { scope.launch { container.displayStore.choose(it) } },
         onLock = {

@@ -1,6 +1,7 @@
 package app.wattlark.attendant.ui.sale
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,9 @@ private fun Recorded(sale: RecordedSale, currency: String) = Column(horizontalAl
         style = MaterialTheme.typography.bodySmall,
         color = AppColors.SecondaryText,
     )
-    if (sale.photoLost) {
-        Text(stringResource(R.string.photo_not_saved), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning)
-    }
+    if (sale.photoLost) Lost(R.string.photo_not_saved)
+    if (sale.servicePhotosLost) Lost(R.string.service_photo_tablet_full)
 }
+
+@Composable
+private fun Lost(@StringRes said: Int) = Text(stringResource(said), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning)

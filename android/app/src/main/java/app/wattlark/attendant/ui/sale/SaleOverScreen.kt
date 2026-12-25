@@ -7,13 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.ui.components.LargePhoto
+import app.wattlark.attendant.ui.components.LinePhotos
 import app.wattlark.attendant.ui.components.SaleSheet
 import app.wattlark.attendant.ui.components.SaleSheetActions
 import app.wattlark.attendant.ui.components.SaleSheetModel
@@ -34,7 +38,20 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
         var opened by rememberSaveable { mutableStateOf<Pair<String, Int>?>(null) }
         val line = state.lines.firstOrNull { it.key == opened?.first }
         val choice = opened?.let { (_, place) -> line?.parts?.getOrNull(place) }?.takeIf { it.choice != null }
-        SaleSheet(state.sheetModel(shop), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
+        var photo by remember { mutableStateOf<ServicePhoto?>(null) }
+        photo?.let { large ->
+            val item = state.askingItems.firstOrNull { large in it.photos.taken } ?: return@let
+            LargePhoto(
+                large,
+                item,
+                onTakeAgain = { viewModel.photos.again(item.place, large) },
+                onRemove = { viewModel.photos.remove(item.place, large) },
+                onBack = { photo = null },
+            )
+            return
+        }
+        val photos = LinePhotos(state.photoNeeded, state.hasRoomForPhoto, onTake = { viewModel.photos.open(it.place) }, onOpen = { photo = it })
+        SaleSheet(state.sheetModel(shop, photos), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
         if (line != null && choice != null) {
             PickSheet(
                 choice,
@@ -65,7 +82,11 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
     val recorded = state.recorded?.takeIf { it.order == null }
     val recordedText = recorded?.let {
         val said = if (it.kept) stringResource(R.string.saved_on_tablet) else stringResource(R.string.sale_recorded, formatMoney(it.totalMinor, currency))
-        if (it.photoLost) "$said. ${stringResource(R.string.photo_not_saved)}" else said
+        val lost = listOfNotNull(
+            if (it.photoLost) stringResource(R.string.photo_not_saved) else null,
+            if (it.servicePhotosLost) stringResource(R.string.service_photo_tablet_full) else null,
+        )
+        if (lost.isEmpty()) said else "$said. ${lost.joinToString(" ")}"
     }
     LaunchedEffect(recorded) {
         recordedText ?: return@LaunchedEffect
@@ -75,19 +96,20 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
 }
 
 @Composable
-private fun SaleScreenState.sheetModel(shop: Shop) = SaleSheetModel(
+private fun SaleScreenState.sheetModel(shop: Shop, photos: LinePhotos) = SaleSheetModel(
     lines = lines,
     payment = payment,
     totalMinor = totalMinor,
     currency = shop.currency,
     busy = busy,
     canConfirm = canConfirm,
-    problem = copy(problem = problem.takeUnless { it is SaleProblem.NameNeeded }).problemText(shop),
+    problem = copy(problem = problem.takeUnless { it is SaleProblem.NameNeeded || it is SaleProblem.PhotoNeeded }).problemText(shop),
     makesOrder = makesOrder,
     name = name,
     asksName = asksName,
-    nameNeeded = (problem as? SaleProblem.NameNeeded)?.takeIf { lacksName },
+    nameNeeded = (problem as? SaleProblem.NameNeeded)?.takeIf { lack is SaleProblem.NameNeeded },
     offeredNames = offeredNames,
+    photos = photos,
 )
 
 @Composable
@@ -116,6 +138,7 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
             SaleProblem.NoOpenShift -> stringResource(R.string.sale_problem_no_open_shift)
             SaleProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
             is SaleProblem.NameNeeded -> stringResource(R.string.sale_name_needed)
+            is SaleProblem.PhotoNeeded -> stringResource(R.string.sale_photo_needed, it.item)
             is SaleProblem.ReferenceUsed -> usedReferenceText(it.used, shop)
             is SaleProblem.Refused -> it.message ?: stringResource(R.string.problem_refused)
         }

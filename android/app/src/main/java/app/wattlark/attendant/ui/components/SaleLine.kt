@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SwipeableLine(line: DraftLine, currency: String, actions: SaleSheetActions) {
+fun SwipeableLine(line: DraftLine, currency: String, photos: LinePhotos, actions: SaleSheetActions) {
     val threshold = SwipeToDismissBoxDefaults.positionalThreshold
     // Not saved, so a line that Undo brings back is not still swiped away.
     val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
@@ -63,6 +63,7 @@ fun SwipeableLine(line: DraftLine, currency: String, actions: SaleSheetActions) 
         Column {
             LineRow(line, currency, actions)
             if (line.parts.isNotEmpty()) InPackage(line, currency, onChoice = { actions.onChoice(line, it) })
+            PhotosOfLine(line, photos)
         }
     }
 }

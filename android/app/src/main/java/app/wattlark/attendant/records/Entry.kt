@@ -3,6 +3,7 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.PhotoNote
@@ -13,6 +14,7 @@ import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
 import app.wattlark.attendant.api.SaleLineRequest
 import app.wattlark.attendant.api.SalePartRequest
+import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import java.util.UUID
@@ -85,6 +87,13 @@ val Entry.moneyMinor: Long?
 /** The photo of its receipt, for a sale or a payment that has one. */
 val Entry.photo: PhotoNote? get() = (paid as? Paid.By)?.photo
 
+/** The photos of what was sold, on its lines and in its packages. */
+val Entry.servicePhotos: SoldPhotos?
+    get() = (this as? Entry.SaleMade)?.run {
+        val taken = lines.flatMap { line -> line.photos + line.parts.flatMap { it.photos } }
+        SoldPhotos(taken.map { it.sha256 }.toSet(), ofOrder = number != null).takeIf { taken.isNotEmpty() }
+    }
+
 /** The customer's name, which goes beside the record's data and is never kept with it on the server. */
 val Entry.customer: String?
     get() = when (this) {
@@ -133,6 +142,9 @@ sealed interface Entry {
             val tracked: Boolean = false,
             val asksPhoto: Asks = Asks.No,
             val asksName: Asks = Asks.No,
+            val photos: List<SoldPhoto> = emptyList(),
+            /** Why there is none, when one is required. */
+            val noPhoto: NoPhoto? = null,
         ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
@@ -149,6 +161,8 @@ sealed interface Entry {
             val tracked: Boolean = false,
             val asksPhoto: Asks = Asks.No,
             val asksName: Asks = Asks.No,
+            val photos: List<SoldPhoto> = emptyList(),
+            val noPhoto: NoPhoto? = null,
         )
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
@@ -302,6 +316,6 @@ fun KeptRecord.entry(): Entry? = try {
 }
 
 private fun Entry.SaleMade.Line.request() =
-    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked)
+    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto)
 
-private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked)
+private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked, photos, noPhoto)

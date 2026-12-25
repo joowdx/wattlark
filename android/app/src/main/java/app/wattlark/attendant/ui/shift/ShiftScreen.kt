@@ -124,7 +124,7 @@ private fun ShiftHead(shown: ShownShift, state: ShiftScreenState, shop: Shop, vi
         val expected = stringResource(R.string.shift_expected_cash, formatMoney(shown.expectedMinor, shop.currency))
         Fact((listOf(expected) + shown.methods.map { "${it.name} ${formatMoney(it.totalMinor, shop.currency)}" }).joinToString(" · "))
         if (waiting > 0) Fact(pluralStringResource(R.plurals.shift_includes_waiting, waiting, waiting))
-        if (photosToSend > 0) Fact(pluralStringResource(R.plurals.shift_photos_waiting, photosToSend, photosToSend))
+        if (photosToSend > 0) Fact(pluralStringResource(R.plurals.photos_waiting, photosToSend, photosToSend))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

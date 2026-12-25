@@ -10,6 +10,7 @@ import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.MemoryRecordStore
 import app.wattlark.attendant.records.RecordState
+import app.wattlark.attendant.records.SoldPhotos
 import app.wattlark.attendant.records.TabletEnrolment
 import java.io.File
 import java.io.IOException
@@ -32,7 +33,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/** Photos go to the server after their sales (015 AS8-7, contracts/attendant-api.md `POST /receipt-photos`). */
+/** Photos go to the server after their sales (015 AS8-7, contracts/attendant-api.md `POST /receipt-photos`; 021 `POST /service-photos`). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhotoSenderTest {
     @get:Rule
@@ -43,6 +44,7 @@ class PhotoSenderTest {
     private val sent = mutableListOf<Sent>()
     private var answer: suspend (String) -> ApiResult<Unit> = { STORED }
     private lateinit var photos: PhotoStore
+    private lateinit var services: ServicePhotoStore
 
     private class Sent(val enrolment: TabletEnrolment, val key: String, val jpeg: ByteArray)
 
@@ -212,6 +214,71 @@ class PhotoSenderTest {
         assertTrue(photos.kept.first().isEmpty())
     }
 
+    @Test
+    fun f021_as2_7_photos_of_services_go_after_the_records_one_at_a_time_and_together_with_receipts() = runTest {
+        val sale = serviced("s1", RecordState.Waiting, "left shoe", "right shoe")
+        photographed("r1")
+        val first = CompletableDeferred<Unit>()
+        answer = {
+            first.await()
+            STORED
+        }
+        opened()
+        assertEquals("the sale goes first", emptyList<String>(), sentKeys())
+
+        records.sent(sale)
+        runCurrent()
+        assertEquals("one at a time", listOf("r1"), sentKeys())
+        first.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("photo of r1", "left shoe", "right shoe"), sent.map { it.jpeg.decodeToString() })
+        assertEquals("both of the sale's record", listOf("r1", "s1", "s1"), sentKeys())
+        assertTrue("the server has them", services.kept.first().isEmpty())
+        assertTrue(files("service-photos").isEmpty())
+    }
+
+    @Test
+    fun f021_as2_7_each_answer_of_the_server_erases_the_copy_or_keeps_it_for_later() = runTest {
+        val answers = mapOf(
+            "stored" to STORED,
+            "differs" to refused(409, ErrorCode.PhotoDiffers),
+            "not needed" to refused(410, ErrorCode.NotNeeded),
+            "held" to refused(404, ErrorCode.SaleUnknown),
+            "after it" to STORED,
+        )
+        answers.keys.forEach { serviced(it, null, "photo of $it") }
+        answer = answers::getValue
+        opened()
+
+        assertEquals(answers.keys.toList(), sentKeys())
+        assertEquals(listOf("held"), services.kept.first().map { it.key })
+        assertEquals(1, files("service-photos").size)
+
+        answer = { STORED }
+        advanceTimeBy(2.seconds)
+        assertTrue(services.kept.first().isEmpty())
+    }
+
+    @Test
+    fun f021_as2_7_without_an_answer_photos_of_services_stay() = runTest {
+        serviced("s1", null, "left shoe", "right shoe")
+        answer = { ApiResult.Unreachable(IOException()) }
+        opened()
+
+        assertEquals("the second would get no answer either", 1, sent.size)
+        assertEquals(2, services.kept.first().size)
+    }
+
+    /** As [photographed], for a sale with [pictures] of what was sold. */
+    private suspend fun TestScope.serviced(key: String, state: RecordState?, vararg pictures: String): KeptRecord {
+        val taken = pictures.map { ServicePhoto(it.toByteArray(), takenMs = 0) }
+        serviceStore().keep(key, taken)
+        val sold = SoldPhotos(taken.map { it.sha256 }.toSet(), ofOrder = false)
+        val made = newRecord(key, boot = tablet.boot, elapsedMs = tablet.elapsed)
+        return records.add(enrolment(), made, RecordState.Waiting, servicePhotos = sold).also { if (state == null) records.sent(it) }
+    }
+
     /** The photo of a sale that the server has, unless [state] says that its record is still here. */
     private suspend fun TestScope.photographed(key: String, state: RecordState? = null): KeptRecord {
         val photo = ReceiptPhoto("photo of $key".toByteArray())
@@ -230,9 +297,19 @@ class PhotoSenderTest {
         return photos
     }
 
-    private fun TestScope.sender() = PhotoSender(records, store()) { enrolment, key, jpeg ->
+    private fun TestScope.serviceStore(): ServicePhotoStore {
+        if (!::services.isInitialized) {
+            val clock = MadeClock(records, tablet, backgroundScope)
+            services = ServicePhotoStore(PhotoFiles(File(root.root, "service-photos"), PlainCipher), records, clock, StandardTestDispatcher(testScheduler))
+        }
+        return services
+    }
+
+    private fun TestScope.sender() = PhotoSender(records, listOf(SentPhotos(store(), ::send), SentPhotos(serviceStore(), ::send)))
+
+    private suspend fun send(enrolment: TabletEnrolment, key: String, jpeg: ByteArray): ApiResult<Unit> {
         sent += Sent(enrolment, key, jpeg)
-        answer(key)
+        return answer(key)
     }
 
     /** Sends as long as the test runs. */
@@ -243,7 +320,7 @@ class PhotoSenderTest {
 
     private fun sentKeys() = sent.map { it.key }
 
-    private fun files() = File(root.root, "photos").listFiles()!!.toList()
+    private fun files(folder: String = "photos") = File(root.root, folder).listFiles().orEmpty().toList()
 
     private companion object {
         val STORED = ApiResult.Ok(Unit)

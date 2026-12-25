@@ -1,0 +1,153 @@
+package app.wattlark.attendant.ui.sale
+
+import app.wattlark.attendant.api.Asks
+import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.CatalogueItem
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.Machine
+import app.wattlark.attendant.api.machine
+import app.wattlark.attendant.pay.ShownCode
+import app.wattlark.attendant.photos.ServicePhoto
+import app.wattlark.attendant.sale.AskingItem
+import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.Lack
+import app.wattlark.attendant.sale.PhotoPlace
+import app.wattlark.attendant.sale.askingItems
+import app.wattlark.attendant.sale.asksName
+import app.wattlark.attendant.sale.lacking
+import app.wattlark.attendant.sale.lineOf
+import app.wattlark.attendant.sale.missingPick
+import app.wattlark.attendant.sale.packagesChanged
+import app.wattlark.attendant.sale.pricedBy
+import app.wattlark.attendant.ui.components.Status
+
+/** The kind chips: All · Packages · Wash · Dry · Services · Products. */
+enum class KindFilter(val kind: ItemKind?) {
+    All(null),
+    Packages(ItemKind.Package),
+    Wash(ItemKind.Washer),
+    Dry(ItemKind.Dryer),
+    Services(ItemKind.Service),
+    Products(ItemKind.Product),
+}
+
+sealed interface SaleProblem {
+    data object NoOpenShift : SaleProblem
+
+    /** Nothing was kept; the sale stays on screen. */
+    data object TabletFull : SaleProblem
+
+    /** Not one object: each try leads to the name again. */
+    class NameNeeded : SaleProblem
+
+    /** As [NameNeeded], to the photo of [item]. */
+    class PhotoNeeded(val place: PhotoPlace, val item: String) : SaleProblem
+
+    data class ReferenceUsed(val used: UsedReference) : SaleProblem
+
+    /** Any other refusal (`invalid`, `reference_used`, ...): the server's own words. */
+    data class Refused(val message: String?) : SaleProblem
+}
+
+/** [kept] when the sale is on the tablet and still has to be sent; [order] when it had a wash or a dry. */
+data class RecordedSale(
+    val totalMinor: Long,
+    val kept: Boolean,
+    val photoLost: Boolean = false,
+    val order: NewOrder? = null,
+    /** There was no room for the photos of what was sold. */
+    val servicePhotosLost: Boolean = false,
+)
+
+/** What the attendant writes on the bag; [owedMinor] when the order is to be paid later. */
+data class NewOrder(val number: Long, val name: String?, val owedMinor: Long?)
+
+data class SaleScreenState(
+    val catalogue: Catalogue? = null,
+    /** Without the server: when the prices on screen were received. */
+    val pricesFromMs: Long? = null,
+    val offline: Boolean = false,
+    /** The units on hand are this tablet's, not the shop's. */
+    val unitsAreOwn: Boolean = false,
+    val loading: Boolean = true,
+    val refreshing: Boolean = false,
+    val filter: KindFilter = KindFilter.All,
+    val lines: List<DraftLine> = emptyList(),
+    val payment: SalePayment = SalePayment(),
+    /** As typed, for the bag. */
+    val name: String = "",
+    private val namesInQueue: List<String> = emptyList(),
+    private val nextNumber: Long? = null,
+    val sheetOpen: Boolean = false,
+    val busy: Boolean = false,
+    val banner: Status? = null,
+    val problem: SaleProblem? = null,
+    val removed: DraftLine? = null,
+    val recorded: RecordedSale? = null,
+    val photographing: Photographing? = null,
+) {
+    /** Packages only in a shop that has them. */
+    val filters: List<KindFilter>
+        get() = KindFilter.entries.filter { it != KindFilter.Packages || catalogue?.items.orEmpty().any { item -> item.kind == ItemKind.Package } }
+    val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
+    val count: Long get() = lines.sumOf { it.quantity }
+    val totalMinor: Long get() = lines.sumOf { it.totalMinor }
+
+    /** The code on the payment screen, for the total as it is now. */
+    val code: ShownCode? get() = payment.code(totalMinor)
+    val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && missingPick == null && payment.isComplete
+
+    /** A choice whose product is gone: another must be picked before the sale is recorded. */
+    val missingPick: String? get() = lines.missingPick
+
+    /** Only washes and dries make an order (014 FR-001), also those in a package. */
+    val makesOrder: Boolean get() = lines.any { it.makesOrder }
+
+    /** Whether the bag needs a name, by the strictest of what is sold (021 FR-011). */
+    val asksName: Asks get() = askingItems.map { it.asking }.asksName
+
+    /** The first of what the items ask for and the sale does not have. */
+    val lack: SaleProblem?
+        get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
+            is Lack.Photo -> askingItems[first.at].let { SaleProblem.PhotoNeeded(it.place, it.item.name) }
+            Lack.Name -> SaleProblem.NameNeeded()
+            null -> null
+        }
+
+    /** Where a tap on Confirm led to, while it is still missing. */
+    val photoNeeded: SaleProblem.PhotoNeeded? get() = problem as? SaleProblem.PhotoNeeded
+
+    /** What the camera is open for. */
+    val photographed: AskingItem? get() = photographing?.let { turn -> askingItems.firstOrNull { it.place == turn.place } }
+    val canTakePhoto: Boolean get() = photographing?.replacing != null || hasRoomForPhoto && photographed?.photos?.areAll == false
+    val hasRoomForPhoto: Boolean get() = servicePhotos.size < MOST_PHOTOS
+    val servicePhotos: List<ServicePhoto> get() = askingItems.flatMap { it.photos.taken }
+    val askingItems: List<AskingItem> get() = lines.flatMap { it.askingItems }
+
+    /** Names in the queue that hold what is typed: a customer who buys one more dry is there already. */
+    val offeredNames: List<String>
+        get() = if (name.isBlank()) emptyList() else namesInQueue.filter { it.contains(name.trim(), ignoreCase = true) && it != name.trim() }.take(NAMES_OFFERED)
+
+    /** An order needs its number before the sale is recorded. */
+    fun canAdd(item: CatalogueItem): Boolean = nextNumber != null || catalogue?.lineOf(item)?.makesOrder != true
+
+    fun machinesFor(item: CatalogueItem): List<Machine> = catalogue?.machines.orEmpty().filter { it.kind == item.kind.machine }
+}
+
+private const val NAMES_OFFERED = 3
+
+/** Of what is sold in one sale (021 FR-005). */
+private const val MOST_PHOTOS = 20
+
+/** Once a method is chosen the prices stay: the customer may already be paying the total on screen. So does a package under the camera. */
+internal fun SaleScreenState.withPricesOfNow() = if (payment.method == null && photographing == null) withLines(lines.pricedBy(catalogue)) else this
+
+/** A sale that no longer makes an order cannot be paid later. The banner stands while a package differs from what was shown. */
+internal fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
+    val settled = now.isEmpty() || lines.packagesChanged
+    val changed = copy(
+        lines = now,
+        banner = if (now.packagesChanged) Status.PricesChanged else banner.takeUnless { it == Status.PricesChanged && settled },
+    )
+    return if (payment.isLater && !changed.makesOrder) changed.copy(payment = payment.cash()) else changed
+}

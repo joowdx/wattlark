@@ -1,0 +1,208 @@
+package app.wattlark.attendant
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.provider.MediaStore
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.photos.PhotoFiles
+import app.wattlark.attendant.ui.camera.PhotoFinder
+import app.wattlark.attendant.ui.home.HomeScreen
+import java.util.Random
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The photos of what is sold, from the tap on the item to the record (021 US2). */
+@RunWith(AndroidJUnit4::class)
+class ServicePhotoTest : ScreenTest() {
+    @Before
+    fun asksForPhotos() {
+        shop.answer("GET catalogue", CATALOGUE)
+        shop.answer("POST records/sale", TestShop.SALE)
+        shop.answer("POST service-photos", "{}", 201)
+    }
+
+    @Test
+    fun f021_as2_1_a_sale_with_two_photos_from_the_tap_to_the_record() {
+        shop.keepContact()
+        sell("Shoe cleaning")
+        see("Photo of Shoe cleaning").assertIsDisplayed()
+        see(button("The camera does not work"))
+
+        tap(button(TAKE))
+        see(photo(1, of = 1))
+        gone(button("The camera does not work"))
+        tap(button(TAKE))
+        see(photo(2, of = 2))
+        tap(button("Done"))
+        tap(button("Pay"))
+        see(photo(1, of = 2))
+        see(photo(2, of = 2))
+        assertEquals("nothing is kept before Confirm", emptyList<String>(), kept.keys)
+        tap(button("Confirm ₱ 250.00"))
+
+        sent("POST service-photos", times = 2)
+        val photos = soldLine()["photos"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(2, photos.map { it["sha256"]!!.jsonPrimitive.content }.toSet().size)
+        assertTrue(photos.all { it["before_ms"]!!.jsonPrimitive.content.toLong() in 0..86_400_000 })
+        assertNull(soldLine()["no_photo"])
+        compose.waitUntil(WAIT_MS) { kept.keys.isEmpty() }
+    }
+
+    @Test
+    fun f021_as2_1_back_keeps_the_line_and_confirm_leads_to_what_it_needs() {
+        sell("Shoe cleaning")
+        tap(hasContentDescription("Back to the sale"))
+        tap(button("Pay"))
+        see(hasText("Needs a photo", substring = true) or NEEDED)
+
+        tap(button("Confirm ₱ 250.00"))
+        see(hasText("Shoe cleaning needs a photo")).assertIsDisplayed()
+        assertEquals(0, shop.count("POST records/sale"))
+
+        tap(NEEDED and IS_BUTTON)
+        tap(button(TAKE))
+        tap(button("Done"))
+        see(photo(1, of = 1)).assert(IS_BUTTON)
+        tap(button("Confirm ₱ 250.00"))
+        sent("POST records/sale")
+    }
+
+    @Test
+    fun f021_as2_2_one_tap_skips_an_optional_photo() {
+        sell("Curtains")
+        tap(button("Skip"))
+        tap(button("Pay"))
+        see(hasContentDescription("Take a photo of Curtains")).assert(IS_BUTTON)
+        tap(button("Confirm ₱ 90.00"))
+
+        sent("POST records/sale")
+        assertNull(soldLine()["photos"])
+        assertNull(soldLine()["no_photo"])
+    }
+
+    @Test
+    fun f021_as2_4_a_photo_is_looked_at_taken_again_and_removed() {
+        sell("Shoe cleaning")
+        repeat(2) { tap(button(TAKE)) }
+        see(photo(2, of = 2))
+        tap(button("Done"))
+        tap(button("Pay"))
+        see(hasContentDescription("Take one more photo of Shoe cleaning")).assert(IS_BUTTON)
+
+        tap(photo(2, of = 2))
+        tap(button("Take again"))
+        tap(button(TAKE))
+        tap(button("Done"))
+        see(photo(2, of = 2))
+        tap(photo(1, of = 2))
+        tap(button("Remove"))
+
+        see(photo(1, of = 1))
+        gone(button("Take again"))
+    }
+
+    @Test
+    fun f021_as2_8_a_refused_camera_says_why_and_the_sale_is_recorded_without_a_photo() {
+        sell("Shoe cleaning") { _, _, onRefused -> LaunchedEffect(Unit) { onRefused() } }
+        see(hasText("camera", substring = true))
+        gone(button(TAKE))
+
+        tap(button("The camera does not work"))
+        see("Record without a photo?")
+        see("The owner sees this.")
+        tap(sheetButton("Without a photo"))
+        tap(button("Pay"))
+        see("Without a photo")
+        tap(button("Confirm ₱ 250.00"))
+
+        sent("POST records/sale")
+        assertEquals("camera", soldLine()["no_photo"]!!.jsonPrimitive.content)
+        assertNull(soldLine()["photos"])
+    }
+
+    @Test
+    fun f021_as2_9_only_a_small_copy_is_kept_and_it_says_nothing_of_the_place() {
+        val before = picturesInGallery()
+        shop.drop("POST service-photos")
+        sell("Shoe cleaning", inPlaceOfCamera { noise() })
+        tap(button(TAKE))
+        tap(button("Done"))
+        tap(button("Pay"))
+        tap(button("Confirm ₱ 250.00"))
+        compose.waitUntil(WAIT_MS) { kept.keys.isNotEmpty() }
+
+        val jpeg = checkNotNull(kept.read(kept.keys.single()))
+        assertTrue("${jpeg.size} bytes", jpeg.size <= 300 * 1024)
+        val picture = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
+        assertTrue("${picture.width} x ${picture.height}", maxOf(picture.width, picture.height) <= 1600)
+        val text = jpeg.toString(Charsets.ISO_8859_1)
+        assertTrue(listOf("Exif", "ns.adobe.com").none { it in text })
+        assertEquals(before, picturesInGallery())
+    }
+
+    private val kept get() = PhotoFiles(shop.servicePhotos, PlainCipher)
+
+    private fun sell(item: String, finder: PhotoFinder = inPlaceOfCamera()) {
+        show { HomeScreen(shop.container, finder = finder) }
+        find(spoken(item))
+        tap(spoken(item))
+    }
+
+    private fun photo(at: Int, of: Int) = hasContentDescription("Photo $at of $of, Shoe cleaning")
+
+    private fun soldLine(): JsonObject = shop.sent("POST records/sale")["lines"]!!.jsonArray.single().jsonObject
+
+    private fun picturesInGallery() = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        .query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, null, null, null)!!.use { it.count }
+
+    private fun noise(): Bitmap {
+        val random = Random(1)
+        return Bitmap.createBitmap(IntArray(2400 * 1800) { random.nextInt() or (0xFF shl 24) }, 2400, 1800, Bitmap.Config.ARGB_8888)
+    }
+
+    companion object {
+        const val TAKE = "Take one"
+        private val NEEDED = hasContentDescription("Shoe cleaning needs a photo")
+        private val IS_BUTTON = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
+        val CATALOGUE = TestShop.CATALOGUE.replace(
+            """"kind":"service","price_minor":25000}""",
+            """"kind":"service","price_minor":25000,"asks_photo":"required"},
+            {"id":"curtain","name":"Curtains","kind":"service","price_minor":9000,"asks_photo":"optional"}""",
+        )
+
+        /** Gives another picture at each tap. */
+        fun inPlaceOfCamera(picture: (Int) -> Bitmap = ::plain): PhotoFinder = { enabled, onTaken, _ ->
+            val taken = remember { mutableIntStateOf(0) }
+            Text(TAKE, modifier = Modifier.heightIn(min = 48.dp).clickable(enabled) { onTaken(picture(taken.intValue++)) })
+        }
+
+        private fun plain(at: Int) = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(40 * at, 90, 200)) }
+    }
+}

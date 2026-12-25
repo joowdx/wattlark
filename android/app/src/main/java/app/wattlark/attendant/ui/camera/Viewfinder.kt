@@ -8,6 +8,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.InitializationException
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -66,7 +67,7 @@ private const val DISABLED_ALPHA = 0.4f
 
 /** What the back camera sees, with a button that takes a photo. The photo stays in memory (015 research R11). */
 @Composable
-fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit) {
+fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit, enabled: Boolean = true) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val unavailable by rememberUpdatedState(onUnavailable)
@@ -77,7 +78,11 @@ fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
 
     LaunchedEffect(lifecycleOwner) {
-        val cameras = ProcessCameraProvider.awaitInstance(context)
+        val cameras = try {
+            ProcessCameraProvider.awaitInstance(context)
+        } catch (_: InitializationException) {
+            return@LaunchedEffect unavailable()
+        }
         // The controller works on the main thread only.
         withContext(Dispatchers.Main) {
             if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) {
@@ -92,7 +97,7 @@ fun Viewfinder(onTaken: (Bitmap) -> Unit, onUnavailable: () -> Unit) {
     DisposableEffect(controller) { onDispose { controller.unbind() } }
 
     val shutter = @Composable {
-        Shutter(enabled = ready) {
+        Shutter(enabled = enabled && ready) {
             ready = false
             scope.launch {
                 val photo = controller.photo()

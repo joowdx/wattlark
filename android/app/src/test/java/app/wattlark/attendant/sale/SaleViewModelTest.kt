@@ -428,6 +428,7 @@ class SaleViewModelTest {
         val sale = shop.selling(SERVICES)
         val asked = listOf("ironing", "wash", "shoes", "ironing").map {
             sale.tap(it)
+            sale.photos.goOn()
             sale.state.value.asksName
         }
 
@@ -438,6 +439,7 @@ class SaleViewModelTest {
     fun f021_as3_1_a_setting_changed_during_a_sale_does_not_change_a_line_that_is_there() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
         sale.tap("shoes")
+        sale.photos.goOn()
 
         shop.pricesAre(SERVICES.replace("25000,$SHOES_ASK", "26000"))
         assertEquals(26_000L, sale.state.first { it.totalMinor != 25_000L }.totalMinor)

@@ -6,12 +6,14 @@ import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Seller
 import app.wattlark.attendant.records.isOnRecord
-import app.wattlark.attendant.records.newRecordKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 
-/** What came of money that has a photo; with [photoLost] there was no room for the picture and it is recorded without. */
-data class RecordedWithPhoto(val result: Recorded, val photoLost: Boolean)
+/**
+ * What came of money that has photos; with [photoLost] there was no room for the picture of its receipt and it is
+ * recorded without, with [servicePhotosLost] the same of the photos of what was sold.
+ */
+data class RecordedWithPhoto(val result: Recorded, val photoLost: Boolean, val servicePhotosLost: Boolean = false)
 
 /** Records money with its receipt's photo. The picture is written first, so a listed photo always has its file. */
 class ReceiptRecorder(
@@ -20,8 +22,7 @@ class ReceiptRecorder(
     private val record: suspend (Seller, Entry, String) -> Recorded,
 ) {
     /** Goes on to its end when the caller, a screen, is closed. */
-    suspend fun record(seller: Seller, money: Entry, photo: ReceiptPhoto): RecordedWithPhoto = scope.async {
-        val key = newRecordKey()
+    suspend fun record(seller: Seller, money: Entry, photo: ReceiptPhoto, key: String): RecordedWithPhoto = scope.async {
         val kept = photos.keep(key, photo)
         val result = record(seller, if (kept) money else money.withoutPhoto(), key)
         if (kept && !result.isOnRecord) photos.erase(key)

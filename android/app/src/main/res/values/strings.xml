@@ -170,6 +170,7 @@
     <string name="pay_choose_first">Prices changed — go back and choose %1$s</string>
     <string name="sale_name">Name on the bag</string>
     <string name="sale_name_needed">Type the name on the bag</string>
+    <string name="sale_photo_needed">%1$s needs a photo</string>
     <string name="sale_undo">Undo</string>
     <string name="sale_recorded">Sale recorded · %1$s</string>
     <string name="sale_problem_no_open_shift">There is no open shift. Open one on the Shift tab.</string>
@@ -214,6 +215,23 @@
     <string name="sale_photo">Photo</string>
     <string name="photo_title">Photo of the receipt</string>
     <string name="photo_not_saved">The photo could not be saved.</string>
+    <string name="service_photo_title">Photo of %1$s</string>
+    <string name="service_photo_back">Back to the sale</string>
+    <string name="service_photo_done">Done</string>
+    <string name="service_photo_skip">Skip</string>
+    <string name="service_photo_no_camera">The camera does not work</string>
+    <string name="service_photo_record_without">Record without a photo?</string>
+    <string name="service_photo_owner_sees">The owner sees this.</string>
+    <string name="service_photo_without">Without a photo</string>
+    <string name="service_photo_needed">Needs a photo</string>
+    <string name="service_photo_take">Take a photo of %1$s</string>
+    <string name="service_photo_take_more">Take one more photo of %1$s</string>
+    <string name="service_photo_spoken">Photo %1$d of %2$d, %3$s</string>
+    <string name="service_photo_all">There is no room for more photos of this item.</string>
+    <string name="service_photo_sale_full">This sale has as many photos as it can hold.</string>
+    <string name="service_photo_camera_refused">This app may not use the camera. Allow it in the settings of the device.</string>
+    <string name="service_photo_camera_missing">The camera of this device is missing or does not start.</string>
+    <string name="service_photo_tablet_full">Recorded without its photos. The tablet is full.</string>
     <string name="photo_offline">Not available while offline.</string>
     <string name="photo_not_here">Not available yet.</string>
 
@@ -239,7 +257,7 @@
         <item quantity="one">Includes %d not sent yet</item>
         <item quantity="other">Includes %d not sent yet</item>
     </plurals>
-    <plurals name="shift_photos_waiting">
+    <plurals name="photos_waiting">
         <item quantity="one">%d photo not sent yet</item>
         <item quantity="other">%d photos not sent yet</item>
     </plurals>

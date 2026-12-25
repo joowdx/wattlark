@@ -60,6 +60,7 @@ data class SaleSheetModel(
     /** Said at the name, in place of [problem]. */
     val nameNeeded: SaleProblem.NameNeeded?,
     val offeredNames: List<String>,
+    val photos: LinePhotos,
 )
 
 class SaleSheetActions(
@@ -84,12 +85,15 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
     val scrolls = largeFont() || choices > METHODS_IN_PLACE
     val list = rememberLazyListState()
     LaunchedEffect(model.nameNeeded) { if (model.nameNeeded != null) list.animateScrollToItem(1 + model.lines.size) }
+    LaunchedEffect(model.photos.needed) {
+        model.photos.needed?.let { needed -> list.animateScrollToItem(1 + model.lines.indexOfFirst { it.id == needed.place.lineId }) }
+    }
     Column(modifier = Modifier.fillMaxSize().background(saleBackground(model.lines)).topInset()) {
         BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { Total(model) }
-                items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, actions) }
+                items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, model.photos, actions) }
                 if (model.asksName != Asks.No) {
                     item { NameOnBag(model, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
                 }

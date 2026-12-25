@@ -4,7 +4,9 @@ import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.photos.KeptPhoto
+import app.wattlark.attendant.photos.KeptServicePhoto
 import app.wattlark.attendant.photos.PhotoList
+import app.wattlark.attendant.photos.ServicePhotoList
 import app.wattlark.attendant.records.BootClock
 import app.wattlark.attendant.records.Cached
 import app.wattlark.attendant.records.KeptRecord
@@ -12,6 +14,7 @@ import app.wattlark.attendant.records.NewRecord
 import app.wattlark.attendant.records.NotSaved
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.RecordStore
+import app.wattlark.attendant.records.SoldPhotos
 import app.wattlark.attendant.records.TabletEnrolment
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -176,6 +179,47 @@ abstract class RecordStoreRules {
     }
 
     @Test
+    fun f021_as2_7_store_keeps_the_photos_of_a_sale_with_its_record_and_after_it() = runTest {
+        val store = open()
+        val here = store.enrolled("p1")
+        val sold = SoldPhotos(setOf("left", "right"), ofOrder = true)
+        val sale = store.add(here, newRecord("a1", boot = 7, elapsedMs = 60), RecordState.Waiting, photo = "receipt", servicePhotos = sold)
+        val (left, right) = listOf("left", "right").map { KeptServicePhoto(KeptPhoto("a1", here.id, it, boot = 7, elapsedMs = 60), ofOrder = true) }
+
+        assertEquals(listOf(left, right), store.servicePhotoList.servicePhotos.first())
+        store.sent(sale)
+        assertEquals(listOf(left, right), open().servicePhotoList.servicePhotos.first())
+
+        open().servicePhotoList.dropServicePhoto(left.photo)
+        assertEquals(listOf(right), open().servicePhotoList.servicePhotos.first())
+        assertEquals("the receipt is another list", listOf("receipt"), open().photoList.photos.first().map { it.sha256 })
+    }
+
+    @Test
+    fun f021_as2_7_store_keeps_no_photo_of_a_service_of_a_refused_sale() = runTest {
+        val store = open()
+        val asked = store.add(store.enrolled("p1"), newRecord("a1"), RecordState.Asking, servicePhotos = SoldPhotos(setOf("left"), ofOrder = false))
+
+        assertTrue(store.takeBack(asked))
+
+        assertEquals(emptyList<KeptServicePhoto>(), store.servicePhotoList.servicePhotos.first())
+        assertEquals(emptyList<KeptServicePhoto>(), open().servicePhotoList.servicePhotos.first())
+    }
+
+    @Test
+    fun f021_as2_7_store_keeps_an_old_enrolment_until_its_photos_of_services_are_sent() = runTest {
+        val store = open()
+        val old = store.enrolled("p1")
+        store.sent(store.add(old, newRecord("a1"), RecordState.Waiting, servicePhotos = SoldPhotos(setOf("left"), ofOrder = false)))
+        store.enrolled("p2")
+
+        assertFalse(store.forget(old))
+
+        store.servicePhotoList.dropServicePhoto(store.servicePhotoList.servicePhotos.first().single().photo)
+        assertTrue(store.forget(old))
+    }
+
+    @Test
     fun f013_store_keeps_one_clock_for_each_start_of_the_tablet() = runTest {
         val store = open()
         store.keepClock(BootClock(boot = 7, serverMs = 1_000, elapsedMs = 10))
@@ -216,3 +260,4 @@ fun newRecord(key: String, content: String = "{}", boot: Int = 1, elapsedMs: Lon
 
 /** What keeps the records lists their photos too. */
 val RecordStore.photoList get() = this as PhotoList
+val RecordStore.servicePhotoList get() = this as ServicePhotoList

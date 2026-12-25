@@ -22,12 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.Highlight
 
 /** Who is signed in and where, the phone's highlight colour, the PIN lock, and Sign out. */
@@ -36,6 +38,7 @@ fun AccountSheet(
     name: String,
     place: String,
     icon: ShopPicture?,
+    photosWaiting: Int,
     highlight: Highlight,
     onHighlight: (Highlight) -> Unit,
     onLock: () -> Unit,
@@ -46,6 +49,14 @@ fun AccountSheet(
     AppSheet(onDismiss) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             SheetHead(name, place, picture = icon?.let { { _ -> ShopMark(it) } })
+            if (photosWaiting > 0) {
+                Text(
+                    pluralStringResource(R.plurals.photos_waiting, photosWaiting, photosWaiting),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppColors.SecondaryText,
+                    modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 4.dp),
+                )
+            }
             Text(
                 stringResource(R.string.account_highlight),
                 style = MaterialTheme.typography.titleSmall,

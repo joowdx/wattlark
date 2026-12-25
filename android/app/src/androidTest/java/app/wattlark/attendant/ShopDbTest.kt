@@ -11,6 +11,7 @@ import app.wattlark.attendant.records.Cached
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.RecordStore
 import app.wattlark.attendant.records.ShopDb
+import app.wattlark.attendant.records.SoldPhotos
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -91,6 +92,28 @@ class ShopDbTest : RecordStoreRules() {
 
         assertEquals(listOf(RecordKind.Sale) + kinds, open().records.first().map { it.made.kind })
         assertEquals(1L, open.last().cached(Answer.InQueue.name)?.through)
+    }
+
+    /** The shop's tablet has a file of version 7 of the app, with what it has not sent yet. */
+    @Test
+    fun f021_as2_7_a_file_of_version_7_of_the_app_takes_photos_of_services_and_keeps_the_rest() = runTest {
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile!!.mkdirs() }, null).use { db ->
+            ShopDb.SCHEMA.forEach(db::execSQL)
+            ShopDb.UPGRADES.take(1).forEach { it(db) }
+            db.version = 2
+            db.execSQL("INSERT INTO enrolments VALUES (1, 'p1', ?, 's1', 'Main St', '127.0.0.1', 8731, 'pin', 2)", arrayOf(KeystoreTokenCipher.seal("token of p1")))
+            db.execSQL("INSERT INTO records VALUES (1, 1, 'a1', 'Waiting', 'Sale', 'sign-in-1', 'u1', 'Ana', 1, 0, ?)", arrayOf(KeystoreTokenCipher.seal("""{"n":0}""")))
+            db.execSQL("INSERT INTO photos VALUES ('a1', 1, 'receipt', 1, 0)")
+        }
+
+        val store = open()
+        val here = store.enrolments().single()
+        assertEquals(2L, store.add(here, newRecord("a2"), RecordState.Waiting, servicePhotos = SoldPhotos(setOf("left"), ofOrder = true)).seq)
+
+        val after = open()
+        assertEquals(listOf("a1" to """{"n":0}""", "a2" to "{}"), after.records.first().map { it.made.key to it.made.content })
+        assertEquals(listOf("a1" to "receipt"), after.photoList.photos.first().map { it.key to it.sha256 })
+        assertEquals(listOf("a2" to "left"), after.servicePhotoList.servicePhotos.first().map { it.photo.key to it.photo.sha256 })
     }
 
     @Test

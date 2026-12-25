@@ -65,6 +65,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     @Volatile private var cutOff = false
     private val requests = CopyOnWriteArrayList<Pair<String, String>>()
     val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
+    val servicePhotos = File(context.cacheDir, "service-photos-${UUID.randomUUID()}")
     val server = MockWebServer()
     val container: AppContainer
 
@@ -90,6 +91,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             records,
             records,
             PhotoFiles(File(context.cacheDir, "photos-${UUID.randomUUID()}"), PlainCipher),
+            records,
+            PhotoFiles(servicePhotos, PlainCipher),
             SystemTabletClock(context),
             KeystorePinKey,
             appVersion = 1,

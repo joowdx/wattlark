@@ -194,6 +194,10 @@ data class ShiftSummary(
 @Serializable
 data class ShiftClosing(val shift: Shift, val summary: ShiftSummary)
 
+/** A photo of what was sold, which goes to the server after the sale: its hash, and how long before the sale it was taken. */
+@Serializable
+data class SoldPhoto(val sha256: String, @SerialName("before_ms") val beforeMs: Long)
+
 @Serializable
 data class SaleLineRequest(
     @SerialName("item_id") val itemId: String,
@@ -203,6 +207,8 @@ data class SaleLineRequest(
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     @SerialName("asks_name") val asksName: Asks = Asks.No,
     val tracked: Boolean = false,
+    val photos: List<SoldPhoto> = emptyList(),
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 /** What is in one package, in the order of its parts. */
@@ -213,6 +219,8 @@ data class SalePartRequest(
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     @SerialName("asks_name") val asksName: Asks = Asks.No,
     val tracked: Boolean = false,
+    val photos: List<SoldPhoto> = emptyList(),
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 @Serializable
