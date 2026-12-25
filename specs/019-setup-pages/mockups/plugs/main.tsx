@@ -11,11 +11,10 @@ import { ShopTime } from '@/components/ShopTime';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ACCOUNT, MACHINES, NOW, PLUGS, TZ, count } from './data';
 import type { Account, Outcome, Plug } from './data';
 import { AddAccount, AddByHand, NewPassword } from './Forms';
-import { PlugPicture, PlugsPicture } from './kit';
+import { Pick, PlugPicture, PlugsPicture } from './kit';
 import ScanPlugs from './ScanPlugs';
 import './app.css';
 
@@ -245,21 +244,6 @@ function PlugRow({ plug, onDisable }: { plug: Plug; onDisable: () => void }) {
         >
             <p className="wrap-anywhere tabular-nums">{[plug.model, plug.ip, plug.mac].filter(Boolean).join(' · ')}</p>
         </Row>
-    );
-}
-
-function Pick<K extends string>({ label, names, value, onPick }: { label: string; names: Record<K, string>; value: K; onPick: (key: K) => void }) {
-    return (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="w-24 text-sm text-muted-foreground">{label}</span>
-            <ToggleGroup type="single" variant="outline" aria-label={label} className="flex-wrap" value={value} onValueChange={(key) => key && onPick(key as K)}>
-                {(Object.keys(names) as K[]).map((key) => (
-                    <ToggleGroupItem key={key} value={key} className="min-h-11 px-3">
-                        {names[key]}
-                    </ToggleGroupItem>
-                ))}
-            </ToggleGroup>
-        </div>
     );
 }
 

@@ -8,6 +8,7 @@ import Picture, { ground } from '@/components/Picture';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { heldBy, useKept, useOverlay } from '@/hooks/useOverlay';
 import drawings from '../setup-icons/pages.json';
 import type { Machine } from './data';
@@ -60,7 +61,7 @@ type Sent = {
 };
 
 /** Stands for the site's own form in an overlay, which needs a server. */
-function useSent({ takes = 500, send }: Pick<Sent, 'takes' | 'send'>) {
+function useSent({ takes = 500, send }: { takes?: Sent['takes']; send: Sent['send'] }) {
     const { setBusy, settle } = useOverlay();
     const form = useRef<HTMLFormElement>(null);
     const [sending, setSending] = useState(false);
@@ -153,5 +154,21 @@ export function MachineField({
                 options={[{ value: '', label: 'No machine yet' }, ...machines.map((m) => ({ value: m.id, label: m.name }))]}
             />
         </Field>
+    );
+}
+
+/** A switch of the mock-up itself. */
+export function Pick<K extends string>({ label, names, value, onPick }: { label: string; names: Record<K, string>; value: K; onPick: (key: K) => void }) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="w-24 text-sm text-muted-foreground">{label}</span>
+            <ToggleGroup type="single" variant="outline" aria-label={label} className="flex-wrap" value={value} onValueChange={(key) => key && onPick(key as K)}>
+                {(Object.keys(names) as K[]).map((key) => (
+                    <ToggleGroupItem key={key} value={key} className="min-h-11 px-3">
+                        {names[key]}
+                    </ToggleGroupItem>
+                ))}
+            </ToggleGroup>
+        </div>
     );
 }
