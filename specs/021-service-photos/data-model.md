@@ -21,7 +21,7 @@ taken as finished. Reasons are in [research.md](research.md).
 | Column | Type | Rule |
 |---|---|---|
 | `tracked` | INTEGER NOT NULL | as sold; 1 only when the item's kind is `service` |
-| `no_photo` | TEXT NULL | why a required photo is missing: `camera`, `space`, `skipped` (Counter only) |
+| `no_photo` | TEXT NULL | why one or more of its single items lack a required photo: `camera`, `space`, `skipped` (Counter only) |
 
 A package line itself has `tracked` 0 and no `no_photo`; its parts have them. Rows are never changed, as today.
 
@@ -57,12 +57,36 @@ Can be erased. Changing one is allowed only when the sale made an order (trigger
 | `sale_id` | NOT NULL | (`sale_id`, `shop_id`) belongs to `sales` |
 | `sale_line_id` | NOT NULL | a line of that sale |
 | `sale_part_id` | NULL | a part of that line, when the photo is of an item in a package |
-| `position` | INTEGER NOT NULL | 1 to 5; once for each line or part |
+| `piece` | INTEGER NOT NULL | the single item: 1 to the quantity of the line; for a part, to the quantity of the line times that of the part (trigger) |
+| `position` | INTEGER NOT NULL | 1 to 5; of the photos that stand, once for each single item (trigger) |
 | `sha256` | TEXT NOT NULL | 64 characters, of the large picture |
-| `taken_ms` | INTEGER NOT NULL | not after the sale; as certain as the `time_certain` of the sale |
+| `taken_ms` | INTEGER NOT NULL | not after the sale, or not after its change; as certain as the `time_certain` of that one |
+| `change_id` | NULL | the row of `service_photo_changes` that brought it, of the same sale, line, part and piece; NULL when it came with the sale; UNIQUE |
 
-Never changed or removed (triggers). A fingerprint is there once for each line or part. Index on (`sale_id`,
-`sha256`).
+Never changed or removed (triggers). A photo **stands** when no row of `service_photo_changes` has it as
+`removed_photo_id`. Of the photos of one single item that stand, a fingerprint is there once (trigger). Index on
+(`sale_id`, `sha256`).
+
+### `service_photo_changes`: a photo added, replaced or removed after the sale
+
+| Column | Type | Rule |
+|---|---|---|
+| `id` | PRIMARY KEY | UUID |
+| `shop_id` | NOT NULL | |
+| `order_id` | NOT NULL | (`order_id`, `shop_id`) belongs to `orders`; the order of that sale |
+| `sale_id`, `sale_line_id`, `sale_part_id`, `piece` | | as in `service_photos` |
+| `change` | TEXT NOT NULL | `added`, `replaced`, `removed` |
+| `removed_photo_id` | NULL | exactly for `replaced` and `removed`; a photo of the same single item; UNIQUE |
+| `user_id` | NOT NULL | who |
+| `phone_id` | NULL | the device; NULL from the web |
+| `ts_ms` | INTEGER NOT NULL | when it was made |
+| `arrived_ms` | INTEGER NOT NULL | not before `ts_ms` |
+| `time_certain` | INTEGER NOT NULL | 0 or 1, default 1 |
+| `submit_key` | TEXT NOT NULL | 16 to 64 characters; once for each shop |
+
+Never changed or removed (triggers). `added` and `replaced` have exactly one row of `service_photos` with this
+`change_id`, written in the same save. A `replaced` one takes the `position` of the photo it replaces, an `added` one
+the lowest free one.
 
 ### `service_photo_files`: the file of a photo
 
@@ -76,7 +100,8 @@ Never changed or removed (triggers). A fingerprint is there once for each line o
 | `erased_ms` | INTEGER NULL | set once, never taken back; nothing else changes (trigger) |
 
 Files are on the disk `service-photos`, in `data/service-photos/{shop}/{photo}.jpg` and `{photo}-small.jpg`. The disk
-is not public.
+is not public. Drafts of the web are in `drafts/{shop}/{sha256}.jpg` on the same disk, without a row, for 24 hours
+([R9](research.md)).
 
 ## Rules on save
 
@@ -84,13 +109,18 @@ is not public.
 |---|---|---|
 | Settings only on washing, drying and service; `tracked` only on service | FR-001, FR-021 | `422` on the field |
 | Only the owner | FR-003 | `403` |
-| Required photo missing, and no reason given | FR-006 | `422 photo_needed` |
+| Required photo missing on a single item, and no reason given | FR-006 | `422 photo_needed` |
 | Required name missing, or only spaces | FR-012 | `422 name_needed` |
-| More than 5 photos on a line or part; the same photo twice on it | FR-007 | `422` |
+| More than 5 photos on a single item; the same photo twice on it; a `piece` that is not there | FR-007 | `422` |
+| A draft that is gone | R9 | `422 photo_gone` |
+| A change when the photos of that thing are locked ([below](#when-photos-can-change)) | FR-016 | `409 photos_locked` |
+| A change that takes the last photo of a required one | FR-016 | `422 photo_needed` |
+| A change of a photo that no longer stands | FR-029 | `409 photo_changed` |
+| Added when 5 stand | FR-007 | `409 photos_full` |
 | Photos on a line or part that asked for none | R3 | `422` |
 | `before_ms` outside 0 to 86,400,000 | R4 | `422` |
 | An order number, exactly when the sale has a wash, a dry or a tracked service | FR-013 | as in 014 |
-| A file that matches no photo of the sale | FR-016 | `409 photo_differs` |
+| A file that matches no photo of the sale or the change | FR-029 | `409 photo_differs` |
 | A file that is no JPEG, over 300 KB or over 1600 pixels | FR-024 | `409 photo_differs` |
 
 App records are checked by what they say was asked, and Counter sales by the settings of now (R3). Lines, photos,
@@ -110,6 +140,17 @@ order and change history are one save.
 - `started` and `finished` count as handled, so an order with one is not dropped as untouched.
 - A void takes the whole order out, as in 014.
 
+## When photos can change
+
+| Thing | Open | Locked |
+|---|---|---|
+| Tracked service | the services of the order are To do | from `started` |
+| Wash or dry | no `put_in` of the order stands | from the first one that stands |
+| Service that is not tracked | never | from the sale |
+| Anything in a sale without an order, or in an order that is released or voided | never | |
+
+Undoing the step opens them again. A change is judged by the steps as they were at its `ts_ms`.
+
 ## State of a photo
 
 Worked out when asked, never stored.
@@ -118,7 +159,7 @@ Worked out when asked, never stored.
 |---|---|---|
 | Waiting | no file yet, and its tablet is in use | Still on the tablet |
 | Never | no file, and its tablet was removed | Never arrived |
-| Here | the file is there and matches | The photo taken for this sale |
+| Here | the file is there and matches | The photo taken for this sale; for one that came later, "The photo taken for this change" |
 | Changed | the file does not match its fingerprint | This file was changed after it arrived |
 | Missing | a row says it arrived, but the file is gone | The file is missing on the server |
 | Erased | `erased_ms` is set | Erased on {date} |
@@ -131,11 +172,12 @@ A photo that is Never becomes Here if the removed tablet still sends it.
 |---|---|
 | Item added | its three settings |
 | Item changed | each changed setting, from and to |
-| Sale | for each line or part: what was asked, `tracked`, `no_photo`, fingerprints and times of its photos |
+| Sale | for each line or part: what was asked, `tracked`, `no_photo`, and of its photos the piece, fingerprint and time |
+| Photos | the order, line, part, piece, the change, the fingerprint that went and the one that came |
 | Queue step | `started`, `finished` and their undo, as the other steps |
 
 Never in it: names (as in 014) and pictures. The check of the history compares `tracked`, `no_photo` and
-`service_photos` with the sale's entry, as it does for the lines.
+`service_photos` with the sale's entry, as it does for the lines, and `service_photo_changes` with theirs.
 
 ## Keeping
 
@@ -145,8 +187,9 @@ Never in it: names (as in 014) and pictures. The check of the history compares `
 | Voided | at the void |
 | Without an order | at the sale |
 
-The daily run erases the name, both files and the folder of a shop with no files left. `service_photos` stays and
-says how many there were.
+The daily run erases the name, both files of every photo, also of those that no longer stand, and the folder of a shop
+with no files left. It also removes drafts older than 24 hours. `service_photos` and `service_photo_changes` stay and
+say how many there were.
 
 ## When a shop starts over (017)
 
@@ -154,8 +197,9 @@ says how many there were.
 get `optional` for the name (FR-002), and everything else the defaults of the columns. The first history entry of each
 item in the new file has the three settings too. The `order_names` of such a file are known and left out.
 
-`service_photos`, `service_photo_files` and `sale_names` are left out, as sales are. The folder of the photos goes into
-the copy, and out of the live data, with that of the receipts.
+`service_photos`, `service_photo_changes`, `service_photo_files` and `sale_names` are left out, as sales are. The folder
+of the photos goes into the copy, and out of the live data, with that of the receipts. The folder of the drafts is
+emptied and not copied.
 
 ## On the tablet
 
@@ -163,7 +207,7 @@ the copy, and out of the live data, with that of the receipts.
 |---|---|---|
 | Settings of items | cached catalogue | the next catalogue |
 | Photos of an open sale | memory | Confirm, or the sale is left |
-| `service_photos` (record key, fingerprint, enrolment, clock) | database | sent, or not needed any more |
+| `service_photos` (key of the sale's or the change's record, fingerprint, enrolment, clock) | database | sent, or not needed any more |
 | The large file of an unsent photo | sealed file, named by record key and fingerprint | the same |
 | Small ones of the orders in its lists | sealed files, named by photo | the order leaves its lists; without a connection 90 days after the sale at the latest |
 | Large ones that were loaded | memory | the order is closed |

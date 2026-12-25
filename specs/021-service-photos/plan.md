@@ -1,6 +1,6 @@
 # Implementation Plan: Photos and Names a Service Asks For
 
-**Branch**: `master` | **Date**: 2026-12-25 | **Spec**: [spec.md](spec.md)
+**Branch**: `021-service-photos` | **Date**: 2026-12-25, changed 2026-12-26 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/021-service-photos/spec.md`
 
@@ -17,6 +17,10 @@ side for services and a group Released.
 - **An order gets a second part.** The replay of 014 works out a stage for the laundry and one for the services. Number,
   release, payment and history stay one.
 - **Two sizes.** The large one as in 015, and a small one of at most 20 KB for lists.
+- **Photos belong to a single item** (2026-12-26). A line keeps its count and price, and each photo has the number of the
+  helmet it shows. All screens show the same numbered rows, on the tablet and on the owner's pages.
+- **Photos can change until the work starts** (2026-12-26). A change is a new entry beside the sale, made in the app or
+  in the owner's Queue, and the owner sees each one with the old photo.
 - **Little is new.** Camera, making smaller, sealed files, sending and daily erasing come from 015, the checking of
   files from 020, and packages from 018.
 
@@ -27,8 +31,8 @@ side for services and a group Released.
 **Primary Dependencies**: None new. `image` for pictures on the server, CameraX in the app, and the site's shadcn
 components are there.
 
-**Storage**: SQLite; migrations edited in place: two new tables, seven new columns, one table renamed, two triggers and
-one check wider. Files in `data/service-photos`. Tablet: one new table and sealed files.
+**Storage**: SQLite; migrations edited in place: three new tables, seven new columns in old ones, one table renamed, two
+triggers and one check wider. Files in `data/service-photos`. Tablet: one new table and sealed files.
 
 **Testing**: `cargo test` (HTTP, actions, replay cases, browser with axe), vitest, Gradle unit tests, instrumented tests
 on the owner's tablet, in a build with its own id. No emulator.
@@ -43,7 +47,7 @@ second on the shop's tablet. One picture at a time is worked on in the server.
 **Constraints**: Works offline. Photos never hold back a record. No `src` Rust file over 300 lines. Saves through
 `support::transaction`. From 360 px wide up; targets of 44 px on the web and 48 dp in the app.
 
-**Scale/Scope**: One shop, about 100 photos a week, 130 MB in 30 days; 38 scenarios; app version 8.
+**Scale/Scope**: One shop, about 100 photos a week, 130 MB in 30 days; 47 scenarios; app version 8.
 
 No open clarifications.
 
@@ -54,15 +58,16 @@ No open clarifications.
 | Principle | Check | Status |
 |---|---|---|
 | I. Laravel for Rust in production | The server decides what a record needs, makes orders and keeps photos. The app asks early and works offline | Pass |
-| II. Append-only, tamper-evident | Photos of a sale are rows that never change, and are in the hash-chained history. Only files and names are erased, by one rule. The time of a photo uses a span from the tablet | Pass, one deviation justified below |
+| II. Append-only, tamper-evident | Photos of a sale are rows that never change, and are in the hash-chained history. Only files and names are erased, by one rule. The time of a photo uses a span from the tablet | Pass, two deviations justified below |
 | III. Machines are the witness | Tracked services stay out of sold against counted; no cycle is touched | Pass |
 | IV. Adapters and profiles | Not touched | Pass |
-| V. Test-first | 38 scenarios, each with a test named after it, written first and seen failing | Pass (planned) |
+| V. Test-first | 47 scenarios, each with a test named after it, written first and seen failing | Pass (planned) |
 | VI. Shop-local, multi-shop | Every new row and folder has its shop; photos go to the shop's server only; selling works without a connection | Pass |
 | VII. Laravel structure and SOLID | See "Design principles" | Pass |
 | Security constraints | Only the owner changes settings; photos need a sign-in, are not public and not cached; files are checked by content; sealed on the tablet | Pass |
 
-**Post-design re-check (after Phase 1)**: Pass, with one justified deviation. Five points looked at again:
+**Post-design re-check (after Phase 1, and again on 2026-12-26)**: Pass, with two justified deviations. Six points
+looked at again:
 
 - The server believes the tablet about which settings it had (principle I). FR-020 needs this, because nobody else
   knows. The statement is kept in the history, where it can be compared with the changes of the settings (research R3).
@@ -74,6 +79,11 @@ No open clarifications.
   span, and the span comes from the clock that runs since the tablet started, which nobody can set. It is bounded, is
   never after the sale, and nothing is worked out from it. When the time of the sale is not certain, that of its photos
   is marked "Time not certain" too (research R4).
+- **Deviation, principle II**: a correction needs the approving owner and a reason. An attendant changes a photo without
+  either, as long as the work has not started. No amount, stock, run or check depends on a photo. The sale's own rows do
+  not change: each change is a new entry in the hash-chained history with who, when and which device, the old photo is
+  kept as long as the others, and the owner sees both without asking. Waiting for an approval would leave the blurred
+  photo of a thing whose owner is still at the counter. The owner of the shop asked for it (research R22).
 - The stages are worked out in both Rust and Kotlin, as since 014. Both read the same cases from one file (research
   R14).
 - The app asks for a missing photo or name before recording. It is a help: the server checks again (principle I).
@@ -82,11 +92,11 @@ No open clarifications.
 
 | Principle | Here |
 |---|---|
-| Single responsibility | Checking what was asked, keeping files, erasing them and working out stages are four files |
+| Single responsibility | Checking what was asked, keeping files, erasing them, changing photos and working out stages are five files |
 | Open/closed | An order of laundry only takes the same path as today; the services are a second part beside it |
 | Liskov, interface segregation | No new trait |
 | Dependency inversion | Time through the clock. What was asked, the stages and the state of a photo are pure functions with no database |
-| No needless layers | No draft photos on the server, no versions of settings, no list for each side of the Queue |
+| No needless layers | No table for drafts or for single items, no versions of settings, no list for each side of the Queue |
 
 ## Project Structure
 
@@ -103,7 +113,7 @@ specs/021-service-photos/
 │   ├── attendant-api.md
 │   ├── app-ui.md
 │   └── owner-web.md
-├── mockups/queue.html
+├── mockups/queue.html, items.html
 ├── checklists/requirements.md
 └── tasks.md                    # by /speckit-tasks
 ```
@@ -124,30 +134,37 @@ src/
 │   ├── sale_asks.rs                     # new: does a sale have what was asked
 │   ├── sales.rs, orders.rs              # edited: save photos; when an order is made
 │   ├── service_photos.rs                # new: a file arrives
+│   ├── photo_changes.rs                 # new: one photo added, replaced or removed after the sale
 │   ├── queue_steps/                     # edited: started, finished, undo by part
 │   └── rebuild/                         # edited: lists, the start of the settings, the folder
 ├── services/
 │   ├── order_replay/                    # edited: laundry and services
 │   ├── order_states.rs, queue_ledger.rs # edited: both parts
 │   ├── service_photos.rs                # new: keep, show, state, erase
+│   ├── photo_drafts.rs                  # new: smaller pictures of the web until they are named
 │   ├── name_retention.rs                # edited: names of all sales
 │   ├── settled.rs                       # new: from when the 30 days count, for names and photos
 │   └── photo_retention.rs               # edited: also service photos
 ├── support/pictures/                    # new: checking and decoding out of 020's shop_picture; photo sizes
 └── http/
-    ├── handlers/                        # new: service_photos, smaller_photos, attendant/service_photos
+    ├── handlers/                        # new: service_photos, smaller_photos, order_photos,
+    │                                    # attendant/service_photos
     │                                    # edited: sales, queues
     ├── middleware/app_version.rs        # edited: 8
-    ├── requests/                        # edited: catalogue, sales, records/sales, records/queue
+    ├── requests/                        # edited: catalogue, sales, records/sales, records/queue;
+    │                                    # new: order_photos, records/photos
     └── resources/                       # edited: catalogue, sales, app_sales, app_orders, orders,
-                                         # unpaid_orders, held_contents, history, labels
+                                         # unpaid_orders, held_contents, history, labels;
+                                         # new: photo_changes
 resources/js/
 ├── pages/                               # edited: Catalogue, Counter, Queue/Index, Queue/Order, Queue/Unpaid
 ├── components/
 │   ├── AsksFields.tsx                   # new: photo, name, tracking in the item form
 │   ├── AsksSigns.tsx                    # new: what an item asks for, in the price list
 │   ├── ServicePhotos.tsx                # new: small ones, one large, its state
-│   ├── LinePhotos.tsx                   # new: add and skip at the Counter
+│   ├── ItemPhotos.tsx                   # new: the numbered rows, everywhere
+│   ├── LinePhotos.tsx                   # new: add and skip in a row, at the Counter and in the Queue
+│   ├── PhotoChanges.tsx                 # new: changed after the sale
 │   ├── QueueParts.tsx, ReleasedGroup.tsx                           # new
 │   └── ItemForm, ItemRows, ItemCards, ItemTable, SaleForm, SaleLineFields, NameField, SaleList,
 │       QueueGroups, OrderRow, OrderSheet, OrderSteps, StageSign, LoadSteps, ReleaseForm,
@@ -157,17 +174,17 @@ resources/js/
 android/app/src/main/java/app/wattlark/attendant/
 ├── api/                                 # edited: Dto, Orders
 ├── sale/Asks.kt                         # new: what a sale still needs, as on the server
-├── photos/                              # new: DraftPhotos, ServicePhotoStore, SmallPhotos
+├── photos/                              # new: DraftPhotos, ServicePhotoStore, SmallPhotos, PhotoChanges
 │                                        # edited: PhotoSender, PhotoFiles, SmallerPicture
 ├── queue/                               # edited: OrderReplay, ShownQueue, OrderEdits
 ├── records/                             # edited: Entry, ShopDb
 ├── ui/camera/                           # new: the camera of ui/pay, for both uses
-├── ui/components/                       # edited: SaleLine, SaleSheet; new: ServicePhotos
+├── ui/components/                       # edited: SaleLine, SaleSheet; new: ServicePhotos, ItemPhotos
 ├── ui/sale/                             # edited: SaleScreen; new: SalePhotos beside its view model
 └── ui/queue/                            # edited: QueueScreen, OrderRow, OrderSheet, OrderStatus, ReleaseSheet,
                                          # StageName; new: ReleasedGroup
 tests/f021_*.rs, tests/f021_common/      # new; tests/parity.rs lists 021
-tests/fixtures/queue_orders.json         # edited: read by the Rust and the Kotlin tests
+tests/fixtures/{queue_orders,sale_asks,sold_items}.json  # edited: read by the Rust and the Kotlin tests
 ```
 
 **Structure Decision**: The existing server, web and Android projects. `sales.rs`, `app_orders.rs` and
@@ -186,6 +203,11 @@ tests/fixtures/queue_orders.json         # edited: read by the Rust and the Kotl
    photos of customers' things must not be kept without an end.
 6. **US4, the Queue**: orders without laundry, the steps, Laundry and Services, Released, on the page and in the app.
 7. **The whole**: replay cases with both parts, measurements, steps by hand on the shop's tablet.
+8. **Photos of single items** (2026-12-26), after 1 to 7 were built and tried: merge `master` with the last changes of
+   018 (research R26); the number of the item in the record and the tables; then the app's sale, the Counter, and the
+   pages that only show. All that is there keeps working after each step.
+9. **Changing photos until the start** (2026-12-26): the change on the server, then the app's Queue, the owner's Queue,
+   and "Changed after the sale". The measurements and steps by hand of 7 come once more after it.
 
 The server and app version 8 go to the shop together.
 
@@ -198,7 +220,7 @@ The server and app version 8 go to the shop together.
 | FR-004 | owner-web "The price list" |
 | FR-005 | app-ui "Selling" |
 | FR-006 | research R3, R19; attendant-api "Kind `sale`"; owner-web "The Counter" |
-| FR-007 | research R11; data-model `service_photos` |
+| FR-007, FR-027 | research R9, R11, R21; data-model `service_photos`; app-ui "The numbered items"; owner-web "The Counter" |
 | FR-008 | app-ui "Camera"; research R10 |
 | FR-009 | research R6; attendant-api `POST /service-photos` |
 | FR-010 | research R10 |
@@ -206,7 +228,7 @@ The server and app version 8 go to the shop together.
 | FR-013 | research R13, R14; data-model "Stages" |
 | FR-014 | research R13; attendant-api "Kind `queue`" |
 | FR-015 | app-ui "An order, and the sheet of a sale"; research R18 |
-| FR-016 | research R5; data-model "State of a photo" |
+| FR-016, FR-029 | research R22 to R24; data-model `service_photo_changes`, "When photos can change"; attendant-api "Kind `photos`"; owner-web "The Queue" |
 | FR-017 | research R17 |
 | FR-018 | research R16; data-model "Keeping" |
 | FR-019 | data-model "State of a photo" |
@@ -216,3 +238,5 @@ The server and app version 8 go to the shop together.
 | FR-024 | research R7, R8 |
 | FR-025 | research R7, R18 |
 | FR-026 | research R9; owner-web "The Counter" |
+| FR-028 | research R11, R21; app-ui "The numbered items"; owner-web "The Counter" |
+| FR-030 | research R22, R24; owner-web "An order and a sale" |

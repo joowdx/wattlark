@@ -14,7 +14,7 @@ Answers for [plan.md](plan.md). The code was read on `master` at `9897c7f`, with
   from the runs. An order with no runs would be read as "To fold".
 - The search of the app's Queue already looks in the released orders of 30 days, and the web page can already load
   them on request.
-- A form with files may be 16 MB and hold 20 files. More files need a setting for the whole server.
+- A form with files may be 16 MB and hold 20 files. More files need a setting for the whole server (R9).
 - 018 changes the lines of a sale (parts of a package) and the items of an order. 020 brings the checking of files.
 
 ## R1. Where the settings live
@@ -44,10 +44,10 @@ not asked").
 `asks_photo`, `asks_name`, `tracked`. It also carries its photos and, when a required one is missing, the reason
 `camera` or `space`. The server checks the record against these values and never against the settings of today:
 
-- photo required, no photo and no reason: refused with `photo_needed`
+- photo required, a single item without one and no reason: refused with `photo_needed`
 - name required and no name: refused with `name_needed`
-- more than 5 photos on a line, photos where none were asked, or `tracked` on something that is no service: refused as
-  invalid
+- more than 5 photos on a single item, a number of an item that the line does not have, photos where none were asked, or
+  `tracked` on something that is no service: refused as invalid
 
 A record without these fields was made before the update and is read as "nothing asked". A name is always accepted.
 The Counter has a connection, so it is checked by the settings of that moment.
@@ -72,8 +72,9 @@ without it. The span is the one part that only the tablet knows, also when it is
 
 ## R5. The photo as a fact, and the photo as a file
 
-**Decision**: Two tables. `service_photos` is written with the sale, in the same save: sale, line, part, place 1 to 5,
-fingerprint (SHA-256) and when it was taken. It is never changed or removed. `service_photo_files` is written when the
+**Decision**: Two tables. `service_photos` is written with the sale, in the same save: sale, line, part, single
+item (R21), place 1 to 5, fingerprint (SHA-256) and when it was taken. Photos added later are more rows of it (R22). It
+is never changed or removed. `service_photo_files` is written when the
 file arrives, and gets `erased_ms` once. The fingerprints are also in the sale's entry in the change history.
 
 When the owner opens a sale, the server reads each file and compares its fingerprint. The page then says "The photo
@@ -121,23 +122,25 @@ So the cleaning happens before the fingerprint is made.
 ## R9. Files at the Counter
 
 **Decision**: Two steps. A chosen file goes to the server, which checks it, makes it smaller and gives the smaller
-picture back. Nothing is kept. The page shows it and sends it with the sale. It shows it as a `data:` address, because
-the content policy of the pages allows no `blob:` pictures. The server then checks it once more, as one from a tablet,
-and keeps the files after the sale is saved. A sale at the Counter holds up to 20 photos, 5 on a line.
+picture back with its fingerprint. The server keeps it as a draft for a day, under the shop and the fingerprint. The
+page shows it as a `data:` address, because the content policy of the pages allows no `blob:` pictures. The sale then
+only names fingerprints, as a record of the app does, and has no files. The server takes the drafts into the photos of
+the sale after it is saved. A draft that is gone answers "Choose the photo again" on its item. (Until 2026-12-26 the
+files went with the sale, which limited it to 20.)
 
 The checking of 020 (first bytes, 10 MB, 50 megapixels, one at a time) is moved to a shared place. JPEG, PNG, WebP and
 AVIF are taken. SVG is refused: it is a drawing and not a photo.
 
-In the form of the sale the files are one list at the top, `photos[]`, and each line has the places of its own in it.
-The framework takes a list of files at the top of a form and numbers in nested fields (its docs, `requests.md`); files
-inside nested fields are not described there and are not used.
+Drafts are files only, with no table: `drafts/{shop}/{sha256}.jpg` on the disk of the photos. The daily run that erases
+old photos (R16) removes drafts older than 24 hours. They are in no copy of the shop's data.
 
-**Rationale**: A bad file is refused at once with the reason, while the sale stays open. Nothing is left behind by a
-sale that is not finished, so there is nothing to clean up. 20 is the number of files one form may hold, and 20 × 300
-KB is far below its 16 MB.
+**Rationale**: A form holds 20 files and 16 MB, and a sale has no limit of photos (FR-007). A bad file is refused at
+once with the reason, while the sale stays open. The sale and a change of photos in the Queue (R22) use the same way,
+and no photo of a sale is ever "still to be sent" by a page that was closed.
 
 **Alternatives**: Send full files with the sale (five phone photos are over 16 MB, and a bad one would refuse the whole
-sale); keep drafts on the server (a table and a cleaning job); shrink in the browser (FR-026 says the server does).
+sale); send the smaller ones with the sale (at most 20); send them after the sale one by one (a page closed too early
+loses them); shrink in the browser (FR-026 says the server does).
 
 ## R10. Photos on the tablet before the sale
 
@@ -151,13 +154,15 @@ start. If there is no room, the sale is recorded without them, with the reason `
 
 ## R11. Lines of the same item
 
-**Decision**: Tapping an item that asks for a photo always makes a new line. The stepper on a line raises its count and
-keeps its photos. When an optional photo was skipped, the new line joins an open line of the same item without photos.
-Items that ask for no photo behave as today.
+**Decision** (changed 2026-12-26): The same item is always one line, as for items that ask for no photo. A tap on the
+item and + on its line do the same: the count goes up by one, and the camera opens for the new single item. − takes the
+last one off. The numbered rows are R21.
 
-**Rationale**: AS2-5 without a question, and SC-003.
+**Rationale**: AS2-5. Before, a tap made a new line and + raised the count of one line, so the same two helmets looked
+different, and nobody could say which photo was of which helmet.
 
-**Alternatives**: Ask "same or new line?" (one more tap for everyone).
+**Alternatives**: A line for each single item (the price and the name again and again, and the owner saw "1 each"); one
+set of photos for the whole line (the photos of different helmets mixed).
 
 ## R12. One name for a sale
 
@@ -263,3 +268,99 @@ then marked and shown to the owner with the sale. The mark goes away when a phot
 **Rationale**: 018 changes the same lines and items (app version 7), and 020 has the file checks.
 
 **Alternatives**: Build now and merge three branches over the same files.
+
+## R21. Which single item a photo is of
+
+**Decision**: A line keeps its quantity, and each photo has the number of its single item: 1 to the quantity, and for an
+item in a package 1 to the quantity of the line times that of the part. In data and code this number is `piece`, because
+"item" is the price list item there. On screen it is "Helmet cleaning 2", and only the name when there is one.
+
+`no_photo` stays on the line or part: it says why one or more of its items have no photo. A row without photos then
+says so. A taken-off item closes the gap, so the numbers in a sale are always 1, 2, 3.
+
+The rows are shown when the item asked for a photo or a photo is there. Their look is that of the items of a package in
+018: the same indent and the same picture size.
+
+**Rationale**: Prices, stock, runs and the check of sold against counted work on the quantity of a line and stay as
+they are.
+
+**Alternatives**: A table of single items (a row for each of 20 kg of folding, with nothing in it but a number); split
+the line in the sale (R11).
+
+## R22. Changing photos after the sale
+
+**Decision**: Nothing is changed. `service_photos` gets more rows, and a new table `service_photo_changes` says for each
+change: added, replaced or removed, of which single item, which photo no longer stands, who, when and from which device.
+A photo **stands** when no change took it out. A new one takes the place of the one it replaces, and an added one the
+lowest free place of 1 to 5. The app works out the same places, so both show the same order.
+
+Each change is one entry in the change history with the fingerprints. The check of the history compares both tables with
+them. A photo that no longer stands keeps its file until all photos of the sale are erased (R16). The owner sees it, and
+attendants do not.
+
+**Rationale**: Principle II: a recorded sale is never changed, a correction is a new entry. Its rule that the owner
+approves a correction is for money and counts. Here no amount and no count depends on a photo, it ends when the work
+starts, and the owner sees who changed what with the old picture. Asking the owner each time would mean that a blurred
+photo stays, with the customer still at the counter. The owner asked for it on 2026-12-26.
+
+**Alternatives**: Owner's approval for each change (above); overwrite the photo (the proof is lost); void the sale and
+sell again (money moves for a photo).
+
+## R23. Until when
+
+**Decision**: By the part of the order the thing belongs to (R14, R15):
+
+| Thing | Photos can change |
+|---|---|
+| tracked service | while the services of the order are To do |
+| wash or dry | until the first `put_in` of the order that stands |
+| service that is not tracked, or a sale without an order | never after the sale |
+| anything in an order that was released or voided | never |
+
+An undo of the step, or Not released, opens them again when the rest of the table allows it. Server and app work it out
+from the steps, and both read the cases in `tests/fixtures/queue_orders.json`.
+
+**Rationale**: Before the start the photo is still about how the thing came in. After it, a new photo could hide what
+the work did. A service that is not tracked has no start the shop knows of.
+
+**Alternatives**: A time limit, such as 15 minutes (a pair can wait for days and be photographed just before the work).
+
+## R24. A change made on the tablet
+
+**Decision**: A new kind of record, `photos`, sent like a step of the Queue: it names the order by its number on the
+server or by the key of its sale, the line, the part, the single item, the fingerprint that goes and the new one. One
+record for each change. It works offline, and for a sale that was not sent yet, because records arrive in their order.
+The file follows by `POST /service-photos` with the key of this record.
+
+The server judges it by the steps as they were at the time it was made. Too late, too many, or a photo that no longer
+stands: an attended record is refused with the reason, and a waited one is held for the owner (`cannot_store`), as every
+other record that does not fit. Accepting it tries it again, so the owner first takes the start back, or refuses it.
+
+**Rationale**: FR-009, FR-030 and the rules of 014 for late records, with no new way to send.
+
+**Alternatives**: A field in the kind `queue` (its steps move an order, this does not); send the whole set of photos of
+an item (two tablets would undo each other).
+
+## R25. The owner's pages
+
+**Decision**: The Counter, the order in the Queue, the page of an order and Sales show the same numbered rows, with one
+component for all of them. The Counter and the order in the Queue can change photos, with the same limits. In the Queue
+the page sends the change to the server at once, and shows the order as the server then has it. The page of an order and
+Sales only show, with "Changed after the sale" below the items.
+
+A photo is replaced from the large view with "Replace" and removed with "Remove photo". Several files can be chosen at
+once, as many as the item still has room for.
+
+**Rationale**: 014 AS5-2: what an attendant can do in the Queue, the owner can do on the web. "Don't forget owner
+screen as well."
+
+**Alternatives**: Only look (the owner at the counter would need the tablet for one photo).
+
+## R26. 018 changed the same files
+
+**Decision**: The first step is to merge `master` with the owner's last changes to 018 into the branch of 021. Both
+changed how items of an order and of a sale are shown, on the tablet, on the web and in the server's answers.
+
+**Rationale**: The numbered rows sit inside those lists. Building them first would mean building them twice.
+
+**Alternatives**: Merge at the end (the same conflicts, with more in them).
