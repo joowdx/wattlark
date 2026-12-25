@@ -308,6 +308,8 @@ the same time. Each cycle is counted for its own machine.
 
 - "Rename it as a whole. Not just plugs down from model" is read as: the name changes on the screen and also in the
   data and the code beneath.
+- Inside the program a meter's type is named after its maker, "tapo" or "shelly", and no longer after one model as in
+  "tapo.p110m". The model is kept beside it. No old data depends on the old name.
 - The name of the tablets stays Devices (019), which is why these are not called devices.
 - The Shelly Plus 1PM is the only Shelly that can be tried now. Which others are supported, among them those with 2 and
   3 channels, is settled in the plan, and they say "Not tried yet".
