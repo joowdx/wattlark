@@ -31,7 +31,7 @@ export default function PageHeader({
                     {picture}
                 </div>
             )}
-            <div className="min-w-0">
+            <div className="max-w-full min-w-0">
                 <p className="text-sm font-semibold">{label}</p>
                 <h1 className="mt-2 mb-3.5 -ml-0.5 text-[clamp(2.25rem,6vw,4.75rem)] leading-none font-bold tracking-[-.055em] wrap-anywhere phone:mb-2">
                     {title}

@@ -33,11 +33,11 @@ and the mock-ups of the [headers](mockups/setup-icons.html), [Plugs](mockups/plu
 
 ## Phase 1: Setup
 
-- [ ] T001 Run every automated check of `specs/019-setup-pages/quickstart.md` on `master` and write down what is red
+- [X] T001 Run every automated check of `specs/019-setup-pages/quickstart.md` on `master` and write down what is red
   before this feature
-- [ ] T002 [P] Add `("019", "019")` to `SPECS` in `src/support/parity.rs`, SC-007 to its `OWNER_GATES` (quickstart, "The
+- [X] T002 [P] Add `("019", "019")` to `SPECS` in `src/support/parity.rs`, SC-007 to its `OWNER_GATES` (quickstart, "The
   owner's check"), and the fixture spec and the 019 check in `tests/parity.rs`
-- [ ] T003 [P] Make `tests/browser_common/setup_pages.rs` on top of `seed` in `tests/browser_common/mod.rs`: the
+- [X] T003 [P] Make `tests/browser_common/setup_pages.rs` on top of `seed` in `tests/browser_common/mod.rs`: the
   addresses of the seven Setup pages, a shop with something in every list, a shop with nothing in any, and where the
   row of tabs stands on the open page
 
@@ -48,14 +48,14 @@ and the mock-ups of the [headers](mockups/setup-icons.html), [Plugs](mockups/plu
 **Purpose**: what more than one of the later stories needs from 016's form part. US1 does not need this phase and can
 start right after Phase 1.
 
-- [ ] T004 [P] Vitest in `$JS/__tests__/overlay.test.tsx`: `f019 AS3-6` a refused form tells its owner the errors, and
+- [X] T004 [P] Vitest in `$JS/__tests__/overlay.test.tsx`: `f019 AS3-6` a refused form tells its owner the errors, and
   a form that asks for nothing behaves as before; `f019 AS3-4` a refusal on a field the form does not show is said as
   the form's own message, once; `f019 AS3-5` a button beside Done, and leaving for another stage, which asks when
   something is not saved and then goes there without closing
-- [ ] T005 `onRefused(errors)`, the refusal on a field not shown, and a button beside Done in
+- [X] T005 `onRefused(errors)`, the refusal on a field not shown, and a button beside Done in
   `$JS/components/OverlayForm.tsx`; `leave` in `$JS/hooks/useOverlay.ts` and `$JS/components/FormOverlay.tsx` takes what
   comes after it, and closes when nothing is given (research R5). Their other users do not change. Needs T004
-- [ ] T006 [P] Buttons at the right of the heading in `$JS/components/SectionHeading.tsx`, under it when they do not fit
+- [X] T006 [P] Buttons at the right of the heading in `$JS/components/SectionHeading.tsx`, under it when they do not fit
   beside it. Headings without buttons look as before
 
 **Checkpoint**: every form of 016 works as before.
@@ -69,47 +69,47 @@ the same height every time, and every page has its picture and both lines.
 
 ### Tests
 
-- [ ] T007 [P] [US1] `tests/browser_setup_header.rs`: `f019_as1_1_…` and `f019_sc001_…` the tabs stand at the same pixel
+- [X] T007 [P] [US1] `tests/browser_setup_header.rs`: `f019_as1_1_…` and `f019_sc001_…` the tabs stand at the same pixel
   and in the same order on all seven pages at three widths, full and empty, also below the same warning; `f019_as1_3_…`
   the header is as tall with empty lists; `f019_as1_4_…` at 360 px each line is one line, a shop name of 60 letters ends
   in "…", and nothing scrolls sideways; `f019_as1_5_…` the tint is the page's, with contrast of 4.5:1 (3:1 for the name)
   where the tint is strongest, in both highlight colours; `f019_as1_7_…` the accessibility tree has the name and both
   whole lines and no picture. Needs T003
-- [ ] T008 [P] [US1] `$JS/__tests__/setup-header.test.tsx`: `f019 AS1-2` for every page its picture, "Setup", its name,
+- [X] T008 [P] [US1] `$JS/__tests__/setup-header.test.tsx`: `f019 AS1-2` for every page its picture, "Setup", its name,
   what it has now and what it is for, in the words of `contracts/web-ui.md` "`SetupHeader`", with one and with many;
   `f019 AS1-3` the same picture and the words of an empty list; the parts in brackets only when they are not zero; the
   picture has no animation (FR-008)
-- [ ] T009 [P] [US1] `$JS/__tests__/setup-notes.test.tsx`: `f019 AS1-6` each explanation of `contracts/web-ui.md`
+- [X] T009 [P] [US1] `$JS/__tests__/setup-notes.test.tsx`: `f019 AS1-6` each explanation of `contracts/web-ui.md`
   "Explanations that leave the headers" is in its form or beside its button; a disabled attendant and a revoked device
   still say so in their rows (FR-006)
 
 ### The header
 
-- [ ] T010 [P] [US1] The seven drawings of `specs/019-setup-pages/mockups/setup-icons/pages.json` in
+- [X] T010 [P] [US1] The seven drawings of `specs/019-setup-pages/mockups/setup-icons/pages.json` in
   `$JS/lib/setup-pictures.json`, drawn by `$JS/components/SetupPicture.tsx`, `aria-hidden` and still (research R2).
   Needs T008
-- [ ] T011 [P] [US1] The table of `data-model.md` "The seven pages" in `$JS/lib/setup.ts`, with each page's address, and
+- [X] T011 [P] [US1] The table of `data-model.md` "The seven pages" in `$JS/lib/setup.ts`, with each page's address, and
   a page's layout made from it. Needs T008
-- [ ] T012 [US1] `$JS/components/SetupHeader.tsx`, drawing the picture, both lines and the tabs;
+- [X] T012 [US1] `$JS/components/SetupHeader.tsx`, drawing the picture, both lines and the tabs;
   `$JS/components/SetupTabs.tsx` reads the table; `max-w-full` on the text column of `$JS/components/PageHeader.tsx`.
   Until T028 `SetupTabs` still adds Accounts after Plugs, and the Accounts and Scan pages keep today's header. Needs
   T010, T011
 
 ### The pages, each with what it has now and its layout from the table
 
-- [ ] T013 [P] [US1] `$JS/pages/Machines.tsx`. `Mosaic` leaves it. Needs T009, T012
-- [ ] T014 [P] [US1] `$JS/pages/Plugs.tsx`, with "a password is needed" by the rule in `data-model.md` "Rules";
+- [X] T013 [P] [US1] `$JS/pages/Machines.tsx`. `Mosaic` leaves it. Needs T009, T012
+- [X] T014 [P] [US1] `$JS/pages/Plugs.tsx`, with "a password is needed" by the rule in `data-model.md` "Rules";
   "Scanning reads the shop network only." as part of the hint in `$JS/components/ScanForm.tsx`; "It is kept sealed and
   never shown." in both forms of `$JS/pages/Accounts.tsx`. Needs T009, T012
-- [ ] T015 [P] [US1] `$JS/pages/Catalogue.tsx`, and the note of Edit item in `$JS/components/ItemForm.tsx`. `Mosaic`
+- [X] T015 [P] [US1] `$JS/pages/Catalogue.tsx`, and the note of Edit item in `$JS/components/ItemForm.tsx`. `Mosaic`
   leaves the header. Needs T009, T012
-- [ ] T016 [P] [US1] `$JS/pages/PaymentMethods/Index.tsx`, and the note in `$JS/components/MethodChanges.tsx`. Needs
+- [X] T016 [P] [US1] `$JS/pages/PaymentMethods/Index.tsx`, and the note in `$JS/components/MethodChanges.tsx`. Needs
   T009, T012
-- [ ] T017 [P] [US1] `$JS/pages/Attendants.tsx`, with the hint of the username. Needs T009, T012
-- [ ] T018 [P] [US1] `$JS/pages/Phones.tsx`, and the hint in `$JS/components/EnrolPhone.tsx`. Needs T009, T012
-- [ ] T019 [P] [US1] `$JS/pages/Shops/Settings.tsx`: titled Shop, the shop's name and currency as saved, and the note
+- [X] T017 [P] [US1] `$JS/pages/Attendants.tsx`, with the hint of the username. Needs T009, T012
+- [X] T018 [P] [US1] `$JS/pages/Phones.tsx`, and the hint in `$JS/components/EnrolPhone.tsx`. Needs T009, T012
+- [X] T019 [P] [US1] `$JS/pages/Shops/Settings.tsx`: titled Shop, the shop's name and currency as saved, and the note
   beside Save. Needs T009, T012
-- [ ] T020 [US1] Earlier tests: the tint of each Setup page in `tests/browser_look.rs`; `SetupHeader` in place of
+- [X] T020 [US1] Earlier tests: the tint of each Setup page in `tests/browser_look.rs`; `SetupHeader` in place of
   `SetupTabs` in `$JS/__tests__/tabs.test.tsx`, `$JS/__tests__/phones.test.tsx`, `$JS/__tests__/payment-codes.test.tsx`
   and `$JS/__tests__/payment-methods.test.tsx`. No earlier test reads a sentence that left a header. Needs T013 to T019
 

@@ -57,7 +57,7 @@ export default function EnrolPhone({
                             id="phone-name"
                             name="phone_name"
                             label="Device name"
-                            hint="Shown on every sale made from it, like “Counter tablet”."
+                            hint="Shown on every sale made from it, like “Counter tablet”. Each device is enrolled once with a code you show here."
                             autoComplete="off"
                             error={errors.phone_name}
                         />

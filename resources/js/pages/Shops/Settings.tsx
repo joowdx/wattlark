@@ -1,12 +1,13 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
-import PageHeader from '@/components/PageHeader';
 import Choice from '@/components/Choice';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
+import { FieldDescription } from '@/components/ui/field';
 import { PANEL } from '@/lib/look';
 import { shops } from '@/lib/routes';
+import { setupLayout } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
@@ -47,10 +48,11 @@ export default function ShopsSettings({
 
     return (
         <>
-            <PageHeader label="Setup" title={shop.name}>
-                Shop settings. Changes are kept in the change history.
-            </PageHeader>
-            <SetupTabs shopId={shop.id} current="shop" />
+            <SetupHeader
+                page="shop"
+                shopId={shop.id}
+                now={[shop.name, shop.currency]}
+            />
             <Form
                 key={key}
                 {...shops.update.form(shop.id)}
@@ -143,14 +145,18 @@ export default function ShopsSettings({
                                 />
                             )}
                         </Field>
-                        <Button
-                            type="submit"
-                            className="col-span-full justify-self-start"
-                            disabled={processing}
-                            aria-busy={processing || undefined}
-                        >
-                            {processing ? 'Saving…' : 'Save the settings'}
-                        </Button>
+                        <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                aria-busy={processing || undefined}
+                            >
+                                {processing ? 'Saving…' : 'Save the settings'}
+                            </Button>
+                            <FieldDescription>
+                                Changes are kept in the change history.
+                            </FieldDescription>
+                        </div>
                     </>
                 )}
             </Form>
@@ -167,8 +173,4 @@ export default function ShopsSettings({
     );
 }
 
-ShopsSettings.layout = {
-    title: 'Shop settings',
-    section: 'setup',
-    tint: '#333333',
-};
+ShopsSettings.layout = setupLayout('shop');

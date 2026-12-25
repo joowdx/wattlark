@@ -4,9 +4,8 @@ import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
 import Empty from '@/components/Empty';
 import EnrolPhone from '@/components/EnrolPhone';
-import PageHeader from '@/components/PageHeader';
 import Row from '@/components/Row';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +16,7 @@ import {
 } from '@/components/ui/collapsible';
 import { fingerprintGroups } from '@/lib/fingerprint';
 import { phones as routes } from '@/lib/routes';
+import { counted, setupLayout } from '@/lib/setup';
 import type { MissingRecords, PhoneRow, SharedProps } from '@/types';
 
 const ADD = 'Enrol a device';
@@ -33,28 +33,17 @@ export default function Phones({
     const [enrolling, setEnrolling] = useState(false);
     const enrol = () => setEnrolling(true);
     const online = phones.filter((p) => p.online).length;
-    const revoked = phones.filter((p) => p.revoked_ms !== null).length;
 
     return (
         <>
-            <PageHeader label="Setup" title="Devices">
-                <p>
-                    {[
-                        phones.length === 1
-                            ? '1 device'
-                            : `${phones.length} devices`,
-                        online > 0 && `${online} online`,
-                        revoked > 0 && `${revoked} revoked`,
-                    ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </p>
-                <p className="mt-1 text-sm">
-                    Attendants sell from the Wattlark app on these devices. Each
-                    device is enrolled once with a code you show here.
-                </p>
-            </PageHeader>
-            <SetupTabs shopId={shopId} current="phones" />
+            <SetupHeader
+                page="phones"
+                shopId={shopId}
+                now={[
+                    counted(phones.length, 'device'),
+                    online > 0 && `${online} online`,
+                ]}
+            />
 
             {phones.length === 0 ? (
                 <Empty action={{ label: ADD, onClick: enrol }}>
@@ -91,7 +80,7 @@ export default function Phones({
     );
 }
 
-Phones.layout = { title: 'Devices', section: 'setup', tint: '#333333' };
+Phones.layout = setupLayout('phones');
 
 function PhoneItem({ phone }: { phone: PhoneRow }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;

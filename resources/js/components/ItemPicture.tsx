@@ -9,7 +9,7 @@ export type Shades = { light: string; deep: string };
 export type ItemPictureKind = Extract<ItemKind, 'service' | 'product'>;
 
 type Shade = keyof Shades | 'white';
-type Piece = {
+export type Piece = {
     d: string;
     fill?: Shade;
     stroke?: Shade;
@@ -44,8 +44,23 @@ export function ItemDrawing({
     icon?: string | null;
     colour?: number | null;
 }) {
-    const shades = { ...itemShades(kind, colour), white: '#fff' };
-    const pieces = DRAWINGS[icon ?? ''] ?? DRAWINGS[PLAIN[kind].icon];
+    return (
+        <Drawing
+            shades={itemShades(kind, colour)}
+            pieces={DRAWINGS[icon ?? ''] ?? DRAWINGS[PLAIN[kind].icon]}
+        />
+    );
+}
+
+/** Shapes on a square of 100 by 100, in the two shades of their ground and white. */
+export function Drawing({
+    shades,
+    pieces,
+}: {
+    shades: Shades;
+    pieces: Piece[];
+}) {
+    const fills = { ...shades, white: '#fff' };
 
     return (
         <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
@@ -53,8 +68,8 @@ export function ItemDrawing({
                 <path
                     key={i}
                     d={d}
-                    fill={fill ? shades[fill] : 'none'}
-                    stroke={stroke && shades[stroke]}
+                    fill={fill ? fills[fill] : 'none'}
+                    stroke={stroke && fills[stroke]}
                     strokeWidth={width}
                     strokeLinecap="round"
                     strokeLinejoin="round"

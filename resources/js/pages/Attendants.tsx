@@ -7,15 +7,15 @@ import type { FormErrors } from '@/components/FormError';
 import FormOverlay from '@/components/FormOverlay';
 import Initial from '@/components/Initial';
 import { OverlayForm } from '@/components/OverlayForm';
-import PageHeader from '@/components/PageHeader';
 import PasswordForm, { PASSWORDS } from '@/components/PasswordForm';
 import Row from '@/components/Row';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
 import { attendantPasswords, attendants as routes } from '@/lib/routes';
+import { counted, setupLayout } from '@/lib/setup';
 import type { Attendant, SharedProps } from '@/types';
 
 const ADD = 'Add attendant';
@@ -32,28 +32,17 @@ export default function Attendants({
     const add = () => setOpen('add');
     const close = () => setOpen(null);
     const onShift = attendants.filter((a) => a.open_shift).length;
-    const disabled = attendants.filter((a) => !a.enabled).length;
 
     return (
         <>
-            <PageHeader label="Setup" title="Attendants">
-                <p>
-                    {[
-                        attendants.length === 1
-                            ? '1 attendant'
-                            : `${attendants.length} attendants`,
-                        onShift > 0 && `${onShift} with a shift open`,
-                        disabled > 0 && `${disabled} disabled`,
-                    ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </p>
-                <p className="mt-1 text-sm">
-                    Counter staff sign in with these. They see only this shop's
-                    counter and their own shifts.
-                </p>
-            </PageHeader>
-            <SetupTabs shopId={shopId} current="attendants" />
+            <SetupHeader
+                page="attendants"
+                shopId={shopId}
+                now={[
+                    counted(attendants.length, 'attendant'),
+                    onShift > 0 && `${onShift} with a shift open`,
+                ]}
+            />
 
             {attendants.length === 0 ? (
                 <Empty action={{ label: ADD, onClick: add }}>
@@ -84,7 +73,7 @@ export default function Attendants({
     );
 }
 
-Attendants.layout = { title: 'Attendants', section: 'setup', tint: '#333333' };
+Attendants.layout = setupLayout('attendants');
 
 function PasswordFields({ id, errors }: { id: string; errors: FormErrors }) {
     return (
@@ -131,7 +120,7 @@ function AddAttendant({
                             id="attendant-username"
                             name="username"
                             label="Username"
-                            hint="What they type to sign in."
+                            hint="What they type to sign in. They see only this shop's counter and their own shifts."
                             autoComplete="off"
                             autoCapitalize="none"
                             error={errors.username}

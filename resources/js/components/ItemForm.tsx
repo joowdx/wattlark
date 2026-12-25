@@ -132,9 +132,10 @@ export default function ItemForm({
                         )}
                         {start && (
                             <FieldDescription>
-                                {ITEM_KINDS[start.kind]} stays as it is. To sell
-                                it as another kind, retire it and add a new
-                                item.
+                                A new price applies to sales from then on; past
+                                sales keep theirs. {ITEM_KINDS[start.kind]}{' '}
+                                stays as it is. To sell it as another kind,
+                                retire it and add a new item.
                             </FieldDescription>
                         )}
                     </>

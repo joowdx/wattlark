@@ -1,0 +1,151 @@
+import type { ComponentProps, ReactNode } from 'react';
+import type {
+    Account,
+    Attendant,
+    CatalogueItem,
+    Machine,
+    PaymentMethodRow,
+    PhoneRow,
+    SharedProps,
+} from '@/types';
+
+// What the tests of the Setup pages share: a stand-in for Inertia, and rows as the server sends them.
+
+/** What `usePage` gives; a test sets it before it draws a page. */
+export const page = { props: {} as Partial<SharedProps> & Shared, flash: {} };
+type Shared = { errors?: Record<string, string> };
+
+export const inertia = {
+    Form: ({
+        children,
+    }: {
+        children: (form: { errors: object; processing: boolean }) => ReactNode;
+    }) => <form>{children({ errors: {}, processing: false })}</form>,
+    Link: ({ children, ...link }: ComponentProps<'a'>) => (
+        <a {...link}>{children}</a>
+    ),
+    router: {},
+    usePage: () => page,
+};
+
+export function inShop(name = 'Main', currency = 'PHP') {
+    page.props = {
+        currentShop: {
+            id: 'shop-1',
+            name,
+            time_zone: 'Asia/Manila',
+            gap_threshold_s: 10,
+            currency,
+        },
+        errors: {},
+        labels: {
+            causes: {},
+            kinds: {},
+            states: {},
+            account_status: { ok: 'OK', needs_password: 'Needs a password' },
+            machine_kinds: { washer: 'Washer', dryer: 'Dryer' },
+            cycles: {},
+            statuses: {},
+        },
+    };
+}
+
+/** jsdom has no media queries: every one of a wide window's holds. */
+export const wideWindow = (media: string) => ({
+    media,
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+});
+
+export const machine = (more: Partial<Machine> = {}): Machine => ({
+    id: 'm1',
+    shop_id: 'shop-1',
+    name: 'Washer 1',
+    kind: 'washer',
+    active: true,
+    device_id: 'd1',
+    profile_id: 'p1',
+    ...more,
+});
+
+export const plug = (more: object = {}) => ({
+    id: 'd1',
+    mac: 'AA:BB:CC:DD:EE:01',
+    ip: '192.168.1.21',
+    driver: 'tapo',
+    model: 'P110M',
+    account_id: 'a1',
+    machine_id: null,
+    enabled: true,
+    state: 'recording',
+    word: 'Recording',
+    ...more,
+});
+
+export const account = (more: Partial<Account> = {}): Account => ({
+    id: 'a1',
+    shop_id: 'shop-1',
+    vendor: 'tplink',
+    username: 'liza@example.com',
+    status: 'ok',
+    password_set_ms: 1_700_000_000_000,
+    ...more,
+});
+
+export const item = (more: Partial<CatalogueItem> = {}): CatalogueItem => ({
+    id: 'i1',
+    name: 'Wash',
+    kind: 'washer',
+    icon: null,
+    colour: null,
+    active: true,
+    price: { minor: 6_000, text: '₱60.00' },
+    price_from_ms: 1_700_000_000_000,
+    unit: null,
+    on_hand: null,
+    low_stock: null,
+    low: false,
+    ...more,
+});
+
+export const method = (
+    more: Partial<PaymentMethodRow> = {},
+): PaymentMethodRow => ({
+    id: 'gcash',
+    name: 'GCash',
+    active: true,
+    asks_reference: true,
+    number: '0917 555 0123',
+    can_delete: false,
+    code: null,
+    ...more,
+});
+
+export const attendant = (more: Partial<Attendant> = {}): Attendant => ({
+    id: 'u1',
+    username: 'ana',
+    enabled: true,
+    open_shift: false,
+    created_ms: 1_700_000_000_000,
+    ...more,
+});
+
+export const phone = (more: Partial<PhoneRow> = {}): PhoneRow => ({
+    id: 't1',
+    name: 'Counter tablet',
+    enrolled_ms: 1_700_000_000_000,
+    last_seen_ms: null,
+    app_version: null,
+    revoked_ms: null,
+    missing: [],
+    online: false,
+    waiting: 0,
+    offline: [],
+    uncertain: 0,
+    ...more,
+});
+
+/** `count` rows, each with an id of its own. */
+export const many = <T,>(count: number, row: (more: { id: string }) => T) =>
+    Array.from({ length: count }, (_, i) => row({ id: `row-${i}` }));

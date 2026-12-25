@@ -7,13 +7,13 @@ import Initial from '@/components/Initial';
 import MethodChanges from '@/components/MethodChanges';
 import MethodFields from '@/components/MethodFields';
 import { OverlayForm } from '@/components/OverlayForm';
-import PageHeader from '@/components/PageHeader';
 import Row from '@/components/Row';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { accountText, paidBy } from '@/lib/labels';
 import { paymentMethods as routes } from '@/lib/routes';
+import { counted, setupLayout } from '@/lib/setup';
 import { dayText, zone } from '@/lib/time';
 import type { MethodCode, PaymentMethodRow, SharedProps } from '@/types';
 
@@ -28,17 +28,15 @@ export default function PaymentMethods({
     const [trying, setTrying] = useState<string | null>(null);
     const tried = methods.find((m) => m.id === trying);
     const close = () => setAdding(null);
+    const offered = 1 + methods.filter((m) => m.active).length; // Cash is always one.
 
     return (
         <>
-            <PageHeader label="Setup" title="Payments">
-                <p>How customers can pay.</p>
-                <p className="mt-1 text-sm">
-                    A change applies to sales from then on; past sales keep what
-                    they were made with.
-                </p>
-            </PageHeader>
-            <SetupTabs shopId={shop.id} current="payment-methods" />
+            <SetupHeader
+                page="payment-methods"
+                shopId={shop.id}
+                now={[counted(offered, 'way to pay', 'ways to pay')]}
+            />
 
             <div className="flex flex-wrap gap-3">
                 <Button data-add onClick={() => setAdding('code')}>
@@ -104,11 +102,7 @@ export default function PaymentMethods({
     );
 }
 
-PaymentMethods.layout = {
-    title: 'Payments',
-    section: 'setup',
-    tint: '#333333',
-};
+PaymentMethods.layout = setupLayout('payment-methods');
 
 const CASH = paidBy(null);
 

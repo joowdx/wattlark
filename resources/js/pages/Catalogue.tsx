@@ -4,13 +4,12 @@ import Empty from '@/components/Empty';
 import ItemForm from '@/components/ItemForm';
 import ItemRows from '@/components/ItemRows';
 import ItemTable from '@/components/ItemTable';
-import Mosaic from '@/components/Mosaic';
-import PageHeader from '@/components/PageHeader';
 import RetireItem from '@/components/RetireItem';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { useWide } from '@/hooks/useWide';
 import { catalogueItems as routes } from '@/lib/routes';
+import { counted, setupLayout } from '@/lib/setup';
 import type {
     CatalogueItem,
     ItemKind,
@@ -56,16 +55,11 @@ export default function Catalogue({
 
     return (
         <>
-            <PageHeader
-                label="Setup"
-                title="Prices"
-                picture={items.length > 0 && <Mosaic of={items} />}
-            >
-                {items.length === 1 ? '1 item' : `${items.length} items`} · What
-                the counter sells, in {shop.currency}. A new price applies to
-                sales from then on; past sales keep theirs.
-            </PageHeader>
-            <SetupTabs shopId={shop.id} current="items" />
+            <SetupHeader
+                page="items"
+                shopId={shop.id}
+                now={[counted(items.length, 'item'), `in ${shop.currency}`]}
+            />
             {items.length === 0 ? (
                 <Empty action={{ label: 'Add item', onClick: add }}>
                     There are no items yet. The counter sells what is on this
@@ -110,4 +104,4 @@ export default function Catalogue({
     );
 }
 
-Catalogue.layout = { title: 'Prices', section: 'setup', tint: '#4B2A86' };
+Catalogue.layout = setupLayout('items');

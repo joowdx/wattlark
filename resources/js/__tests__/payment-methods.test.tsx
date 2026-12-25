@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
     refusal: null as string | null,
 }));
 
-vi.mock('@/components/SetupTabs', () => ({ default: () => null }));
+vi.mock('@/components/SetupHeader', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => ({
     Form: ({

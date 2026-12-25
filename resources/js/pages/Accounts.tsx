@@ -137,6 +137,7 @@ function AddAccount({
                             name="password"
                             type="password"
                             label="Password"
+                            hint="It is kept sealed and never shown."
                             autoComplete="off"
                             error={errors.password}
                         />
@@ -167,7 +168,7 @@ function NewPassword({
                     type="password"
                     autoComplete="off"
                     label="Password"
-                    hint="The one set in the Tapo app for this account."
+                    hint="The one set in the Tapo app for this account. It is kept sealed and never shown."
                     error={errors.password}
                 />
             )}

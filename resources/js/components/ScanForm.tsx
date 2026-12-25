@@ -71,7 +71,7 @@ export default function ScanForm({
                         id="scan-target"
                         name="target"
                         label="IP address (optional)"
-                        hint="Leave empty to scan the whole shop network. Enter one address to reach a plug on another subnet."
+                        hint="Leave empty to scan the whole shop network. Enter one address to reach a plug on another subnet. Scanning reads the shop network only."
                         inputMode="decimal"
                         autoComplete="off"
                         placeholder="192.168.1.50"

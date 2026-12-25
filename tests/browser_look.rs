@@ -12,7 +12,6 @@ use laravel::testing::prelude::*;
 
 /// The word above the title and the colour behind it, for the page at `path`.
 fn header_of(path: &str) -> (&'static str, &'static str) {
-    const NEUTRAL: &str = "#333333";
     let ends = |end: &str| path.ends_with(end);
     match path {
         _ if path.contains("/no-shift") => ("Sales", "#4B2A86"),
@@ -30,9 +29,15 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
         _ if ends("/status") => ("Status", "#27479C"),
         _ if ends("/readings") => ("Washer", "#0B2C70"),
         _ if ends("/events") => ("Events", "#7D2013"),
+        _ if ends("/machines") => ("Setup", "#14566b"),
+        _ if ends("/plugs") => ("Setup", "#6b4f14"),
         _ if ends("/items") => ("Setup", "#4B2A86"),
+        _ if ends("/payment-methods") => ("Setup", "#14604f"),
+        _ if ends("/attendants") => ("Setup", "#7a2447"),
+        _ if ends("/phones") => ("Setup", "#38388f"),
+        _ if ends("/settings") => ("Setup", "#853b1e"),
         _ if ends("/system") => ("System", "#0D5A4D"),
-        _ => ("Setup", NEUTRAL),
+        _ => ("Setup", "#333333"),
     }
 }
 

@@ -7,15 +7,15 @@ import FormError from '@/components/FormError';
 import GapBadge from '@/components/GapBadge';
 import Choice from '@/components/Choice';
 import Empty from '@/components/Empty';
-import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import ScanForm from '@/components/ScanForm';
 import SectionHeading from '@/components/SectionHeading';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { PANEL } from '@/lib/look';
 import { accountPasswords, plugEnablements, plugs } from '@/lib/routes';
+import { counted, setupLayout } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type {
     Account,
@@ -72,11 +72,16 @@ export default function Plugs({
 
     return (
         <>
-            <PageHeader label="Setup" title="Plugs">
-                Signs in with the shop&rsquo;s TP-Link account. Scanning reads
-                the shop network only.
-            </PageHeader>
-            <SetupTabs shopId={shopId} current="plugs" />
+            <SetupHeader
+                page="plugs"
+                shopId={shopId}
+                now={[
+                    counted(devices.length, 'plug'),
+                    accounts.some((a) => a.status === 'needs_password')
+                        ? 'a password is needed'
+                        : counted(accounts.length, 'account'),
+                ]}
+            />
             <FormError errors={errors} />
             {refused && <Reenter shopId={shopId} account={refused} />}
             <ScanForm
@@ -130,7 +135,7 @@ export default function Plugs({
     );
 }
 
-Plugs.layout = { title: 'Plugs', section: 'setup', tint: '#333333' };
+Plugs.layout = setupLayout('plugs');
 
 /** The machine a plug is on, or a plug when it is on none. */
 export function PlugPicture({ machine }: { machine?: Machine }) {

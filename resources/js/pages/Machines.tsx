@@ -3,13 +3,12 @@ import { useState } from 'react';
 import Empty from '@/components/Empty';
 import { AddMachine, EditMachine } from '@/components/MachineForm';
 import type { MachinePlug } from '@/components/MachineForm';
-import Mosaic from '@/components/Mosaic';
-import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
-import SetupTabs from '@/components/SetupTabs';
+import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { profileLabel } from '@/lib/profiles';
+import { setupLayout } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { ItemKind, Machine, ProfileOption, SharedProps } from '@/types';
 
@@ -42,24 +41,14 @@ export default function Machines({
 
     return (
         <>
-            <PageHeader
-                label="Setup"
-                title="Machines"
-                picture={
-                    machines.length > 0 && (
-                        <Mosaic
-                            of={machines.map((m) => ({
-                                kind: m.kind as ItemKind,
-                            }))}
-                        />
-                    )
-                }
-            >
-                {machines.length === 0
-                    ? 'None yet.'
-                    : `${inUse.length} in use${noPlug > 0 ? `, ${noPlug} without a plug` : ''}.`}
-            </PageHeader>
-            <SetupTabs shopId={shopId} current="machines" />
+            <SetupHeader
+                page="machines"
+                shopId={shopId}
+                now={[
+                    `${inUse.length} in use`,
+                    noPlug > 0 && `${noPlug} without a plug`,
+                ]}
+            />
             {machines.length === 0 ? (
                 <Empty action={{ label: ADD, onClick: add }}>
                     There are no machines yet. Add each washer and dryer, then
@@ -109,7 +98,7 @@ export default function Machines({
     );
 }
 
-Machines.layout = { title: 'Machines', section: 'setup', tint: '#333333' };
+Machines.layout = setupLayout('machines');
 
 /** One machine, anchored `#machine-{id}`; Edit opens its form over the page. */
 function MachineItem({

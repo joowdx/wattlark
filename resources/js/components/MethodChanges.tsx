@@ -6,6 +6,7 @@ import FormOverlay from '@/components/FormOverlay';
 import MethodFields, { FullNameField } from '@/components/MethodFields';
 import { OverlayForm } from '@/components/OverlayForm';
 import { Button } from '@/components/ui/button';
+import { FieldDescription } from '@/components/ui/field';
 import { paymentMethods } from '@/lib/routes';
 import type { PaymentMethodRow } from '@/types';
 
@@ -109,6 +110,10 @@ function EditMethod({
                                 errors={errors}
                             />
                         )}
+                        <FieldDescription>
+                            A change applies to sales from then on; past sales
+                            keep what they were made with.
+                        </FieldDescription>
                     </>
                 )}
             </OverlayForm>

@@ -22,7 +22,7 @@ const state = vi.hoisted(() => ({
     succeed: null as ((page: Answer) => void) | null,
 }));
 
-vi.mock('@/components/SetupTabs', () => ({ default: () => null }));
+vi.mock('@/components/SetupHeader', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => {
     const keep = (sent: Sent, onSuccess?: (page: Answer) => void) => {
