@@ -6,11 +6,12 @@ use laravel::str::Uuid;
 use serde_json::json;
 
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, Event, EventKind, Fitting, Meter, NewAuditEntry,
+    AuditAction, AuditEntity, AuditEntry, Event, EventKind, Fitting, Meter, MeterChannel,
+    NewAuditEntry,
 };
 use crate::services::cycles::journal;
 use crate::services::recorder::Recorder;
-use crate::services::{MeterLive, PollState};
+use crate::services::{ChannelLive, PollState};
 use crate::support::transaction;
 
 pub async fn enable(
@@ -48,11 +49,12 @@ async fn set(
     recorder.reload(meter.id).await?;
     let (meter, fitted) = written?;
     if !enabled {
+        let live = recorder.live();
         for on in &fitted {
             match journal::metering_stopped(on.machine_id, on.channel_id, now_ms).await {
                 Ok(starts) => {
                     for s in starts {
-                        recorder.live().cycle(meter.id, on.machine_id, s).await;
+                        live.cycle(on.channel_id, on.machine_id, s).await;
                     }
                 }
                 Err(e) => {
@@ -60,12 +62,13 @@ async fn set(
                 }
             }
         }
-        recorder.live().announce(
-            meter.id,
-            MeterLive {
+        for channel in MeterChannel::of(meter.id).await? {
+            let on = fitted.iter().find(|on| on.channel_id == channel.id);
+            let disabled = ChannelLive {
+                meter: meter.id,
                 shop: meter.shop_id,
                 account: meter.account_id,
-                machine: fitted.first().map(|on| on.machine_id),
+                machine: on.map(|on| on.machine_id),
                 state: PollState::Disabled,
                 gap_cause: None,
                 since_ms: now_ms,
@@ -73,8 +76,9 @@ async fn set(
                 last_reading: None,
                 tick_mono: i64::MIN,
                 status: None,
-            },
-        );
+            };
+            live.announce(channel.id, disabled);
+        }
     }
     Ok(meter)
 }

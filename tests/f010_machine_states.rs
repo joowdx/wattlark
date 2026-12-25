@@ -11,7 +11,7 @@ use app::models::{
     Cycle, CycleClosing, Fitting, GapCause, IDLE_LIMIT_MS, Machine, Meter, Phone, PhoneSession,
     Reading, ServerRun, Witness,
 };
-use app::services::{Clock, LiveFeed, MeterLive, PollState};
+use app::services::{ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use app::support::now_ms;
 use common::{APP, Kit, api_get, kit};
@@ -61,7 +61,8 @@ async fn floor(app: &Application) -> Floor {
 
 impl Floor {
     async fn meter_is(&self, app: &Application, state: PollState, gap_cause: Option<GapCause>) {
-        let live = MeterLive {
+        let live = ChannelLive {
+            meter: self.meter.id,
             shop: self.kit.pos.shop.id,
             account: self.meter.account_id,
             machine: Some(self.kit.pos.washer.id),
@@ -83,7 +84,7 @@ impl Floor {
             status: None,
         };
         let feed = app.resolve::<LiveFeed>().await;
-        feed.update(self.meter.id, || live, |_| {});
+        feed.update(channel_of(self.meter.id, 1), || live, |_| {});
     }
 
     /// A cycle that began 20 minutes ago; returns its start.

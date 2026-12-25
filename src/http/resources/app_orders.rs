@@ -14,7 +14,7 @@ use crate::actions::meter_states;
 use crate::models::{
     Machine, Order, QueueEntry, QueueStep, Running, SaleName, SaleState, Shop, User,
 };
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 use crate::services::order_replay::{Run, RunNow, RunState};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -98,7 +98,7 @@ pub enum LoadState {
 pub struct AppReader<'a> {
     pub shop: &'a Shop,
     pub phone: Uuid,
-    pub live: &'a HashMap<Uuid, MeterLive>,
+    pub live: &'a HashMap<Uuid, ChannelLive>,
     pub now_ms: i64,
 }
 
@@ -175,11 +175,11 @@ impl AppReader<'_> {
     async fn statuses(&self) -> laravel::Result<HashMap<Uuid, MachineStatus>> {
         let cycles = StoredCycles::of(self.shop.id).await?;
         let (fitted, _) = meter_states::fitted(self.shop, self.live, self.now_ms).await?;
-        let status = |(machine, meter): meter_states::Fitted| {
-            let (_, meter) = meter?;
+        let status = |(machine, on): meter_states::Fitted| {
+            let state = on?.state;
             Some((
                 machine.id,
-                cycles.status(&machine, None, &meter, self.now_ms),
+                cycles.status(&machine, None, &state, self.now_ms),
             ))
         };
         Ok(fitted.into_iter().filter_map(status).collect())

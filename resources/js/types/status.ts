@@ -4,7 +4,7 @@ import type { LiveReading } from '@/hooks/useLiveShop';
 import type { Cycle, MachineLoad, MachineStatus } from '@/types';
 
 export type StatusReading = Required<
-    Omit<LiveReading, 'device_id' | 'machine_id'>
+    Omit<LiveReading, 'channel_id' | 'machine_id' | 'meter_id'>
 >;
 
 export type StatusMeter = {

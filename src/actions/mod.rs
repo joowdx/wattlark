@@ -17,6 +17,7 @@ pub mod machine_statuses;
 pub mod machines;
 mod made;
 pub mod meter_enablements;
+pub mod meter_passwords;
 pub mod meter_registrations;
 pub mod meter_scans;
 pub mod meter_states;

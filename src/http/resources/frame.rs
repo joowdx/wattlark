@@ -10,7 +10,7 @@ use super::MoneyResource;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::meter_states;
 use crate::models::{MachineKind, Shift, Shop};
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 use crate::support::money::Money;
 
 #[derive(Debug, Serialize)]
@@ -26,7 +26,8 @@ pub struct FrameMachine {
     pub id: Uuid,
     pub name: String,
     pub kind: MachineKind,
-    pub device_id: Option<Uuid>,
+    /// Where the live feed tells of it.
+    pub channel_id: Option<Uuid>,
     /// `None` without a meter.
     pub status: Option<MachineStatus>,
 }
@@ -42,20 +43,19 @@ pub struct FrameShift {
 impl Frame {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, MeterLive>,
+        live: &HashMap<Uuid, ChannelLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let cycles = StoredCycles::of(shop.id).await?;
         let (fitted, _) = meter_states::fitted(shop, live, now_ms).await?;
         let machines = fitted
             .into_iter()
-            .map(|(machine, meter)| FrameMachine {
+            .map(|(machine, on)| FrameMachine {
                 id: machine.id,
                 kind: machine.kind,
-                device_id: meter.as_ref().map(|(meter, _)| meter.id),
-                status: meter.map(|(meter, state)| {
-                    cycles.status(&machine, meter.account_id, &state, now_ms)
-                }),
+                channel_id: on.as_ref().map(|on| on.channel.id),
+                status: on
+                    .map(|on| cycles.status(&machine, on.meter.account_id, &on.state, now_ms)),
                 name: machine.name,
             })
             .collect();

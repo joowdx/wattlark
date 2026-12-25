@@ -90,7 +90,10 @@ pub async fn start_run(t: &Api, (shop, machine, device): (Uuid, Uuid, Uuid), sta
         profile_validated: true,
     };
     Cycle::open(witness, started_ms).await.unwrap();
-    t.recorder.live().cycle(device, machine, started_ms).await;
+    t.recorder
+        .live()
+        .cycle(channel_of(device, 1), machine, started_ms)
+        .await;
 }
 
 /// Closes the run that `start_run` opened, as finished now.

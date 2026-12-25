@@ -19,6 +19,9 @@ use app::support::fake::{FAKE_DRIVER, FakeLan, FakeMeter, FakeNetDiag, ManualClo
 mod queries;
 #[allow(unused_imports)]
 pub use queries::*;
+mod several;
+#[allow(unused_imports)]
+pub use several::*;
 
 pub const METER_MAC: &str = "AA:BB:CC:DD:EE:01";
 pub const METER_IP: &str = "192.168.1.50";
@@ -116,7 +119,7 @@ impl Rig {
             let done = r.beat().next_due_mono() > target
                 && r.running()
                     .into_iter()
-                    .all(|id| r.live().get(id).is_some_and(|l| l.tick_mono >= target));
+                    .all(|id| r.live().ticked(id).is_some_and(|mono| mono >= target));
             if done {
                 return;
             }
@@ -126,7 +129,7 @@ impl Rig {
                 r.beat().next_due_mono(),
                 r.running()
                     .into_iter()
-                    .map(|id| (id, r.live().get(id).map(|l| l.tick_mono)))
+                    .map(|id| (id, r.live().ticked(id)))
                     .collect::<Vec<_>>()
             );
             tokio::time::sleep(Duration::from_millis(1)).await;

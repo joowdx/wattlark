@@ -1,4 +1,4 @@
-//! `GET /shops/{shop}/status` (001 http-api.md): each active machine with its meter's state, and
+//! `GET /shops/{shop}/status` (001 http-api.md): each active machine with its channel's state, and
 //! the registered meters on no machine (005 AS2-4).
 
 use laravel::str::Uuid;
@@ -24,14 +24,15 @@ pub struct MachineStatus {
     pub machine_id: Uuid,
     pub machine_name: String,
     pub kind: MachineKind,
-    pub device_id: Option<Uuid>,
+    pub meter_id: Option<Uuid>,
+    pub channel_id: Option<Uuid>,
     #[serde(flatten)]
     pub status: MeterStatus,
 }
 
 #[derive(Debug, Serialize)]
 pub struct LooseMeterStatus {
-    pub device_id: Uuid,
+    pub meter_id: Uuid,
     pub mac: String,
     #[serde(flatten)]
     pub status: MeterStatus,
@@ -54,7 +55,8 @@ impl ShopStatusResource {
                 machine_id: m.machine.id,
                 machine_name: m.machine.name,
                 kind: m.machine.kind,
-                device_id: m.meter.map(|p| p.id),
+                meter_id: m.on.as_ref().map(|(meter, _)| meter.id),
+                channel_id: m.on.map(|(_, channel)| channel.id),
                 status: m.state.into(),
             })
             .collect();
@@ -62,7 +64,7 @@ impl ShopStatusResource {
             .unassigned
             .into_iter()
             .map(|(p, s)| LooseMeterStatus {
-                device_id: p.id,
+                meter_id: p.id,
                 mac: p.mac,
                 status: s.into(),
             })

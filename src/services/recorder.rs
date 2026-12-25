@@ -2,9 +2,12 @@
 //! its machine or its account call [`Recorder::reload`]; a reconcile tick restarts pollers that
 //! stopped and catches anything missed.
 
+pub mod channels;
 mod conf;
+mod connection;
 mod cycles;
 pub mod heartbeat;
+mod load;
 pub mod minutes;
 mod poller;
 pub mod rediscovery;
@@ -18,15 +21,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-pub use conf::{AUTH_RETRY_MS, Deps, MeterConf, POLL_MS, REQUEST_TIMEOUT, STOPPED_MIN_MS};
+pub use conf::{ChannelConf, Deps, MeterConf, POLL_MS, REQUEST_TIMEOUT, STOPPED_MIN_MS};
 pub use heartbeat::Beat;
 
-use crate::actions::accounts;
-use crate::actions::meters::MeterRef;
-use crate::models::{Account, AccountStatus, Fitting, Machine, Meter, MeterChannel, Shop};
+use crate::models::Meter;
 use crate::services::SecretBox;
 use crate::services::live_feed::LiveFeed;
-use crate::services::plug_driver::Credentials;
 
 struct Running {
     conf: watch::Sender<MeterConf>,
@@ -193,70 +193,6 @@ impl Recorder {
             let _ = task.await;
             if let Err(e) = heartbeat::heartbeat(id, self.deps.clock.wall_ms(), 0).await {
                 tracing::warn!(error = %e, "final heartbeat not written");
-            }
-        }
-    }
-
-    /// The poller configuration, or None when the meter is disabled or unknown.
-    async fn load(&self, id: Uuid) -> laravel::Result<Option<MeterConf>> {
-        let Some(meter) = Meter::find(id).await? else {
-            return Ok(None);
-        };
-        if !meter.enabled {
-            return Ok(None);
-        }
-        let threshold_s = Shop::find(meter.shop_id)
-            .await?
-            .map_or(0, |s| s.gap_threshold_s);
-        // One channel a meter until the recorder reads them all (022 T016).
-        let Some(channel) = MeterChannel::of(id).await?.into_iter().next() else {
-            return Ok(None);
-        };
-        let machine = Fitting::open_for_channel(channel.id)
-            .await?
-            .map(|a| a.machine_id);
-        let profile = match machine {
-            Some(m) => Machine::find(m).await?.map(|m| m.profile_id),
-            None => None,
-        };
-        let account = match meter.account_id {
-            Some(account) => Account::find(account).await?,
-            None => None,
-        };
-        let credentials = match account {
-            Some(a) => self.credentials(a).await?,
-            None => None,
-        };
-        Ok(Some(MeterConf {
-            at: MeterRef {
-                meter: id,
-                channel: channel.id,
-                shop: meter.shop_id,
-                machine,
-            },
-            mac: meter.mac.parse().expect("the store keeps canonical MACs"),
-            driver: meter.driver,
-            account: meter.account_id,
-            ip: meter.last_ip,
-            credentials,
-            gap_threshold_ms: threshold_s * 1000,
-            profile,
-        }))
-    }
-
-    /// The account's login, or None when its password cannot be opened with this master key
-    /// (the ciphertext stays; the owner enters the password again).
-    async fn credentials(&self, a: Account) -> laravel::Result<Option<Credentials>> {
-        match self.secrets.open(a.id, &a.password_ct, &a.password_nonce) {
-            Ok(password) => Ok(Some(Credentials {
-                username: a.username,
-                password,
-            })),
-            Err(_) => {
-                let reason = "stored password cannot be decrypted with this master key";
-                tracing::warn!(account = %a.id, reason);
-                accounts::change_status(a.id, AccountStatus::NeedsPassword, reason).await?;
-                Ok(None)
             }
         }
     }

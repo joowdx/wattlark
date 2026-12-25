@@ -12,7 +12,7 @@ use super::shop_statuses::MeterStatus;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::meter_states::{self, MachineState};
 use crate::models::{Account, Cycle, MachineKind, Meter, MeterChannel, Reading, Shop};
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 use crate::services::queue_view::QueueView;
 
 /// How far back the card's strip reaches, one bar a second.
@@ -37,7 +37,7 @@ async fn logins(shop: Uuid) -> laravel::Result<HashMap<Uuid, String>> {
 #[derive(Debug, Serialize)]
 pub struct StatusMeter {
     pub id: Uuid,
-    /// What a machine is fitted with: the meter's first channel.
+    /// The machine's channel; the first one of a meter on no machine.
     pub channel_id: Option<Uuid>,
     pub mac: String,
     pub model: String,
@@ -53,6 +53,7 @@ pub struct StatusMeter {
 impl StatusMeter {
     async fn new(
         meter: &Meter,
+        channel: Option<MeterChannel>,
         status: MeterStatus,
         logins: &HashMap<Uuid, String>,
         now_ms: i64,
@@ -61,7 +62,6 @@ impl StatusMeter {
             id,
             login: logins.get(&id).cloned().unwrap_or_default(),
         });
-        let channel = MeterChannel::of(meter.id).await?.into_iter().next();
         let channel_id = channel.map(|c| c.id);
         let strip = match channel_id {
             Some(id) => strip(id, now_ms).await?,
@@ -115,16 +115,15 @@ impl StatusMachine {
         logins: &HashMap<Uuid, String>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
-        let MachineState {
-            machine,
-            meter: fitted,
-            state,
-        } = shown;
+        let MachineState { machine, on, state } = shown;
         let id = machine.id;
-        let account = fitted.as_ref().and_then(|p| p.account_id);
+        let account = on.as_ref().and_then(|(meter, _)| meter.account_id);
         let status = cycles.status(&machine, account, &state, now_ms);
-        let meter = match fitted {
-            Some(p) => Some(StatusMeter::new(&p, state.into(), logins, now_ms).await?),
+        let meter = match on {
+            Some((meter, channel)) => {
+                let status = state.into();
+                Some(StatusMeter::new(&meter, Some(channel), status, logins, now_ms).await?)
+            }
             None => None,
         };
         let cycle = match Cycle::open_of_machine(id).await? {
@@ -155,7 +154,7 @@ pub struct StatusPage {
 impl StatusPage {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, MeterLive>,
+        live: &HashMap<Uuid, ChannelLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let state = meter_states::of_shop(shop, live, now_ms).await?;
@@ -169,7 +168,9 @@ impl StatusPage {
         }
         let mut unassigned = Vec::with_capacity(state.unassigned.len());
         for (meter, state) in state.unassigned {
-            unassigned.push(StatusMeter::new(&meter, state.into(), &logins, now_ms).await?);
+            let first = MeterChannel::of(meter.id).await?.into_iter().next();
+            let status = state.into();
+            unassigned.push(StatusMeter::new(&meter, first, status, &logins, now_ms).await?);
         }
         Ok(Self {
             machines,

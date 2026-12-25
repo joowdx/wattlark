@@ -183,7 +183,7 @@ impl Api {
                     .recorder
                     .running()
                     .into_iter()
-                    .all(|id| live.get(id).is_some_and(|l| l.tick_mono >= target));
+                    .all(|id| live.ticked(id).is_some_and(|mono| mono >= target));
             if done {
                 return;
             }

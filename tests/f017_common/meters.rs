@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use app::models::{Cycle, CycleClosing, Fitting, GapCause, Machine, Meter, Reading, Shop, Witness};
-use app::services::{LiveFeed, MeterLive, PollState};
+use app::services::{ChannelLive, LiveFeed, PollState};
 use app::support::fake::channel_of;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -49,7 +49,8 @@ impl Metered {
         gap_cause: Option<GapCause>,
         since_ms: i64,
     ) {
-        let live = MeterLive {
+        let live = ChannelLive {
+            meter: self.meter.id,
             shop: self.machine.shop_id,
             account: self.meter.account_id,
             machine: Some(self.machine.id),
@@ -72,7 +73,7 @@ impl Metered {
         };
         let changed = live.clone();
         let feed = app.resolve::<LiveFeed>().await;
-        feed.update(self.meter.id, || live, |l| *l = changed);
+        feed.update(channel_of(self.meter.id, 1), || live, |l| *l = changed);
     }
 
     /// Its meter cannot be reached any more, so nobody knows whether it runs.

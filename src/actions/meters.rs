@@ -9,8 +9,8 @@ use crate::support::transaction;
 #[derive(Debug, Clone, Copy)]
 pub struct MeterRef {
     pub meter: Uuid,
-    pub channel: Uuid,
     pub shop: Uuid,
+    /// The one machine it measures; none when there are several.
     pub machine: Option<Uuid>,
 }
 

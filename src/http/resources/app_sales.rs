@@ -15,7 +15,7 @@ use crate::models::{
     Asks, CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, PhotoState, RefSource,
     SaleState, Shop, StockEntry,
 };
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 
 /// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
 #[derive(Debug, Serialize)]
@@ -136,7 +136,7 @@ pub struct AppMachineState {
 impl AppMachineStates {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, MeterLive>,
+        live: &HashMap<Uuid, ChannelLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let cycles = StoredCycles::of(shop.id).await?;
@@ -146,9 +146,9 @@ impl AppMachineStates {
         };
         let machines = fitted
             .into_iter()
-            .map(|(machine, meter)| AppMachineState {
+            .map(|(machine, on)| AppMachineState {
                 id: machine.id,
-                running: meter.is_some_and(|(_, state)| running(&machine, &state)),
+                running: on.is_some_and(|on| running(&machine, &on.state)),
             })
             .collect();
         Ok(Self { machines })

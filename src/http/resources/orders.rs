@@ -11,7 +11,7 @@ use super::{MoneyResource, ServicePhotoResource};
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::meter_states;
 use crate::models::{CatalogueItem, Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 use crate::services::order_replay::{PartNow, RunNow, RunState, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -112,7 +112,7 @@ pub struct QueueMachine {
 impl QueuePage {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, MeterLive>,
+        live: &HashMap<Uuid, ChannelLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let view = QueueView::of(shop.id).await?;
@@ -133,14 +133,14 @@ impl QueuePage {
 
 async fn machines_of(
     shop: &Shop,
-    live: &HashMap<Uuid, MeterLive>,
+    live: &HashMap<Uuid, ChannelLive>,
     view: &QueueView,
     now_ms: i64,
 ) -> laravel::Result<Vec<QueueMachine>> {
     let shown = meter_states::of_shop(shop, live, now_ms).await?;
     let cycles = StoredCycles::of(shop.id).await?;
     let machines = shown.machines.into_iter().map(|shown| {
-        let account = shown.meter.as_ref().and_then(|p| p.account_id);
+        let account = shown.on.as_ref().and_then(|(meter, _)| meter.account_id);
         let mut orders: Vec<Uuid> = view
             .in_machine(shown.machine.id)
             .map(|(o, _)| o.order.id)

@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use app::models::{
     Cycle, CycleClosing, Fitting, GapCause, Machine, Meter, Reading, Shop, User, Witness,
 };
-use app::services::{Clock, LiveFeed, MeterLive, PollState};
+use app::services::{ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use f011_common::f010::f003::*;
 use f011_common::*;
@@ -96,7 +96,8 @@ fn reading(machine: &Machine, meter: &Meter, ts_ms: i64) -> Reading {
 
 /// Tells the live feed what the meter's poller would.
 async fn publish(app: &Application, m: &Machine, p: &Meter, state: PollState, now: i64) {
-    let live = MeterLive {
+    let live = ChannelLive {
+        meter: p.id,
         shop: m.shop_id,
         account: p.account_id,
         machine: Some(m.id),
@@ -109,7 +110,7 @@ async fn publish(app: &Application, m: &Machine, p: &Meter, state: PollState, no
         status: None,
     };
     let feed = app.resolve::<LiveFeed>().await;
-    feed.update(p.id, || live, |_| {});
+    feed.update(channel_of(p.id, 1), || live, |_| {});
 }
 
 /// The shop's queries for the frame alone, as the page asks for it every 30 s.
@@ -142,7 +143,7 @@ async fn f011_as3_5_the_frame_lists_the_active_machines_washers_first(app: Appli
     page.equals("frame.server_now_ms", now)
         .equals("frame.machines.3.id", p.dryer.id)
         .equals("frame.machines.3.kind", "dryer")
-        .equals("frame.machines.3.device_id", json!(null))
+        .equals("frame.machines.3.channel_id", json!(null))
         .equals("frame.machines.3.status", json!(null))
         .equals("frame.open_shift", json!(null));
 }

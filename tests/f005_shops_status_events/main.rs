@@ -9,7 +9,7 @@ use app::models::{
     Account, AccountStatus, Event, EventKind, Fitting, GapCause, Machine, Meter, Reading, Shop,
     User,
 };
-use app::services::{AuditGate, Clock, LiveFeed, MeterLive, PollState};
+use app::services::{AuditGate, ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use app::support::shop_time;
 use laravel::inertia::AssertablePage;
@@ -83,9 +83,9 @@ fn reading(f: &Fixture, ts_ms: i64) -> Reading {
 }
 
 /// What the meter's poller would publish.
-async fn publish(app: &Application, meter: Uuid, live: MeterLive) {
+async fn publish(app: &Application, meter: Uuid, live: ChannelLive) {
     let feed = app.resolve::<LiveFeed>().await;
-    feed.update(meter, || live, |_| {});
+    feed.update(channel_of(meter, 1), || live, |_| {});
 }
 
 async fn open(app: &Application, user: &User, path: &str) -> AssertablePage {

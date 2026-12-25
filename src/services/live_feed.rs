@@ -1,4 +1,4 @@
-//! Live state per meter, published by the pollers and read by the status pages. Every new reading
+//! Live state of each channel of the meters, published by the pollers and read by the status pages. Every new reading
 //! and every state change is also broadcast to live-feed subscribers (the SSE streams).
 
 use laravel::str::Uuid;
@@ -27,9 +27,10 @@ pub enum PollState {
 }
 
 #[derive(Debug, Clone)]
-pub struct MeterLive {
+pub struct ChannelLive {
+    pub meter: Uuid,
     pub shop: Uuid,
-    /// The meter's account, for an Offline meter's next step.
+    /// The meter's account, for an Offline machine's next step.
     pub account: Option<Uuid>,
     pub machine: Option<Uuid>,
     pub state: PollState,
@@ -46,7 +47,7 @@ pub struct MeterLive {
 type StatusKey = Option<(machine_statuses::StatusCode, i64, Option<GapCause>)>;
 type StateKey = (PollState, Option<GapCause>, i64, Option<Uuid>, StatusKey);
 
-impl MeterLive {
+impl ChannelLive {
     fn state_key(&self) -> StateKey {
         let status = self.status.as_ref().map(MachineStatus::key);
         (
@@ -73,12 +74,12 @@ pub enum LiveKind {
     Cycle { machine: Uuid, started_ms: i64 },
 }
 
-/// One message: what changed and the meter's state after the change.
+/// One message: what changed and the channel's state after the change.
 #[derive(Debug, Clone)]
 pub struct LiveMsg {
     pub kind: LiveKind,
-    pub meter: Uuid,
-    pub live: MeterLive,
+    pub channel: Uuid,
+    pub live: ChannelLive,
 }
 
 /// A machine's open cycle and its last ended one, as stored.
@@ -90,7 +91,7 @@ struct MachineCycles {
 
 #[derive(Clone)]
 pub struct LiveFeed {
-    map: Arc<Mutex<HashMap<Uuid, MeterLive>>>,
+    map: Arc<Mutex<HashMap<Uuid, ChannelLive>>>,
     // Never locked while waiting for `map`.
     cycles: Arc<Mutex<HashMap<Uuid, MachineCycles>>>,
     run_start: Arc<Mutex<Option<i64>>>,
@@ -116,20 +117,20 @@ impl LiveFeed {
         *self.run_start.lock().unwrap_or_else(|e| e.into_inner()) = Some(ms);
     }
 
-    pub fn get(&self, meter: Uuid) -> Option<MeterLive> {
-        self.lock().get(&meter).cloned()
+    pub fn get(&self, channel: Uuid) -> Option<ChannelLive> {
+        self.lock().get(&channel).cloned()
     }
 
-    /// Changes a meter's live state (creating it with `init` first) and broadcasts what changed.
+    /// Changes a channel's live state (creating it with `init` first) and broadcasts what changed.
     pub fn update(
         &self,
-        meter: Uuid,
-        init: impl FnOnce() -> MeterLive,
-        f: impl FnOnce(&mut MeterLive),
+        channel: Uuid,
+        init: impl FnOnce() -> ChannelLive,
+        f: impl FnOnce(&mut ChannelLive),
     ) {
         // Sent under the lock so subscribers see changes in order.
         let mut map = self.lock();
-        let (before, live) = match map.entry(meter) {
+        let (before, live) = match map.entry(channel) {
             Entry::Occupied(o) => {
                 let l = o.into_mut();
                 (Some((l.state_key(), l.reading_ts())), l)
@@ -149,37 +150,44 @@ impl LiveFeed {
             // A send fails only when nobody is listening.
             let _ = self.feed.send(LiveMsg {
                 kind,
-                meter,
+                channel,
                 live: live.clone(),
             });
         }
     }
 
-    /// Forgets a meter whose poller stopped.
+    /// The poll tick every channel of `meter` has seen, for the tests that wait for one.
+    pub fn ticked(&self, meter: Uuid) -> Option<i64> {
+        let live = self.lock();
+        let of = live.values().filter(|live| live.meter == meter);
+        of.map(|live| live.tick_mono).min()
+    }
+
+    /// Forgets the channels of a meter whose poller stopped.
     pub fn remove(&self, meter: Uuid) {
-        self.lock().remove(&meter);
+        self.lock().retain(|_, live| live.meter != meter);
     }
 
     /// Broadcasts a state that is not kept here, such as a meter being disabled.
-    pub fn announce(&self, meter: Uuid, mut live: MeterLive) {
+    pub fn announce(&self, channel: Uuid, mut live: ChannelLive) {
         live.status = self.status_of(&live);
         let _ = self.feed.send(LiveMsg {
             kind: LiveKind::State,
-            meter,
+            channel,
             live,
         });
     }
 
-    /// Reads the machine's cycles again, then broadcasts that one of them changed, and the meter's
-    /// new status if it changed with it.
-    pub async fn cycle(&self, meter: Uuid, machine: Uuid, started_ms: i64) {
+    /// Reads the machine's cycles again, then broadcasts that one of them changed, and the
+    /// channel's new status if it changed with it.
+    pub async fn cycle(&self, channel: Uuid, machine: Uuid, started_ms: i64) {
         match self.load_cycles(machine).await {
             // The queue shows what its machines do.
             Ok(Some(shop)) => self.queue.tell(shop),
             Ok(None) => {}
             Err(e) => tracing::warn!(%machine, error = %e, "cannot read the machine's cycles"),
         }
-        let Some(live) = self.rederive(meter) else {
+        let Some(live) = self.rederive(channel) else {
             return;
         };
         let _ = self.feed.send(LiveMsg {
@@ -187,12 +195,12 @@ impl LiveFeed {
                 machine,
                 started_ms,
             },
-            meter,
+            channel,
             live,
         });
     }
 
-    pub fn snapshot(&self) -> HashMap<Uuid, MeterLive> {
+    pub fn snapshot(&self) -> HashMap<Uuid, ChannelLive> {
         self.lock().clone()
     }
 
@@ -214,23 +222,23 @@ impl LiveFeed {
         Ok(open.or(last_ended).map(|c| c.shop_id))
     }
 
-    /// Derives the meter's status again, broadcasting it if it changed.
-    fn rederive(&self, meter: Uuid) -> Option<MeterLive> {
+    /// Derives the channel's status again, broadcasting it if it changed.
+    fn rederive(&self, channel: Uuid) -> Option<ChannelLive> {
         let mut map = self.lock();
-        let live = map.get_mut(&meter)?;
+        let live = map.get_mut(&channel)?;
         let before = live.state_key();
         live.status = self.status_of(live);
         if live.state_key() != before {
             let _ = self.feed.send(LiveMsg {
                 kind: LiveKind::State,
-                meter,
+                channel,
                 live: live.clone(),
             });
         }
         Some(live.clone())
     }
 
-    fn status_of(&self, live: &MeterLive) -> Option<MachineStatus> {
+    fn status_of(&self, live: &ChannelLive) -> Option<MachineStatus> {
         let machine = live.machine?;
         let cycles = self
             .lock_cycles()
@@ -254,7 +262,7 @@ impl LiveFeed {
         self.cycles.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, MeterLive>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, ChannelLive>> {
         self.map.lock().unwrap_or_else(|e| e.into_inner())
     }
 }

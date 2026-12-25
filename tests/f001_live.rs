@@ -1,25 +1,26 @@
 //! The shop live stream (compat.md §9). The stream never ends, so the events it sends are checked
 //! on the resource and the HTTP side only on the refusals answered before streaming.
-use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use std::collections::HashMap;
 
 use app::http::resources::LiveEvent;
 use app::models::{GapCause, Reading, Shop, User};
-use app::services::{LiveKind, LiveMsg, MeterLive, PollState};
+use app::services::{ChannelLive, LiveKind, LiveMsg, PollState};
 use laravel::testing::prelude::*;
 
 const SHOP: Uuid = id(1);
 const OTHER: Uuid = id(2);
 const MACHINE: Uuid = id(9);
+const METER: Uuid = id(8);
 
 const fn id(n: u8) -> Uuid {
     Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0000 | n as u128)
 }
 
-fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> MeterLive {
-    MeterLive {
+fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> ChannelLive {
+    ChannelLive {
+        meter: METER,
         shop,
         account: None,
         machine: Some(MACHINE),
@@ -33,9 +34,9 @@ fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> MeterLive {
     }
 }
 
-fn reading(meter: Uuid) -> Reading {
+fn reading(channel: Uuid) -> Reading {
     Reading {
-        channel_id: channel_of(meter, 1),
+        channel_id: channel,
         ts_ms: 2_000,
         shop_id: SHOP,
         machine_id: Some(MACHINE),
@@ -56,7 +57,7 @@ fn wire(event: &LiveEvent) -> (&'static str, String) {
 }
 
 #[test]
-fn the_stream_opens_with_each_meter_of_the_shop_by_id_state_then_reading() {
+fn the_stream_opens_with_each_channel_of_the_shop_by_id_state_then_reading() {
     let snapshot = HashMap::from([
         (id(5), live(SHOP, PollState::Gap, None)),
         (
@@ -72,26 +73,26 @@ fn the_stream_opens_with_each_meter_of_the_shop_by_id_state_then_reading() {
         .iter()
         .map(wire)
         .collect();
-    let (two, five, m) = (id(2), id(5), MACHINE);
+    let (two, five, m, meter) = (id(2), id(5), MACHINE, METER);
     assert_eq!(
         events,
         vec![
             (
                 "state",
                 format!(
-                    r#"{{"device_id":"{two}","gap_cause":null,"machine_id":"{m}","since_ms":1000,"state":"recording"}}"#
+                    r#"{{"channel_id":"{two}","gap_cause":null,"machine_id":"{m}","meter_id":"{meter}","since_ms":1000,"state":"recording"}}"#
                 )
             ),
             (
                 "reading",
                 format!(
-                    r#"{{"current_a":2.2,"device_id":"{two}","machine_id":"{m}","power_w":512.5,"relay_on":true,"ts_ms":2000,"voltage_v":230.1}}"#
+                    r#"{{"channel_id":"{two}","current_a":2.2,"machine_id":"{m}","meter_id":"{meter}","power_w":512.5,"relay_on":true,"ts_ms":2000,"voltage_v":230.1}}"#
                 )
             ),
             (
                 "state",
                 format!(
-                    r#"{{"device_id":"{five}","gap_cause":"meter_unreachable","machine_id":"{m}","since_ms":1000,"state":"gap"}}"#
+                    r#"{{"channel_id":"{five}","gap_cause":"meter_unreachable","machine_id":"{m}","meter_id":"{meter}","since_ms":1000,"state":"gap"}}"#
                 )
             ),
         ]
@@ -102,7 +103,7 @@ fn the_stream_opens_with_each_meter_of_the_shop_by_id_state_then_reading() {
 fn changes_of_other_shops_are_not_sent() {
     let msg = LiveMsg {
         kind: LiveKind::State,
-        meter: id(3),
+        channel: id(3),
         live: live(OTHER, PollState::Disabled, None),
     };
     assert!(LiveEvent::change(SHOP, &msg).is_none());
@@ -112,7 +113,7 @@ fn changes_of_other_shops_are_not_sent() {
 fn a_disabled_meter_sends_its_state() {
     let msg = LiveMsg {
         kind: LiveKind::State,
-        meter: id(4),
+        channel: id(4),
         live: live(SHOP, PollState::Disabled, None),
     };
     let event = LiveEvent::change(SHOP, &msg).expect("an event");
@@ -160,7 +161,7 @@ fn f009_the_state_event_carries_the_status() {
     let (_, opening) = wire(&LiveEvent::opening(SHOP, snapshot)[0]);
     assert!(opening.contains(r#""status":{"code":"idle""#), "{opening}");
 
-    let without = MeterLive {
+    let without = ChannelLive {
         machine: None,
         ..live(SHOP, PollState::Recording, None)
     };

@@ -6,6 +6,7 @@ mod browser_common;
 use app::models::{Cycle, CycleClosing, IncompleteReason};
 use app::services::DriverError;
 use app::support::fake::Behaviour;
+use app::support::fake::channel_of;
 use browser_common::*;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -342,7 +343,10 @@ async fn longest_status(t: &Api) -> Fixture {
     };
     Cycle::close(runs[1].1, started, closing).await.unwrap();
     for (meter, machine) in runs {
-        t.recorder.live().cycle(meter, machine, started).await;
+        t.recorder
+            .live()
+            .cycle(channel_of(meter, 1), machine, started)
+            .await;
     }
     let refused = t.lan.meter_at("192.168.1.104").expect("the last meter");
     refused.set(|p| p.password = "changed".into());

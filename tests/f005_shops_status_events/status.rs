@@ -23,7 +23,8 @@ async fn f005_as2_1_status_lists_values_and_ages(app: Application) {
     publish(
         &app,
         f.meter.id,
-        MeterLive {
+        ChannelLive {
+            meter: f.meter.id,
             shop: f.shop.id,
             account: None,
             machine: Some(f.machine.id),
@@ -139,7 +140,8 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     publish(
         &app,
         f.meter.id,
-        MeterLive {
+        ChannelLive {
+            meter: f.meter.id,
             shop: f.shop.id,
             account: None,
             machine: Some(f.machine.id),

@@ -186,7 +186,7 @@ function change(name: string, status: MachineStatus) {
     act(() => {
         FakeEventSource.last().open();
         FakeEventSource.last().send('state', {
-            device_id: `d-${name}`,
+            channel_id: `d-${name}-1`,
             machine_id: `m-${name}`,
             state: needsLook(status) ? 'gap' : 'recording',
             gap_cause: status.cause ?? null,
@@ -461,7 +461,7 @@ describe('Status', () => {
         act(() => {
             FakeEventSource.last().open();
             FakeEventSource.last().send('reading', {
-                device_id: 'd-spare',
+                channel_id: 'd-spare-1',
                 ts_ms: NOW,
                 power_w: 1186,
                 voltage_v: 228.1,
@@ -535,7 +535,7 @@ describe('Status', () => {
         act(() => {
             FakeEventSource.last().open();
             FakeEventSource.last().send('state', {
-                device_id: 'd-Washer 1',
+                channel_id: 'd-Washer 1-1',
                 machine_id: 'm-Washer 1',
                 state: 'recording',
                 gap_cause: null,

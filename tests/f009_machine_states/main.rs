@@ -3,7 +3,7 @@ use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{Cycle, Fitting, Machine, Meter, Reading, Shop, User, Witness};
-use app::services::{Clock, LiveFeed, MeterLive, PollState};
+use app::services::{ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use laravel::inertia::AssertablePage;
 use laravel::model::create;
@@ -81,8 +81,9 @@ impl Fixture {
     }
 
     /// The meter as its poller would publish it.
-    fn live(&self, state: PollState, since_ms: i64) -> MeterLive {
-        MeterLive {
+    fn live(&self, state: PollState, since_ms: i64) -> ChannelLive {
+        ChannelLive {
+            meter: self.meter.id,
             shop: self.shop.id,
             account: self.meter.account_id,
             machine: Some(self.machine.id),
@@ -97,9 +98,9 @@ impl Fixture {
     }
 }
 
-async fn publish(app: &Application, meter: Uuid, live: MeterLive) {
+async fn publish(app: &Application, meter: Uuid, live: ChannelLive) {
     let feed = app.resolve::<LiveFeed>().await;
-    feed.update(meter, || live, |_| {});
+    feed.update(channel_of(meter, 1), || live, |_| {});
 }
 
 async fn open(app: &Application, user: &User, path: &str) -> AssertablePage {
@@ -125,7 +126,7 @@ async fn open_cycle(f: &Fixture, started_ms: i64) {
 #[laravel::test]
 async fn f009_sc006_no_screen_says_not_recording(app: Application) {
     let f = fixture(&app).await;
-    let live = MeterLive {
+    let live = ChannelLive {
         gap_cause: Some(app::models::GapCause::MeterUnreachable),
         ..f.live(PollState::Gap, f.now - 5 * MIN)
     };

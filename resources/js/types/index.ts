@@ -153,7 +153,7 @@ export type FrameMachine = {
     id: string;
     name: string;
     kind: 'washer' | 'dryer';
-    device_id: string | null;
+    channel_id: string | null;
     /** `null` without a meter. */
     status: MachineStatus | null;
 };

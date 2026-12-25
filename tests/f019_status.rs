@@ -4,7 +4,7 @@
 mod common;
 
 use app::models::{Account, AuditEntry, GapCause, Machine, Meter};
-use app::services::{MeterLive, PollState};
+use app::services::{ChannelLive, PollState};
 use app::support::fake::channel_of;
 use common::meter_shop::{MeterShop, meter_shop};
 use common::{USERNAME, data, last_audit_of};
@@ -191,7 +191,8 @@ async fn a_next_step_is_an_address_without_a_text(app: Application) {
     let meter = s.spare(true).await;
     s.fit(&app, &s.page("status"), &dryer, &meter).await;
     let feed = s.k.recorder.live();
-    let offline = MeterLive {
+    let offline = ChannelLive {
+        meter: meter.id,
         shop: s.k.shop.id,
         account: Some(s.account.id),
         machine: Some(dryer.id),
@@ -203,10 +204,10 @@ async fn a_next_step_is_an_address_without_a_text(app: Application) {
         tick_mono: 0,
         status: None,
     };
-    feed.update(meter.id, || offline, |_| {});
+    feed.update(channel_of(meter.id, 1), || offline, |_| {});
 
     let next = json!({ "href": s.page("meters#scan") });
-    let live = feed.get(meter.id).unwrap().status.unwrap();
+    let live = feed.get(channel_of(meter.id, 1)).unwrap().status.unwrap();
     assert_eq!(serde_json::to_value(live).unwrap()["next"], next);
     let page = s.status(&app).await;
     assert_eq!(machine_of(&page, dryer.id)["status"]["next"], next);

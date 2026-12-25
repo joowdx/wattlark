@@ -5,18 +5,20 @@ use laravel::str::Uuid;
 mod f001_api_common;
 
 use app::http::resources::LiveEvent;
+use app::support::fake::channel_of;
 use f001_api_common::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-const STATUS: [&str; 9] = [
-    "device_id",
+const STATUS: [&str; 10] = [
+    "channel_id",
     "gap_cause",
     "ip",
     "kind",
     "last_reading",
     "machine_id",
     "machine_name",
+    "meter_id",
     "since_ms",
     "state",
 ];
@@ -56,7 +58,7 @@ async fn status_route(app: Application) {
         .find(|m| m["machine_id"] == json!(idle))
         .unwrap();
     assert_eq!(u["state"], "unassigned");
-    assert_eq!(u["device_id"], Value::Null);
+    assert_eq!(u["meter_id"], Value::Null);
     assert_eq!(u["ip"], Value::Null);
     assert_eq!(u["last_reading"], Value::Null);
     assert!(u["since_ms"].is_i64());
@@ -81,22 +83,23 @@ async fn live_route_sends_state_then_readings(app: Application) {
     assert_eq!(
         keys(&first),
         [
-            "device_id",
+            "channel_id",
             "gap_cause",
             "machine_id",
+            "meter_id",
             "since_ms",
             "state",
             "status"
         ]
     );
-    assert_eq!(first["device_id"], json!(f.device));
+    assert_eq!(first["meter_id"], json!(f.device));
     assert_eq!(first["state"], "recording");
     let LiveEvent::Reading(second) = &opening[1] else {
         panic!("then a reading")
     };
     let second = serde_json::to_value(second).unwrap();
     let mut want: Vec<&str> = READING.to_vec();
-    want.extend(["device_id", "machine_id"]);
+    want.extend(["channel_id", "machine_id", "meter_id"]);
     want.sort();
     assert_eq!(keys(&second), want);
     let ts = second["ts_ms"].as_i64().unwrap();
@@ -225,7 +228,8 @@ async fn disabling_a_device_sends_disabled(app: Application) {
     assert_eq!(
         states,
         [json!({
-            "device_id": f.device, "gap_cause": null, "machine_id": f.machine,
+            "channel_id": channel_of(f.device, 1), "gap_cause": null, "machine_id": f.machine,
+            "meter_id": f.device,
             "since_ms": at, "state": "disabled",
             "status": { "code": "disabled", "since_ms": at },
         })]

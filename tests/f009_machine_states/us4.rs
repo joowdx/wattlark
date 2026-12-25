@@ -50,7 +50,8 @@ async fn gap(f: &Fixture, meter: Uuid, cause: GapCause, started_ms: i64, ended_m
 async fn server_side(app: &Application, f: &Fixture, dryer: Uuid, cause: GapCause) {
     for (meter, since) in [(f.meter.id, f.now - 10 * MIN), (dryer, f.now - 9 * MIN)] {
         gap(f, meter, cause, since, None).await;
-        let live = MeterLive {
+        let live = ChannelLive {
+            meter,
             gap_cause: Some(cause),
             ..f.live(PollState::Gap, since)
         };
@@ -160,7 +161,7 @@ async fn f009_as4_4_after_a_restart_a_meter_not_yet_read_is_connecting(app: Appl
     )
     .await;
     ServerRun::start(run).await.unwrap();
-    let live = MeterLive {
+    let live = ChannelLive {
         last_reading: Some(f.reading(f.now - 30 * MIN)),
         ..f.live(PollState::Recording, f.now - 60 * MIN)
     };

@@ -21,7 +21,7 @@ async fn gap(f: &Fixture, cause: GapCause, started_ms: i64) -> Uuid {
 }
 
 async fn offline(app: &Application, f: &Fixture, cause: GapCause) {
-    let live = MeterLive {
+    let live = ChannelLive {
         gap_cause: Some(cause),
         ..f.live(PollState::Gap, f.now - 5 * MIN)
     };

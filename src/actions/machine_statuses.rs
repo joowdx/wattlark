@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::actions::meter_states::{self, MeterState, StatusState};
 use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason, Machine, ServerRun};
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 
 /// How long a machine says Finished after its cycle ended (009 R4).
 pub const FINISHED_FOR_MS: i64 = 15 * 60_000;
@@ -146,7 +146,7 @@ impl StoredCycles {
 /// Whether the screens show `machine` as running now; not when its meter cannot tell (017 R1).
 pub async fn is_running(
     machine: &Machine,
-    live: &HashMap<Uuid, MeterLive>,
+    live: &HashMap<Uuid, ChannelLive>,
     now_ms: i64,
 ) -> laravel::Result<bool> {
     let Some(meter) = meter_states::on_machine(machine, live, now_ms).await? else {

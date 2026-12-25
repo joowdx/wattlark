@@ -129,7 +129,8 @@ describe('applyCycle', () => {
     const event = (c: Cycle, today: number): LiveCycle => ({
         cycle: c,
         cycles_today: today,
-        device_id: 'd1',
+        channel_id: 'd1',
+        meter_id: 'm1',
         machine_id: 'm1',
     });
 

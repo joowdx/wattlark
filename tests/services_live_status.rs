@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use app::actions::machine_statuses::StatusCode;
 use app::models::{Cycle, CycleClosing, Machine, Meter, Reading, Shop, Witness};
-use app::services::{Clock, LiveFeed, LiveKind, LiveMsg, MeterLive, PollState, QueueNews};
+use app::services::{ChannelLive, Clock, LiveFeed, LiveKind, LiveMsg, PollState, QueueNews};
 use app::support::fake::ManualClock;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -69,8 +69,9 @@ fn tick(k: &Kit) {
     let w = k.w;
     let now = k.clock.wall_ms();
     k.feed.update(
-        k.meter,
-        || MeterLive {
+        k.w.channel_id,
+        || ChannelLive {
+            meter: k.meter,
             shop: w.shop_id,
             account: None,
             machine: Some(w.machine_id),
@@ -104,7 +105,7 @@ async fn finished_after_a_cycle_ends_then_idle_fifteen_minutes_later(_app: Appli
 
     Cycle::open(k.w, k.now - 40 * MIN).await.unwrap();
     k.feed
-        .cycle(k.meter, k.w.machine_id, k.now - 40 * MIN)
+        .cycle(k.w.channel_id, k.w.machine_id, k.now - 40 * MIN)
         .await;
     assert_eq!(states(&mut rx), [StatusCode::Running]);
 
@@ -118,7 +119,7 @@ async fn finished_after_a_cycle_ends_then_idle_fifteen_minutes_later(_app: Appli
         .await
         .unwrap();
     k.feed
-        .cycle(k.meter, k.w.machine_id, k.now - 40 * MIN)
+        .cycle(k.w.channel_id, k.w.machine_id, k.now - 40 * MIN)
         .await;
     assert_eq!(states(&mut rx), [StatusCode::Finished]);
 
@@ -147,7 +148,8 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
     let k = kit().await;
     let mut rx = k.feed.subscribe();
     let w = k.w;
-    let init = || MeterLive {
+    let init = || ChannelLive {
+        meter: k.meter,
         shop: w.shop_id,
         account: None,
         machine: Some(w.machine_id),
@@ -159,8 +161,8 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
         tick_mono: 0,
         status: None,
     };
-    k.feed.update(k.meter, init, |_| {});
-    let live = k.feed.get(k.meter).unwrap();
+    k.feed.update(k.w.channel_id, init, |_| {});
+    let live = k.feed.get(k.w.channel_id).unwrap();
     let status = live.status.unwrap();
     assert_eq!(
         (status.code, status.since_ms),
@@ -176,8 +178,9 @@ async fn a_disabled_meter_is_announced_disabled(_app: Application) {
     let mut rx = k.feed.subscribe();
     let w = k.w;
     k.feed.announce(
-        k.meter,
-        MeterLive {
+        k.w.channel_id,
+        ChannelLive {
+            meter: k.meter,
             shop: w.shop_id,
             account: None,
             machine: Some(w.machine_id),
@@ -199,8 +202,9 @@ async fn an_offline_meter_carries_its_next_step(_app: Application) {
     let w = k.w;
     let account = Uuid::from_u128(42);
     k.feed.update(
-        k.meter,
-        || MeterLive {
+        k.w.channel_id,
+        || ChannelLive {
+            meter: k.meter,
             shop: w.shop_id,
             account: Some(account),
             machine: Some(w.machine_id),
@@ -214,7 +218,7 @@ async fn an_offline_meter_carries_its_next_step(_app: Application) {
         },
         |_| {},
     );
-    let status = k.feed.get(k.meter).unwrap().status.unwrap();
+    let status = k.feed.get(k.w.channel_id).unwrap().status.unwrap();
     assert_eq!(status.code, StatusCode::Offline);
     assert_eq!(
         status.next.unwrap().href,

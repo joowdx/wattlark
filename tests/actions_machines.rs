@@ -163,7 +163,7 @@ async fn f001_fr020_account_passwords_are_sealed_and_never_audited(_app: Applica
     assert!(!e.data.contains(PASSWORD));
 
     let again = accounts::NewAccount {
-        vendor: a.vendor,
+        vendor: a.vendor.clone(),
         username: a.username.clone(),
         password: Secret::new("x".into()),
     };

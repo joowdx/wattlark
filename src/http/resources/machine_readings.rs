@@ -13,7 +13,7 @@ use crate::actions::machine_statuses::StoredCycles;
 use crate::actions::meter_states::{MachineState, MeterState};
 use crate::actions::reading_series::{self, ReadingSeries, WindowTotals};
 use crate::models::{Cycle, Machine, Reading, Shop};
-use crate::services::MeterLive;
+use crate::services::ChannelLive;
 use crate::services::queue_view::QueueView;
 
 #[derive(Debug, Serialize)]
@@ -40,7 +40,7 @@ impl MachineReadingsPage {
     pub async fn load(
         shop: &Shop,
         machine: &Machine,
-        live: &HashMap<Uuid, MeterLive>,
+        live: &HashMap<Uuid, ChannelLive>,
         asked: Asked,
         now_ms: i64,
     ) -> laravel::Result<Self> {
@@ -50,7 +50,7 @@ impl MachineReadingsPage {
             None => {
                 let bare = MachineState {
                     machine: machine.clone(),
-                    meter: None,
+                    on: None,
                     state: MeterState::bare(0),
                 };
                 let cycles = StoredCycles::of(shop.id).await?;

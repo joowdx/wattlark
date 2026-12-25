@@ -4,8 +4,8 @@ use serde_json::json;
 
 use super::*;
 
-fn gap(f: &Fixture, cause: GapCause) -> MeterLive {
-    MeterLive {
+fn gap(f: &Fixture, cause: GapCause) -> ChannelLive {
+    ChannelLive {
         gap_cause: Some(cause),
         last_reading: Some(f.reading(f.now - 6 * MIN)),
         ..f.live(PollState::Gap, f.now - 5 * MIN)
@@ -56,7 +56,7 @@ async fn f009_as2_3_a_new_reading_leaves_offline_for_what_the_cycles_say(app: Ap
     let back = f.live(PollState::Recording, f.now);
     let feed = app.resolve::<LiveFeed>().await;
     feed.update(
-        f.meter.id,
+        channel_of(f.meter.id, 1),
         || unreachable!("published above"),
         |l| *l = back,
     );

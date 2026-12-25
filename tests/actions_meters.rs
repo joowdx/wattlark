@@ -219,7 +219,7 @@ async fn f001_fr012_disabling_stops_polling_and_closes_open_events(_app: Applica
     assert!(!k.recorder.running().contains(&meter.id));
     let mut announced = None;
     while let Ok(msg) = feed.try_recv() {
-        if msg.meter == meter.id {
+        if msg.live.meter == meter.id {
             announced = Some(msg.live.state);
         }
     }

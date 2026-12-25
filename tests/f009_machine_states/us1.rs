@@ -39,7 +39,7 @@ async fn f009_as1_2_an_answering_meter_without_a_cycle_is_idle(app: Application)
 #[laravel::test]
 async fn f009_as1_3_a_meter_that_stopped_answering_is_offline_and_nothing_else(app: Application) {
     let f = fixture(&app).await;
-    let live = MeterLive {
+    let live = ChannelLive {
         gap_cause: Some(GapCause::MeterUnreachable),
         last_reading: Some(f.reading(f.now - 6 * MIN)),
         ..f.live(PollState::Gap, f.now - 5 * MIN)

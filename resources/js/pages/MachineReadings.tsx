@@ -16,7 +16,7 @@ import ReadingsWindowBar from '@/components/ReadingsWindowBar';
 import type { WindowFields, WindowLinks } from '@/components/ReadingsWindowBar';
 import SectionHeading from '@/components/SectionHeading';
 import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
-import type { MeterLive } from '@/hooks/useLiveShop';
+import type { ChannelLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
 import { useShownWindow } from '@/hooks/useShownWindow';
 import type { ReadingWindow, Series, Totals } from '@/hooks/useReadingsView';
@@ -62,13 +62,14 @@ export default function MachineReadings(props: {
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
     const meter = machine.meter;
+    const channel = meter?.channel_id ?? '';
     const path = machineReadings.index.url(shopId, machine.id);
 
     const initial = useMemo(
-        (): Record<string, MeterLive> =>
+        (): Record<string, ChannelLive> =>
             meter
                 ? {
-                      [meter.id]: {
+                      [channel]: {
                           state: {
                               state: meter.state,
                               gap_cause: meter.gap_cause,
@@ -78,7 +79,7 @@ export default function MachineReadings(props: {
                       },
                   }
                 : {},
-        [meter, machine.status],
+        [meter, channel, machine.status],
     );
     const live = useLiveShop(shopId, {
         serverNowMs: server_now_ms,
@@ -101,7 +102,7 @@ export default function MachineReadings(props: {
             cycles: props.cycles_in_window,
         },
         Object.keys(fields).length > 0,
-        meter ? live.meter(meter.id).reading : undefined,
+        meter ? live.channel(channel).reading : undefined,
         threshold_ms,
     );
     const open = live.machine(machine.id).cycle;
@@ -119,10 +120,10 @@ export default function MachineReadings(props: {
     const state = !meter
         ? 'unassigned'
         : meter.enabled
-          ? (live.meter(meter.id).state?.state ?? meter.state)
+          ? (live.channel(channel).state?.state ?? meter.state)
           : 'disabled';
     const status =
-        (meter && live.meter(meter.id).state?.status) || machine.status;
+        (meter && live.channel(channel).state?.status) || machine.status;
     const { fromMs, toMs, onGesture, said } = useShownWindow(
         view.window,
         props.limits,

@@ -10,7 +10,7 @@ import Problems from '@/components/Problems';
 import SectionHeading from '@/components/SectionHeading';
 import UnassignedMeters from '@/components/UnassignedMeters';
 import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
-import type { MeterLive, MachineLive } from '@/hooks/useLiveShop';
+import type { ChannelLive, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import { needsLook } from '@/lib/fixes';
 import { statusText, useLabels } from '@/lib/labels';
@@ -18,6 +18,9 @@ import { machineReadings, meters } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 import type { StatusMeter, StatusMachine } from '@/types/status';
+
+/** What the live feed tells of a meter by: the channel shown here. */
+const channelOf = (d: StatusMeter) => d.channel_id ?? d.id;
 
 /**
  * Every machine as it is now, what needs a look with what to do about it, and the meters on no
@@ -48,18 +51,20 @@ export default function Status({
     );
     const initial = useMemo(() => {
         const statusOf = new Map(
-            machines.flatMap((m) => (m.meter ? [[m.meter.id, m.status]] : [])),
+            machines.flatMap((m) =>
+                m.meter ? [[channelOf(m.meter), m.status]] : [],
+            ),
         );
 
         return Object.fromEntries(
-            [...fitted, ...unassigned].map((d): [string, MeterLive] => [
-                d.id,
+            [...fitted, ...unassigned].map((d): [string, ChannelLive] => [
+                channelOf(d),
                 {
                     state: {
                         state: d.state,
                         gap_cause: d.gap_cause,
                         since_ms: d.since_ms,
-                        status: statusOf.get(d.id),
+                        status: statusOf.get(channelOf(d)),
                     },
                     reading: d.last_reading ?? undefined,
                 },
@@ -83,9 +88,9 @@ export default function Status({
         initialMachines,
     });
 
-    /** The live view of a meter: its state and status, and its reading unless old or not recording. */
+    /** The live view of a channel: its state and status, and its reading unless old or not recording. */
     const view = (d: StatusMeter) => {
-        const l = live.meter(d.id);
+        const l = live.channel(channelOf(d));
         const now = d.enabled ? (l.state ?? d) : { ...d, state: 'disabled' };
         const state = now.state;
         const reading = l.reading;
@@ -93,7 +98,7 @@ export default function Status({
             reading &&
             state !== 'gap' &&
             state !== 'disabled' &&
-            !live.isStale(d.id)
+            !live.isStale(channelOf(d))
                 ? reading
                 : null;
 
@@ -103,17 +108,17 @@ export default function Status({
             since_ms: now.since_ms,
             status: l.state?.status ?? null,
             reading: shown,
-            ageMs: shown ? live.ageMs(d.id) : null,
+            ageMs: shown ? live.ageMs(channelOf(d)) : null,
         };
     };
     const strip = useStrip(
-        fitted.map((d) => d.id),
+        fitted.map(channelOf),
         (id) => {
-            const d = fitted.find((x) => x.id === id);
+            const d = fitted.find((x) => channelOf(x) === id);
 
             return d ? (view(d).reading?.power_w ?? null) : null;
         },
-        (id) => fitted.find((d) => d.id === id)?.strip ?? [],
+        (id) => fitted.find((d) => channelOf(d) === id)?.strip ?? [],
     );
 
     const now = machines.map((m) => ({

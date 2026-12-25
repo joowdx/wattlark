@@ -1,24 +1,19 @@
-//! One task per enabled meter (001 FR-016): polls about once a second, stores readings with server
-//! timestamps (FR-017), checks the MAC (R5), fills a missing model and witnesses every loss of
-//! metering (US2). The witnessing itself is in `witness.rs`.
+//! One task per enabled meter (001 FR-016): reads all its channels about once a second, stores the
+//! readings with server timestamps (FR-017), checks the MAC (R5) and witnesses every loss of
+//! metering (US2): of the whole meter in `witness.rs`, of one channel in `channels.rs`.
 
 use laravel::str::Uuid;
 use std::sync::Arc;
 
 use tokio::sync::watch;
 
-use super::conf::{
-    AUTH_RETRY_MS, ConnKey, Deps, MeterConf, POLL_MS, REQUEST_TIMEOUT, STOPPED_MIN_MS, TickError,
-};
+use super::channels::{Channel, ChannelTracker, On};
+use super::conf::{ConnKey, Deps, MeterConf, POLL_MS, STOPPED_MIN_MS, TickError};
 use super::rediscovery::REDISCOVER_AFTER_MS;
-use super::rules::{GapTracker, Sample, check_meter};
-use crate::actions::meters::MeterRef;
-use crate::models::Reading;
+use super::rules::{GapTracker, Sample};
 use crate::services::clock::slept_ms;
-use crate::services::live_feed::{MeterLive, PollState};
-use crate::services::plug_driver::{
-    DeviceInfo, DriverError, Meter as Measured, PlugAddress, PlugConnection,
-};
+use crate::services::live_feed::ChannelLive;
+use crate::services::meter_driver::{self, ChannelRead, DriverError, MeterConnection, MeterRead};
 use crate::support::Mac;
 
 pub(super) struct OpenGap {
@@ -30,50 +25,47 @@ pub(super) struct OpenGap {
 pub(super) struct Poller {
     pub deps: Arc<Deps>,
     pub conf: MeterConf,
-    conn: Option<Box<dyn PlugConnection>>,
-    conn_key: Option<ConnKey>,
+    pub conn: Option<Box<dyn MeterConnection>>,
+    pub conn_key: Option<ConnKey>,
     pub tracker: GapTracker,
     pub gap: Option<OpenGap>,
-    pub relay_off: Option<Uuid>,
     pub last_err: Option<TickError>,
     /// No login attempt before this (mono ms) after the meter rejected the credentials.
     pub auth_retry_at: Option<i64>,
-    /// What this poller last wrote to the account's status (None: not yet).
-    pub account_ok: Option<bool>,
+    /// What this poller last wrote of the login or the password (None: not yet).
+    pub sign_in_ok: Option<bool>,
     /// (mono, boot) at the previous tick, to notice host sleep.
     prev_clock: Option<(i64, i64)>,
     /// Mono ms of the first failed tick since the last reading.
     failing_since: Option<i64>,
     /// The other device answering at this address, already recorded as `wrong_meter`.
     pub wrong_seen: Option<Mac>,
-    /// The cycle detector of the machine this meter meters.
-    pub cycles: Option<crate::services::cycles::journal::Feed>,
+    /// By number.
+    pub channels: Vec<Channel>,
 }
 
 pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<MeterConf>) {
     let conf = conf_rx.borrow_and_update().clone();
     let (mono, wall) = (deps.clock.mono_ms(), deps.clock.wall_ms());
+    let threshold = conf.gap_threshold_ms;
+    let channel = |conf| Channel::new(conf, ChannelTracker::new(threshold, mono, wall));
     let mut p = Poller {
         deps: deps.clone(),
-        tracker: GapTracker::new(conf.gap_threshold_ms, mono, wall),
+        tracker: GapTracker::new(threshold, mono, wall),
+        channels: conf.channels.iter().copied().map(channel).collect(),
         conf,
         conn: None,
         conn_key: None,
         gap: None,
-        relay_off: None,
         last_err: None,
         auth_retry_at: None,
-        account_ok: None,
+        sign_in_ok: None,
         prev_clock: None,
         failing_since: None,
         wrong_seen: None,
-        cycles: None,
     };
-    p.follow_machine(wall).await;
-    p.publish(|l| {
-        l.state = PollState::Recording;
-        l.since_ms = wall;
-    });
+    p.follow_machines(wall).await;
+    p.publish_all(|l| l.since_ms = wall);
     let mut next = mono;
     loop {
         tokio::select! {
@@ -84,13 +76,7 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<MeterConf>) {
                     return;
                 }
                 let conf = conf_rx.borrow_and_update().clone();
-                if conf.connection_key() != p.conf.connection_key() {
-                    // New address or password: try it now.
-                    p.auth_retry_at = None;
-                }
-                p.tracker.set_threshold(conf.gap_threshold_ms);
-                p.conf = conf;
-                p.follow_machine(deps.clock.wall_ms()).await;
+                p.configure(conf).await;
                 continue;
             }
             _ = deps.clock.sleep_until(next) => {}
@@ -107,71 +93,40 @@ pub async fn run(deps: Arc<Deps>, mut conf_rx: watch::Receiver<MeterConf>) {
 }
 
 impl Poller {
-    pub fn publish(&self, f: impl FnOnce(&mut MeterLive)) {
-        let ip = self.conf.ip.clone();
-        let account = self.conf.account;
-        let MeterRef {
-            meter,
-            shop,
-            machine,
-            ..
-        } = self.conf.at;
-        let now = self.deps.clock.wall_ms();
-        let init = || MeterLive {
-            shop,
-            account,
-            machine,
-            state: PollState::Recording,
-            gap_cause: None,
-            since_ms: now,
-            ip: None,
-            last_reading: None,
-            tick_mono: i64::MIN,
-            status: None,
+    async fn configure(&mut self, conf: MeterConf) {
+        if conf.connection_key() != self.conf.connection_key() {
+            // New address or password: try it now.
+            self.auth_retry_at = None;
+            self.sign_in_ok = None;
+        }
+        self.tracker.set_threshold(conf.gap_threshold_ms);
+        for (channel, new) in self.channels.iter_mut().zip(&conf.channels) {
+            channel.conf = *new;
+            channel.tracker.set_threshold(conf.gap_threshold_ms);
+        }
+        self.conf = conf;
+        self.follow_machines(self.deps.clock.wall_ms()).await;
+    }
+
+    async fn follow_machines(&mut self, wall: i64) {
+        let on = On {
+            deps: &self.deps,
+            conf: &self.conf,
         };
-        self.deps.live.update(meter, init, |l| {
-            l.ip = ip;
-            l.machine = machine;
-            f(l);
-        });
+        for channel in &mut self.channels {
+            channel.follow_machine(on, wall).await;
+        }
     }
 
-    fn connection(&mut self) -> Result<&mut Box<dyn PlugConnection>, TickError> {
-        let key = self.conf.connection_key();
-        if self.conn_key.as_ref() != Some(&key) {
-            self.conn = None;
-            self.conn_key = Some(key);
+    /// Changes what the live screens know of every channel.
+    pub fn publish_all(&self, f: impl Fn(&mut ChannelLive)) {
+        let on = On {
+            deps: &self.deps,
+            conf: &self.conf,
+        };
+        for channel in &self.channels {
+            channel.publish(on, &f);
         }
-        if self.conn.is_none() {
-            let ip = self.conf.ip.clone().ok_or(TickError::NoAddress)?;
-            let credentials = self
-                .conf
-                .credentials
-                .clone()
-                .ok_or(TickError::NoCredentials)?;
-            let driver = self.deps.drivers.driver(&self.conf.driver).ok_or_else(|| {
-                TickError::Driver(DriverError::Protocol("unsupported driver".into()))
-            })?;
-            let address = PlugAddress {
-                ip,
-                credentials,
-                timeout: REQUEST_TIMEOUT,
-            };
-            self.conn = Some(driver.connect(address));
-        }
-        Ok(self.conn.as_mut().expect("set above"))
-    }
-
-    async fn poll(&mut self) -> Result<(DeviceInfo, Measured), TickError> {
-        let c = self.connection()?;
-        let info = c.info().await.map_err(TickError::Driver)?;
-        let sample = c.read().await.map_err(TickError::Driver)?;
-        if info.mac != self.conf.mac {
-            return Err(TickError::WrongMeter(info.mac));
-        }
-        check_meter(sample.power_w, sample.voltage_v, sample.current_a)
-            .map_err(|e| TickError::Driver(DriverError::Protocol(e)))?;
-        Ok((info, sample))
     }
 
     async fn tick(&mut self) {
@@ -194,59 +149,87 @@ impl Poller {
             }
         }
         match result {
-            Ok((info, sample)) => self.on_reading(info, sample, wall, mono).await,
+            Ok(read) => self.on_reading(read, wall, mono).await,
             Err(e) => {
                 self.on_error(e, backoff, mono).await;
-                self.quiet(wall).await;
+                let on = On {
+                    deps: &self.deps,
+                    conf: &self.conf,
+                };
+                for channel in &mut self.channels {
+                    channel.quiet(on, wall).await;
+                }
             }
         }
-        self.publish(|l| l.tick_mono = mono);
+        self.publish_all(|l| l.tick_mono = mono);
     }
 
-    async fn on_reading(&mut self, info: DeviceInfo, sample: Measured, wall: i64, mono: i64) {
-        let reading = Reading {
-            channel_id: self.conf.at.channel,
-            ts_ms: wall,
-            shop_id: self.conf.at.shop,
-            machine_id: self.conf.at.machine,
-            power_w: sample.power_w,
-            voltage_v: sample.voltage_v,
-            current_a: sample.current_a,
-            relay_on: Some(info.relay_on),
-        };
-        if let Err(e) = reading.record().await {
+    async fn on_reading(&mut self, read: MeterRead, wall: i64, mono: i64) {
+        // One that is missing in the answer tells nothing; one more than the meter had is ignored.
+        let told = (0..self.channels.len()).map(|i| read.channels.get(i));
+        let told: Vec<_> = told
+            .map(|channel| match channel {
+                Some(ChannelRead::Sample(sample)) => Ok(*sample),
+                Some(ChannelRead::Silent(why)) => Err(why.as_str()),
+                None => Err("it is not in the answer"),
+            })
+            .collect();
+        if let Err(e) = self.store(&told, wall).await {
             tracing::warn!(meter = %self.conf.at.meter, error = %e, "cannot store reading");
             return;
         }
-        self.detect(wall, sample.power_w).await;
         self.last_err = None;
         self.auth_retry_at = None;
         self.failing_since = None;
         self.wrong_seen = None;
-        self.set_account_status(true, "meter accepted the credentials")
+        self.set_sign_in(true, "meter accepted the credentials")
             .await;
+        self.follow_open(read.open).await;
+        let was_out = self.tracker.gap_open();
         let sample = Sample {
             mono_ms: mono,
             wall_ms: wall,
-            relay_on: info.relay_on,
-            on_time_s: info.on_time_s,
+            running_s: read.running_s,
         };
         for a in self.tracker.on_ok(sample) {
             self.apply(a).await;
         }
-        let state = if info.relay_on {
-            PollState::Recording
-        } else {
-            PollState::RelayOff
+        let on = On {
+            deps: &self.deps,
+            conf: &self.conf,
         };
-        self.publish(|l| {
-            if l.state != state {
-                l.since_ms = wall;
+        for (channel, told) in self.channels.iter_mut().zip(told) {
+            if was_out {
+                channel.tracker.rebase(mono, wall);
             }
-            l.state = state;
-            l.gap_cause = None;
-            l.last_reading = Some(reading);
-        });
+            match told {
+                Ok(sample) => {
+                    let reading = channel.reading(on, sample, wall);
+                    channel.told(on, reading, mono).await;
+                }
+                Err(why) => channel.silent(on, why, wall, mono).await,
+            }
+        }
+    }
+
+    /// Stores what the channels told, and feeds it to the cycles of their machines.
+    async fn store(
+        &mut self,
+        told: &[Result<meter_driver::Sample, &str>],
+        wall: i64,
+    ) -> laravel::Result<()> {
+        let on = On {
+            deps: &self.deps,
+            conf: &self.conf,
+        };
+        for (channel, told) in self.channels.iter_mut().zip(told) {
+            let Ok(sample) = *told else { continue };
+            let reading = channel.reading(on, sample, wall);
+            reading.record().await?;
+            channel.follow_sign(sample.power_w).await;
+            channel.detect(on, wall, reading.power_w).await;
+        }
+        Ok(())
     }
 
     async fn on_error(&mut self, e: TickError, backoff: bool, mono: i64) {
@@ -257,9 +240,11 @@ impl Poller {
                 self.conn = None;
             }
             tracing::debug!(meter = %self.conf.at.meter, error = %e.detail(), "poll failed");
-            if let TickError::Driver(DriverError::Auth) = e {
-                self.auth_retry_at = Some(mono + AUTH_RETRY_MS);
-                self.set_account_status(false, "meter rejected the stored password")
+            if let TickError::Driver(refusal) = &e
+                && refusal.refused()
+            {
+                self.auth_retry_at = Some(mono + self.retry_after_refusal());
+                self.set_sign_in(false, "meter rejected the stored password")
                     .await;
             }
             self.last_err = Some(e.clone());

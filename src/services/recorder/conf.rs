@@ -11,14 +11,12 @@ use crate::actions::meters::MeterRef;
 use crate::services::Drivers;
 use crate::services::clock::SharedClock;
 use crate::services::live_feed::LiveFeed;
+use crate::services::meter_driver::{Credentials, DriverError};
 use crate::services::net_diag::NetDiag;
-use crate::services::plug_driver::{Credentials, DriverError};
 use crate::support::Mac;
 
 pub const POLL_MS: i64 = 1000;
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
-/// After a rejected login the meter is tried again at most this often (FR-020).
-pub const AUTH_RETRY_MS: i64 = 60_000;
 /// A host sleep shorter than this is not a gap.
 pub const STOPPED_MIN_MS: i64 = 10_000;
 
@@ -34,6 +32,7 @@ pub struct Deps {
 /// A meter's configuration as its poller sees it; the recorder pushes a new one on change.
 #[derive(Clone)]
 pub struct MeterConf {
+    /// Its machine is the one an event of the whole meter concerns: none when it has several.
     pub at: MeterRef,
     pub mac: Mac,
     pub driver: String,
@@ -41,21 +40,45 @@ pub struct MeterConf {
     pub ip: Option<String>,
     /// None when the stored password cannot be opened.
     pub credentials: Option<Credentials>,
+    pub password_set_ms: Option<i64>,
+    /// It answered without a password when last read.
+    pub open: bool,
     pub gap_threshold_ms: i64,
-    /// The profile of the metered machine (spec 002 US5).
-    pub profile: Option<Uuid>,
+    /// By number; the same ones for as long as the meter exists.
+    pub channels: Vec<ChannelConf>,
 }
 
-pub(super) type ConnKey = (String, Option<String>, Option<(String, [u8; 32])>);
+#[derive(Debug, Clone, Copy)]
+pub struct ChannelConf {
+    pub id: Uuid,
+    pub number: i64,
+    pub machine: Option<Uuid>,
+    /// The profile of that machine (spec 002 US5).
+    pub profile: Option<Uuid>,
+    pub reversed: bool,
+}
+
+type Login = (Option<String>, Option<[u8; 32]>);
+pub(super) type ConnKey = (String, Option<String>, Option<Login>, Option<i64>);
 
 impl MeterConf {
-    /// What forces a new connection when it changes. The password is kept only as a digest.
+    /// What forces a new connection when it changes. The password is kept only as a digest; the
+    /// time it was set makes one that is entered again count as new.
     pub(super) fn connection_key(&self) -> ConnKey {
-        let login = self.credentials.as_ref().map(|c| {
-            let digest = Sha256::digest(c.password.expose().as_bytes()).into();
-            (c.username.clone(), digest)
+        let digest = |password: &str| Some(Sha256::digest(password.as_bytes()).into());
+        let login = self.credentials.as_ref().map(|c| match c {
+            Credentials::Account { username, password } => {
+                (Some(username.clone()), digest(password.expose()))
+            }
+            Credentials::Password(password) => (None, digest(password.expose())),
+            Credentials::None => (None, None),
         });
-        (self.driver.clone(), self.ip.clone(), login)
+        (
+            self.driver.clone(),
+            self.ip.clone(),
+            login,
+            self.password_set_ms,
+        )
     }
 }
 

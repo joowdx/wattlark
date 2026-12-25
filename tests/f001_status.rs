@@ -54,7 +54,7 @@ async fn us3_as1_status_reading_at_most_2s_old(app: Application) {
     assert_eq!(s["shop_id"], json!(f.shop.id));
     let m = machine(&s, f.machine);
     assert_eq!(m["state"], "recording", "{m}");
-    assert_eq!(m["device_id"], json!(f.device));
+    assert_eq!(m["meter_id"], json!(f.device));
     assert_eq!(m["ip"], METER_IP);
     let ts = m["last_reading"]["ts_ms"].as_i64().unwrap();
     assert!(t.now() - ts <= 2000, "reading {} ms old", t.now() - ts);
@@ -207,7 +207,7 @@ async fn status_lists_meters_on_no_machine_as_unassigned(app: Application) {
     assert_eq!(s["machines"].as_array().unwrap().len(), 1);
     let u = s["unassigned"].as_array().unwrap();
     assert_eq!(u.len(), 1, "{s}");
-    assert_eq!(u[0]["device_id"], json!(loose));
+    assert_eq!(u[0]["meter_id"], json!(loose));
     assert_eq!(u[0]["mac"], METER2_MAC);
     assert_eq!(u[0]["ip"], METER2_IP);
     assert_eq!(u[0]["state"], "recording");
