@@ -29,6 +29,7 @@ export function Sales() {
             {SALES.map((s) => (
                 <Row
                     key={s.at}
+                    className="[&>div]:items-start"
                     picture={<ThingPicture of={thing(s.lines[0].of, ALL)} size={64} />}
                     title={
                         <span className="flex flex-wrap items-center gap-2">
