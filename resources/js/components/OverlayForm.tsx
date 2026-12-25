@@ -30,6 +30,8 @@ type Props = {
     /** There is nothing to save. */
     unchanged?: boolean;
     onSaved?: SentTo['onSuccess'];
+    /** Told why the server refused it, for a refusal that asks for more than a message. */
+    onRefused?: (errors: FormErrors) => void;
     children: (state: State) => ReactNode;
 };
 type Question = {
@@ -101,8 +103,15 @@ export function OverlayBody({ children }: { children: ReactNode }) {
     );
 }
 
-/** The only button of an overlay with nothing left to send, or with parts saved by themselves. */
-export function OverlayDone({ label = 'Done' }: { label?: string }) {
+/** Closes an overlay with nothing left to send, or with parts saved by themselves. */
+export function OverlayDone({
+    label = 'Done',
+    children,
+}: {
+    label?: string;
+    /** Other buttons, after it. */
+    children?: ReactNode;
+}) {
     const { busy, leave } = useOverlay();
 
     return (
@@ -111,10 +120,11 @@ export function OverlayDone({ label = 'Done' }: { label?: string }) {
                 type="button"
                 variant="outline"
                 disabled={busy}
-                onClick={leave}
+                onClick={() => leave()}
             >
                 {label}
             </Button>
+            {children}
         </OverlayFooter>
     );
 }
@@ -144,6 +154,7 @@ function SentForm({
     ask,
     unchanged = false,
     onSaved,
+    onRefused,
     className,
     children,
 }: Omit<Props, 'children'> & {
@@ -185,6 +196,7 @@ function SentForm({
 
                 return onSaved?.(page);
             }}
+            onError={onRefused}
             onNetworkError={notReached}
             onHttpException={({ status }) =>
                 status >= 500 ? notReached() : undefined
@@ -202,7 +214,7 @@ function SentForm({
                         unreached ? (
                             <NotReached className="mb-4" />
                         ) : (
-                            <FormError errors={errors} className="mb-4" />
+                            <Refusal errors={errors} save={button} />
                         ),
                         ask ? (
                             <ConfirmButton
@@ -236,6 +248,45 @@ function SentForm({
                 </>
             )}
         </Form>
+    );
+}
+
+/** A refusal of the whole form, or of a field that the form does not show. */
+function Refusal({
+    errors,
+    save,
+}: {
+    errors: FormErrors;
+    save: RefObject<HTMLButtonElement | null>;
+}) {
+    const [unsaid, setUnsaid] = useState<string>();
+
+    useEffect(() => {
+        const said = [
+            ...(save.current?.form?.querySelectorAll(
+                '[data-slot=field-error]',
+            ) ?? []),
+        ].map((error) => error.textContent);
+
+        // What the fields say is known once they are drawn.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setUnsaid(
+            Object.entries(errors).find(
+                ([field, message]) =>
+                    !field.startsWith('_') && !said.includes(message ?? ''),
+            )?.[1],
+        );
+    }, [errors, save]);
+
+    return (
+        <FormError
+            errors={
+                unsaid
+                    ? { _code: errors._code ?? 'refused', _form: unsaid }
+                    : errors
+            }
+            className="mb-4"
+        />
     );
 }
 

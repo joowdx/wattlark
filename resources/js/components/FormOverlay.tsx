@@ -56,6 +56,7 @@ export default function FormOverlay({
     const focusOpener = useOpener();
     const [busy, setBusy] = useState(false);
     const [asking, setAsking] = useState(false);
+    const next = useRef(onClose);
     const settled = useRef(new Map<HTMLFormElement, string>());
     const askedFrom = useRef<HTMLElement>(null);
 
@@ -66,7 +67,7 @@ export default function FormOverlay({
             ?.scrollIntoView({ block: 'nearest' });
     }, [area.height]);
 
-    const leave = () => {
+    const leave = (then = onClose) => {
         if (busy) {
             return;
         }
@@ -76,11 +77,12 @@ export default function FormOverlay({
         );
 
         if (!changed) {
-            onClose();
+            then();
 
             return;
         }
 
+        next.current = then;
         askedFrom.current = document.activeElement as HTMLElement | null;
         setAsking(true);
     };
@@ -174,7 +176,7 @@ export default function FormOverlay({
                         <AlertDialogCancel>Keep editing</AlertDialogCancel>
                         <AlertDialogAction
                             variant="destructive"
-                            onClick={onClose}
+                            onClick={() => next.current()}
                         >
                             Throw away
                         </AlertDialogAction>

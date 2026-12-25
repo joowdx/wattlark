@@ -9,8 +9,8 @@ export type Overlay = {
     setBusy: (busy: boolean) => void;
     /** Closes without asking. */
     close: () => void;
-    /** Closes, after asking when something typed is not saved. */
-    leave: () => void;
+    /** Closes, or does what is given in its place, after asking when something typed is not saved. */
+    leave: (then?: () => void) => void;
     /** Notes what a form holds, as the state that needs no saving. */
     settle: (form: HTMLFormElement, held?: string) => void;
     /** Leaves a form that is gone out of the question. */

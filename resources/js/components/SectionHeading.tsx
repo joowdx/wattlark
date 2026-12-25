@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
 
-/** A part of a page: its name, and a line about it. */
+/** A part of a page: its name, a line about it, and its buttons, under it when there is no room. */
 export default function SectionHeading({
     id,
     note,
+    actions,
     children,
 }: {
     id?: string;
     note?: ReactNode;
+    actions?: ReactNode;
     children: ReactNode;
 }) {
-    return (
+    const words = (
         <div>
             <h2
                 id={id}
@@ -21,6 +23,17 @@ export default function SectionHeading({
             {note && (
                 <p className="mt-0.5 text-sm text-muted-foreground">{note}</p>
             )}
+        </div>
+    );
+
+    if (!actions) {
+        return words;
+    }
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            {words}
+            <div className="flex flex-wrap gap-2">{actions}</div>
         </div>
     );
 }

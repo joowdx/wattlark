@@ -12,12 +12,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import FormOverlay from '@/components/FormOverlay';
+import type { FormErrors } from '@/components/FormError';
 import {
     OverlayBody,
     OverlayDone,
     OverlayForm,
     OverlayPart,
 } from '@/components/OverlayForm';
+import { useOverlay } from '@/hooks/useOverlay';
 
 // The owner's forms over the page (016 contracts/web-ui.md "FormOverlay"). Inertia's `<Form>` is
 // stood in for, so a test can hold, refuse or fail what was sent.
@@ -26,6 +28,7 @@ type Sent = {
     onStart: () => void;
     onFinish: () => void;
     onSuccess: () => void;
+    onError?: (errors: Record<string, string>) => void;
     onNetworkError: (e: Error) => boolean | void;
     onHttpException: (r: { status: number }) => boolean | void;
 };
@@ -43,6 +46,7 @@ vi.mock('@inertiajs/react', async () => {
             onStart,
             onFinish,
             onSuccess,
+            onError,
             onNetworkError,
             onHttpException,
             disableWhileProcessing,
@@ -77,6 +81,11 @@ vi.mock('@inertiajs/react', async () => {
                         wire.finish = (refused) => {
                             setErrors(refused ?? {});
                             setProcessing(false);
+
+                            if (refused) {
+                                onError?.(refused);
+                            }
+
                             onFinish();
                         };
                         onStart();
@@ -435,5 +444,143 @@ describe('FormOverlay with two parts', () => {
         press('Done');
 
         expect(asked()).toBe(true);
+    });
+});
+
+describe('FormOverlay with stages', () => {
+    /** A form that leads to a list, which leads back to it. */
+    function Stages({
+        onRefused,
+    }: {
+        onRefused?: (errors: FormErrors) => void;
+    }) {
+        const [found, setFound] = useState(false);
+
+        if (found) {
+            return <Found back={() => setFound(false)} />;
+        }
+
+        return (
+            <OverlayForm
+                form={send}
+                save="Scan"
+                saving="Scanning…"
+                onRefused={onRefused}
+                onSaved={() => setFound(true)}
+            >
+                {({ errors }) => (
+                    <Field
+                        id="target"
+                        name="target"
+                        label="Address"
+                        error={errors.target}
+                    />
+                )}
+            </OverlayForm>
+        );
+    }
+
+    function Found({ back }: { back: () => void }) {
+        const { leave } = useOverlay();
+
+        return (
+            <>
+                <OverlayBody>
+                    <OverlayPart form={send} save="Add plug" saving="Adding…">
+                        {() => <Field id="name" name="name" label="Name" />}
+                    </OverlayPart>
+                </OverlayBody>
+                <OverlayDone>
+                    <button onClick={() => leave(back)}>Scan again</button>
+                </OverlayDone>
+            </>
+        );
+    }
+
+    const openList = () => {
+        openForm(
+            <Page>
+                <Stages />
+            </Page>,
+        );
+        press('Scan');
+        act(() => {
+            wire.sent[0].on.onSuccess();
+            wire.sent[0].on.onFinish();
+        });
+    };
+
+    it('f019 AS3-6 tells the owner of a form why it was refused', () => {
+        const onRefused = vi.fn();
+        openForm(
+            <Page>
+                <Stages onRefused={onRefused} />
+            </Page>,
+        );
+        press('Scan');
+        expect(onRefused).not.toHaveBeenCalled();
+
+        const refused = { _code: 'password_refused', _form: 'Refused.' };
+        act(() => wire.finish(refused));
+
+        expect(onRefused).toHaveBeenCalledExactlyOnceWith(refused);
+        expect(shape()).toBe('dialog');
+    });
+
+    it('f019 AS3-6 behaves as before when nobody asks why', () => {
+        openForm();
+        press('Add the item');
+        act(() => wire.finish({ name: 'Name it.' }));
+
+        expect(screen.getByLabelText('Name')).toBe(document.activeElement);
+        expect(screen.getAllByText('Name it.')).toHaveLength(1);
+    });
+
+    it('f019 AS3-4 says a refusal on a field it does not show, once', () => {
+        openForm();
+
+        // The same refusal twice is still said the second time.
+        for (let i = 0; i < 2; i++) {
+            press('Add the item');
+            act(() => wire.finish({ mac: 'It is registered already.' }));
+
+            const said = screen.getByText('It is registered already.');
+            expect(said.closest('[role=alert]')).not.toBeNull();
+        }
+
+        press('Add the item');
+        act(() => wire.finish({ name: 'Name it.' }));
+        expect(screen.queryByText('It is registered already.')).toBeNull();
+        expect(screen.getAllByText('Name it.')).toHaveLength(1);
+    });
+
+    it('f019 AS3-5 goes to another stage from a button beside Done', () => {
+        openList();
+        press('Scan again');
+
+        expect(asked()).toBe(false);
+        expect(shape()).toBe('dialog');
+        expect(screen.queryByLabelText('Address')).not.toBeNull();
+    });
+
+    it('f019 AS3-5 asks first when something is not saved', async () => {
+        openList();
+        type('Name', 'Washer 2');
+        press('Scan again');
+        expect(asked()).toBe(true);
+        press('Keep editing');
+        expect(screen.queryByLabelText('Name')).not.toBeNull();
+
+        press('Scan again');
+        press('Throw away');
+        expect(screen.queryByLabelText('Address')).not.toBeNull();
+        expect(shape()).toBe('dialog');
+
+        // Done, afterwards, closes: where Scan again led is forgotten.
+        type('Address', '192.168.1.24');
+        await waitFor(() => expect(asked()).toBe(false));
+        escape();
+        press('Throw away');
+        await closed();
     });
 });
