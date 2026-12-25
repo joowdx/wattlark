@@ -40,6 +40,8 @@ pub enum HeldReason {
     UnknownSignIn,
     ReferenceUsed,
     UnknownPrice,
+    /// Its package never had these parts before the sale.
+    UnknownParts,
     ShiftAlreadyClosed,
     VoidLive,
     WaitsForHeld,

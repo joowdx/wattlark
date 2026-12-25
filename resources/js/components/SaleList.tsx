@@ -4,6 +4,7 @@ import LaterPayments from '@/components/LaterPayments';
 import LateTimes from '@/components/LateTimes';
 import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
+import { SoldContents } from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import SaleMarks from '@/components/SaleMarks';
@@ -95,6 +96,7 @@ export default function SaleList({
                             <li key={i}>
                                 {line.quantity} × {line.item_name},{' '}
                                 {line.line_total.text}
+                                <SoldContents parts={line.parts} />
                             </li>
                         ))}
                     </ul>

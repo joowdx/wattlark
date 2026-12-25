@@ -170,6 +170,8 @@ BEGIN SELECT RAISE(ABORT, 'orders are append-only'); END;
 CREATE TRIGGER orders_of_a_run BEFORE INSERT ON orders
 WHEN NOT EXISTS (SELECT 1 FROM sale_lines l
                  WHERE l.sale_id = NEW.sale_id AND l.item_kind IN ('washer', 'dryer'))
+ AND NOT EXISTS (SELECT 1 FROM sale_line_parts p JOIN sale_lines l ON l.id = p.sale_line_id
+                 WHERE l.sale_id = NEW.sale_id AND p.item_kind IN ('washer', 'dryer'))
 BEGIN SELECT RAISE(ABORT, 'only a sale of a wash or a dry makes an order'); END;
 
 CREATE TRIGGER orders_own_number BEFORE INSERT ON orders

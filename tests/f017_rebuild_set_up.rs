@@ -14,7 +14,7 @@ use app::support::now_ms;
 use common::tablet::f013 as f013_common;
 use common::{ACCOUNT_PASSWORD, Computer, busy_shop, count, number, older_shop, run, texts};
 use laravel::str::Uuid;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// A shop whose new file is made and not yet in use.
 struct Rebuilt {
@@ -436,7 +436,11 @@ async fn starts_with_the_copy(shop: Computer) {
         }
         // The stock goes on as new entries, and the old ones stay.
         for table in LEFT_OUT.iter().chain(&["stock_entries"]) {
-            let before = count(&r.old, table).await;
+            let made = format!("SELECT count(*) FROM sqlite_master WHERE name = '{table}'");
+            let before = match number(&r.old, &made).await {
+                0 => Value::Null,
+                _ => json!(count(&r.old, table).await),
+            };
             assert_eq!(data["left_out"][table], before, "{table}");
         }
     }

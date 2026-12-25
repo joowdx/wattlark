@@ -4,6 +4,7 @@
 
 use laravel::str::Uuid;
 
+use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewReference};
 use crate::actions::sales::{NewLine, NewSale};
 use crate::models::{Payment, RefSource};
@@ -39,6 +40,27 @@ pub struct SaleLineInput {
     pub quantity: i64,
     #[validate(required)]
     pub shown_minor: i64,
+    /// What the page showed in one package.
+    #[validate(max_items(99))]
+    pub parts: Option<Vec<SalePartInput>>,
+}
+
+/// One part of a package, with the pick for a choice.
+#[laravel::input]
+pub struct SalePartInput {
+    #[validate(required.message("Pick an item."))]
+    pub item_id: Uuid,
+    #[validate(required, min_value(1), max_value(99))]
+    pub quantity: i64,
+}
+
+impl From<SalePartInput> for NewLinePart {
+    fn from(part: SalePartInput) -> Self {
+        Self {
+            item_id: part.item_id,
+            quantity: part.quantity,
+        }
+    }
 }
 
 impl From<SaleLineInput> for NewLine {
@@ -47,6 +69,7 @@ impl From<SaleLineInput> for NewLine {
             item_id: line.item_id,
             quantity: line.quantity,
             shown_minor: line.shown_minor,
+            parts: line.parts.into_iter().flatten().map(Into::into).collect(),
         }
     }
 }

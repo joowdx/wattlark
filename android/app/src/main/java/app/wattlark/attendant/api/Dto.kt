@@ -69,6 +69,7 @@ enum class ItemKind {
     @SerialName("dryer") Dryer,
     @SerialName("product") Product,
     @SerialName("service") Service,
+    @SerialName("package") Package,
 }
 
 @Serializable
@@ -82,7 +83,7 @@ val ItemKind.machine: MachineKind?
     get() = when (this) {
         ItemKind.Washer -> MachineKind.Washer
         ItemKind.Dryer -> MachineKind.Dryer
-        ItemKind.Product, ItemKind.Service -> null
+        ItemKind.Product, ItemKind.Service, ItemKind.Package -> null
     }
 
 @Serializable
@@ -98,7 +99,13 @@ data class CatalogueItem(
     /** The picture that the owner chose for a service or product; null for a machine's service. */
     val icon: String? = null,
     val colour: Int? = null,
+    /** Of a package only. */
+    val parts: List<PackagePart> = emptyList(),
 )
+
+/** Of the [items] one is in the package; with a [name] the attendant may pick another than the [usual]. */
+@Serializable
+data class PackagePart(val quantity: Long, val name: String? = null, val items: List<String>, val usual: String)
 
 @Serializable
 data class Machine(val id: String, val name: String, val kind: MachineKind)
@@ -173,7 +180,12 @@ data class SaleLineRequest(
     @SerialName("item_id") val itemId: String,
     val quantity: Long,
     @SerialName("shown_minor") val shownMinor: Long,
+    val parts: List<SalePartRequest> = emptyList(),
 )
+
+/** What is in one package, in the order of its parts. */
+@Serializable
+data class SalePartRequest(@SerialName("item_id") val itemId: String, val quantity: Long)
 
 @Serializable
 data class SaleRequest(
@@ -200,6 +212,18 @@ data class SaleLine(
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
     @SerialName("line_total_minor") val lineTotalMinor: Long,
+    /** Of a package only: what is in one. */
+    val parts: List<SalePart> = emptyList(),
+)
+
+@Serializable
+data class SalePart(
+    @SerialName("item_id") val itemId: String,
+    @SerialName("item_name") val itemName: String,
+    @SerialName("item_kind") val itemKind: ItemKind,
+    val quantity: Long,
+    /** The name of the choice that it was picked in. */
+    val choice: String? = null,
 )
 
 @Serializable

@@ -514,7 +514,7 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
 
         tab.open_form(&row(2), "Order 2").await;
         clean("an order of two loads").await;
-        tab.click(&button(sheet, "Not done, load 2")).await;
+        tab.click(&button(sheet, "Not done, Wash, load 2")).await;
         clean("why a load is not washed").await;
         tab.open(&queue).await;
         tab.open_form(&row(3), "Order 3").await;

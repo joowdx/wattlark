@@ -13,8 +13,10 @@
     <string name="queue_none_found">No order found.</string>
     <string name="queue_offline">Changes from other tablets may be missing.</string>
     <string name="queue_waiting">Waiting %1$s</string>
-    <string name="queue_running">%1$s, running</string>
-    <string name="queue_finished">%1$s, finished %2$s ago</string>
+    <string name="queue_more">+%1$d more</string>
+    <string name="queue_in">%1$s in %2$s</string>
+    <string name="queue_running">running</string>
+    <string name="queue_finished">finished %1$s ago</string>
     <string name="queue_again">Taken out of %1$s, or still in it?</string>
     <string name="queue_released">Released %1$s</string>
     <plurals name="queue_washes_started">
@@ -66,11 +68,17 @@
     <string name="order_name_of">Name on bag %1$d</string>
     <string name="order_save">Save</string>
     <string name="order_back">Back</string>
-    <string name="order_load">Load %1$d: %2$s</string>
-    <string name="order_for_load">%1$s, load %2$d</string>
-    <string name="load_waiting">waiting</string>
-    <string name="load_done">done</string>
-    <string name="load_not_done">not done</string>
+    <string name="order_bought">Bought</string>
+    <string name="order_in_package">In %1$s</string>
+    <string name="order_load">Load %1$d · %2$s</string>
+    <string name="order_for">%1$s, %2$s</string>
+    <string name="order_for_load">%1$s, %2$s, load %3$d</string>
+    <string name="load_waiting">Waiting</string>
+    <string name="load_done">Done</string>
+    <string name="load_not_done">Not done</string>
+
+    <string name="which_one_washer">Which one goes in a washer?</string>
+    <string name="which_one_dryer">Which one goes in a dryer?</string>
 
     <string name="machine_which_washer">Which washer is it in?</string>
     <string name="machine_which_dryer">Which dryer is it in?</string>
@@ -93,12 +101,9 @@
     <string name="runs_stopped_number">It has stopped, order %1$d\'s were taken out</string>
     <string name="runs_stopped_all">It has stopped, theirs were taken out</string>
 
-    <string name="not_done_why_wash">Why is the wash not done?</string>
-    <string name="not_done_why_dry">Why is the dry not done?</string>
+    <string name="not_done_why">Why is %1$s not done?</string>
     <string name="packed_which_washer">Which washer was %1$s in?</string>
     <string name="packed_which_dryer">Which dryer was %1$s in?</string>
-    <string name="packed_order">order %1$d</string>
-    <string name="packed_load">load %1$d</string>
     <string name="packed_not_washed">It was not washed</string>
     <string name="packed_not_dried">It was not dried</string>
 
@@ -115,14 +120,6 @@
     <string name="released_not_done">Not done: %1$s</string>
     <string name="put_back_why">Why is it back?</string>
     <string name="put_back">Put back in the queue</string>
-    <plurals name="sold_washes">
-        <item quantity="one">Wash</item>
-        <item quantity="other">%d × Wash</item>
-    </plurals>
-    <plurals name="sold_dries">
-        <item quantity="one">Dry</item>
-        <item quantity="other">%d × Dry</item>
-    </plurals>
 
     <string name="step_put_in">%1$d is in %2$s</string>
     <string name="step_taken_out">%1$d is taken out of %2$s</string>

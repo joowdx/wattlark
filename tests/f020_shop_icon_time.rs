@@ -208,6 +208,7 @@ async fn keep_selling(
                 item_id: p.detergent.id,
                 quantity: 1,
                 shown_minor: 1_500,
+                parts: Vec::new(),
             }],
             order_number: None,
             name: None,

@@ -1,11 +1,14 @@
 package app.wattlark.attendant.queue
 
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.washAndDry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -41,12 +44,22 @@ class BagsTest {
         assertEquals(listOf(dry(1), dry(2)), bags.map { it.waiting?.run })
     }
 
+    @Test
+    fun f018_as7_1_a_load_has_the_names_of_its_wash_and_its_dry() {
+        val items = listOf(SoldItem(ItemKind.Washer, "Wash", 1), SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Dryer, "Dry", 1))
+        val order = Order("o1", number = 27, soldMs = 1_000, items = items)
+
+        val names = order.now.bags.map { bag -> bag.runs.map { order.nameOf(it.run) } }
+
+        assertEquals(listOf(listOf("Wash", "Dry"), listOf("Hot wash", "Dry")), names)
+    }
+
     private var steps = 0
 
     private fun step(step: QueueStep, run: Run) = (++steps).let { OrderEntry("e$it", "k$it", step, run, Ref("m${run.kind}${run.no}", "M"), tsMs = 1_000L + it) }
 
-    private fun order(washes: Int, dries: Int, vararg entries: OrderEntry) =
-        Order("o1", number = 27, soldMs = 1_000, washes = washes, dries = dries, entries = entries.toList()).now
+    private fun order(washes: Long, dries: Long, vararg entries: OrderEntry) =
+        Order("o1", number = 27, soldMs = 1_000, items = washAndDry(washes, dries), entries = entries.toList()).now
 
     private fun wash(no: Int) = Run(MachineKind.Washer, no)
 

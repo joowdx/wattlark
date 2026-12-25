@@ -916,5 +916,31 @@
             "fill": "white",
             "opacity": 0.6
         }
+    ],
+    "package": [
+        {
+            "d": "M20 44h60v31a7 7 0 0 1 -7 7h-46a7 7 0 0 1 -7 -7Z",
+            "fill": "white",
+            "opacity": 0.95
+        },
+        {
+            "d": "M20 44h60v5h-60Z",
+            "fill": "deep",
+            "opacity": 0.2
+        },
+        {
+            "d": "M19 29h62a5 5 0 0 1 5 5v5a5 5 0 0 1 -5 5h-62a5 5 0 0 1 -5 -5v-5a5 5 0 0 1 5 -5Z",
+            "fill": "white",
+            "opacity": 0.95
+        },
+        {
+            "d": "M44.5 29h11v53h-11Z",
+            "fill": "light"
+        },
+        {
+            "d": "M50 28C43 9 24 12 29 21C32 27 43 28 50 28C57 28 68 27 71 21C76 12 57 9 50 28Z",
+            "stroke": "white",
+            "width": 5
+        }
     ]
 }

@@ -2,6 +2,7 @@ import type {
     Money,
     OrderRow,
     OrderStep,
+    SalePart,
     SalePayment,
     WriteOffReason,
 } from '.';
@@ -25,6 +26,7 @@ export type HeldReason =
     | 'unknown_sign_in'
     | 'reference_used'
     | 'unknown_price'
+    | 'unknown_parts'
     | 'shift_already_closed'
     | 'void_live'
     | 'not_paid'
@@ -60,6 +62,8 @@ export type HeldContent =
               name: string;
               quantity: number;
               unit_price: Money;
+              /** What was in one package; empty for any other item. */
+              parts: Pick<SalePart, 'item_id' | 'item_name' | 'quantity'>[];
           }[];
       })
     /** `sale` is null while the sale itself is held. */
@@ -114,6 +118,8 @@ export type HeldRecordRow = {
     /** The live sale that has its reference. */
     clash: SaleRef | null;
     wrong_price: { item: string; price: Money } | null;
+    /** The first package in it that never had its parts. */
+    wrong_parts: { item: string } | null;
     belongs_to: { id: string; kind: RecordKind | null } | null;
     /** How many undecided records belong to it. */
     waiting: number;

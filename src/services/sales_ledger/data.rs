@@ -3,13 +3,16 @@
 use serde_json::{Value, json};
 
 use crate::models::{
-    ItemPrice, LaterPayment, PaymentCode, PaymentMethodVersion, PaymentUndoDecision,
-    PaymentUndoRequest, Sale, SaleLine, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
+    ItemKind, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
+    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, Shift, ShiftMethodTotal,
+    VoidDecision, VoidRequest,
 };
 
-pub fn sale_data(sale: &Sale, lines: &[SaleLine]) -> Value {
+pub fn sale_data(sale: &Sale, lines: &[SaleLine], parts: &[SaleLinePart]) -> Value {
+    let mut parts = SaleLinePart::by_line(parts.to_vec());
+    let mut of_line = |line: &SaleLine| parts.remove(&line.id).unwrap_or_default();
     let mut data = sale_columns(sale);
-    data["lines"] = lines.iter().map(line_data).collect();
+    data["lines"] = lines.iter().map(|l| line_data(l, &of_line(l))).collect();
     data
 }
 
@@ -97,6 +100,28 @@ pub fn price_data(price: &ItemPrice) -> Value {
         "price_minor": price.price_minor,
         "from_ms": price.from_ms,
         "set_by": price.set_by,
+    })
+}
+
+/// What is in a package from a time on, as stored.
+pub fn part_set_data(set: &PartSet) -> Value {
+    let parts = set.parts.iter().map(|p| {
+        let items = p
+            .items
+            .iter()
+            .map(|i| json!({ "part_item_id": i.id, "item_id": i.item_id, "usual": i.usual }));
+        json!({
+            "part_id": p.part.id,
+            "part_no": p.part.part_no,
+            "quantity": p.part.quantity,
+            "name": p.part.name,
+            "items": items.collect::<Vec<_>>(),
+        })
+    });
+    json!({
+        "package_from_ms": set.from_ms(),
+        "set_by": set.parts.first().map(|p| p.part.set_by),
+        "parts": parts.collect::<Vec<_>>(),
     })
 }
 
@@ -188,8 +213,9 @@ pub(super) fn sale_columns(sale: &Sale) -> Value {
     })
 }
 
-pub(super) fn line_data(line: &SaleLine) -> Value {
-    json!({
+/// The line of a package also has its parts.
+pub(super) fn line_data(line: &SaleLine, parts: &[SaleLinePart]) -> Value {
+    let mut data = json!({
         "line_no": line.line_no,
         "item_id": line.item_id,
         "item_name": line.item_name,
@@ -197,5 +223,21 @@ pub(super) fn line_data(line: &SaleLine) -> Value {
         "quantity": line.quantity,
         "unit_price_minor": line.unit_price_minor,
         "line_total_minor": line.line_total_minor,
+    });
+    if line.item_kind == ItemKind::Package {
+        data["parts"] = parts.iter().map(part_data).collect();
+    }
+    data
+}
+
+fn part_data(part: &SaleLinePart) -> Value {
+    json!({
+        "part_no": part.part_no,
+        "item_id": part.item_id,
+        "item_name": part.item_name,
+        "item_kind": part.item_kind,
+        "quantity": part.quantity,
+        "unit_price_minor": part.unit_price_minor,
+        "choice_name": part.choice_name,
     })
 }

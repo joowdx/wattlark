@@ -4,6 +4,7 @@ use super::NamedInput;
 use crate::actions::phone_records::Work;
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
 use crate::actions::sales::{NewLine, NewSale};
+use crate::http::requests::sales::SalePartInput;
 use crate::models::{Payment, RefSource};
 
 #[laravel::input]
@@ -37,6 +38,9 @@ struct LineData {
     shown_minor: i64,
     #[validate(prohibited.message("A sale names no machine."))]
     machine_id: Option<Uuid>,
+    /// What the tablet showed in one package.
+    #[validate(max_items(99))]
+    parts: Option<Vec<SalePartInput>>,
 }
 
 #[laravel::input]
@@ -83,6 +87,7 @@ impl From<LineData> for NewLine {
             item_id: line.item_id,
             quantity: line.quantity,
             shown_minor: line.shown_minor,
+            parts: line.parts.into_iter().flatten().map(Into::into).collect(),
         }
     }
 }

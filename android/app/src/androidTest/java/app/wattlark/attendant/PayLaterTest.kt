@@ -189,7 +189,7 @@ class PayLaterTest : ScreenTest() {
 
         /** Its wash is over, and nothing of it is paid. */
         fun washing(now: Long) = Order(
-            "o28", saleId = "sale28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
+            "o28", saleId = "sale28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, items = washAndDry(1, 0), owedMinor = 14_000,
             entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), Ref("w2", "Washer 2"), tsMs = now - 50 * MINUTE)),
             machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
         )

@@ -19,10 +19,17 @@ pub fn check(kind: ItemKind, icon: Option<&str>, colour: Option<i64>) -> laravel
         });
     }
     if let Some(icon) = icon.filter(|icon| icons.iter().all(|(key, _)| key != icon)) {
-        let message = match (item_picture::icon_name(icon), kind) {
-            (None, _) => "Choose one of the icons shown.",
-            (Some(_), ItemKind::Product) => "This icon is for services.",
-            (Some(_), _) => "This icon is for products.",
+        let is_of = |kind| {
+            item_picture::icons(kind)
+                .iter()
+                .any(|(key, _)| *key == icon)
+        };
+        let message = if is_of(ItemKind::Service) {
+            "This icon is for services."
+        } else if is_of(ItemKind::Product) {
+            "This icon is for products."
+        } else {
+            "Choose one of the icons shown."
         };
         return Err(Refusal::invalid("icon", message));
     }
@@ -39,7 +46,7 @@ pub fn check(kind: ItemKind, icon: Option<&str>, colour: Option<i64>) -> laravel
 pub async fn starting_colour(shop: Uuid, kind: ItemKind) -> laravel::Result<Option<i64>> {
     Ok(match kind {
         ItemKind::Service => Some(item_picture::TEAL),
-        ItemKind::Product => Some(suggested_colour(shop).await?),
+        ItemKind::Product | ItemKind::Package => Some(suggested_colour(shop).await?),
         ItemKind::Washer | ItemKind::Dryer => None,
     })
 }

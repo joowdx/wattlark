@@ -4,7 +4,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
+use super::{MoneyResource, PartResource};
 use crate::models::{CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry};
 use crate::support::Money;
 use crate::support::payment_qr::CodeKind;
@@ -22,12 +22,16 @@ pub struct CounterItem {
     pub unit: Option<String>,
     pub on_hand: Option<i64>,
     pub low: Option<bool>,
+    /// What is in a package now; not on the other kinds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parts: Option<Vec<PartResource>>,
 }
 
 impl CounterItem {
     pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let items = CatalogueItem::on_sale(shop.id).await?;
+        let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
         Ok(items
             .into_iter()
             .map(|(item, price)| {
@@ -36,6 +40,7 @@ impl CounterItem {
                     .stocked()
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
                 Self {
+                    parts: parts.remove(&item.id),
                     low: left.map(|units| item.is_low(units)),
                     on_hand: left,
                     price: MoneyResource::new(Money(price.price_minor), &shop.currency),

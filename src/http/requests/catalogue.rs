@@ -4,9 +4,11 @@
 //! catalogue_items.low_stock); the actions refuse these on other kinds, and an icon or colour (016)
 //! that is not one of the item's kind.
 
+use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
 use crate::actions::catalogue_items::{ItemChanges, NewItem};
+use crate::actions::package_parts::NewPart;
 use crate::models::ItemKind;
 use crate::rules::Amount;
 use crate::support::Money;
@@ -28,6 +30,35 @@ pub struct StoreItem {
     pub low_stock: Option<i64>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// What is in a package (018); the action has its rules.
+    pub parts: Option<Vec<PartInput>>,
+}
+
+#[laravel::input]
+#[derive(Clone)]
+pub struct PartInput {
+    /// Of a choice; a fixed part has none.
+    pub name: Option<String>,
+    pub quantity: i64,
+    pub items: Vec<Uuid>,
+    /// None while the form has a choice that is not finished.
+    pub usual: Option<Uuid>,
+}
+
+impl From<PartInput> for NewPart {
+    fn from(part: PartInput) -> Self {
+        Self {
+            name: part.name,
+            quantity: part.quantity,
+            items: part.items,
+            // No item has the nil id, so the check of the parts says what is missing.
+            usual: part.usual.unwrap_or_default(),
+        }
+    }
+}
+
+fn parts(sent: Vec<PartInput>) -> Vec<NewPart> {
+    sent.into_iter().map(Into::into).collect()
 }
 
 impl From<StoreItem> for NewItem {
@@ -41,6 +72,7 @@ impl From<StoreItem> for NewItem {
             low_stock: input.low_stock,
             icon: input.icon,
             colour: input.colour,
+            parts: input.parts.map(parts),
         }
     }
 }
@@ -60,6 +92,7 @@ pub struct UpdateItem {
     pub low_stock: Sometimes<Option<i64>>,
     pub icon: Sometimes<String>,
     pub colour: Sometimes<i64>,
+    pub parts: Sometimes<Vec<PartInput>>,
 }
 
 impl UpdateItem {
@@ -73,6 +106,7 @@ impl UpdateItem {
             low_stock: self.low_stock.present().copied(),
             icon: self.icon.present().cloned(),
             colour: self.colour.present().copied(),
+            parts: self.parts.present().cloned().map(parts),
         }
     }
 }

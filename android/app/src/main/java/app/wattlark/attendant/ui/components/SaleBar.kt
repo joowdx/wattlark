@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.ui.sale.DraftLine
+import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.picture

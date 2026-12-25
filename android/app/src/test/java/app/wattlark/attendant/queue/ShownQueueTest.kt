@@ -14,6 +14,7 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Cached
@@ -32,6 +33,7 @@ import app.wattlark.attendant.records.ShopCache
 import app.wattlark.attendant.records.TabletEnrolment
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.madeBy
+import app.wattlark.attendant.washAndDry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -63,14 +65,14 @@ class ShownQueueTest {
     private val washer1 = Ref("w1", "Washer 1")
     private val washer2 = Ref("w2", "Washer 2")
 
-    private val toWash = Order("o1", number = 27, name = "Ana Cruz", soldMs = 900_000, washes = 1, dries = 1, machines = emptyList())
+    private val toWash = Order("o1", number = 27, name = "Ana Cruz", soldMs = 900_000, items = washAndDry(1, 1), machines = emptyList())
     private val washing = Order(
-        "o2", number = 28, soldMs = 910_000, washes = 1, dries = 0, owedMinor = 7_000,
+        "o2", number = 28, soldMs = 910_000, items = washAndDry(1, 0), owedMinor = 7_000,
         entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, wash, washer2, tsMs = 920_000)),
         machines = listOf(Load(wash, "w2", LoadState.Running, sinceMs = 920_000, again = false)),
     )
     private val released = Order(
-        "o3", number = 127, soldMs = 800_000, washes = 0, dries = 1,
+        "o3", number = 127, soldMs = 800_000, items = washAndDry(0, 1),
         entries = listOf(OrderEntry("e2", "k2", QueueStep.Released, tsMs = 850_000, by = "Ben")),
     )
 
@@ -166,7 +168,7 @@ class ShownQueueTest {
     fun f017_as1_6_of_two_washes_in_one_machine_the_one_that_was_moved_has_nothing_of_it() = runTest {
         val second = Run(MachineKind.Washer, 2)
         val both = washing.copy(
-            washes = 2,
+            items = washAndDry(2, 0),
             entries = washing.entries + OrderEntry("e5", "k5", QueueStep.PutIn, second, washer2, tsMs = 930_000),
             machines = listOf(
                 Load(wash, "w2", LoadState.Running, sinceMs = 925_000, again = true),
@@ -189,6 +191,30 @@ class ShownQueueTest {
 
         made(marked(Which(id = "o4"), Mark(QueueStep.PutIn, wash, washer2, others = Others.Together)))
         assertEquals(Stage.Washing, order(27).now.stage)
+    }
+
+    @Test
+    fun f018_as7_5_without_the_server_an_order_has_what_was_sold() = runTest {
+        away.value = true
+        val hot = SoldItem(ItemKind.Washer, "Hot wash", 1)
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(toWash.copy(items = listOf(hot)))), through = 0))
+        made(sold(number = 30))
+
+        assertEquals(listOf(hot), order(27).order.items)
+        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1)), order(30).order.items)
+    }
+
+    @Test
+    fun f018_sc009_an_order_has_the_same_names_with_and_without_the_server() = runTest {
+        val items = listOf(SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Washer, "Wash", 1), SoldItem(ItemKind.Dryer, "Dry", 1))
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(washing.copy(items = items))), through = 0))
+        val names = suspend { order(28).let { shown -> shown.now.runs.map { shown.order.nameOf(it.run) } } }
+
+        val withServer = names()
+        away.value = true
+
+        assertEquals(listOf("Hot wash", "Wash", "Dry"), withServer)
+        assertEquals(withServer, names())
     }
 
     @Test

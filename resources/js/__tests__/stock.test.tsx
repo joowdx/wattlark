@@ -60,6 +60,7 @@ function show(
         variance: null,
         recorded_by: 'ana',
         device: null,
+        package: null,
         reversed: false,
         reversible: false,
         ...more,
@@ -117,6 +118,15 @@ describe('a stock entry', () => {
         expect(
             screen.getByText('counted 69 of 71 expected · top shelf'),
         ).toBeTruthy();
+    });
+
+    it('f018 AS3-10 names the package that a unit was sold in', () => {
+        show({ type: 'sold', delta: -1 }, { package: 'Full' });
+        expect(screen.getByText('Sale, in Full')).toBeTruthy();
+
+        cleanup();
+        show({ type: 'sold', delta: -1 });
+        expect(screen.getByText('Sale')).toBeTruthy();
     });
 
     it('shows the reason of a write-off without a note', () => {

@@ -4,6 +4,7 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Initial from '@/components/Initial';
 import LateTimes from '@/components/LateTimes';
+import { SoldContents } from '@/components/PackageContents';
 import Row from '@/components/Row';
 import SaleMarks from '@/components/SaleMarks';
 import { DayTime } from '@/components/ShopTime';
@@ -64,7 +65,7 @@ function parent(kind: RecordKind | null) {
 }
 
 /** Problems the owner can see and still accept the record with. */
-const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price'];
+const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price', 'unknown_parts'];
 
 function title({ kind, content }: HeldRecordRow): string {
     if (content?.type === 'sale') {
@@ -121,6 +122,8 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
             return record.wrong_price
                 ? `${record.wrong_price.item} never had the price ${record.wrong_price.price.text}`
                 : 'An item never had this price';
+        case 'unknown_parts':
+            return `${record.wrong_parts?.item ?? 'A package'} never had these parts before this sale.`;
         case 'shift_already_closed':
             return 'This shift is already closed';
         case 'void_live':
@@ -188,6 +191,7 @@ function Content({ content }: { content: HeldContent }) {
                             <li key={i}>
                                 {l.quantity} × {l.name}, {l.unit_price.text}{' '}
                                 each
+                                <SoldContents parts={l.parts} />
                             </li>
                         ))}
                     </ul>

@@ -8,10 +8,11 @@ use serde::Serialize;
 
 use super::Named;
 use super::orders::FOUND_MS;
+use super::sold_items::SoldItemResource;
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{
-    Machine, MachineKind, Order, OrderName, QueueEntry, QueueStep, Running, SaleState, Shop, User,
+    Machine, Order, OrderName, QueueEntry, QueueStep, Running, SaleState, Shop, User,
 };
 use crate::services::PlugLive;
 use crate::services::order_replay::{Run, RunNow, RunState};
@@ -29,8 +30,7 @@ pub struct AppOrder {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     pub sold_ms: i64,
-    pub washes: usize,
-    pub dries: usize,
+    pub items: Vec<SoldItemResource>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owed_minor: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -151,7 +151,6 @@ impl AppOrder {
             people: User::names(released.map(|e| e.user_id)).await?,
         };
         let order = |state: &OrderState| {
-            let sold = |kind| state.items.iter().filter(|(r, _)| r.kind == kind).count();
             let own = state.sale.phone_id == Some(reader.phone);
             Self {
                 id: state.order.id,
@@ -160,8 +159,7 @@ impl AppOrder {
                 number: state.order.number,
                 name: names.remove(&state.order.id),
                 sold_ms: state.sale.ts_ms,
-                washes: sold(MachineKind::Washer),
-                dries: sold(MachineKind::Dryer),
+                items: SoldItemResource::list(&state.bought),
                 owed_minor: state.owed_minor,
                 void: AppVoid::of(state.void),
                 entries: state.entries.iter().map(|e| known.entry(e)).collect(),

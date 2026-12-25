@@ -31,12 +31,16 @@ import app.wattlark.attendant.R
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.queue.Bag
 import app.wattlark.attendant.queue.RunNow
 import app.wattlark.attendant.queue.RunState
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.bags
+import app.wattlark.attendant.queue.boughtTogether
+import app.wattlark.attendant.queue.nameApart
+import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.OutlinedPill
@@ -57,8 +61,9 @@ fun QueueSheets(state: QueueScreenState, states: MachineStates, nowMs: Long, sho
     val back = { viewModel.show(QueueSheet.Steps(order.which)) }
     when (val sheet = state.sheet) {
         is QueueSheet.Steps -> OrderSheet(order, state.mayAskVoid(order), state.busy, problem, nowMs, shop, viewModel)
+        is QueueSheet.WhichOne -> WhichOne(order, viewModel)
         is QueueSheet.PickMachine -> MachinePicker(sheet, order.label, state, states, problem, viewModel)
-        is QueueSheet.NotDone -> WhyNotDone(sheet.run.kind, state.busy, problem, viewModel::notDone, back)
+        is QueueSheet.NotDone -> WhyNotDone(order.order.nameApart(sheet.run), state.busy, problem, viewModel::notDone, back)
         is QueueSheet.Packing -> PackedSheet(sheet, order, state, states, problem, viewModel)
         is QueueSheet.Rename -> NameSheet(order, state.busy, problem, viewModel::rename, back)
         is QueueSheet.Release -> ReleaseSheet(order, state.busy, problem, viewModel::releaseEarly, back)
@@ -91,18 +96,31 @@ private fun OrderSheet(
         Column {
             Text(stringResource(order.now.stage.label), style = MaterialTheme.typography.titleSmall)
             if (!released) {
-                statusLines(order, nowMs, shop.timeZone)
+                statusLines(order, nowMs, shop.timeZone, withMachines = order.now.bags.size == 1)
                     .forEach { Text(it.shown, style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
             }
             moneyLines(order, shop.currency).forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
         }
+        BoughtItems(order.order.items)
         order.now.runs.filter { order.loadOf(it)?.again == true }
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
             Released(order, nowMs, shop.timeZone, enabled, onNotReleased = { viewModel.show(QueueSheet.PutBack(order.which)) })
             Pills { SaleSteps(order, mayAskVoid, enabled, viewModel) }
         } else {
-            Steps(order, mayAskVoid, enabled, viewModel)
+            Steps(order, mayAskVoid, enabled, nowMs, viewModel)
+        }
+    }
+}
+
+/** All that was sold with it, without amounts: what is owed is said above. */
+@Composable
+private fun BoughtItems(items: List<SoldItem>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(stringResource(R.string.order_bought), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+    items.boughtTogether.forEach { (inPackage, things) ->
+        Column {
+            inPackage?.let { Text(stringResource(R.string.order_in_package, it), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
+            things.forEach { Text(stringResource(R.string.sold_quantity, it.quantity, it.name), style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }
@@ -128,7 +146,7 @@ private fun Head(order: ShownOrder, enabled: Boolean, onRename: () -> Unit) = Ro
 }
 
 @Composable
-private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, viewModel: QueueViewModel) {
+private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, nowMs: Long, viewModel: QueueViewModel) {
     val stage = order.now.stage
     val bags = order.now.bags
     val canPack = stage != Stage.Ready
@@ -139,7 +157,11 @@ private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, view
     if (canPack && bags.size > 1) {
         bags.forEach { bag ->
             HorizontalDivider(color = AppColors.Divider)
-            Text(stringResource(R.string.order_load, bag.no, whereabouts(bag)), style = MaterialTheme.typography.titleSmall)
+            Column {
+                val names = bag.runs.map { order.order.nameOf(it.run) }.joinToString()
+                Text(stringResource(R.string.order_load, bag.no, names), style = MaterialTheme.typography.titleSmall)
+                Text(whereabouts(order, bag, nowMs), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText)
+            }
             BagSteps(order, bag, main = false, enabled, viewModel)
         }
         HorizontalDivider(color = AppColors.Divider)
@@ -169,33 +191,35 @@ private fun BagSteps(order: ShownOrder, bag: Bag, main: Boolean, enabled: Boolea
     val inside = bag.inside
     val waiting = bag.waiting
     val again = inside?.let(order::loadOf)?.again == true
-    // Several bags have the same buttons, so each says which bag it is for.
-    val forBag = @Composable { label: String ->
-        val spoken = stringResource(R.string.order_for_load, label, bag.no)
-        if (main) Modifier else Modifier.semantics { contentDescription = spoken }
+    val alone = order.now.bags.size == 1
+    // Several bags have the same buttons, so each says what it is for.
+    val about = @Composable { label: String, run: RunNow ->
+        val name = order.order.nameOf(run.run)
+        val spoken = if (alone) stringResource(R.string.order_for, label, name) else stringResource(R.string.order_for_load, label, name, bag.no)
+        Modifier.semantics { contentDescription = spoken }
     }
-    val next = @Composable { label: String, onClick: () -> Unit ->
-        if (main) WideButton(label, onClick, enabled = enabled) else OutlinedPill(label, onClick, forBag(label), enabled)
+    val next = @Composable { label: String, run: RunNow, onClick: () -> Unit ->
+        if (main) WideButton(label, onClick, about(label, run), enabled) else OutlinedPill(label, onClick, about(label, run), enabled)
     }
-    val other = @Composable { label: String, onClick: () -> Unit -> OutlinedPill(label, onClick, forBag(label), enabled) }
+    val other = @Composable { label: String, run: RunNow, onClick: () -> Unit -> OutlinedPill(label, onClick, about(label, run), enabled) }
     waiting?.let { run ->
         val label = stringResource(if (run.isWash) R.string.order_put_in_washer else R.string.order_put_in_dryer)
-        next(label) { viewModel.show(QueueSheet.PickMachine(order.which, run.run, wrong = false)) }
+        next(label, run) { viewModel.show(QueueSheet.PickMachine(order.which, run.run, wrong = false)) }
     }
     if (inside != null && waiting == null && !again) {
-        next(stringResource(R.string.order_taken_out)) { viewModel.mark(QueueStep.TakeOut, inside.run) }
+        next(stringResource(R.string.order_taken_out), inside) { viewModel.mark(QueueStep.TakeOut, inside.run) }
     }
     Pills {
         if (inside != null && waiting != null && !again) {
-            other(stringResource(R.string.order_taken_out)) { viewModel.mark(QueueStep.TakeOut, inside.run) }
+            other(stringResource(R.string.order_taken_out), inside) { viewModel.mark(QueueStep.TakeOut, inside.run) }
         }
         inside?.let { run ->
-            other(stringResource(if (run.isWash) R.string.order_wrong_washer else R.string.order_wrong_dryer)) {
+            other(stringResource(if (run.isWash) R.string.order_wrong_washer else R.string.order_wrong_dryer), run) {
                 viewModel.show(QueueSheet.PickMachine(order.which, run.run, wrong = true))
             }
         }
         if (waiting != null && inside == null) {
-            other(stringResource(R.string.order_not_done)) { viewModel.show(QueueSheet.NotDone(order.which, waiting.run)) }
+            other(stringResource(R.string.order_not_done), waiting) { viewModel.show(QueueSheet.NotDone(order.which, waiting.run)) }
         }
     }
 }
@@ -212,12 +236,12 @@ private fun StartedAgain(run: RunNow, enabled: Boolean, viewModel: QueueViewMode
 }
 
 @Composable
-private fun whereabouts(bag: Bag): String {
+private fun whereabouts(order: ShownOrder, bag: Bag, nowMs: Long): String {
     val inside = bag.inside ?: bag.dry?.takeIf { bag.waiting == null && it.state == RunState.In }
     return when {
-        inside != null -> inside.machine?.name.orEmpty()
+        inside != null -> placeOf(inside, order, nowMs).shown
         bag.waiting != null -> stringResource(R.string.load_waiting)
-        listOfNotNull(bag.wash, bag.dry).any { it.state == RunState.Out } -> stringResource(R.string.load_done)
+        bag.runs.any { it.state == RunState.Out } -> stringResource(R.string.load_done)
         else -> stringResource(R.string.load_not_done)
     }
 }

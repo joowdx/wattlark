@@ -1,11 +1,14 @@
-//! What each item sold over a range of time.
+//! What each item sold over a range of time, with packages as they were sold and by the items in
+//! them (018).
 
 use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 
-use super::{Sale, SaleLine};
-use crate::models::{CatalogueItem, ItemKind, LaterPayment, Payment, SaleState, VoidHistory};
+use super::{Sale, SaleLine, SaleLinePart};
+use crate::models::{
+    CatalogueItem, ItemKind, LaterPayment, Payment, SaleState, SoldItem, VoidHistory,
+};
 
 /// What one item sold over a range (003 data-model.md "Item totals").
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,16 +24,89 @@ pub struct ItemTotal {
     pub amount_minor: i64,
     /// The part of `amount_minor` that nobody has paid yet (014 FR-034).
     pub unpaid_minor: i64,
+    /// What was in it, for a package as it was sold: the shares of its money.
+    pub items: Vec<ItemTotal>,
+}
+
+/// The same sales twice: both views have the same total and the same part not paid (018 FR-025).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ItemTotals {
+    /// A package has a row of its own.
+    pub as_sold: Vec<ItemTotal>,
+    /// What was in packages is in the items' own rows.
+    pub by_item: Vec<ItemTotal>,
+}
+
+impl ItemTotal {
+    /// `sold` added to its item's row in `rows`, which it gets if it has none.
+    fn add(rows: &mut Vec<Self>, sold: SoldItem, owed: bool) -> &mut Self {
+        let known = rows.iter().position(|t| t.item_id == sold.item_id);
+        let at = known.unwrap_or_else(|| {
+            rows.push(Self::of(&sold));
+            rows.len() - 1
+        });
+        let row = &mut rows[at];
+        row.name = sold.name;
+        row.quantity += sold.quantity;
+        row.amount_minor += sold.amount_minor;
+        if owed {
+            row.unpaid_minor += sold.amount_minor;
+        }
+        row
+    }
+
+    fn of(sold: &SoldItem) -> Self {
+        Self {
+            item_id: sold.item_id,
+            name: sold.name.clone(),
+            kind: sold.kind,
+            icon: None,
+            colour: None,
+            quantity: 0,
+            amount_minor: 0,
+            unpaid_minor: 0,
+            items: Vec::new(),
+        }
+    }
+}
+
+impl ItemTotals {
+    /// `line` in both views; `owed` when nobody has paid its sale yet.
+    fn add(&mut self, line: SaleLine, parts: Vec<SaleLinePart>, owed: bool) {
+        let row = ItemTotal::add(&mut self.as_sold, SoldItem::alone(line.clone()), owed);
+        for sold in SoldItem::of_line(line, parts) {
+            if sold.package.is_some() {
+                ItemTotal::add(&mut row.items, sold.clone(), owed);
+            }
+            ItemTotal::add(&mut self.by_item, sold, owed);
+        }
+    }
+
+    async fn finish(mut self) -> laravel::Result<Self> {
+        let known = self.as_sold.iter().chain(&self.by_item).map(|t| t.item_id);
+        let pictures = CatalogueItem::pictures(known).await?;
+        let of_packages = self.as_sold.iter_mut().flat_map(|t| &mut t.items);
+        for row in of_packages {
+            (row.icon, row.colour) = pictures.get(&row.item_id).cloned().unzip();
+        }
+        for rows in [&mut self.as_sold, &mut self.by_item] {
+            for row in rows.iter_mut() {
+                (row.icon, row.colour) = pictures.get(&row.item_id).cloned().unzip();
+            }
+            rows.sort_by(|a, b| a.name.cmp(&b.name));
+        }
+        Ok(self)
+    }
 }
 
 impl Sale {
-    /// Each item's quantity and amount over `shop`'s sales from `from_ms` until `to_ms`, voided
+    /// Each item's quantity and amount, as sold and by item, over `shop`'s sales from `from_ms` until `to_ms`, voided
     /// sales left out, sorted by name.
     pub async fn item_totals(
         shop: Uuid,
         from_ms: Option<i64>,
         to_ms: Option<i64>,
-    ) -> laravel::Result<Vec<ItemTotal>> {
+    ) -> laravel::Result<ItemTotals> {
         let mut sales = Sale::query().filter(Sale::shop_id.eq(shop));
         if let Some(from) = from_ms {
             sales = sales.filter(Sale::ts_ms.ge(from));
@@ -58,37 +134,13 @@ impl Sale {
             .get()
             .await?;
         lines.sort_by_key(|l| (counted[&l.sale_id], l.line_no));
-        let mut totals: Vec<ItemTotal> = Vec::new();
+        let mut of_line = SaleLinePart::by_line(SaleLinePart::of(&lines).await?);
+        let mut totals = ItemTotals::default();
         for line in lines {
-            let unpaid = if owed(&line.sale_id) {
-                line.line_total_minor
-            } else {
-                0
-            };
-            match totals.iter_mut().find(|t| t.item_id == line.item_id) {
-                Some(t) => {
-                    t.name = line.item_name;
-                    t.quantity += line.quantity;
-                    t.amount_minor += line.line_total_minor;
-                    t.unpaid_minor += unpaid;
-                }
-                None => totals.push(ItemTotal {
-                    item_id: line.item_id,
-                    name: line.item_name,
-                    kind: line.item_kind,
-                    icon: None,
-                    colour: None,
-                    quantity: line.quantity,
-                    amount_minor: line.line_total_minor,
-                    unpaid_minor: unpaid,
-                }),
-            }
+            let parts = of_line.remove(&line.id).unwrap_or_default();
+            let owed = owed(&line.sale_id);
+            totals.add(line, parts, owed);
         }
-        let mut pictures = CatalogueItem::pictures(totals.iter().map(|t| t.item_id)).await?;
-        for t in &mut totals {
-            (t.icon, t.colour) = pictures.remove(&t.item_id).unzip();
-        }
-        totals.sort_by(|a, b| a.name.cmp(&b.name));
-        Ok(totals)
+        totals.finish().await
     }
 }

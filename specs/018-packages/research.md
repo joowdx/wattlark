@@ -79,7 +79,7 @@ time: true for the tablet, but says nothing when it does not match.
 
 **Decision**: `sale_line_parts` stores each part as sold: item, name, kind, quantity, the item's own price then, and
 the choice's name. For a sale that waited, the price is the one at the time it was made. An item that had no price
-yet, in a sale the owner accepted, gets its first one.
+yet gets its first one: in a sale the owner accepted, or in one made before a rebuild and sent after it.
 
 **Rationale**: FR-015 and SC-006. Sheets, totals and the queue read the copy, never the price list.
 
@@ -133,9 +133,9 @@ equals the sum of the saved parts at the start. The server stores what is sent a
 ## R10. The sale's sheet
 
 **Decision**: Tapping a row in the Shift tab opens it, drawn from the lines the tablet has. The menu button stays.
-Not paid rows find their sale in the shift. Each `earlier` payment brings its sale, so it opens offline too. Only a
-payment taken without the server for an order of an earlier shift has no lines yet; its sheet says that it needs the
-connection.
+Not paid rows find their sale in the shift; one that `sales[]` does not have (the owner's, made without a shift)
+brings its own, as `earlier[]`. Each `earlier` payment brings its sale, so it opens offline too. Only a payment taken
+without the server for an order of an earlier shift has no lines yet; its sheet says that it needs the connection.
 
 **Rationale**: No new request, and the same sheet for all (FR-021, SC-007).
 
@@ -159,8 +159,9 @@ AS7-2 would be missing.
 ## R12. The picture
 
 **Decision**: One new drawing, `package`, a tied parcel, in `resources/pictures/items.json`, which the site and the app
-both read. It is no choice for services and products. The colour is one of the 13, suggested as for a product. In the
-app's look, package cards on Sell are the wide ones of washing and drying, two in a row, in the package's colour.
+both read. It is no choice for services and products. The colour is one of the 13, suggested as for a product. Its
+plain picture, on both, is `package` in colour 7. In the app's look, package cards on Sell are as wide as those of
+washing and drying, two in a row, with the picture in the package's colour.
 
 **Rationale**: Contents need the width; the small cards have room for one word. The drawing and `Packages` above them
 tell them from machines (FR-027).

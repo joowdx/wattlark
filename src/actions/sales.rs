@@ -8,12 +8,13 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use super::places::{Entering, Place};
+use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment};
 use super::sale_pricing::price_lines;
 use super::{Made, Refusal, orders};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Sale, SaleLine, Shop, StockEntry,
-    StockType, User,
+    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop, SoldItem,
+    StockEntry, StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -34,6 +35,8 @@ pub struct NewLine {
     pub item_id: Uuid,
     pub quantity: i64,
     pub shown_minor: i64,
+    /// What the seller saw in one package; empty for any other item.
+    pub parts: Vec<NewLinePart>,
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -47,7 +50,8 @@ pub async fn record(
     if let Some(sale) = known(place.shop(), &new.submit_key).await? {
         return Ok(sale);
     }
-    let stored = transaction::write(async || store(actor, place, &new, phone, made).await).await;
+    let stored =
+        transaction::write(async || Box::pin(store(actor, place, &new, phone, made)).await).await;
     match stored {
         // The same key won a race with this request: answer with the stored sale.
         Err(error) if db::is_unique_violation(&error) => {
@@ -75,11 +79,6 @@ async fn store(
     let shift = place.shift_for(Entering::Sale, made).await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
-    let washed = priced.iter().any(|l| l.item.kind.machine().is_some());
-    if matches!(new.payment, NewPayment::Later) && !washed {
-        let message = "Only a wash or a dry can be paid later.";
-        return Err(Refusal::invalid("payment", message));
-    }
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()
@@ -105,24 +104,31 @@ async fn store(
     })
     .await?;
     let mut lines = Vec::with_capacity(priced.len());
-    for (no, line) in (1..).zip(priced) {
-        lines.push(
-            create!(SaleLine {
-                shop_id: shop.id,
-                sale_id: sale.id,
-                line_no: no,
-                item_id: line.item.id,
-                item_name: line.item.name,
-                item_kind: line.item.kind,
-                quantity: line.quantity,
-                unit_price_minor: line.unit.0,
-                line_total_minor: line.total.0,
-            })
-            .await?,
-        );
+    let mut parts = Vec::new();
+    for (no, priced) in (1..).zip(priced) {
+        let line = create!(SaleLine {
+            shop_id: shop.id,
+            sale_id: sale.id,
+            line_no: no,
+            item_id: priced.item.id,
+            item_name: priced.item.name,
+            item_kind: priced.item.kind,
+            quantity: priced.quantity,
+            unit_price_minor: priced.unit.0,
+            line_total_minor: priced.total.0,
+        })
+        .await?;
+        parts.extend(sale_packages::save(&line, priced.parts).await?);
+        lines.push(line);
     }
-    let stock = sold(&sale, &lines).await?;
-    let mut data = sales_ledger::sale_data(&sale, &lines);
+    let mut data = sales_ledger::sale_data(&sale, &lines, &parts);
+    let sold = SoldItem::by_sale(lines, parts).remove(&sale.id);
+    let sold = sold.unwrap_or_default();
+    if sale.payment == Payment::Later && !SoldItem::any_run(&sold) {
+        let message = "Only a wash or a dry can be paid later.";
+        return Err(Refusal::invalid("payment", message));
+    }
+    let stock = stock_of(&sale, &sold).await?;
     data["stock"] = stock_ledger::many(&stock);
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
@@ -134,21 +140,22 @@ async fn store(
         data,
     })
     .await?;
-    orders::make(&sale, &lines, new, made).await?;
+    orders::make(&sale, &sold, new, made).await?;
     Ok(sale)
 }
 
-/// One `sold` entry per product line (010 AS3-1); stock may go below zero (AS3-3).
-async fn sold(sale: &Sale, lines: &[SaleLine]) -> laravel::Result<Vec<StockEntry>> {
+/// One `sold` entry for each product sold (010 AS3-1); stock may go below zero (AS3-3).
+async fn stock_of(sale: &Sale, sold: &[SoldItem]) -> laravel::Result<Vec<StockEntry>> {
     let mut entries = Vec::new();
-    for line in lines.iter().filter(|l| l.item_kind.stocked()) {
+    for item in sold.iter().filter(|i| i.kind.stocked()) {
         entries.push(
             create!(StockEntry {
                 shop_id: sale.shop_id,
-                item_id: line.item_id,
+                item_id: item.item_id,
                 r#type: StockType::Sold,
-                delta: -line.quantity,
+                delta: -item.quantity,
                 sale_id: Some(sale.id),
+                sale_part_id: item.part_id,
                 recorded_by: sale.recorded_by,
                 phone_id: sale.phone_id,
                 ts_ms: sale.ts_ms,

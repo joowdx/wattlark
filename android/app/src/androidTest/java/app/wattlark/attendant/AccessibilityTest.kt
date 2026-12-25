@@ -67,6 +67,29 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
+    fun f018_sc009_a_package_and_its_picks() {
+        shop.answer("GET catalogue", PackageSaleTest.CATALOGUE)
+        home()
+        see(spoken("Full, package, ₱ 180.00, Wash, Dry, Ariel, Downy"))
+        check()
+        tap(spoken("Full, package"))
+        shop.answer("GET catalogue", PackageSaleTest.CHANGED)
+        pullDown()
+        see(spoken("Full, package, ₱ 190.00"))
+        tap(button("Pay"))
+        find(hasContentDescription("Choose detergent"))
+        check()
+        tap(hasContentDescription("Fabcon: Downy, change"))
+        see(spoken("Softener, 3 on hand"))
+        check()
+        goBackFrom(spoken("Softener, 3 on hand"))
+        find(button("GCash"))
+        tap(button("GCash"))
+        see("go back and choose detergent")
+        check()
+    }
+
+    @Test
     fun sc009_the_account_sheet() {
         home()
         tap(spoken("Account, Ana"))
@@ -250,7 +273,7 @@ class AccessibilityTest : ScreenTest() {
     fun f014_sc009_the_queue_says_each_stage_in_words() {
         queue()
         see(spoken("Washing, 1"))
-        see(spoken("Order 28, Ben, washing, Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
+        see(spoken("Order 28, Ben, washing, Wash in Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
         check()
         type("Number or name", "99")
         see("No order found.")
@@ -275,7 +298,7 @@ class AccessibilityTest : ScreenTest() {
 
     @Test
     fun f017_the_machines_that_run_and_the_question_about_one() {
-        queue(Order("o27", number = 27, name = "Ana", soldMs = System.currentTimeMillis() - 25 * 60_000, washes = 1, dries = 0, machines = emptyList()))
+        queue(Order("o27", number = 27, name = "Ana", soldMs = System.currentTimeMillis() - 25 * 60_000, items = washAndDry(1, 0), machines = emptyList()))
         tap(spoken("Order 27"))
         tap(button("Put in a washer"))
         see(spoken("Washer 2, Running, 28 Ben"))
@@ -304,7 +327,7 @@ class AccessibilityTest : ScreenTest() {
         shop.answer("GET shifts/current", PayLaterTest.SHIFT)
         home()
         openTab("Shift")
-        see(spoken("Order 12, "))
+        find(spoken("Order 12, "))
         check()
         find(spoken("Order 15, ₱ 70.00"))
         find(spoken("More for order 12"))

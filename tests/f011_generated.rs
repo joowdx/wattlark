@@ -187,6 +187,7 @@ async fn f011_sc003_every_owner_sale_is_counted_once(app: Application) {
     let items: HashMap<Uuid, i64> = Sale::item_totals(shop, None, None)
         .await
         .unwrap()
+        .as_sold
         .into_iter()
         .map(|t| (t.item_id, t.quantity))
         .collect();

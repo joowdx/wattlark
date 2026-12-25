@@ -75,3 +75,16 @@ On a check server with its own data and an emulator.
     (FR-028)
 
 Never on the shop's tablet or live data.
+
+### Results
+
+2026-12-25, the web on a check server with its own data:
+
+- Steps 1, 2, 3 and 10: pass. The totals were 340.00 as sold and by item.
+- Steps 4 and 5 at the Counter: pass. Two Full, one with Surf and one with Ariel, were two lines and one order with
+  two washes and two dries; each product went one lower.
+- Step 11: pass, with the owner's own void at the Counter. Both products came back and the totals were empty.
+- Step 12: the form and the Counter pass at 360 px, also at 200 % font size, and the form opens by keyboard. The
+  frame of the site (its bottom bar) crowds at 200 %; it is older than this feature.
+- Found and fixed on the way: unticked boxes and the chosen view were hard to see, washing was not offered first, the
+  products of a choice were not in order of name, and at 200 % the rows of the form and the Counter were cut off.

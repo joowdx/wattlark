@@ -310,12 +310,13 @@ class ApiResultTest {
                 revision = 12,
                 orders = listOf(
                     Order(
-                        id = "o1", saleId = "s9", key = "k1", number = 27, name = "Ana", soldMs = 1_000, washes = 1, dries = 1,
+                        id = "o1", saleId = "s9", key = "k1", number = 27, name = "Ana", soldMs = 1_000,
+                        items = listOf(SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Dryer, "Dry", 1, inPackage = "Full")),
                         owedMinor = 14_000, void = OrderVoid.Requested,
                         entries = listOf(OrderEntry("e1", "k2", QueueStep.PutIn, washer, Ref("w2", "Washer 2"), tsMs = 2_000)),
                         machines = listOf(Load(washer, "w2", LoadState.Finished, sinceMs = 3_000, again = false), Load(Run(MachineKind.Dryer, 1), "d3", sinceMs = 2_000, again = true)),
                     ),
-                    Order(id = "o2", number = 28, soldMs = 1_500, washes = 0, dries = 1),
+                    Order(id = "o2", number = 28, soldMs = 1_500, items = listOf(SoldItem(ItemKind.Dryer, "Dry", 1))),
                 ),
             ),
             result.value,
@@ -330,7 +331,7 @@ class ApiResultTest {
 
         assertEquals("/api/attendant/v1/released-orders", server.takeRequest().url.encodedPath)
         val released = OrderEntry("e9", "k9", QueueStep.Released, tsMs = 9_000, reason = "Wants it wet", by = "Ben")
-        assertEquals(ReleasedOrders(3, listOf(Order(id = "o3", number = 5, soldMs = 1_000, washes = 1, dries = 0, entries = listOf(released)))), result.value)
+        assertEquals(ReleasedOrders(3, listOf(Order(id = "o3", number = 5, soldMs = 1_000, items = listOf(SoldItem(ItemKind.Washer, "Wash", 1)), entries = listOf(released)))), result.value)
     }
 
     @Test
@@ -388,12 +389,13 @@ class ApiResultTest {
             {"id":"maya","version_id":"v3","name":"Maya","asks_reference":true,
                 "code":{"content":"0002","kind":"business","account_name":"ANA R.","full_name":"Ana Reyes","takes_amount":true}}]}"""
         const val QUEUE = """{"revision":12,"orders":[
-            {"id":"o1","sale_id":"s9","key":"k1","number":27,"name":"Ana","sold_ms":1000,"washes":1,"dries":1,"owed_minor":14000,"void":"requested",
+            {"id":"o1","sale_id":"s9","key":"k1","number":27,"name":"Ana","sold_ms":1000,
+                "items":[{"kind":"washer","name":"Hot wash","quantity":1},{"kind":"dryer","name":"Dry","quantity":1,"package":"Full"}],"owed_minor":14000,"void":"requested",
                 "entries":[{"id":"e1","key":"k2","step":"put_in","run":{"kind":"washer","no":1},"machine":{"id":"w2","name":"Washer 2"},"ts_ms":2000}],
                 "machines":[{"run":{"kind":"washer","no":1},"id":"w2","state":"finished","since_ms":3000,"again":false},{"run":{"kind":"dryer","no":1},"id":"d3","since_ms":2000,"again":true}]},
-            {"id":"o2","number":28,"sold_ms":1500,"washes":0,"dries":1,"entries":[]}]}"""
+            {"id":"o2","number":28,"sold_ms":1500,"items":[{"kind":"dryer","name":"Dry","quantity":1}],"entries":[]}]}"""
         const val RELEASED = """{"released_revision":3,"orders":[
-            {"id":"o3","number":5,"sold_ms":1000,"washes":1,"dries":0,
+            {"id":"o3","number":5,"sold_ms":1000,"items":[{"kind":"washer","name":"Wash","quantity":1}],
                 "entries":[{"id":"e9","key":"k9","step":"released","ts_ms":9000,"reason":"Wants it wet","by":"Ben"}]}]}"""
         const val SHIFT = """{"id":"s1","opened_ms":1,"opened_by":{"id":"u1","name":"Ana"},"float_minor":0,
             "sales":[{"id":"o3","ts_ms":2,"payment":"later","paid":"later","total_minor":6000,"state":"recorded","lines":[],

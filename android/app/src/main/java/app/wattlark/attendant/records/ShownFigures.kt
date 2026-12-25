@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleLine
+import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Stock
@@ -105,10 +106,12 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
             Shown(
                 change(last.value, entries, times),
                 last.receivedMs,
-                own = entries.any { it is Entry.StockMoved || it is Entry.SaleMade && it.lines.any { line -> line.kind == ItemKind.Product } },
+                own = entries.any { it is Entry.StockMoved || it is Entry.SaleMade && it.sellsProducts },
             )
         }
 }
+
+private val Entry.SaleMade.sellsProducts: Boolean get() = lines.flatMap { it.contents }.any { it.kind == ItemKind.Product }
 
 /** Those of [records] made in this enrolment that an answer does not include, which goes [through] the last it does. */
 internal suspend fun RecordStore.notIn(through: Long, records: List<KeptRecord>): List<KeptRecord> {
@@ -121,7 +124,7 @@ private fun Entry.counts(itemId: String) = this is Entry.StockMoved && move == S
 
 private fun Long.after(itemId: String, entries: List<Entry>): Long = entries.fold(this) { units, entry ->
     when (entry) {
-        is Entry.SaleMade -> units - entry.lines.filter { it.item.id == itemId }.sumOf { it.quantity }
+        is Entry.SaleMade -> units - entry.lines.flatMap { it.contents }.filter { it.item.id == itemId }.sumOf { it.quantity }
         is Entry.StockMoved -> entry.lines.filter { it.itemId == itemId }.fold(units) { left, line ->
             when (entry.move) {
                 StockEntryType.StockIn -> left + (line.quantity ?: 0)
@@ -157,7 +160,7 @@ internal fun Shift.withSale(sale: Sale): Shift {
 /** The money goes with the order's sale when this shift made it. Of two payments the first made counts (014 research R11). */
 internal fun Shift.withPayment(payment: LaterPayment): Shift {
     val sale = sales.firstOrNull { it.order?.id == payment.order.id }
-        ?: return copy(earlier = listOf(payment) + earlier.filterNot { it.id == payment.id })
+        ?: return withEarlier(payment)
     val before = sale.taken?.takeIf { it.undo != UndoState.Undone }
     val paidElsewhere = sale.paid == PaidWhen.Later && sale.taken == null
     if (paidElsewhere || before != null && before.tsMs <= payment.tsMs) return this
@@ -165,6 +168,13 @@ internal fun Shift.withPayment(payment: LaterPayment): Shift {
         sales = sales.map { if (it.id == sale.id) it.copy(paid = PaidWhen.Later, taken = payment) else it },
         notPaid = notPaid.filterNot { it.order.id == payment.order.id },
     )
+}
+
+/** The owner's order was not paid until now, and what was sold is known from there. */
+private fun Shift.withEarlier(payment: LaterPayment): Shift {
+    val (paid, owed) = notPaid.partition { it.order.id == payment.order.id }
+    val sold = payment.copy(sale = payment.sale ?: paid.firstOrNull()?.sale)
+    return copy(earlier = listOf(sold) + earlier.filterNot { it.id == payment.id }, notPaid = owed)
 }
 
 /** Counted until the owner agrees. */
@@ -191,7 +201,17 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     recordedBy = made.attendant.name,
     order = number?.let { OrderRef(made.key, it) },
     paid = if (paid == Paid.Later) PaidWhen.NotPaid else PaidWhen.AtOnce,
-    lines = lines.map { SaleLine(it.item.id, it.item.name, it.kind, it.quantity, it.priceMinor, it.quantity * it.priceMinor) },
+    lines = lines.map { it.shown() },
+)
+
+private fun Entry.SaleMade.Line.shown() = SaleLine(
+    itemId = item.id,
+    itemName = item.name,
+    itemKind = kind,
+    quantity = quantity,
+    unitPriceMinor = priceMinor,
+    lineTotalMinor = quantity * priceMinor,
+    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.choice) },
 )
 
 /** Under the id that its order has in [shift], which the server may have given after the payment was made. */

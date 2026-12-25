@@ -7,11 +7,13 @@ import app.wattlark.attendant.api.MachineKind
  * dry every wash above it (014 research R3). [sharesDry] when an earlier bag has the steps for that dry.
  */
 data class Bag(val no: Int, val wash: RunNow?, val dry: RunNow?, private val sharesDry: Boolean) {
+    val runs: List<RunNow> = listOfNotNull(wash, dry)
+
     /** The run that is in a machine now. */
     val inside: RunNow? = listOfNotNull(wash, dry.takeUnless { sharesDry }).find { it.state == RunState.In }
 
     /** The next run that waits for a machine. */
-    val waiting: RunNow? = listOfNotNull(wash, dry).find { it.state == RunState.Waiting }
+    val waiting: RunNow? = runs.find { it.state == RunState.Waiting }
 }
 
 val OrderNow.bags: List<Bag>

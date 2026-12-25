@@ -1,8 +1,10 @@
+use std::collections::HashMap;
+
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, ItemPrice, item_picture};
+use crate::models::{CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
 use crate::support::Money;
 
 /// A row of the `Catalogue` page (003 contracts/ui-props.md); a product adds its unit, units on
@@ -21,6 +23,51 @@ pub struct CatalogueRow {
     pub on_hand: Option<i64>,
     pub low_stock: Option<i64>,
     pub low: bool,
+    /// What is in a package now; not on the other kinds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parts: Option<Vec<PartResource>>,
+}
+
+/// One part of a package: a fixed item, or a choice with a name (018).
+#[derive(Clone, Debug, Serialize)]
+pub struct PartResource {
+    pub quantity: i64,
+    pub name: Option<String>,
+    pub items: Vec<Uuid>,
+    pub usual: Option<Uuid>,
+}
+
+impl From<SetPart> for PartResource {
+    fn from(part: SetPart) -> Self {
+        Self {
+            usual: part.usual(),
+            items: part.items.iter().map(|i| i.item_id).collect(),
+            quantity: part.part.quantity,
+            name: part.part.name,
+        }
+    }
+}
+
+impl PartResource {
+    /// What is now in each package of `items`; the products of a choice in the order of `items`.
+    pub async fn of_packages<'a>(
+        items: impl Iterator<Item = &'a CatalogueItem> + Clone,
+    ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
+        let place: HashMap<Uuid, usize> = items.clone().map(|i| i.id).zip(0..).collect();
+        let packages = items.filter(|i| i.kind == ItemKind::Package);
+        let sets = PartSet::present(packages.map(|i| i.id)).await?;
+        let of_set = |set: PartSet| -> Vec<Self> {
+            let mut parts: Vec<Self> = set.parts.into_iter().map(Into::into).collect();
+            for part in &mut parts {
+                part.items.sort_by_key(|id| place.get(id));
+            }
+            parts
+        };
+        Ok(sets
+            .into_iter()
+            .map(|(id, set)| (id, of_set(set)))
+            .collect())
+    }
 }
 
 impl CatalogueRow {
@@ -28,10 +75,12 @@ impl CatalogueRow {
         item: CatalogueItem,
         price: ItemPrice,
         on_hand: Option<i64>,
+        parts: Option<Vec<PartResource>>,
         currency: &str,
     ) -> Self {
         let on_hand = item.kind.stocked().then(|| on_hand.unwrap_or(0));
         Self {
+            parts,
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,

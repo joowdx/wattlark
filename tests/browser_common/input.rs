@@ -54,6 +54,10 @@ impl Tab {
         self.press("ArrowRight", 39, None, false).await;
     }
 
+    pub async fn arrow_down(&self) {
+        self.press("ArrowDown", 40, None, false).await;
+    }
+
     pub async fn space(&self) {
         self.press(" ", 32, Some(" "), false).await;
     }

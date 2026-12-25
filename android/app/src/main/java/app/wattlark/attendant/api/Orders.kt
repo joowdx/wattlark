@@ -9,6 +9,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Run(val kind: MachineKind, val no: Int)
 
+/** What was sold, under its name of then, or what came in a package of that sale. */
+@Serializable
+data class SoldItem(val kind: ItemKind, val name: String, val quantity: Long, @SerialName("package") val inPackage: String? = null)
+
 @Serializable
 enum class QueueStep {
     @SerialName("put_in") PutIn,
@@ -79,8 +83,8 @@ data class Order(
     val number: Long,
     val name: String? = null,
     @SerialName("sold_ms") val soldMs: Long,
-    val washes: Int,
-    val dries: Int,
+    /** In the order of the sale; its washes and its dries are numbered in it. */
+    val items: List<SoldItem>,
     /** Null when it is paid. */
     @SerialName("owed_minor") val owedMinor: Long? = null,
     val void: OrderVoid? = null,
@@ -105,7 +109,12 @@ data class OrderRef(val id: String, val number: Long)
 
 /** An order sold in a shift that nobody has paid. */
 @Serializable
-data class UnpaidOrder(val order: OrderRef, @SerialName("total_minor") val totalMinor: Long)
+data class UnpaidOrder(
+    val order: OrderRef,
+    @SerialName("total_minor") val totalMinor: Long,
+    /** Only when the shift's own sales do not have it. */
+    val sale: Sale? = null,
+)
 
 @Serializable
 enum class UndoState {
@@ -128,6 +137,8 @@ data class LaterPayment(
     val photo: PhotoState = PhotoState.None,
     /** What became of the last request to take it back. */
     val undo: UndoState? = null,
+    /** What was sold, for an order of an earlier shift. */
+    val sale: Sale? = null,
 ) {
     /** One request at a time, and again after one was rejected. */
     val canBeTakenBack: Boolean get() = undo == null || undo == UndoState.Rejected

@@ -2,11 +2,14 @@ import type { ItemKind } from '@/types';
 import colours from '../../pictures/colours.json';
 import items from '../../pictures/items.json';
 
-// The drawings and colours of services and products (016 data-model.md "The set"). The tablet app
+// The drawings and colours of packages, services and products (016 data-model.md "The set"). The tablet app
 // draws from the same two files, so a picture is the same on both.
 
 export type Shades = { light: string; deep: string };
-export type ItemPictureKind = Extract<ItemKind, 'service' | 'product'>;
+export type ItemPictureKind = Extract<
+    ItemKind,
+    'package' | 'service' | 'product'
+>;
 
 type Shade = keyof Shades | 'white';
 export type Piece = {
@@ -23,6 +26,7 @@ const DRAWINGS = items as Record<string, Piece[]>;
 /** What an item has until one is chosen, and what an unknown one is drawn as. */
 export const PLAIN: Record<ItemPictureKind, { icon: string; colour: number }> =
     {
+        package: { icon: 'package', colour: 7 },
         service: { icon: 'stars', colour: 12 },
         product: { icon: 'sachet', colour: 0 },
     };

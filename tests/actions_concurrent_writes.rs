@@ -71,6 +71,7 @@ async fn sell_detergent(p: &Pos, shift: &Shift, key: String) -> laravel::Result<
         item_id: p.detergent.id,
         quantity: 1,
         shown_minor: 1_500,
+        parts: Vec::new(),
     };
     let sale = NewSale {
         submit_key: key,

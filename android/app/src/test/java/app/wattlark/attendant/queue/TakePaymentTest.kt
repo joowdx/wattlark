@@ -31,6 +31,7 @@ import app.wattlark.attendant.ui.queue.QueueScreenState
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
 import app.wattlark.attendant.ui.sale.TakenReceipt
+import app.wattlark.attendant.washAndDry
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -261,7 +262,7 @@ class TakePaymentTest {
 
     /** One wash, with these steps at their times. */
     private fun order(id: String, number: Long, vararg steps: Pair<QueueStep, Int>) = Order(
-        id, saleId = "sale-$id", number = number, name = "Ana", soldMs = 1_000, washes = 1, dries = 0,
+        id, saleId = "sale-$id", number = number, name = "Ana", soldMs = 1_000, items = washAndDry(1, 0),
         entries = steps.map { (step, ms) ->
             val putIn = step == QueueStep.PutIn
             OrderEntry("$id-$ms", "$id-$ms", step, Run(MachineKind.Washer, 1).takeIf { putIn }, Ref("w1", "Washer 1").takeIf { putIn }, tsMs = ms.toLong())

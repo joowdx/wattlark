@@ -1,5 +1,6 @@
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
+import { partsSold, shortContents, usualPicks } from '@/lib/packages';
 import type { CounterItem } from '@/types';
 
 /** What the shop sells, each a card to tap; `picked` counts the units already in the sale. */
@@ -35,6 +36,14 @@ export default function ItemCards({
                     <span className="text-sm text-muted-foreground">
                         {item.price.text}
                     </span>
+                    {item.parts && (
+                        <span className="line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
+                            {shortContents(
+                                partsSold(item.parts, usualPicks(item.parts)),
+                                items,
+                            )}
+                        </span>
+                    )}
                     <OnHand item={item} />
                     <Count of={picked(item)} />
                 </Button>

@@ -4,6 +4,7 @@
 
 use laravel::validation::InvalidInput;
 
+use super::sale_packages::{self, Misfit, PricedPart};
 use super::sales::NewLine;
 use super::{Made, Refusal};
 use crate::models::{CatalogueItem, HeldReason, Machine, MachineKind, Shop};
@@ -15,6 +16,8 @@ pub struct Priced {
     pub quantity: i64,
     pub unit: Money,
     pub total: Money,
+    /// What is in one of it, when it is a package.
+    pub parts: Vec<PricedPart>,
 }
 
 /// Checks every line against the price list and the machines, collecting one error per line.
@@ -40,6 +43,7 @@ pub async fn price_lines(
             continue;
         }
         let unit = Money(line.shown_minor);
+        let mut changed = Vec::new();
         if made.waited() {
             if !made.accepted_despite(HeldReason::UnknownPrice)
                 && !item.had_price(unit.0, made.ms).await?
@@ -54,15 +58,37 @@ pub async fn price_lines(
             if price.price_minor != unit.0 {
                 let shown = unit.format(&shop.currency);
                 let now = Money(price.price_minor).format(&shop.currency);
-                errors.add(
-                    item_field.clone(),
-                    format!("Price changed from {shown} to {now}."),
-                );
-                price_changed = true;
+                changed.push(format!("Price changed from {shown} to {now}."));
             }
         }
-        if let Err(message) = check_machine(shop, &item, made).await? {
-            errors.add(item_field, message);
+        let parts = match sale_packages::check(&item, &line.parts, made).await? {
+            Ok(parts) => Some(parts),
+            Err(Misfit::Unknown) => return Err(unknown_parts(&item)),
+            Err(Misfit::Invalid(message)) => {
+                errors.add(format!("lines.{i}.parts"), message);
+                None
+            }
+            Err(Misfit::Changed) => {
+                changed.push(format!(
+                    "What is in {} changed. Check the sale again.",
+                    item.name
+                ));
+                None
+            }
+        };
+        // One message: a page shows only the first one of a field.
+        if !changed.is_empty() {
+            errors.add(item_field.clone(), changed.join(" "));
+            price_changed = true;
+        }
+        let Some(parts) = parts else { continue };
+        for kind in [MachineKind::Washer, MachineKind::Dryer] {
+            let mut sold = parts.iter().map(|part| part.item.kind).chain([item.kind]);
+            if sold.any(|sold| sold.machine() == Some(kind))
+                && let Err(message) = check_machine(shop, kind, made).await?
+            {
+                errors.add(item_field.clone(), message);
+            }
         }
         let Some(total) = unit.checked_mul(line.quantity) else {
             errors.add(format!("lines.{i}.quantity"), "This quantity is too large.");
@@ -73,6 +99,7 @@ pub async fn price_lines(
             unit,
             total,
             item,
+            parts,
         });
     }
     if errors.is_empty() {
@@ -96,16 +123,21 @@ fn unknown_price(shop: &Shop, item: &CatalogueItem, price: Money) -> laravel::Er
     )
 }
 
-/// `Err(message)` when the shop has no active machine to do `item` on. One sold on a tablet had it
+fn unknown_parts(package: &CatalogueItem) -> laravel::Error {
+    let message = format!("{} never had these parts before this sale.", package.name);
+    Refusal::conflict("unknown_parts", "lines", message)
+}
+
+/// `Err(message)` when the shop has no active machine of `kind`. One sold on a tablet had it
 /// then, so it is not asked again.
 async fn check_machine(
     shop: &Shop,
-    item: &CatalogueItem,
+    kind: MachineKind,
     made: &Made,
 ) -> laravel::Result<Result<(), String>> {
-    let Some(kind) = item.kind.machine().filter(|_| !made.waited()) else {
+    if made.waited() {
         return Ok(Ok(()));
-    };
+    }
     let machines = Machine::query()
         .filter(Machine::shop_id.eq(shop.id))
         .filter(Machine::kind.eq(kind))

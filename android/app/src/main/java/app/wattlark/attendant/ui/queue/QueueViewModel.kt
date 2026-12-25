@@ -90,7 +90,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     fun putInMachine(number: Long) {
         viewModelScope.launch {
             val order = container.queue.orders.first().queue.find { it.order.number == number } ?: return@launch
-            order.now.unmarked.firstOrNull()?.let { show(QueueSheet.PickMachine(order.which, it.run, wrong = false)) }
+            order.nextInMachine()?.let(::show)
         }
     }
 

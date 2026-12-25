@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import Bought from '@/components/Bought';
 import FormError from '@/components/FormError';
 import FormOverlay from '@/components/FormOverlay';
 import type { FormErrors } from '@/components/FormError';
@@ -21,7 +22,7 @@ import TakePayment from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
-import { runOf, stageText, unmarkedRuns } from '@/lib/queue';
+import { runName, runOf, stageText, unmarkedRuns } from '@/lib/queue';
 import { orders as orderPages } from '@/lib/routes';
 import type { OrderRow as Order, QueueMachine, StepSent, Till } from '@/types';
 
@@ -57,6 +58,7 @@ function Steps({
     ...queue
 }: Queue & { order: Order; till: Till }) {
     const { close, setBusy } = useOverlay();
+    const boughtId = useId();
     const [view, setView] = useState<View>(null);
     const { mark, errors, unreached, sending } = useMarkStep(order.id, {
         onStart: () => setBusy(true),
@@ -96,6 +98,12 @@ function Steps({
                             disabled={sending}
                             onRename={() => setView({ ask: 'name' })}
                         />
+                        <section>
+                            <h3 id={boughtId} className="mb-1 font-bold">
+                                Bought
+                            </h3>
+                            <Bought items={order.items} labelledBy={boughtId} />
+                        </section>
                         {order.released && (
                             <ReleasedOrder
                                 order={order}
@@ -157,7 +165,7 @@ function Steps({
                 {view?.ask === 'not_done' && (
                     <SheetView title="Not done">
                         <ReasonForm
-                            label={`Why is the ${view.run.kind === 'washer' ? 'wash' : 'dry'} not done?`}
+                            label={`Why is ${runName(view.run, order.runs)} not done?`}
                             save="Save"
                             error={reasonError(errors)}
                             disabled={sending}

@@ -16,6 +16,7 @@ import app.wattlark.attendant.ui.queue.QueueProblem
 import app.wattlark.attendant.ui.queue.QueueScreenState
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
+import app.wattlark.attendant.washAndDry
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -43,7 +44,7 @@ class ReleaseTest {
     private val washer1 = Ref("w1", "Washer 1")
 
     private val packed = order("o31", 31, "Ana", QueueStep.PutIn to 2_000, QueueStep.Packed to 3_000)
-    private val washing = order("o32", 32, "Ben Santos", QueueStep.PutIn to 2_000).copy(dries = 1)
+    private val washing = order("o32", 32, "Ben Santos", QueueStep.PutIn to 2_000).copy(items = washAndDry(1, 1))
     private val gone = order("o33", 33, "Santiago", QueueStep.PutIn to 2_000, QueueStep.Packed to 3_000, QueueStep.Released to 4_000).copy(machines = null)
 
     @Before
@@ -137,7 +138,7 @@ class ReleaseTest {
 
     /** One wash, with these steps at their times. */
     private fun order(id: String, number: Long, name: String, vararg steps: Pair<QueueStep, Int>) = Order(
-        id, number = number, name = name, soldMs = 1_000, washes = 1, dries = 0,
+        id, number = number, name = name, soldMs = 1_000, items = washAndDry(1, 0),
         entries = steps.map { (step, ms) ->
             val putIn = step == QueueStep.PutIn
             OrderEntry("$id-$ms", "$id-$ms", step, wash.takeIf { putIn }, washer1.takeIf { putIn }, tsMs = ms.toLong())

@@ -5,6 +5,7 @@ import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Load
 import app.wattlark.attendant.api.LoadState
 import app.wattlark.attendant.api.Machine
@@ -16,8 +17,14 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.THROUGH_HEADER
 import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.queue.boughtTogether
+import app.wattlark.attendant.queue.byName
+import app.wattlark.attendant.queue.nameOf
+import app.wattlark.attendant.queue.nextByName
+import app.wattlark.attendant.queue.unmarked
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
@@ -33,8 +40,10 @@ import app.wattlark.attendant.ui.queue.QueueViewModel
 import app.wattlark.attendant.ui.queue.Taken
 import app.wattlark.attendant.ui.queue.pickable
 import app.wattlark.attendant.ui.sale.MachineStates
+import app.wattlark.attendant.washAndDry
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -65,11 +74,20 @@ class QueueViewModelTest {
 
     private val washer1Runs = MachineStates(mapOf("w1" to true, "w2" to false, "w3" to false))
 
-    private val ana = Order("o27", number = 27, name = "Ana", soldMs = 1_000, washes = 1, dries = 1, machines = emptyList())
+    private val ana = Order("o27", number = 27, name = "Ana", soldMs = 1_000, items = washAndDry(1, 1), machines = emptyList())
     private val ben = Order(
-        "o28", number = 28, name = "Ben", soldMs = 2_000, washes = 1, dries = 0,
+        "o28", number = 28, name = "Ben", soldMs = 2_000, items = washAndDry(1, 0),
         entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, wash, Ref("w2", "Washer 2"), tsMs = 3_000)),
         machines = listOf(Load(wash, "w2", LoadState.Running, sinceMs = 3_000, again = false)),
+    )
+
+    private val carla = Order(
+        "o33", number = 33, name = "Carla", soldMs = 3_000,
+        items = listOf(
+            SoldItem(ItemKind.Washer, "Wash", 1, inPackage = "Full"), SoldItem(ItemKind.Dryer, "Dry", 1, inPackage = "Full"),
+            SoldItem(ItemKind.Product, "Surf", 1, inPackage = "Full"), SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Service, "Folding", 2),
+        ),
+        machines = emptyList(),
     )
 
     @Before
@@ -238,7 +256,7 @@ class QueueViewModelTest {
     fun f017_as1_5_a_machine_holds_the_order_while_one_of_its_washes_did_not_start_again() = test {
         val second = Run(MachineKind.Washer, 2)
         val both = ben.copy(
-            washes = 2,
+            items = washAndDry(2, 0),
             entries = ben.entries + OrderEntry("e2", "k2", QueueStep.PutIn, second, Ref("w2", "Washer 2"), tsMs = 9_500),
             machines = listOf(
                 Load(wash, "w2", LoadState.Running, sinceMs = 9_000, again = true),
@@ -287,6 +305,66 @@ class QueueViewModelTest {
         queue.putInMachine(27)
 
         assertEquals(QueueSheet.PickMachine(ana.which, wash, wrong = false), queue.state.first { it.sheet != null }.sheet)
+    }
+
+    @Test
+    fun f018_as7_1_an_order_names_what_is_left_to_do_and_what_is_in_a_machine() = test {
+        val order = carla.copy(entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, wash, Ref("w2", "Washer 2"), tsMs = 3_000)))
+        shop.hasInQueue(order)
+
+        val shown = queue.state.mapNotNull { it.find(order.which) }.first()
+
+        assertEquals(listOf("Hot wash" to 1, "Dry" to 1), shown.order.byName(shown.now.unmarked.map { it.run }).map { it.name to it.runs.size })
+        assertEquals("Wash", shown.order.nameOf(shown.now.runs.single { it.state == RunState.In }.run))
+    }
+
+    @Test
+    fun f018_as7_2_an_order_has_all_that_was_bought_a_packages_things_together() = test {
+        shop.hasInQueue(carla)
+
+        val shown = queue.state.mapNotNull { it.find(carla.which) }.first()
+
+        val bought = shown.order.items.boughtTogether.map { (inPackage, items) -> inPackage to items.map { it.name to it.quantity } }
+        assertEquals(listOf("Full" to listOf("Wash" to 1L, "Dry" to 1L, "Surf" to 1L), null to listOf("Hot wash" to 1L, "Folding" to 2L)), bought)
+    }
+
+    @Test
+    fun f018_as7_3_of_two_different_washes_it_is_asked_which_one_goes_in() = test {
+        shop.hasInQueue(carla)
+        queue.state.first { it.find(carla.which) != null }
+
+        queue.putInMachine(33)
+        val asked = queue.state.first { it.sheet != null }
+
+        assertEquals(QueueSheet.WhichOne(carla.which), asked.sheet)
+        assertEquals(listOf("Wash", "Hot wash"), asked.open?.nextByName?.map { it.name })
+    }
+
+    @Test
+    fun f018_as7_4_of_two_washes_that_are_the_same_it_is_not_asked() = test {
+        val same = ana.copy(items = washAndDry(2, 1))
+        shop.hasInQueue(same)
+        queue.state.first { it.find(ana.which)?.order == same }
+
+        queue.putInMachine(27)
+
+        assertEquals(QueueSheet.PickMachine(ana.which, wash, wrong = false), queue.state.first { it.sheet != null }.sheet)
+    }
+
+    @Test
+    fun f018_as7_4_with_no_wash_waiting_it_is_the_same_for_the_dries() = test {
+        val dries = listOf(SoldItem(ItemKind.Dryer, "Dry", 1), SoldItem(ItemKind.Dryer, "Long dry", 1))
+        val alike = Order("o34", number = 34, soldMs = 4_000, items = washAndDry(0, 2), machines = emptyList())
+        val different = alike.copy(id = "o35", number = 35, items = dries)
+        shop.hasInQueue(alike, different)
+        queue.state.first { it.find(different.which) != null }
+
+        queue.putInMachine(34)
+        assertEquals(QueueSheet.PickMachine(alike.which, dry, wrong = false), queue.state.first { it.sheet != null }.sheet)
+        queue.close()
+        queue.putInMachine(35)
+
+        assertEquals(QueueSheet.WhichOne(different.which), queue.state.first { it.sheet != null }.sheet)
     }
 
     @Test

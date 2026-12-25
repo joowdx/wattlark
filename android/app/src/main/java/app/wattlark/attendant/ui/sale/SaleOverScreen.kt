@@ -5,15 +5,21 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.ui.components.SaleSheet
 import app.wattlark.attendant.ui.components.SaleSheetActions
 import app.wattlark.attendant.ui.components.SaleSheetModel
 import app.wattlark.attendant.ui.components.ShopPicture
 import app.wattlark.attendant.ui.components.Status
+import app.wattlark.attendant.ui.components.changeText
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.pay.PayActions
 import app.wattlark.attendant.ui.pay.PayModel
@@ -25,7 +31,22 @@ import app.wattlark.attendant.ui.pay.TakePhoto
 fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, icon: ShopPicture?, snackbar: SnackbarHostState, camera: TakePhoto) {
     val method = state.payment.method
     if (method == null) {
-        SaleSheet(state.sheetModel(shop), viewModel.sheetActions(), snackbar)
+        var opened by rememberSaveable { mutableStateOf<Pair<String, Int>?>(null) }
+        val line = state.lines.firstOrNull { it.key == opened?.first }
+        val choice = opened?.let { (_, place) -> line?.parts?.getOrNull(place) }?.takeIf { it.choice != null }
+        SaleSheet(state.sheetModel(shop), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
+        if (line != null && choice != null) {
+            PickSheet(
+                choice,
+                line.item.name,
+                state.unitsAreOwn,
+                onPick = {
+                    opened?.let { (_, place) -> viewModel.pick(line, place, it) }
+                    opened = null
+                },
+                onDismiss = { opened = null },
+            )
+        }
     } else {
         PayScreen(state.payModel(method, shop, icon), viewModel.payActions(), camera)
     }
@@ -78,9 +99,10 @@ private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop, icon: Sh
     reference = payment.reference,
     busy = busy,
     canRecord = canConfirm,
-    problem = problemText(shop),
+    problem = missingPick?.let { stringResource(R.string.pay_choose_first, it.lowercase()) } ?: problemText(shop),
     receipt = payment.receipt,
     otherAmount = payment.receipt?.otherAmount(totalMinor)?.let { formatMoney(it, shop.currency) },
+    changes = lines.flatMap { line -> line.changes.map { stringResource(R.string.package_changed, line.item.name, changeText(it, shop.currency)) } },
 )
 
 /** What is wrong with the sale; else the banner on Sell, which the sale hides. */
@@ -101,9 +123,10 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
         }
     }
 
-private fun SaleViewModel.sheetActions() = SaleSheetActions(
+private fun SaleViewModel.sheetActions(onChoice: (DraftLine, Int) -> Unit) = SaleSheetActions(
     onQuantity = ::setQuantity,
     onRemove = ::remove,
+    onChoice = onChoice,
     onCash = ::payCash,
     onMethod = ::payBy,
     onLater = ::payLater,

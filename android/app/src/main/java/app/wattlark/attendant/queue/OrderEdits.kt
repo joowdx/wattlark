@@ -1,6 +1,5 @@
 package app.wattlark.attendant.queue
 
-import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.ReleasedOrders
@@ -34,11 +33,8 @@ internal fun Entry.SaleMade.order(made: NewRecord, time: MadeTime): Order? = num
         number = it,
         name = name,
         soldMs = time.ms,
-        washes = count(ItemKind.Washer),
-        dries = count(ItemKind.Dryer),
+        items = soldItems,
         owedMinor = totalMinor.takeIf { paid == Paid.Later },
         machines = emptyList(),
     )
 }
-
-private fun Entry.SaleMade.count(kind: ItemKind) = lines.filter { it.kind == kind }.sumOf { it.quantity }.toInt()

@@ -9,7 +9,6 @@ import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
-import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ReadReceipt
 import app.wattlark.attendant.pay.ShownCode
@@ -19,6 +18,13 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
+import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.lineOf
+import app.wattlark.attendant.sale.merged
+import app.wattlark.attendant.sale.missingPick
+import app.wattlark.attendant.sale.packagesChanged
+import app.wattlark.attendant.sale.pricedBy
+import app.wattlark.attendant.sale.sold
 import app.wattlark.attendant.ui.components.Status
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -34,19 +40,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The kind chips: All · Wash · Dry · Services · Products. */
+/** The kind chips: All · Packages · Wash · Dry · Services · Products. */
 enum class KindFilter(val kind: ItemKind?) {
     All(null),
+    Packages(ItemKind.Package),
     Wash(ItemKind.Washer),
     Dry(ItemKind.Dryer),
     Services(ItemKind.Service),
     Products(ItemKind.Product),
-}
-
-/** One line of the sale on screen, at the price shown when it was added. */
-data class DraftLine(val item: CatalogueItem, val quantity: Long) {
-    val key: String get() = item.id
-    val totalMinor: Long get() = item.priceMinor * quantity
 }
 
 sealed interface SaleProblem {
@@ -90,23 +91,29 @@ data class SaleScreenState(
     val removed: DraftLine? = null,
     val recorded: RecordedSale? = null,
 ) {
+    /** Packages only in a shop that has them. */
+    val filters: List<KindFilter>
+        get() = KindFilter.entries.filter { it != KindFilter.Packages || catalogue?.items.orEmpty().any { item -> item.kind == ItemKind.Package } }
     val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
     val count: Long get() = lines.sumOf { it.quantity }
     val totalMinor: Long get() = lines.sumOf { it.totalMinor }
 
     /** The code on the payment screen, for the total as it is now. */
     val code: ShownCode? get() = payment.code(totalMinor)
-    val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && payment.isComplete
+    val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && missingPick == null && payment.isComplete
 
-    /** Only washes and dries make an order (014 FR-001). */
-    val makesOrder: Boolean get() = lines.any { it.item.isLaundry }
+    /** A choice whose product is gone: another must be picked before the sale is recorded. */
+    val missingPick: String? get() = lines.missingPick
+
+    /** Only washes and dries make an order (014 FR-001), also those in a package. */
+    val makesOrder: Boolean get() = lines.any { it.makesOrder }
 
     /** Names in the queue that hold what is typed: a customer who buys one more dry is there already. */
     val offeredNames: List<String>
         get() = if (name.isBlank()) emptyList() else namesInQueue.filter { it.contains(name.trim(), ignoreCase = true) && it != name.trim() }.take(NAMES_OFFERED)
 
     /** An order needs its number before the sale is recorded. */
-    fun canAdd(item: CatalogueItem): Boolean = !item.isLaundry || nextNumber != null
+    fun canAdd(item: CatalogueItem): Boolean = nextNumber != null || catalogue?.lineOf(item)?.makesOrder != true
 
     fun machinesFor(item: CatalogueItem): List<Machine> = catalogue?.machines.orEmpty().filter { it.kind == item.kind.machine }
 }
@@ -115,8 +122,6 @@ private const val NAMES_OFFERED = 3
 
 /** On a bag, in letters. */
 const val LONGEST_NAME = 40
-
-private val CatalogueItem.isLaundry: Boolean get() = kind.machine != null
 
 /** The sale being built, from the last prices the tablet has, with or without the server (013 US1). */
 class SaleViewModel(private val container: AppContainer) : ViewModel() {
@@ -200,18 +205,22 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setQuantity(line: DraftLine, quantity: Long) {
         if (quantity < 1) return remove(line)
-        _state.update { state -> state.copy(lines = state.lines.map { if (it.key == line.key) it.copy(quantity = quantity) else it }) }
+        _state.update { state -> state.withLines(state.lines.map { if (it.key == line.key) it.copy(quantity = quantity) else it }) }
+    }
+
+    /** Another product of a choice, for every package of the line. */
+    fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
+        if (state.busy) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
     }
 
     fun remove(line: DraftLine) = _state.update { state ->
         val lines = state.lines.filterNot { it.key == line.key }
-        val left = state.copy(lines = lines, removed = line, sheetOpen = state.sheetOpen && lines.isNotEmpty())
-        if (left.payment.isLater && !left.makesOrder) left.copy(payment = left.payment.cash()) else left
+        state.withLines(lines).copy(removed = line, sheetOpen = state.sheetOpen && lines.isNotEmpty())
     }
 
     fun undoRemove() = _state.update { state ->
         val line = state.removed ?: return@update state
-        state.copy(lines = state.lines + line, removed = null)
+        state.withLines((state.lines + line).merged()).copy(removed = null).withPricesOfNow()
     }
 
     fun forgetRemoved() = _state.update { it.copy(removed = null) }
@@ -281,7 +290,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     private suspend fun pricesRefused() {
         loadCatalogue().join()
         val prices = container.figures.prices.first()?.value
-        _state.update { it.copy(busy = false, banner = Status.PricesChanged, lines = it.lines.pricedBy(prices)) }
+        _state.update { it.withLines(it.lines.pricedBy(prices)).copy(busy = false, banner = Status.PricesChanged) }
     }
 
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
@@ -295,14 +304,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         return Entry.SaleMade(
             shift = shift.which,
             paid = paid,
-            lines = lines.map { line ->
-                Entry.SaleMade.Line(
-                    item = Ref(line.item.id, line.item.name),
-                    kind = line.item.kind,
-                    quantity = line.quantity,
-                    priceMinor = line.item.priceMinor,
-                )
-            },
+            lines = lines.map { it.sold() },
             number = number,
             name = name.trim().takeIf { number != null && it.isNotEmpty() },
         )
@@ -311,14 +313,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     private fun Entry.SaleMade.newOrder() = number?.let { NewOrder(it, name, totalMinor.takeIf { paid == Paid.Later }) }
 
     private fun SaleScreenState.with(item: CatalogueItem): SaleScreenState {
-        val line = DraftLine(item, 1)
-        val more = if (lines.none { it.key == line.key }) {
-            lines + line
-        } else {
-            lines.map { if (it.key == line.key) it.copy(quantity = it.quantity + 1) else it }
-        }
+        val one = catalogue?.lineOf(item) ?: return this
         val sale = if (lines.isEmpty()) copy(payment = payment.forNextSale(), name = "") else this
-        return sale.copy(lines = more, removed = null, recorded = null)
+        return sale.withLines((lines + one).merged()).copy(removed = null, recorded = null)
     }
 
     private fun SaleScreenState.after(sale: RecordedSale) = copy(
@@ -341,14 +338,19 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             offline = away,
             unitsAreOwn = away || prices.own,
             banner = banner.takeUnless { it == Status.Unreachable },
-        ).withPricesOfNow()
+        ).run { if (filter in filters) this else copy(filter = KindFilter.All) }.withPricesOfNow()
     }
 
     /** Once a method is chosen the prices stay: the customer may already be paying the total on screen. */
-    private fun SaleScreenState.withPricesOfNow() = if (payment.method == null) copy(lines = lines.pricedBy(catalogue)) else this
+    private fun SaleScreenState.withPricesOfNow() = if (payment.method == null) withLines(lines.pricedBy(catalogue)) else this
 
-    private fun List<DraftLine>.pricedBy(catalogue: Catalogue?): List<DraftLine> {
-        val current = catalogue?.items.orEmpty().associateBy { it.id }
-        return map { line -> current[line.item.id]?.let { line.copy(item = it) } ?: line }
+    /** A sale that no longer makes an order cannot be paid later. The banner stands while a package differs from what was shown. */
+    private fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
+        val settled = now.isEmpty() || lines.packagesChanged
+        val changed = copy(
+            lines = now,
+            banner = if (now.packagesChanged) Status.PricesChanged else banner.takeUnless { it == Status.PricesChanged && settled },
+        )
+        return if (payment.isLater && !changed.makesOrder) changed.copy(payment = payment.cash()) else changed
     }
 }

@@ -54,10 +54,10 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item { ShiftHead(shown, state, shop, viewModel) }
         if (shift.earlier.isNotEmpty()) item { ListHead(stringResource(R.string.shift_earlier)) }
-        items(shift.earlier, key = { it.id }) { PaymentRow(it, it.id in shown.waiting, shop, onMenu = menu(it.id)) }
+        items(shift.earlier, key = { it.id }) { PaymentRow(it, it.id in shown.waiting, shop, onOpen = { viewModel.showSold(it) }, onMenu = menu(it.id)) }
         if (shift.notPaid.isNotEmpty()) {
             item { ListHead(stringResource(R.string.shift_not_paid)) }
-            items(shift.notPaid, key = { "unpaid ${it.order.id}" }) { UnpaidRow(it, shop) }
+            items(shift.notPaid, key = { "unpaid ${it.order.id}" }) { UnpaidRow(it, shop, onOpen = { viewModel.showSold(it) }) }
         }
         if (shift.sales.isNotEmpty() && (shift.earlier.isNotEmpty() || shift.notPaid.isNotEmpty())) {
             item { ListHead(stringResource(R.string.shift_sales)) }
@@ -65,7 +65,9 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
         if (shift.sales.isEmpty()) {
             item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
         }
-        items(shift.sales, key = { it.id }) { sale -> SaleRow(sale, sale.id in shown.waiting, shop, state.pictures, onMenu = menu(sale.id)) }
+        items(shift.sales, key = { it.id }) { sale ->
+            SaleRow(sale, sale.id in shown.waiting, shop, state.pictures, onOpen = { viewModel.showSold(sale) }, onMenu = menu(sale.id))
+        }
     }
     shift.sales.find { it.id == menuFor }?.let { sale ->
         SaleActions(

@@ -45,7 +45,7 @@ data class OrderNow(
     val outcomes: Map<String, Outcome>,
 )
 
-val Order.now: OrderNow get() = replay(Sold(washes, dries, soldMs), entries)
+val Order.now: OrderNow get() = replay(Sold(items.runNames(MachineKind.Washer).size, items.runNames(MachineKind.Dryer).size, soldMs), entries)
 
 /** Of two made at the same time, the one that comes first in [entries] arrived first. */
 fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {

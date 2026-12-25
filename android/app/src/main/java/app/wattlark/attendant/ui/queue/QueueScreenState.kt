@@ -32,6 +32,9 @@ sealed interface QueueSheet {
 
     data class Steps(override val of: Which) : QueueSheet
 
+    /** Asks which of its washes, or of its dries, goes in a machine. */
+    data class WhichOne(override val of: Which) : QueueSheet
+
     /** Picks the machine that [run] goes in, or that it was in all along when the one marked is [wrong]. */
     data class PickMachine(override val of: Which, val run: Run, val wrong: Boolean, val taken: Taken? = null) : QueueSheet
 

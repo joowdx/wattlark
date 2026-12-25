@@ -30,7 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private val ana = Order("o27", number = 27, name = "Ana", soldMs = 1_765_800_000_000, washes = 1, dries = 1, machines = emptyList())
+private val ana = Order("o27", number = 27, name = "Ana", soldMs = 1_765_800_000_000, items = washAndDry(1, 1), machines = emptyList())
 
 /** User story 8: one dark look, the highlight, and pictures that move only while a machine runs. */
 @RunWith(AndroidJUnit4::class)

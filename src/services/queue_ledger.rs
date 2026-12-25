@@ -6,17 +6,19 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
-use crate::models::{AuditEntry, ChainStatus, MachineKind, Order, QueueEntry, SaleLine};
+use crate::models::{
+    AuditEntry, ChainStatus, MachineKind, Order, QueueEntry, SaleLine, SaleLinePart, SoldItem,
+};
 use crate::services::ledger::{Ledger, broken, unrecorded};
 
-pub fn order_data(order: &Order, lines: &[SaleLine]) -> Value {
-    let sold = |kind| SaleLine::runs(lines, kind);
+pub fn order_data(order: &Order, sold: &[SoldItem]) -> Value {
+    let runs = |kind| SoldItem::runs(sold, kind).len();
     json!({
         "sale_id": order.sale_id,
         "number_id": order.number_id,
         "number": order.number,
-        "washes": sold(MachineKind::Washer),
-        "dries": sold(MachineKind::Dryer),
+        "washes": runs(MachineKind::Washer),
+        "dries": runs(MachineKind::Dryer),
     })
 }
 
@@ -45,18 +47,16 @@ pub fn entry_data(entry: &QueueEntry) -> Value {
 /// without its order; None when all agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     let mut ledger = Ledger::read(slot).await?;
-    let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
-    for line in SaleLine::query().get().await? {
-        lines.entry(line.sale_id).or_default().push(line);
-    }
-    let mut sold = HashMap::new();
+    let (lines, parts) = (SaleLine::query(), SaleLinePart::query());
+    let mut sales = SoldItem::by_sale(lines.get().await?, parts.get().await?);
+    let mut of_order = HashMap::new();
     for order in Order::query().get().await? {
-        let lines = lines.remove(&order.sale_id).unwrap_or_default();
-        let (id, shop, data) = (order.id, order.shop_id, order_data(&order, &lines));
+        let sold = sales.remove(&order.sale_id).unwrap_or_default();
+        let (id, shop, data) = (order.id, order.shop_id, order_data(&order, &sold));
         if let Err(status) = ledger.take("orders", id, shop, Slot::Order(id), &data) {
             return Ok(Some(status));
         }
-        sold.insert(id, lines);
+        of_order.insert(id, sold);
     }
     for step in QueueEntry::query()
         .order_by(QueueEntry::ts_ms)
@@ -65,7 +65,7 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     {
         let (id, shop, data) = (step.id, step.shop_id, entry_data(&step));
         match ledger.take("queue_entries", id, shop, Slot::Step(id), &data) {
-            Ok(entry) if !was_sold(&step, sold.get(&step.order_id)) => {
+            Ok(entry) if !was_sold(&step, of_order.get(&step.order_id)) => {
                 return Ok(Some(broken(entry.id)));
             }
             Ok(_) => {}
@@ -75,18 +75,16 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     if let Some(entry) = ledger.left() {
         return Ok(Some(broken(entry.id)));
     }
-    let without_order = lines
-        .into_iter()
-        .find(|(_, lines)| lines.iter().any(|l| l.item_kind.machine().is_some()));
+    let without_order = sales.into_iter().find(|(_, sold)| SoldItem::any_run(sold));
     Ok(without_order.map(|(sale, _)| unrecorded("sales", sale)))
 }
 
-/// Whether the order of `step` is there, and the wash or dry it is about is among the `lines` sold,
+/// Whether the order of `step` is there, and the wash or dry it is about is among those `sold`,
 /// which the database cannot tell.
-fn was_sold(step: &QueueEntry, lines: Option<&Vec<SaleLine>>) -> bool {
-    let Some(lines) = lines else { return false };
+fn was_sold(step: &QueueEntry, sold: Option<&Vec<SoldItem>>) -> bool {
+    let Some(sold) = sold else { return false };
     let run = step.run_kind.zip(step.run_no);
-    run.is_none_or(|(kind, no)| no <= SaleLine::runs(lines, kind))
+    run.is_none_or(|(kind, no)| no <= SoldItem::runs(sold, kind).len() as i64)
 }
 
 /// Which row an entry records, if it records an order's.

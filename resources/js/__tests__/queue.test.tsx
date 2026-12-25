@@ -104,6 +104,10 @@ const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
     sold_ms: NOW - 60 * MIN,
     last_entry: null,
     undoes_next: null,
+    items: [
+        { kind: 'washer', name: 'Wash', quantity: 1, package: null },
+        { kind: 'dryer', name: 'Dry', quantity: 1, package: null },
+    ],
     runs: [run('washer', 1), run('dryer', 1)],
     void: null,
     owed: null,
@@ -238,7 +242,7 @@ describe('the queue', () => {
         expect(row(29).textContent).toContain('Washer 2, finished 12 min ago');
         expect(
             screen.getByRole('button', {
-                name: 'Order 29, Ana, washing, Washer 2, finished 12 minutes ago',
+                name: 'Order 29, Ana, washing, Wash in Washer 2, finished 12 minutes ago',
             }),
         ).toBeTruthy();
     });
@@ -274,7 +278,7 @@ describe('an order in the queue', () => {
     it('f014 AS2-3 goes in a machine with three taps, a free machine first', () => {
         show([order(27, { last_entry: 'e1' })]);
         fireEvent.click(row(27));
-        press('Put in a washer');
+        press('Put in a washer, Wash');
 
         expect(
             [...document.querySelectorAll('[data-machine]')].map((m) =>
@@ -315,7 +319,7 @@ describe('an order in the queue', () => {
             dryers,
         );
         fireEvent.click(row(27));
-        press('Put in a dryer');
+        press('Put in a dryer, Dry');
         press(/Dryer 1/);
 
         expect(sheet().textContent).toContain('28 Ben is in Dryer 1.');
@@ -338,7 +342,7 @@ describe('an order in the queue', () => {
             [machine('d1', 'Dryer 1', 'dryer', 'finished', ['o28'])],
         );
         fireEvent.click(row(27));
-        press('Put in a dryer');
+        press('Put in a dryer, Dry');
         press(/Dryer 1/);
 
         expect(buttons()).toContain("Order 28's clothes were taken out");
@@ -361,9 +365,9 @@ describe('an order in the queue', () => {
         expect(row(27).textContent).toContain('1 of 2 washes started');
         expect(row(27).textContent).toContain('Washer 1, running');
         fireEvent.click(row(27));
-        expect(sheet().textContent).toContain('Load 1: Washer 1');
-        expect(sheet().textContent).toContain('Load 2: waiting');
-        press('Put in a washer, load 2');
+        expect(sheet().textContent).toContain('Load 1 · Wash, Dry');
+        expect(sheet().textContent).toContain('Load 2 · Wash, DryWaiting');
+        press('Put in a washer, Wash, load 2');
         press(/Washer 2/);
         expect(last().body.steps[0]).toMatchObject({
             run: { kind: 'washer', no: 2 },
@@ -383,9 +387,9 @@ describe('an order in the queue', () => {
         ]);
         fireEvent.click(row(27));
 
-        expect(within(sheet()).getAllByText('Washer 1, running')).toHaveLength(
-            2,
-        );
+        expect(
+            within(sheet()).getAllByText('Wash in Washer 1, running'),
+        ).toHaveLength(2);
         expect(complained).not.toHaveBeenCalled();
         complained.mockRestore();
     });
@@ -398,7 +402,7 @@ describe('an order in the queue', () => {
             }),
         ]);
         fireEvent.click(row(27));
-        press('Wrong washer');
+        press('Wrong washer, Wash');
         press(/Washer 2/);
 
         expect(last().body.steps[0]).toMatchObject({
@@ -436,10 +440,10 @@ describe('an order in the queue', () => {
         ]);
         fireEvent.click(row(27));
         press('Packed');
-        expect(sheet().textContent).toContain('Which washer was load 2 in?');
+        expect(sheet().textContent).toContain('Which washer was Wash 2 in?');
         press(/Washer 2/);
 
-        expect(sheet().textContent).toContain('Which dryer was order 27 in?');
+        expect(sheet().textContent).toContain('Which dryer was Dry in?');
         press('It was not dried');
         press('Save');
         expect(sheet().textContent).toContain('A reason is needed.');
@@ -479,7 +483,7 @@ describe('an order in the queue', () => {
     it('f014 AS5-2 shows the order as it is now when someone else just changed it', () => {
         const { rerender } = show([order(27)]);
         fireEvent.click(row(27));
-        press('Put in a washer');
+        press('Put in a washer, Wash');
         press(/Washer 2/);
         const changed = order(27, {
             stage: 'washing',
@@ -504,7 +508,7 @@ describe('an order in the queue', () => {
 
         expect(sheet().textContent).toContain('This order was just changed.');
         expect(sheet().textContent).toContain('Washer 1, running');
-        expect(buttons()).toContain('Taken out');
+        expect(buttons()).toContain('Taken out, Wash');
     });
 
     it('f014 FR-008 the same step sent again after a lost answer goes by the same key', () => {
@@ -541,7 +545,7 @@ describe('a machine that runs', () => {
     const pickFrom = (machines: QueueMachine[], ...others: OrderRow[]) => {
         const shown = show([order(27), ...others], machines);
         fireEvent.click(row(27));
-        press('Put in a washer');
+        press('Put in a washer, Wash');
 
         return shown;
     };
@@ -702,7 +706,7 @@ describe('a machine that runs', () => {
             }),
         ]);
         fireEvent.click(row(27));
-        press('Wrong washer');
+        press('Wrong washer, Wash');
         press(/Washer 1/);
         press('They are already in it');
 

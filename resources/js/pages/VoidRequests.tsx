@@ -17,6 +17,7 @@ import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { withDevice } from '@/lib/labels';
+import { soldContents } from '@/lib/packages';
 import { paymentUndoDecisions, voidDecisions } from '@/lib/routes';
 import type { SharedProps, VoidRequestRow } from '@/types';
 
@@ -123,6 +124,7 @@ function SaleRow({
             l.quantity === 1 ? l.item_name : `${l.quantity} × ${l.item_name}`,
         )
         .join(', ');
+    const packages = sale.lines.filter((l) => l.parts.length > 0);
 
     return (
         <Row
@@ -137,6 +139,11 @@ function SaleRow({
             actions={actions}
             below={below}
         >
+            {packages.map((l, i) => (
+                <p key={i} className="wrap-anywhere">
+                    {l.item_name}: {soldContents(l.parts)}
+                </p>
+            ))}
             <p>
                 Sold <DayTime ms={sale.ts_ms} tz={tz} /> · {payText(sale)} · by{' '}
                 {withDevice(sale.recorded_by, sale.device)}

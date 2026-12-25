@@ -1,0 +1,133 @@
+{
+    "cases": [
+        {
+            "name": "lines alone, in the order of the sale",
+            "lines": [
+                { "name": "Folding", "kind": "service", "quantity": 1 },
+                { "name": "Dry", "kind": "dryer", "quantity": 1 },
+                { "name": "Wash", "kind": "washer", "quantity": 2 },
+                { "name": "Ariel", "kind": "product", "quantity": 3 }
+            ],
+            "sold": [
+                { "name": "Folding", "kind": "service", "quantity": 1 },
+                { "name": "Dry", "kind": "dryer", "quantity": 1 },
+                { "name": "Wash", "kind": "washer", "quantity": 2 },
+                { "name": "Ariel", "kind": "product", "quantity": 3 }
+            ],
+            "washes": ["Wash", "Wash"],
+            "dries": ["Dry"]
+        },
+        {
+            "name": "washes of two kinds are numbered by line",
+            "lines": [
+                { "name": "Hot wash", "kind": "washer", "quantity": 1 },
+                { "name": "Wash", "kind": "washer", "quantity": 1 },
+                { "name": "Dry", "kind": "dryer", "quantity": 2 }
+            ],
+            "sold": [
+                { "name": "Hot wash", "kind": "washer", "quantity": 1 },
+                { "name": "Wash", "kind": "washer", "quantity": 1 },
+                { "name": "Dry", "kind": "dryer", "quantity": 2 }
+            ],
+            "washes": ["Hot wash", "Wash"],
+            "dries": ["Dry", "Dry"]
+        },
+        {
+            "name": "a package gives its fixed parts and not itself",
+            "lines": [
+                {
+                    "name": "Standard",
+                    "kind": "package",
+                    "quantity": 1,
+                    "parts": [
+                        { "name": "Wash", "kind": "washer", "quantity": 1 },
+                        { "name": "Dry", "kind": "dryer", "quantity": 1 }
+                    ]
+                }
+            ],
+            "sold": [
+                { "name": "Wash", "kind": "washer", "quantity": 1, "package": "Standard" },
+                { "name": "Dry", "kind": "dryer", "quantity": 1, "package": "Standard" }
+            ],
+            "washes": ["Wash"],
+            "dries": ["Dry"]
+        },
+        {
+            "name": "the quantity of a package multiplies its parts",
+            "lines": [
+                {
+                    "name": "Full",
+                    "kind": "package",
+                    "quantity": 2,
+                    "parts": [
+                        { "name": "Wash", "kind": "washer", "quantity": 1 },
+                        { "name": "Dry", "kind": "dryer", "quantity": 2 },
+                        { "name": "Tide", "kind": "product", "quantity": 3, "choice": "Detergent" }
+                    ]
+                }
+            ],
+            "sold": [
+                { "name": "Wash", "kind": "washer", "quantity": 2, "package": "Full" },
+                { "name": "Dry", "kind": "dryer", "quantity": 4, "package": "Full" },
+                { "name": "Tide", "kind": "product", "quantity": 6, "package": "Full" }
+            ],
+            "washes": ["Wash", "Wash"],
+            "dries": ["Dry", "Dry", "Dry", "Dry"]
+        },
+        {
+            "name": "one package sold with two picks, and items beside it",
+            "lines": [
+                { "name": "Hot wash", "kind": "washer", "quantity": 1 },
+                {
+                    "name": "Full",
+                    "kind": "package",
+                    "quantity": 1,
+                    "parts": [
+                        { "name": "Wash", "kind": "washer", "quantity": 1 },
+                        { "name": "Ariel", "kind": "product", "quantity": 1, "choice": "Detergent" }
+                    ]
+                },
+                {
+                    "name": "Full",
+                    "kind": "package",
+                    "quantity": 1,
+                    "parts": [
+                        { "name": "Wash", "kind": "washer", "quantity": 1 },
+                        { "name": "Tide", "kind": "product", "quantity": 1, "choice": "Detergent" }
+                    ]
+                },
+                { "name": "Ariel", "kind": "product", "quantity": 1 }
+            ],
+            "sold": [
+                { "name": "Hot wash", "kind": "washer", "quantity": 1 },
+                { "name": "Wash", "kind": "washer", "quantity": 1, "package": "Full" },
+                { "name": "Ariel", "kind": "product", "quantity": 1, "package": "Full" },
+                { "name": "Wash", "kind": "washer", "quantity": 1, "package": "Full" },
+                { "name": "Tide", "kind": "product", "quantity": 1, "package": "Full" },
+                { "name": "Ariel", "kind": "product", "quantity": 1 }
+            ],
+            "washes": ["Hot wash", "Wash", "Wash"],
+            "dries": []
+        },
+        {
+            "name": "a package without a machine has no runs",
+            "lines": [
+                {
+                    "name": "Extras",
+                    "kind": "package",
+                    "quantity": 1,
+                    "parts": [
+                        { "name": "Folding", "kind": "service", "quantity": 1 },
+                        { "name": "Ariel", "kind": "product", "quantity": 1 }
+                    ]
+                }
+            ],
+            "sold": [
+                { "name": "Folding", "kind": "service", "quantity": 1, "package": "Extras" },
+                { "name": "Ariel", "kind": "product", "quantity": 1, "package": "Extras" }
+            ],
+            "washes": [],
+            "dries": []
+        }
+    ]
+}

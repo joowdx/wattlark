@@ -1,6 +1,13 @@
 import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
-import { currentRun, loadsOf, runOf, statusLines } from '@/lib/queue';
+import {
+    currentRun,
+    loadsOf,
+    loadText,
+    runInMachine,
+    runOf,
+    statusLines,
+} from '@/lib/queue';
 import type { Load } from '@/lib/queue';
 import type {
     OrderRow as Order,
@@ -101,10 +108,13 @@ export default function LoadSteps({
                                 data-load={load.no}
                                 className="flex flex-col gap-2 py-3"
                             >
-                                <span className="font-semibold">
-                                    Load {load.no}: {whereabouts(load)}
+                                <span className="font-semibold wrap-anywhere">
+                                    Load {load.no} · {loadText(load)}
                                 </span>
-                                <LoadButtons load={load} {...does} />
+                                <span className="text-sm wrap-anywhere text-muted-foreground">
+                                    {whereabouts(load)}
+                                </span>
+                                <LoadButtons load={load} several {...does} />
                             </li>
                         ))}
                     </ul>
@@ -153,15 +163,18 @@ export default function LoadSteps({
 function LoadButtons({
     load,
     main = false,
+    several = false,
     disabled,
     onAsk,
     onStep,
-}: Does & { load: Load; main?: boolean }) {
+}: Does & { load: Load; main?: boolean; several?: boolean }) {
     const { inside, waiting } = currentRun(load);
     const next = main ? 'default' : 'secondary';
-    const named = (text: string) => ({
+    const named = (text: string, { item }: RunRow) => ({
         // Several loads have the same buttons; each says which load it is for.
-        'aria-label': main ? undefined : `${text}, load ${load.no}`,
+        'aria-label': several
+            ? `${text}, ${item}, load ${load.no}`
+            : `${text}, ${item}`,
         children: text,
     });
 
@@ -178,7 +191,7 @@ function LoadButtons({
                     onClick={() =>
                         onAsk({ ask: 'machine', step: 'put_in', run: waiting })
                     }
-                    {...named(`Put in a ${waiting.kind}`)}
+                    {...named(`Put in a ${waiting.kind}`, waiting)}
                 />
             )}
             {inside && !inside.again && (
@@ -188,7 +201,7 @@ function LoadButtons({
                     onClick={() =>
                         onStep({ step: 'take_out', run: runOf(inside) })
                     }
-                    {...named('Taken out')}
+                    {...named('Taken out', inside)}
                 />
             )}
             {inside && (
@@ -198,7 +211,7 @@ function LoadButtons({
                     onClick={() =>
                         onAsk({ ask: 'machine', step: 'move', run: inside })
                     }
-                    {...named(`Wrong ${inside.kind}`)}
+                    {...named(`Wrong ${inside.kind}`, inside)}
                 />
             )}
             {waiting && !inside && (
@@ -206,7 +219,7 @@ function LoadButtons({
                     variant="outline"
                     disabled={disabled}
                     onClick={() => onAsk({ ask: 'not_done', run: waiting })}
-                    {...named('Not done')}
+                    {...named('Not done', waiting)}
                 />
             )}
         </div>
@@ -246,20 +259,20 @@ function whereabouts(load: Load): string {
     const { inside, waiting } = currentRun(load);
 
     if (inside) {
-        return inside.machine?.name ?? '';
+        return runInMachine(inside);
     }
 
     if (waiting) {
-        return 'waiting';
+        return 'Waiting';
     }
 
     const { wash, dry } = load;
 
     if (dry?.state === 'in') {
-        return dry.machine?.name ?? '';
+        return runInMachine(dry);
     }
 
     return [wash, dry].some((run) => run?.state === 'out')
-        ? 'done'
-        : 'not done';
+        ? 'Done'
+        : 'Not done';
 }

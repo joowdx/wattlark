@@ -1,4 +1,4 @@
-//! The ready-made pictures of services and products (016 data-model.md "The set"): an icon of the
+//! The ready-made pictures of services, products and packages (016 data-model.md "The set"): an icon of the
 //! item's kind and one of 13 colours. A washer or dryer item has the machine's picture instead.
 //! A key or a number never gets another meaning; new ones are added. The drawings and the shades
 //! are in `resources/pictures/`.
@@ -41,6 +41,9 @@ const PRODUCTS: [Icon; 13] = [
     ("snack", "Snack"),
 ];
 
+/// Of every package; not for the owner to choose (018 research R12).
+const PACKAGES: [Icon; 1] = [("package", "Package")];
+
 /// By the number an item keeps.
 const COLOURS: [&str; 13] = [
     "Violet", "Pink", "Indigo", "Amber", "Lime", "Red", "Magenta", "Sky", "Tan", "Green", "Grey",
@@ -55,6 +58,7 @@ pub fn icons(kind: ItemKind) -> &'static [Icon] {
     match kind {
         ItemKind::Service => &SERVICES,
         ItemKind::Product => &PRODUCTS,
+        ItemKind::Package => &PACKAGES,
         ItemKind::Washer | ItemKind::Dryer => &[],
     }
 }
@@ -65,7 +69,7 @@ pub fn plain_icon(kind: ItemKind) -> Option<&'static str> {
 }
 
 pub fn icon_name(key: &str) -> Option<&'static str> {
-    let mut all = SERVICES.iter().chain(&PRODUCTS);
+    let mut all = SERVICES.iter().chain(&PRODUCTS).chain(&PACKAGES);
     all.find(|(known, _)| *known == key).map(|(_, name)| *name)
 }
 

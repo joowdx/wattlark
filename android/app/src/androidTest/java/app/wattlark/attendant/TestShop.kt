@@ -8,6 +8,7 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.IconBackground
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.PinnedTls
@@ -15,6 +16,7 @@ import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ShopIcon
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
@@ -265,3 +267,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         fun refusal(code: String, message: String = "Refused") = """{"message":"$message","code":"$code"}"""
     }
 }
+
+/** What an order was sold with, when only how many matters. */
+fun washAndDry(washes: Long, dries: Long) =
+    listOf(SoldItem(ItemKind.Washer, "Wash", washes), SoldItem(ItemKind.Dryer, "Dry", dries)).filter { it.quantity > 0 }

@@ -5,16 +5,17 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::data::{
-    line_data, method_data, method_end_data, method_total_data, payment_data,
+    line_data, method_data, method_end_data, method_total_data, part_set_data, payment_data,
     payment_undo_decision_data, payment_undo_request_data, price_data, sale_columns,
     shift_close_columns, shift_open_data, void_decision_data, void_request_data,
 };
 use super::entries::{Slot, slot};
 use crate::models::{
-    ChainStatus, ItemPrice, LaterPayment, PaymentCode, PaymentMethodVersion, PaymentUndoDecision,
-    PaymentUndoRequest, Sale, SaleLine, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
+    ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
+    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, Shift, ShiftMethodTotal,
+    VoidDecision, VoidRequest,
 };
-use crate::services::ledger::{self, broken, unrecorded};
+use crate::services::ledger::{self, Entry, broken, unrecorded};
 
 type Ledger = ledger::Ledger<Slot>;
 
@@ -22,6 +23,9 @@ type Ledger = ledger::Ledger<Slot>;
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     let mut ledger = Ledger::read(slot).await?;
     let mut found = prices(&mut ledger).await?;
+    if found.is_ok() {
+        found = packages(&mut ledger).await?;
+    }
     if found.is_ok() {
         found = methods(&mut ledger).await?;
     }
@@ -61,6 +65,20 @@ async fn prices(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for p in prices.get().await? {
         let slot = Slot::Price(p.id);
         found!(ledger.take("item_prices", p.id, p.shop_id, slot, &price_data(&p)));
+    }
+    Ok(Ok(()))
+}
+
+async fn packages(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    for (package, sets) in PartSet::all().await? {
+        for set in sets {
+            let slot = Slot::Parts(package, set.from_ms());
+            let data = part_set_data(&set);
+            if let Some(first) = set.parts.first() {
+                let part = &first.part;
+                found!(ledger.take("package_parts", part.id, part.shop_id, slot, &data));
+            }
+        }
     }
     Ok(Ok(()))
 }
@@ -116,15 +134,33 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for line in SaleLine::query().order_by(SaleLine::line_no).get().await? {
         lines.entry(line.sale_id).or_default().push(line);
     }
+    let mut parts = SaleLinePart::by_line(SaleLinePart::query().get().await?);
     for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
         let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
         let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
         let rows = lines.remove(&sale.id).unwrap_or_default();
-        let rows = rows.iter().map(|l| (l.id, line_data(l))).collect();
-        found!(entry.lists("lines", "line_no", "sale_lines", rows));
+        let mut listed = Vec::with_capacity(rows.len());
+        for line in rows {
+            let parts = parts.remove(&line.id).unwrap_or_default();
+            if let Some(part) = parts.iter().find(|part| !names(&entry, &line, part)) {
+                return Ok(Err(unrecorded("sale_line_parts", part.id)));
+            }
+            listed.push((line.id, line_data(&line, &parts)));
+        }
+        found!(entry.lists("lines", "line_no", "sale_lines", listed));
     }
     let orphan = lines.into_values().flatten().next();
     Ok(orphan.map_or(Ok(()), |line| Err(unrecorded("sale_lines", line.id))))
+}
+
+/// Whether the entry of a sale has `part` in the package of `line`.
+fn names(entry: &Entry, line: &SaleLine, part: &SaleLinePart) -> bool {
+    let lines = entry.data["lines"].as_array().into_iter().flatten();
+    let mut parts = lines
+        .filter(|l| l["line_no"] == line.line_no)
+        .filter_map(|l| l["parts"].as_array())
+        .flatten();
+    parts.any(|p| p["part_no"] == part.part_no)
 }
 
 async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {

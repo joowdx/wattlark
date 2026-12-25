@@ -7,7 +7,8 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use super::held_contents::{self, HeldContent, SaleRef, WrongPrice};
+use super::held_contents::{self, HeldContent, SaleRef};
+use super::held_sales::{WrongParts, WrongPrice};
 use crate::models::{
     HeldDecision, HeldOutcome, HeldReason, Phone, PhoneRecord, RecordKind, Shop, User,
 };
@@ -50,6 +51,7 @@ pub struct HeldRecordRow {
     pub clash: Option<SaleRef>,
     /// The first price in it that its item never had.
     pub wrong_price: Option<WrongPrice>,
+    pub wrong_parts: Option<WrongParts>,
     pub belongs_to: Option<ParentRef>,
     /// How many undecided records belong to it.
     pub waiting: usize,
@@ -98,6 +100,7 @@ impl HeldRecordRow {
                 content,
                 clash: None,
                 wrong_price: None,
+                wrong_parts: None,
                 belongs_to: parent.map(|&(id, kind)| ParentRef { id, kind }),
                 waiting: 0,
                 decision: None,
@@ -110,6 +113,7 @@ impl HeldRecordRow {
                 waiting: held_records::waiting_on(record, &open).len(),
                 clash: read.clash,
                 wrong_price: read.wrong_price,
+                wrong_parts: read.wrong_parts,
                 ..row(record, read.content)
             });
         }

@@ -15,6 +15,7 @@ import type {
     RunKind,
     RunRow,
     RunSent,
+    SoldItem,
     Stage,
 } from '@/types';
 
@@ -73,17 +74,56 @@ export function momentText(ms: number, now: number, tz: string): string {
     return `${day}, ${timeOfDay(ms, tz, false)}`;
 }
 
-/** What was sold of these runs: `Wash, 2 × Dry`. */
-export function soldText(runs: RunRow[]): string {
+/** The runs by what they were sold as, with how many: `Wash`, `2 × Dry`. */
+function soldNames(runs: RunRow[]): string[] {
     const items = [...new Set(runs.map((r) => r.item))];
 
-    return items
-        .map((item) => {
-            const n = runs.filter((r) => r.item === item).length;
+    return items.map((item) => {
+        const n = runs.filter((r) => r.item === item).length;
 
-            return n === 1 ? item : `${n} × ${item}`;
-        })
-        .join(', ');
+        return n === 1 ? item : `${n} × ${item}`;
+    });
+}
+
+/** What was sold of these runs: `Wash, 2 × Dry`. */
+export const soldText = (runs: RunRow[]) => soldNames(runs).join(', ');
+
+/** How many letters of names have room in two lines of a narrow row. */
+const TWO_LINES = 40;
+
+/** The names of what still waits, as far as a row has room for them, and how many more there are. */
+export function waitingNames(order: OrderRow) {
+    const names = soldNames(unmarkedRuns(order));
+    const over = names.findIndex(
+        (_, i) => i > 0 && names.slice(0, i + 1).join(', ').length > TWO_LINES,
+    );
+    const shown = over === -1 ? names : names.slice(0, over);
+
+    return { shown: shown.join(', '), more: names.length - shown.length };
+}
+
+/** A run by what it was sold as, with its number when the order has that name more than once. */
+export function runName({ item, no }: RunRow, runs: RunRow[]): string {
+    return runs.filter((r) => r.item === item).length > 1
+        ? `${item} ${no}`
+        : item;
+}
+
+/** What was bought, a package's things together. */
+export function boughtTogether(items: SoldItem[]): SoldItem[][] {
+    const groups: SoldItem[][] = [];
+
+    for (const item of items) {
+        const group = groups.at(-1);
+
+        if (group && group[0].package === item.package) {
+            group.push(item);
+        } else {
+            groups.push([item]);
+        }
+    }
+
+    return groups;
 }
 
 /** The queue with this order's sheet open. */
@@ -128,6 +168,14 @@ export function loadsOf({ runs }: Pick<OrderRow, 'runs'>): Load[] {
     );
 }
 
+/** What a load was sold as: `Hot wash, Dry`. */
+export const loadText = ({ wash, dry }: Load) =>
+    [wash, dry].flatMap((run) => run?.item ?? []).join(', ');
+
+/** `Hot wash in Washer 1`. */
+export const runInMachine = ({ item, machine }: RunRow) =>
+    `${item} in ${machine?.name ?? 'an unknown machine'}`;
+
 /** The load's run that is in a machine, or else the next one that waits for one. */
 export function currentRun({ wash, dry, shared }: Load) {
     const own = shared ? undefined : dry;
@@ -153,11 +201,11 @@ function machineLine(
     labels: Labels,
     now: number,
 ): Said {
-    const name = run.machine?.name ?? '';
-
     if (run.again) {
-        return same(`Taken out of ${name}, or still in it?`);
+        return same(`Taken out of ${run.machine?.name}, or still in it?`);
     }
+
+    const name = runInMachine(run);
 
     if (run.finished_ms !== null) {
         const ago = now - run.finished_ms;
@@ -187,7 +235,7 @@ function startedLine(runs: RunRow[], kind: RunKind, plural: string) {
         : [];
 }
 
-/** What a row says under the name, one line each, for the eye and for a screen reader. */
+/** What the steps and the machines say of an order, one line each, for the eye and for a screen reader. */
 export function statusLines(
     order: OrderRow,
     machines: QueueMachine[],
@@ -223,10 +271,13 @@ export const VOID_TEXT = { requested: 'Void requested', voided: 'Voided' };
 
 /** The whole row as one item for a screen reader. */
 export function spokenOrder(order: OrderRow, lines: Said[]): string {
+    const waiting = !order.released && soldText(unmarkedRuns(order));
+
     return [
         `Order ${order.number}`,
         order.name,
         !order.released && stageText(order.stage).toLowerCase(),
+        waiting,
         ...lines.map((line) => line.spoken),
         order.owed && `not paid ${spokenMoney(order.owed)}`,
         order.void && VOID_TEXT[order.void].toLowerCase(),

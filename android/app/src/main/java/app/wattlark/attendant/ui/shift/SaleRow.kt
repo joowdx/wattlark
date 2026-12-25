@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.shift
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -42,9 +44,9 @@ import app.wattlark.attendant.ui.theme.PriceListPictures
  * and its state when it is not simply recorded; [waiting] while the tablet still has to send it.
  */
 @Composable
-fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPictures, onMenu: () -> Unit) {
+fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPictures, onOpen: () -> Unit, onMenu: () -> Unit) {
     val time = saleTime(sale, shop)
-    val payment = paymentText(sale)
+    val payment = howPaidText(sale.howPaid)
     val amount = formatMoney(sale.totalMinor, shop.currency)
     val state = listOfNotNull(
         R.string.sale_state_waiting.takeIf { waiting },
@@ -55,12 +57,12 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPicture
     val spoken = listOfNotNull(sale.words, "$time, $payment", owner, amount, state).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = ScreenMargin, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+            modifier = Modifier.weight(1f).opensSold(spoken, onOpen).heightIn(min = 64.dp).padding(start = ScreenMargin, top = 6.dp, bottom = 6.dp),
         ) {
             if (!largeFont()) SalePicture(sale, pictures, Modifier.size(52.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -82,6 +84,11 @@ fun SaleRow(sale: Sale, waiting: Boolean, shop: Shop, pictures: PriceListPicture
         }
     }
 }
+
+/** The part of a row that is one button, read as [spoken]; the menu is a button of its own beside it. */
+@Composable
+internal fun Modifier.opensSold(spoken: String, onOpen: () -> Unit) =
+    clickable(onClickLabel = stringResource(R.string.sold_show), role = Role.Button, onClick = onOpen).clearAndSetSemantics { contentDescription = spoken }
 
 /** What the row's menu button opens; for money taken later, [onUndo] takes it back. */
 @Composable
@@ -140,21 +147,17 @@ internal val PhotoState.canBeShown: Boolean get() = this == PhotoState.Here || t
 
 /** "Cash", "Maya · 7012", or that an order is not paid, or was paid in another shift. */
 @Composable
-private fun paymentText(sale: Sale): String {
-    val taken = sale.taken
-    return when {
-        taken != null -> paidBy(taken.method, taken.reference)
-        sale.paid == PaidWhen.NotPaid -> stringResource(R.string.shift_not_paid)
-        sale.paid == PaidWhen.Later -> stringResource(R.string.payment_later)
-        else -> paidBy(sale.method, sale.reference)
-    }
+internal fun howPaidText(paid: HowPaid): String = when (paid) {
+    is HowPaid.By -> paidBy(paid.method, paid.reference)
+    HowPaid.NotPaid -> stringResource(R.string.shift_not_paid)
+    HowPaid.Later -> stringResource(R.string.payment_later)
 }
 
 @Composable
 internal fun paidBy(method: Ref?, reference: String?): String =
     listOfNotNull(method?.name ?: stringResource(R.string.sale_cash), reference).joinToString(" · ")
 
-private val SaleState.label: Int
+internal val SaleState.label: Int
     get() = when (this) {
         SaleState.Recorded -> R.string.sale_state_recorded
         SaleState.VoidPending -> R.string.sale_state_void_pending

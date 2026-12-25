@@ -515,6 +515,7 @@ async fn f013_as6_7_a_sale_made_after_closing_goes_by_its_time(app: Application)
             item_id: kit.pos.wash.id,
             quantity: 1,
             shown_minor: 6_000,
+            parts: Vec::new(),
         };
         let sale = owner_sells_line(&kit, Some(&shift), line).await;
         put_in(&sale, kit.pos.washer.id, now_ms()).await;

@@ -56,6 +56,8 @@ pub struct StockEntry {
     pub reason: Option<WriteOffReason>,
     pub note: Option<String>,
     pub sale_id: Option<Uuid>,
+    /// The part of the sale's package that the units left in; only for `Sold`.
+    pub sale_part_id: Option<Uuid>,
     pub void_decision_id: Option<Uuid>,
     pub reverses_id: Option<Uuid>,
     pub submit_key: Option<String>,

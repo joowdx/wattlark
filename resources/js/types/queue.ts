@@ -1,4 +1,4 @@
-import type { MachineStatus, Money, Till } from './index';
+import type { ItemKind, MachineStatus, Money, Till } from './index';
 
 // The queue page's props (014 contracts/owner-web.md), as src/http/resources/orders.rs sends them.
 
@@ -31,6 +31,16 @@ export type RunRow = {
     reason: string | null;
 };
 
+/** Something bought with an order; the parts of a package stand for it. */
+export type SoldItem = {
+    kind: ItemKind;
+    /** As it was sold. */
+    name: string;
+    quantity: number;
+    /** The name of the package it was in. */
+    package: string | null;
+};
+
 export type OrderRow = {
     id: string;
     number: number;
@@ -40,6 +50,8 @@ export type OrderRow = {
     sold_ms: number;
     last_entry: string | null;
     undoes_next: string | null;
+    /** In the order of the sale. */
+    items: SoldItem[];
     runs: RunRow[];
     void: 'requested' | 'voided' | null;
     /** What is still to be paid; null when nothing is. */

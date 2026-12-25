@@ -55,7 +55,11 @@ pub async fn build() -> Files {
     computer.start(0).await.stop().await;
     for table in app::actions::rebuild::carried::LEFT_OUT {
         let rows = count(&computer.database(), table).await;
-        assert!(rows > 0, "the shop has nothing in {table}");
+        // The shop from before 018 has no package.
+        assert!(
+            rows > 0 || *table == "sale_line_parts",
+            "the shop has nothing in {table}"
+        );
     }
     run(&computer.database(), "PRAGMA wal_checkpoint(TRUNCATE);").await;
     files(computer.data())
@@ -194,6 +198,7 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
         low_stock: Some(5),
         icon: None,
         colour: None,
+        parts: None,
     };
     catalogue_items::create(owner.id, shop.id, new, now_ms())
         .await
@@ -293,6 +298,7 @@ async fn decide(app: &Application, kit: &Kit) {
         item_id: product(owner, &kit.pos.shop, "Bleach", 1).await.id,
         quantity: 3,
         shown_minor: 1_000,
+        parts: Vec::new(),
     };
     let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
     owner_sells_line(kit, open.as_ref(), bleach).await;

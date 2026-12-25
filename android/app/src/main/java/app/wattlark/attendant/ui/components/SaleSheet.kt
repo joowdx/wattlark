@@ -31,7 +31,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.ui.sale.DraftLine
+import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalPictureSet
@@ -59,6 +59,8 @@ data class SaleSheetModel(
 class SaleSheetActions(
     val onQuantity: (DraftLine, Long) -> Unit,
     val onRemove: (DraftLine) -> Unit,
+    /** Opens the products of a choice, by its name. */
+    val onChoice: (DraftLine, Int) -> Unit,
     val onCash: () -> Unit,
     val onMethod: (String) -> Unit,
     val onLater: () -> Unit,
