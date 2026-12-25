@@ -1,11 +1,16 @@
 package app.wattlark.attendant
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.NoPhoto
@@ -102,6 +107,51 @@ class ServiceQueueTest : ScreenTest() {
     }
 
     @Test
+    fun f021_as4_15_a_photo_is_taken_again_until_start_and_after_undo() {
+        shop.answerPicture("GET service-photos/p1/small", receiptPicture())
+        openServices(shoes(now)) { HomeScreen(shop.container, finder = ServicePhotoTest.inPlaceOfCamera()) }
+        shop.cutOff()
+        tap(spoken("Order 41"))
+        see("Up to 5 photos each. They can be changed until you press Start.")
+        tap(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
+        see("This item needs a photo. Take it again to replace this one.")
+        see(button("Remove")).assertIsNotEnabled()
+
+        tap(button("Take again"))
+        see(hasContentDescription("Back to the order"))
+        tap(button(ServicePhotoTest.TAKE))
+        tap(button("Done"))
+        see(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
+        see(TAKE_MORE)
+
+        tap(sheetButton("Start"))
+        see("Started. The photos can no longer be changed.")
+        tap(spoken("Order 41"))
+        gone(TAKE_MORE)
+        tap(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
+        see(hasContentDescription("Close the photo"))
+        gone(button("Take again"))
+        tap(hasContentDescription("Close the photo"))
+
+        tap(sheetButton("Undo last step"))
+        tap(spoken("Order 41, Ben, to do"))
+        see(TAKE_MORE)
+    }
+
+    @Test
+    fun f021_as4_13_start_stays_in_sight_below_ten_items_with_five_photos_each() {
+        val photos = (1..10).flatMap { piece -> (1..5).map { ItemPhoto("p$piece-$it", "$piece$it".padEnd(64, '0'), PhotoState.Here, piece = piece) } }
+        val order = shoes(now)
+        openServices(order.copy(items = order.items.map { it.copy(quantity = 10, photos = photos) }))
+        tap(spoken("Order 41"))
+
+        see(sheetButton("Start")).assertIsDisplayed()
+        see(hasContentDescription("Photo 1 of 5, Shoe cleaning 10")).performScrollTo().assertIsDisplayed()
+        see(sheetButton("Start")).assertIsDisplayed()
+        gone(hasContentDescription("Take one more photo of Shoe cleaning 10"))
+    }
+
+    @Test
     fun f021_as4_4_an_order_with_both_is_in_each_list_and_says_what_is_not_ready() {
         openServices(washAndShoes(now))
         shop.cutOff()
@@ -175,21 +225,22 @@ class ServiceQueueTest : ScreenTest() {
         assertTrue(button.touchBoundsInRoot.height >= with(density) { 48.dp.toPx() } - 1f)
     }
 
-    private fun open(vararg orders: Order) {
+    private fun open(vararg orders: Order, home: @Composable () -> Unit = { HomeScreen(shop.container) }) {
         shop.container.clock.heard(now)
         shop.hasInQueue(*orders)
-        showHome()
+        show(home)
         openTab("Queue")
     }
 
-    private fun openServices(vararg orders: Order) {
-        open(*orders)
+    private fun openServices(vararg orders: Order, home: @Composable () -> Unit = { HomeScreen(shop.container) }) {
+        open(*orders, home = home)
         tap(spoken("Services, ${orders.size}"))
     }
 
     companion object {
         private const val MINUTE = 60_000L
         private const val DAY = 24 * 60 * MINUTE
+        private val TAKE_MORE = hasContentDescription("Take one more photo of Shoe cleaning")
 
         private val CATALOGUE = TestShop.CATALOGUE.replace(
             """"kind":"service","price_minor":25000}""",
@@ -199,6 +250,7 @@ class ServiceQueueTest : ScreenTest() {
         private fun cleaning(photo: String?) = SoldItem(
             ItemKind.Service, "Shoe cleaning", 1, tracked = true,
             photos = listOfNotNull(photo?.let { ItemPhoto(it, sha256 = it.padEnd(64, '0'), PhotoState.Here) }),
+            line = 1, asksPhoto = Asks.Required,
         )
 
         fun shoes(now: Long, number: Long = 41, photo: String = "p1") =

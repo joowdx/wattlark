@@ -308,8 +308,10 @@ class AccessibilityTest : ScreenTest() {
         goBackFrom(isDialog())
         find(spoken("Order 41"))
         tap(spoken("Order 41"))
+        see(hasContentDescription("Take one more photo of Shoe cleaning")).performScrollTo()
+        check()
         tap(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
-        see(hasContentDescription("Close the photo"))
+        see(button("Take again"))
         check()
     }
 
