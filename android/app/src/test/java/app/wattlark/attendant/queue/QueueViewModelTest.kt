@@ -15,6 +15,7 @@ import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.Running
 import app.wattlark.attendant.api.THROUGH_HEADER
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.records.Answer
@@ -24,6 +25,7 @@ import app.wattlark.attendant.records.Others
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.queue.OrderLabel
+import app.wattlark.attendant.ui.queue.Place
 import app.wattlark.attendant.ui.queue.QueueProblem
 import app.wattlark.attendant.ui.queue.QueueScreenState
 import app.wattlark.attendant.ui.queue.QueueSheet
@@ -58,7 +60,10 @@ class QueueViewModelTest {
     private val dry = Run(MachineKind.Dryer, 1)
     private val washer1 = Machine("w1", "Washer 1", MachineKind.Washer)
     private val washer2 = Machine("w2", "Washer 2", MachineKind.Washer)
+    private val washer3 = Machine("w3", "Washer 3", MachineKind.Washer)
     private val dryer1 = Machine("d1", "Dryer 1", MachineKind.Dryer)
+
+    private val washer1Runs = MachineStates(mapOf("w1" to true, "w2" to false, "w3" to false))
 
     private val ana = Order("o27", number = 27, name = "Ana", soldMs = 1_000, washes = 1, dries = 1, machines = emptyList())
     private val ben = Order(
@@ -82,7 +87,7 @@ class QueueViewModelTest {
         shop.server.close()
 
         queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
-        queue.pick(washer1)
+        pick(washer1)
         val state = recorded()
 
         assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w1", "Washer 1"))), kept().single())
@@ -97,12 +102,12 @@ class QueueViewModelTest {
         val picking = QueueSheet.PickMachine(ana.which, wash, wrong = false)
         queue.show(picking)
 
-        queue.pick(washer2)
+        pick(washer2)
 
         assertEquals(picking.copy(taken = Taken(Ref("w2", "Washer 2"), listOf(OrderLabel(28, "Ben")))), queue.state.value.sheet)
         assertEquals(emptyList<Entry>(), kept())
 
-        queue.others(Others.TakenOut)
+        queue.wasDone()
         val state = recorded()
 
         assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w2", "Washer 2"), others = Others.TakenOut)), kept().single())
@@ -114,7 +119,7 @@ class QueueViewModelTest {
         shop.answerRecords("""{"message":"Ben is in Washer 1.","code":"machine_taken","number":28,"name":"Ben"}""", outcome = "refused")
         queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
 
-        queue.pick(washer1)
+        pick(washer1)
         val sheet = queue.state.first { !it.busy && (it.sheet as? QueueSheet.PickMachine)?.taken != null }.sheet as QueueSheet.PickMachine
 
         assertEquals(Taken(Ref("w1", "Washer 1"), listOf(OrderLabel(28, "Ben"))), sheet.taken)
@@ -126,7 +131,7 @@ class QueueViewModelTest {
         shop.server.close()
         queue.show(QueueSheet.PickMachine(ben.which, wash, wrong = true))
 
-        queue.pick(washer1)
+        pick(washer1)
         val state = recorded()
 
         assertEquals(Mark(QueueStep.Move, wash, Ref("w1", "Washer 1")), (kept().single() as Entry.OrderMarked).steps.single())
@@ -174,7 +179,7 @@ class QueueViewModelTest {
     fun f014_the_last_step_is_undone_from_its_message() = test {
         shop.server.close()
         queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
-        queue.pick(washer1)
+        pick(washer1)
         val done = recorded().done!!
 
         queue.undo(done)
@@ -202,7 +207,7 @@ class QueueViewModelTest {
         shop.answerRecords("""{"message":"Changed.","code":"order_changed"}""", outcome = "refused")
         queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
 
-        queue.pick(washer1)
+        pick(washer1)
         val state = queue.state.first { it.problem != null }
 
         assertEquals(QueueProblem.OrderChanged, state.problem)
@@ -215,8 +220,8 @@ class QueueViewModelTest {
 
         val machines = queue.state.value.pickable(MachineKind.Washer, sheet, MachineStates.NotKnown)
 
-        assertEquals(listOf("w1", "w2"), machines.map { it.machine.id })
-        assertEquals(listOf(emptyList(), listOf(OrderLabel(28, "Ben"))), machines.map { it.holds })
+        assertEquals(listOf("w1", "w3", "w2"), machines.map { it.machine.id })
+        assertEquals(listOf(emptyList(), emptyList(), listOf(OrderLabel(28, "Ben"))), machines.map { it.holds })
     }
 
     @Test
@@ -226,7 +231,7 @@ class QueueViewModelTest {
 
         queue.state.first { it.find(ben.which)?.machines?.single()?.again == true }
 
-        assertEquals(emptyList<OrderLabel>(), queue.state.value.othersIn(washer2, ana.which))
+        assertEquals(emptyList<OrderLabel>(), queue.state.value.othersIn(washer2.id, ana.which))
     }
 
     @Test
@@ -238,9 +243,9 @@ class QueueViewModelTest {
         val after = apiResponse(200, ApiJson.encodeToString(Queue(2, listOf(loaded, ben.copy(entries = ben.entries + out)))))
         shop.server.enqueue(after.newBuilder().addHeader(THROUGH_HEADER, 1).build())
         queue.show(QueueSheet.PickMachine(ana.which, wash, wrong = false))
-        queue.pick(washer2)
+        pick(washer2)
 
-        queue.others(Others.TakenOut)
+        queue.wasDone()
 
         assertEquals(Stage.ToFold, recorded().find(ben.which)?.now?.stage)
     }
@@ -266,7 +271,172 @@ class QueueViewModelTest {
         assertEquals(QueueSheet.PickMachine(ana.which, wash, wrong = false), queue.state.first { it.sheet != null }.sheet)
     }
 
+    @Test
+    fun f017_as1_1_the_free_ones_come_first_and_the_running_ones_last() = test {
+        val washer = { n: Int -> Machine("w$n", "Washer $n", MachineKind.Washer) }
+        val shown = queue.state.value.copy(machines = listOf(1, 2, 3, 4, 5).map(washer) + dryer1)
+
+        val machines = shown.pickable(MachineKind.Washer, putAna, MachineStates(mapOf("w1" to true, "w2" to false, "w4" to false, "w5" to true)))
+
+        assertEquals(listOf("w4", "w3", "w2", "w1", "w5"), machines.map { it.machine.id })
+        assertEquals(listOf(Place.Free, Place.NotKnown, Place.Used, Place.Running, Place.Running), machines.map { it.place })
+    }
+
+    @Test
+    fun f017_as1_1_offline_the_machines_are_one_list() = test {
+        val machines = queue.state.value.copy(machines = listOf(washer1, washer2, washer3).reversed(), offline = true)
+            .pickable(MachineKind.Washer, putAna, washer1Runs)
+
+        assertEquals(listOf("w3", "w2", "w1"), machines.map { it.machine.id })
+        assertEquals(setOf(Place.NotKnown), machines.map { it.place }.toSet())
+    }
+
+    @Test
+    fun f017_as1_2_a_free_machine_is_taken_with_one_tap() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer3, washer1Runs)
+        recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w3", "Washer 3"))), kept().single())
+    }
+
+    @Test
+    fun f017_as1_3_a_running_machine_is_asked_about_before_anything_changes() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer1, washer1Runs)
+
+        assertEquals(putAna.copy(taken = Taken(Ref("w1", "Washer 1"), others = emptyList(), runs = true)), queue.state.value.sheet)
+        assertEquals(emptyList<Entry>(), kept())
+    }
+
+    /** One tap more than a free machine: the answer. */
+    @Test
+    fun f017_sc002_a_machine_that_was_started_first_takes_one_tap_more() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer1, washer1Runs)
+        queue.allIn()
+        val state = recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w1", "Washer 1"), running = Running.InIt)), kept().single())
+        assertEquals(Stage.Washing, state.find(ana.which)?.now?.stage)
+    }
+
+    @Test
+    fun f017_as1_6_a_machine_that_was_shown_as_running_has_stopped() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer1, washer1Runs)
+        queue.wasDone()
+        recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w1", "Washer 1"), running = Running.Stopped)), kept().single())
+    }
+
+    @Test
+    fun f017_as1_5_a_machine_that_runs_with_another_order_is_asked_about_once() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer2, MachineStates(mapOf("w2" to true)))
+        assertEquals(putAna.copy(taken = Taken(Ref("w2", "Washer 2"), listOf(OrderLabel(28, "Ben")), runs = true)), queue.state.value.sheet)
+        queue.allIn()
+        recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w2", "Washer 2"), others = Others.Together, running = Running.InIt)), kept().single())
+    }
+
+    @Test
+    fun f017_as1_5_or_it_has_stopped_and_the_others_were_taken_out() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer2, MachineStates(mapOf("w2" to true)))
+        queue.wasDone()
+        val state = recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w2", "Washer 2"), others = Others.TakenOut, running = Running.Stopped)), kept().single())
+        assertEquals(Stage.ToFold, state.find(ben.which)?.now?.stage)
+    }
+
+    @Test
+    fun f017_as1_7_a_machine_that_only_the_server_knows_runs_is_asked_about_too() = test {
+        shop.answerRecords("""{"message":"Washer 1 is running.","code":"machine_running"}""", outcome = "refused")
+        queue.show(putAna)
+
+        pick(washer1)
+        val state = queue.state.first { !it.busy && (it.sheet as? QueueSheet.PickMachine)?.taken != null }
+
+        assertEquals(putAna.copy(taken = Taken(Ref("w1", "Washer 1"), others = emptyList(), runs = true)), state.sheet)
+        assertNull(state.problem)
+        assertEquals(emptyList<Entry>(), kept())
+    }
+
+    @Test
+    fun f017_as1_7_an_order_that_only_the_server_knows_of_is_asked_about_with_the_machine_that_runs() = test {
+        shop.answerRecords("""{"message":"Cy is in Washer 1.","code":"machine_taken","number":29,"name":"Cy"}""", outcome = "refused")
+        queue.show(putAna)
+
+        pick(washer1, washer1Runs)
+        queue.allIn()
+        val state = queue.state.first { !it.busy && (it.sheet as? QueueSheet.PickMachine)?.taken?.others.orEmpty().isNotEmpty() }
+
+        assertEquals(putAna.copy(taken = Taken(Ref("w1", "Washer 1"), listOf(OrderLabel(29, "Cy")), runs = true)), state.sheet)
+    }
+
+    @Test
+    fun f017_as1_8_on_the_way_back_nothing_is_recorded_and_another_can_be_picked() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer1, washer1Runs)
+        queue.show(putAna)
+        assertEquals(emptyList<Entry>(), kept())
+        pick(washer3, washer1Runs)
+        recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w3", "Washer 3"))), kept().single())
+    }
+
+    @Test
+    fun f017_as1_9_a_wrong_machine_is_corrected_to_one_that_runs() = test {
+        shop.server.close()
+        val picking = QueueSheet.PickMachine(ben.which, wash, wrong = true)
+        queue.show(picking)
+
+        pick(washer1, washer1Runs)
+        assertEquals(picking.copy(taken = Taken(Ref("w1", "Washer 1"), others = emptyList(), runs = true)), queue.state.value.sheet)
+        queue.allIn()
+        recorded()
+
+        assertEquals(Mark(QueueStep.Move, wash, Ref("w1", "Washer 1"), running = Running.InIt), (kept().single() as Entry.OrderMarked).steps.single())
+    }
+
+    @Test
+    fun f017_offline_nobody_is_asked_if_a_machine_runs() = test {
+        shop.server.close()
+        queue.show(putAna)
+
+        pick(washer1, MachineStates(null, offline = true))
+        recorded()
+
+        assertEquals(marked(Mark(QueueStep.PutIn, wash, Ref("w1", "Washer 1"))), kept().single())
+    }
+
     private val Order.which get() = Which(id = id)
+
+    private val putAna = QueueSheet.PickMachine(Which(id = "o27"), wash, wrong = false)
+
+    /** Taps [machine] in the list, as it is with [states]. */
+    private fun pick(machine: Machine, states: MachineStates = MachineStates.NotKnown) = with(queue.state.value) {
+        queue.pick(pickable(machine.kind, sheet!!, states).single { it.machine == machine })
+    }
 
     private fun marked(vararg steps: Mark) = Entry.OrderMarked(ana.which, after = null, steps.toList())
 
@@ -279,9 +449,9 @@ class QueueViewModelTest {
     private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 20.seconds) {
         shop.container.clock.heard(1_000_000)
         shop.hasInQueue(ana, ben)
-        shop.container.cache.keep(Answer.Prices, ApiResult.Ok(Catalogue(emptyList(), listOf(washer2, washer1, dryer1)), through = 0))
+        shop.container.cache.keep(Answer.Prices, ApiResult.Ok(Catalogue(emptyList(), listOf(washer2, washer1, washer3, dryer1)), through = 0))
         queue = QueueViewModel(shop.container)
-        queue.state.first { it.orders.size == 2 && it.machines.size == 3 }
+        queue.state.first { it.orders.size == 2 && it.machines.size == 4 }
         body()
     }
 }

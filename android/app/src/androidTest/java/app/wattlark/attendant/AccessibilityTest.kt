@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.ui.enrol.EnrolScreen
@@ -236,6 +237,20 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
+    fun f017_the_machines_that_run_and_the_question_about_one() {
+        queue(Order("o27", number = 27, name = "Ana", soldMs = System.currentTimeMillis() - 25 * 60_000, washes = 1, dries = 0, machines = emptyList()))
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+        see(spoken("Washer 2, Running, 28 Ben"))
+        check()
+        tap(spoken("Washer 2, Running, 28 Ben"))
+        see("Washer 2 is running with 28 Ben.")
+        see(button("It has stopped, Ben's were taken out"))
+        see(sheetButton("Back"))
+        check()
+    }
+
+    @Test
     fun f014_sc009_taking_a_payment() {
         queue()
         tap(spoken("Order 28"))
@@ -273,10 +288,10 @@ class AccessibilityTest : ScreenTest() {
         check()
     }
 
-    private fun queue() {
+    private fun queue(vararg others: Order) {
         val now = System.currentTimeMillis()
         shop.container.clock.heard(now)
-        shop.hasInQueue(PayLaterTest.washing(now))
+        shop.hasInQueue(PayLaterTest.washing(now), *others)
         home()
         openTab("Queue")
     }

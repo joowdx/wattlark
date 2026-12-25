@@ -74,6 +74,8 @@
 
     <string name="machine_which_washer">Which washer is it in?</string>
     <string name="machine_which_dryer">Which dryer is it in?</string>
+    <string name="machine_no_washer_free">No washer is free.</string>
+    <string name="machine_no_dryer_free">No dryer is free.</string>
     <string name="occupied_one">%1$s is in %2$s.</string>
     <string name="occupied_more">%1$s and %2$s are in %3$s.</string>
     <string name="occupied_out_name">%1$s\'s clothes were taken out</string>
@@ -81,6 +83,15 @@
     <string name="occupied_out_all">Their clothes were taken out</string>
     <string name="occupied_together">Both are in it</string>
     <string name="occupied_together_all">All are in it</string>
+    <string name="order_by_number">order %1$d</string>
+    <string name="runs">%1$s is running.</string>
+    <string name="runs_with">%1$s is running with %2$s.</string>
+    <string name="runs_with_more">%1$s is running with %2$s and %3$s.</string>
+    <string name="runs_in_it">They are already in it</string>
+    <string name="runs_stopped">It has stopped</string>
+    <string name="runs_stopped_name">It has stopped, %1$s\'s were taken out</string>
+    <string name="runs_stopped_number">It has stopped, order %1$d\'s were taken out</string>
+    <string name="runs_stopped_all">It has stopped, theirs were taken out</string>
 
     <string name="not_done_why_wash">Why is the wash not done?</string>
     <string name="not_done_why_dry">Why is the dry not done?</string>

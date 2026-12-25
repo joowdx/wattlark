@@ -120,21 +120,21 @@ from the web (quickstart steps 1 to 7).
 
 ### The app
 
-- [ ] T019 [P] [US1] Unit tests in `$UNIT/queue/QueueViewModelTest.kt`: `f017_as1_1_…` groups; `f017_as1_2_…` one tap
+- [X] T019 [P] [US1] Unit tests in `$UNIT/queue/QueueViewModelTest.kt`: `f017_as1_1_…` groups; `f017_as1_2_…` one tap
   for a free machine; `f017_as1_3_…`, `f017_as1_5_…` the questions; `f017_as1_7_…` the machine starts while the list
   is open, and a `machine_running` of the server; `f017_as1_8_…` back records nothing; `f017_as1_9_…` a move;
   `f017_sc002_…` counts the taps; offline asks nothing. In `$UNIT/records/EntryTest.kt`: a mark kept by version 5 is
   read and sent unchanged
-- [ ] T020 [US1] `running` in `Entry.OrderMarked.Mark` of `$APP/records/Entry.kt`, `running` and `old_run_until_ms` in
+- [X] T020 [US1] `running` in `Entry.OrderMarked.Mark` of `$APP/records/Entry.kt`, `running` and `old_run_until_ms` in
   `$APP/api/Orders.kt`, and `MachineRunning` in `$APP/api/ApiResult.kt`. Needs T014, T019
-- [ ] T021 [US1] Give `$APP/ui/queue/QueueViewModel.kt` the machine states it lacks, from
+- [X] T021 [US1] Give `$APP/ui/queue/QueueViewModel.kt` the machine states it lacks, from
   `$APP/ui/sale/MachineStates.kt` through `AppContainer.kt`, and ask before the step is recorded. Needs T020
-- [ ] T022 [US1] Groups, heading, `No washer is free.` and the question in `$APP/ui/queue/MachinePicker.kt`; the line
+- [X] T022 [US1] Groups, heading, `No washer is free.` and the question in `$APP/ui/queue/MachinePicker.kt`; the line
   in `$APP/ui/queue/OrderStatus.kt` (the app shows no history); the words in
-  `android/app/src/main/res/values/strings.xml`. Needs T021
-- [ ] T023 [US1] Device tests in `$DEVICE/QueueTest.kt`: the list and the question at large text and with TalkBack's
-  labels; the heading is a heading. Needs T022
-- [ ] T024 [US1] `versionCode = 6` in `android/app/build.gradle.kts` and `MIN_APP_VERSION` 6 in
+  `android/app/src/main/res/values/orders.xml`. Needs T021
+- [X] T023 [US1] Device tests in `$DEVICE/QueueTest.kt` and `AccessibilityTest.kt`: the list and the question at large
+  text and with TalkBack's labels; the heading is a heading. Needs T022
+- [X] T024 [US1] `versionCode = 6` in `android/app/build.gradle.kts` and `MIN_APP_VERSION` 6 in
   `src/http/middleware/app_version.rs`, with the tests that name version 5. Needs T011, T022
 
 **Checkpoint**: quickstart steps 1 to 7 work on a check server with an emulator. This is the MVP.

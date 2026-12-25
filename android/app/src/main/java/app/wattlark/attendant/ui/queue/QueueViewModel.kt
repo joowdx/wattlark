@@ -11,6 +11,7 @@ import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.Running
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.queue.Stage
@@ -94,16 +95,25 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     fun mark(step: QueueStep, run: Run? = null) = ofOpen { send(it, listOf(Mark(step, run))) }
 
-    fun pick(machine: Machine) {
+    /** Asks first when it is in use, as the list showed it. */
+    fun pick(picked: PickableMachine) {
         val picking = _state.value.sheet as? QueueSheet.PickMachine ?: return
-        val others = _state.value.othersIn(machine, picking.of)
-        if (others.isEmpty()) put(picking, machine.ref, others = null) else show(picking.copy(taken = Taken(machine.ref, others)))
+        val machine = picked.machine.ref
+        val taken = Taken(machine, picked.holds, runs = picked.place == Place.Running)
+        if (taken.runs || taken.others.isNotEmpty()) show(picking.copy(taken = taken)) else put(picking, machine)
     }
 
-    /** What became of the clothes that were in the picked machine. */
-    fun others(others: Others) {
+    /** The clothes are in the picked machine already, with what else is in it. */
+    fun allIn() = answer(Others.Together, Running.InIt)
+
+    /** What was in the picked machine is done and out of it. */
+    fun wasDone() = answer(Others.TakenOut, Running.Stopped)
+
+    /** Says of the picked machine only what was asked about it. */
+    private fun answer(others: Others, running: Running) {
         val picking = _state.value.sheet as? QueueSheet.PickMachine ?: return
-        picking.taken?.let { put(picking, it.machine, others) }
+        val taken = picking.taken ?: return
+        put(picking, taken.machine, others.takeUnless { taken.others.isEmpty() }, running.takeIf { taken.runs })
     }
 
     fun notDone(reason: String) {
@@ -119,7 +129,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     /** The clothes are out by now, so another order in the same machine is no question. */
     fun wasIn(asked: Run, machine: Machine) = answer(asked) { run ->
-        val others = Others.Together.takeIf { _ -> _state.value.othersIn(machine, of).isNotEmpty() }
+        val others = Others.Together.takeIf { _ -> _state.value.othersIn(machine.id, of).isNotEmpty() }
         Mark(QueueStep.PutIn, run, machine.ref, others = others)
     }
 
@@ -197,9 +207,9 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private fun put(picking: QueueSheet.PickMachine, machine: Ref, others: Others?) = ofOpen { order ->
+    private fun put(picking: QueueSheet.PickMachine, machine: Ref, others: Others? = null, running: Running? = null) = ofOpen { order ->
         val step = if (picking.wrong) QueueStep.Move else QueueStep.PutIn
-        send(order, listOf(Mark(step, picking.run, machine, others = others)))
+        send(order, listOf(Mark(step, picking.run, machine, others = others, running = running)))
     }
 
     private fun send(order: ShownOrder, marks: List<Mark>) = record(order, order.marked(marks), order.done(marks))
@@ -272,7 +282,10 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
             why.code == ErrorCode.OrderChanged -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.OrderChanged)
             // Another tablet put them in there, and this one has not heard of it yet.
             why.code == ErrorCode.MachineTaken && picking != null && picked != null && other != null ->
-                copy(sheet = picking.copy(taken = Taken(picked, listOf(OrderLabel(other, why.body["name"]?.jsonPrimitive?.contentOrNull)))))
+                copy(sheet = picking.copy(taken = Taken(picked, listOf(OrderLabel(other, why.body["name"]?.jsonPrimitive?.contentOrNull)), runs = picking.taken?.runs == true)))
+            // It started after the list was read.
+            why.code == ErrorCode.MachineRunning && picking != null && picked != null ->
+                copy(sheet = picking.copy(taken = Taken(picked, othersIn(picked.id, of), runs = true)))
             why.code == ErrorCode.AlreadyReleased && released != null -> copy(sheet = QueueSheet.Steps(of), problem = released.already())
             why.code == ErrorCode.AlreadyPaid -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.AlreadyPaid)
             else -> copy(

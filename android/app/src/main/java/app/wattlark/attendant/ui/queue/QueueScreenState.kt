@@ -57,8 +57,8 @@ sealed interface QueueSheet {
     data class Void(override val of: Which) : QueueSheet
 }
 
-/** The picked machine holds the clothes of [others]. */
-data class Taken(val machine: Ref, val others: List<OrderLabel>)
+/** The picked machine is in use: it [runs], or holds the clothes of [others]. */
+data class Taken(val machine: Ref, val others: List<OrderLabel>, val runs: Boolean = false)
 
 sealed interface QueueProblem {
     data object OrderChanged : QueueProblem
@@ -115,10 +115,10 @@ data class QueueScreenState(
 
     fun find(which: Which): ShownOrder? = (orders + released).find { it.order.isThe(which) }
 
-    /** Whose clothes are in [machine], other than those of [of]. After it started again it holds nobody's (014 AS2-12). */
-    fun othersIn(machine: Machine, of: Which): List<OrderLabel> = orders
-        .filter { shown -> !shown.order.isThe(of) && shown.now.runs.any { it.state == RunState.In && it.machine?.id == machine.id } }
-        .filterNot { shown -> shown.machines.any { it.id == machine.id && it.again } }
+    /** Whose clothes are in the machine with [machineId], other than those of [of]. After it started again it holds nobody's (014 AS2-12). */
+    fun othersIn(machineId: String, of: Which): List<OrderLabel> = orders
+        .filter { shown -> !shown.order.isThe(of) && shown.now.runs.any { it.state == RunState.In && it.machine?.id == machineId } }
+        .filterNot { shown -> shown.machines.any { it.id == machineId && it.again } }
         .map { it.label }
 
     /** An order that is not paid, whoever sold it, and one whose money is in the own shift (014 FR-037). */

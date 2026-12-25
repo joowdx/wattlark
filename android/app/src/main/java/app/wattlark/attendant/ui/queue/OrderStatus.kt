@@ -51,7 +51,7 @@ private fun machineLine(run: RunNow, order: ShownOrder, nowMs: Long): Said {
     val machine = run.machine ?: return Said("")
     val load = order.machines.find { it.id == machine.id }
     return when {
-        load == null -> Said(machine.name)
+        load == null || load.oldRunUntilMs.let { it != null && nowMs < it } -> Said(machine.name)
         load.again -> Said(stringResource(R.string.queue_again, machine.name))
         load.state == LoadState.Running -> Said(stringResource(R.string.queue_running, machine.name))
         load.state == LoadState.Finished -> (nowMs - load.sinceMs).let { ago ->

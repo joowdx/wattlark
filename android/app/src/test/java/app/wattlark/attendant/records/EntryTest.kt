@@ -7,6 +7,7 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.Running
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,6 +54,33 @@ class EntryTest {
             marked,
         )
         assertNull(marked.request().name)
+    }
+
+    @Test
+    fun f017_record_of_a_step_has_what_was_said_about_a_machine_that_ran() {
+        val put = { running: Running -> Entry.OrderMarked.Mark(QueueStep.PutIn, dry, Ref("d1", "Dryer 1"), running = running) }
+
+        assertSends(
+            RecordKind.Queue,
+            """{"order":{"id":"o1"},"after":null,"steps":[
+                {"step":"put_in","run":{"kind":"dryer","no":1},"machine_id":"d1","running":"in_it"},
+                {"step":"put_in","run":{"kind":"dryer","no":1},"machine_id":"d1","running":"stopped"}]}""",
+            Entry.OrderMarked(Which(id = "o1"), after = null, listOf(put(Running.InIt), put(Running.Stopped))),
+        )
+    }
+
+    /** What an app of version 5 kept is still read, and sent as it was. */
+    @Test
+    fun f017_record_of_a_step_made_before_the_update_is_sent_unchanged() {
+        val kept = """{"type":"order_marked","order":{"id":"o1"},"after":"e9","steps":[
+            {"step":"put_in","run":{"kind":"dryer","no":1},"machine":{"id":"d1","name":"Dryer 1"},"others":"together"}]}"""
+
+        assertSends(
+            RecordKind.Queue,
+            """{"order":{"id":"o1"},"after":"e9","steps":[
+                {"step":"put_in","run":{"kind":"dryer","no":1},"machine_id":"d1","others":"together"}]}""",
+            ApiJson.decodeFromString(Entry.serializer(), kept),
+        )
     }
 
     @Test

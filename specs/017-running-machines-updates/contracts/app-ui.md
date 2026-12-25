@@ -12,7 +12,7 @@ Changes to 014's app-ui "Pick a machine". The web uses the same words (FR-009).
 No free machine, and none whose state is not known: `No washer is free.` or `No dryer is free.` above the list.
 Without running machines there is no heading. Offline: one list by name, no heading, and 014's line about states.
 
-The heading is a heading for TalkBack. A running machine is read as `Washer 2, running, 28 Ben`.
+The heading is a heading for TalkBack. A running machine is read as `Washer 2, Running, 28 Ben`.
 
 ## The question
 

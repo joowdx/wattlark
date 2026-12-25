@@ -71,6 +71,7 @@ enum class ErrorCode(val wire: String) {
     AuditBroken("audit_broken"),
     OrderChanged("order_changed"),
     MachineTaken("machine_taken"),
+    MachineRunning("machine_running"),
     StepNotPossible("step_not_possible"),
     RunsOpen("runs_open"),
     ReasonNeeded("reason_needed"),

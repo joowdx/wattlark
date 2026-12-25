@@ -1,8 +1,10 @@
 package app.wattlark.attendant
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,6 +16,7 @@ import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,6 +85,7 @@ class QueueTest : ScreenTest() {
     fun f014_as2_7_an_order_that_is_in_the_machine_is_asked_about() {
         openQueue(ana, ben)
         shop.cutOff()
+        see("Changes from other tablets may be missing.")
         tap(spoken("Order 27"))
         tap(button("Put in a washer"))
         tap(spoken("Washer 2, "))
@@ -220,6 +224,67 @@ class QueueTest : ScreenTest() {
         retype("Number or name", "99")
         see("No order found.")
     }
+
+    @Test
+    fun f017_as1_1_the_machines_that_run_are_last_under_their_own_heading() {
+        openQueue(ana, ben)
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+
+        see(spoken("Washer 2, Running, 28 Ben"))
+        see(hasText("Running") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val tops = listOf(spoken("Washer 1, "), hasText("Running") and hasAnyAncestor(isDialog()), spoken("Washer 2, ")).map { topOf(it) }
+        assertEquals(tops.sorted(), tops)
+        gone(hasText("No washer is free."))
+    }
+
+    @Test
+    fun f017_as1_1_when_no_washer_is_free_the_list_says_so() {
+        shop.answer("GET machine-states", """{"machines":[{"id":"w1","running":true},{"id":"w2","running":true}]}""")
+        openQueue(ana)
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+
+        see("No washer is free.")
+        see(spoken("Washer 1, Running"))
+    }
+
+    @Test
+    fun f017_as1_3_a_running_machine_asks_if_the_clothes_are_in_it_already() {
+        openQueue(ana)
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+        tap(spoken("Washer 2, Running"))
+
+        see("Washer 2 is running.")
+        see(button("It has stopped"))
+        tap(sheetButton("Back"))
+        see(spoken("Washer 1, "))
+        tap(spoken("Washer 2, Running"))
+        shop.cutOff()
+        tap(button("They are already in it"))
+
+        see("27 is in Washer 2")
+        see(spoken("Order 27, Ana, washing, Washer 2"))
+    }
+
+    @Test
+    fun f017_as1_5_a_machine_that_runs_with_another_order_asks_once() {
+        openQueue(ana, ben)
+        tap(spoken("Order 27"))
+        tap(button("Put in a washer"))
+        tap(spoken("Washer 2, Running, 28 Ben"))
+
+        see("Washer 2 is running with 28 Ben.")
+        see(button("Both are in it"))
+        shop.cutOff()
+        tap(button("It has stopped, Ben's were taken out"))
+
+        see(spoken("Order 27, Ana, washing, Washer 2"))
+        see(spoken("To fold and pack, 1"))
+    }
+
+    private fun topOf(matcher: SemanticsMatcher) = see(matcher).fetchSemanticsNode().boundsInRoot.top
 
     private fun openQueue(vararg orders: Order) {
         shop.container.clock.heard(now)

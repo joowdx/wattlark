@@ -41,7 +41,7 @@ fun PackedSheet(
         LazyColumn {
             item { SheetHead(stringResource(if (washer) R.string.packed_which_washer else R.string.packed_which_dryer, what), nameOf(order.label)) }
             problem?.let { item { ProblemText(it, Modifier.padding(horizontal = ScreenMargin)) } }
-            machines(state, sheet.asked.kind, sheet, states) { viewModel.wasIn(sheet.asked, it) }
+            machines(state, sheet.asked.kind, sheet, states) { viewModel.wasIn(sheet.asked, it.machine) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
                     OutlinedPill(

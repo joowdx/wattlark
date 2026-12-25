@@ -22,6 +22,13 @@ enum class QueueStep {
     @SerialName("undo") Undo,
 }
 
+/** What was said about a machine that ran: the clothes were in it already, or it had stopped (017). */
+@Serializable
+enum class Running {
+    @SerialName("in_it") InIt,
+    @SerialName("stopped") Stopped,
+}
+
 /** One step of an order. Those recorded together have one [key]; [by] is only on [QueueStep.Released]. */
 @Serializable
 data class OrderEntry(
@@ -56,6 +63,8 @@ data class Load(
     val state: LoadState? = null,
     @SerialName("since_ms") val sinceMs: Long,
     val again: Boolean,
+    /** Until then what it does can be of the run that was going when somebody said that it had stopped. */
+    @SerialName("old_run_until_ms") val oldRunUntilMs: Long? = null,
 )
 
 /** [entries] are in the order that a replay uses; [machines] is absent once the order left the queue. */

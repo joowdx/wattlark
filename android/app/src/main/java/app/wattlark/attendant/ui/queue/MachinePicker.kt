@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,13 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
-import app.wattlark.attendant.records.Others
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.theme.ItemPicture
 import app.wattlark.attendant.ui.components.OutlinedPill
@@ -38,14 +40,24 @@ import app.wattlark.attendant.ui.theme.AppColors
 
 /** A machine to pick, with what it does and the orders that are in it. */
 data class PickableMachine(val machine: Machine, val state: MachineState?, val holds: List<OrderLabel>) {
-    val isTaken: Boolean get() = holds.isNotEmpty() || state == MachineState.Running
+    /** Offline nobody knows what any of them does, so there they are all alike. */
+    val place: Place get() = when {
+        state == null -> Place.NotKnown
+        state == MachineState.Running -> Place.Running
+        holds.isNotEmpty() -> Place.Used
+        state == MachineState.NoCycleSeen -> Place.Free
+        else -> Place.NotKnown
+    }
 }
 
-/** The shop's machines of [kind], the free ones first; a running one can still be picked (014 AS2-2, AS2-4). */
+/** Where a machine is in the list, from the first ones to the last. */
+enum class Place { Free, NotKnown, Used, Running }
+
+/** The shop's machines of [kind], the free ones first and the running ones last; every one can be picked (017 AS1-1). */
 fun QueueScreenState.pickable(kind: MachineKind, of: QueueSheet, states: MachineStates): List<PickableMachine> = machines
     .filter { it.kind == kind }
-    .map { PickableMachine(it, states.of(it.id).takeUnless { offline || states.offline }, othersIn(it, of.of)) }
-    .sortedBy { it.isTaken }
+    .map { PickableMachine(it, states.of(it.id).takeUnless { offline || states.offline }, othersIn(it.id, of.of)) }
+    .sortedBy { it.place }
 
 @Composable
 fun MachinePicker(
@@ -57,7 +69,7 @@ fun MachinePicker(
     viewModel: QueueViewModel,
 ) {
     if (sheet.taken != null) {
-        Occupied(sheet.taken, state.busy, problem, viewModel, onBack = { viewModel.show(sheet.copy(taken = null)) })
+        InUse(sheet.taken, state.busy, problem, viewModel, onBack = { viewModel.show(sheet.copy(taken = null)) })
         return
     }
     val washer = sheet.run.kind == MachineKind.Washer
@@ -71,34 +83,49 @@ fun MachinePicker(
         LazyColumn {
             item { SheetHead(stringResource(title), nameOf(order)) { Picture(ItemPicture(sheet.run.kind.item), it) } }
             problem?.let { item { ProblemText(it, Modifier.padding(horizontal = ScreenMargin)) } }
+            if (state.pickable(sheet.run.kind, sheet, states).run { isNotEmpty() && all { it.place >= Place.Used } }) {
+                item { ListNote(stringResource(if (washer) R.string.machine_no_washer_free else R.string.machine_no_dryer_free)) }
+            }
             machines(state, sheet.run.kind, sheet, states, viewModel::pick)
         }
     }
 }
 
-/** One row a machine; without the server a line says why no state is shown (014 AS6-2). */
+/** One row a machine, the running ones under a heading; without the server a line says why no state is shown (014 AS6-2). */
 fun LazyListScope.machines(
     state: QueueScreenState,
     kind: MachineKind,
     sheet: QueueSheet,
     states: MachineStates,
-    onPick: (Machine) -> Unit,
+    onPick: (PickableMachine) -> Unit,
 ) {
     val machines = state.pickable(kind, sheet, states)
     if (machines.isEmpty()) {
         item { Text(stringResource(R.string.machine_sheet_empty), modifier = Modifier.padding(ScreenMargin)) }
     } else if (state.offline) {
-        item {
-            Text(
-                stringResource(R.string.machine_states_offline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AppColors.SecondaryText,
-                modifier = Modifier.padding(horizontal = ScreenMargin).padding(bottom = 8.dp),
-            )
-        }
+        item { ListNote(stringResource(R.string.machine_states_offline)) }
     }
-    items(machines, key = { it.machine.id }) { MachineRow(it, enabled = !state.busy, onPick = { onPick(it.machine) }) }
+    val (running, still) = machines.partition { it.place == Place.Running }
+    val rows = { of: List<PickableMachine> -> items(of, key = { it.machine.id }) { MachineRow(it, enabled = !state.busy, onPick = { onPick(it) }) } }
+    rows(still)
+    if (running.isNotEmpty()) item { RunningHead() }
+    rows(running)
 }
+
+@Composable
+private fun ListNote(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = AppColors.SecondaryText,
+    modifier = Modifier.padding(horizontal = ScreenMargin).padding(bottom = 8.dp),
+)
+
+@Composable
+private fun RunningHead() = Text(
+    stringResource(R.string.machine_running),
+    style = MaterialTheme.typography.titleMedium,
+    modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+)
 
 @Composable
 private fun MachineRow(row: PickableMachine, enabled: Boolean, onPick: () -> Unit) {
@@ -121,32 +148,69 @@ private fun MachineRow(row: PickableMachine, enabled: Boolean, onPick: () -> Uni
     }
 }
 
-/** Nothing is changed until it is said what happened to the clothes that are in there (014 AS2-7). */
+/** Nothing is changed until it is said what became of what is in there (014 AS2-7), or if the clothes are in it (017 AS1-3). */
 @Composable
-private fun Occupied(taken: Taken, busy: Boolean, problem: String?, viewModel: QueueViewModel, onBack: () -> Unit) {
-    val others = taken.others
-    val names = others.map { nameOf(it) }
-    val said = when (names.size) {
-        1 -> stringResource(R.string.occupied_one, names.single(), taken.machine.name)
-        else -> stringResource(R.string.occupied_more, names.dropLast(1).joinToString(), names.last(), taken.machine.name)
-    }
-    val out = when {
-        others.size > 1 -> stringResource(R.string.occupied_out_all)
-        else -> others.single().run { name?.let { stringResource(R.string.occupied_out_name, it) } ?: stringResource(R.string.occupied_out_number, number) }
-    }
+private fun InUse(taken: Taken, busy: Boolean, problem: String?, viewModel: QueueViewModel, onBack: () -> Unit) {
+    val (said, allIn, wasDone) = if (taken.runs) aboutRunning(taken) else aboutOthers(taken)
     AppSheet(viewModel::close) {
         SheetHead(said, facts = null)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = ScreenMargin)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin),
+        ) {
             problem?.let { ProblemText(it) }
-            WideButton(out, { viewModel.others(Others.TakenOut) }, busy = busy)
-            OutlinedPill(
-                stringResource(if (others.size > 1) R.string.occupied_together_all else R.string.occupied_together),
-                { viewModel.others(Others.Together) },
-                Modifier.fillMaxWidth(),
-                enabled = !busy,
-            )
+            // The likely answer is first: clothes go in a machine that has just been started, or in one that is done.
+            if (taken.runs) {
+                WideButton(allIn, viewModel::allIn, busy = busy)
+                OutlinedPill(wasDone, viewModel::wasDone, Modifier.fillMaxWidth(), enabled = !busy)
+            } else {
+                WideButton(wasDone, viewModel::wasDone, busy = busy)
+                OutlinedPill(allIn, viewModel::allIn, Modifier.fillMaxWidth(), enabled = !busy)
+            }
             OutlinedPill(stringResource(R.string.order_back), onBack, Modifier.fillMaxWidth(), enabled = !busy)
         }
+    }
+}
+
+private data class Question(val said: String, val allIn: String, val wasDone: String)
+
+@Composable
+private fun aboutRunning(taken: Taken): Question {
+    val machine = taken.machine.name
+    val only = taken.others.singleOrNull()
+    val names = taken.others.map { if (it.name == null) stringResource(R.string.order_by_number, it.number) else nameOf(it) }
+    return when {
+        names.isEmpty() -> Question(stringResource(R.string.runs, machine), stringResource(R.string.runs_in_it), stringResource(R.string.runs_stopped))
+        only == null -> Question(
+            stringResource(R.string.runs_with_more, machine, names.dropLast(1).joinToString(), names.last()),
+            stringResource(R.string.occupied_together_all),
+            stringResource(R.string.runs_stopped_all),
+        )
+        else -> Question(
+            stringResource(R.string.runs_with, machine, names.single()),
+            stringResource(R.string.occupied_together),
+            only.name?.let { stringResource(R.string.runs_stopped_name, it) } ?: stringResource(R.string.runs_stopped_number, only.number),
+        )
+    }
+}
+
+@Composable
+private fun aboutOthers(taken: Taken): Question {
+    val machine = taken.machine.name
+    val only = taken.others.singleOrNull()
+    val names = taken.others.map { nameOf(it) }
+    return if (only == null) {
+        Question(
+            stringResource(R.string.occupied_more, names.dropLast(1).joinToString(), names.last(), machine),
+            stringResource(R.string.occupied_together_all),
+            stringResource(R.string.occupied_out_all),
+        )
+    } else {
+        Question(
+            stringResource(R.string.occupied_one, names.single(), machine),
+            stringResource(R.string.occupied_together),
+            only.name?.let { stringResource(R.string.occupied_out_name, it) } ?: stringResource(R.string.occupied_out_number, only.number),
+        )
     }
 }
 

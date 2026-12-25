@@ -13,7 +13,7 @@ use serde_json::json;
 async fn an_old_app_is_told_to_update(app: Application) {
     let response = app
         .get("/api/attendant/v1/me")
-        .header("x-wattlark-app", "4")
+        .header("x-wattlark-app", "5")
         .await;
     response.assert_status(426);
     response.assert_json_path("code", json!("app_outdated"));

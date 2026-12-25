@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.Running
 import app.wattlark.attendant.api.SaleLineRequest
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
@@ -139,6 +140,7 @@ sealed interface Entry {
             val machine: Ref? = null,
             val reason: String? = null,
             val others: Others? = null,
+            val running: Running? = null,
         )
     }
 
@@ -218,6 +220,7 @@ fun Entry.data(): JsonObject = buildJsonObject {
                         mark.machine?.let { put("machine_id", it.id) }
                         mark.reason?.let { put("reason", it) }
                         mark.others?.let { put("others", ApiJson.encodeToJsonElement(it)) }
+                        mark.running?.let { put("running", ApiJson.encodeToJsonElement(it)) }
                     }
                 }
             }
