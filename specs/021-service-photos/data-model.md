@@ -20,10 +20,16 @@ taken as finished. Reasons are in [research.md](research.md).
 
 | Column | Type | Rule |
 |---|---|---|
+| `asks_photo` | TEXT NOT NULL | as sold: `no`, `optional`, `required`; default `no`; `no` for a product |
 | `tracked` | INTEGER NOT NULL | as sold; 1 only when the item's kind is `service` |
 | `no_photo` | TEXT NULL | why one or more of its single items lack a required photo: `camera`, `space`, `skipped` (Counter only) |
 
-A package line itself has `tracked` 0 and no `no_photo`; its parts have them. Rows are never changed, as today.
+A package line itself has `asks_photo` `no`, `tracked` 0 and no `no_photo`; its parts have them. Rows are never
+changed, as today. Whether a photo can be added, or the last one removed, is judged by this `asks_photo` and never by
+the setting of now.
+
+The sign of `no_photo` is shown for each single item that asked for a required photo and has none that stands. It goes
+from an item when a photo is added to it later.
 
 ### `sale_names` (was `order_names`)
 
@@ -82,7 +88,7 @@ Never changed or removed (triggers). A photo **stands** when no row of `service_
 | `ts_ms` | INTEGER NOT NULL | when it was made |
 | `arrived_ms` | INTEGER NOT NULL | not before `ts_ms` |
 | `time_certain` | INTEGER NOT NULL | 0 or 1, default 1 |
-| `submit_key` | TEXT NOT NULL | 16 to 64 characters; once for each shop |
+| `submit_key` | TEXT NOT NULL | 16 to 64 characters; once for each shop; the key of the tablet's record, or that of the page |
 
 Never changed or removed (triggers). `added` and `replaced` have exactly one row of `service_photos` with this
 `change_id`, written in the same save. A `replaced` one takes the `position` of the photo it replaces, an `added` one
@@ -114,7 +120,7 @@ is not public. Drafts of the web are in `drafts/{shop}/{sha256}.jpg` on the same
 | More than 5 photos on a single item; the same photo twice on it; a `piece` that is not there | FR-007 | `422` |
 | A draft that is gone | R9 | `422 photo_gone` |
 | A change when the photos of that thing are locked ([below](#when-photos-can-change)) | FR-016 | `409 photos_locked` |
-| A change that takes the last photo of a required one | FR-016 | `422 photo_needed` |
+| A change that takes the last photo of one whose `asks_photo` as sold is `required` | FR-016 | `422 photo_needed` |
 | A change of a photo that no longer stands | FR-029 | `409 photo_changed` |
 | Added when 5 stand | FR-007 | `409 photos_full` |
 | Photos on a line or part that asked for none | R3 | `422` |
@@ -149,7 +155,19 @@ order and change history are one save.
 | Service that is not tracked | never | from the sale |
 | Anything in a sale without an order, or in an order that is released or voided | never | |
 
-Undoing the step opens them again. A change is judged by the steps as they were at its `ts_ms`.
+Undoing the step opens them again.
+
+| A change | Is judged by |
+|---|---|
+| made with a connection, or in the owner's Queue | the steps as they are now |
+| that waited on a tablet | the steps as they were at its `ts_ms`, of those the server knows |
+| that the owner accepts | the steps as they are now, so it can be stored after the start was undone |
+
+The other rules, such as 5 photos or a photo that no longer stands, always look at the photos as they are now.
+
+A start that was made earlier on another tablet can arrive after the change. The change then stays, and is marked **The
+work had already started** for the owner. The mark is worked out when asked, never stored: by the steps known now, the
+photos were locked at the `ts_ms` of the change. A change that the owner accepted after such a start has it too.
 
 ## State of a photo
 
@@ -176,8 +194,8 @@ A photo that is Never becomes Here if the removed tablet still sends it.
 | Photos | the order, line, part, piece, the change, the fingerprint that went and the one that came |
 | Queue step | `started`, `finished` and their undo, as the other steps |
 
-Never in it: names (as in 014) and pictures. The check of the history compares `tracked`, `no_photo` and
-`service_photos` with the sale's entry, as it does for the lines, and `service_photo_changes` with theirs.
+Never in it: names (as in 014) and pictures. The check of the history compares `asks_photo`, `tracked`,
+`no_photo` and `service_photos` with the sale's entry, as it does for the lines, and `service_photo_changes` with theirs.
 
 ## Keeping
 

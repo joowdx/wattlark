@@ -73,7 +73,11 @@ One change of one photo of a recorded sale, with or without a shift ([research R
 
 `adds` alone is added, `removes` alone is removed, both are replaced. One of them is needed.
 
-| Case, by the steps at the time it was made | Attended | Waited |
+Attended is judged by the steps as they are now, waited by those at the time it was made, and one that the owner accepts
+by those of now ([data model](../data-model.md#when-photos-can-change)). What the thing asked for is what is kept with
+the sale, not the setting of now.
+
+| Case | Attended | Waited |
 |---|---|---|
 | the photos of this thing are [locked](../data-model.md#when-photos-can-change) | `409 photos_locked` | held, `cannot_store` |
 | `removes` does not stand | `409 photo_changed` | held, `cannot_store` |
@@ -107,7 +111,7 @@ large one has a fingerprint, so only of it a change is seen.
 | Where | New |
 |---|---|
 | `orders[].items[]` | `tracked`, `photos`, `no_photo`, and `icon` and `colour`, the item's picture as in the catalogue |
-| `orders[].items[]` | also `line` and `part`, the places in the sale from 1 (`part` is null outside a package), and `asks_photo` |
+| `orders[].items[]` | also `line` and `part`, the places in the sale from 1 (`part` is null outside a package), and `asks_photo` as sold |
 | `orders[].items[].photos[]` | those that stand: `id`, `piece`, `sha256`, `state`: `waiting`, `here`, `missing` or `erased` |
 | `orders[].entries[].step` | also `started`, `finished` |
 
@@ -119,5 +123,5 @@ list that holds the order.
 
 | Where | New |
 |---|---|
-| `lines[]` and `lines[].parts[]` | `tracked`, `no_photo`, and `photos` as above |
+| `lines[]` and `lines[].parts[]` | `asks_photo` as sold, `tracked`, `no_photo`, and `photos` as above |
 | `name` | also on a sale without an order |

@@ -332,14 +332,20 @@ server or by the key of its sale, the line, the part, the single item, the finge
 record for each change. It works offline, and for a sale that was not sent yet, because records arrive in their order.
 The file follows by `POST /service-photos` with the key of this record.
 
-The server judges it by the steps as they were at the time it was made. Too late, too many, or a photo that no longer
-stands: an attended record is refused with the reason, and a waited one is held for the owner (`cannot_store`), as every
-other record that does not fit. Accepting it tries it again, so the owner first takes the start back, or refuses it.
+The server judges an attended record by the steps as they are, and a waited one by the steps as they were at the time it
+was made. Too late, too many, or a photo that no longer stands: an attended record is refused with the reason, and a
+waited one is held for the owner (`cannot_store`), as every other record that does not fit. Accepting it tries it again
+by the steps as they are then, so the owner first takes the start back, or refuses it.
 
-**Rationale**: FR-009, FR-030 and the rules of 014 for late records, with no new way to send.
+A start made earlier on another tablet can arrive after a change that was stored. The change stays, and the owner sees
+"The work had already started." with it. This is worked out when shown, from the steps.
 
-**Alternatives**: A field in the kind `queue` (its steps move an order, this does not); send the whole set of photos of
-an item (two tablets would undo each other).
+**Rationale**: FR-009, FR-030 and the rules of 014 for late records, with no new way to send. By the steps at the time
+it was made, an accepted change would be refused for ever: the start still stood then.
+
+**Alternatives**: Take back a stored change when the earlier start arrives (a photo the attendant saw stored would go
+without anyone deciding it); a field in the kind `queue` (its steps move an order, this does not); send the whole set of
+photos of an item (two tablets would undo each other).
 
 ## R25. The owner's pages
 

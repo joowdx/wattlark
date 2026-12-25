@@ -99,7 +99,7 @@ order without laundry never says "Not packed yet."
 | Waiting, on another | "Still on another tablet" |
 | Missing | "Never arrived" |
 | Erased | "Photos were erased" |
-| Recorded without a required one | "No photo: the camera did not work", "No photo: the tablet was full" or "No photo: skipped" |
+| Recorded without a required one | "No photo: the camera did not work", "No photo: the tablet was full" or "No photo: skipped", until a photo is added to that item |
 
 - The opened order says what is not ready. Start and Done are there too, and Not released on a released order.
 - Photos have a text for screen readers: "Photo 1 of 2, Helmet cleaning 1".
@@ -122,6 +122,10 @@ order without laundry never says "Not packed yet."
 | `photos_locked` | "The photos can no longer be changed. The work has started." |
 | `photo_changed` | "This photo was changed on another device." |
 | `photos_full` | "This item already has 5 photos." |
+| `photo_needed` | "This item needs a photo. Take it again to replace this one." |
+
+- A change made without a connection that the server holds is taken back on the tablet too, with "The owner decides about
+  this change." on the item, until the owner has decided.
 
 - The sheet of a sale under Shift only shows photos. "Changed after the sale" is only on the owner's pages.
 

@@ -244,6 +244,10 @@ After the time to keep them, neither can be found.
 - A photo is removed from an item whose photo is optional: the item can end with none, and the owner sees the change.
 - Two tablets change the photos of the same item: both changes are kept, and the 5 are counted on the server. One too
   many is refused with the reason, or waits for the owner when it was made without a connection.
+- One tablet starts the work without a connection, and another changes a photo after that. The change arrives first and is
+  stored. When the start arrives, the change stays, and the owner sees "The work had already started" with it.
+- A photo is added later to an item that was sold with "No photo: camera did not work": the sign goes from that item, and
+  the change is listed for the owner.
 - A tracked service and a wash in one order: each is locked by its own start. A service in it that is not tracked has
   no start, so its photos are locked once it is sold.
 - An order is released early or voided while To do: its photos are locked.
@@ -330,7 +334,9 @@ After the time to keep them, neither can be found.
   device, and MUST work offline. The old photo MUST be kept as long as the others. The server MUST be able to show that
   each photo is the one that was taken.
 - **FR-030**: The owner MUST see all changes with the order and the sale, with the old photos. Attendants MUST see only
-  the photos that stand. A change that comes too late MUST be shown to the owner and never dropped.
+  the photos that stand. A change made without a connection that comes too late MUST be
+  shown to the owner and never dropped. One made with a connection MUST be refused at once, with the reason. When a
+  start becomes known only after a later change was stored, the change MUST stay and be marked for the owner.
 - **FR-017**: Photos MUST be visible only to the owner and the signed-in attendants of the shop, and MUST NOT be
   sent to anyone but the shop's server.
 - **FR-018**: Photos MUST be erased from the server and the tablets 30 days after their order was released and
@@ -380,8 +386,9 @@ After the time to keep them, neither can be found.
   and a person who sees only it names the same damage as one who sees the shoes.
 - **SC-009**: A list of 50 orders with photos is shown within 1 second on the shop's tablet.
 - **SC-010**: An attendant finds an order released today without typing, in under 10 seconds.
-- **SC-011**: In 100% of tested cases no photo changes after its service has started, and each change before that is
-  shown to the owner with who, when and the old photo.
+- **SC-011**: In 100% of tested cases no photo changes once the server knows that its service has started, unless the
+  owner accepts it. Each change is shown to the owner with who, when and the old photo, and with a mark when it turns out
+  to have been made after the start.
 
 ## Assumptions
 

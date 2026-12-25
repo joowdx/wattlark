@@ -58,7 +58,7 @@ No open clarifications.
 | Principle | Check | Status |
 |---|---|---|
 | I. Laravel for Rust in production | The server decides what a record needs, makes orders and keeps photos. The app asks early and works offline | Pass |
-| II. Append-only, tamper-evident | Photos of a sale are rows that never change, and are in the hash-chained history. Only files and names are erased, by one rule. The time of a photo uses a span from the tablet | Pass, two deviations justified below |
+| II. Append-only, tamper-evident | Photos of a sale are rows that never change, and are in the hash-chained history. Only files and names are erased, by one rule. The time of a photo uses a span from the tablet | Pass, two deviations justified under [Complexity Tracking](#complexity-tracking) |
 | III. Machines are the witness | Tracked services stay out of sold against counted; no cycle is touched | Pass |
 | IV. Adapters and profiles | Not touched | Pass |
 | V. Test-first | 47 scenarios, each with a test named after it, written first and seen failing | Pass (planned) |
@@ -66,24 +66,13 @@ No open clarifications.
 | VII. Laravel structure and SOLID | See "Design principles" | Pass |
 | Security constraints | Only the owner changes settings; photos need a sign-in, are not public and not cached; files are checked by content; sealed on the tablet | Pass |
 
-**Post-design re-check (after Phase 1, and again on 2026-12-26)**: Pass, with two justified deviations. Six points
-looked at again:
+**Post-design re-check (after Phase 1, and again on 2026-12-26)**: Pass, with two deviations from principle II,
+justified under [Complexity Tracking](#complexity-tracking). Four more points looked at again:
 
 - The server believes the tablet about which settings it had (principle I). FR-020 needs this, because nobody else
   knows. The statement is kept in the history, where it can be compared with the changes of the settings (research R3).
 - Files and names are erased, though sales are append-only (principle II). The rows, fingerprints and counts stay, and
   no figure is worked out from what is erased (research R5, R16).
-- **Deviation, principle II**: the time of a photo needs a span measured by the tablet, also for a sale made with a
-  connection. The constitution allows a time from the device only for records made without one. No server sees the
-  moment a photo is taken, and AS5-1 asks for it. The date is still the server's: it is the time of the sale less the
-  span, and the span comes from the clock that runs since the tablet started, which nobody can set. It is bounded, is
-  never after the sale, and nothing is worked out from it. When the time of the sale is not certain, that of its photos
-  is marked "Time not certain" too (research R4).
-- **Deviation, principle II**: a correction needs the approving owner and a reason. An attendant changes a photo without
-  either, as long as the work has not started. No amount, stock, run or check depends on a photo. The sale's own rows do
-  not change: each change is a new entry in the hash-chained history with who, when and which device, the old photo is
-  kept as long as the others, and the owner sees both without asking. Waiting for an approval would leave the blurred
-  photo of a thing whose owner is still at the counter. The owner of the shop asked for it (research R22).
 - The stages are worked out in both Rust and Kotlin, as since 014. Both read the same cases from one file (research
   R14).
 - The app asks for a missing photo or name before recording. It is a help: the server checks again (principle I).
@@ -121,20 +110,23 @@ specs/021-service-photos/
 ### Source Code (repository root)
 
 ```text
-database/migrations/                     # edited: pos, queue; new: service photos
+database/migrations/                     # edited: pos, queue, phone records; new: service photos
 src/
 ├── config/                              # edited: filesystems, wattlark (the disk)
 ├── models/
 │   ├── catalogue_item.rs                # edited: the three settings
 │   ├── asks.rs                          # new: no, optional, required; the start by kind; the strictest
 │   ├── service_photo.rs                 # new: the photo, its file, the policy
+│   ├── sale.rs                          # edited: what a line and a part asked for
 │   └── sale/sold_items.rs               # edited (018): `tracked`
 ├── actions/
 │   ├── catalogue_items.rs               # edited: save and record the settings
 │   ├── sale_asks.rs                     # new: does a sale have what was asked
 │   ├── sales.rs, orders.rs              # edited: save photos; when an order is made
+│   ├── sale_photos.rs                   # new: the photos named in a sale
 │   ├── service_photos.rs                # new: a file arrives
 │   ├── photo_changes.rs                 # new: one photo added, replaced or removed after the sale
+│   ├── phone_records/                   # edited: the kind `photos`
 │   ├── queue_steps/                     # edited: started, finished, undo by part
 │   └── rebuild/                         # edited: lists, the start of the settings, the folder
 ├── services/
@@ -154,8 +146,8 @@ src/
     ├── requests/                        # edited: catalogue, sales, records/sales, records/queue;
     │                                    # new: order_photos, records/photos
     └── resources/                       # edited: catalogue, sales, app_sales, app_orders, orders,
-                                         # unpaid_orders, held_contents, history, labels;
-                                         # new: photo_changes
+                                         # unpaid_orders, held_contents, history, labels, sale_lines,
+                                         # sold_items, order_pages; new: app_photos, photo_changes
 resources/js/
 ├── pages/                               # edited: Catalogue, Counter, Queue/Index, Queue/Order, Queue/Unpaid
 ├── components/
@@ -166,23 +158,25 @@ resources/js/
 │   ├── LinePhotos.tsx                   # new: add and skip in a row, at the Counter and in the Queue
 │   ├── PhotoChanges.tsx                 # new: changed after the sale
 │   ├── QueueParts.tsx, ReleasedGroup.tsx                           # new
-│   └── ItemForm, ItemRows, ItemCards, ItemTable, SaleForm, SaleLineFields, NameField, SaleList,
+│   └── Bought, ItemForm, ItemRows, ItemCards, ItemTable, SaleForm, SaleLineFields, NameField, SaleList,
 │       QueueGroups, OrderRow, OrderSheet, OrderSteps, StageSign, LoadSteps, ReleaseForm,
 │       HeldRecordCard                                              # edited
-├── lib/                                 # new: asks; edited: queue, labels
+├── lib/                                 # new: asks, linePhotos; edited: queue, labels
 └── types/                               # edited: index, queue
 android/app/src/main/java/app/wattlark/attendant/
 ├── api/                                 # edited: Dto, Orders
 ├── sale/Asks.kt                         # new: what a sale still needs, as on the server
 ├── photos/                              # new: DraftPhotos, ServicePhotoStore, SmallPhotos, PhotoChanges
 │                                        # edited: PhotoSender, PhotoFiles, SmallerPicture
-├── queue/                               # edited: OrderReplay, ShownQueue, OrderEdits
+├── queue/                               # edited: OrderReplay, ShownQueue, OrderEdits, SoldItems
 ├── records/                             # edited: Entry, ShopDb
 ├── ui/camera/                           # new: the camera of ui/pay, for both uses
-├── ui/components/                       # edited: SaleLine, SaleSheet; new: ServicePhotos, ItemPhotos
+├── ui/components/                       # edited: SaleLine, SaleSheet; new: ServicePhotos, ItemPhotos,
+│                                        # SoldPhotos
+├── ui/shift/                            # edited: SoldSheet
 ├── ui/sale/                             # edited: SaleScreen; new: SalePhotos beside its view model
 └── ui/queue/                            # edited: QueueScreen, OrderRow, OrderSheet, OrderStatus, ReleaseSheet,
-                                         # StageName; new: ReleasedGroup
+                                         # StageName; new: ReleasedGroup, OrderPhotos
 tests/f021_*.rs, tests/f021_common/      # new; tests/parity.rs lists 021
 tests/fixtures/{queue_orders,sale_asks,sold_items}.json  # edited: read by the Rust and the Kotlin tests
 ```
@@ -240,3 +234,12 @@ The server and app version 8 go to the shop together.
 | FR-026 | research R9; owner-web "The Counter" |
 | FR-028 | research R11, R21; app-ui "The numbered items"; owner-web "The Counter" |
 | FR-030 | research R22, R24; owner-web "An order and a sale" |
+
+## Complexity Tracking
+
+Deviations from the constitution:
+
+| Deviation | Why needed | Simpler way rejected because |
+|---|---|---|
+| Principle II: the time of a photo needs a span measured by the tablet, also for a sale made with a connection (research R4) | AS5-1 asks when a photo was taken, and no server sees that moment. The date is still the server's: the time of the sale less the span. The span is bounded, comes from the clock that runs since the tablet started, which nobody can set, and nothing is worked out from it. When the time of the sale is not certain, that of its photos is marked so too | The time of the sale for each photo would be wrong by up to a day; the tablet's own date can be set by anyone |
+| Principle II: an attendant changes a photo without the approving owner and a reason, until the work starts (research R22) | No amount, stock, run or check depends on a photo. The sale's own rows do not change: each change is a new entry in the hash-chained history with who, when and which device, the old photo is kept as long as the others, and the owner sees both without asking. The owner of the shop asked for it on 2026-12-26 | Waiting for an approval leaves the blurred photo of a thing whose owner is still at the counter |

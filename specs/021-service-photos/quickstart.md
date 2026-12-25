@@ -90,7 +90,7 @@ no name is offered.
    required one cannot be removed (AS4-13, AS4-14). Do the same in the owner's Queue.
 8. Start it: only looking is left. Undo: the buttons are back (AS4-15).
 9. Turn the connection off and replace a photo. Start the order on the owner's page, then turn the connection on: the
-   change waits for the owner (AS4-16).
+   change waits for the owner (AS4-16). Undo the start and accept the change: the new photo is there.
 
 **US5, looking back.** Open a sale as the owner. Each photo has its numbered item, its time and "The photo taken for
 this sale". Change one byte of the file in `data/check/service-photos` and open it again: it says that the file was

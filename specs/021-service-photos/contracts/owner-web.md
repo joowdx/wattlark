@@ -85,7 +85,17 @@ this one."
 
 | Route | Does |
 |---|---|
-| `POST /orders/{order}/photos` | one change: `line`, `part`, `piece`, `removes`, `adds` as [in the app's record](attendant-api.md#kind-photos-in-post-records), `adds` being the fingerprint of a draft. Owner only, stopped while the history does not match, back to the page with the order as it is now |
+| `POST /orders/{order}/photos` | one change: `line`, `part`, `piece`, `removes`, `adds` as [in the app's record](attendant-api.md#kind-photos-in-post-records), `adds` being the fingerprint of a draft, and `submit_key`, so that the same click sent twice is one change. Owner only, stopped while the history does not match, back to the page with the order as it is now |
+
+The time of a photo added here is the time of the change. The large view of one that is refused closes, the row shows
+the order as it is now, and the reason is on the row:
+
+| Refused | It says |
+|---|---|
+| `photos_locked`, `photos_full` | as in [the app](app-ui.md#an-order-and-the-sheet-of-a-sale) |
+| `photo_changed` | "This photo was already changed." |
+| `photo_needed` | "This item needs a photo. Replace this one instead." |
+| `photo_gone` | "Choose this photo again." |
 
 ## An order and a sale
 
@@ -98,17 +108,21 @@ Sales have the numbered rows of the Counter, to look at only.
 - The name on the bag is shown with the order, as today. A sale without an order shows it in the same place: "Name on
   the bag: Ana". The message after a sale at the Counter has it too. After 30 days it is gone.
 - A single item without a required photo has a sign: "No photo: camera did not work", "No photo: tablet was full" or "No
-  photo: skipped". The list of sales has it too, so the owner need not open each sale.
+  photo: skipped". The list of sales has it too, so the owner need not open each sale. The
+  sign goes when a photo is added to that item later.
 - A sale whose photos were erased says "2 photos, erased on 24 January".
 - There is no button to replace or remove one here; that is in the Queue.
 - **Changed after the sale**, below the items, when there is a change: the last one first, each with the old picture
   (for an added one the new picture), "Photo added", "Photo replaced" or "Photo removed", the item "Helmet cleaning 1",
   who, on which device and when, and "Arrived later" as with the steps. The old picture opens large too.
+  One made after the start, by [the steps known now](../data-model.md#when-photos-can-change), says "The work had already
+  started."
 - A record that waits for the owner's decision says on each line "2 photos, not sent yet", "No photo, though one was
   required", or the sign of its reason, and "No name, though one was required". Its photos come after the decision.
 - A change of a photo that waits says "Photo added to Helmet cleaning 1 of order 253", or replaced or removed, with who
-  and when, and why it waits: "The work had already started.", "This photo was already changed." or "This item already
-  had 5 photos." Accepting tries it again.
+  and when, and why it waits: "The work had already started.", "This photo was already changed.", "This item already
+  had 5 photos." or "It was the only photo of an item that needs one." Accepting tries it again with the order as it is
+  then. When the work has started, it says "Undo the start first, then accept."
 
 | Route | Who |
 |---|---|
