@@ -1,8 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import Empty from '@/components/Empty';
+import FormError from '@/components/FormError';
+import type { FormErrors } from '@/components/FormError';
 import MachineSelect from '@/components/MachineSelect';
+import Marked from '@/components/Marked';
 import {
     OverlayBody,
     OverlayDone,
@@ -15,7 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useOverlay } from '@/hooks/useOverlay';
 import { plugs } from '@/lib/routes';
-import { counted } from '@/lib/setup';
+import { canTakePlug, counted } from '@/lib/setup';
 import type {
     FoundPlug,
     Machine,
@@ -45,6 +47,8 @@ export default function FoundPlugs({
     const { busy, leave } = useOverlay();
     /** The machine chosen for each plug, by its MAC address. */
     const [chosen, setChosen] = useState<Record<string, string>>({});
+    /** Why a plug was not added, by its MAC address. */
+    const [refused, setRefused] = useState<Record<string, FormErrors>>({});
     const summary = useRef<HTMLParagraphElement>(null);
 
     const deviceOf = ({ mac }: FoundPlug) => devices.find((d) => d.mac === mac);
@@ -53,7 +57,7 @@ export default function FoundPlugs({
     const fresh = scan.found.filter(
         (f) => f.driver !== null && !isRegistered(f),
     );
-    const free = machines.filter((m) => m.active && m.device_id === null);
+    const free = machines.filter(canTakePlug);
     /** The machine chosen for a plug, unless it got another plug meanwhile. */
     const choiceOf = ({ mac }: FoundPlug) =>
         free.some((m) => m.id === chosen[mac]) ? chosen[mac] : '';
@@ -110,6 +114,12 @@ export default function FoundPlugs({
                                                 [f.mac]: id,
                                             })
                                         }
+                                        onRefused={(errors) =>
+                                            setRefused({
+                                                ...refused,
+                                                [f.mac]: errors,
+                                            })
+                                        }
                                     />
                                 ) : isRegistered(f) ? (
                                     <RegisteredPlug
@@ -120,6 +130,7 @@ export default function FoundPlugs({
                                                 m.id ===
                                                 deviceOf(f)?.machine_id,
                                         )}
+                                        refused={refused[f.mac]}
                                     />
                                 ) : (
                                     <UnsupportedPlug key={f.mac} plug={f} />
@@ -151,18 +162,26 @@ export default function FoundPlugs({
 function RegisteredPlug({
     plug,
     machine,
+    refused,
 }: {
     plug: FoundPlug;
     machine?: Machine;
+    /** It was registered meanwhile, so adding it here was refused. */
+    refused?: FormErrors;
 }) {
     return (
         <Row
             data-mac={plug.mac}
             picture={<PlugPicture machine={machine} />}
             title={
-                <Named mark={<Badge variant="outline">Registered</Badge>}>
+                <Marked mark={<Badge variant="outline">Registered</Badge>}>
                     {machine?.name ?? 'Not assigned'}
-                </Named>
+                </Marked>
+            }
+            below={
+                refused && (
+                    <FormError errors={{ _form: refused.mac, ...refused }} />
+                )
             }
         >
             <Details plug={plug} />
@@ -190,6 +209,7 @@ function NewPlug({
     machines,
     machine,
     onChoose,
+    onRefused,
 }: {
     plug: FoundPlug;
     shopId: string;
@@ -197,6 +217,7 @@ function NewPlug({
     machines: Machine[];
     machine: string;
     onChoose: (machine: string) => void;
+    onRefused: (errors: FormErrors) => void;
 }) {
     const sent = {
         mac: plug.mac,
@@ -210,15 +231,16 @@ function NewPlug({
             data-mac={plug.mac}
             picture={<PlugPicture />}
             title={
-                <Named mark={<Badge variant="secondary">New</Badge>}>
+                <Marked mark={<Badge variant="secondary">New</Badge>}>
                     Not registered
-                </Named>
+                </Marked>
             }
             below={
                 <OverlayPart
                     form={plugs.store.form(shopId)}
                     save="Add this plug"
                     saving="Adding…"
+                    onRefused={onRefused}
                 >
                     {({ errors }) => (
                         <>
@@ -244,15 +266,6 @@ function NewPlug({
         >
             <Details plug={plug} />
         </Row>
-    );
-}
-
-function Named({ mark, children }: { mark: ReactNode; children: string }) {
-    return (
-        <span className="flex flex-wrap items-center gap-2">
-            {children}
-            {mark}
-        </span>
     );
 }
 

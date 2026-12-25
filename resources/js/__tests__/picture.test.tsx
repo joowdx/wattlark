@@ -44,12 +44,14 @@ function card(kind: string, code: string, watts = 900) {
     render(
         <MachineCard
             name="Machine 1"
+            href="/readings"
             kind={kind}
             status={{ code, since_ms: 0 }}
             watts={watts}
             nowMs={60_000}
             tz="UTC"
             strip={[]}
+            cyclesToday={0}
         />,
     );
 

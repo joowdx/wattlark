@@ -71,7 +71,7 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
     assert_eq!(found[0].registered_device_id, None);
 
     let m = Machine::factory().recycle(&k.shop).create().await.unwrap();
-    let plug = plug_registrations::register(
+    let (plug, _) = plug_registrations::register(
         k.owner,
         k.shop.id,
         new_plug(account.id, Some(m.id)),

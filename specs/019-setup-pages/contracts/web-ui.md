@@ -80,6 +80,7 @@ The MAC address has the hint "Printed on the plug and shown in the Tapo app."
 - Account, only when the shop has more than one; then IP address (optional) with its hint.
 - Scan the network and Cancel. While it runs the button says "Scanning…", and the form cannot be closed or sent again.
 - A refusal is beside its field, or in the form when the field is not shown, and what was typed stays.
+- The scan ended but its result did not come with the page: "The result was lost. Scan again.", above the fields.
 
 **New password for {login}**, when the plugs refuse the account's password
 

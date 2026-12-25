@@ -28,13 +28,14 @@ pub struct Registry<'a> {
     pub recorder: &'a Recorder,
 }
 
+/// Registers the plug, and fits it to the machine it was given, which comes back with it.
 pub async fn register(
     actor: Uuid,
     shop: Uuid,
     new: NewPlug,
     with: Registry<'_>,
     now_ms: i64,
-) -> laravel::Result<Plug> {
+) -> laravel::Result<(Plug, Option<Machine>)> {
     let Some(driver) = with.drivers.driver(&new.driver) else {
         return Err(Refusal::error(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -46,7 +47,7 @@ pub async fn register(
     let found = with.scans.found(shop, &new.mac);
     let model = found.as_ref().map(|f| f.model.clone());
     let ip = new.ip.clone().or_else(|| found.map(|f| f.ip));
-    let (plug, touched) = transaction::write(async || {
+    let (plug, machine, touched) = transaction::write(async || {
         let account = Account::find(new.account_id)
             .await?
             .filter(|a| a.shop_id == shop)
@@ -114,11 +115,11 @@ pub async fn register(
             data: Value::Object(data),
         })
         .await?;
-        Ok((plug, touched))
+        Ok((plug, machine, touched))
     })
     .await?;
     for id in touched {
         with.recorder.reload(id).await?;
     }
-    Ok(plug)
+    Ok((plug, machine))
 }

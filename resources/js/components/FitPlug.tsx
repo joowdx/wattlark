@@ -26,15 +26,22 @@ export default function FitPlug({
     onClose: () => void;
 }) {
     const labels = useLabels();
-    const [plugId, setPlugId] = useState(from.plugId);
-    const [machineId, setMachineId] = useState(from.machineId);
     const inOrder = [
         ...machines.filter((m) => !m.device),
         ...machines.filter((m) => m.device),
     ];
+    const [plugId, setPlugId] = useState(from.plugId ?? plugs[0]?.id);
+    const [machineId, setMachineId] = useState(from.machineId ?? inOrder[0].id);
+    const [replaced, setReplaced] = useState(0);
     // Either may be gone since it was chosen: another plug or machine takes its place.
     const plug = plugs.find((p) => p.id === plugId) ?? plugs[0];
     const machine = inOrder.find((m) => m.id === machineId) ?? inOrder[0];
+
+    if (plug?.id !== plugId || machine.id !== machineId) {
+        setPlugId(plug?.id);
+        setMachineId(machine.id);
+        setReplaced(replaced + 1);
+    }
 
     return (
         <FormOverlay title="Fit a plug" onClose={onClose}>
@@ -43,6 +50,7 @@ export default function FitPlug({
                 save="Fit the plug"
                 saving="Fitting…"
                 unchanged={!plug}
+                replaced={replaced}
             >
                 {({ errors }) => (
                     <>

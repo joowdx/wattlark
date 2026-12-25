@@ -201,7 +201,9 @@ impl Rig {
             scans: &self.scans,
             recorder: &self.recorder,
         };
-        plug_registrations::register(self.owner.id, shop, new, with, self.now()).await
+        let (plug, _) =
+            plug_registrations::register(self.owner.id, shop, new, with, self.now()).await?;
+        Ok(plug)
     }
 
     /// Scans the shop's LAN, then registers the plug with `mac`.

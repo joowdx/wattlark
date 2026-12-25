@@ -1,4 +1,5 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -10,7 +11,15 @@ import FormOverlay from '@/components/FormOverlay';
 import FoundPlugs from '@/components/FoundPlugs';
 import Plugs from '@/pages/Plugs';
 import type { Account, FoundPlug, Machine, PlugRow } from '@/types';
-import { account, inShop, machine, many, plug, wideWindow } from './setupPages';
+import {
+    account,
+    inShop,
+    machine,
+    many,
+    plug,
+    server,
+    wideWindow,
+} from './setupPages';
 
 // Setup › Plugs (019 contracts/web-ui.md "The Plugs page").
 
@@ -193,6 +202,22 @@ describe('finding and adding plugs', () => {
         expect(screen.getByLabelText('Account')).toBeTruthy();
     });
 
+    it('f019 AS3-3 a result that got lost is said on the form, as it was', () => {
+        show([liza]);
+        press('Scan the network');
+        const form = within(screen.getByRole('dialog'));
+        const address = () =>
+            form.getByLabelText<HTMLInputElement>('IP address (optional)');
+        fireEvent.change(address(), { target: { value: '192.168.1.24' } });
+        fireEvent.click(form.getByRole('button', { name: 'Scan the network' }));
+        act(() => server.save({}));
+
+        expect(form.getByRole('alert').textContent).toBe(
+            'The result was lost. Scan again.',
+        );
+        expect(address().value).toBe('192.168.1.24');
+    });
+
     it('f019 AS3-7 adding by hand says where the MAC address is', () => {
         show([liza]);
         press('Add by hand');
@@ -233,7 +258,7 @@ describe('the plugs a scan found', () => {
     const spare = machine({ id: 'm3', name: 'Dryer 3', device_id: null });
     const onWasher = plug({ mac: `${MAC}1`, machine_id: 'm1' });
 
-    const list = (
+    const drawn = (
         plugsFound: FoundPlug[],
         {
             devices = [],
@@ -244,23 +269,24 @@ describe('the plugs a scan found', () => {
             machines?: Machine[];
             target?: string | null;
         } = {},
-    ) =>
-        render(
-            <FormOverlay title="Plugs found" onClose={() => {}}>
-                <FoundPlugs
-                    shopId="shop-1"
-                    scan={{
-                        at_ms: 1_700_000_000_000,
-                        account_id: 'a1',
-                        target,
-                        found: plugsFound,
-                    }}
-                    devices={devices}
-                    machines={machines}
-                    onAgain={() => {}}
-                />
-            </FormOverlay>,
-        );
+    ) => (
+        <FormOverlay title="Plugs found" onClose={() => {}}>
+            <FoundPlugs
+                shopId="shop-1"
+                scan={{
+                    at_ms: 1_700_000_000_000,
+                    account_id: 'a1',
+                    target,
+                    found: plugsFound,
+                }}
+                devices={devices}
+                machines={machines}
+                onAgain={() => {}}
+            />
+        </FormOverlay>
+    );
+    const list = (...given: Parameters<typeof drawn>) =>
+        render(drawn(...given));
     const rowOf = (n: number) =>
         within(document.querySelector<HTMLElement>(`[data-mac$="0${n}"]`)!);
     /** The first line, which tells how the scan went. */
@@ -319,6 +345,23 @@ describe('the plugs a scan found', () => {
         expect(choices(2)).toEqual(['No machine yet', 'Dryer 3']);
         choose('No machine yet');
         expect(choices(1)).toEqual(['No machine yet', 'Dryer 2', 'Dryer 3']);
+    });
+
+    it('f019 AS3-4 a plug registered meanwhile says why it was not added', () => {
+        const both = [found(1), found(2)];
+        const { rerender } = list(both);
+        fireEvent.click(rowOf(1).getByRole('button'));
+        // The page comes with the refusal, and has the plug by then.
+        rerender(drawn(both, { devices: [onWasher] }));
+        act(() =>
+            server.refuse({ _code: 'mac_taken', mac: 'Already registered.' }),
+        );
+
+        expect(rowOf(1).getByText('Registered')).toBeTruthy();
+        expect(rowOf(1).getByRole('alert').textContent).toBe(
+            'Already registered.',
+        );
+        expect(rowOf(2).queryByRole('alert')).toBeNull();
     });
 
     it('f019 AS3-5 nothing found: why, and what to do about it', () => {

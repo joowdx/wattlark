@@ -29,6 +29,8 @@ type Props = {
     ask?: Question;
     /** There is nothing to save. */
     unchanged?: boolean;
+    /** Counts the times the page itself changed what is chosen, as when a choice is gone. */
+    replaced?: number;
     /** Nothing is left to fill in: the save button has the focus when the form appears. */
     ready?: boolean;
     onSaved?: SentTo['onSuccess'];
@@ -155,6 +157,7 @@ function SentForm({
     passwords = [],
     ask,
     unchanged = false,
+    replaced,
     ready = false,
     onSaved,
     onRefused,
@@ -175,7 +178,7 @@ function SentForm({
         return false;
     };
 
-    useKept(() => button.current!.form!);
+    useKept(() => button.current!.form!, replaced);
 
     return (
         <Form

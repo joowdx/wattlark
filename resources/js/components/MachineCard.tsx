@@ -21,9 +21,9 @@ const MIN_FULL_SCALE_W = 500;
 export type MachineCardProps = {
     name: string;
     /** `washer` or `dryer`, for its picture. */
-    kind?: string;
+    kind: string;
     /** The machine's readings page; the name links there. */
-    href?: string;
+    href: string;
     /** The machine's one status from the server (spec 009). */
     status: MachineStatus;
     /** The plug-level state code. */
@@ -40,12 +40,11 @@ export type MachineCardProps = {
     tz: string;
     /** Watts for each of the last 60 seconds, oldest first; `null` is a missed second. */
     strip: readonly (number | null)[];
-    /** Cycles started since local midnight; omitted where cycles are not shown. */
-    cyclesToday?: number | null;
+    /** Cycles started since local midnight. */
+    cyclesToday: number;
     /** The orders in it. */
     load?: MachineLoad | null;
     id?: string;
-    className?: string;
 };
 
 const LOOKS = {
@@ -80,7 +79,6 @@ export default function MachineCard({
     cyclesToday,
     load,
     id,
-    className,
 }: MachineCardProps) {
     const large = status.code === 'running';
     const machine = kind === 'dryer' ? 'dryer' : 'washer';
@@ -96,7 +94,6 @@ export default function MachineCard({
             className={cn(
                 'relative scroll-mt-4 overflow-hidden',
                 large ? LOOKS.large : LOOKS.small,
-                className,
             )}
         >
             <div
@@ -117,16 +114,12 @@ export default function MachineCard({
                             'max-w-[calc(100%-7.5rem)] text-[1.625rem] font-bold tracking-[-.035em]',
                     )}
                 >
-                    {href ? (
-                        <Link
-                            href={href}
-                            className="-my-2.5 inline-flex min-h-11 max-w-full items-center underline-offset-4 hover:underline"
-                        >
-                            <span className="truncate">{name}</span>
-                        </Link>
-                    ) : (
-                        name
-                    )}
+                    <Link
+                        href={href}
+                        className="-my-2.5 inline-flex min-h-11 max-w-full items-center underline-offset-4 hover:underline"
+                    >
+                        <span className="truncate">{name}</span>
+                    </Link>
                 </h3>
                 <div
                     className={cn(
@@ -138,23 +131,19 @@ export default function MachineCard({
                     <MachineStatusBadge status={status} nowMs={nowMs} tz={tz} />
                 </div>
 
-                {(status.cycle || cyclesToday != null) && (
-                    <div
-                        data-cycles
-                        className={cn(
-                            'mt-0.5 flex flex-col items-start gap-1 text-sm',
-                            quiet,
-                            large && 'max-w-[calc(100%-7.5rem)]',
-                        )}
-                    >
-                        {cyclesToday != null && (
-                            <span className="whitespace-nowrap">
-                                {cyclesTodayText(cyclesToday)}
-                            </span>
-                        )}
-                        {status.cycle && <CycleNotes cycle={status.cycle} />}
-                    </div>
-                )}
+                <div
+                    data-cycles
+                    className={cn(
+                        'mt-0.5 flex flex-col items-start gap-1 text-sm',
+                        quiet,
+                        large && 'max-w-[calc(100%-7.5rem)]',
+                    )}
+                >
+                    <span className="whitespace-nowrap">
+                        {cyclesTodayText(cyclesToday)}
+                    </span>
+                    {status.cycle && <CycleNotes cycle={status.cycle} />}
+                </div>
 
                 {load && (
                     <MachineOrders

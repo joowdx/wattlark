@@ -50,13 +50,9 @@ pub async fn store(
         scans: &scans,
         recorder: &recorder,
     };
-    let machine = input.machine_id;
     let new = input.try_into()?;
-    plug_registrations::register(user.id, shop.id, new, with, clock.wall_ms()).await?;
-    let machine = match machine {
-        Some(id) => Machine::find(id).await?,
-        None => None,
-    };
+    let (_, machine) =
+        plug_registrations::register(user.id, shop.id, new, with, clock.wall_ms()).await?;
     let added = match machine {
         Some(machine) => format!("Plug added to {}.", machine.name),
         None => "Plug added.".to_owned(),

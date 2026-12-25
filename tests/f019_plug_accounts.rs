@@ -117,7 +117,11 @@ async fn f019_sc005_the_accounts_page_is_gone_and_nothing_links_to_it(app: Appli
             continue;
         }
         let text = fs::read_to_string(&file).unwrap_or_default();
-        for link in ["/accounts#", "accounts.index", "pages/Accounts"] {
+        // The addresses of adding an account and saving its password are only where routes are.
+        let routes = file.starts_with(root.join("src/routes"))
+            || file.ends_with("resources/js/lib/routes.ts");
+        let address = if routes { "/accounts#" } else { "/accounts" };
+        for link in [address, "accounts.index", "pages/Accounts"] {
             assert!(!text.contains(link), "{} has {link}", file.display());
         }
     }

@@ -168,6 +168,8 @@ describe('MachineCard cycles', () => {
         render(
             <MachineCard
                 name="Washer 1"
+                kind="washer"
+                href="/readings"
                 status={{ code: 'running', since_ms: T0, cycle: notes }}
                 watts={500}
                 nowMs={T0 + 60_000}
@@ -186,6 +188,8 @@ describe('MachineCard cycles', () => {
         render(
             <MachineCard
                 name="Dryer 1"
+                kind="dryer"
+                href="/readings"
                 status={{ code: 'idle', since_ms: T0 }}
                 watts={3}
                 nowMs={T0}
@@ -203,6 +207,8 @@ describe('MachineCard cycles', () => {
         render(
             <MachineCard
                 name="Washer 1"
+                kind="washer"
+                href="/readings"
                 status={{
                     code: 'finished',
                     since_ms: T0 - 4 * 60_000,
@@ -234,6 +240,8 @@ describe('MachineCard cycles', () => {
         render(
             <MachineCard
                 name="Washer 2"
+                kind="washer"
+                href="/readings"
                 status={{
                     code: 'finished',
                     since_ms: T0 - 60_000,
@@ -243,6 +251,7 @@ describe('MachineCard cycles', () => {
                 nowMs={T0}
                 tz={TZ}
                 strip={[]}
+                cyclesToday={0}
             />,
         );
         const card = screen.getByRole('article', { name: 'Washer 2' });
@@ -261,6 +270,8 @@ describe('MachineCard cycles', () => {
             <>
                 <MachineCard
                     name="Washer 1"
+                    kind="washer"
+                    href="/readings"
                     status={{ code: 'running', since_ms: T0, cycle: notes }}
                     state="recording"
                     watts={10}
@@ -271,6 +282,8 @@ describe('MachineCard cycles', () => {
                 />
                 <MachineCard
                     name="Washer 2"
+                    kind="washer"
+                    href="/readings"
                     status={{ code: 'idle', since_ms: T0 }}
                     state="recording"
                     watts={2}
@@ -281,6 +294,8 @@ describe('MachineCard cycles', () => {
                 />
                 <MachineCard
                     name="Washer 3"
+                    kind="washer"
+                    href="/readings"
                     status={{ code: 'finished', since_ms: T0, cycle: notes }}
                     state="recording"
                     watts={2}

@@ -40,7 +40,7 @@ export default function Status({
     const tz = currentShop!.time_zone;
     const [fitting, setFitting] = useState<Fitting | null>(null);
 
-    useQueueNews(['machines']);
+    useQueueNews(['machines', 'unassigned']);
 
     const fitted = useMemo(
         () => machines.flatMap((m) => (m.device ? [m.device] : [])),
@@ -290,13 +290,17 @@ function Section({
 }
 
 /**
- * The machines that last went from one group to another. Such a card is a new element, so the
- * live region inside it says nothing; this gives the page what to say instead (009 FR-011).
+ * The machines that last went from one group to another, or from one problem to another. Such a
+ * card or row is a new element, so the live region inside it says nothing; this gives the page
+ * what to say instead (009 FR-011).
  */
 function useMoved(groups: Record<string, StatusMachine[]>) {
     const place = Object.fromEntries(
         Object.entries(groups).flatMap(([group, machines]) =>
-            machines.map((m) => [m.id, group]),
+            machines.map((m) => [
+                m.id,
+                needsLook(m.status) ? m.status.code : group,
+            ]),
         ),
     );
     const key = JSON.stringify(place);

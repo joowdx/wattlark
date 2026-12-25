@@ -59,6 +59,8 @@ describe('MachineCard', () => {
         render(
             <MachineCard
                 name="Washer 1"
+                kind="washer"
+                href="/readings"
                 status={{ code: 'idle', since_ms: NOW - 30 * MIN }}
                 state="recording"
                 watts={1234}
@@ -68,6 +70,7 @@ describe('MachineCard', () => {
                 nowMs={NOW}
                 tz={TZ}
                 strip={strip([10, 11])}
+                cyclesToday={0}
             />,
         );
         const card = screen.getByRole('article', { name: 'Washer 1' });
@@ -88,11 +91,14 @@ describe('MachineCard', () => {
         render(
             <MachineCard
                 name="Dryer 1"
+                kind="dryer"
+                href="/readings"
                 status={{ code: 'running', since_ms: NOW - MIN }}
                 watts={300}
                 nowMs={NOW}
                 tz={TZ}
                 strip={values}
+                cyclesToday={0}
             />,
         );
         const bars = screen

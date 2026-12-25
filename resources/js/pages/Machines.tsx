@@ -8,7 +8,7 @@ import Row from '@/components/Row';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { profileLabel } from '@/lib/profiles';
-import { setupLayout } from '@/lib/setup';
+import { canTakePlug, setupLayout } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { ItemKind, Machine, ProfileOption, SharedProps } from '@/types';
 
@@ -37,7 +37,7 @@ export default function Machines({
             ? machines.find((m) => m.id === open.edit)
             : undefined;
     const inUse = machines.filter((m) => m.active);
-    const noPlug = inUse.filter((m) => m.device_id === null).length;
+    const noPlug = machines.filter(canTakePlug).length;
 
     return (
         <>

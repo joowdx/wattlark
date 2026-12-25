@@ -3,6 +3,8 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeEventSource } from '@/__tests__/fakeEventSource';
 import CycleHistory from '@/components/CycleHistory';
+import { LiveShopProvider } from '@/hooks/useLiveShop';
+import { needsLook } from '@/lib/fixes';
 import { profileLabel } from '@/lib/profiles';
 import { machineReadings } from '@/lib/routes';
 import Status from '@/pages/Status';
@@ -12,7 +14,8 @@ import type { StatusDevice, StatusMachine } from '@/types/status';
 // 011 AS3-1: Status starts with the machines that are running, then the ones that are ready, then
 // the ones that need a look with what is wrong and what to do.
 
-const { CAUSES, CYCLES } = vi.hoisted(() => ({
+const { CAUSES, CYCLES, reload } = vi.hoisted(() => ({
+    reload: vi.fn(),
     CAUSES: {
         auth_failed: 'Plug refused the account password',
         plug_error: 'Plug answered with an error',
@@ -61,7 +64,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ children, ...link }: ComponentProps<'a'>) => (
         <a {...link}>{children}</a>
     ),
-    router: { reload: vi.fn() },
+    router: { reload },
 }));
 
 const NOW = Date.UTC(2026, 11, 24, 6, 0, 0);
@@ -176,6 +179,21 @@ const noted = {
     boundary_uncertain: true,
     profile_not_validated: true,
 } as const;
+
+/** The stream says the machine has another status. */
+function change(name: string, status: MachineStatus) {
+    act(() => {
+        FakeEventSource.last().open();
+        FakeEventSource.last().send('state', {
+            device_id: `d-${name}`,
+            machine_id: `m-${name}`,
+            state: needsLook(status) ? 'gap' : 'recording',
+            gap_cause: status.cause ?? null,
+            since_ms: status.since_ms,
+            status,
+        });
+    });
+}
 
 /** The rows of a part of the page. */
 function rows(title: string): HTMLElement[] {
@@ -532,6 +550,59 @@ describe('Status', () => {
         expect(container.querySelector('[data-moved]')?.textContent).toBe(
             'Washer 1: Running',
         );
+    });
+
+    it('f019 AS4-10 says it when a machine goes from one problem to another', () => {
+        const { container } = open([idle, offline]);
+        const status = {
+            code: 'no_reading',
+            cause: 'router_unreachable',
+            since_ms: NOW,
+        };
+        change('Dryer 1', status);
+
+        const said = container.querySelector('[data-moved]')?.textContent;
+        expect(said).toBe('Dryer 1: No reading');
+    });
+
+    it('f019 AS4-10 keeps the button of a row while machines leave and join it', () => {
+        const other = machine('Washer 1', 'washer', offline.status);
+        open([other, offline]);
+        const scan = () =>
+            screen.getByRole('link', { name: 'Scan the network' });
+        const button = scan();
+        button.focus();
+
+        change('Washer 1', { code: 'idle', since_ms: NOW });
+        expect(names(rows('Needs a look')[0])).toEqual(['Dryer 1']);
+        expect(scan()).toBe(button);
+
+        change('Washer 1', offline.status);
+        expect(names(rows('Needs a look')[0])).toHaveLength(2);
+        expect(scan()).toBe(button);
+        expect(document.activeElement).toBe(button);
+    });
+
+    it('f019 AS4-10 reads the plugs again with the machines they may be on', () => {
+        render(
+            <LiveShopProvider shopId="4">
+                <Status
+                    machines={[bare]}
+                    unassigned={[plug('d-spare')]}
+                    server_now_ms={NOW}
+                    threshold_ms={10_000}
+                />
+            </LiveShopProvider>,
+        );
+        act(() => {
+            FakeEventSource.last().open();
+            FakeEventSource.last().send('queue', { revision: 2 });
+        });
+
+        expect(reload.mock.lastCall?.[0].only).toEqual([
+            'machines',
+            'unassigned',
+        ]);
     });
 
     it('f014 AS5-5 shows the order in a machine by number and name', () => {

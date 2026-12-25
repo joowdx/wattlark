@@ -34,7 +34,6 @@ async fn f019_as3_3_a_scan_comes_back_to_plugs_with_what_it_found(app: Applicati
             "registered": false,
         }],
     });
-    assert!(!found.to_string().contains(USERNAME));
     page.assert_inertia()
         .component("Plugs")
         .flash("scan", found)

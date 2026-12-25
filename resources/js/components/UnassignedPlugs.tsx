@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import CauseText from '@/components/CauseText';
 import GapBadge from '@/components/GapBadge';
+import Marked from '@/components/Marked';
 import PlugPicture from '@/components/PlugPicture';
 import Row from '@/components/Row';
 import { ShopTime } from '@/components/ShopTime';
@@ -46,15 +47,21 @@ export default function UnassignedPlugs({
                     className="scroll-mt-4"
                     picture={<PlugPicture />}
                     title={
-                        <span className="flex flex-wrap items-center gap-2">
+                        <Marked
+                            mark={
+                                <span
+                                    aria-live="polite"
+                                    className="inline-flex"
+                                >
+                                    <GapBadge
+                                        state={plug.state}
+                                        word={plugStateText(labels, plug)}
+                                    />
+                                </span>
+                            }
+                        >
                             {plug.model ?? 'Plug'}
-                            <span aria-live="polite" className="inline-flex">
-                                <GapBadge
-                                    state={plug.state}
-                                    word={plugStateText(labels, plug)}
-                                />
-                            </span>
-                        </span>
+                        </Marked>
                     }
                     actions={
                         onFit ? (

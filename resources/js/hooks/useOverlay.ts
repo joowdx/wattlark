@@ -29,8 +29,11 @@ export function useOverlay(): Overlay {
     return overlay;
 }
 
-/** Has the overlay ask before it throws away what is typed in this form. */
-export function useKept(form: () => HTMLFormElement): void {
+/**
+ * Has the overlay ask before it throws away what is typed in this form. `replaced` changes when the
+ * page put something else in it, which is not a change by the owner.
+ */
+export function useKept(form: () => HTMLFormElement, replaced?: number): void {
     const { settle, forget } = useOverlay();
 
     useEffect(() => {
@@ -38,9 +41,9 @@ export function useKept(form: () => HTMLFormElement): void {
         settle(element);
 
         return () => forget(element);
-        // What a form holds is noted once, when it appears.
+        // What a form holds is noted when it appears, and not each time it is drawn.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [replaced]);
 }
 
 /** Everything a form would send, hidden fields set by React included; a file by its name. */

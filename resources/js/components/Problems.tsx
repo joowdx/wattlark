@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { fixFor } from '@/lib/fixes';
 import { cyclesTodayText } from '@/lib/labels';
 import { PANEL } from '@/lib/look';
-import { machineReadings, plugs } from '@/lib/routes';
+import { machineReadings } from '@/lib/routes';
+import { scanUrl } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 import type { StatusMachine } from '@/types/status';
@@ -75,13 +76,13 @@ function Problem({
     const [{ status, device }] = machines;
     const { advice, button } = fixFor(status, device?.account.login);
     const bare = status.code === 'no_plug';
-    const href = bare
-        ? `${plugs.index.url(currentShop!.id)}#scan`
-        : status.next?.href;
+    const href = bare ? scanUrl(currentShop!.id) : status.next?.href;
     const several = machines.length > 1;
 
+    // The two change places with the first machine that joins or leaves: their keys keep the focus.
     const why = (
         <div
+            key="why"
             className={cn(
                 'flex flex-wrap items-center gap-x-6 gap-y-3',
                 !several && 'flex-[2_1_22rem]',
@@ -118,6 +119,7 @@ function Problem({
     );
     const stopped = (
         <ul
+            key="stopped"
             className={cn(
                 'grid gap-x-6 gap-y-4',
                 several
@@ -144,8 +146,7 @@ function Problem({
                 several ? 'flex-col' : 'flex-wrap items-center',
             )}
         >
-            {several ? why : stopped}
-            {several ? stopped : why}
+            {several ? [why, stopped] : [stopped, why]}
         </li>
     );
 }

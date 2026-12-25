@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useState } from 'react';
+import type { ComponentProps, ReactNode, SubmitEvent } from 'react';
 import type {
     Account,
     Attendant,
@@ -15,12 +16,40 @@ import type {
 export const page = { props: {} as Partial<SharedProps> & Shared, flash: {} };
 type Shared = { errors?: Record<string, string> };
 
+type Refused = Record<string, string>;
+
+/** Answers the form sent last, as the server does. */
+export const server = {
+    refuse: (() => {}) as (errors: Refused) => void,
+    save: (() => {}) as (flash: object) => void,
+};
+
+function Form({
+    children,
+    onSuccess,
+    onError,
+}: {
+    children: (form: { errors: Refused; processing: boolean }) => ReactNode;
+    onSuccess?: (page: { flash: object }) => void;
+    onError?: (errors: Refused) => void;
+}) {
+    const [errors, setErrors] = useState<Refused>({});
+    const send = (e: SubmitEvent) => {
+        e.preventDefault();
+        server.refuse = (refused) => {
+            setErrors(refused);
+            onError?.(refused);
+        };
+        server.save = (flash) => onSuccess?.({ flash });
+    };
+
+    return (
+        <form onSubmit={send}>{children({ errors, processing: false })}</form>
+    );
+}
+
 export const inertia = {
-    Form: ({
-        children,
-    }: {
-        children: (form: { errors: object; processing: boolean }) => ReactNode;
-    }) => <form>{children({ errors: {}, processing: false })}</form>,
+    Form,
     Link: ({ children, ...link }: ComponentProps<'a'>) => (
         <a {...link}>{children}</a>
     ),

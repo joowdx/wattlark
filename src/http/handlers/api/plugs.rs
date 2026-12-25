@@ -39,6 +39,7 @@ pub async fn store(
         recorder: &recorder,
     };
     let new = input.try_into()?;
-    let plug = plug_registrations::register(user.id, shop.id, new, with, clock.wall_ms()).await?;
+    let (plug, _) =
+        plug_registrations::register(user.id, shop.id, new, with, clock.wall_ms()).await?;
     Ok(Created(PlugResource::load(plug).await?))
 }

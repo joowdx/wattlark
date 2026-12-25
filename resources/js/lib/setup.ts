@@ -8,6 +8,7 @@ import {
     plugs,
     shops,
 } from '@/lib/routes';
+import type { Machine } from '@/types';
 
 /** The pages of Setup in the order of their tabs (019 data-model.md "The seven pages"). */
 export const SETUP = {
@@ -63,6 +64,14 @@ export function setupLayout(page: SetupPage): PageLayout {
 
     return { title: name, section: 'setup', tint };
 }
+
+/** What opens the scan when it ends the address of Plugs; the server's next steps end in it too. */
+export const SCAN = '#scan';
+export const scanUrl = (shopId: string) => plugs.index.url(shopId) + SCAN;
+
+/** Whether a new plug can go on a machine: it is in use and has none. */
+export const canTakePlug = (machine: Machine) =>
+    machine.active && machine.device_id === null;
 
 /** "1 plug", "6 plugs". */
 export const counted = (count: number, one: string, many = `${one}s`) =>

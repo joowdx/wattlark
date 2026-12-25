@@ -11,7 +11,7 @@ import { accountPasswords, plugScans } from '@/lib/routes';
 import type { Account, Flash, Machine, PlugRow, ScanResult } from '@/types';
 
 type Stage =
-    | { at: 'form'; after?: 'password' | 'results' }
+    | { at: 'form'; after?: 'password' | 'results' | 'lost' }
     | { at: 'password' }
     | { at: 'results'; scan: ScanResult };
 
@@ -50,12 +50,15 @@ export default function ScanPlugs({
                     save="Scan the network"
                     saving="Scanning…"
                     ready={stage.after === 'password'}
-                    onSaved={({ flash }) =>
-                        setStage({
-                            at: 'results',
-                            scan: (flash as Flash).scan!,
-                        })
-                    }
+                    onSaved={({ flash }) => {
+                        // It is shown once, and another request may have been the one to get it.
+                        const { scan } = flash as Flash;
+                        setStage(
+                            scan
+                                ? { at: 'results', scan }
+                                : { at: 'form', after: 'lost' },
+                        );
+                    }}
                     onRefused={({ _code }) => {
                         if (_code === 'password_refused') {
                             setStage({ at: 'password' });
@@ -67,6 +70,13 @@ export default function ScanPlugs({
                             {stage.after === 'password' && (
                                 <Alert role="status">
                                     <AlertTitle>Password saved.</AlertTitle>
+                                </Alert>
+                            )}
+                            {stage.after === 'lost' && (
+                                <Alert variant="destructive">
+                                    <AlertTitle>
+                                        The result was lost. Scan again.
+                                    </AlertTitle>
                                 </Alert>
                             )}
                             {accounts.length > 1 ? (

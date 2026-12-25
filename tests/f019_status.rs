@@ -3,7 +3,7 @@
 
 mod common;
 
-use app::models::{AuditEntry, GapCause, Machine, Plug};
+use app::models::{Account, AuditEntry, GapCause, Machine, Plug};
 use app::services::{PlugLive, PollState};
 use common::plug_shop::{PlugShop, plug_shop};
 use common::{USERNAME, data, last_audit_of};
@@ -66,20 +66,37 @@ fn machine_of(page: &AssertablePage, id: Uuid) -> Value {
 async fn f019_as4_4_every_plug_on_status_names_its_account(app: Application) {
     let s = plug_shop(&app).await;
     let dryer = s.machine("Dryer 2").await;
-    let (fitted, spare) = (s.spare(true).await, s.spare(true).await);
+    let fitted = s.spare(true).await;
     let status = s.page("status");
     s.fit(&app, &status, &dryer, &fitted)
         .await
         .assert_redirect_to(&status);
+    let other = Account::factory()
+        .recycle(&s.k.shop)
+        .state(|a, _| a.username("other@example.com"))
+        .create()
+        .await
+        .unwrap();
+    let spare = Plug::factory()
+        .recycle(&s.k.shop)
+        .recycle(&other)
+        .create()
+        .await
+        .unwrap();
 
     let page = s.status(&app).await;
-    let account = json!({ "id": s.account.id, "login": USERNAME });
     let device = &machine_of(&page, dryer.id)["device"];
     assert_eq!(device["id"], json!(fitted.id));
-    assert_eq!(device["account"], account);
+    assert_eq!(
+        device["account"],
+        json!({ "id": s.account.id, "login": USERNAME })
+    );
     page.has_count("unassigned", 1)
         .equals("unassigned.0.id", spare.id)
-        .equals("unassigned.0.account", account);
+        .equals(
+            "unassigned.0.account",
+            json!({ "id": other.id, "login": "other@example.com" }),
+        );
 }
 
 #[laravel::test]
