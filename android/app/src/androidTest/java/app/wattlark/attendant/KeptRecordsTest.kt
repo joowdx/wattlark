@@ -10,13 +10,23 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.RecordOutcome
 import app.wattlark.attendant.api.RecordResult
 import app.wattlark.attendant.api.RecordsAnswer
+import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.device.DeviceStore
+import app.wattlark.attendant.device.DisplayStore
+import app.wattlark.attendant.device.KeystoreTokenCipher
+import app.wattlark.attendant.lock.ChosenPin
+import app.wattlark.attendant.lock.KeystorePinKey
+import app.wattlark.attendant.lock.TriedPin
+import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.NotSaved
 import app.wattlark.attendant.records.RecordState
@@ -30,6 +40,10 @@ import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
@@ -52,6 +66,7 @@ class KeptRecordsTest : ScreenTest() {
     fun remove() {
         open.forEach { it.close() }
         (0..kills).forEach { context.deleteDatabase("$name-$it.db") }
+        context.cacheDir.listFiles { file -> file.name.startsWith(name) }?.forEach { it.deleteRecursively() }
     }
 
     @Test
@@ -202,6 +217,76 @@ class KeptRecordsTest : ScreenTest() {
         gone(SemanticsMatcher("says what is kept") { node -> node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { "still kept" in it.text } })
     }
 
+    @Test
+    fun f017_as2_1_an_update_keeps_the_enrolment_and_the_sign_in(): Unit = runBlocking {
+        val server = shop.container.deviceStore.server.first()!!
+        installed { app ->
+            app.enrol(server, ENROLMENT)
+            app.session.start(sessionOf(ANA))
+            app.deviceStore.keepSession(app.session.active)
+        }
+
+        installed(ADDS_A_COLUMN) { app ->
+            assertEquals(Screen.Locked(ANA), app.screen.first { it != Screen.Loading })
+            assertEquals(server, app.deviceStore.server.first())
+            assertEquals("phone-token", app.deviceStore.deviceToken())
+            assertEquals("session-token", app.session.token)
+            assertEquals(listOf("p1" to "phone-token"), app.records.enrolments().map { it.phoneId to it.token })
+        }
+    }
+
+    @Test
+    fun f017_as2_2_the_same_pin_opens_the_app_after_an_update(): Unit = runBlocking {
+        installed { app -> assertEquals(ChosenPin.Kept, app.pins.choose("u1", "2580")) }
+
+        installed(ADDS_A_COLUMN) { app ->
+            assertEquals(TriedPin.Wrong(left = 4), app.pins.tryPin("u1", "0000"))
+            assertEquals(TriedPin.Right, app.pins.tryPin("u1", "2580"))
+        }
+    }
+
+    @Test
+    fun f017_as2_3_after_an_update_what_waited_is_sent_once(): Unit = runBlocking {
+        shop.answer("POST records/sale", TestShop.SALE)
+        installed { app ->
+            app.enrol(shop.container.deviceStore.server.first()!!, ENROLMENT)
+            val here = app.records.enrolments().single()
+            repeat(3) { app.records.wait(here, "a$it", content = """{"n":$it}""") }
+        }
+
+        installed(ADDS_A_COLUMN) { app ->
+            assertEquals(listOf("a0", "a1", "a2"), app.records.records.first().map { it.made.key })
+            repeat(2) { app.sendInBackground() }
+            assertEquals(3, shop.count("POST records/sale"))
+            assertEquals(0, app.records.records.first().size)
+        }
+    }
+
+    /**
+     * What [use] does in the app on this tablet, with all that it keeps where the last one kept it.
+     * [upgrades] are what a newer version adds to the database.
+     */
+    private suspend fun installed(vararg upgrades: (SQLiteDatabase) -> Unit, use: suspend (AppContainer) -> Unit) {
+        val running = SupervisorJob()
+        val scope = CoroutineScope(running + Dispatchers.IO)
+        val kept = { what: String -> PreferenceDataStoreFactory.create(scope = scope) { File(context.cacheDir, "$name-$what.preferences_pb") } }
+        opened(*upgrades).use { db ->
+            use(
+                AppContainer(
+                    DeviceStore(kept("device")),
+                    DisplayStore(kept("display")),
+                    db,
+                    db,
+                    PhotoFiles(File(context.cacheDir, "$name-photos"), KeystoreTokenCipher),
+                    SystemTabletClock(context),
+                    KeystorePinKey,
+                    scope = scope,
+                ),
+            )
+            running.cancelAndJoin()
+        }
+    }
+
     private fun opened(vararg upgrades: (SQLiteDatabase) -> Unit) = ShopDb(context, "$name-$kills.db", upgrades = ShopDb.UPGRADES + upgrades).also { open += it }
 
     /** The next one opened finds what is on the disk at this moment, as after the app was killed. */
@@ -237,6 +322,8 @@ class KeptRecordsTest : ScreenTest() {
     }
 
     private companion object {
+        val ANA = Ref("u1", "Ana")
+        val ENROLMENT = Enrolment("p1", "phone-token", "Counter 1", Ref("s1", "Main St"))
         val ADDS_A_COLUMN = { db: SQLiteDatabase -> db.execSQL("ALTER TABLE records ADD COLUMN note TEXT") }
         val CHANGES = Regex("""\b(delete|remove|edit|change|cancel|undo|discard|clear|send now|retry)\b""", RegexOption.IGNORE_CASE)
     }

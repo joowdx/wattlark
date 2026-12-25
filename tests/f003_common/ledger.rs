@@ -3,10 +3,10 @@
 
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ChainStatus, ItemKind, ItemPrice,
-    LineSpec, NewAuditEntry, Outcome, PaymentMethodVersion, Sale, Shift, Shop, User, VoidDecision,
-    VoidRequest,
+    LineSpec, NewAuditEntry, Outcome, PaymentMethodVersion, Sale, Shift, Shop, StockEntry, User,
+    VoidDecision, VoidRequest,
 };
-use app::services::{AuditGate, sales_ledger};
+use app::services::{AuditGate, sales_ledger, stock_ledger};
 use laravel::db;
 use laravel::model::create;
 use serde_json::Value;
@@ -54,6 +54,16 @@ pub async fn audit_catalogue(owner: &User, shop: &Shop) {
         );
         let entity = AuditEntity::PaymentMethod;
         record(owner, shop, entity, method.method_id, act, data).await;
+    }
+}
+
+/// Gives every stock entry of `shop`, as the factories stored them, the entry of the history that
+/// recording it would have written.
+pub async fn audit_stock(owner: &User, shop: &Shop) {
+    let entries = StockEntry::query().filter(StockEntry::shop_id.eq(shop.id));
+    for entry in entries.get().await.unwrap() {
+        let (data, act) = (stock_ledger::stock_data(&entry), AuditAction::Create);
+        record(owner, shop, AuditEntity::Stock, entry.id, act, data).await;
     }
 }
 

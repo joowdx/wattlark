@@ -148,19 +148,19 @@ from the web (quickstart steps 1 to 7).
 Behaviour should not change here. See each test fail once with the fault put in by hand: an enrolment dropped, a
 record dropped (plan, re-check).
 
-- [ ] T025 [P] [US2] Server tests in `tests/f017_updates.rs`: `f017_as2_4_…` a tablet's token, sign-in and address
+- [X] T025 [P] [US2] Server tests in `tests/f017_updates.rs`: `f017_as2_4_…` a tablet's token, sign-in and address
   work after a new start; `f017_as2_5_…` an app that is too old is told to update and works with the same token after
   it; `f017_as2_6_…` a removed device stays removed; `f017_sc003_…` five starts in a row, enrolled each time
-- [ ] T026 [P] [US2] Device tests in `$DEVICE/KeptRecordsTest.kt`: `f017_as2_1_…` enrolment and sign-in are read after
+- [X] T026 [P] [US2] Device tests in `$DEVICE/KeptRecordsTest.kt`: `f017_as2_1_…` enrolment and sign-in are read after
   `shop.db` was opened by a newer version; `f017_as2_2_…` the same PIN opens it; `f017_as2_3_…` each waiting record is
   kept and sent once
-- [ ] T027 [P] [US2] Unit test in `$UNIT/contact/ServerContactTest.kt`: `f017_as2_5_…` the request for an update
+- [X] T027 [P] [US2] Unit test in `$UNIT/contact/ServerContactTest.kt`: `f017_as2_5_…` the request for an update
   leaves the enrolment and the waiting records alone
-- [ ] T028 [US2] `android/scripts/update-check.sh`: on an emulator only, install versions 7 to 11 one over the other
+- [X] T028 [US2] `android/scripts/update-check.sh`: on an emulator only, install versions 7 to 11 one over the other
   with `adb install -r` and check enrolment, sign-in, PIN and 10 waiting records each time (quickstart M1). The
   version comes from a Gradle property that `android/app/build.gradle.kts` reads and that is 6 without it. It refuses
   a real device. Needs T024, T026
-- [ ] T029 [US2] Write in `README.md` how the app is updated: over the old one, never by removing it, signed with the
+- [X] T029 [US2] Write in `README.md` how the app is updated: over the old one, never by removing it, signed with the
   same key; and where the copy of the key lies (research R6). The copy itself is made at T055
 
 **Checkpoint**: M1 gives 0 enrolments and 0 lost records.

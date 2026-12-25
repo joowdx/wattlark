@@ -1,13 +1,20 @@
 package app.wattlark.attendant.contact
 
+import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Standing
+import app.wattlark.attendant.api.apiResponse
+import app.wattlark.attendant.session.SessionState
+import app.wattlark.attendant.wait
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -15,7 +22,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -23,6 +32,9 @@ import kotlin.time.Duration.Companion.seconds
 /** Research R15: asked every 3 seconds, given up after 2, shown as offline after 5. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ServerContactTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val waiting = MutableStateFlow(0)
     private val asked = mutableListOf<Long>()
     private var answer: suspend () -> ApiResult<Standing> = HERE
@@ -155,6 +167,27 @@ class ServerContactTest {
         val contact = contact()
         runCurrent()
         assertEquals(ServerState.TooOld, contact.state.value)
+    }
+
+    @Test
+    fun f017_as2_5_the_request_for_an_update_leaves_the_enrolment_and_what_waits() = runBlocking {
+        TestShop(folder.root).use { shop ->
+            val before = shop.container
+            before.records.wait(before.records.enrolments().single(), "a1")
+            repeat(5) { shop.server.enqueue(apiResponse(426, """{"message":"Update the app","code":"app_outdated"}""")) }
+
+            val onScreen = launch { before.keepContact() }
+            before.contact.state.first { it == ServerState.TooOld }
+            assertEquals(ApiResult.AppOutdated, before.call { me() })
+            onScreen.cancelAndJoin()
+
+            val updated = shop.started()
+            assertEquals("phone-token", updated.deviceStore.deviceToken())
+            assertEquals(before.deviceStore.server.first(), updated.deviceStore.server.first())
+            updated.session.state.first { it != SessionState.Unread }
+            assertEquals("session-token", updated.session.token)
+            assertEquals(listOf("a1"), updated.records.records.first().map { it.made.key })
+        }
     }
 
     @Test

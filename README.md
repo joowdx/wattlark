@@ -98,3 +98,19 @@ command line (needs JDK 17+ and the Android SDK with platform 37):
 cd android && ./gradlew assembleDebug
 cd android && ./gradlew lint testDebugUnitTest
 ```
+
+Update a device by installing the new app over the old one:
+
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+The device then stays enrolled and signed in, keeps its PIN, and still sends what waited. Never remove
+the app first: that takes all of it away, and the device has to be enrolled again. If Android refuses to
+install over the old app, it was signed with another key; do not remove it, build with the right key.
+
+The app is signed with this computer's debug key, `~/.android/debug.keystore`. A copy lies in the shop's
+data folder (`WATTLARK_DATA`), as `android-signing.keystore`. To build on another computer, put that copy
+in place of its own debug key first.
+
+`android/scripts/update-check.sh emulator-5554` tries five updates in a row on an emulator.

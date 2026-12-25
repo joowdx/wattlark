@@ -18,7 +18,8 @@ android {
         applicationId = "app.wattlark.attendant"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
+        // Another one only to try an update (scripts/update-check.sh).
+        versionCode = providers.gradleProperty("wattlark.versionCode").map(String::toInt).getOrElse(6)
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
