@@ -60,8 +60,8 @@ No open clarifications. One thing can only be known by trying: whether the owner
 
 **Post-design re-check (after Phase 1)**: Pass, no deviation. Four points looked at again:
 
-- The constitution says "plug" where it means any meter. Its words change with this feature, as version 4.0.1, and no rule does
-  (research R19).
+- The constitution says "plug" where it means any meter. Its words change with this feature, as version 4.0.1, and no
+  rule does (research R19).
 - A Shelly without a password can be switched by anyone on the network (principle III). The server cannot prevent that,
   so its details say so, and a switched off channel is recorded as before.
 - The sign-in over HTTP is a digest: the password itself is never sent (Security). It is read to memory only for the

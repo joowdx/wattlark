@@ -16,7 +16,7 @@ cargo test f022
 ```
 
 ```bash
-cargo test contract_meter_driver
+cargo test --test contract_meter_driver
 ```
 
 ```bash
@@ -66,8 +66,8 @@ sqlite3 -readonly data/check/check.db "SELECT r.channel_id, count(*) AS seconds,
 A new address (AS3-4), a lost network and a switched off meter (AS3-3) are proved with the simulated Shelly, so that
 the air conditioner is left alone.
 
-**US4**: With simulated meters: `cargo test browser_f022_channels`. By hand once somebody has a meter with clamps. Until
-then the page says "Not tried yet".
+**US4**: With simulated meters: `cargo test --test browser_f022_channels`. By hand once somebody has a meter with
+clamps. Until then the page says "Not tried yet".
 
 **An older shop**: Run `wattlark:rebuild` on a copy of a shop filled before this feature. All plugs are there as meters,
 with their machines and accounts, and the server reads them without a new password.

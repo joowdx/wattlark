@@ -263,9 +263,9 @@ plug's id. `tapo.p110m` becomes `tapo`. The changes are tested with the old data
 
 ## R19. The words of the constitution
 
-**Decision**: "Plug" becomes "meter" wherever the constitution means all meters, as version 4.0.1. No rule changes. The README,
-PRODUCT.md and the driver chapter of 001 follow. Older specs stay as they were written, with one line in 001 and 019
-that points here.
+**Decision**: "Plug" becomes "meter" wherever the constitution means all meters, as version 4.0.1. No rule
+changes. The README and PRODUCT.md follow. Older specs stay as they were written, with one line in 001 and 019 that
+points here.
 
 **Rationale**: The last assumption of the spec. A change of wording is a patch by the constitution's own rules.
 
