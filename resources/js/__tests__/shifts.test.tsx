@@ -191,10 +191,10 @@ describe('Shifts/Index', () => {
         expect(
             rows.map((r) => r.querySelector('a')?.getAttribute('href')),
         ).toEqual([
-            '/shops/shop-1/no-shift-sales/2026-12-03?owner=u-jude',
+            '/shops/shop-1/counter/2026-12-03?owner=u-jude',
             '/shifts/shift-2',
-            '/shops/shop-1/no-shift-sales/2026-12-01?owner=u-jude',
-            '/payment-methods/m-gcash/sales',
+            '/shops/shop-1/counter/2026-12-01?owner=u-jude',
+            '/methods/m-gcash/sales',
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
             (c) => (c.lastChild as ChildNode).textContent,
@@ -246,7 +246,7 @@ describe('Shifts/Index', () => {
 
         const opens = (figure: string) =>
             screen.getByRole('link', { name: figure }).getAttribute('href');
-        const sales = '/payment-methods/m-gcash/sales';
+        const sales = '/methods/m-gcash/sales';
         expect(opens('₱20.00')).toBe(`${sales}?shift=shift-2`);
         expect(opens('₱15.00')).toBe(`${sales}?day=2026-12-01&owner=u-jude`);
         expect(opens('₱35.00')).toBe(`${sales}?from=2026-12-01`);
@@ -359,7 +359,7 @@ describe('Shifts/NoShift', () => {
         expect(screen.getByText('₱95.00')).toBeTruthy();
         expect(
             screen.getByRole('link', { name: '₱20.00' }).getAttribute('href'),
-        ).toBe('/payment-methods/m-gcash/sales?day=2026-12-03&owner=u-jude');
+        ).toBe('/methods/m-gcash/sales?day=2026-12-03&owner=u-jude');
         expect(screen.getByText('₱40.00')).toBeTruthy();
     });
 });
@@ -432,7 +432,7 @@ describe('Orders paid later', () => {
     it('f014 AS8-7 a shift lists what was not paid when it closed, and what it took for earlier orders', () => {
         const sold = {
             id: 's1',
-            order: { id: 'o27', number: 27 },
+            order: { id: 'o27', number: 27, name: null },
             ts_ms: open.opened_ms,
             total: peso(14_000),
         } as Sale;

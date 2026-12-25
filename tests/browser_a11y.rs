@@ -162,7 +162,7 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
 
-    let list = format!("/shops/{}/items", f.shop);
+    let list = format!("/shops/{}/prices", f.shop);
     let mut wrong = Vec::new();
     for (width, height) in [PHONE, (768, 1024), DESKTOP] {
         tab.resize(width, height).await;
@@ -339,7 +339,7 @@ async fn f015_as6_5_a_refused_number_at_three_widths(app: Application) {
     };
     let axe = axe_source();
     let shop = Api::with_owner(&app).await.create_shop("Main").await;
-    let page = format!("/shops/{shop}/payment-methods");
+    let page = format!("/shops/{shop}/payments");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&page).await;
@@ -400,7 +400,7 @@ async fn f015_as9_2_the_question_of_deleting_reads_well(app: Application) {
         .create()
         .await
         .unwrap();
-    let page = format!("/shops/{}/payment-methods", shop.id);
+    let page = format!("/shops/{}/payments", shop.id);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&page).await;

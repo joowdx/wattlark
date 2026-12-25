@@ -33,7 +33,7 @@ setup_done, Authenticate, attendant_idle
 | POST | `/shops/{shop}/shifts` | `shifts::store` | `float` | `303` → counter | `409 shift_open` naming who has it (AS1-7); `float` amount errors |
 | POST | `/shifts/{shift}/sales` | `sales::store` | `submit_key`, `payment`, `version_id`, `reference`, `lines[]` (`item_id`, `machine_id`, `quantity`, `shown_minor`) | `303` → counter, flash "Recorded ₱…" ; a repeated `submit_key` gives the same redirect and stores nothing | `404` shift not the caller's open shift (AS1-6 shows the open form instead); `lines.N.machine_id` missing, wrong kind, inactive (AS1-4); `lines.N.item_id` retired or `price_changed` (R7); `reference` missing or `reference_used` naming the sale (AS1-3); `empty` when no line |
 | POST | `/shifts/{shift}/closing` | `shift_closings::store` | `counted` | attendant: logged out, `303` → `/login` with the closing summary flashed (AS5-3); owner: `303` → `/shifts/{shift}` | `counted` required (zero allowed); `404` for an attendant on another's shift |
-| POST | `/sales/{sale}/void-requests` | `void_requests::store` | `reason` | `303` back; for the owner the request is approved at once (FR-011) | `reason` required (AS3-4); `409 void_live` (AS3-5); `404` for an attendant outside their open shift (AS3-6) |
+| POST | `/sales/{sale}/voids` | `void_requests::store` | `reason` | `303` back; for the owner the request is approved at once (FR-011) | `reason` required (AS3-4); `409 void_live` (AS3-5); `404` for an attendant outside their open shift (AS3-6) |
 
 `version_id` and `reference` replaced the GCash reference in 015, which also adds the routes of payment methods:
 [its contract](../../015-payment-methods/contracts/owner-web.md).
@@ -50,14 +50,14 @@ setup_done, Authenticate, attendant_idle
 | POST | `/shops/{shop}/attendants` | `attendants::store` | `username`, `password`, `password_confirmation` | `303` → list | `username` taken (AS2-2), length; `password` rules, mismatch |
 | PATCH | `/users/{user}` | `attendants::update` | `enabled` | `303` → list; sessions end at once (AS2-3) | `404` for the owner's own user |
 | PUT | `/users/{user}/password` | `attendant_passwords::update` | `password`, `password_confirmation` | `303` → list, flash "Password changed" (AS2-4) | |
-| GET | `/shops/{shop}/items` | `catalogue_items::index` | — | `Catalogue` page | |
-| POST | `/shops/{shop}/items` | `catalogue_items::store` | `name`, `kind`, `price` | `303` → list | `name` taken; `price` (AS2-7) |
+| GET | `/shops/{shop}/prices` | `catalogue_items::index` | — | `Catalogue` page | |
+| POST | `/shops/{shop}/prices` | `catalogue_items::store` | `name`, `kind`, `price` | `303` → list | `name` taken; `price` (AS2-7) |
 | PATCH | `/items/{catalogue_item}` | `catalogue_items::update` | `name?`, `active?`, `price?` | `303` → list | as above |
 | GET | `/shops/{shop}/shifts` | `shifts::index` | query `attendant`, `from`, `to` | `Shifts/Index` page | bad dates → field errors |
 | GET | `/shifts/{shift}` | `shifts::show` | — | `Shifts/Show` page | |
-| GET | `/shops/{shop}/void-requests` | `void_requests::index` | — | `VoidRequests` page (pending first) | |
-| POST | `/void-requests/{void_request}/decision` | `void_decisions::store` | `outcome` (`approve`/`reject`), `note?` | `303` back | `409 decided` when it already has one |
-| GET | `/shops/{shop}/item-sales` | `item_sales::index` | query `from`, `to` | `ItemSales` page | |
+| GET | `/shops/{shop}/voids` | `void_requests::index` | — | `VoidRequests` page (pending first) | |
+| POST | `/voids/{void_request}/decision` | `void_decisions::store` | `outcome` (`approve`/`reject`), `note?` | `303` back | `409 decided` when it already has one |
+| GET | `/shops/{shop}/items` | `item_sales::index` | query `from`, `to` | `ItemSales` page | |
 | PATCH | `/shops/{shop}` | `shops::update` (005) | + `currency` | as 005 | `currency_locked` once the shop has a sale |
 
 Every path above is also listed in `resources/js/lib/routes.ts` (`tests/f005_routes.rs` compares

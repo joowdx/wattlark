@@ -345,7 +345,7 @@ async fn f014_fr030_an_order_paid_later_carries_no_method(app: Application) {
 async fn f014_fr036_an_attendant_never_sees_or_takes_on_the_web(app: Application) {
     let f = floor(&app).await;
     let order = f.sell_later(None, 1, 0).await;
-    let list = app.get(f.p.path("/unpaid-orders")).acting_as(&f.p.ana);
+    let list = app.get(f.p.path("/unpaid")).acting_as(&f.p.ana);
     list.await.assert_status(403);
     let url = format!("/orders/{}/payments", order.id);
     let body = json!({ "submit_key": laravel::str::random(32), "shift_id": null,

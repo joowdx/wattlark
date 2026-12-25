@@ -196,7 +196,7 @@ own commit.
 - [x] T043 [P] [US4] `$APP/test/java/app/wattlark/attendant/shop/ShopIconsTest.kt`: `f020_as4_3_…` another version is asked for once, the same one never,
   a background alone asks for no picture, null forgets it; `f020_as4_4_…` it is there without the server and after a restart; a 404 or
   a lost connection keeps the old one; a new enrolment forgets it
-- [ ] T044 [P] [US4] `$APP/androidTest/java/app/wattlark/attendant/ShopIconTest.kt`: `f020_as4_1_…` the card with the icon on each background, the code as
+- [x] T044 [P] [US4] `$APP/androidTest/java/app/wattlark/attendant/ShopIconTest.kt`: `f020_as4_1_…` the card with the icon on each background, the code as
   large as without it, also on the smallest tablet and with large letters; `f020_as4_2_…` sign-in and account sheet;
   `f020_as4_6_…` no icon, and one that cannot be read, change nothing
 
@@ -222,8 +222,11 @@ own commit.
   connection or a file (FR-013), and look for code that nothing uses any more. Needs T048
 - [ ] T052 Run every automated check of `specs/020-shop-icon/quickstart.md`, with nothing skipped, the image too. Then a review of the
   whole change by a fresh reader against `.specify/memory/constitution.md` and the contracts, and fix what it finds. Needs T049,
-  T050, T051
-- [ ] T053 Do steps 1 to 7 of `specs/020-shop-icon/quickstart.md` by hand on `wattlark-check`, and write the results into it. Needs T052
+  T050, T051. *Still open*: the image for linux/amd64 (with T010). Everything else is run and the review is done. Its one important finding is
+  fixed: an SVG that does not say its size is refused. Left as they are, all rare: the words when the disk is full; an SVG with colours for
+  light and dark, or one that moves, looks different on the tablet; the memory a 50,000,000 × 1 PNG takes; the words for an Illustrator SVG
+  with editing data; no test says which of two saves at the same moment counts
+- [x] T053 Do steps 1 to 7 of `specs/020-shop-icon/quickstart.md` by hand on `wattlark-check`, and write the results into it. Needs T052
 - [ ] T054 The owner's checks, SC-001, SC-003 and SC-008 of `specs/020-shop-icon/quickstart.md`. Needs T053
 
 ## Dependencies

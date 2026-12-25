@@ -12,6 +12,7 @@ import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
+import { orderTitle } from '@/lib/queue';
 import { orders } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { Sale, SharedProps, SaleLine } from '@/types';
@@ -52,10 +53,13 @@ export default function SaleList({
                             {sale.order && (
                                 <Link
                                     href={orders.show.url(sale.order.id)}
-                                    className="-my-2.5 inline-flex min-h-11 items-center"
+                                    className="-my-2.5 inline-flex min-h-11 items-center py-2.5"
                                 >
-                                    <Badge variant="outline">
-                                        Order {sale.order.number}
+                                    <Badge
+                                        variant="outline"
+                                        className="shrink wrap-anywhere whitespace-normal"
+                                    >
+                                        {orderTitle(sale.order)}
                                     </Badge>
                                 </Link>
                             )}

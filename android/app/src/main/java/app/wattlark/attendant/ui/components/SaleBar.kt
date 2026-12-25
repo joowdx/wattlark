@@ -50,7 +50,7 @@ fun SaleBar(lines: List<DraftLine>, count: Long, totalMinor: Long, currency: Str
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    lines.joinToString { it.item.name },
+                    lines.map { it.item.name }.distinct().joinToString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppColors.SecondaryOnColor,
                     maxLines = 1,

@@ -7,6 +7,7 @@ import { EarlierOrders } from '@/components/ShiftOrders';
 import SalesHeader from '@/components/SalesHeader';
 import SalesPicture from '@/components/SalesPicture';
 import StatTile from '@/components/StatTile';
+import { salesLayout } from '@/lib/sales';
 import type {
     EarlierPayment,
     MethodTotal,
@@ -81,8 +82,4 @@ export default function NoShiftSales({
     );
 }
 
-NoShiftSales.layout = {
-    title: 'Sales with no shift',
-    section: 'sales',
-    tint: '#4B2A86',
-};
+NoShiftSales.layout = salesLayout('shifts', 'Sales with no shift');

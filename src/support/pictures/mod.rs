@@ -37,6 +37,10 @@ pub enum PictureRefusal {
         "This SVG has text that is not turned into shapes, so each device would show it in another font. Turn it into shapes, or export it as PNG."
     )]
     SvgText,
+    #[error(
+        "This SVG does not say how large it is, so a browser would cut it. Export it with a width and a height, or export it as PNG."
+    )]
+    SvgSize,
     #[error("Choose a photo. An SVG is a drawing.")]
     Drawing,
     #[error("This kind of file cannot be used. Choose a JPEG, PNG, WebP or AVIF.")]

@@ -141,7 +141,7 @@ private fun KindTag(kind: CodeKind) = Text(
     stringResource(kind.label),
     style = MaterialTheme.typography.labelMedium,
     color = Ink,
-    modifier = Modifier.padding(top = 4.dp).background(Tag, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+    modifier = Modifier.padding(horizontal = Edge).padding(top = 4.dp).background(Tag, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
 )
 
 @Composable

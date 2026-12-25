@@ -1,4 +1,4 @@
-//! `GET /shops/{shop}/held-records`: what the shop's tablets sent that needs the owner's word
+//! `GET /shops/{shop}/held`: what the shop's tablets sent that needs the owner's word
 //! (013 AS6-4).
 
 use laravel::inertia::{self, Page, props};

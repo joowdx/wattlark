@@ -1,4 +1,4 @@
-//! `GET /shops/{shop}/unpaid-orders`: every order nobody has paid, the oldest first (014 FR-036).
+//! `GET /shops/{shop}/unpaid`: every order nobody has paid, the oldest first (014 FR-036).
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

@@ -49,11 +49,12 @@ Generated cases, in `cargo test f018`:
 |---|---|---|
 | M1 | The owner sets up Full: wash, dry, one of three detergents | under 2 minutes, no help (SC-001) |
 | M2 | Taps to change the detergent, with the sale open | 2 (SC-002) |
-| M3 | A shift with 200 sales on an emulator: tap one, read a price | under 5 seconds, also offline (SC-007) |
+| M3 | A shift with 200 sales on the tablet: tap one, read a price | under 5 seconds, also offline (SC-007) |
 
 ## By hand
 
-On a check server with its own data and an emulator.
+On a check server with its own data, and on the tablet with a build of its own (`app.wattlark.attendant.check018`)
+beside the shop's app.
 
 1. Prices, `Add item`, `Package`: add Wash and Dry. The price fills in. Type 130, add Folding: it stays 130 and says
    how much the items cost. `Use …` brings the sum back. (AS1-1 to AS1-4)
@@ -65,16 +66,16 @@ On a check server with its own data and an emulator.
    AS3-5, AS7-2)
 6. Shift: tap the sale. Lines, contents, total and payment are right. Its menu still works. (AS4-1 to AS4-3, AS4-7)
 7. Put Full in a sale, change its price and parts on the web, record: the app shows both changes first. (AS2-10)
-8. Switch the emulator offline. Sell Full with Tide, open the sale's sheet and the order. Change Full on the web. Go
-   online: the sale is stored as it was sold. (AS4-5, AS6-1, AS6-2)
+8. Stop the check server, so that the tablet is offline. Sell Full with Tide, open the sale's sheet and the order.
+   Change Full on the web. Go online: the sale is stored as it was sold. (AS4-5, AS6-1, AS6-2)
 9. Sell a Wash and a Hot wash together, then `Put in a machine`: it asks which. Two of the same: it does not. (AS7-3,
    AS7-4)
-10. Item totals: open Full's row, switch to By item. The totals are the same. (AS5-1 to AS5-4)
+10. Items, in Sales: open Full's row, switch to By item. The totals are the same. (AS5-1 to AS5-4)
 11. Approve the void of a sale with a package: its products are back. (AS2-9)
 12. The form, the Counter, the pick and the sheet at 360 px and 200 % font size, by keyboard, VoiceOver and TalkBack.
     (FR-028)
 
-Never on the shop's tablet or live data.
+Never in the shop's own app or on live data.
 
 ### Results
 
@@ -88,3 +89,27 @@ Never on the shop's tablet or live data.
   frame of the site (its bottom bar) crowds at 200 %; it is older than this feature.
 - Found and fixed on the way: unticked boxes and the chosen view were hard to see, washing was not offered first, the
   products of a choice were not in order of name, and at 200 % the rows of the form and the Counter were cut off.
+
+2026-12-25, the app on the owner's tablet (800 x 1340) with a build of its own, against the check server:
+
+- Steps 4 and 5: pass. One order with two washes and two dries names what was bought; Surf and Ariel were one lower
+  each.
+- Step 6: pass. The sheet has the lines, contents, total and payment, and the menu still asks for a void.
+- Step 7: pass. Full went from 180.00 to 190.00, got Folding and lost Surf while it was in a sale with Surf. Nothing
+  was recorded; the app showed the new price, `Now with Folding`, and asked for another detergent.
+- Step 8: pass. A Full with Tide, sold offline at 170.00, arrived as it was sold after Full had changed, and nothing
+  was held.
+- Step 9: pass. A Wash and a Hot wash together: it asks which. Two washes of the same kind: it does not.
+- Step 11: pass, asked for in the app and approved on the server. Both products came back, the order says `Voided` and
+  the expected cash went down by the whole sale.
+- Step 12: the large font and the words for TalkBack are covered by the device tests; the settings of the tablet were
+  left alone. VoiceOver and TalkBack were not tried by hand.
+- The customer's name (FR-031): pass. The Shift tab says `Order 219 · Maria Cristina de los Santos-Villanueva`, also
+  after a restart without the server. On the web the same name wraps in its badge at 360 px.
+- M2: 2 taps.
+- M3: pass. With 200 sales, the shift and the sheet with its prices each stood within a second of the tap, the sheet
+  also offline.
+- Found and fixed on the way: a sale of two of one package said `Full, Full` and listed the same things twice; it now
+  says `Full ×2` and adds them up.
+- Unlike the mock-up: `Prices changed — check the sale` stands above Confirm in red, not under the total in amber,
+  and the top of Sell is blue, not teal. Both are as they were before this feature.

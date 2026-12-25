@@ -73,9 +73,9 @@ impl Late {
     }
 
     fn decide(&self, app: &Application, id: Uuid, outcome: &str) -> TestRequest {
-        app.post(format!("/held-records/{id}/decision"))
+        app.post(format!("/held/{id}/decision"))
             .acting_as(&self.kit.pos.owner)
-            .from(&self.kit.pos.path("/held-records"))
+            .from(&self.kit.pos.path("/held"))
             .form([("outcome", outcome), ("reason", "Asked ana")])
             .follow_redirects()
     }
@@ -125,9 +125,7 @@ async fn f018_as6_3_parts_it_never_had_wait_for_the_owner(app: Application) {
     let record = held(2).await;
     assert_eq!(record.held_reason, Some(HeldReason::UnknownParts));
 
-    let page = owner_page(&app, &l.kit, "held-records")
-        .await
-        .assert_inertia();
+    let page = owner_page(&app, &l.kit, "held").await.assert_inertia();
     page.equals("open.0.reason", "unknown_parts")
         .equals("open.0.wrong_parts.item", "Full");
 

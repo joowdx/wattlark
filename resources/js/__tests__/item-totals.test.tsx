@@ -9,7 +9,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ItemSales from '@/pages/ItemSales';
 
-// Packages in Item totals (018 US5): opened to what was in them, or broken down into their items.
+// Packages in Items (018 US5): opened to what was in them, or broken down into their items.
 
 const state = vi.hoisted(() => ({
     visits: [] as { url: string; data: Record<string, string> }[],
@@ -111,7 +111,7 @@ const rows = () =>
         });
 const inFull = () => screen.getByRole('button', { name: 'What was in Full' });
 
-describe('packages in Item totals', () => {
+describe('packages in Items', () => {
     it('f018 AS5-2 a package opens to each item with how many and its share', () => {
         show();
         expect(rows()).toEqual([
@@ -184,7 +184,7 @@ describe('packages in Item totals', () => {
         byItem();
         expect(chosen()).toEqual(['By item']);
         fireEvent.click(screen.getByRole('radio', { name: 'As sold' }));
-        const url = '/shops/shop-1/item-sales';
+        const url = '/shops/shop-1/items';
         expect(state.visits).toEqual([
             { url, data: { ...DAYS, view: 'items' } },
             { url, data: DAYS },
@@ -201,11 +201,11 @@ describe('packages in Item totals', () => {
         ]);
         const clear = () =>
             screen.getByRole('link', { name: 'Clear' }).getAttribute('href');
-        expect(clear()).toBe('/shops/shop-1/item-sales?view=items');
+        expect(clear()).toBe('/shops/shop-1/items?view=items');
         cleanup();
 
         show();
-        expect(clear()).toBe('/shops/shop-1/item-sales');
+        expect(clear()).toBe('/shops/shop-1/items');
     });
 
     it('f018 AS5-3 the toggle stays when nothing was sold', () => {

@@ -150,7 +150,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Show a code",
             says: "Shown on every sale made from it",
             ..form(
-                path("phones"),
+                path("devices"),
                 button("main", "Enrol a device"),
                 "Enrol a device",
                 &ids("phone", &["name"]),
@@ -182,7 +182,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
             save: "Add",
             says: "This number is not checked with any bank. Compare it with your account.",
             ..form(
-                path("payment-methods"),
+                path("payments"),
                 button("main", "Name and number"),
                 "Add payment method",
                 &ids("method", &["name", "number", "reference"]),
@@ -191,7 +191,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
         OwnerForm {
             says: "The customer sees it below the name in the code.",
             ..form(
-                path("payment-methods"),
+                path("payments"),
                 button(&format!("[id=\"{method}\"]"), "Edit"),
                 "Edit BPI",
                 &ids(&method, &["name", "reference", "full-name"]),

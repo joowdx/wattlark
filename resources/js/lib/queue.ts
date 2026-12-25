@@ -109,17 +109,22 @@ export function runName({ item, no }: RunRow, runs: RunRow[]): string {
         : item;
 }
 
-/** What was bought, a package's things together. */
+/** What was bought, a package's things together; the same thing is one of them, with how many. */
 export function boughtTogether(items: SoldItem[]): SoldItem[][] {
     const groups: SoldItem[][] = [];
 
     for (const item of items) {
-        const group = groups.at(-1);
+        const group = groups.find((g) => g[0].package === item.package);
+        const same = group?.find(
+            (i) => i.kind === item.kind && i.name === item.name,
+        );
 
-        if (group && group[0].package === item.package) {
-            group.push(item);
+        if (same) {
+            same.quantity += item.quantity;
+        } else if (group) {
+            group.push({ ...item });
         } else {
-            groups.push([item]);
+            groups.push([{ ...item }]);
         }
     }
 
@@ -135,6 +140,13 @@ export const orderText = ({
     name,
 }: Pick<OrderRow, 'number' | 'name'>) =>
     name ? `${number} ${name}` : `${number}`;
+
+/** The same with the word before it, where the list is not one of orders. */
+export const orderTitle = ({
+    number,
+    name,
+}: Pick<OrderRow, 'number' | 'name'>) =>
+    name ? `Order ${number} · ${name}` : `Order ${number}`;
 
 /** What a step names a run by. */
 export const runOf = ({ kind, no }: RunRow): RunSent => ({ kind, no });

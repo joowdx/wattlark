@@ -1,18 +1,12 @@
 import { Link } from '@inertiajs/react';
 import Beat from '@/components/Beat';
-import Mosaic from '@/components/Mosaic';
+import SalesPicture from '@/components/SalesPicture';
 import { useFrameMachines } from '@/hooks/useFrameMachines';
 import { machineReadings, shifts, shopStatuses } from '@/lib/routes';
 import { durationText, timeOfDay } from '@/lib/time';
 import type { CurrentShop, Frame, FrameShift } from '@/types';
 
 const SHOWN = 3;
-const SHIFT_PICTURE = [
-    { kind: 'washer' },
-    { kind: 'dryer' },
-    { kind: 'product' },
-    { kind: 'service' },
-] as const;
 
 /** What is going on in the shop now: whose shift is open, what runs, and the cash expected. */
 export default function BottomBar({
@@ -56,7 +50,7 @@ function Shift({
             className="flex min-h-11 min-w-0 items-center gap-3 rounded-md"
         >
             <span className="w-13 shrink-0 phone:w-10.5">
-                <Mosaic of={[...SHIFT_PICTURE]} />
+                <SalesPicture page="shift" />
             </span>
             <span className="min-w-0">
                 <span className="block truncate font-semibold">

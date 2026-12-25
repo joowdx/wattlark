@@ -110,7 +110,7 @@ describe('payment methods', () => {
         fireEvent.change(number, { target: { value: '0917 555 0199' } });
         expect(screen.getByText(UNCHECKED)).toBeTruthy();
         const form = screen.getByLabelText('Name').closest('form')!;
-        expect(form.dataset.to).toBe('post /shops/shop-1/payment-methods');
+        expect(form.dataset.to).toBe('post /shops/shop-1/payments');
         expect(sent(form)).toEqual({
             name: 'Maya',
             number: '0917 555 0199',
@@ -163,7 +163,7 @@ describe('payment methods', () => {
             within(row('GCash')).getByRole('button', { name: 'Edit' }),
         );
         const form = screen.getByLabelText('Name').closest('form')!;
-        expect(form.dataset.to).toBe('patch /payment-methods/gcash');
+        expect(form.dataset.to).toBe('patch /methods/gcash');
         expect(sent(form)).toEqual({
             name: 'GCash',
             number: '0917 555 0123',
@@ -179,7 +179,7 @@ describe('payment methods', () => {
             within(row('BPI')).getByRole('button', { name: 'Turn on' }),
         );
         expect(state.patched).toEqual([
-            { url: '/payment-methods/bpi', body: { active: '1' } },
+            { url: '/methods/bpi', body: { active: '1' } },
         ]);
     });
 
@@ -195,7 +195,7 @@ describe('payment methods', () => {
             }),
         );
         expect(state.patched).toEqual([
-            { url: '/payment-methods/bpi', body: { active: '0' } },
+            { url: '/methods/bpi', body: { active: '0' } },
         ]);
     });
 
@@ -222,7 +222,7 @@ describe('payment methods', () => {
         fireEvent.click(
             askToDelete('Card').getByRole('button', { name: 'Delete' }),
         );
-        expect(state.deleted).toEqual(['/payment-methods/card']);
+        expect(state.deleted).toEqual(['/methods/card']);
     });
 
     it('f015 AS9-3 offers no deleting of a method that was used', () => {

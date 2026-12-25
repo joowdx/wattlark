@@ -38,12 +38,18 @@ fun ListHead(title: String) = Text(
     modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
 )
 
+/** "Order 28 · Ana"; only the number when the tablet has no name. */
+@Composable
+internal fun orderText(order: OrderRef, customer: String?, separator: String = " · ") =
+    listOfNotNull(stringResource(R.string.order_spoken, order.number), customer).joinToString(separator)
+
 /** Money taken in this shift for an order that an earlier one sold; [waiting] while the tablet still has to send it. */
 @Composable
-fun PaymentRow(payment: LaterPayment, waiting: Boolean, shop: Shop, onOpen: () -> Unit, onMenu: () -> Unit) {
+fun PaymentRow(payment: LaterPayment, customer: String?, waiting: Boolean, shop: Shop, onOpen: () -> Unit, onMenu: () -> Unit) {
     val state = listOfNotNull(R.string.sale_state_waiting.takeIf { waiting }, payment.undo?.label).map { stringResource(it) }
     MoneyRow(
         payment.order,
+        customer,
         formatMoney(payment.amountMinor, shop.currency),
         onOpen,
         "${formatShopTime(payment.tsMs, shop.timeZone)} · ${paidBy(payment.method, payment.reference)}",
@@ -53,15 +59,23 @@ fun PaymentRow(payment: LaterPayment, waiting: Boolean, shop: Shop, onOpen: () -
 }
 
 @Composable
-fun UnpaidRow(unpaid: UnpaidOrder, shop: Shop, onOpen: () -> Unit) = MoneyRow(unpaid.order, formatMoney(unpaid.totalMinor, shop.currency), onOpen)
+fun UnpaidRow(unpaid: UnpaidOrder, customer: String?, shop: Shop, onOpen: () -> Unit) =
+    MoneyRow(unpaid.order, customer, formatMoney(unpaid.totalMinor, shop.currency), onOpen)
 
 @Composable
-private fun MoneyRow(order: OrderRef, amount: String, onOpen: () -> Unit, facts: String? = null, state: String? = null, onMenu: (() -> Unit)? = null) = Row(
+private fun MoneyRow(
+    order: OrderRef,
+    customer: String?,
+    amount: String,
+    onOpen: () -> Unit,
+    facts: String? = null,
+    state: String? = null,
+    onMenu: (() -> Unit)? = null,
+) = Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
 ) {
-    val name = stringResource(R.string.order_spoken, order.number)
-    val spoken = listOfNotNull(name, facts, amount, state).joinToString(", ")
+    val spoken = listOfNotNull(orderText(order, customer, ", "), facts, amount, state).joinToString(", ")
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
@@ -71,7 +85,7 @@ private fun MoneyRow(order: OrderRef, amount: String, onOpen: () -> Unit, facts:
             .padding(start = ScreenMargin, end = if (onMenu == null) 48.dp else 0.dp, top = 6.dp, bottom = 6.dp),
     ) {
         FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
+            Text(orderText(order, customer), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
             Text(amount, style = MaterialTheme.typography.titleSmall)
         }
         facts?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }

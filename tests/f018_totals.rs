@@ -42,7 +42,7 @@ struct Shown {
 }
 
 async fn shown(app: &Application, kit: &Kit, view: &str) -> Shown {
-    let url = kit.pos.path(&format!("/item-sales{view}"));
+    let url = kit.pos.path(&format!("/items{view}"));
     let page = app.get(url).acting_as(&kit.pos.owner).await;
     let page = page.assert_inertia();
     let minor = |prop: &str| page.prop(prop).unwrap()["minor"].as_i64().unwrap();

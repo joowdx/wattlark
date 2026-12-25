@@ -248,7 +248,7 @@ async fn f003_sc002_totals_equal_a_hand_count(app: Application) {
     let totals = app
         .get(format!(
             "{}?from=2026-12-01&to=2026-12-01",
-            p.path("/item-sales")
+            p.path("/items")
         ))
         .acting_as(&p.owner)
         .await

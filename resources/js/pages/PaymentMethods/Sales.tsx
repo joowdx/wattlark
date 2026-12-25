@@ -10,7 +10,9 @@ import SetupPicture from '@/components/SetupPicture';
 import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
 import { withDevice } from '@/lib/labels';
+import { orderTitle } from '@/lib/queue';
 import { paymentPhotos } from '@/lib/routes';
+import { salesLayout } from '@/lib/sales';
 import type {
     MethodSale,
     MethodSalesFilters,
@@ -62,11 +64,7 @@ export default function MethodSales({
     );
 }
 
-MethodSales.layout = {
-    title: 'Sales by payment method',
-    section: 'sales',
-    tint: '#4B2A86',
-};
+MethodSales.layout = salesLayout('shifts', 'Sales by payment method');
 
 function withinText(
     { shift, day }: MethodSalesFilters,
@@ -187,7 +185,7 @@ function TakenAt({ sale, tz }: { sale: MethodSale; tz: string }) {
             />
             {sale.taken && sale.order && (
                 <span className="block text-sm text-muted-foreground">
-                    Order {sale.order.number}, paid later
+                    {orderTitle(sale.order)}, paid later
                 </span>
             )}
         </>

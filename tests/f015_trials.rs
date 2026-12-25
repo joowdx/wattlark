@@ -12,15 +12,12 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 fn trial(method: &PaymentMethodVersion) -> String {
-    format!("/payment-methods/{}/code-trial", method.method_id)
+    format!("/methods/{}/trial", method.method_id)
 }
 
 /// The text of the code for a total of ₱140.00.
 async fn shown(app: &Application, p: &Pos, method: &PaymentMethodVersion) -> String {
-    let url = format!(
-        "/payment-methods/{}/code?amount_minor=14000",
-        method.method_id
-    );
+    let url = format!("/methods/{}/code?amount_minor=14000", method.method_id);
     let svg = app.get(url).acting_as(&p.owner).await;
     svg.assert_ok();
     read_back(&svg.text())

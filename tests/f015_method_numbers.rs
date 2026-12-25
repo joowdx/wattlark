@@ -35,10 +35,7 @@ async fn account_of(
     method: &PaymentMethodVersion,
     sale: &Sale,
 ) -> Value {
-    let url = format!(
-        "/payment-methods/{}/sales?from=2020-01-01",
-        method.method_id
-    );
+    let url = format!("/methods/{}/sales?from=2020-01-01", method.method_id);
     let page = app.get(url).acting_as(&p.owner).await.assert_inertia();
     let sales = page.prop("sales").unwrap().as_array().unwrap().clone();
     let shown = sales.iter().find(|s| s["id"] == json!(sale.id));

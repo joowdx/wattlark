@@ -118,7 +118,7 @@ async fn f010_sc008_missing_units_per_week_need_no_sums(app: Application) {
 async fn f010_sc004_no_route_changes_or_deletes_a_stock_entry(app: Application) {
     let kit = kit().await;
     let entry = StockEntry::query().first().await.unwrap().unwrap();
-    let path = format!("/stock-entries/{}", entry.id);
+    let path = format!("/entries/{}", entry.id);
     let token = sign_in(&app, "ana").await;
     for status in [
         app.patch(&path)
@@ -127,7 +127,7 @@ async fn f010_sc004_no_route_changes_or_deletes_a_stock_entry(app: Application) 
             .await
             .status(),
         app.delete(&path).acting_as(&kit.pos.owner).await.status(),
-        app.patch(format!("/api/attendant/v1{path}"))
+        app.patch(format!("/api/attendant/v1/stock-entries/{}", entry.id))
             .header("x-wattlark-app", common::APP)
             .token(&token)
             .json(json!({ "delta": 1 }))

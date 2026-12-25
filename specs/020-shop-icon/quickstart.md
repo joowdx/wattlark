@@ -54,6 +54,20 @@ All pass, with nothing skipped. The image also has to answer `/favicon.svg`.
 6. Remove, save: every place is as before. Change history: added, changed, removed.
 7. An enrolled tablet: open Sales, then a payment. Turn its Wi-Fi off, open another: the icon is there.
 
+### Results, 2026-12-25
+
+On 8740, with a made-up GCash method and, for step 7, the owner's tablet (SM-X133) with a separate check app.
+
+| Step | Result |
+|---|---|
+| 1 | Right, except that the internet was not turned off: that part was not tried by hand. `npm run check:offline` passes |
+| 2 | Right |
+| 3 | Right. Until the refusal, the preview of the PDF is an empty square |
+| 4 | Right |
+| 5 | Right. The code is about 269 px wide with the icon and without it |
+| 6 | Right. The history says "icon added", "icon background Black", "icon removed" |
+| 7 | Right. The icon is on the card online, and offline after the app was started afresh. The check server was stopped in place of turning Wi-Fi off |
+
 ## The owner's checks
 
 | | |

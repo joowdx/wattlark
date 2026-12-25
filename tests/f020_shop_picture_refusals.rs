@@ -6,7 +6,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use app::support::shop_picture::PictureRefusal::{
-    self, HeavySvg, OtherKind, SvgText, TooHeavy, TooManyPixels, Unreadable,
+    self, HeavySvg, OtherKind, SvgSize, SvgText, TooHeavy, TooManyPixels, Unreadable,
 };
 use app::support::shop_picture::{MAX_BYTES, PictureKind, make};
 use app::support::tplink::crypto::base64_encode;
@@ -241,6 +241,32 @@ async fn f020_sc006_an_svg_over_200_kb_is_refused_and_exactly_200_kb_is_not() {
     let mut broken = b"<svg><text>".to_vec();
     broken.resize(300 * 1024, b'<');
     assert_refused("heavy before all else", broken, HeavySvg).await;
+}
+
+/// A browser draws it at its own size and cuts it, where the app would show it whole (FR-017).
+#[tokio::test]
+async fn f020_sc006_an_svg_that_does_not_say_its_size_is_refused() {
+    let sized = |size: &str| format!("<svg {NS} {size}>{SQUARE}</svg>").into_bytes();
+    for size in [
+        "",
+        r#"width="9""#,
+        r#"width="100%" height="100%""#,
+        r#"width="auto" height="auto""#,
+        r#"viewBox="0 0 0 9""#,
+        r#"viewBox="0 0 9""#,
+    ] {
+        assert_refused(size, sized(size), SvgSize).await;
+    }
+    let inner = percent(&sized(""));
+    let inside = format!(r#"<image width="9" height="9" href="data:image/svg+xml,{inner}"/>"#);
+    assert_refused("in a drawing inside", svg(&inside), SvgSize).await;
+    for size in [
+        r#"width="9" height=" 9px""#,
+        r#"viewBox="0,0,9,9" width="100%""#,
+        r#"viewBox="0 0 0 9" width="9" height=".9cm""#,
+    ] {
+        assert_taken(size, sized(size), PictureKind::Svg).await;
+    }
 }
 
 #[tokio::test]

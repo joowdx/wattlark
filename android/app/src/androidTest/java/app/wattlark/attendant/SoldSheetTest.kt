@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performScrollTo
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.ui.home.HomeScreen
 import org.junit.Test
 
@@ -62,6 +63,16 @@ class SoldSheetTest : ScreenTest() {
             see(inSheet("This needs the connection. The sale was made in an earlier shift."))
             goBackFrom(inSheet("Total"))
         }
+    }
+
+    @Test
+    fun f018_as4_8_a_row_has_the_customers_name_beside_the_number() {
+        shop.answer("GET shifts/current", PAID_LATER)
+        shop.hasInQueue(ApiJson.decodeFromString("""{"id":"o28","number":28,"name":"Mira","sold_ms":1765801000000,"items":[],"machines":[]}"""))
+        showHome()
+        openTab("Shift")
+
+        see(spoken("Regular wash, Order 28, Mira, "))
     }
 
     @Test

@@ -215,6 +215,9 @@ are shown, and their amounts add up to the total.
    that it needs the connection.
 7. **AS4-7** **Given** a row's menu button, **When** the attendant uses it, **Then** its actions are where they
    were: the receipt photo, taking back a payment and asking for a void.
+8. **AS4-8** **Given** an order with the customer's name, **When** its sale is in a list, on the web or in the
+   Shift tab, **Then** the name is beside the order's number, and in the Shift tab also without a connection.
+   Without a name, or once it is erased (014 FR-020), only the number is there.
 
 ---
 
@@ -381,6 +384,8 @@ order before it is put in a washer.
   MUST keep its actions.
 - **FR-022**: Every place on the web that lists the lines of a sale MUST list the parts of its packages under
   them.
+- **FR-031**: Every list of sales, on the web and in the Shift tab, MUST show the customer's name beside the
+  order's number, for as long as the name is kept (014 FR-020).
 
 **Totals**
 

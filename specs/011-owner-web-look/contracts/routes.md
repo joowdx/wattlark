@@ -10,9 +10,9 @@ here are for the signed-in owner; writes are refused while history verification 
 | `POST /shops/{shop}/sales` | New. Records an owner sale. Replaces `POST /shifts/{shift}/sales` |
 | `POST /shifts/{shift}/sales` | Removed |
 | `POST /shops/{shop}/shifts` | Removed; answers 405 |
-| `GET /shops/{shop}/no-shift-sales/{date}` | New. One day's sales with no shift; `date` is `YYYY-MM-DD` in the shop's zone, else 404. `?owner=` keeps one owner's sales |
+| `GET /shops/{shop}/counter/{date}` | New. One day's sales with no shift; `date` is `YYYY-MM-DD` in the shop's zone, else 404. `?owner=` keeps one owner's sales |
 | `GET /shops/{shop}/shifts` | Adds the no-shift rows |
-| `DELETE /payment-methods/{payment_method}` | Added by [015](../../015-payment-methods/contracts/owner-web.md): deletes a payment method that was never used |
+| `DELETE /methods/{payment_method}` | Added by [015](../../015-payment-methods/contracts/owner-web.md): deletes a payment method that was never used |
 | `GET /` | Unchanged: the last shop's Status |
 
 > **Changed by 014**: new routes for the queue, orders, payments taken later and undoing them; a sale's lines have
@@ -79,7 +79,7 @@ Every sale in the answers of `GET /shifts/current` and `POST /sales` adds:
 | `recorded_by` | string | Username of who recorded it |
 | `by_owner` | boolean | True when that is the owner |
 
-`POST /sales/{sale}/void-requests` adds the refusal `403 owner_sale`: "The owner recorded this sale.
+`POST /sales/{sale}/voids` adds the refusal `403 owner_sale`: "The owner recorded this sale.
 Ask the owner to void it."
 
 App: `Sale.byOwner` defaults to false. A row with it shows "Owner" and no void button.

@@ -43,7 +43,7 @@ async fn f015_us1_from_a_picture_to_a_tried_method(app: Application) {
     };
     let axe = axe_source();
     let shop = Api::with_owner(&app).await.create_shop("Main").await;
-    let page = format!("/shops/{shop}/payment-methods");
+    let page = format!("/shops/{shop}/payments");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&page).await;
@@ -89,7 +89,7 @@ async fn f015_as9_2_an_unused_method_is_deleted_from_the_page(app: Application) 
         return;
     };
     let shop = Api::with_owner(&app).await.create_shop("Main").await;
-    let page = format!("/shops/{shop}/payment-methods");
+    let page = format!("/shops/{shop}/payments");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&page).await;

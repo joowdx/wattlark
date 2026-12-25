@@ -3,6 +3,7 @@ import HeldRecordCard from '@/components/HeldRecordCard';
 import SalesHeader from '@/components/SalesHeader';
 import SalesPicture from '@/components/SalesPicture';
 import SectionHeading from '@/components/SectionHeading';
+import { salesLayout } from '@/lib/sales';
 import type { HeldRecordRow } from '@/types';
 
 /** What the shop's tablets sent that needs the owner's word, oldest first, then the last ones decided (013 AS6-4). */
@@ -17,7 +18,7 @@ export default function HeldRecords({
         <>
             <SalesHeader
                 current="held"
-                title="Held records"
+                title="Held"
                 picture={<SalesPicture page="held" />}
                 now={`${open.length || 'None'} waiting for your answer`}
                 about="Records from a device to accept or refuse."
@@ -40,11 +41,7 @@ export default function HeldRecords({
     );
 }
 
-HeldRecords.layout = {
-    title: 'Held records',
-    section: 'sales',
-    tint: '#6B4A08',
-};
+HeldRecords.layout = salesLayout('held');
 
 function Records({ of }: { of: HeldRecordRow[] }) {
     return (

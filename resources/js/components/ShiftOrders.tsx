@@ -38,11 +38,7 @@ export function NotPaidOrders({
                             key: 'order',
                             label: 'Order',
                             cell: ({ order }) =>
-                                order && (
-                                    <OrderLink
-                                        order={{ ...order, name: null }}
-                                    />
-                                ),
+                                order && <OrderLink order={order} />,
                         },
                         {
                             key: 'sold',

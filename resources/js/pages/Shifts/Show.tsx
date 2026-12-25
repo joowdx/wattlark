@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { PANEL } from '@/lib/look';
 import { withDevice } from '@/lib/labels';
 import { shiftReconciliations } from '@/lib/routes';
+import { salesLayout } from '@/lib/sales';
 import { cn } from '@/lib/utils';
 import type {
     EarlierPayment,
@@ -155,8 +156,5 @@ export default function ShiftShow({
     );
 }
 
-ShiftShow.layout = ({ shift }: { shift: Summary }) => ({
-    title: `${shift.attendant}'s shift`,
-    section: 'sales',
-    tint: '#4B2A86',
-});
+ShiftShow.layout = ({ shift }: { shift: Summary }) =>
+    salesLayout('shifts', `${shift.attendant}'s shift`);

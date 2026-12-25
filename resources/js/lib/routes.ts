@@ -64,11 +64,11 @@ export const orders = {
 };
 
 export const releasedOrders = {
-    index: route('get', '/shops/{shop}/released-orders'),
+    index: route('get', '/shops/{shop}/released'),
 };
 
 export const unpaidOrders = {
-    index: route('get', '/shops/{shop}/unpaid-orders'),
+    index: route('get', '/shops/{shop}/unpaid'),
 };
 
 export const laterPayments = {
@@ -80,10 +80,7 @@ export const paymentUndoRequests = {
 };
 
 export const paymentUndoDecisions = {
-    store: route(
-        'post',
-        '/payment-undo-requests/{payment_undo_request}/decision',
-    ),
+    store: route('post', '/undos/{payment_undo_request}/decision'),
 };
 
 export const orderSteps = {
@@ -95,11 +92,11 @@ export const orderNames = {
 };
 
 export const receiptPhotos = {
-    show: route('get', '/sales/{sale}/receipt-photo'),
+    show: route('get', '/sales/{sale}/photo'),
 };
 
 export const paymentPhotos = {
-    show: route('get', '/payments/{later_payment}/receipt-photo'),
+    show: route('get', '/payments/{later_payment}/photo'),
 };
 
 export const home = {
@@ -158,12 +155,12 @@ export const attendantPasswords = {
 };
 
 export const phones = {
-    index: route('get', '/shops/{shop}/phones'),
-    destroy: route('delete', '/phones/{phone}'),
+    index: route('get', '/shops/{shop}/devices'),
+    destroy: route('delete', '/devices/{phone}'),
 };
 
 export const phoneEnrolments = {
-    store: route('post', '/shops/{shop}/phones/enrolments'),
+    store: route('post', '/shops/{shop}/devices/enrolments'),
 };
 
 export const stock = {
@@ -172,42 +169,42 @@ export const stock = {
 };
 
 export const stockEntries = {
-    store: route('post', '/shops/{shop}/stock-entries'),
+    store: route('post', '/shops/{shop}/stock'),
 };
 
 export const stockEntryReversals = {
-    store: route('post', '/stock-entries/{stock_entry}/reversal'),
+    store: route('post', '/entries/{stock_entry}/reversal'),
 };
 
 export const catalogueItems = {
-    index: route('get', '/shops/{shop}/items'),
-    store: route('post', '/shops/{shop}/items'),
+    index: route('get', '/shops/{shop}/prices'),
+    store: route('post', '/shops/{shop}/prices'),
     update: route('patch', '/items/{catalogue_item}'),
 };
 
 export const paymentMethods = {
-    index: route('get', '/shops/{shop}/payment-methods'),
-    store: route('post', '/shops/{shop}/payment-methods'),
-    update: route('patch', '/payment-methods/{payment_method}'),
-    destroy: route('delete', '/payment-methods/{payment_method}'),
+    index: route('get', '/shops/{shop}/payments'),
+    store: route('post', '/shops/{shop}/payments'),
+    update: route('patch', '/methods/{payment_method}'),
+    destroy: route('delete', '/methods/{payment_method}'),
 };
 
 export const paymentCodeReadings = {
-    store: route('post', '/shops/{shop}/payment-code-readings'),
+    store: route('post', '/shops/{shop}/codes'),
 };
 
 export const paymentMethodCodes = {
-    show: route('get', '/payment-methods/{payment_method}/code'),
-    update: route('put', '/payment-methods/{payment_method}/code'),
+    show: route('get', '/methods/{payment_method}/code'),
+    update: route('put', '/methods/{payment_method}/code'),
 };
 
 export const codeTrials = {
-    show: route('get', '/payment-methods/{payment_method}/code-trial'),
-    store: route('post', '/payment-methods/{payment_method}/code-trial'),
+    show: route('get', '/methods/{payment_method}/trial'),
+    store: route('post', '/methods/{payment_method}/trial'),
 };
 
 export const methodSales = {
-    index: route('get', '/payment-methods/{payment_method}/sales'),
+    index: route('get', '/methods/{payment_method}/sales'),
 };
 
 export const counters = {
@@ -220,11 +217,11 @@ export const shifts = {
 };
 
 export const noShiftSales = {
-    show: route('get', '/shops/{shop}/no-shift-sales/{date}'),
+    show: route('get', '/shops/{shop}/counter/{date}'),
 };
 
 export const itemSales = {
-    index: route('get', '/shops/{shop}/item-sales'),
+    index: route('get', '/shops/{shop}/items'),
 };
 
 export const sales = {
@@ -248,20 +245,20 @@ export const shiftClosings = {
 };
 
 export const voidRequests = {
-    index: route('get', '/shops/{shop}/void-requests'),
-    store: route('post', '/sales/{sale}/void-requests'),
+    index: route('get', '/shops/{shop}/voids'),
+    store: route('post', '/sales/{sale}/voids'),
 };
 
 export const voidDecisions = {
-    store: route('post', '/void-requests/{void_request}/decision'),
+    store: route('post', '/voids/{void_request}/decision'),
 };
 
 export const heldRecords = {
-    index: route('get', '/shops/{shop}/held-records'),
+    index: route('get', '/shops/{shop}/held'),
 };
 
 export const heldDecisions = {
-    store: route('post', '/held-records/{phone_record}/decision'),
+    store: route('post', '/held/{phone_record}/decision'),
 };
 
 export const plugs = {

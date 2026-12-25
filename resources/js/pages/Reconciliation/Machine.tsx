@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { PANEL } from '@/lib/look';
 import { reconciliations, shiftReconciliations } from '@/lib/routes';
+import { salesLayout } from '@/lib/sales';
 import { cn } from '@/lib/utils';
 import type {
     MachineRow,
@@ -299,8 +300,4 @@ ReconciliationMachine.layout = ({
     machine,
 }: {
     machine: MachineRow['machine'];
-}) => ({
-    title: machine.name,
-    section: 'sales',
-    tint: '#7D2013',
-});
+}) => salesLayout('machines', machine.name);

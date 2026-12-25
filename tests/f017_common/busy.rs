@@ -291,7 +291,7 @@ async fn decide(app: &Application, kit: &Kit) {
         .unwrap();
     let held = PhoneRecord::query().filter(PhoneRecord::record_key.eq(key(14)));
     let held = held.first_or_fail().await.unwrap();
-    app.post(format!("/held-records/{}/decision", held.id))
+    app.post(format!("/held/{}/decision", held.id))
         .acting_as(owner)
         .form([("outcome", "refuse"), ("reason", "Sold twice")])
         .await

@@ -1,4 +1,4 @@
-//! `GET /shops/{shop}/no-shift-sales/{date}`: the owner's sales of one of the shop's days made with
+//! `GET /shops/{shop}/counter/{date}`: the owner's sales of one of the shop's days made with
 //! no shift open (011 AS2-6); `?owner=` keeps one owner's.
 
 use laravel::inertia::{self, Page, props};

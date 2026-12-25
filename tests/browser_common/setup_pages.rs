@@ -11,10 +11,10 @@ pub fn setup_pages(shop: Uuid) -> [(&'static str, String); 7] {
     [
         ("Machines", "machines"),
         ("Plugs", "plugs"),
-        ("Prices", "items"),
-        ("Payments", "payment-methods"),
+        ("Prices", "prices"),
+        ("Payments", "payments"),
         ("Attendants", "attendants"),
-        ("Devices", "phones"),
+        ("Devices", "devices"),
         ("Shop", "settings"),
     ]
     .map(|(name, page)| (name, format!("/shops/{shop}/{page}")))

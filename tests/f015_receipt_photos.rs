@@ -171,7 +171,7 @@ async fn f015_a_photo_waits_for_its_held_sale(app: Application) {
 
     // The owner's list names the sale it became, to open its photo.
     let accepted = Sale::recorded_on(kit.phone.id, &key(3)).await.unwrap();
-    app.get(kit.pos.path("/held-records"))
+    app.get(kit.pos.path("/held"))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
@@ -193,7 +193,7 @@ async fn decide(app: &Application, kit: &Kit, seq: i64, answer: &[(&str, &str)])
         .unwrap();
     let mut form = vec![("reason", "Asked ana")];
     form.extend(answer);
-    app.post(format!("/held-records/{}/decision", held.id))
+    app.post(format!("/held/{}/decision", held.id))
         .acting_as(&kit.pos.owner)
         .form(form)
         .await
@@ -245,7 +245,7 @@ async fn f015_as8_8_the_owner_sees_the_photo_and_which_sales_have_one(app: Appli
     shown.assert_header("cache-control", "no-store");
     assert_eq!(shown.text(), String::from_utf8_lossy(&photo(1)));
 
-    let list = format!("/payment-methods/{}/sales", kit.pos.gcash.method_id);
+    let list = format!("/methods/{}/sales", kit.pos.gcash.method_id);
     app.get(format!("{list}?shift={}", sale.shift_id.unwrap()))
         .acting_as(owner)
         .await
@@ -272,7 +272,7 @@ async fn f015_a_photo_whose_file_is_gone_is_missing(app: Application) {
 async fn f015_as8_9_an_attendant_sees_the_photo_only_while_the_shift_is_open(app: Application) {
     let _disk = storage::fake("receipts").unwrap();
     let (kit, ana, from, sale) = sold(&app).await;
-    let get = |token: &str| api_get(&app, &address(&sale), token);
+    let get = |token: &str| api_get(&app, &app_address(&sale), token);
     get(&ana.token).await.assert_status(404);
     deliver(&app, PHONE_TOKEN, 2, &photo(1))
         .await
@@ -288,7 +288,7 @@ async fn f015_as8_9_an_attendant_sees_the_photo_only_while_the_shift_is_open(app
     second_tablet(&kit).await;
     let ben = sign_in_on(&app, SECOND_TOKEN, "ben").await;
     get(&ben.token).await.assert_status(404);
-    app.get(format!("/api/attendant/v1{}", address(&sale)))
+    app.get(format!("/api/attendant/v1{}", app_address(&sale)))
         .header("x-wattlark-app", f013_common::f010::APP)
         .await
         .assert_status(401);
@@ -315,9 +315,9 @@ async fn f015_as8_9_a_sale_of_somebody_else_shows_no_photo(app: Application) {
         .unwrap();
     let response = app.get(address(&sale)).acting_as(&kit.pos.owner).await;
     response.assert_ok();
-    let response = api_get(&app, &address(&sale), &token).await;
+    let response = api_get(&app, &app_address(&sale), &token).await;
     response.assert_status(404);
-    let nothing = format!("/sales/{}/receipt-photo", laravel::str::Uuid::nil());
+    let nothing = format!("/sales/{}/photo", laravel::str::Uuid::nil());
     let response = app.get(nothing).acting_as(&kit.pos.owner).await;
     response.assert_status(404);
 }

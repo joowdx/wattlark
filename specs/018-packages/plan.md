@@ -217,7 +217,7 @@ mock-ups on 2026-12-25.
 | FR-017, FR-018, FR-019 | research R7; data-model `stock_entries` |
 | FR-020, FR-021 | research R10; app-ui "Shift"; attendant-api `GET /shifts/current` |
 | FR-022 | owner-web "Sales, wherever they are listed" |
-| FR-023, FR-025 | research R14; owner-web "Item totals" |
+| FR-023, FR-025 | research R14; owner-web "Items" |
 | FR-024 | research R6; data-model "Shares" |
 | FR-026 | research R3, R4; data-model "A sale" |
 | FR-027 | research R12; mock-ups |

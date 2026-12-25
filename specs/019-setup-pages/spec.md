@@ -375,7 +375,10 @@ the page.
 
 - **FR-033**: Every page of Sales, also one opened from a tab's page, MUST have a picture and two lines under its
   name, what it has now and what it is for, each on one line. The tabs MUST stand at the same place on all of
-  them, in a shop that sold nothing too. A name that people gave may be cut off with "…".
+  them, in a shop that sold nothing too. A name that people gave may be cut off with "…". Each tab has a drawing
+  and a colour of its own, and no two of them share a colour. Machines has the drawing it has in Setup.
+- **FR-034**: Each part of an address of the site MUST be one plain word, with no dash: a page's address has the
+  word of its tab where no other page has it (`voids`, `held`, `items`, `prices`, `payments`, `devices`).
 
 **Quality**
 

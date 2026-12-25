@@ -14,16 +14,17 @@ use laravel::testing::prelude::*;
 fn header_of(path: &str) -> (&'static str, &'static str) {
     let ends = |end: &str| path.ends_with(end);
     match path {
-        _ if path.contains("/no-shift") => ("Sales", "#4B2A86"),
-        _ if path.contains("/reconciliation") => ("Sales", "#7D2013"),
+        _ if path.contains("/counter/") => ("Sales", "#4B2A86"),
+        _ if path.contains("/reconciliation") => ("Sales", "#14566B"),
         _ if path.contains("/shifts") => ("Sales", "#4B2A86"),
-        _ if ends("/void-requests") || ends("/held-records") => ("Sales", "#6B4A08"),
-        _ if ends("/item-sales") => ("Sales", "#7A1B4C"),
-        _ if path.contains("/stock") => ("Sales", "#0D5A4D"),
+        _ if ends("/voids") => ("Sales", "#6B4A08"),
+        _ if ends("/held") => ("Sales", "#7D2013"),
+        _ if ends("/items") => ("Sales", "#7A1B4C"),
+        _ if path.contains("/stock") => ("Sales", "#1F5A2A"),
         _ if ends("/sales") => ("Sales", "#4B2A86"),
         _ if ends("/counter") => ("Sales", "#27479C"),
         _ if ends("/queue") => ("The shop", "#3D2F7A"),
-        _ if ends("/released-orders") || ends("/unpaid-orders") || path.starts_with("/orders/") => {
+        _ if ends("/released") || ends("/unpaid") || path.starts_with("/orders/") => {
             ("Queue", "#3D2F7A")
         }
         _ if ends("/status") => ("Status", "#27479C"),
@@ -31,10 +32,10 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
         _ if ends("/events") => ("Events", "#7D2013"),
         _ if ends("/machines") => ("Setup", "#14566b"),
         _ if ends("/plugs") => ("Setup", "#6b4f14"),
-        _ if ends("/items") => ("Setup", "#4B2A86"),
-        _ if ends("/payment-methods") => ("Setup", "#14604f"),
+        _ if ends("/prices") => ("Setup", "#4B2A86"),
+        _ if ends("/payments") => ("Setup", "#14604f"),
         _ if ends("/attendants") => ("Setup", "#7a2447"),
-        _ if ends("/phones") => ("Setup", "#38388f"),
+        _ if ends("/devices") => ("Setup", "#38388f"),
         _ if ends("/settings") => ("Setup", "#853b1e"),
         _ if ends("/system") => ("System", "#0D5A4D"),
         _ => ("Setup", "#333333"),

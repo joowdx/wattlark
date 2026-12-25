@@ -134,10 +134,10 @@ async fn f015_the_history_has_the_code_of_a_new_method(app: Application) {
 async fn f015_as1_11_an_attendant_gives_no_code(app: Application) {
     let p = pos().await;
     let content = example(PERSONAL).content;
-    let code = format!("/payment-methods/{}/code", p.gcash.method_id);
-    let trial = format!("/payment-methods/{}/code-trial", p.gcash.method_id);
+    let code = format!("/methods/{}/code", p.gcash.method_id);
+    let trial = format!("/methods/{}/trial", p.gcash.method_id);
     for request in [
-        app.post(p.path("/payment-code-readings")),
+        app.post(p.path("/codes")),
         app.put(&code).form([("content", content)]),
         app.get(&code),
         app.get(&trial),

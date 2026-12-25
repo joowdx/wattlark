@@ -113,6 +113,9 @@ into shapes on request. **This is a refusal the approved spec did not name; it i
 **Alternatives considered**: a font of ours for every text (never the logo's own); leaving the text out on the tablet (a wrong
 logo in front of the customer).
 
+**Added by the final review**: an SVG without a view box and without a width and a height is refused too. A browser draws it at a
+size of its own and cuts the rest; `resvg` measures the drawing and shows it whole. Adding a view box would change the file.
+
 ## R6. The tablet gets a WebP, also of an SVG
 
 **Decision**: when an SVG is saved, the server also keeps a drawing of it as WebP, made by `resvg` at 288 pixels. The app asks for

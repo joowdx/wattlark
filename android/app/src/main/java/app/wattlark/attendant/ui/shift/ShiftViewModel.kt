@@ -104,6 +104,8 @@ data class ShiftScreenState(
     /** Receipts' photos that are still on this tablet. */
     val photosToSend: Int = 0,
     val pictures: PriceListPictures = PriceListPictures(),
+    /** The customers' names that this tablet has, by the order's id (018 FR-031). */
+    val names: Map<String, String> = emptyMap(),
 )
 
 /** The attendant's own shift from the last answers and this tablet's records, with or without the server (013 US1). */
@@ -125,6 +127,7 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch { container.photos.kept.collect { kept -> _state.update { it.copy(photosToSend = kept.size) } } }
         viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
+        viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.copy(names = orders.names) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }

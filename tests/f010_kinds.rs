@@ -18,7 +18,7 @@ async fn named(p: &Pos, name: &str) -> Option<CatalogueItem> {
 #[laravel::test]
 async fn f010_as2_1_an_item_needs_one_of_five_kinds(app: Application) {
     let p = pos().await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     app.get(&list)
         .acting_as(&p.owner)
         .await
@@ -44,7 +44,7 @@ async fn f010_as2_1_an_item_needs_one_of_five_kinds(app: Application) {
 #[laravel::test]
 async fn f010_as2_2_a_new_product_opens_its_stock(app: Application) {
     let p = pos().await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     app.post(&list)
         .acting_as(&p.owner)
         .from(&list)
@@ -113,7 +113,7 @@ async fn f010_as2_2_a_new_product_opens_its_stock(app: Application) {
 #[laravel::test]
 async fn f010_as2_3_the_kind_never_changes(app: Application) {
     let p = pos().await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     past_sale(&p, &p.detergent, 1_500).await;
     app.patch(format!("/items/{}", p.detergent.id))
         .acting_as(&p.owner)
@@ -138,7 +138,7 @@ async fn f010_as2_3_the_kind_never_changes(app: Application) {
 #[laravel::test]
 async fn f010_as2_4_a_product_is_low_at_its_level(app: Application) {
     let p = pos().await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     app.post(&list)
         .acting_as(&p.owner)
         .from(&list)
@@ -171,7 +171,7 @@ async fn f010_as2_4_a_product_is_low_at_its_level(app: Application) {
 #[laravel::test]
 async fn f010_as2_5_a_retired_product_keeps_its_stock(app: Application) {
     let p = pos().await;
-    let list = p.path("/items");
+    let list = p.path("/prices");
     app.post(&list)
         .acting_as(&p.owner)
         .from(&list)

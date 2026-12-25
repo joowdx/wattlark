@@ -65,7 +65,7 @@ async fn f018_as1_a_package_is_set_up_by_keyboard_in_a_narrow_window(app: Applic
     price_list(f.shop, t.owner().id, 3).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    let path = format!("/shops/{}/items", f.shop);
+    let path = format!("/shops/{}/prices", f.shop);
     tab.sign_in(&path).await;
 
     enter_on(&tab, &button("main", "Add item")).await;
@@ -178,7 +178,7 @@ async fn f018_as3_2_a_choice_is_set_up_and_sold_by_keyboard_in_a_narrow_window(a
     let items = price_list(f.shop, t.owner().id, 6).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    let path = format!("/shops/{}/items", f.shop);
+    let path = format!("/shops/{}/prices", f.shop);
     tab.sign_in(&path).await;
 
     enter_on(&tab, &button("main", "Add item")).await;

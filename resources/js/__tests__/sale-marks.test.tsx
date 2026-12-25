@@ -54,7 +54,7 @@ describe('the marks of a sale', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Photo' }));
 
         const photo = within(screen.getByRole('dialog')).getByRole('img');
-        expect(photo.getAttribute('src')).toBe('/sales/sale-1/receipt-photo');
+        expect(photo.getAttribute('src')).toBe('/sales/sale-1/photo');
     });
 
     it('f015 AS8-8 marks a typed number', () => {

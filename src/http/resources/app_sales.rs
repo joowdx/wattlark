@@ -193,9 +193,10 @@ impl From<SaleResource> for AppSale {
         let shift = sale.place.map(|p| p.shift_id);
         let own = |p: &PaymentInfo| p.state == PaymentState::Counts && p.shift_id == shift;
         let taken = sale.payments.into_iter().find(own);
+        let order = sale.order.map(|o| o.order);
         Self {
             id: sale.id,
-            order: sale.order,
+            order,
             key: sale.key,
             ts_ms: sale.ts_ms,
             arrived_ms: sale.arrived_ms,
@@ -209,8 +210,7 @@ impl From<SaleResource> for AppSale {
                 Payment::Later => Paid::Later,
                 Payment::Cash | Payment::Method => Paid::AtOnce,
             },
-            taken: sale
-                .order
+            taken: order
                 .zip(taken)
                 .map(|(order, taken)| AppPayment::new(order, taken)),
             method: sale.payment.method,

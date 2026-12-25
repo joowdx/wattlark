@@ -50,13 +50,10 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/new", shops::create);
                 route.get("/shops/{shop}/settings", shops::edit);
                 route.get("/shops/{shop}/queue", queues::show);
-                route.get("/shops/{shop}/released-orders", released_orders::index);
-                route.get("/shops/{shop}/unpaid-orders", unpaid_orders::index);
+                route.get("/shops/{shop}/released", released_orders::index);
+                route.get("/shops/{shop}/unpaid", unpaid_orders::index);
                 route.get("/orders/{order}", orders::show);
-                route.get(
-                    "/payments/{later_payment}/receipt-photo",
-                    payment_photos::show,
-                );
+                route.get("/payments/{later_payment}/photo", payment_photos::show);
                 route.get("/shops/{shop}/status", shop_statuses::show);
                 route.get("/shops/{shop}/live", shop_live_feeds::show);
                 route.get("/shops/{shop}/events", shop_events::index);
@@ -66,30 +63,18 @@ pub fn routes(route: &mut Router) {
                     machine_readings::index,
                 );
                 route.get("/shops/{shop}/attendants", attendants::index);
-                route.get("/shops/{shop}/phones", phones::index);
-                route.get("/shops/{shop}/items", catalogue_items::index);
-                route.get("/shops/{shop}/payment-methods", payment_methods::index);
-                route.get(
-                    "/payment-methods/{payment_method}/sales",
-                    method_sales::index,
-                );
-                route.post(
-                    "/shops/{shop}/payment-code-readings",
-                    payment_code_readings::store,
-                );
-                route.get(
-                    "/payment-methods/{payment_method}/code",
-                    payment_method_codes::show,
-                );
-                route.get(
-                    "/payment-methods/{payment_method}/code-trial",
-                    code_trials::show,
-                );
-                route.get("/sales/{sale}/receipt-photo", receipt_photos::show);
-                route.get("/shops/{shop}/void-requests", void_requests::index);
-                route.get("/shops/{shop}/held-records", held_records::index);
+                route.get("/shops/{shop}/devices", phones::index);
+                route.get("/shops/{shop}/prices", catalogue_items::index);
+                route.get("/shops/{shop}/payments", payment_methods::index);
+                route.get("/methods/{payment_method}/sales", method_sales::index);
+                route.post("/shops/{shop}/codes", payment_code_readings::store);
+                route.get("/methods/{payment_method}/code", payment_method_codes::show);
+                route.get("/methods/{payment_method}/trial", code_trials::show);
+                route.get("/sales/{sale}/photo", receipt_photos::show);
+                route.get("/shops/{shop}/voids", void_requests::index);
+                route.get("/shops/{shop}/held", held_records::index);
                 route.get("/shops/{shop}/shifts", shifts::index);
-                route.get("/shops/{shop}/no-shift-sales/{date}", no_shift_sales::show);
+                route.get("/shops/{shop}/counter/{date}", no_shift_sales::show);
                 route.get("/shops/{shop}/reconciliations", reconciliations::index);
                 route.get("/shifts/{shift}", shifts::show);
                 route.get(
@@ -100,7 +85,7 @@ pub fn routes(route: &mut Router) {
                     "/machines/{machine}/reconciliation",
                     machine_reconciliations::show,
                 );
-                route.get("/shops/{shop}/item-sales", item_sales::index);
+                route.get("/shops/{shop}/items", item_sales::index);
                 route.get("/shops/{shop}/stock", stock::index);
                 route.get("/items/{catalogue_item}/stock", stock::show);
                 route.get("/shops/{shop}/plugs", plugs::index);
@@ -114,7 +99,7 @@ pub fn routes(route: &mut Router) {
                 route.middleware(audit_ok).group(|route| {
                     route.post("/shops/{shop}/sales", sales::store);
                     route.post("/shifts/{shift}/closing", shift_closings::store);
-                    route.post("/sales/{sale}/void-requests", void_requests::store);
+                    route.post("/sales/{sale}/voids", void_requests::store);
                     route.post("/orders/{order}/steps", order_steps::store);
                     route.put("/orders/{order}/name", order_names::update);
                     route.post("/orders/{order}/payments", later_payments::store);
@@ -123,7 +108,7 @@ pub fn routes(route: &mut Router) {
                         payment_undo_requests::store,
                     );
                     route.post(
-                        "/payment-undo-requests/{payment_undo_request}/decision",
+                        "/undos/{payment_undo_request}/decision",
                         payment_undo_decisions::store,
                     );
                     route.post("/shops", shops::store);
@@ -137,37 +122,25 @@ pub fn routes(route: &mut Router) {
                     route.post("/shops/{shop}/attendants", attendants::store);
                     route.patch("/users/{user}", attendants::update);
                     route.put("/users/{user}/password", attendant_passwords::update);
-                    route.post("/shops/{shop}/phones/enrolments", phone_enrolments::store);
-                    route.delete("/phones/{phone}", phones::destroy);
-                    route.post("/shops/{shop}/stock-entries", stock_entries::store);
+                    route.post("/shops/{shop}/devices/enrolments", phone_enrolments::store);
+                    route.delete("/devices/{phone}", phones::destroy);
+                    route.post("/shops/{shop}/stock", stock_entries::store);
                     route.post(
-                        "/stock-entries/{stock_entry}/reversal",
+                        "/entries/{stock_entry}/reversal",
                         stock_entry_reversals::store,
                     );
-                    route.post("/shops/{shop}/items", catalogue_items::store);
+                    route.post("/shops/{shop}/prices", catalogue_items::store);
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
-                    route.post("/shops/{shop}/payment-methods", payment_methods::store);
-                    route.patch("/payment-methods/{payment_method}", payment_methods::update);
-                    route.delete(
-                        "/payment-methods/{payment_method}",
-                        payment_methods::destroy,
-                    );
+                    route.post("/shops/{shop}/payments", payment_methods::store);
+                    route.patch("/methods/{payment_method}", payment_methods::update);
+                    route.delete("/methods/{payment_method}", payment_methods::destroy);
                     route.put(
-                        "/payment-methods/{payment_method}/code",
+                        "/methods/{payment_method}/code",
                         payment_method_codes::update,
                     );
-                    route.post(
-                        "/payment-methods/{payment_method}/code-trial",
-                        code_trials::store,
-                    );
-                    route.post(
-                        "/void-requests/{void_request}/decision",
-                        void_decisions::store,
-                    );
-                    route.post(
-                        "/held-records/{phone_record}/decision",
-                        held_decisions::store,
-                    );
+                    route.post("/methods/{payment_method}/trial", code_trials::store);
+                    route.post("/voids/{void_request}/decision", void_decisions::store);
+                    route.post("/held/{phone_record}/decision", held_decisions::store);
                 });
             });
         });

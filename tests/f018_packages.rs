@@ -18,7 +18,7 @@ fn fixed(item: &CatalogueItem, quantity: i64) -> Value {
 
 /// The page after the owner adds `Full` at 180 with `parts`.
 async fn add(app: &Application, kit: &Kit, kind: &str, parts: Value) -> AssertablePage {
-    let list = kit.pos.path("/items");
+    let list = kit.pos.path("/prices");
     let body = json!({ "name": "Full", "kind": kind, "price": "180", "parts": parts });
     let answer = app.post(&list).acting_as(&kit.pos.owner).from(&list);
     let answer = answer.json(&body).header("accept", "text/html");
@@ -30,7 +30,7 @@ async fn add(app: &Application, kit: &Kit, kind: &str, parts: Value) -> Assertab
 async fn save(app: &Application, kit: &Kit, item: &CatalogueItem, body: Value) -> AssertablePage {
     let path = format!("/items/{}", item.id);
     let answer = app.patch(&path).acting_as(&kit.pos.owner);
-    let answer = answer.from(&kit.pos.path("/items"));
+    let answer = answer.from(&kit.pos.path("/prices"));
     let answer = answer.json(&body).header("accept", "text/html");
     answer.follow_redirects().await.assert_inertia()
 }
@@ -48,7 +48,7 @@ async fn f018_as1_1_the_owner_adds_a_package_and_prices_shows_it(app: Applicatio
         "kinds",
         ["package", "washer", "dryer", "service", "product"],
     );
-    let page = app.get(kit.pos.path("/items")).acting_as(&kit.pos.owner);
+    let page = app.get(kit.pos.path("/prices")).acting_as(&kit.pos.owner);
     let page = page.await.assert_inertia();
     let items = page.prop("items").unwrap().as_array().unwrap().clone();
     let of = |name: &str| items.iter().find(|i| i["name"] == name).unwrap().clone();
@@ -293,7 +293,7 @@ async fn f018_fr001_an_attendant_sets_up_no_package(app: Application) {
     let ana = ana.unwrap();
     let parts = json!([fixed(&kit.pos.wash, 2)]);
     let body = json!({ "name": "Mine", "kind": "package", "price": "1", "parts": parts });
-    let added = app.post(kit.pos.path("/items")).acting_as(&ana);
+    let added = app.post(kit.pos.path("/prices")).acting_as(&ana);
     added.json(&body).await.assert_status(403);
     let saved = app.patch(format!("/items/{}", standard.id)).acting_as(&ana);
     saved

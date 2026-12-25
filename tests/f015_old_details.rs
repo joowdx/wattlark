@@ -147,15 +147,12 @@ async fn f015_as7_2_the_sale_keeps_the_name_the_tablet_showed(app: Application) 
     assert_eq!(outcomes(&app, &sent).await, ["stored", "stored"]);
 
     let within = format!("shift={}", last_sale().await.shift_id.unwrap());
-    app.get(format!(
-        "/payment-methods/{}/sales?{within}",
-        shown.method_id
-    ))
-    .acting_as(&kit.pos.owner)
-    .await
-    .assert_inertia()
-    .equals("sales.0.method.name", "GCash")
-    .equals("sales.0.old_details", true);
+    app.get(format!("/methods/{}/sales?{within}", shown.method_id))
+        .acting_as(&kit.pos.owner)
+        .await
+        .assert_inertia()
+        .equals("sales.0.method.name", "GCash")
+        .equals("sales.0.old_details", true);
 }
 
 #[laravel::test]
@@ -221,7 +218,7 @@ async fn f015_as7_2_a_held_sale_shows_the_mark(app: Application) {
         outcomes(&app, &sent).await,
         ["stored", "stored", "reference_used"]
     );
-    app.get(kit.pos.path("/held-records"))
+    app.get(kit.pos.path("/held"))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
@@ -264,7 +261,7 @@ async fn f015_as9_8_a_waiting_sale_by_a_deleted_method_is_stored_and_marked(app:
         .satisfies("shift.methods", |m: Value| {
             taken_by(&m, "Card") == 6_000 && taken_by(&m, "GCash") == 3_000
         });
-    let sales = format!("/payment-methods/{}/sales?shift={shift}", card.method_id);
+    let sales = format!("/methods/{}/sales?shift={shift}", card.method_id);
     app.get(sales)
         .acting_as(&kit.pos.owner)
         .await
@@ -309,7 +306,7 @@ async fn f015_as9_8_a_held_sale_shows_that_its_method_is_deleted(app: Applicatio
         outcomes(&app, &sent).await,
         ["stored", "stored", "reference_used"]
     );
-    app.get(kit.pos.path("/held-records"))
+    app.get(kit.pos.path("/held"))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()

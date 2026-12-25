@@ -1,4 +1,4 @@
-//! `POST /void-requests/{void_request}/decision`: the owner approves or rejects a void (003 AS3-2,
+//! `POST /voids/{void_request}/decision`: the owner approves or rejects a void (003 AS3-2,
 //! AS3-3).
 
 use laravel::inertia;
