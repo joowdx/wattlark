@@ -9,7 +9,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use browser_common::*;
-use chromiumoxide::cdp::browser_protocol::network::{BlockPattern, SetBlockedUrLsParams};
+use chromiumoxide::cdp::browser_protocol::network::{
+    BlockPattern, ClearBrowserCookiesParams, SetBlockedUrLsParams,
+};
 use chromiumoxide::cdp::browser_protocol::page::{
     AddScriptToEvaluateOnNewDocumentParams, CaptureScreenshotFormat,
 };
@@ -549,4 +551,68 @@ async fn ready(page: &Page<'_>) -> f64 {
     }
     times.sort_by(f64::total_cmp);
     times[2]
+}
+
+/// The Shop page with an icon saved, chosen and refused, and the sign-in page with it, at three
+/// widths in every highlight (011 SC-007).
+#[laravel::test(app = browser_common::create)]
+async fn f020_the_icon_reads_well_at_three_widths_in_every_highlight(app: Application) {
+    let Some(chrome) = chrome("f020_a11y").await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    let page = on_settings(&tab, &f).await;
+    give_icon(&tab, "logo.png", "image/png", &disc(600, 600)).await;
+
+    for accent in ["green", "amber", "sky"] {
+        let highlight = format!("document.cookie = 'accent={accent}; Path=/'");
+        tab.js(highlight).await;
+        for (width, height) in [PHONE, TABLET, DESKTOP] {
+            let reads_well = async |state: &str| {
+                let at = format!("{state} at {width} in {accent}");
+                tab.still().await;
+                tab.fits(&page.settings, width).await;
+                tab.axe_clean(&at, &axe).await;
+                assert_eq!(tab.small_targets().await, json!([]), "{at}");
+            };
+            tab.resize(width, height).await;
+            tab.open(&page.settings).await;
+            let shown = tab.js("document.documentElement.dataset.accent").await;
+            assert_eq!(shown, accent);
+            reads_well("saved").await;
+            background(&tab, "Transparent").await;
+            choose(&tab, "wide.png", "image/png", &disc(600, 200)).await;
+            tab.must(says("Not saved yet."), "the choice is not shown")
+                .await;
+            reads_well("chosen").await;
+            choose(&tab, "notes.png", "image/png", b"not a picture").await;
+            save(&tab).await;
+            tab.must(says("This kind of file cannot be used."), "not refused")
+                .await;
+            reads_well("refused").await;
+        }
+    }
+
+    tab.page
+        .execute(ClearBrowserCookiesParams::default())
+        .await
+        .unwrap();
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.open("/login").await;
+        assert_eq!(tab.js("location.pathname").await, "/login");
+        tab.must(
+            "document.querySelector('img[src*=\"/icon/\"]')?.complete",
+            "the shop's icon is not on the sign-in page",
+        )
+        .await;
+        tab.fits("/login", width).await;
+        tab.axe_clean("/login", &axe).await;
+        assert_eq!(tab.small_targets().await, json!([]), "/login at {width}");
+    }
+    chrome.close().await;
 }
