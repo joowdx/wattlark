@@ -1,11 +1,14 @@
 package app.wattlark.attendant
 
+import android.content.res.Configuration
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -58,7 +61,10 @@ abstract class ScreenTest(enrolled: Boolean = true) {
     @After
     fun tearDown() = shop.close()
 
-    protected fun show(screen: @Composable () -> Unit) = compose.setContent {
+    protected fun show(screen: @Composable () -> Unit) = compose.setContent { Themed(screen) }
+
+    @Composable
+    private fun Themed(screen: @Composable () -> Unit) {
         val highlight by shop.container.displayStore.highlight.collectAsStateWithLifecycle(Highlight.Green)
         AttendantTheme(highlight) { OfflineBarHost(shop.container, screen) }
     }
@@ -66,10 +72,16 @@ abstract class ScreenTest(enrolled: Boolean = true) {
     /** [screen] at 360 dp and 200 % font, the smallest it has to work at; [tag] marks its edges. */
     protected fun showSmallest(tag: String = "screen", screen: @Composable () -> Unit) = showAt(DpSize(360.dp, 720.dp), fontScale = 2f, tag, screen)
 
-    protected fun showAt(size: DpSize, fontScale: Float = 1f, tag: String = "screen", screen: @Composable () -> Unit) = show {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale) then DeviceConfigurationOverride.ForcedSize(size)) {
-            density = LocalDensity.current
-            Box(modifier = Modifier.fillMaxSize().testTag(tag)) { screen() }
+    protected fun showAt(size: DpSize, fontScale: Float = 1f, tag: String = "screen", screen: @Composable () -> Unit) = compose.setContent {
+        // The theme goes by the width of the device, so a small size on a tablet would get the tablet's cards.
+        val device = Configuration(LocalConfiguration.current).apply { screenWidthDp = size.width.value.toInt() }
+        CompositionLocalProvider(LocalConfiguration provides device) {
+            Themed {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale) then DeviceConfigurationOverride.ForcedSize(size)) {
+                    density = LocalDensity.current
+                    Box(modifier = Modifier.fillMaxSize().testTag(tag)) { screen() }
+                }
+            }
         }
     }
 
