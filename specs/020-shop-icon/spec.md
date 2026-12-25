@@ -37,7 +37,7 @@ every size, so it is kept as it is.
 | Side panel, beside the shop's name | Yes, in place of Wattlark's mark. Without one, Wattlark's mark | Mark and name at the foot of the panel, once the shop has an icon |
 | The menu that switches between shops | Beside each shop's name. Without one, Wattlark's mark | No |
 | Setup › Shop, in the form | Yes, with its preview | No |
-| Sign-in page | Yes, with the shop's name, when the server has one shop | Mark and name, as today |
+| Sign-in page | Yes, with the shop's name, when the server has one shop | Mark and name: at the foot of the page once the shop has an icon, as today without one |
 | Payment card that the customer looks at, on the Counter and on the tablet | Yes | No |
 | Attendant app, sign-in and account sheet | Yes, beside the shop's name | The app's name and its icon on the tablet, as today |
 | Browser tab, first-time setup, error page | No | As today |
@@ -292,4 +292,5 @@ the tablet has lost its connection.
 - The website comes first (US1 to US3). The attendant app (US4) can follow on its own.
 - The form is built on the Shop page as [019](../019-setup-pages/spec.md) leaves it, so 019 comes first.
 - The server is not deployed and holds no old data, so no shop needs converting.
-- The mock-up of the Shop page, the side panel and the sign-in page is drawn with the plan.
+- [mockups/brand.html](mockups/brand.html) shows the Shop page, the side panel and the sign-in page, with a switch for
+  each choice the owner has still to make.

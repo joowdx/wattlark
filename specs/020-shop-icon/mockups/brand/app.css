@@ -1,0 +1,18 @@
+@import '../../../../resources/css/app.css';
+@source '../../../../resources/js';
+@source '../../../011-owner-web-look/mockups/login';
+@source '../../../019-setup-pages/mockups/plugs';
+@source './';
+
+/* The site fills what the mock-up's own switches leave of the window. */
+[data-site] > .h-dvh {
+    height: 100%;
+}
+@media (min-width: 821px) {
+    [data-site] .h-dvh {
+        height: 100%;
+    }
+}
+[data-site] .min-h-dvh {
+    min-height: 100%;
+}
