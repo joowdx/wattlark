@@ -156,8 +156,9 @@ android/app/src/main/java/app/wattlark/attendant/
 ├── queue/SoldItems.kt                   # new: runs and names of a waiting sale, as on the server
 ├── queue/Bags.kt                        # edited: names of a load
 ├── records/                             # edited: Entry, ShownFigures, ShopCache
-├── ui/sale/                             # edited: Sell, the sale; new: PackageCard, PickSheet
-├── ui/shift/                            # edited: SaleRow; new: SoldSheet
+├── ui/components/                       # edited: KindChips, SaleLine, SaleSheet; new: PackageCard
+├── ui/sale/                             # edited: Sell, its view model; new: PickSheet
+├── ui/shift/                            # edited: SaleRow, OrderMoney; new: SoldSale, SoldSheet
 ├── ui/queue/                            # edited: OrderStatus, OrderRow, OrderSheet; new: WhichOne
 └── ui/theme/PictureSet.kt               # edited
 tests/f018_*.rs, tests/f018_common/      # new; tests/parity.rs lists 018
@@ -172,11 +173,11 @@ tests/fixtures/sold_items.json           # new: read by the Rust and the Kotlin 
 1. **The base**: tables and checks, `SoldItem` with today's lines only, and every reader moved to it. Nothing changes
    on any screen, and all tests of today still pass.
 2. **US4, the sale's sheet**, and **US7, which wash**: they need no package. They touch different screens of the app
-   and can go side by side.
+   and can go side by side. US7 changes what the queue sends, so app version 7 begins here.
 3. **US1, setting up**: parts and their history on the server, then the form, Prices and the picture.
-4. **US2, selling**: price and parts of a line, the sale's copy, Counter, then the app with version 7. The sheet, the
-   lists and the queue show contents.
-5. **US3, choices and stock**: the choice in the form, the picks on the Counter and in the app, the stock entries.
+4. **US2, selling**: price and parts of a line, the sale's copy with its stock entries, Counter, then the app. The
+   sheet, the lists and the queue show contents.
+5. **US3, choices**: the choice in the form, the picks on the Counter and in the app, the package on the stock page.
 6. **US5, Item totals**: shares, then both views.
 7. **US6, offline**: sales that waited, `unknown_parts`, what changed before recording.
 8. **The whole**: generated cases, measurements, steps by hand.
@@ -184,8 +185,8 @@ tests/fixtures/sold_items.json           # new: read by the Rust and the Kotlin 
 017 is built before 018: both change the app version, the parity list and the queue screens, and 018 adds its tables to
 017's lists. If 018 goes first, research R15 says what changes places.
 
-The server that gives packages goes to the shop together with app version 7, never before it. The owner accepts the
-mock-ups before step 2 begins.
+The server that gives packages goes to the shop together with app version 7, never before it. The owner accepted the
+mock-ups on 2026-12-25.
 
 ## Requirement Coverage
 
