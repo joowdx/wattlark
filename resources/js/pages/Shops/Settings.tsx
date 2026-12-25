@@ -1,10 +1,12 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import { LockIcon } from 'lucide-react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { PANEL } from '@/lib/look';
 import { shops } from '@/lib/routes';
 import { setupLayout } from '@/lib/setup';
@@ -17,15 +19,35 @@ type Old = Partial<
 
 const currencyName = new Intl.DisplayNames(undefined, { type: 'currency' });
 
+const currencyLabel = (code: string) =>
+    `${code} — ${currencyName.of(code) ?? code}`;
+
 /** Every ISO 4217 code the browser knows, the shop's own first if the browser lacks it. */
 function currencyOptions(current: string) {
     const codes = Intl.supportedValuesOf('currency');
 
     return (codes.includes(current) ? codes : [current, ...codes]).map(
-        (code) => ({
-            value: code,
-            label: `${code} — ${currencyName.of(code) ?? code}`,
-        }),
+        (code) => ({ value: code, label: currencyLabel(code) }),
+    );
+}
+
+/** The dropdown's box, as easy to read, with a lock where its arrow was: nothing to open here. */
+function FixedCurrency({ code }: { code: string }) {
+    return (
+        <div className="relative">
+            <Input
+                id="settings-currency"
+                readOnly
+                value={currencyLabel(code)}
+                aria-describedby="settings-currency-hint"
+                className="cursor-default pr-10 hover:border-field-border"
+            />
+            <LockIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input type="hidden" name="currency" value={code} />
+        </div>
     );
 }
 
@@ -70,6 +92,7 @@ export default function ShopsSettings({
                             id="settings-name"
                             name="name"
                             label="Shop name"
+                            hint="Shown on every page of this shop and on the payment card."
                             defaultValue={old.name ?? shop.name}
                             error={errors.name}
                         />
@@ -116,22 +139,21 @@ export default function ShopsSettings({
                             }
                             error={errors.currency}
                         >
-                            <Choice
-                                id="settings-currency"
-                                searchable
-                                name="currency"
-                                disabled={currency_locked}
-                                defaultValue={
-                                    currency_locked
-                                        ? shop.currency
-                                        : (old.currency ?? shop.currency)
-                                }
-                                aria-invalid={
-                                    errors.currency ? true : undefined
-                                }
-                                aria-describedby="settings-currency-hint"
-                                options={currencyOptions(shop.currency)}
-                            />
+                            {currency_locked ? (
+                                <FixedCurrency code={shop.currency} />
+                            ) : (
+                                <Choice
+                                    id="settings-currency"
+                                    searchable
+                                    name="currency"
+                                    defaultValue={old.currency ?? shop.currency}
+                                    aria-invalid={
+                                        errors.currency ? true : undefined
+                                    }
+                                    aria-describedby="settings-currency-hint"
+                                    options={currencyOptions(shop.currency)}
+                                />
+                            )}
                         </Field>
                         <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
                             <Button

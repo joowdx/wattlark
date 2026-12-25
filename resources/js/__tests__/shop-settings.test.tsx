@@ -16,8 +16,8 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-/** The currency's dropdown, drawn after a refused change to dollars. */
-function currency(locked: boolean) {
+/** The form, drawn after a refused change to dollars. */
+const settings = (locked: boolean) =>
     render(
         <ShopsSettings
             time_zones={['Asia/Manila']}
@@ -25,32 +25,44 @@ function currency(locked: boolean) {
             currency_locked={locked}
         />,
     );
-
-    return screen.getByRole<HTMLButtonElement>('combobox', {
-        name: 'Currency',
-    });
-}
 const sent = () =>
     document.querySelector<HTMLInputElement>('input[name=currency]')!.value;
+const hintOf = (field: HTMLElement) =>
+    document.getElementById(field.getAttribute('aria-describedby')!)
+        ?.textContent;
 
-describe('the currency of a shop', () => {
-    it('f003 R3 is a dropdown to pick from before the first sale', () => {
-        const list = currency(false);
+describe('the settings of a shop', () => {
+    it('f003 R3 the currency is a dropdown to pick from before the first sale', () => {
+        settings(false);
 
-        expect(list.disabled).toBe(false);
+        const list = screen.getByRole('combobox', { name: 'Currency' });
         expect(list.textContent).toContain('USD');
         expect(sent()).toBe('USD');
     });
 
-    it('f003 R3 is the same dropdown, disabled, once there is a sale, and still sent', () => {
-        const list = currency(true);
+    it('f003 R3 the currency can be read, not changed, once there is a sale, and is still sent', () => {
+        settings(true);
 
-        expect(list.disabled).toBe(true);
-        expect(list.textContent).toContain('PHP');
+        const field = screen.getByRole<HTMLInputElement>('textbox', {
+            name: 'Currency',
+        });
+        expect(field.readOnly).toBe(true);
+        expect(field.disabled).toBe(false);
+        expect(field.value).toContain('PHP');
+        expect(hintOf(field)).toBe('Fixed: this shop has sales in it.');
         expect(sent()).toBe('PHP');
-        expect(
-            document.getElementById(list.getAttribute('aria-describedby')!)
-                ?.textContent,
-        ).toBe('Fixed: this shop has sales in it.');
+    });
+
+    it('every field says what it is for', () => {
+        settings(false);
+
+        for (const name of [
+            'Shop name',
+            'Time zone',
+            'Gap after (seconds)',
+            'Currency',
+        ]) {
+            expect(hintOf(screen.getByLabelText(name)), name).toBeTruthy();
+        }
     });
 });
