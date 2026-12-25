@@ -2,8 +2,10 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use super::{Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Sold, Stage, Step, WentIn};
-use crate::models::{MachineKind, Running};
+use super::{
+    Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Step, WentIn,
+};
+use crate::models::{MachineKind, Others, Running};
 
 /// The runs of an order while its standing steps are applied one after the other.
 pub(super) struct Replay {
@@ -13,6 +15,7 @@ pub(super) struct Replay {
     pub(super) handled: bool,
     pub(super) since_ms: i64,
     pub(super) last: Option<Uuid>,
+    pub(super) said: Vec<Said>,
     pub(super) outcomes: HashMap<Uuid, Outcome>,
 }
 
@@ -38,6 +41,7 @@ impl Replay {
             handled: false,
             since_ms: sold.ms,
             last: None,
+            said: Vec::new(),
             outcomes: HashMap::new(),
         };
         for entry in standing {
@@ -48,6 +52,7 @@ impl Replay {
 
     fn take(&mut self, entry: &Entry) {
         let before = self.stage();
+        self.said.extend(self.said_by(entry));
         let outcome = match self.apply(entry) {
             Ok(()) => Outcome::Stands,
             Err(why) => Outcome::NoEffect(why),
@@ -61,6 +66,34 @@ impl Replay {
         self.outcomes.insert(entry.id, outcome);
     }
 
+    /// "Already in it" with other clothes is no answer of its own: it is so as it was for those.
+    fn said_by(&self, entry: &Entry) -> Option<Said> {
+        let (Step::PutIn {
+            run,
+            machine,
+            running,
+            others,
+        }
+        | Step::Move {
+            run,
+            machine,
+            running,
+            others,
+        }) = &entry.step
+        else {
+            return None;
+        };
+        let running = (*running)?;
+        let mut held = self.runs.iter().filter(|r| r.state == RunState::In);
+        let joins = *others == Some(Others::Together)
+            || held.any(|r| r.run != *run && r.machine == Some(*machine));
+        (running == Running::Stopped || !joins).then_some(Said {
+            machine: *machine,
+            ms: entry.ts_ms,
+            running,
+        })
+    }
+
     fn apply(&mut self, entry: &Entry) -> Result<(), NoEffect> {
         match &entry.step {
             Step::Named => {}
@@ -70,11 +103,13 @@ impl Replay {
                 run,
                 machine,
                 running,
+                ..
             } => self.put_in(entry, *run, *machine, *running)?,
             Step::Move {
                 run,
                 machine,
                 running,
+                ..
             } => {
                 let now = self.run(*run)?;
                 now.put_in.ok_or(NoEffect::NotPutIn)?;

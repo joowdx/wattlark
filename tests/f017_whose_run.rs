@@ -325,3 +325,106 @@ async fn f017_as1_9_moved_away_and_back_keeps_what_was_said(app: Application) {
     }
     shows(&l.page().await, Some(ended), false, None);
 }
+
+/// What was said while it was away is about a later run, and not about those it had here.
+#[laravel::test]
+async fn f017_as1_9_moved_back_what_had_ended_long_before_stays_its_own(app: Application) {
+    let f = floor(&app).await;
+    let on = f.free(&f.washer2).await;
+    let order = f.sell(1, 0, None).await;
+    f.marked(&order, &[put_in(wash(1), &f.washer2)]).await;
+    let own = on.starts(f.now()).await;
+    f.wait(40 * MIN);
+    let ended = f.now();
+    on.ends(own, ended).await;
+    // Clothes that nobody marked, taken out just before the next order's go in.
+    f.wait(10 * MIN);
+    let unmarked = on.starts(f.now()).await;
+    f.wait(30 * MIN);
+    let second = f.sell(1, 0, None).await;
+    let stopped = said(put_in(wash(1), &f.washer2), "stopped");
+    f.marked(&second, &[stopped]).await;
+    on.ends(unmarked, f.now() - 2 * MIN).await;
+    f.wait(2 * MIN);
+    let next = on.starts(f.now()).await;
+    f.wait(40 * MIN);
+    on.ends(next, f.now()).await;
+    let next_ended = f.now();
+    f.wait(15 * MIN);
+    shows(&f.page().await, Some(ended), true, None);
+
+    let back = answered(moved(wash(1), &f.washer2), "together");
+    for step in [moved(wash(1), &f.p.washer), back] {
+        f.marked(&order, &[step]).await;
+    }
+    let page = f.page().await;
+    shows(&page, Some(ended), true, None);
+    page.equals("orders.1.runs.0.finished_ms", next_ended)
+        .equals("orders.1.runs.0.again", false);
+}
+
+/// Each answer is about the run that was going when it was given.
+#[laravel::test]
+async fn f017_as1_9_moved_back_what_was_said_of_a_later_run_changes_nothing(app: Application) {
+    let l = Load::after(&app, "stopped").await;
+    l.on.ends(l.old, l.put_in_ms + MIN).await;
+    l.f.wait(12 * MIN);
+    let own = l.on.starts(l.f.now()).await;
+    l.f.marked(&l.order, &[moved(wash(1), &l.f.p.washer)]).await;
+    let second = l.f.sell(1, 0, None).await;
+    let in_it = said(put_in(wash(1), &l.f.washer2), "in_it");
+    l.f.marked(&second, &[in_it]).await;
+    l.f.wait(40 * MIN);
+    let ended = l.f.now();
+    l.on.ends(own, ended).await;
+    l.f.wait(15 * MIN);
+
+    let back = answered(moved(wash(1), &l.f.washer2), "together");
+    l.f.marked(&l.order, &[back]).await;
+    both_show(&l.page().await, Some(ended), None);
+}
+
+/// "They are already in it", with the order's other wash.
+#[laravel::test]
+async fn f017_as1_6_the_second_wash_of_an_order_is_as_the_first(app: Application) {
+    let f = floor(&app).await;
+    let (on, old) = f.running(&f.washer2).await;
+    let order = f.sell(2, 0, None).await;
+    let first = said(put_in(wash(1), &f.washer2), "stopped");
+    f.marked(&order, &[first]).await;
+    let until = Some(f.now() - SEC + QUIET);
+    let second = said(put_in(wash(2), &f.washer2), "in_it");
+    f.marked(&order, &[second]).await;
+    let washes_show = async |finished: Option<i64>, old_until: Option<i64>| {
+        let page = f.page().await;
+        shows(&page, finished, false, old_until);
+        page.equals("orders.0.runs.1.finished_ms", json!(finished))
+            .equals("orders.0.runs.1.again", false)
+            .equals("orders.0.runs.1.old_run_until_ms", json!(old_until));
+    };
+    washes_show(None, until).await;
+
+    on.ends(old, f.now() - 3 * MIN).await;
+    f.wait(2 * MIN);
+    let next = on.starts(f.now()).await;
+    washes_show(None, None).await;
+    f.wait(40 * MIN);
+    on.ends(next, f.now()).await;
+    washes_show(Some(f.now()), None).await;
+}
+
+/// A run that ended just before the one that had stopped is nobody's who came after it either.
+#[laravel::test]
+async fn f017_as1_5_both_are_in_it_takes_no_run_before_the_stopped_one(app: Application) {
+    let f = floor(&app).await;
+    let (on, old) = f.running(&f.washer2).await;
+    on.ends(old, f.now() - 5 * MIN).await;
+    let short = on.starts(f.now() - 2 * MIN).await;
+    let order = f.sell(1, 0, None).await;
+    let stopped = said(put_in(wash(1), &f.washer2), "stopped");
+    f.marked(&order, &[stopped]).await;
+    let second = f.sell(1, 0, None).await;
+    f.marked(&second, &[both_in(&f)]).await;
+    on.ends(short, f.now() - MIN).await;
+    both_show(&f.page().await, None, None);
+}

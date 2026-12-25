@@ -71,13 +71,18 @@ this time as `old_run_until_ms`. Until then both clients show only the machine's
 - After `in_it`, the open cycle is this order's, as in 014. It also is when it turns out to have ended before the
   step: a machine still looks like running for `abandon_quiet_ms` after its end, and the end is dated back. `still
   in it` ends this: from then on only a cycle that had not ended by that step is the order's.
-- An answer is about the machine. The last one counts for every run that went in at that step or after it, also when
-  the order it was said for has left the machine or the queue. `in_it` with `together` ("Both are in it") is none: it
-  joins what was so already. After a `stopped`, the cycle that was going then is neither's, and the next start is
-  both's. A lone `in_it` ends an earlier `stopped`. An answer taken back counts for nobody.
+- An answer is about the cycle of the machine that was going when it was given: the last one that had started,
+  unless it had ended more than `abandon_quiet_ms` before. Of the answers about one cycle the last one that was
+  given by the time a run went in counts for that run, whoever gave it, also when that order has left the machine
+  or the queue. So a cycle that was said to have stopped is nobody's who went in at that step or after it, and the
+  next start is everybody's. A lone `in_it` ends an earlier `stopped`.
+- `in_it` that joins other clothes is no answer: it is so as it was for those. That is `in_it` with `together`
+  ("Both are in it"), and `in_it` for a second wash of the order whose first wash is in the machine.
+- An answer taken back counts for nobody. An undo that did nothing, because another step came between, takes none
+  back.
 - A move to another machine takes what is said with it: for `stopped` cycles count from the move, for `in_it` from
-  the quiet time before it. Moved back without an answer, it has the cycles since it was put in again, without the
-  one that was going when that machine was said to have stopped.
+  the quiet time before it. Moved back without an answer, it has the cycles since it was put in again, without those
+  that were said to have stopped by then.
 
 **Rationale**: A machine that really stopped cannot show an open cycle after that time, so one that does has been
 running since. The plug decides, not the attendant (principle III). A time instead of a message means no client

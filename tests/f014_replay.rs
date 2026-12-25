@@ -57,11 +57,13 @@ impl ExampleEntry {
                 run: run(),
                 machine: machine(),
                 running: None,
+                others: None,
             },
             "move" => Step::Move {
                 run: run(),
                 machine: machine(),
                 running: None,
+                others: None,
             },
             "take_out" => Step::TakeOut { run: run() },
             "still_in" => Step::StillIn { run: run() },
@@ -186,6 +188,7 @@ fn f014_as2_12_saying_that_it_is_still_in_watches_the_machine_from_then_on() {
             run,
             machine,
             running: None,
+            others: None,
         },
     )];
     assert_eq!(replay(sold, &entries).runs[0].watched_ms, Some(10));
@@ -216,6 +219,7 @@ fn f014_as2_3_a_run_that_was_not_sold_is_no_run_of_the_order() {
                 run,
                 machine,
                 running: None,
+                others: None,
             },
         )],
     );

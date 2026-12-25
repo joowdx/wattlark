@@ -116,6 +116,24 @@ pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
     Ok(states)
 }
 
+/// The orders of `shop` but `known` that said since `from_ms` something of a machine that ran.
+pub async fn that_said(
+    shop: Uuid,
+    from_ms: i64,
+    known: &[OrderState],
+) -> laravel::Result<Vec<OrderState>> {
+    let mut orders: Vec<Order> = db::query!(
+        "SELECT o.* FROM orders o
+         WHERE o.id IN (SELECT e.order_id FROM queue_entries e
+                        WHERE e.shop_id = {shop} AND e.step IN ('put_in', 'move')
+                          AND e.ts_ms >= {from_ms} AND e.running IS NOT NULL)"
+    )
+    .select_as()
+    .await?;
+    orders.retain(|order| !known.iter().any(|k| k.order.id == order.id));
+    of(orders).await
+}
+
 /// The orders of `shop` released in `[from_ms, to_ms)`, the last one first.
 pub async fn released(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<OrderState>> {
     let orders: Vec<Order> = db::query!(

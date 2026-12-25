@@ -61,12 +61,12 @@ made in between and send after it is stored.
 
 **Running** (research R1): machine status `running` at the time of the save.
 
-**`old_run_until_ms`** of a run that is in a machine (research R4): `put_in` time + the machine profile's
-`abandon_quiet_ms`, while all of these hold; otherwise null.
+**`old_run_until_ms`** of a run that is in a machine (research R4): the time of the answer `stopped` + the machine
+profile's `abandon_quiet_ms`, while all of these hold; otherwise null.
 
-- the last `put_in` or `move` of the run said `stopped`;
-- the machine has no cycle that started after it;
-- the machine has an open cycle.
+- the machine has an open cycle, and it is the first one that can be this run's;
+- the last answer about that cycle, given by the time the run went in, said `stopped`. The run's own `put_in` or
+  `move` can have given it, or another one.
 
 `still in it` (014) keeps what the last `put_in` or `move` said and does not extend the time.
 

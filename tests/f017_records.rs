@@ -6,7 +6,8 @@ mod f014_tablet;
 mod plugs;
 
 use app::models::{Machine, MachineKind, Running};
-use app::services::order_replay::Stage;
+use app::services::order_replay::{NoEffect, Outcome, Run, Stage};
+use app::services::queue_view::QueueView;
 use app::support::now_ms;
 use f014_tablet::*;
 use laravel::testing::prelude::*;
@@ -221,4 +222,44 @@ async fn f017_as1_6_the_tablet_reads_until_when_the_old_run_may_show(app: Applic
     let queue = f010::api_get(&app, "/queue", &c.token).await.json();
     let load = &queue["orders"][0]["machines"][0];
     assert_eq!(load.get("old_run_until_ms"), None, "{load}");
+}
+
+/// Taken back too late: another step came between, so what was said when it went in still stands.
+#[laravel::test]
+async fn f017_as1_6_an_undo_that_did_nothing_takes_no_answer_back(app: Application) {
+    let (kit, ana, from) = hour(&app).await;
+    let washer = &kit.pos.washer;
+    let on = plugged(&app, &kit.pos.shop, washer, from).await;
+    on.starts(from).await;
+    let at = |minute: i64| from + minute * MINUTE;
+    let mut stopped = put_in("washer", 1, washer.id);
+    stopped["running"] = json!("stopped");
+    let washer2 = Machine::factory().recycle(&kit.pos.shop);
+    let washer2 = washer2.state(|m, _| m.name("Washer 2").kind(MachineKind::Washer));
+    let other = put_in("washer", 2, washer2.create().await.unwrap().id);
+    let undo = json!({ "step": "undo", "undoes": { "key": key(3) } });
+    let records = [
+        ana.record(1, "shift_open", at(0), opening()),
+        ana.record(2, "sale", at(1), laundry(&kit, 1, 1, 2, 0)),
+        ana.record(3, "queue", at(3), marks(2, &[stopped])),
+        ana.record(4, "queue", at(4), marks(2, &[other])),
+        ana.record(5, "queue", at(5), marks(2, &[undo])),
+    ];
+    assert_eq!(outcomes(&app, &records).await, ["stored"; 5]);
+    let order = order(1).await;
+    let undone = order.now.outcome(order.entries[2].id);
+    assert_eq!(undone, Some(Outcome::NoEffect(NoEffect::NotLast)));
+
+    let load = Run {
+        kind: MachineKind::Washer,
+        no: 1,
+    };
+    let queue = QueueView::of(kit.pos.shop.id).await.unwrap();
+    let until = at(3) + 10 * MINUTE;
+    assert_eq!(queue.old_run_until_ms(order.order.id, load), Some(until));
+    on.ends(from, at(4)).await;
+    on.starts(at(12)).await;
+    let queue = QueueView::of(kit.pos.shop.id).await.unwrap();
+    assert_eq!(queue.finished_ms(order.order.id, load), None);
+    assert!(!queue.started_again(order.order.id, load));
 }

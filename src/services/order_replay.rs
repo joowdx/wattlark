@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{MachineKind, Running};
+use crate::models::{MachineKind, Others, Running};
 use applying::Replay;
 
 /// One wash or one dry of an order, by its number among those sold.
@@ -25,11 +25,13 @@ pub enum Step {
         machine: Uuid,
         /// What was said about the machine, when it ran.
         running: Option<Running>,
+        others: Option<Others>,
     },
     Move {
         run: Run,
         machine: Uuid,
         running: Option<Running>,
+        others: Option<Others>,
     },
     TakeOut {
         run: Run,
@@ -128,6 +130,14 @@ pub struct WentIn {
     pub running: Option<Running>,
 }
 
+/// What a step said by itself of a machine that ran (017 research R4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Said {
+    pub machine: Uuid,
+    pub ms: i64,
+    pub running: Running,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunNow {
     pub run: Run,
@@ -151,6 +161,8 @@ pub struct OrderNow {
     pub undoes_next: Option<Uuid>,
     /// A run was put in or the order was packed, and that was not taken back.
     pub handled: bool,
+    /// Without what was taken back.
+    pub said: Vec<Said>,
     /// What came of each entry, in the order they were made.
     pub outcomes: Vec<(Uuid, Outcome)>,
 }
@@ -204,6 +216,7 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
         since_ms: replayed.since_ms,
         undoes_next: replayed.last,
         handled: replayed.handled,
+        said: replayed.said,
         runs: replayed.runs,
     }
 }

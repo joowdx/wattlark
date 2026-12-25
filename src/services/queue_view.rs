@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::models::{ApplianceProfile, Cycle, Order, QueueEntry, Running};
-use crate::services::order_replay::{Run, RunState, WentIn};
+use crate::models::{ApplianceProfile, Cycle, Order, Running};
+use crate::services::order_replay::{Run, RunState, Said, WentIn};
 use crate::services::order_states::{self, OrderState};
 
 pub struct QueueView {
@@ -38,18 +38,17 @@ impl QueueView {
         let orders = order_states::in_queue(shop).await?;
         let quiet = ApplianceProfile::quiet_ms_in(shop).await?;
         let watched: Vec<_> = watched(&orders, &quiet).collect();
-        let (cycles, answers) = match watched.iter().map(|w| w.since_ms).min() {
+        let (cycles, said) = match watched.iter().map(|w| w.since_ms).min() {
             Some(oldest_ms) => (
                 Cycle::not_ended_by(shop, oldest_ms).await?,
-                // One given before that no longer counts for a cycle that ended after it.
-                QueueEntry::answers(shop, oldest_ms - longest(&quiet)).await?,
+                // What was said before that no longer counts for a cycle that ended after it.
+                said(shop, oldest_ms - longest(&quiet), &orders).await?,
             ),
             None => Default::default(),
         };
-        let work = watched.iter().map(|w| {
-            let stopped = w.stopped(&answers);
-            ((w.order, w.run), w.work(&cycles, stopped))
-        });
+        let work = watched
+            .iter()
+            .map(|w| ((w.order, w.run), w.work(&cycles, &said)));
         Ok(Self {
             work: work.collect(),
             orders,
@@ -103,12 +102,13 @@ struct Watched {
     went_in: WentIn,
 }
 
-/// The machine was said to have stopped, by the time that a run went in.
-#[derive(Clone, Copy)]
-struct Stopped {
-    ms: i64,
-    /// Until when it can still look like running.
-    quiet_by_ms: i64,
+/// What was said since `from_ms` of the machines of `shop` that ran, also by orders that have left.
+async fn said(shop: Uuid, from_ms: i64, queue: &[OrderState]) -> laravel::Result<Vec<Said>> {
+    let left = order_states::that_said(shop, from_ms, queue).await?;
+    let orders = queue.iter().chain(&left);
+    let mut said: Vec<Said> = orders.flat_map(|o| o.now.said.iter().copied()).collect();
+    said.sort_by_key(|s| s.ms);
+    Ok(said)
 }
 
 fn watched(orders: &[OrderState], quiet: &HashMap<Uuid, i64>) -> impl Iterator<Item = Watched> {
@@ -141,49 +141,54 @@ fn longest(quiet: &HashMap<Uuid, i64>) -> i64 {
 }
 
 impl Watched {
-    /// An answer is about the machine: the last one counts for every run that went in after it.
-    fn stopped(&self, answers: &[QueueEntry]) -> Option<Stopped> {
-        let by_then =
-            |e: &&QueueEntry| e.machine_id == Some(self.machine) && e.ts_ms <= self.went_in.ms;
-        let last = answers.iter().rfind(by_then)?;
-        (last.running == Some(Running::Stopped)).then_some(Stopped {
-            ms: last.ts_ms,
-            quiet_by_ms: last.ts_ms + self.quiet_ms,
-        })
-    }
-
-    /// The first cycle that had not ended yet is the work on this run; another one is not.
-    fn work(&self, cycles: &[Cycle], stopped: Option<Stopped>) -> Work {
-        let own = |c: &&Cycle| c.machine_id == self.machine && self.owns(c, stopped);
-        let own = cycles.iter().filter(own);
+    /// The first cycle that had not ended yet is the work on this run; another one is not. One that
+    /// was going when its machine was said to have stopped has to go on for longer than a stopped
+    /// machine looks like running.
+    fn work(&self, cycles: &[Cycle], said: &[Said]) -> Work {
+        let here = cycles.iter().filter(|c| c.machine_id == self.machine);
+        let cycles: Vec<&Cycle> = here.collect();
+        let stopped = self.stopped(&cycles, said);
         let in_it = self.went_in.running == Some(Running::InIt);
-        let joined_ms = in_it.then_some(self.went_in.ms).and_then(|ms| {
-            let started = own.clone().map(|c| c.started_ms);
-            started.filter(|started_ms| *started_ms <= ms).max()
+        let joined = started_last(&cycles, self.went_in.ms).filter(|_| in_it);
+        let own = cycles.iter().filter(|c| {
+            joined.is_none_or(|joined| c.started_ms >= joined.started_ms)
+                && !ended_by(c, self.since_ms)
+                && !stopped.get(&c.id).is_some_and(|until| ended_by(c, *until))
         });
-        let later = own.filter(|c| joined_ms.is_none_or(|ms| c.started_ms >= ms));
-        let first = later.clone().min_by_key(|c| c.started_ms);
-        let old = first
-            .filter(|c| c.ended_ms.is_none())
-            .and_then(|c| stopped.filter(|s| s.found_going(c)));
+        let first = own.clone().min_by_key(|c| c.started_ms);
+        let going = first.filter(|c| c.ended_ms.is_none());
         Work {
             finished_ms: first.and_then(|c| c.ended_ms),
-            again: later.count() > 1,
-            old_run_until_ms: old.map(|stopped| stopped.quiet_by_ms),
+            again: own.count() > 1,
+            old_run_until_ms: going.and_then(|c| stopped.get(&c.id).copied()),
         }
     }
 
-    /// It had not ended yet. A cycle that was going when its machine was said to have stopped also
-    /// has to go on for longer than a stopped machine looks like running.
-    fn owns(&self, cycle: &Cycle, stopped: Option<Stopped>) -> bool {
-        let ended_by = |ms| cycle.ended_ms.is_some_and(|end| end <= ms);
-        let old = stopped.filter(|s| s.found_going(cycle));
-        !ended_by(self.since_ms) && !old.is_some_and(|stopped| ended_by(stopped.quiet_by_ms))
+    /// Until when each of `cycles` can still show, of those that were said to have stopped. An
+    /// answer is about the cycle that was going then, and the last one by the time that this run
+    /// went in counts, whoever gave it.
+    fn stopped(&self, cycles: &[&Cycle], said: &[Said]) -> HashMap<Uuid, i64> {
+        let mut stopped = HashMap::new();
+        let by_then = |s: &&Said| s.machine == self.machine && s.ms <= self.went_in.ms;
+        for said in said.iter().filter(by_then) {
+            let going = started_last(cycles, said.ms);
+            let Some(going) = going.filter(|c| !ended_by(c, said.ms - self.quiet_ms)) else {
+                continue;
+            };
+            match said.running {
+                Running::Stopped => stopped.insert(going.id, said.ms + self.quiet_ms),
+                Running::InIt => stopped.remove(&going.id),
+            };
+        }
+        stopped
     }
 }
 
-impl Stopped {
-    fn found_going(&self, cycle: &Cycle) -> bool {
-        cycle.started_ms < self.ms
-    }
+fn started_last<'a>(cycles: &[&'a Cycle], by_ms: i64) -> Option<&'a Cycle> {
+    let started = cycles.iter().filter(|c| c.started_ms <= by_ms);
+    started.max_by_key(|c| c.started_ms).copied()
+}
+
+fn ended_by(cycle: &Cycle, ms: i64) -> bool {
+    cycle.ended_ms.is_some_and(|end| end <= ms)
 }
