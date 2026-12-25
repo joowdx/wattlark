@@ -116,34 +116,22 @@ export default function ShopsSettings({
                             }
                             error={errors.currency}
                         >
-                            {currency_locked ? (
-                                <>
-                                    <input
-                                        type="hidden"
-                                        name="currency"
-                                        value={shop.currency}
-                                    />
-                                    <p
-                                        id="settings-currency"
-                                        className="font-semibold"
-                                    >
-                                        {shop.currency} —{' '}
-                                        {currencyName.of(shop.currency)}
-                                    </p>
-                                </>
-                            ) : (
-                                <Choice
-                                    id="settings-currency"
-                                    searchable
-                                    name="currency"
-                                    defaultValue={old.currency ?? shop.currency}
-                                    aria-invalid={
-                                        errors.currency ? true : undefined
-                                    }
-                                    aria-describedby="settings-currency-hint"
-                                    options={currencyOptions(shop.currency)}
-                                />
-                            )}
+                            <Choice
+                                id="settings-currency"
+                                searchable
+                                name="currency"
+                                disabled={currency_locked}
+                                defaultValue={
+                                    currency_locked
+                                        ? shop.currency
+                                        : (old.currency ?? shop.currency)
+                                }
+                                aria-invalid={
+                                    errors.currency ? true : undefined
+                                }
+                                aria-describedby="settings-currency-hint"
+                                options={currencyOptions(shop.currency)}
+                            />
                         </Field>
                         <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
                             <Button
