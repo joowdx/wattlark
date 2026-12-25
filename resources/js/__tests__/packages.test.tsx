@@ -235,9 +235,9 @@ describe('the form of a package', () => {
         pick(2, 'Dry');
 
         expect(offered(2)).toEqual([
-            'Ariel · ₱20.00',
             'Dry · ₱60.00',
             'Folding · ₱40.00',
+            'Ariel · ₱20.00',
             'Surf · ₱22.00',
             'Tide · ₱25.00',
         ]);

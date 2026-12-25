@@ -30,7 +30,7 @@ import {
     ticked,
 } from '@/lib/packages';
 import type { ChoicePart, DraftPart } from '@/lib/packages';
-import type { CatalogueItem, PackagePart } from '@/types';
+import type { CatalogueItem, ItemKind, PackagePart } from '@/types';
 
 type Errors = Partial<Record<string, string>>;
 
@@ -63,10 +63,13 @@ export function PriceDifference({
     );
 }
 
+/** What a package can have in it, in the order in which it is offered. */
+const KINDS: ItemKind[] = ['washer', 'dryer', 'service', 'product'];
+
 /** What is in a package: items of the price list and choices of products, each with how many. */
 export default function PackageFields({
     id,
-    items,
+    items: list,
     parts,
     onChange,
     sent,
@@ -82,13 +85,11 @@ export default function PackageFields({
     errors: Errors;
 }) {
     const focusOn = useFocusOnceDrawn();
+    const items = KINDS.flatMap((kind) => list.filter((i) => i.kind === kind));
     const taken = items.filter((item) =>
         parts.some((p) => !isChoice(p) && has(p, item)),
     );
-    const free = items.filter(
-        (item) =>
-            item.active && item.kind !== 'package' && !taken.includes(item),
-    );
+    const free = items.filter((item) => item.active && !taken.includes(item));
     const products = items.filter((i) => i.active && i.kind === 'product');
     const next: CatalogueItem | undefined =
         free.find((item) => !taken.some((t) => t.kind === item.kind)) ??
