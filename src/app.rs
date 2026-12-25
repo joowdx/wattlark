@@ -30,7 +30,7 @@ use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
 use crate::support::tls_front::{TlsFront, identity_dir};
-use crate::support::tplink::{self, TplinkDriver};
+use crate::support::tplink::{self, TplinkDriver, TplinkFinder};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -45,10 +45,13 @@ pub fn configure() -> ApplicationBuilder {
             app.singleton(async |app| {
                 let names = &app.config().section::<Wattlark>().transports;
                 let transports = tplink::transports(names).map_err(std::io::Error::other)?;
-                let driver = Arc::new(TplinkDriver::new(transports)) as Arc<dyn PlugDriver>;
+                let tapo = Arc::new(TplinkDriver::new(transports));
+                let driver = tapo.clone() as Arc<dyn PlugDriver>;
                 Ok(Drivers::new()
                     .with_driver(driver.clone())
-                    .with_scanner(Arc::new(LanScanner::new(driver))))
+                    .with_scanner(Arc::new(LanScanner::new(driver)))
+                    .with_meters(tapo)
+                    .with_finder(Arc::new(TplinkFinder::default())))
             });
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);

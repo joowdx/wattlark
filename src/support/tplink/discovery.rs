@@ -3,6 +3,7 @@
 use serde_json::Value;
 
 use super::crypto::crc32;
+use crate::support::Mac;
 
 pub const PORT: u16 = 20002;
 
@@ -86,4 +87,15 @@ pub fn http_port(message: &Value) -> Option<u16> {
 /// The address the device gave for itself.
 pub fn ip(message: &Value) -> Option<&str> {
     message["result"]["ip"].as_str()
+}
+
+pub fn mac(message: &Value) -> Option<Mac> {
+    message["result"]["mac"].as_str()?.parse().ok()
+}
+
+/// The device's model without its region: "P110M" of "P110M(EU)".
+pub fn model(message: &Value) -> Option<&str> {
+    let told = message["result"]["device_model"].as_str()?;
+    let model = told.split('(').next()?.trim();
+    (!model.is_empty()).then_some(model)
 }

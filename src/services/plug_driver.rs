@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 
+pub use crate::services::meter_driver::DriverError;
 use crate::services::secret_box::Secret;
 use crate::support::Mac;
 
@@ -25,21 +26,6 @@ pub struct Meter {
     pub power_w: f64,
     pub voltage_v: Option<f64>,
     pub current_a: Option<f64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum DriverError {
-    /// The device rejected the credentials.
-    #[error("authentication failed")]
-    Auth,
-    /// No answer at the network level (connection refused, no route, reset).
-    #[error("unreachable: {0}")]
-    Unreachable(String),
-    #[error("timed out")]
-    Timeout,
-    /// The device answered but the exchange failed.
-    #[error("protocol error: {0}")]
-    Protocol(String),
 }
 
 /// Vendor login. The password stays a [`Secret`].

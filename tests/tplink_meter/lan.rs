@@ -90,6 +90,10 @@ impl FakeTplinkLan {
         self.lan.lock().unwrap().meters.insert(ip.into(), entry);
     }
 
+    pub fn with<T>(&self, ip: &str, f: impl FnOnce(&FakeMeter) -> T) -> T {
+        f(&self.lan.lock().unwrap().meters[ip].meter)
+    }
+
     pub fn set_reachable(&self, reachable: bool) {
         self.lan.lock().unwrap().unreachable = !reachable;
     }

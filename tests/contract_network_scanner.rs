@@ -177,7 +177,7 @@ fn discovery_datagrams_match_the_vectors() {
 /// own broadcast address; a unicast probe goes only to its address.
 #[test]
 fn whole_network_probe_also_goes_to_each_interface_broadcast() {
-    use app::support::lan_scanner::destinations;
+    use app::support::tplink::destinations;
     use std::net::{Ipv4Addr, SocketAddr};
 
     let unicast: SocketAddr = "192.168.1.50:20002".parse().unwrap();

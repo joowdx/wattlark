@@ -131,13 +131,13 @@ both, the tests come first.
     `/events` is `meter_id`
   - `src/actions/rebuild/` fills `meter_channels`, whose id is the old plug's; `database/seeders/lab_recordings.rs`; the
     tests
-- [ ] T011 [P] The new interfaces of `contracts/meter-driver.md` in new files `src/services/meter_driver.rs` and
+- [X] T011 [P] The new interfaces of `contracts/meter-driver.md` in new files `src/services/meter_driver.rs` and
   `src/services/meter_finder.rs`, beside the old: `MeterModel`, `MeterDriver`, `MeterAddress`, `Credentials`,
   `Password`, `MeterConnection`, `MeterRead`, `Sample`, `DriverError`, `MeterFinder`, `Found`. The registry in
   `src/services/drivers.rs` has both kinds for now, and tells the model of a code, names, kinds, what sign-in, a switch
   or not, whose accounts, the maker's app and the time of a lock, and the list of supported meters. Unit tests first,
   beside them. Needs T006
-- [ ] T012 `tests/contract_meter_driver.rs`: the eleven rules of `contracts/meter-driver.md` as one set of tests that
+- [X] T012 `tests/contract_meter_driver.rs`: the eleven rules of `contracts/meter-driver.md` as one set of tests that
   each driver runs, `identify` included. Then the simulated meter in `src/support/fake/{driver,scanner}.rs` passes them,
   with all that the contract's "Simulated" says and a count of requests. It keeps the old interfaces too. Needs T011
 - [ ] T013 Tapo on the new interfaces beside the old, through the tests of T012: `src/support/tplink/driver.rs` with its

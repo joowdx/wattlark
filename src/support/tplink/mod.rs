@@ -6,6 +6,7 @@ pub mod crypto;
 pub mod discovery;
 mod driver;
 mod errors;
+mod finder;
 mod http;
 pub mod klap;
 pub mod spake2p;
@@ -16,6 +17,7 @@ mod tpap_login;
 
 pub use driver::{DRIVER, NewTransport, TplinkDriver, VENDOR};
 pub use errors::sorted_json;
+pub use finder::{TplinkFinder, destination, destinations};
 pub use klap::Klap;
 pub use tpap::Tpap;
 
