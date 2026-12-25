@@ -46,7 +46,7 @@ RUN apk add --no-cache ca-certificates tini tzdata \
 WORKDIR /app
 COPY --from=builder /wattlark /usr/local/bin/wattlark
 COPY --from=assets /src/public/build public/build
-COPY public/favicon.ico public/robots.txt public/
+COPY public/favicon.* public/robots.txt public/
 COPY resources/views resources/views
 COPY build/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 RUN mkdir -p data storage/app storage/framework storage/logs \

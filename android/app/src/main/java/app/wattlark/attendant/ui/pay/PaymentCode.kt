@@ -32,7 +32,7 @@ private const val EDGE = 0.1f
 /** Added to a module, or a thin line shows between two of them. */
 private const val OVERLAP = 0.3f
 
-/** The bolt of the launcher icon, around [BOLT_CENTRE] in a box of 108. */
+/** The bolt in the middle, around [BOLT_CENTRE] in a box of 108. */
 private const val BOLT = "M58,30L40,58h12l-4,20 18,-28H54z"
 private val BOLT_CENTRE = Offset(52f, 54f)
 private const val BOLT_SCALE = 1.55f / 108

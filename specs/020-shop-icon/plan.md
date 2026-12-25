@@ -151,13 +151,13 @@ tests/
 ├── f020_shop_pictures.rs, f020_shop_picture_refusals.rs                           # new
 ├── f020_sign_in.rs, f020_app_icon.rs, f020_wattlark_mark.rs                       # new
 ├── browser_shop_icon.rs                  # new: the form, every place, harm, time
-├── browser_highlight.rs                  # built: AS5-1
+├── browser_highlight.rs                  # built: AS5-1, AS5-3
 └── fixtures/shop-icons/                  # new: small AVIF files, plain, turned, mirrored
 ```
 
 ## Order of Work
 
-1. **US5**, already in the working tree: held against this plan, its gaps closed, committed first and alone.
+1. **US5**, built before this plan: held against it, its gaps closed, committed first and alone.
 2. **The picture** (US2's core): `support/shop_picture`, with tests that need no page. The amd64 image is built here, since `nasm` is
    the one part not tried yet.
 3. **US1**: table, action, route, headers, form, side panel, menu of shops. With 2 this is the first thing worth using.
@@ -191,5 +191,5 @@ tests/
 
 | Violation | Why it happened | What is done about it |
 |---|---|---|
-| US5 (Wattlark's mark) was built before plan, tasks and analysis existed, against the constitution's workflow and test-first rule | The owner picked the mark and asked for the favicon; it was taken as a word to build | Not committed. Its tasks are in tasks.md, open until each is checked against the plan. With the old mark put back, AS5-1, AS5-2 and AS5-3 were each seen failing (2026-12-25). The owner decides whether it stays |
+| US5 (Wattlark's mark) was built before plan, tasks and analysis existed, against the constitution's workflow and test-first rule | The owner picked the mark and asked for the favicon; it was taken as a word to build | Its tasks are in tasks.md, each checked against the plan. With the old mark put back, AS5-1, AS5-2 and AS5-3 were each seen failing (2026-12-25). The owner said that it stays |
 | Four new libraries for pictures | AVIF must be taken (FR-002) and small WebP files made (FR-010); `image` alone does neither without a system library | `avif-parse` and `moxcms` are in the tree already through the others; each is used in one file |

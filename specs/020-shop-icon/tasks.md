@@ -24,14 +24,14 @@ and the mock-ups of the [icon](mockups/brand.html) and of [Wattlark's mark](mock
 - **Expected red**: after T002 the parity check lists the 020 IDs that are not built yet. Nothing else may be red at a checkpoint.
 - Every commit leaves a working site, and has only this feature's files in it. Commit at the end of each phase, or sooner at a
   green point.
-- **Phase 2 is in the working tree already**, built before this plan. Its boxes stay open until the owner says that it
-  stays. Its tests were seen failing with the old mark on 2026-12-25. Still missing: the safe circle in T004, T005 and T009.
+- **Phase 2 was built before this plan.** Its tests were seen failing with the old mark on 2026-12-25, and the owner said the same
+  day that the mark stays: "Keep both".
 
 ## Phase 1: Setup
 
 - [ ] T001 Run every automated check of `specs/020-shop-icon/quickstart.md` on `master` without the changes of Phase 2, and write down
   what is red before this feature
-- [ ] T002 [P] Add `("020", "020")` to `SPECS` in `src/support/parity.rs`, SC-001, SC-003 and SC-008 to its `OWNER_GATES` (quickstart, "The
+- [x] T002 [P] Add `("020", "020")` to `SPECS` in `src/support/parity.rs`, SC-001, SC-003 and SC-008 to its `OWNER_GATES` (quickstart, "The
   owner's checks"), and the fixture spec and the 020 check in `tests/parity.rs`
 
 **Checkpoint**: all green except the parity check.
@@ -44,21 +44,21 @@ and the mock-ups of the [icon](mockups/brand.html) and of [Wattlark's mark](mock
 
 ### Tests first
 
-- [ ] T003 [P] [US5] `tests/browser_highlight.rs`: `f020_as5_1_…` the mark is black on white in the side panel and on the sign-in page in
-  every highlight, and the tab's two pictures load
-- [ ] T004 [P] [US5] `$JS/__tests__/wattlark-mark.test.tsx`: `f020 AS5-2` the tab's picture and `f020 AS5-3` the app's icon are the site's
-  drawing, in its colours. AS5-3 also checks that every point of the drawing is inside the circle of 66 of the 108 units that no
-  device cuts off
-- [ ] T005 [P] [US5] `tests/f020_wattlark_mark.rs`: `f020_as5_2_…` every file that `resources/views/app.html` names from `public/` is in a
+- [x] T003 [P] [US5] `tests/browser_highlight.rs`: `f020_as5_1_…` the mark is black on white in the side panel and on the sign-in page in
+  every highlight, and the tab's two pictures load. `f020_as5_3_…` every point of the app's icon is inside the circle of 66 of the
+  108 units that no device cuts off
+- [x] T004 [P] [US5] `$JS/__tests__/wattlark-mark.test.tsx`: `f020 AS5-2` the tab's picture and `f020 AS5-3` the app's icon are the site's
+  drawing, in its colours
+- [x] T005 [P] [US5] `tests/f020_wattlark_mark.rs`: `f020_as5_2_…` every file that `resources/views/app.html` names from `public/` is in a
   `COPY` line of `Dockerfile`
 
 ### Implementation
 
-- [ ] T006 [US5] The Split lark in `$JS/components/AppLogoIcon.tsx`, with its users `$JS/layouts/ShopSwitcher.tsx` and
+- [x] T006 [US5] The Split lark in `$JS/components/AppLogoIcon.tsx`, with its users `$JS/layouts/ShopSwitcher.tsx` and
   `$JS/layouts/AuthLayout.tsx` (research R13). Needs T003, T004
-- [ ] T007 [P] [US5] `public/favicon.svg`, `public/favicon.ico` and their links in `resources/views/app.html`. Needs T004
-- [ ] T008 [P] [US5] `$APP/main/res/drawable/ic_launcher_foreground.xml` and `$APP/main/res/values/colors.xml`. Needs T004
-- [ ] T009 [US5] `COPY public/favicon.* public/robots.txt public/` in `Dockerfile`. Needs T005, T007
+- [x] T007 [P] [US5] `public/favicon.svg`, `public/favicon.ico` and their links in `resources/views/app.html`. Needs T004
+- [x] T008 [P] [US5] `$APP/main/res/drawable/ic_launcher_foreground.xml` and `$APP/main/res/values/colors.xml`. Needs T004
+- [x] T009 [US5] `COPY public/favicon.* public/robots.txt public/` in `Dockerfile`. Needs T005, T007
 
 **Checkpoint**: US5 is complete and committed alone. The highlight Sky, built at the same time, belongs to 010 and 011 and has its
 own commit.

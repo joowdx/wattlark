@@ -30,9 +30,7 @@ export default function AuthLayout({
                 <main className="flex flex-col gap-6">
                     <div>
                         <p className="mb-2.5 flex items-center gap-2 font-semibold tabular-nums">
-                            <span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground">
-                                <AppLogoIcon className="size-4" />
-                            </span>
+                            <AppLogoIcon className="size-7 rounded-full" />
                             {label}
                         </p>
                         <h1 className="text-[2.875rem] leading-[1.05] font-bold tracking-[-.05em] text-balance phone:text-4xl">

@@ -18,7 +18,7 @@ const EDGE: f64 = 0.1;
 const MARK_WIDTH: f64 = 0.24;
 /// The modules of an eye, on each side.
 const EYE_MODULES: usize = 7;
-/// The bolt of the app's launcher icon, around 52, 54 in a box of 108.
+/// The bolt in the middle, around 52, 54 in a box of 108.
 const BOLT: &str = "M58,30L40,58h12l-4,20 18,-28H54z";
 
 /// `text` as an SVG picture, empty when it is too long for a code.

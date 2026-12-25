@@ -31,9 +31,7 @@ export default function ShopSwitcher(choice: ShopChoice) {
     const name = shops.find((s) => s.id === currentId)?.name ?? 'Wattlark';
     const face = (
         <>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <AppLogoIcon className="size-5" />
-            </span>
+            <AppLogoIcon className="size-9 rounded-lg" />
             <span className="min-w-0 truncate tablet:sr-only">{name}</span>
         </>
     );
