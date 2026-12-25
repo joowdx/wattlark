@@ -63,8 +63,8 @@ Channel number beside the meter id in each table: two columns wherever one is en
 - `MeterConnection` has one call, `read`, that gives what the meter is and one sample for each channel.
 - `MeterFinder` finds meters on the network and says what is at one address, both without a sign-in.
 
-Each model is a row in the driver's list: name on the box, codes, kind, what sign-in, channels, tried or not. The
-registry is asked for these. Drivers are called `tapo`, `shelly` and `simulated`.
+Each model is a row in the driver's list: name on the box, codes, kind, what sign-in, a switch or not, channels, tried
+or not. The registry is asked for these. Drivers are called `tapo`, `shelly` and `simulated`.
 
 **Rationale**: Principle IV, FR-025 and FR-028. The page gets names, kinds and needs from the registry, so another maker
 is one new folder and one line in `app.rs`. `info` and `read` become one call, because a Shelly tells both at once.
@@ -148,7 +148,7 @@ MQTT or a script on the meter: both change its settings, which FR-016 forbids.
 
 **Decision**: A Tapo account is tried again once a minute, as today. A Shelly is tried again once an hour, or at once
 when a new password is saved. When it answers that there were too many tries (429), it counts as refused, and the form
-says to wait five minutes.
+says to wait. How long, five minutes, is told by the driver, and no page knows it.
 
 **Rationale**: A Shelly slows down after ten wrong passwords and locks for five minutes after forty, also for the
 owner's own app. Once a minute would lock it within the hour. Once an hour still sees a password that was put back or
@@ -204,16 +204,17 @@ and a Tapo gives none while its switch is off, so the rule for a restart stays o
 
 **Decision**:
 
-| Name on the page | Kind | Sign-in | Channels | Tried |
-|---|---|---|---|---|
-| Tapo P110M | plug | account | 1 | yes |
-| Tapo P110, P115 | plug | account | 1 | not yet |
-| Shelly Plus 1PM | wired in | own password | 1 | with the owner's, in this feature |
-| Shelly Plus 1PM Mini, Pro 1PM, 1PM Gen3, 1PM Mini Gen3, 1PM Gen4, 1PM Mini Gen4, Plus PM Mini | wired in | own password | 1 | not yet |
-| Shelly Plus Plug S, Plus Plug IT, UK and US, Plug S Gen3, Plug US Gen4 | plug | own password | 1 | not yet |
-| Shelly Plus 2PM, Pro 2PM, 2PM Gen3, 2PM Gen4 | wired in | own password | 2 | not yet |
-| Shelly Pro EM, EM Gen3 | clamp | own password | 2 | not yet |
-| Shelly Pro 3EM, 3EM Gen3 | clamp | own password | 3 | not yet |
+| Name on the page | Kind | Sign-in | Switch | Channels | Tried |
+|---|---|---|---|---|---|
+| Tapo P110M | plug | account | yes | 1 | yes |
+| Tapo P110, P115 | plug | account | yes | 1 | not yet |
+| Shelly Plus 1PM | wired in | own password | yes | 1 | with the owner's, in this feature |
+| Shelly Plus 1PM Mini, Pro 1PM, 1PM Gen3, 1PM Mini Gen3, 1PM Gen4, 1PM Mini Gen4 | wired in | own password | yes | 1 | not yet |
+| Shelly Plus PM Mini | wired in | own password | no | 1 | not yet |
+| Shelly Plus Plug S, Plus Plug IT, UK and US, Plug S Gen3, Plug US Gen4 | plug | own password | yes | 1 | not yet |
+| Shelly Plus 2PM, Pro 2PM, 2PM Gen3, 2PM Gen4 | wired in | own password | yes | 2 | not yet |
+| Shelly Pro EM, EM Gen3 | clamp | own password | no | 2 | not yet |
+| Shelly Pro 3EM, 3EM Gen3 | clamp | own password | no | 3 | not yet |
 
 All of them answer the same request in the same form, and differ only in the name of the part: `switch`, `pm1`, `em1` or
 `em`. A 3EM that adds its three wires up still tells each of them, and they are its three channels. A 2PM that is set up

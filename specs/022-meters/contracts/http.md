@@ -71,9 +71,9 @@ an empty `machine_id` takes the machine off. All or nothing.
 
 ## `PUT /meters/{meter}/password`, `PUT /accounts/{account}/password`
 
-`{ "password": "…" }`. Tried on the first meter that answers. 422 `password_refused` or `locked` on `password`, and
-nothing is saved. When none answers it is saved with `"tried": false`. For a meter that signs in with an account, or
-needs nothing, the first is 422.
+`{ "password": "…" }`. Tried on the first meter that answers. 422 `password_refused` or `locked` on `password`, the
+last with the minutes to wait, and nothing is saved. When none answers it is saved with `"tried": false`. For a meter
+that signs in with an account, or needs nothing, the first is 422.
 
 ## Live feed
 

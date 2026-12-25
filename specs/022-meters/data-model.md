@@ -35,14 +35,19 @@ their tables.
 | `password_ct`, `password_nonce` | BLOB, optional | the meter's own password, sealed with the meter's id; nonce of 24 bytes |
 | `password_set_ms` | INTEGER, optional | when that password was saved |
 | `password_status` | TEXT, required, `ok` | `ok` or `needs_password`; for its own password only |
+| `open` | INTEGER, required, 0 | 1 when the last reading said that the meter asks for no password though it can have one |
 
 Checks: the three password columns are all empty or all filled. An account and a password of its own are never both
 there. `needs_password` with no password means that the meter asks for one and none is known.
 
+`open` is written with the meter, and later by the recorder when a reading says otherwise. It is no entry in the change
+history, because nobody did it here.
+
 ### `vendor_accounts`
 
-The check on `vendor` goes, so that another maker needs no migration. The action takes only a vendor of the registry
-whose driver signs in with an account. An account stays when its last meter goes, and is offered again (edge case).
+The check on `vendor` goes, so that another maker needs no migration. The action takes only the vendor that the meter's
+driver names, and a driver without accounts gets none. The maker's name comes from the registry. An account stays when
+its last meter goes, and is offered again (edge case).
 
 ### `machine_channels` (was `machine_devices`)
 
@@ -51,7 +56,7 @@ whose driver signs in with an account. An account stays when its last meter goes
 ### `readings`, `readings_minute`
 
 `channel_id` instead of `device_id`, also in the key. `relay_on` and `relay_off_any` may be empty: the channel has no
-switch. `power_w` stays zero or more (research R13).
+switch. `readings.power_w` stays zero or more: the size of what was read, without its sign (research R13).
 
 ### `events`
 
@@ -92,7 +97,7 @@ changes, and is no entry in the change history, because nobody did it.
 | No meter has this MAC address | 409 `mac_taken`, and in another shop 409 `other_shop` |
 | The account is of this shop and of the meter's maker | 422 on `account_id` |
 | A new account is not there already | 422 `username_taken` on `username` |
-| The meter took the sign-in | 422 `password_refused` on `password`; 422 `locked` |
+| The meter took the sign-in | 422 `password_refused` on `password`; 422 `locked` there, with the minutes |
 | It measures at least one thing | 422 `no_channels` on `ip` |
 | The machine is of this shop and active | 422 on `machine_id` |
 | The machine or the channel is free, or the move was confirmed | 409 `machine_taken` or `channel_taken`, with the names |
@@ -119,15 +124,16 @@ order of its statuses (009) is unchanged.
 | Type of meter needs | Stored | Shown |
 |---|---|---|
 | an account | account | login, maker, when the password was set, how many other meters use it |
-| its own password | password | "Password set on 25 Dec 2026", or "No password set" when the meter asks for none |
-| its own password | nothing | "No password set. Anyone on this network can switch this meter." |
+| its own password | password, `open` 0 | "Password set on 25 Dec 2026" |
+| its own password | nothing, `open` 0 | "A password is needed" |
+| its own password | `open` 1, with a password or without | "No password set. Anyone on this network can switch this meter.", or for a model without a switch "No password set. Anyone on this network can change its settings." |
 | nothing | nothing | "No sign-in needed" |
 
 ## Change history
 
 | Entity | Action | Data |
 |---|---|---|
-| `meter` | Create | MAC address, driver, model, channels, IP address, login of the account if any |
+| `meter` | Create | MAC address, driver, model, number of channels, IP address, login of the account if any |
 | `meter` | Enable, Disable, AddressChange | as today |
 | `meter` | SetPassword, StatusChange | that it was set, or whether one is needed; never the password |
 | `account` | Create, SetPassword, StatusChange | as today; the password is never there |

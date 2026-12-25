@@ -43,11 +43,13 @@ account, a password of the meter, and nothing.
 | Rule today | With this feature |
 |---|---|
 | Setup has a tab Plugs (019) | The tab is Meters, in the same place |
-| 019 AS2-1 to AS2-3: accounts are listed above the plugs, and without one there is no scan and no adding | There is no list of accounts. Add meter is always there |
-| 019 AS3-1, AS3-2, AS3-7: two buttons, Scan the network and Add by hand, and by hand asks for the MAC address, IP address, plug type and account | One button, Add meter. It scans at once, and takes an IP address for a meter the scan did not find. The meter itself tells the rest |
+| 019 AS2-1 to AS2-4, 005 AS1-5: accounts are listed above the plugs, are added there, and without one there is no scan and no adding | There is no list of accounts. An account is made with its first meter, and Add meter is always there |
+| 019 AS3-1 to AS3-9 and SC-002, 005 AS1-6 to AS1-9: two buttons, Scan the network and Add by hand, and by hand asks for the MAC address, IP address, plug type and account | One button, Add meter. It scans at once, and takes an IP address for a meter the scan did not find. The meter itself tells the rest |
 | The type of a plug is shown and chosen by a name of the program, as "tapo.p110m" | Only names an owner knows, as "Tapo P110M" |
-| 019 AS2-5, AS2-6, AS4-3: a refused password leads to the account's row | It leads to a meter that uses the account |
+| 019 AS2-5, AS2-6, AS4-3, 009 AS2-2, 016 AS4-6: a refused password leads to the account's row | It leads to a meter that uses the account |
 | 001 FR-009: every plug records the account it signs in with | Only one that needs an account |
+| 005 AS3-5: a new password for an account is saved untried | It is tried first, and a refused one is not saved |
+| 009 AS2-1, 019 AS4-2, AS4-5: a lost plug or a machine without one leads to the scan form | It leads to Add meter, which scans at once |
 | 001 FR-003: a machine has one plug, a plug has one machine | A machine has one channel, a channel has one machine |
 | 001 FR-010: the supported types are Tapo | Also Shelly |
 | A scan is made with one account (001 FR-011) | A scan needs none. A sign-in is asked for the meter that is added |
@@ -191,7 +193,8 @@ the same time. Each cycle is counted for its own machine.
 - A meter that is off or not on the network cannot be added, as it cannot be asked what it is. The form says so.
 - A meter without a password gets one later, or loses it after a reset: the server uses what the meter asks for. When
   it asks for one that is not known, it is AS2-7.
-- A meter without a password: anyone on the shop's network can switch it. Its details say "No password set".
+- A meter without a password: anyone on the shop's network can switch it, or change its settings when
+  it has no switch. Its details say "No password set" and which of the two.
 - A clamp fitted the wrong way round tells less than zero power: the cycle is counted by the size of the power, and the
   meter's details say that the clamp is the wrong way round.
 - A machine on two or three phases: one channel measures one of its wires, and that is enough to see it run. Adding

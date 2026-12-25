@@ -10,6 +10,8 @@ knows only what is here (FR-015, FR-025). Lives in `src/services/meter_driver.rs
 | `name` | as on the box, without the maker: "P110M", "Plus 1PM" |
 | `codes` | what the meter calls itself: "P110M", "SNSW-001P16EU" |
 | `kind` | `Plug`, `Wired` or `Clamp` |
+| `sign_in` | `Account`, `OwnPassword` or `Nothing` |
+| `switch` | whether it can switch what it measures |
 | `channels` | how many it can measure; shown before a sign-in only |
 | `tried` | whether a real one was read with this server |
 
@@ -19,10 +21,11 @@ knows only what is here (FR-015, FR-025). Lives in `src/services/meter_driver.rs
 |---|---|
 | `name()` | `tapo`, `shelly` or `simulated`. Stored with the meter, never shown |
 | `maker()` | the name to show: "Tapo", "Shelly", "Simulated" |
-| `vendor()` | what an account belongs to: "tplink" for Tapo |
-| `sign_in()` | `Account`, `OwnPassword` or `Nothing` |
+| `app()` | where its password is set: "the Tapo app", "the Shelly app" |
+| `vendor()` | what an account belongs to: "tplink" for Tapo, none for a maker without accounts |
 | `models()` | the list above |
 | `retry_after_refusal()` | how long to wait before a refused password is tried again: Tapo 1 minute, Shelly 1 hour |
+| `locked_for()` | how long a meter stays locked after too many wrong passwords: Shelly 5 minutes, Tapo none |
 | `connect(address)` | a `MeterConnection`. Does not touch the network |
 
 `MeterAddress` has the IP address, the time limit and `Credentials`: `Account { username, password }`,
@@ -37,7 +40,7 @@ One call, `read()`, that gives a `MeterRead`:
 | `mac` | upper case with colons |
 | `model` | the code the meter gives |
 | `running_s` | seconds since it started; none when it cannot be told |
-| `open` | `true` when it asked for no password |
+| `open` | `true` when its model has a password of its own and none is set on it; else `false` |
 | `channels` | one for each thing it measures, by number from 1, in order. Never empty |
 
 A channel is a `Sample`, or `Silent` with a reason.
@@ -67,8 +70,8 @@ Needs no sign-in and never sends one.
 | `identify(ip, time)` | `Found`, or `Nothing`, or `SomethingElse` |
 
 `Found` has the MAC address, IP address, the meter's own name if it tells one (at most 64 characters, control characters
-removed), whether it asks for a password if known, and what it is: `Supported(model)`, `Unsupported(name)` or `Unknown`
-when only the maker is known before a sign-in.
+removed), whether it asks for a password if known, and what it is: `Supported(model)`, `Unsupported(name)` or
+`Unknown(sign_in)` when only the maker, and what it asks for, is known before a sign-in.
 
 ## Rules for every driver
 
@@ -85,6 +88,7 @@ Every driver and its simulated twin pass the same tests, in `tests/contract_mete
    driver's list, and the count is 0.
 9. `identify` gives the same as `scan` for the same meter, and neither sends a password.
 10. No error text, debug text or log line has the password.
+11. A model without `switch` never gives a `relay_on`, and one whose sign-in is not `OwnPassword` is never `open`.
 
 ## Tapo (`src/support/tplink`)
 
@@ -112,12 +116,14 @@ These are all requests there are. Generation 2 and later. The answer's parts bec
 - A power that is `null` or missing, or `errors` with `power_meter_failure`, `ct_type_not_set` or an `out_of_range:` of
   the power, makes that channel `Silent`. The word differs by part: `apower`, `act_power`, `active_power`.
 - `running_s` is `sys.uptime`. The MAC address is `sys.mac`, written with colons.
-- The model is not in this answer. It comes from `GET /shelly`, once for each connection.
+- The model and `open` are not in this answer. They come from `GET /shelly`: at the start of each connection, again
+  after a refusal, and once an hour. `open` is true when `auth_en` is false.
 - Sign-in: digest by RFC 7616 with SHA-256, name `admin`, and the realm, number and options the meter gave. The count
   rises with each request. 401 is answered once with the new number. A second 401 is `Auth`, and 429 is `Locked`.
 - A first generation Shelly answers `GET /shelly` with `type` and no `gen`: `Unsupported("Shelly " + type)`.
 
 ## Simulated (`src/support/fake`)
 
-For tests and trying out. Called "Simulated meter" wherever it is shown. One to four channels, each of the three ways to
-sign in, and can be told to fail, be silent on a channel, lose its password or move to another address.
+For tests and trying out. Called "Simulated meter" wherever it is shown. It has models for each of the three ways to
+sign in, with and without a switch, and with one to four channels. Its accounts belong to `simulated`. It can be told to
+fail, be silent on a channel, lose its password or move to another address.
