@@ -65,6 +65,19 @@ async fn f018_as1_1_the_owner_adds_a_package_and_prices_shows_it(app: Applicatio
 }
 
 #[laravel::test]
+async fn f018_as3_1_prices_lists_the_products_of_a_choice_by_name(app: Application) {
+    let (kit, ..) = hour(&app).await;
+    let shelf = shelf(&kit).await;
+    let [surf, tide, downy] = [&shelf.surf, &shelf.tide, &shelf.downy].map(|i| i.id);
+    let choice = |items| json!({ "name": "Soap", "quantity": 1, "items": items, "usual": surf });
+    let parts = json!([fixed(&kit.pos.wash, 1), choice([surf, tide, downy])]);
+    let page = add(&app, &kit, "package", parts).await;
+    let items = page.prop("items").unwrap().as_array().unwrap().clone();
+    let full = items.iter().find(|i| i["name"] == "Full").unwrap();
+    assert_eq!(full["parts"][1], choice([downy, surf, tide]));
+}
+
+#[laravel::test]
 async fn f018_as1_5_a_change_is_a_new_set_and_leaves_the_price(app: Application) {
     let (kit, ..) = hour(&app).await;
     let shelf = shelf(&kit).await;

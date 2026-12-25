@@ -31,7 +31,7 @@ impl CounterItem {
     pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let items = CatalogueItem::on_sale(shop.id).await?;
-        let mut parts = PartResource::of_packages(&items).await?;
+        let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
         Ok(items
             .into_iter()
             .map(|(item, price)| {

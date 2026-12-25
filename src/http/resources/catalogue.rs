@@ -50,12 +50,12 @@ impl From<SetPart> for PartResource {
 
 impl PartResource {
     /// What is now in each package of `items`; the products of a choice in the order of `items`.
-    pub(super) async fn of_packages(
-        items: &[(CatalogueItem, ItemPrice)],
+    pub async fn of_packages<'a>(
+        items: impl Iterator<Item = &'a CatalogueItem> + Clone,
     ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
-        let place: HashMap<Uuid, usize> = items.iter().map(|(i, _)| i.id).zip(0..).collect();
-        let packages = items.iter().filter(|(i, _)| i.kind == ItemKind::Package);
-        let sets = PartSet::present(packages.map(|(i, _)| i.id)).await?;
+        let place: HashMap<Uuid, usize> = items.clone().map(|i| i.id).zip(0..).collect();
+        let packages = items.filter(|i| i.kind == ItemKind::Package);
+        let sets = PartSet::present(packages.map(|i| i.id)).await?;
         let of_set = |set: PartSet| -> Vec<Self> {
             let mut parts: Vec<Self> = set.parts.into_iter().map(Into::into).collect();
             for part in &mut parts {
@@ -75,12 +75,12 @@ impl CatalogueRow {
         item: CatalogueItem,
         price: ItemPrice,
         on_hand: Option<i64>,
-        parts: Option<PartSet>,
+        parts: Option<Vec<PartResource>>,
         currency: &str,
     ) -> Self {
         let on_hand = item.kind.stocked().then(|| on_hand.unwrap_or(0));
         Self {
-            parts: parts.map(|set| set.parts.into_iter().map(Into::into).collect()),
+            parts,
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,

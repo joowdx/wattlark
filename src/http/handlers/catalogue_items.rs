@@ -5,8 +5,8 @@ use laravel::prelude::*;
 
 use crate::actions::{catalogue_items, item_pictures};
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
-use crate::http::resources::{CatalogueRow, PictureChoices};
-use crate::models::{CatalogueItem, ItemKind, PartSet, Shop, StockEntry, User};
+use crate::http::resources::{CatalogueRow, PartResource, PictureChoices};
+use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
 use crate::services::Clock;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
@@ -17,8 +17,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .order_by(CatalogueItem::name)
         .get()
         .await?;
-    let packages = stored.iter().filter(|i| i.kind == ItemKind::Package);
-    let mut parts = PartSet::present(packages.map(|p| p.id)).await?;
+    let mut parts = PartResource::of_packages(stored.iter()).await?;
     for item in stored {
         if let Some(price) = item.current_price().await? {
             let units = on_hand.get(&item.id).copied();
