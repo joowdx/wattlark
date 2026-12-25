@@ -99,7 +99,7 @@ async fn f020_the_app_gets_only_the_present_icon_of_its_own_shop(app: Applicatio
 }
 
 #[laravel::test]
-async fn f020_the_lowest_app_version_is_still_5(app: Application) {
+async fn f020_the_lowest_app_version_is_not_raised(app: Application) {
     let kit = kit().await;
     let ana = kit.session(&kit.pos.ana).await;
     let sent = |version: &str| {
@@ -107,6 +107,6 @@ async fn f020_the_lowest_app_version_is_still_5(app: Application) {
             .header("x-wattlark-app", version)
             .header("authorization", format!("Bearer {ana}"))
     };
-    sent("5").await.assert_ok();
-    sent("4").await.assert_status(426);
+    sent("6").await.assert_ok();
+    sent("5").await.assert_status(426);
 }

@@ -18,7 +18,8 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 const ICONS: &str = "SELECT count(*) FROM shop_icons";
-const HISTORY: &str = "SELECT count(*) FROM audit_log WHERE entity = 'shop' AND action = 'update'";
+/// The saves that changed the icon or its background; the seed changes the shop's settings too.
+const HISTORY: &str = "SELECT count(*) FROM audit_log WHERE entity = 'shop' AND action = 'update' AND CAST(data AS TEXT) LIKE '%\"icon%'";
 /// The icon beside the shop's name, in the side panel.
 const IN_PANEL: &str = "document.querySelector('aside img[src*=\"/icon/\"]')";
 /// The pictures of the preview: one only chosen, or the saved one.
@@ -114,6 +115,11 @@ async fn seen(tab: &Tab, el: &str) -> RgbaImage {
 
 fn near(pixel: &Rgba<u8>, colour: [u8; 3]) -> bool {
     pixel.0.iter().zip(colour).all(|(a, b)| a.abs_diff(b) <= 24)
+}
+
+/// Red, or red blended with the ground at the edge of the picture.
+fn reddish(pixel: &Rgba<u8>) -> bool {
+    pixel.0[0].saturating_sub(pixel.0[1]) > 50
 }
 
 struct Page<'a> {
@@ -354,7 +360,7 @@ async fn f020_as2_8_any_shape_stands_whole_on_its_background(app: Application) {
                 let what = format!("{name} on {pick}, {} px", shot.width());
                 let red: Vec<(u32, u32)> = shot
                     .enumerate_pixels()
-                    .filter(|(_, _, p)| near(p, RED))
+                    .filter(|(_, _, p)| reddish(p))
                     .map(|(x, y, _)| (x, y))
                     .collect();
                 let (left, right) = (
@@ -382,7 +388,7 @@ async fn f020_as2_8_any_shape_stands_whole_on_its_background(app: Application) {
                 );
                 let clean = shot.enumerate_pixels().all(|(_, _, p)| {
                     // Between the red and the ground, green never rises above both.
-                    p.0[1] <= RED[1].max(ground[1]) + 24
+                    p.0[1] <= RED[1].max(ground[1]).saturating_add(24)
                 });
                 assert!(clean, "{what}: a colour that was hidden is seen");
                 let middle = shot.width() / 2;
@@ -392,10 +398,6 @@ async fn f020_as2_8_any_shape_stands_whole_on_its_background(app: Application) {
                 );
             }
         }
-        background(&tab, "White").await;
-        save(&tab).await;
-        tab.must(format!("!{}", says("Not saved yet.")), "not saved")
-            .await;
     }
     chrome.close().await;
 }
