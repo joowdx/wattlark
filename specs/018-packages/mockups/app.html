@@ -114,7 +114,6 @@ figcaption{font-weight:600;font-size:14px;color:#d0d0d4;margin:0 0 8px 8px}
 .inside li{display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px}
 .inside .cov{width:28px;border-radius:5px;box-shadow:none}
 .inside .nm{flex:1;min-width:0}
-.inside .each{min-height:24px;color:#b8b8b8;font-size:14px}
 .sumr{display:flex;justify-content:space-between;padding:10px 16px 4px;font-size:20px;font-weight:700;letter-spacing:-.02em}
 .note{padding:0 16px 10px}
 .msg{padding:0 16px 10px;font-weight:600;color:#FFC247}
@@ -168,7 +167,7 @@ const shares=(a,w)=>{const all=w.reduce((x,y)=>x+y,0),m=Math.round(a*100),s=w.ma
  w.map((x,i)=>[m*x%all,i]).sort((x,y)=>y[0]-x[0]||x[1]-y[1]).slice(0,m-s.reduce((x,y)=>x+y,0)).forEach(([,i])=>s[i]++);return s.map(x=>x/100)};
 /** What came in a package: picture, name, how many, and with an amount each one's share of it. */
 const inside=(names,q=1,amount=0)=>{const of=amount&&shares(amount,names.map(n=>named(n).p));
- return `<ul class="inside">${names.map((n,i)=>`<li>${cov(named(n))}<span class="nm">${n}${of?` <span class="mut">× ${q}</span>`:''}</span><span class="mut">${of?peso(of[i]):`× ${q}`}</span></li>`).join('')}${of?`<li class="each">${peso(amount)} shared over its items</li>`:''}</ul>`};
+ return `<ul class="inside">${names.map((n,i)=>`<li>${cov(named(n))}<span class="nm">${n}${of?` <span class="mut">× ${q}</span>`:''}</span><span class="mut">${of?peso(of[i]):`× ${q}`}</span></li>`).join('')}</ul>`};
 const usual=i=>i.parts.map(p=>by(p.of).n).join(', ');
 
 const SALES=[
