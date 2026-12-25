@@ -31,8 +31,7 @@
 - Device tests run on an emulator only: they remove the app afterwards. Never change a setting on the tablet
   or an emulator, and never use `adb shell monkey`.
 - **Expected red**: after T002 the "no ID missing" parity check lists 015 IDs until US8 is done, and those of US6
-  and US9 again until T131, besides those of other unbuilt specs. AS8-11 stays in the list until T098, which waits for
-  the owner's receipts (T077). Nothing else may be red at a checkpoint.
+  and US9 again until T131, besides those of other unbuilt specs. Nothing else may be red at a checkpoint.
 - Commit at the end of each phase, or sooner at a green point.
 
 **Order**: US6 and US4 come before US1, although US6 is P2. Adding by name is the smallest way to have a method,
@@ -373,9 +372,10 @@ sees the photo with the sale.
   beside
 - [X] T079 [US8] `$APP/pay/ReceiptReader.kt`: numbers and amount from lines with positions, by general words
   only. Needs T078
-- [ ] T080 [US8] `$APP/photos/TextRecognizer.kt` around ML Kit, and `$DEVICE/RealReceiptsTest.kt`, skipped
-  without its folder, that counts right, offered and missed numbers. Run M3 and write counts and words into
-  `specs/015-payment-methods/research.md` R14. Needs T077 and T079. Below 90 %, change the words and run
+- [X] T080 [US8] `$APP/photos/TextRecognizer.kt` around ML Kit, and `$DEVICE/RealReceiptsTest.kt`, skipped
+  without its folder, that counts right, offered and missed numbers. Built with made-up receipts. Needs T079
+- [ ] T137 [US8] Run M3 with `$DEVICE/RealReceiptsTest.kt` and write counts and words into
+  `specs/015-payment-methods/research.md` R14. Needs T077 and T080. Below 90 %, change the words and run
   again; if it stays below, ask the owner
 
 ### Server
@@ -425,16 +425,16 @@ sees the photo with the sale.
   Needs T090
 - [X] T094 [US8] `$APP/photos/PhotoSender.kt`, the upload in `$APP/api/AttendantApi.kt`, its place after
   records in `$APP/records/SendWork.kt` and `$APP/AppContainer.kt`. Needs T085, T091 and T093
-- [ ] T095 [US8] `$APP/ui/pay/ReceiptCamera.kt` (one photo, in memory, permission asked at the first tap).
+- [X] T095 [US8] `$APP/ui/pay/ReceiptCamera.kt` (one photo, in memory, permission asked at the first tap).
   Needs T080
-- [ ] T096 [US8] `$APP/ui/pay/CheckNumberScreen.kt` and its state in `$APP/ui/sale/SalePayment.kt`, the button
+- [X] T096 [US8] `$APP/ui/pay/CheckNumberScreen.kt` and its state in `$APP/ui/sale/SalePayment.kt`, the button
   and the small picture in `$APP/ui/pay/PayScreen.kt`; source, what was read, amount and hash in the record,
   `$APP/records/Entry.kt`. Needs T092, T093 and T095
 - [X] T097 [US8] Failing tests of AS8-9 first in `$UNIT/shift/ShiftViewModelTest.kt` (photo from the tablet,
   from the server, not available offline, none after closing); then `Photo` on a sale of the open shift in
   `$APP/ui/shift/SaleRow.kt` with new `$APP/ui/shift/ReceiptPhotoSheet.kt`, its download in
   `$APP/api/AttendantApi.kt`, and photos not sent yet in `$APP/ui/shift/ShiftScreen.kt`. Needs T094
-- [ ] T098 [US8] `$DEVICE/ReceiptPhotoTest.kt`: AS8-11 (permission refused, typing works), AS8-1 and AS8-7
+- [X] T098 [US8] `$DEVICE/ReceiptPhotoTest.kt`: AS8-11 (permission refused, typing works), AS8-1 and AS8-7
   from photo to the server with a made-up picture in place of the camera, largest text
 
 **Checkpoint**: `cargo test parity` finds a test or gate for every 015 ID. Quickstart steps 10 to 14 work on the
@@ -587,7 +587,7 @@ to 20 work on the check server and the emulator.
   database, update the shop's server and the tablet's app (`specs/015-payment-methods/quickstart.md` "Prepare")
 - [ ] T105 Do quickstart steps 1 to 9 and 15 to 20 with the owner, SC-011's 30 seconds in step 7 included, and write
   the results into `specs/015-payment-methods/quickstart.md`. Needs T135
-- [ ] T136 The same for steps 10 to 14, the receipt photos, with M3's seconds on the tablet. Needs T098 and T135
+- [ ] T136 The same for steps 10 to 14, the receipt photos, with M3's seconds on the tablet. Needs T098, T135 and T137
 
 ## Dependencies
 
@@ -604,7 +604,8 @@ US6 name and number (T106–T118) → US9 delete (T119–T131) → finishing (T1
   the foundation and can be built at any time after it.
 - **Phases 13 and 14** need only what is built. US9 follows US6 because both change the same table, history check and
   page, and the number is what makes the old app unusable. Neither waits for US8's camera part.
-- T077 needs the owner; it blocks T080 and with it T095, T096, T098 and T136. Nothing else waits for it.
+- T077 needs the owner; it blocks T137 and with it T136. Nothing else waits for it: the photo part was built before it,
+  with made-up receipts.
 - Inside a story: tests, then actions, then handlers, then screens.
 
 ## Parallel Examples

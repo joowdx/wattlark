@@ -166,11 +166,11 @@ them.
    together here, and earlier specs' tests move from GCash to a method named GCash.
 4. Codes: adding (US1), showing (US2), trying (US3), changing (US5).
 5. Offline: kept list, revision, old details (US7).
-6. Measure M3, then receipt photos (US8).
+6. Receipt photos (US8), built with made-up receipts; then measure M3 with the owner's.
 7. The owner's data and tablet, once, at the end (quickstart "Prepare").
 
-Until step 7 the work runs on a check server with its own data. Steps 1 to 5 and 7 are done; of step 6 the camera
-part waits for M3.
+Until step 7 the work runs on a check server with its own data. Steps 1 to 5 and 7 are done; of step 6
+only M3 is open.
 
 The change of 2026-12-25, tests first in each step:
 

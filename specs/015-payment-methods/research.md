@@ -281,7 +281,7 @@ check.
 | M3 | At least 30 photos of receipts from at least 4 apps, taken with the shop's tablet | The words in `ReceiptReader`, the reference form, and SC-008 |
 
 Real codes and receipts are personal data: they stay in `data/` (not in git). Tests use made-up accounts and
-numbers. M1 and M2 come before US1, M3 before US8.
+numbers. M1 and M2 come before US1, M3 before receipt photos are used in the shop.
 
 **M1 so far (2026-12-24)**: one real code, Maya personal (`PAPHPHM1XXX`), from a picture. Read; bank and account
 name known, the name not hidden. Tag 27 has the account in part 04 and no part 03. The shown end is the end of
