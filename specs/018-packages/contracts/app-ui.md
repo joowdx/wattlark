@@ -4,8 +4,8 @@ Changes to 010, 013 and 014. Drawn in [app.html](../mockups/app.html). Words are
 
 ## Sell
 
-- Heading `Packages`, first, then the cards of washing and drying, then services and products. Chip `Packages` after
-  `All`. Both are missing when the shop has none.
+- The cards of washing and drying, then heading `Packages` and its cards, then services and products. Chips in the same
+  order: `Packages` after `Dry`. Heading and chip are missing when the shop has no package.
 - Card: name, price, contents in at most two lines (`Wash, Dry, Ariel, Downy`), picture, count in the sale. Two in a
   row; one from 150 % font size. The name and the price are never cut.
 - Contents name the usual product. A quantity above 1 comes first: `2 × Wash`.

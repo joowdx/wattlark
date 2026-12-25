@@ -52,7 +52,7 @@ sold without a package; checking from the plug whether a hot wash really ran hot
 | 010 FR-001: an item is washing, drying, a service or a product | Or a package |
 | 010 FR-005: product lines of a sale move the stock | So do the products in its packages |
 | 014: an order's runs are the washes and dries on the lines of its sale | And those in its packages |
-| 014 FR-026: Sell and the Counter list washing, drying, services, products | Packages come first, then the same order |
+| 014 FR-026: Sell and the Counter list washing, drying, services, products | The same order; packages after drying on Sell, first on the Counter |
 | 014: the tablet's queue shows how many washes and dries an order has | It also shows which ones, and the products and services bought with them |
 | 003 AS4-5: Item totals has one row for each item | Also by item, with packages broken down |
 | 016 FR-005: services and products have an icon and a colour to choose | A package has one drawing of its own and a colour to choose |
@@ -127,7 +127,8 @@ and one order with one wash and one dry is in the queue.
 **Acceptance Scenarios**:
 
 1. **AS2-1** **Given** packages on the price list, **When** the attendant opens Sell or the owner opens the
-   Counter, **Then** packages come first, by name, each with its price and what is in it.
+   Counter, **Then** packages come after washing and drying on Sell and first on the Counter, by name, each with
+   its price and what is in it.
 2. **AS2-2** **Given** Sell, **When** the attendant taps Standard, **Then** the sale has one line, Standard at
    its price, with what is in it under the name.
 3. **AS2-3** **Given** a package in the sale, **When** the attendant looks for a way to add, remove or swap its
@@ -350,8 +351,8 @@ order before it is put in a washer.
 
 **Selling**
 
-- **FR-010**: Sell and the Counter MUST list packages first, by name, then the other items as today, and MUST
-  show what is in each package.
+- **FR-010**: Sell MUST list packages after washing and drying, in its chips and in its cards, and the Counter MUST
+  list them first; both by name, with the other items as today, and MUST show what is in each package.
 - **FR-011**: A package MUST be one line of the sale at the package's price. Its fixed parts, quantities and
   price MUST NOT be changeable at the sale, by the attendant or the owner, and the server MUST refuse a sale
   in which they differ. Only a sale made offline is held for the owner instead (FR-026).
@@ -456,7 +457,7 @@ order before it is put in a washer.
   means that the customer brought their own.
 - All picks of a choice cost the customer the same. A dearer brand gets a package of its own.
 - Stock leaves when the sale is recorded, as today, not when the machine is loaded.
-- Packages come first on Sell because they are what is sold most. Washing still comes before drying.
+- On Sell washing and drying come first and packages right after them, as the owner asked on 2026-12-25.
 - An item in a package on sale is not retired silently, because the package would change without the owner
   noticing.
 - US4 and US7 need nothing from the other stories. US3 builds on US1 and US2.

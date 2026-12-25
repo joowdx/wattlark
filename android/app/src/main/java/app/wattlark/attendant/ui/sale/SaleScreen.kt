@@ -68,7 +68,7 @@ import app.wattlark.attendant.ui.theme.MOTION_MS
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 
-/** The Sell tab: chips, the packages, the washer and dryer cards, products and services, and the sale bar. */
+/** The Sell tab: chips, the washer and dryer cards, the packages, products and services, and the sale bar. */
 @Composable
 fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,8 +140,8 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
             state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), { viewModel.loadCatalogue() })
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
             else -> {
-                PackageCards(state, viewModel, shop.currency)
                 ServiceCards(state, states, viewModel, shop.currency)
+                PackageCards(state, viewModel, shop.currency)
             }
         }
     }
@@ -205,9 +205,9 @@ private fun SaleScreenState.inSale(item: CatalogueItem): Long = lines.filter { i
 private val KindFilter.headerColor: Color
     @Composable get() = when (this) {
         KindFilter.All -> HeaderColors.Sell
-        KindFilter.Packages -> plainColor(ItemKind.Package)
         KindFilter.Wash -> plainColor(ItemKind.Washer)
         KindFilter.Dry -> plainColor(ItemKind.Dryer)
+        KindFilter.Packages -> plainColor(ItemKind.Package)
         KindFilter.Products -> plainColor(ItemKind.Product)
         KindFilter.Services -> plainColor(ItemKind.Service)
     }

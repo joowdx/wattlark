@@ -40,12 +40,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The kind chips: All · Packages · Wash · Dry · Services · Products. */
+/** The kind chips: All · Wash · Dry · Packages · Services · Products. */
 enum class KindFilter(val kind: ItemKind?) {
     All(null),
-    Packages(ItemKind.Package),
     Wash(ItemKind.Washer),
     Dry(ItemKind.Dryer),
+    Packages(ItemKind.Package),
     Services(ItemKind.Service),
     Products(ItemKind.Product),
 }

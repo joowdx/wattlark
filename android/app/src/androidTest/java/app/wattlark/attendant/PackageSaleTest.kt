@@ -55,13 +55,13 @@ class PackageSaleTest : ScreenTest() {
     }
 
     @Test
-    fun f018_as2_1_packages_come_first_two_in_a_row() {
+    fun f018_as2_1_packages_come_after_washing_and_drying_two_in_a_row() {
         showAt(DpSize(360.dp, 720.dp)) { HomeScreen(shop.container) }
 
-        val (full, standard, wash) = listOf("Full, package", "Standard, package", "Wash, washing").map { see(spoken(it)).fetchSemanticsNode().boundsInRoot }
+        val (wash, full, standard) = listOf("Wash, washing", "Full, package", "Standard, package").map { see(spoken(it)).fetchSemanticsNode().positionInRoot.y }
 
-        assertEquals("side by side", full.top, standard.top)
-        assertEquals("above the washing", true, full.bottom < wash.top)
+        assertEquals("side by side", full, standard)
+        assertEquals("under the washing", true, wash < full)
         tap(button("Packages"))
         gone(spoken("Wash, washing"))
         see(spoken("Full, package"))

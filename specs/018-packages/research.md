@@ -171,9 +171,9 @@ readable, and two packages would look the same.
 
 ## R13. Order on the lists
 
-**Decision**: `ItemKind::place()` puts packages before washing. Sell, the Counter and the form's kinds follow it. The
-app gets a section and a chip `Packages`, both only when the shop has one. Prices stays sorted by name, with the
-contents and what they cost separately under a package.
+**Decision**: `ItemKind::place()` puts packages before washing. The Counter and the form's kinds follow it. The app
+gets a section and a chip `Packages` after washing and drying, both only when the shop has one. Prices stays sorted by
+name, with the contents and what they cost separately under a package.
 
 **Alternatives**: Sorting by what sells most: the cards would move.
 
