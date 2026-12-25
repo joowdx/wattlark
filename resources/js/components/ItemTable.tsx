@@ -1,3 +1,4 @@
+import AsksSigns from '@/components/AsksSigns';
 import Named from '@/components/Named';
 import PackageContents from '@/components/PackageContents';
 import Picture from '@/components/Picture';
@@ -66,6 +67,7 @@ export default function ItemTable({
                             >
                                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 wrap-anywhere">
                                     {item.name}
+                                    <AsksSigns item={item} />
                                     {!item.active && (
                                         <Badge variant="secondary">
                                             Retired

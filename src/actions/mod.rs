@@ -7,6 +7,7 @@ pub mod catalogue_items;
 pub mod code_trials;
 pub mod contacts;
 pub mod enrolments;
+pub mod item_asks;
 pub mod item_pictures;
 pub mod later_payments;
 pub mod logins;

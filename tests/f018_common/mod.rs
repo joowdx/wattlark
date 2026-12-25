@@ -6,6 +6,7 @@
 pub mod f014;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::actions::package_parts::NewPart;
 use app::models::{CatalogueItem, ItemKind, PartSet};
 use app::services::Clock;
@@ -47,7 +48,7 @@ pub async fn shelf(kit: &Kit) -> Shelf {
     }
 }
 
-async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> CatalogueItem {
+pub async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> CatalogueItem {
     let product = kind.stocked();
     let new = NewItem {
         name: name.to_owned(),
@@ -58,6 +59,7 @@ async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> CatalogueItem
         low_stock: None,
         icon: None,
         colour: None,
+        asked: AskedChanges::default(),
         parts: None,
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);
@@ -119,6 +121,7 @@ pub async fn package(kit: &Kit, name: &str, price: i64, parts: Vec<NewPart>) -> 
         low_stock: None,
         icon: None,
         colour: None,
+        asked: AskedChanges::default(),
         parts: Some(parts),
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);

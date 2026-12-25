@@ -4,6 +4,7 @@
 mod f018_common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::models::{
     CatalogueItem, HeldReason, ItemKind, PhoneRecord, Sale, SaleLinePart, StockEntry,
 };
@@ -209,6 +210,7 @@ async fn f018_fr016_a_part_without_a_price_yet_has_its_first(app: Application) {
         low_stock: None,
         icon: None,
         colour: None,
+        asked: AskedChanges::default(),
         parts: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);

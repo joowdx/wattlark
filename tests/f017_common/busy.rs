@@ -1,6 +1,7 @@
 //! How the shop came to have some of everything, through what the owner and the tablets do.
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::actions::payment_codes::NewCode;
 use app::actions::payment_methods::{self, MethodChanges, NewMethod};
 use app::actions::sales::NewLine;
@@ -200,6 +201,7 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
         low_stock: Some(5),
         icon: None,
         colour: None,
+        asked: AskedChanges::default(),
         parts: None,
     };
     catalogue_items::create(owner.id, shop.id, new, now_ms())

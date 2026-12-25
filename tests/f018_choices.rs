@@ -4,6 +4,7 @@
 mod f018_common;
 
 use app::actions::catalogue_items::{self, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::actions::package_parts::NewPart;
 use app::models::{CatalogueItem, ItemKind, SaleLine, SaleLinePart, StockEntry, StockType};
 use app::support::{Money, now_ms};
@@ -38,6 +39,7 @@ async fn refusal(kit: &Kit, parts: Vec<NewPart>, field: &str) -> String {
         low_stock: None,
         icon: None,
         colour: None,
+        asked: AskedChanges::default(),
         parts: Some(parts),
     };
     let made = catalogue_items::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms()).await;

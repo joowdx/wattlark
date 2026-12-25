@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Asks, MachineKind, Shop, User, item_picture};
+use crate::models::{AskedFor, Asks, MachineKind, Shop, User, item_picture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -115,6 +115,14 @@ impl ItemPrice {
 }
 
 impl CatalogueItem {
+    pub fn asked_for(&self) -> AskedFor {
+        AskedFor {
+            photo: self.asks_photo,
+            name: self.asks_name,
+            tracked: self.tracked,
+        }
+    }
+
     /// A product at or below its low-stock level (AS2-4).
     pub fn is_low(&self, on_hand: i64) -> bool {
         self.low_stock.is_some_and(|level| on_hand <= level)

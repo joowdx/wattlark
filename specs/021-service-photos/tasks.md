@@ -115,7 +115,7 @@ asked. US5 comes before US4 because photos must not be kept without an end.
   `src/config/filesystems.rs`, as those of the receipts
 - [X] T012 [P] Move the viewfinder, the shutter and the turning upright of `$APP/ui/pay/ReceiptCamera.kt` to
   `$APP/ui/camera/`, with `ReceiptCamera.kt` as one use of it; `$DEVICE/ReceiptCameraTest.kt` stays green
-- [ ] T013 The rebuild of 017, with tests in `tests/f021_rebuild.rs`, per `data-model.md` "When a shop starts over":
+- [X] T013 The rebuild of 017, with tests in `tests/f021_rebuild.rs`, per `data-model.md` "When a shop starts over":
   - the three settings are carried with their item, also "Don't ask" for the name of a wash
   - from a file from before 021, a wash and a dry get `optional` for the name (FR-002), and other items `no`; its
     `order_names` do not stop the command
@@ -136,25 +136,24 @@ asked. US5 comes before US4 because photos must not be kept without an end.
 **Independent test**: add a service with a required photo and an optional name, change both, and see each saved choice
 when the item is opened again.
 
-- [ ] T014 [P] [US1] Tests in `tests/f021_settings.rs`: `f021_as1_1_…`, `f021_as1_2_…` and `f021_as1_7_…` the starts by
+- [X] T014 [P] [US1] Tests in `tests/f021_settings.rs`: `f021_as1_1_…`, `f021_as1_2_…` and `f021_as1_7_…` the starts by
   kind; `f021_as1_3_…` products and packages refuse the settings, and `tracked` is refused on a wash and a dry;
   `f021_as1_4_…` a change is saved and in the history, from which choice to which; a field not sent stays as it is; an
   attendant gets `403`; the settings are in `GET /catalogue` as in `contracts/attendant-api.md`
-- [ ] T015 [US1] Save the settings: `src/http/requests/catalogue.rs`, `src/actions/catalogue_items.rs` (281 lines now,
+- [X] T015 [US1] Save the settings: `src/http/requests/catalogue.rs`, `src/actions/catalogue_items.rs` (281 lines now,
   so what is about the settings goes to `src/models/asks.rs` or a file beside it) and
   `src/http/handlers/catalogue_items.rs`. Needs T006, T014
-- [ ] T016 [US1] Give them out: `src/http/resources/catalogue.rs` for the page and for the app, and the words of the
+- [X] T016 [US1] Give them out: `src/http/resources/catalogue.rs` for the page and for the app, and the words of the
   history in `src/http/resources/history.rs` and `src/http/resources/labels/history.rs`, as in `contracts/owner-web.md`
   "The change history". Needs T015
-- [ ] T017 [P] [US1] Vitest in `resources/js/__tests__/asks.test.tsx`: `f021 AS1-1`, `f021 AS1-2`, `f021 AS1-3` and
+- [X] T017 [P] [US1] Vitest in `resources/js/__tests__/asks.test.tsx`: `f021 AS1-1`, `f021 AS1-2`, `f021 AS1-3` and
   `f021 AS1-7` what the form offers for each kind; `f021 AS1-5` the signs in the price list; `f021 AS1-6` the kind
   changed to Product while adding; the text when tracking is turned off
-- [ ] T018 [US1] `resources/js/lib/asks.ts`, `resources/js/components/AsksFields.tsx` (shadcn `ToggleGroup` and
+- [X] T018 [US1] `resources/js/lib/asks.ts`, `resources/js/components/AsksFields.tsx` (shadcn `ToggleGroup` and
   `Switch`, each with its help text) in `resources/js/components/ItemForm.tsx`, and the fields in
   `resources/js/types/index.ts`. Needs T016, T017
-- [ ] T019 [US1] `resources/js/components/AsksSigns.tsx` in `ItemRows.tsx`, `ItemCards.tsx` and `ItemTable.tsx` of
-  `resources/js/components/`. Needs T018
-- [ ] T020 [US1] A browser test in `tests/browser_asks.rs` for `resources/js/pages/Catalogue.tsx`: add Shoe cleaning,
+- [X] T019 [US1] `resources/js/components/AsksSigns.tsx` in `ItemRows.tsx` and `ItemTable.tsx` of `resources/js/components/`. Needs T018
+- [X] T020 [US1] A browser test in `tests/browser_asks.rs` for `resources/js/pages/Catalogue.tsx`: add Shoe cleaning,
   reopen it, axe finds nothing, 44 pixel targets, at 360 pixels too. Needs T019
 
 **Checkpoint**: quickstart "US1, settings" works. The tablets do not ask anything yet.

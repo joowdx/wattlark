@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::labels;
-use crate::models::{AuditEntry, Shop, item_picture};
+use crate::models::{Asks, AuditEntry, Shop, item_picture};
 use crate::support::Money;
 
 /// Parts of a key never shown, whatever an entry holds.
@@ -89,14 +89,44 @@ fn details(data: &Map<String, Value>, currency: &str) -> String {
             if let Some(said) = v.as_str().and_then(|v| labels::shop_icon(k, v)) {
                 return Some(said.to_owned());
             }
-            Some(format!(
-                "{}: {}",
-                labels::audit_field(k),
-                text(k, v, currency)?
-            ))
+            match k.as_str() {
+                "asks_photo" | "asks_name" => asks(k, v),
+                "tracked" => tracked(v).map(str::to_owned),
+                _ => Some(format!(
+                    "{}: {}",
+                    labels::audit_field(k),
+                    text(k, v, currency)?
+                )),
+            }
         })
         .collect::<Vec<_>>()
         .join("; ")
+}
+
+/// `photo from Don't ask to Required`; of a new item only what it does ask for (021).
+fn asks(key: &str, value: &Value) -> Option<String> {
+    let what = labels::audit_field(key);
+    let asks = |v: &Value| serde_json::from_value::<Asks>(v.clone()).ok();
+    if let Value::Object(change) = value {
+        let [from, to] = ["from", "to"].map(|at| change.get(at).and_then(asks));
+        return Some(format!(
+            "{what} from {} to {}",
+            labels::asks(from?),
+            labels::asks(to?)
+        ));
+    }
+    asks(value)
+        .filter(|asks| *asks != Asks::No)
+        .map(|asks| format!("{what}: {}", labels::asks(asks)))
+}
+
+fn tracked(value: &Value) -> Option<&'static str> {
+    match value {
+        Value::Bool(true) => Some("tracked in the Queue"),
+        Value::Object(change) if change.get("to")?.as_bool()? => Some("now tracked in the Queue"),
+        Value::Object(_) => Some("no longer tracked in the Queue"),
+        _ => None,
+    }
 }
 
 fn tells(key: &str) -> bool {

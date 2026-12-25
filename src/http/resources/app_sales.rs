@@ -12,7 +12,7 @@ use super::{
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::plug_states::{self, PlugState};
 use crate::models::{
-    CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, PhotoState, RefSource,
+    Asks, CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, PhotoState, RefSource,
     SaleState, Shop, StockEntry,
 };
 use crate::services::PlugLive;
@@ -44,6 +44,10 @@ pub struct AppItem {
     pub icon: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colour: Option<i64>,
+    /// What its sale asks for, and whether the queue follows it (021).
+    pub asks_photo: Asks,
+    pub asks_name: Asks,
+    pub tracked: bool,
     /// What is in a package now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -108,6 +112,9 @@ impl AppItem {
             on_hand,
             icon: item.icon,
             colour: item.colour,
+            asks_photo: item.asks_photo,
+            asks_name: item.asks_name,
+            tracked: item.tracked,
             parts,
         }
     }

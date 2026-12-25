@@ -218,7 +218,17 @@ export type MissingRecords = {
     before_ms: number;
 };
 
-export type CatalogueItem = {
+/** Whether the sale of an item asks for something (021). */
+export type Asks = 'no' | 'optional' | 'required';
+
+/** What an item asks for when it is sold, and whether the queue follows it (021). */
+export type Asked = {
+    asks_photo: Asks;
+    asks_name: Asks;
+    tracked: boolean;
+};
+
+export type CatalogueItem = Asked & {
     id: string;
     name: string;
     kind: ItemKind;
