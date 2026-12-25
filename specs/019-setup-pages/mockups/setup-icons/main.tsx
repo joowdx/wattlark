@@ -14,7 +14,7 @@ type Piece = { d: string; fill?: string; stroke?: string; width?: number; opacit
 
 /** Each page's name, its one line, and the wash of colour behind its header. */
 const PAGES: Record<Page, { title: string; line: string; tint: string }> = {
-    machines: { title: 'Machines', line: '6 in use', tint: '#46590f' },
+    machines: { title: 'Machines', line: '6 in use', tint: '#14566b' },
     plugs: { title: 'Plugs', line: '6 plugs · 1 account', tint: '#6b4f14' },
     prices: { title: 'Prices', line: '6 items · in PHP', tint: '#4B2A86' },
     payments: { title: 'Payments', line: '3 ways to pay', tint: '#14604f' },
