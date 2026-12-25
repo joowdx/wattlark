@@ -2,9 +2,12 @@ package app.wattlark.attendant.sale
 
 import app.wattlark.attendant.PlainCipher
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.ItemPhoto
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.enrolled
 import app.wattlark.attendant.newRecord
 import app.wattlark.attendant.photos.PhotoFiles
@@ -12,6 +15,7 @@ import app.wattlark.attendant.photos.PhotoSender
 import app.wattlark.attendant.photos.SentPhotos
 import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.photos.ServicePhotoStore
+import app.wattlark.attendant.queue.with
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.KeptRecord
@@ -19,6 +23,7 @@ import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.MemoryRecordStore
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.SoldPhotos
+import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
@@ -38,6 +43,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -113,6 +119,32 @@ class SaleAsksGeneratedTest {
             kills += evening.kills
         }
         assertTrue("$cuts cuts and $kills kills over $RUNS runs", cuts > RUNS && kills > RUNS)
+    }
+
+    /** The changes that the server stored, as its own test wrote them: tests/f021_generated.rs. */
+    @Serializable
+    private data class Changed(val orders: List<ChangedOrder>)
+
+    /** The photos of each single item at the sale, what changed as it arrived, and what stands then, by fingerprint. */
+    @Serializable
+    private data class ChangedOrder(val photos: List<List<String>>, val changes: List<Change>, val stand: List<List<String>>)
+
+    @Serializable
+    private data class Change(val piece: Int, val removes: String? = null, val adds: Entry.PhotoChanged.AddedPhoto? = null)
+
+    @Test
+    fun f021_sc011_the_changes_give_the_same_photos_as_on_the_server() {
+        val orders = ApiJson.decodeFromString(Changed.serializer(), File("../../tests/fixtures/photo_changes.json").readText()).orders
+
+        for ((no, order) in orders.withIndex()) {
+            val sold = order.photos.flatMapIndexed { at, photos -> photos.map { ItemPhoto(sha256 = it, state = PhotoState.Waiting, piece = at + 1) } }
+            val now = order.changes.fold(sold) { photos, it ->
+                photos.with(Entry.PhotoChanged(Which(key = "sale $no"), SoldPlace(line = 1, piece = it.piece), it.removes, it.adds))
+            }
+
+            assertEquals("order $no", order.stand, order.stand.indices.map { at -> now.filter { it.piece == at + 1 }.map { it.sha256 }.sorted() })
+        }
+        assertTrue("${orders.size} orders", orders.size >= 30)
     }
 
     private suspend fun offline(sells: suspend (TestShop, SaleViewModel) -> Unit) {

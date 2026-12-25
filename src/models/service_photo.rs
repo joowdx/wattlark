@@ -113,7 +113,7 @@ impl ServicePhoto {
         !Self::removal.exists()
     }
 
-    /// Every photo of `sales`, also those that no longer stand, by single item and in the order taken.
+    /// Every photo of `sales`, also those that no longer stand, by single item and in their places.
     pub async fn of_sales(sales: impl IntoIterator<Item = Uuid>) -> laravel::Result<Vec<Self>> {
         Self::query()
             .filter(Self::sale_id.is_in(sales))
