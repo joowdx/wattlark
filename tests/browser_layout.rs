@@ -27,7 +27,7 @@ async fn f005_sc006_every_page_fits_phone_and_desktop_width(app: Application) {
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
         for path in &pages {
-            tab.visit(path).await;
+            tab.open(path).await;
             tab.fits(path, width).await;
         }
     }
@@ -47,7 +47,7 @@ async fn f005_sc006_phone_tap_targets_at_least_44px(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
     for path in owner_pages(&app, &f).await {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         let small = tab.small_targets().await;
         assert_eq!(small, json!([]), "{path}: controls under 44 px on a phone");
     }
@@ -80,7 +80,7 @@ async fn f005_sc007_every_screen_loads_from_the_server_alone(app: Application) {
     );
     tab.sign_in("/system").await;
     for path in owner_pages(&app, &f).await {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         assert_eq!(tab.js("location.pathname").await, path.as_str());
         assert_eq!(
             tab.foreign_loads().await,
@@ -98,7 +98,7 @@ async fn f005_sc007_every_screen_loads_from_the_server_alone(app: Application) {
     assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
 
     // A form still sends.
-    tab.visit(&format!("/shops/{}/machines", f.shop)).await;
+    tab.open(&format!("/shops/{}/machines", f.shop)).await;
     let add = "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add machine')?.click()";
     tab.js(add).await;
     tab.must(
@@ -146,7 +146,7 @@ async fn f011_as4_5_a_phone_has_cards_and_the_sections_at_the_bottom(app: Applic
         (document.querySelector('nav[aria-label=Main]'))";
     let mut wrong = Vec::new();
     for path in owner_pages(&app, &f).await {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         tab.fits(&path, PHONE.0).await;
         if tab.js(sections).await != true {
             wrong.push(format!("{path}: the sections are not at the bottom"));
@@ -183,7 +183,7 @@ async fn f016_fr030_the_days_of_a_filter_share_a_line_when_wide(app: Application
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
     for page in ["item-sales", "shifts", "stock", "reconciliations"] {
-        tab.visit(&format!("/shops/{}/{page}", f.shop)).await;
+        tab.open(&format!("/shops/{}/{page}", f.shop)).await;
         let lines = tab
             .js(
                 "new Set([...document.querySelectorAll('main form [data-slot=field]')]
@@ -228,7 +228,7 @@ async fn f015_as6_6_the_counter_shows_a_long_number_whole(app: Application) {
     };
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
-        tab.visit(&page).await;
+        tab.open(&page).await;
         tab.click(&q(
             "form[aria-label=\"New sale\"] [aria-label=Items] button",
         ))
@@ -282,7 +282,7 @@ async fn f015_as9_2_the_question_of_deleting_fits(app: Application) {
     }))(document.querySelector('[role=alertdialog]'))";
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
-        tab.visit(&page).await;
+        tab.open(&page).await;
         tab.fits(&page, width).await;
         tab.click(&button("main", "Delete")).await;
         tab.asks(&format!("Delete {longest}?")).await;

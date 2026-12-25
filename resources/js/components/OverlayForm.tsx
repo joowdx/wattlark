@@ -29,6 +29,8 @@ type Props = {
     ask?: Question;
     /** There is nothing to save. */
     unchanged?: boolean;
+    /** Nothing is left to fill in: the save button has the focus when the form appears. */
+    ready?: boolean;
     onSaved?: SentTo['onSuccess'];
     /** Told why the server refused it, for a refusal that asks for more than a message. */
     onRefused?: (errors: FormErrors) => void;
@@ -109,13 +111,14 @@ export function OverlayDone({
     children,
 }: {
     label?: string;
-    /** Other buttons, after it. */
+    /** Other buttons, before it. */
     children?: ReactNode;
 }) {
     const { busy, leave } = useOverlay();
 
     return (
         <OverlayFooter>
+            {children}
             <Button
                 type="button"
                 variant="outline"
@@ -124,7 +127,6 @@ export function OverlayDone({
             >
                 {label}
             </Button>
-            {children}
         </OverlayFooter>
     );
 }
@@ -153,6 +155,7 @@ function SentForm({
     passwords = [],
     ask,
     unchanged = false,
+    ready = false,
     onSaved,
     onRefused,
     className,
@@ -189,6 +192,9 @@ function SentForm({
             }}
             onFinish={() => setBusy(false)}
             onSuccess={(page) => {
+                // It is answered, so what `onSaved` shows next can be used at once.
+                setBusy(false);
+
                 // What it was opened from may be gone with the answer, and the form with it.
                 if (button.current) {
                     settle(button.current.form!, sent.current);
@@ -235,6 +241,7 @@ function SentForm({
                             <Button
                                 ref={button}
                                 type="submit"
+                                autoFocus={ready}
                                 variant={
                                     destructive ? 'destructive' : 'default'
                                 }

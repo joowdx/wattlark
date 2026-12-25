@@ -130,9 +130,8 @@ off the address without asking the server. Without an account nothing opens: the
 **Rationale**: The links exist. Taking `#scan` off means that loading the page again, or going back to it, is a plain
 visit (016 FR-026).
 
-**To be proven**: that the address is already the new one when the page first draws after a visit inside the site. It was
-read in Inertia's code but not run. The browser test for AS3-8 is written first and shows it as soon as the page opens
-the form (T040); if it does not hold, the page reads Inertia's `usePage().url`, which carries the same address.
+**Proven** (T030, `f019_as3_8_…`): `location.hash` already holds the new address when the page first draws after a visit
+inside the site, so the page reads it and not Inertia's `usePage().url`.
 
 **Alternatives**: `?scan=1`: a second kind of address for the same thing, and a server that must know of it.
 

@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AccountPassword from '@/components/AccountPassword';
 import Choice from '@/components/Choice';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
@@ -155,13 +156,8 @@ function NewPassword({
             onClose={onClose}
         >
             {({ errors }) => (
-                <Field
+                <AccountPassword
                     id={`account-${account.id}-password`}
-                    name="password"
-                    type="password"
-                    autoComplete="off"
-                    label="Password"
-                    hint="The one set in the Tapo app for this account. It is kept sealed and never shown."
                     error={errors.password}
                 />
             )}

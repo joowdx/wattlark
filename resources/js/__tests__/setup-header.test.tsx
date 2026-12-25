@@ -52,7 +52,6 @@ const plugs = (count: number, accounts: Account[]) => (
         vendors={['tplink']}
         machines={[]}
         drivers={[]}
-        old={{}}
     />
 );
 const prices = (rows: CatalogueItem[]) => (

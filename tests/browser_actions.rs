@@ -12,7 +12,7 @@ const CONTROLS: &str = "[...document.querySelectorAll('main button, main a')]
     .flatMap(e => [e.textContent.trim(), e.getAttribute('aria-label')])";
 
 async fn has(tab: &Tab, path: &str, controls: &[&str], fields: &[&str]) {
-    tab.visit(path).await;
+    tab.open(path).await;
     let found = tab.js(CONTROLS).await;
     for word in controls {
         let there = found
@@ -132,11 +132,16 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
     has(
         &tab,
         &shop("/plugs"),
-        &["Add account", "New password", "Disable", "Add the plug"],
-        &["register-mac", "register-ip", "register-account"],
+        &[
+            "Add account",
+            "New password",
+            "Scan the network",
+            "Add by hand",
+            "Disable",
+        ],
+        &[],
     )
     .await;
-    has(&tab, &shop("/plugs/scan"), &["Back to plugs"], &[]).await;
     has(&tab, &shop("/items"), &["Add item", "Edit", "Retire"], &[]).await;
     has(
         &tab,

@@ -47,11 +47,8 @@ async fn f005_sc005_no_password_in_browser_storage(app: Application) {
     tab.click(&button(OVERLAY, "Save the password")).await;
     tab.form_closed().await;
 
-    // The scan page is skipped: the plug refuses the password typed above.
     for path in owner_pages(&app, &f).await {
-        if !path.ends_with("/scan") {
-            tab.open(&path).await;
-        }
+        tab.open(&path).await;
     }
     let mut all = tab
         .js("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), document.cookie])")
@@ -117,15 +114,18 @@ async fn f005_as1_6_scan_button_shows_busy_label(app: Application) {
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
+    tab.open_form(&button("main", "Scan the network"), "Scan the network")
+        .await;
     tab.hold_writes(1500).await;
 
-    tab.click(&button("#scan", "Scan the network")).await;
-    let busy = "(b => b !== null && b.textContent === 'Scanning…' && b.getAttribute('aria-busy') === 'true' && b.disabled)(document.querySelector('#scan button[type=submit]'))";
+    tab.click(&button(OVERLAY, "Scan the network")).await;
+    let submit = q(&format!("{OVERLAY} button[type=submit]"));
+    let busy = format!(
+        "(b => b !== null && b.textContent === 'Scanning…' && b.getAttribute('aria-busy') === 'true' && b.disabled)({submit})"
+    );
     let within = std::time::Duration::from_secs(1);
     let shown = tab.wait_for(busy, within).await;
-    let html = tab
-        .js("document.querySelector('#scan button[type=submit]')?.outerHTML")
-        .await;
+    let html = tab.js(format!("{submit}?.outerHTML")).await;
     assert!(shown.is_some(), "no busy label: {html}");
     chrome.close().await;
 }
@@ -142,8 +142,10 @@ async fn f005_as1_6_as1_8_scan_then_add_a_found_plug_in_the_browser(app: Applica
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in(&format!("/shops/{shop}/plugs")).await;
 
-    tab.click(&button("#scan", "Scan the network")).await;
-    let both = "location.pathname.endsWith('/plugs/scan') && document.querySelectorAll('li[data-mac]').length === 2";
+    tab.open_form(&button("main", "Scan the network"), "Scan the network")
+        .await;
+    tab.click(&button(OVERLAY, "Scan the network")).await;
+    let both = "document.querySelectorAll('li[data-mac]').length === 2";
     tab.must(both, "scan did not list both plugs").await;
     tab.click(&q(&format!(
         "li[data-mac='{PLUG_MAC}'] button[type=submit]"
@@ -165,11 +167,13 @@ async fn f005_register_by_hand_in_the_browser(app: Application) {
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in(&format!("/shops/{shop}/plugs")).await;
 
-    tab.fill("#register-mac", &SECOND_MAC.to_lowercase()).await;
-    tab.fill("#register-ip", SECOND_IP).await;
-    tab.choose("register-driver", FAKE_DRIVER).await;
-    tab.choose("register-account", TAPO_USERNAME).await;
-    tab.click(&button("#register", "Add the plug")).await;
+    tab.open_form(&button("main", "Add by hand"), "Add a plug by hand")
+        .await;
+    tab.fill("#plug-mac", &SECOND_MAC.to_lowercase()).await;
+    tab.fill("#plug-ip", SECOND_IP).await;
+    tab.choose("plug-driver", FAKE_DRIVER).await;
+    tab.choose("plug-account", TAPO_USERNAME).await;
+    tab.click(&button(OVERLAY, "Add the plug")).await;
     assert_eq!(eventually(&registered(SECOND_MAC), 1).await, 1);
     assert_eq!(count("devices").await, 1);
     let listed = format!("document.querySelector('main').textContent.includes({SECOND_MAC:?})");
@@ -416,7 +420,7 @@ async fn f016_as4_5_reverse_and_void_ask_no_second_question(app: Application) {
         ),
     ] {
         let form = forms.iter().find(|form| form.save == save).unwrap();
-        tab.visit(&form.path).await;
+        tab.open(&form.path).await;
         tab.open_form(&form.opener, &form.title).await;
         tab.fill(&form.needs, "Counted twice").await;
         tab.click(&button(OVERLAY, save)).await;
@@ -472,14 +476,14 @@ async fn f016_fr024_a_refused_form_keeps_all_but_the_password(app: Application) 
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
     for page in ["machines", "plugs", "attendants", "phones"] {
-        tab.visit(&format!("/shops/{shop}/{page}")).await;
+        tab.open(&format!("/shops/{shop}/{page}")).await;
         assert!(!tab.form_is_open().await, "{page}: a form opened by itself");
         let empty = "document.querySelector('main [data-slot=empty] button') !== null
             && document.querySelector('main form') === null";
         assert_eq!(tab.js(empty).await, true, "{page}: no first entry offered");
     }
 
-    tab.visit(&format!("/shops/{shop}/attendants")).await;
+    tab.open(&format!("/shops/{shop}/attendants")).await;
     tab.open_form(&button("main", "Add attendant"), "Add attendant")
         .await;
     tab.fill("#attendant-username", "jun").await;

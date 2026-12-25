@@ -1,10 +1,10 @@
-//! The Plugs and Scan pages' rows (005 contracts/ui-pages.md, AS1-6 to AS1-9).
+//! The rows of the Plugs page, and of the plugs a scan found (005 AS1-6 to AS1-9).
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{PlugResource, StatusState, labels};
-use crate::actions::plug_scans::LatestScan;
+use crate::actions::plug_scans::ScannedPlug;
 use crate::actions::plug_states::ShopPlugs;
 
 /// A registered plug on the Plugs page: the plug, where it answers now and its state.
@@ -32,11 +32,12 @@ impl PlugRow {
     }
 }
 
-/// The shop's latest scan.
+/// What a scan found, flashed once to the Plugs page (019 data-model "Scan result").
 #[derive(Debug, Serialize)]
 pub struct ScanResult {
     pub at_ms: i64,
     pub account_id: Uuid,
+    /// The one address scanned; none is the whole network.
     pub target: Option<String>,
     pub found: Vec<FoundRow>,
 }
@@ -46,32 +47,20 @@ pub struct FoundRow {
     pub mac: String,
     pub ip: String,
     pub model: String,
-    pub driver: Option<String>,
-    pub registered_device_id: Option<Uuid>,
-    pub machine_name: Option<String>,
+    /// None: this type is not supported.
+    pub driver: Option<&'static str>,
+    /// In any shop, when it was found.
+    pub registered: bool,
 }
 
-impl From<LatestScan> for ScanResult {
-    fn from(scan: LatestScan) -> Self {
-        let found = scan
-            .found
-            .into_iter()
-            .map(|f| FoundRow {
-                machine_name: f
-                    .registered_device_id
-                    .and_then(|id| scan.machine_names.get(&id).cloned()),
-                mac: f.mac,
-                ip: f.ip,
-                model: f.model,
-                driver: f.driver.map(str::to_owned),
-                registered_device_id: f.registered_device_id,
-            })
-            .collect();
+impl From<ScannedPlug> for FoundRow {
+    fn from(plug: ScannedPlug) -> Self {
         Self {
-            at_ms: scan.at_ms,
-            account_id: scan.account_id,
-            target: scan.target,
-            found,
+            mac: plug.mac,
+            ip: plug.ip,
+            model: plug.model,
+            driver: plug.driver,
+            registered: plug.registered_device_id.is_some(),
         }
     }
 }

@@ -16,7 +16,7 @@ const SIZES: [(i64, i64); 3] = [PHONE, TABLET, DESKTOP];
 async fn same_tabs(tab: &Tab, shop: Uuid, when: &str) -> serde_json::Value {
     let mut first = None;
     for (name, path) in setup_pages(shop) {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         let here = where_the_tabs_stand(tab).await;
         assert_ne!(here, json!([]), "{name} has no tabs, {when}");
         let first = first.get_or_insert_with(|| here.clone());
@@ -99,9 +99,9 @@ async fn f019_as1_3_the_header_is_as_tall_with_an_empty_list(app: Application) {
     for (width, height) in SIZES {
         tab.resize(width, height).await;
         for ((name, path), (_, new)) in setup_pages(full).into_iter().zip(setup_pages(empty)) {
-            tab.visit(&path).await;
+            tab.open(&path).await;
             let in_full = tab.js(header).await;
-            tab.visit(&new).await;
+            tab.open(&new).await;
             assert_eq!(tab.js(header).await, in_full, "{name} at {width} px");
         }
     }
@@ -130,7 +130,7 @@ async fn f019_as1_4_each_line_is_one_line_on_a_phone(app: Application) {
                 p.scrollWidth > p.clientWidth && style.textOverflow === 'ellipsis'];
     })";
     for (name, path) in setup_pages(f.shop) {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         let cut = name == "Shop";
         assert_eq!(tab.js(lines).await, json!([[1, cut], [1, false]]), "{name}");
         tab.fits(&path, PHONE.0).await;
@@ -188,7 +188,7 @@ async fn f019_as1_5_each_page_has_its_colour_and_readable_words(app: Application
         tab.js(format!("document.cookie = 'accent={accent}; Path=/'"))
             .await;
         for ((name, path), tint) in setup_pages(shop).into_iter().zip(tints) {
-            tab.visit(&path).await;
+            tab.open(&path).await;
             let found = tab.js(measure).await;
             assert_eq!(found["tint"], tint, "{name}");
             let readable =
@@ -218,7 +218,7 @@ async fn f019_as1_7_a_screen_reader_hears_the_words_and_no_picture(app: Applicat
     tab.sign_in(&format!("/shops/{shop}/machines")).await;
 
     for (name, path) in setup_pages(shop) {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         let lines = tab
             .js("[...document.querySelectorAll('[data-part=header] h1 ~ div p')].map(p => p.textContent)")
             .await;

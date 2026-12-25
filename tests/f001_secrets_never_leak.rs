@@ -162,7 +162,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         .page()
         .version
         .clone();
-    let screens = "settings status events machines plugs plugs/scan";
+    let screens = "settings status events machines plugs";
     let mut paths: Vec<String> = screens
         .split(' ')
         .map(|s| format!("/shops/{shop}/{s}"))

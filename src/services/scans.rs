@@ -1,5 +1,5 @@
-//! The latest LAN scan of each shop, and which shops are scanning now (001 FR-011). Registering a
-//! plug takes its model and address from the shop's latest scan; the Scan page shows it.
+//! What the latest LAN scan of each shop found, and which shops are scanning now (001 FR-011).
+//! Registering a plug takes its model and address from there.
 
 use laravel::str::Uuid;
 use std::collections::{HashMap, HashSet};
@@ -8,28 +8,17 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use crate::services::network_scanner::Found;
 use crate::support::Mac;
 
-/// One scan: when, with which account and vendor, of which address (none: the whole network).
-#[derive(Debug, Clone)]
-pub struct Scan {
-    pub at_ms: i64,
-    pub account_id: Uuid,
-    pub vendor: String,
-    pub target: Option<String>,
-    pub found: Vec<Found>,
-}
-
 #[derive(Clone, Default)]
 pub struct Scans {
-    results: Arc<Mutex<HashMap<Uuid, Scan>>>,
+    found: Arc<Mutex<HashMap<Uuid, Vec<Found>>>>,
     running: Arc<Mutex<HashSet<Uuid>>>,
 }
 
 impl Scans {
     /// The plug with this MAC in the shop's latest scan, if any.
     pub fn found(&self, shop: Uuid, mac: &Mac) -> Option<Found> {
-        lock(&self.results)
+        lock(&self.found)
             .get(&shop)?
-            .found
             .iter()
             .find(|f| &f.mac == mac)
             .cloned()
@@ -43,12 +32,8 @@ impl Scans {
         })
     }
 
-    pub fn latest(&self, shop: Uuid) -> Option<Scan> {
-        lock(&self.results).get(&shop).cloned()
-    }
-
-    pub fn remember(&self, shop: Uuid, scan: Scan) {
-        lock(&self.results).insert(shop, scan);
+    pub fn remember(&self, shop: Uuid, found: Vec<Found>) {
+        lock(&self.found).insert(shop, found);
     }
 }
 

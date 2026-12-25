@@ -118,15 +118,15 @@ describe('what the headers used to explain', () => {
     });
 
     it('f019 AS1-6 what a scan reads: in the scan form', () => {
-        render(
+        opened(
             <Plugs
                 devices={[]}
                 accounts={[account()]}
                 vendors={['tplink']}
                 machines={[]}
                 drivers={[]}
-                old={{}}
             />,
+            'Scan the network',
         );
         expect(hintOf('IP address (optional)')).toContain(
             'Scanning reads the shop network only.',

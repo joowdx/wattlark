@@ -172,10 +172,10 @@ missing.
 
 ### Tests
 
-- [ ] T030 [US3] `f019_as3_8_…` in `tests/browser_plug_scan.rs`: the next step of an Offline machine opens Plugs with
+- [X] T030 [US3] `f019_as3_8_…` in `tests/browser_plug_scan.rs`: the next step of an Offline machine opens Plugs with
   the scan form open and `#scan` gone from the address; loading the page again, or going back to it, opens nothing;
   without an account nothing opens. It fails until T040, which settles research R7 with it. Needs T023
-- [ ] T031 [P] [US3] `tests/f019_plug_scans.rs`: `f019_as3_3_…` a scan returns to Plugs and flashes `scan` in the
+- [X] T031 [P] [US3] `tests/f019_plug_scans.rs`: `f019_as3_3_…` a scan returns to Plugs and flashes `scan` in the
   shape of `contracts/routes.md`, once, without a password or an account's name; `f019_as3_4_…` adding a plug returns
   to Plugs with "Plug added to Washer 3." or "Plug added.", and one taken meanwhile is refused on `mac`;
   `f019_as3_5_…` nothing found, and one address; `f019_as3_6_…` a refused password is `password_refused` on
@@ -183,12 +183,12 @@ missing.
   has no driver, and a plug of another shop is registered without that shop's or machine's name; a scan already
   running, a failed scan, an address that is not IPv4 and a broken change history are refused in today's words;
   `GET /shops/{shop}/plugs/scan` is not found
-- [ ] T032 [P] [US3] `$JS/__tests__/plugs.test.tsx`: `f019 AS3-1` both buttons, accounts, plugs and no field on the
+- [X] T032 [P] [US3] `$JS/__tests__/plugs.test.tsx`: `f019 AS3-1` both buttons, accounts, plugs and no field on the
   page; `f019 AS3-2` the address, and the account only with more than one; `f019 AS3-3` each row of `data-model.md` "A
   plug found, as shown", and the first line with and without "to add"; `f019 AS3-4` a machine chosen for one plug
   leaves the other lists; `f019 AS3-5` the words when nothing or not everything was found; `f019 AS3-9` not supported,
   with nothing to press. Needs T022
-- [ ] T033 [US3] `tests/browser_plug_scan.rs`, with the made-up plugs of `src/support/fake/driver.rs`: `f019_as3_2_…`
+- [X] T033 [US3] `tests/browser_plug_scan.rs`, with the made-up plugs of `src/support/fake/driver.rs`: `f019_as3_2_…`
   and `f019_as3_3_…` "Scanning…" while it runs, when it cannot be closed, then the list in the same pop-up;
   `f019_as3_4_…` two plugs added one after another, a refusal at its own row, the focus on the first line each time;
   `f019_as3_5_…` Scan again with the address as typed; `f019_as3_6_…` the password stage and back, with "Password
@@ -200,38 +200,38 @@ missing.
 
 ### Adding by hand
 
-- [ ] T034 [US3] `store` in `src/http/handlers/plugs.rs` returns to Plugs with the messages of `contracts/routes.md`;
+- [X] T034 [US3] `store` in `src/http/handlers/plugs.rs` returns to Plugs with the messages of `contracts/routes.md`;
   the tests of 005 that followed it to Status, in `tests/f005_plugs.rs`, `tests/browser_forms.rs` and
   `tests/browser_setup.rs`, change with it. Needs T031
-- [ ] T035 [US3] `$JS/components/PlugByHand.tsx`, moved from `$JS/pages/Plugs.tsx` into a form that closes when saved,
+- [X] T035 [US3] `$JS/components/PlugByHand.tsx`, moved from `$JS/pages/Plugs.tsx` into a form that closes when saved,
   with the hint of the MAC address; `MachineSelect` moves with it to its own file, `$JS/components/MachineSelect.tsx`,
   where `$JS/pages/Scan.tsx` reads it until T040; Add by hand beside the heading of the plugs. Needs T005, T006, T026,
   T032, T034
 
 ### The scan
 
-- [ ] T036 [US3] The server: `src/services/scans.rs` keeps only `data-model.md` "Latest scan of a shop" `found`;
+- [X] T036 [US3] The server: `src/services/scans.rs` keeps only `data-model.md` "Latest scan of a shop" `found`;
   `latest` and `LatestScan` go from `src/actions/plug_scans.rs`; `ScanResult` in `src/http/resources/plug_pages.rs` has
   the fields of `data-model.md` "Scan result": `scan.at_ms`, `scan.account_id`, `scan.target`, `scan.found[].mac`,
   `scan.found[].ip`, `scan.found[].model`, `scan.found[].driver` and `scan.found[].registered`; `store` in
   `src/http/handlers/plug_scans.rs` flashes it and returns to Plugs; `show` and its route in `src/routes/web.rs` go;
   `old` goes from `src/http/handlers/plugs.rs`. Needs T031, T034
-- [ ] T037 [US3] The picture of a plug, or of the machine it is on, moves from `$JS/pages/Plugs.tsx` to
+- [X] T037 [US3] The picture of a plug, or of the machine it is on, moves from `$JS/pages/Plugs.tsx` to
   `$JS/components/PlugPicture.tsx`, so that Status can use it without loading the Plugs page. Needs T035
-- [ ] T038 [US3] `$JS/components/FoundPlugs.tsx`: the rows of `data-model.md` "A plug found, as shown", the machine
+- [X] T038 [US3] `$JS/components/FoundPlugs.tsx`: the rows of `data-model.md` "A plug found, as shown", the machine
   chosen for each with `MachineSelect`, adding one, a refusal at its row, and the first line that takes the focus
   (research R4, R6). Each row's form is kept by `useKept`, so a machine chosen and not added counts as not saved. Needs
   T032, T037
-- [ ] T039 [US3] `$JS/components/ScanPlugs.tsx`: the stages of `data-model.md` "Stages of the scan pop-up", with
+- [X] T039 [US3] `$JS/components/ScanPlugs.tsx`: the stages of `data-model.md` "Stages of the scan pop-up", with
   `FoundPlugs` as the last; "Password saved." above the scan form after the password stage; Scan again by way of
   `leave`; `scan` of the flash in `$JS/types/index.ts`. Needs T005, T036, T038
-- [ ] T040 [US3] `$JS/pages/Plugs.tsx`: Scan the network beside the heading, which form is open, `#scan`, the words of
+- [X] T040 [US3] `$JS/pages/Plugs.tsx`: Scan the network beside the heading, which form is open, `#scan`, the words of
   a shop without plugs; `data-add` moves from Add account to Scan the network, so that the focus goes there when the
   button that opened a form is gone. T030 passes now: if the address is not yet the new one when the page first draws,
   read `usePage().url`, and write what was found into `specs/019-setup-pages/research.md` R7. The form for a refused
   password leaves the page. Remove `$JS/components/ScanForm.tsx`, `$JS/pages/Scan.tsx` and `plugScans.show` from
   `$JS/lib/routes.ts`. Needs T039
-- [ ] T041 [US3] Earlier tests: `tests/f005_plugs.rs` and `tests/f001_secrets_never_leak.rs` read the flash and the
+- [X] T041 [US3] Earlier tests: `tests/f005_plugs.rs` and `tests/f001_secrets_never_leak.rs` read the flash and the
   return to Plugs; the ones about `old` check that what was typed stays, in `tests/browser_plug_scan.rs`; forms of
   Plugs are opened first in `tests/browser_actions.rs`, `tests/browser_forms.rs`, `tests/browser_setup.rs` and `visit`
   of `tests/browser_common/tab.rs`; Scan the network and Add by hand join `tests/browser_common/owner_forms.rs`, and

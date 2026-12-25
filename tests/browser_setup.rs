@@ -149,7 +149,9 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     .await;
 
     tab.open(&format!("/shops/{shop}/plugs")).await;
-    tab.click(&button("#scan", "Scan the network")).await;
+    tab.open_form(&button("main", "Scan the network"), "Scan the network")
+        .await;
+    tab.click(&button(OVERLAY, "Scan the network")).await;
     let add = format!("li[data-mac='{PLUG_MAC}'] button[type=submit]");
     tab.click(&q(&add)).await;
     let device_sql = format!("SELECT count(*) FROM devices WHERE mac = '{PLUG_MAC}'");
@@ -262,7 +264,10 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     .await;
     tab.form_closed().await;
 
-    tab.tab_to(&q("#scan button[type=submit]")).await;
+    tab.tab_to(&button("main", "Scan the network")).await;
+    tab.enter().await;
+    tab.still().await;
+    tab.tab_to(&button(OVERLAY, "Scan the network")).await;
     tab.enter().await;
     let add = q(&format!("li[data-mac='{PLUG_MAC}'] button[type=submit]"));
     tab.must(format!("{add} !== null"), "plug not found by the scan")

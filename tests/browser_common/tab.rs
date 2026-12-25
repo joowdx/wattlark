@@ -150,18 +150,6 @@ impl Tab {
         self.open(next).await;
     }
 
-    /// Opens a signed-in page; the scan results come from a scan on the plugs page.
-    pub async fn visit(&self, path: &str) {
-        let Some(plugs) = path.strip_suffix("/scan") else {
-            return self.open(path).await;
-        };
-        self.open(plugs).await;
-        self.js("document.querySelector('#scan button[type=submit]').click()")
-            .await;
-        let found = "location.pathname.endsWith('/plugs/scan') && document.querySelector('[data-mac]') !== null";
-        self.must(found, "no scan results").await;
-    }
-
     /// Whether the page fits the window's width with no sideways scroll.
     pub async fn fits(&self, path: &str, width: i64) {
         assert_eq!(self.js("window.innerWidth").await, width, "{path}");

@@ -161,7 +161,13 @@ export default function FormOverlay({
                 <AlertDialogContent
                     onCloseAutoFocus={(e) => {
                         e.preventDefault();
-                        askedFrom.current?.focus();
+                        // Throwing away can lead to another form in place of the one that asked.
+                        const back = askedFrom.current?.isConnected
+                            ? askedFrom.current
+                            : document.querySelector<HTMLElement>(
+                                  '[data-overlay-body] input:not([type=hidden])',
+                              );
+                        back?.focus();
                     }}
                 >
                     <AlertDialogHeader>

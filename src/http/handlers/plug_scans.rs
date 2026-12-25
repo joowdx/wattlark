@@ -1,16 +1,15 @@
-//! Scanning the shop network from the Plugs page (005 AS1-6, AS1-7): `store` runs the scan;
-//! `show` is the results page for the shop's latest scan, each plug found marked registered or not
-//! as of now.
+//! Scanning the shop network from the Plugs page (005 AS1-6, AS1-7). What was found comes back to it
+//! once (019 US3).
 
-use laravel::inertia::{self, props};
+use laravel::inertia;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use crate::actions::plug_scans::{self, ScanRequest, Scanning};
+use crate::actions::plug_scans::{self, BROADCAST, ScanRequest, Scanning};
 use crate::http::handlers::plugs;
 use crate::http::resources::ScanResult;
 use crate::models::{Shop, User};
-use crate::services::{Drivers, Scans, SecretBox};
+use crate::services::{Clock, Drivers, Scans, SecretBox};
 
 /// `target` is one plug's address on another subnet; none scans the whole network.
 #[laravel::input]
@@ -21,34 +20,28 @@ pub struct StorePlugScan {
     pub target: Option<String>,
 }
 
-pub async fn show(
-    _: Authenticated<User>,
-    shop: Shop,
-    drivers: Inject<Drivers>,
-    scans: Inject<Scans>,
-) -> laravel::Result<Response> {
-    let Some(latest) = plug_scans::latest(shop.id, &drivers, &scans).await? else {
-        return Ok(redirect!(plugs::index, &shop).into_response());
-    };
-    let result = ScanResult::from(latest);
-    let (accounts, machines) = plugs::choices(shop.id).await?;
-    Ok(inertia::render("Scan", props! { result, accounts, machines }).into_response())
-}
-
 pub async fn store(
     _: Authenticated<User>,
     shop: Shop,
     drivers: Inject<Drivers>,
     scans: Inject<Scans>,
     secrets: Inject<SecretBox>,
+    clock: Inject<dyn Clock>,
     Valid(input): Valid<StorePlugScan>,
 ) -> laravel::Result<Redirect> {
-    let request = ScanRequest::new(input.account_id, input.target, None);
+    let request = ScanRequest::new(input.account_id, input.target.clone(), None);
     let with = Scanning {
         drivers: &drivers,
         scans: &scans,
         secrets: &secrets,
     };
-    plug_scans::scan(shop.id, request, with).await?;
-    Ok(redirect!(show, &shop))
+    let found = plug_scans::scan(shop.id, request, with).await?;
+    let result = ScanResult {
+        at_ms: clock.wall_ms(),
+        account_id: input.account_id,
+        target: input.target.filter(|ip| ip != BROADCAST),
+        found: found.into_iter().map(Into::into).collect(),
+    };
+    inertia::flash("scan", result)?;
+    Ok(redirect!(plugs::index, &shop))
 }

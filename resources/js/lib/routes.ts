@@ -275,7 +275,6 @@ export const plugEnablements = {
 };
 
 export const plugScans = {
-    show: route('get', '/shops/{shop}/plugs/scan'),
     store: route('post', '/shops/{shop}/scan'),
 };
 

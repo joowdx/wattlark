@@ -73,7 +73,7 @@ async fn f006_every_page_phone_and_desktop(app: Application) {
         tab.resize(width, height).await;
         for path in &pages {
             let path = path.as_str();
-            tab.visit(path).await;
+            tab.open(path).await;
             tab.fits(path, width).await;
             tab.axe_clean(path, &axe).await;
         }
@@ -117,7 +117,7 @@ async fn every_page_in(app: Application, accent: &str) {
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
         for path in &pages {
-            tab.visit(path).await;
+            tab.open(path).await;
             let shown = tab.js("document.documentElement.dataset.accent").await;
             assert_eq!(shown, accent, "{path}");
             tab.fits(path, width).await;
@@ -169,7 +169,7 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
             .iter()
             .map(|form| (&form.path, form.opener.clone(), form.title.as_str()));
         for (path, opener, title) in price_list.into_iter().chain(others) {
-            tab.visit(path).await;
+            tab.open(path).await;
             if opener.contains("menuitem") {
                 tab.click(&item_menu(&items[2])).await;
             }
@@ -203,7 +203,7 @@ async fn f015_as6_5_a_refused_number_at_three_widths(app: Application) {
 
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
-        tab.visit(&page).await;
+        tab.open(&page).await;
         let add = button("main", "Name and number");
         tab.open_form(&add, "Add payment method").await;
         // The browser's own check would stop the empty form before the server sees it.
@@ -227,7 +227,7 @@ async fn f015_as6_5_a_refused_number_at_three_widths(app: Application) {
     tab.form_closed().await;
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
-        tab.visit(&page).await;
+        tab.open(&page).await;
         tab.must(
             format!("document.body.textContent.includes('{}')", "1".repeat(30)),
             "the number is not in the list",
@@ -264,7 +264,7 @@ async fn f015_as9_2_the_question_of_deleting_reads_well(app: Application) {
 
     for (width, height) in [PHONE, TABLET, DESKTOP] {
         tab.resize(width, height).await;
-        tab.visit(&page).await;
+        tab.open(&page).await;
         tab.click(&button("main", "Delete")).await;
         tab.asks("Delete Card?").await;
         tab.still().await;

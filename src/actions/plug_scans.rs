@@ -1,21 +1,17 @@
 //! Scanning the shop's LAN for plugs with one of its accounts (001 FR-011). One scan per shop at
-//! a time; the result is kept so registering a found plug fills its model and address, and the
-//! Scan page shows the latest scan whether it came from the API or the screens.
+//! a time; what it found is kept so that registering one of the plugs fills its model and address.
 
 use laravel::str::Uuid;
-use std::collections::HashMap;
 use std::time::Duration;
 
 use laravel::http::StatusCode;
 use serde::Serialize;
 
 use super::Refusal;
-use crate::models::{Account, Assignment, Machine, Plug};
+use crate::models::{Account, Plug};
 use crate::services::network_scanner::Found;
 use crate::services::plug_driver::{Credentials, DriverError};
-use crate::services::scans::Scan;
 use crate::services::{Drivers, Scans, SecretBox};
-use crate::support::now_ms;
 
 /// The whole subnet.
 pub const BROADCAST: &str = "255.255.255.255";
@@ -50,17 +46,6 @@ pub struct ScannedPlug {
     pub model: String,
     pub driver: Option<&'static str>,
     pub registered_device_id: Option<Uuid>,
-}
-
-/// The shop's latest scan, each plug marked registered or not as of now, not as of the scan.
-/// `machine_names` names the machine each registered plug found is fitted to.
-#[derive(Debug)]
-pub struct LatestScan {
-    pub at_ms: i64,
-    pub account_id: Uuid,
-    pub target: Option<String>,
-    pub found: Vec<ScannedPlug>,
-    pub machine_names: HashMap<Uuid, String>,
 }
 
 pub struct Scanning<'a> {
@@ -121,53 +106,8 @@ pub async fn scan(
             e => Refusal::error(StatusCode::BAD_GATEWAY, "scan_failed", None, e.to_string()),
         })?;
     let scanned = marked(with.drivers, vendor, &found).await?;
-    let target = (request.target != BROADCAST).then_some(request.target);
-    with.scans.remember(
-        shop,
-        Scan {
-            at_ms: now_ms(),
-            account_id: account.id,
-            vendor: vendor.to_owned(),
-            target,
-            found,
-        },
-    );
+    with.scans.remember(shop, found);
     Ok(scanned)
-}
-
-pub async fn latest(
-    shop: Uuid,
-    drivers: &Drivers,
-    scans: &Scans,
-) -> laravel::Result<Option<LatestScan>> {
-    let Some(scan) = scans.latest(shop) else {
-        return Ok(None);
-    };
-    let found = marked(drivers, &scan.vendor, &scan.found).await?;
-    let names: HashMap<Uuid, String> = Machine::query()
-        .filter(Machine::shop_id.eq(shop))
-        .get()
-        .await?
-        .into_iter()
-        .map(|m| (m.id, m.name))
-        .collect();
-    let machine_names = Assignment::open_in_shop(shop)
-        .await?
-        .into_iter()
-        .filter(|a| {
-            found
-                .iter()
-                .any(|f| f.registered_device_id == Some(a.device_id))
-        })
-        .filter_map(|a| Some((a.device_id, names.get(&a.machine_id)?.clone())))
-        .collect();
-    Ok(Some(LatestScan {
-        at_ms: scan.at_ms,
-        account_id: scan.account_id,
-        target: scan.target,
-        found,
-        machine_names,
-    }))
 }
 
 /// Each plug found with the driver for its model and its id if it is registered.

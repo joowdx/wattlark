@@ -11,9 +11,11 @@ pub struct OwnerForm {
     pub title: String,
     /// Its fields in order, as CSS selectors.
     pub fields: Vec<String>,
-    /// The field that cannot be left empty, and what is typed there.
+    /// The field that takes a mistake, and what is typed there.
     pub needs: String,
     pub typed: &'static str,
+    /// What is a mistake there.
+    pub mistake: &'static str,
     pub save: &'static str,
     /// What it says beside its fields.
     pub says: &'static str,
@@ -48,6 +50,7 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
         fields: fields.iter().map(|id| format!("[id=\"{id}\"]")).collect(),
         needs: format!("[id=\"{}\"]", fields[0]),
         typed: "Typed here",
+        mistake: "",
         save: "Save",
         says: "",
         done: false,
@@ -99,6 +102,28 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
                 button(&format!("[id=\"{account}\"]"), "New password"),
                 &format!("New password for {}", TAPO_USERNAME),
                 &ids(&account, &["password"]),
+            )
+        },
+        OwnerForm {
+            typed: "192.168.1.50",
+            mistake: "192.168.1",
+            save: "Scan the network",
+            says: "Leave empty to scan the whole shop network.",
+            ..form(
+                path("plugs"),
+                button("main", "Scan the network"),
+                "Scan the network",
+                &ids("scan", &["target"]),
+            )
+        },
+        OwnerForm {
+            save: "Add the plug",
+            says: "Printed on the plug and shown in the Tapo app.",
+            ..form(
+                path("plugs"),
+                button("main", "Add by hand"),
+                "Add a plug by hand",
+                &ids("plug", &["mac", "ip", "driver", "account", "machine"]),
             )
         },
         OwnerForm {

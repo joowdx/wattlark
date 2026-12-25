@@ -1,5 +1,8 @@
 //! What the action tests share: an owner, a shop, a fake LAN and a recorder polling it.
 #![allow(dead_code)]
+
+pub mod plug_shop;
+
 use laravel::str::Uuid;
 
 use std::sync::Arc;

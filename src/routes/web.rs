@@ -97,7 +97,6 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/stock", stock::index);
                 route.get("/items/{catalogue_item}/stock", stock::show);
                 route.get("/shops/{shop}/plugs", plugs::index);
-                route.get("/shops/{shop}/plugs/scan", plug_scans::show);
                 route.post("/shops/{shop}/scan", plug_scans::store);
                 route.post("/plugs/{plug}/enable", plug_enablements::store);
                 route.post("/plugs/{plug}/disable", plug_enablements::destroy);

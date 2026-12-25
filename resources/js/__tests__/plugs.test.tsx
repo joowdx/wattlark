@@ -6,9 +6,11 @@ import {
     within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FormOverlay from '@/components/FormOverlay';
+import FoundPlugs from '@/components/FoundPlugs';
 import Plugs from '@/pages/Plugs';
-import type { Account } from '@/types';
-import { account, inShop, many, plug, wideWindow } from './setupPages';
+import type { Account, FoundPlug, Machine, PlugRow } from '@/types';
+import { account, inShop, machine, many, plug, wideWindow } from './setupPages';
 
 // Setup › Plugs (019 contracts/web-ui.md "The Plugs page").
 
@@ -31,7 +33,6 @@ const show = (accounts: Account[], count = 0) =>
             vendors={['tplink']}
             machines={[]}
             drivers={['tapo.p110m']}
-            old={{}}
         />,
     );
 
@@ -152,5 +153,209 @@ describe('the accounts on Plugs', () => {
 
         expect(accountRow('a1').leads).toBe(false);
         expect(accountRow('a2').leads).toBe(true);
+    });
+});
+
+describe('finding and adding plugs', () => {
+    it('f019 AS3-1 both ways to add one are buttons, and the page has no field', () => {
+        show([liza], 2);
+
+        expect(button('Scan the network')?.className).toContain('bg-primary');
+        expect(button('Add by hand')).toBeTruthy();
+        expect(screen.queryAllByRole('textbox')).toEqual([]);
+        expect(screen.queryAllByRole('combobox')).toEqual([]);
+    });
+
+    it('f019 AS3-1 a shop without plugs is told how to add one', () => {
+        show([liza]);
+
+        expect(
+            screen.getByText(
+                'No plugs yet. Scan the network to find them, or add one by its MAC address.',
+            ),
+        ).toBeTruthy();
+        expect(button('Scan the network')).toBeTruthy();
+        expect(button('Add by hand')).toBeTruthy();
+    });
+
+    it('f019 AS3-2 the scan asks for an address, and which account when there are two', () => {
+        show([liza]);
+        press('Scan the network');
+        expect(screen.getByRole('dialog').textContent).toContain(
+            'Leave empty to scan the whole shop network.',
+        );
+        expect(screen.getByLabelText('IP address (optional)')).toBeTruthy();
+        expect(screen.queryByLabelText('Account')).toBeNull();
+        cleanup();
+
+        show([liza, ben]);
+        press('Scan the network');
+        expect(screen.getByLabelText('Account')).toBeTruthy();
+    });
+
+    it('f019 AS3-7 adding by hand says where the MAC address is', () => {
+        show([liza]);
+        press('Add by hand');
+
+        const form = within(
+            screen.getByRole('dialog', { name: 'Add a plug by hand' }),
+        );
+
+        for (const field of [
+            'MAC address',
+            'IP address (optional)',
+            'Plug type',
+            'Account',
+            'Machine',
+        ]) {
+            expect(form.getByLabelText(field)).toBeTruthy();
+        }
+
+        expect(
+            form.getByText('Printed on the plug and shown in the Tapo app.'),
+        ).toBeTruthy();
+        expect(form.getByRole('button', { name: 'Add the plug' })).toBeTruthy();
+    });
+});
+
+describe('the plugs a scan found', () => {
+    const MAC = 'AA:BB:CC:DD:EE:0';
+    const found = (n: number, more: Partial<FoundPlug> = {}): FoundPlug => ({
+        mac: `${MAC}${n}`,
+        ip: `192.168.1.2${n}`,
+        model: 'P110M',
+        driver: 'tapo.p110m',
+        registered: false,
+        ...more,
+    });
+    const washer = machine();
+    const dryer = machine({ id: 'm2', name: 'Dryer 2', device_id: null });
+    const spare = machine({ id: 'm3', name: 'Dryer 3', device_id: null });
+    const onWasher = plug({ mac: `${MAC}1`, machine_id: 'm1' });
+
+    const list = (
+        plugsFound: FoundPlug[],
+        {
+            devices = [],
+            machines = [washer, dryer, spare],
+            target = null,
+        }: {
+            devices?: PlugRow[];
+            machines?: Machine[];
+            target?: string | null;
+        } = {},
+    ) =>
+        render(
+            <FormOverlay title="Plugs found" onClose={() => {}}>
+                <FoundPlugs
+                    shopId="shop-1"
+                    scan={{
+                        at_ms: 1_700_000_000_000,
+                        account_id: 'a1',
+                        target,
+                        found: plugsFound,
+                    }}
+                    devices={devices}
+                    machines={machines}
+                    onAgain={() => {}}
+                />
+            </FormOverlay>,
+        );
+    const rowOf = (n: number) =>
+        within(document.querySelector<HTMLElement>(`[data-mac$="0${n}"]`)!);
+    /** The first line, which tells how the scan went. */
+    const summary = () => screen.getByRole('status').textContent;
+    const choices = (n: number) => {
+        fireEvent.keyDown(rowOf(n).getByRole('combobox'), { key: 'ArrowDown' });
+
+        return screen.getAllByRole('option').map((o) => o.textContent);
+    };
+    const choose = (name: string) =>
+        fireEvent.keyDown(screen.getByRole('option', { name }), {
+            key: 'Enter',
+        });
+
+    beforeEach(() => {
+        Element.prototype.hasPointerCapture ??= () => false;
+        Element.prototype.scrollIntoView ??= () => {};
+    });
+
+    it('f019 AS3-3 each plug found says whether it is registered, and where', () => {
+        list([found(1), found(2), found(3), found(4)], {
+            devices: [onWasher, plug({ id: 'd2', mac: `${MAC}2` })],
+        });
+
+        expect(summary()).toMatch(
+            /^Whole network at .+ Asia\/Manila: 4 plugs found, 2 to add\.$/,
+        );
+        expect(rowOf(1).getByText('Washer 1')).toBeTruthy();
+        expect(rowOf(1).getByText('Registered')).toBeTruthy();
+        expect(
+            rowOf(1).getByText('P110M · 192.168.1.21 · AA:BB:CC:DD:EE:01'),
+        ).toBeTruthy();
+        expect(rowOf(1).queryByRole('button')).toBeNull();
+        expect(rowOf(2).getByText('Not assigned')).toBeTruthy();
+        expect(rowOf(3).getByText('Not registered')).toBeTruthy();
+        expect(rowOf(3).getByText('New')).toBeTruthy();
+        expect(
+            rowOf(3).getByRole('button', { name: 'Add this plug' }),
+        ).toBeTruthy();
+    });
+
+    it('f019 AS3-3 a plug of another shop is registered, without saying where', () => {
+        list([found(1, { registered: true })], { target: '192.168.1.21' });
+
+        expect(summary()).toMatch(/^192\.168\.1\.21 at .+: 1 plug found\.$/);
+        expect(rowOf(1).getByText('Not assigned')).toBeTruthy();
+        expect(rowOf(1).getByText('Registered')).toBeTruthy();
+        expect(rowOf(1).queryByRole('button')).toBeNull();
+    });
+
+    it('f019 AS3-4 a machine chosen for one plug leaves the lists of the others', () => {
+        list([found(1), found(2)]);
+
+        expect(choices(1)).toEqual(['No machine yet', 'Dryer 2', 'Dryer 3']);
+        choose('Dryer 2');
+        expect(choices(2)).toEqual(['No machine yet', 'Dryer 3']);
+        choose('No machine yet');
+        expect(choices(1)).toEqual(['No machine yet', 'Dryer 2', 'Dryer 3']);
+    });
+
+    it('f019 AS3-5 nothing found: why, and what to do about it', () => {
+        list([]);
+
+        expect(screen.getByRole('dialog').textContent).toContain(
+            'No plugs found. A plug on another subnet does not hear a whole-network scan. Scan it by its IP address, shown in the router or the Tapo app.',
+        );
+        expect(button('Scan again')).toBeTruthy();
+        expect(button('Done')).toBeTruthy();
+    });
+
+    it('f019 AS3-5 one missing: scan it by its address', () => {
+        list([found(1), found(2)], { devices: [onWasher] });
+        expect(
+            screen.getByText('Missing a plug? Scan it by its IP address.'),
+        ).toBeTruthy();
+        cleanup();
+
+        list([found(1)], { devices: [onWasher] });
+        expect(
+            screen.getByText(
+                'Every plug found is registered. Missing a plug? Scan it by its IP address.',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('f019 AS3-9 a type that is not supported has nothing to press', () => {
+        list([found(1, { driver: null })]);
+
+        expect(summary()).toMatch(/: 1 plug found\.$/);
+        expect(rowOf(1).getByText('Not registered')).toBeTruthy();
+        expect(
+            rowOf(1).getByText('That plug type is not supported.'),
+        ).toBeTruthy();
+        expect(rowOf(1).queryByText('New')).toBeNull();
+        expect(rowOf(1).queryByRole('button')).toBeNull();
+        expect(rowOf(1).queryByRole('combobox')).toBeNull();
     });
 });

@@ -45,6 +45,27 @@ export type Flash = {
     order?: OrderMade;
     /** The step just marked on an order (014 US2). */
     step?: MarkedStep;
+    /** What the scan just made found (019 US3). */
+    scan?: ScanResult;
+};
+
+/** What a scan of the shop network found (019 data-model.md "Scan result"). */
+export type ScanResult = {
+    at_ms: number;
+    account_id: string;
+    /** The one address scanned; null is the whole network. */
+    target: string | null;
+    found: FoundPlug[];
+};
+
+export type FoundPlug = {
+    mac: string;
+    ip: string;
+    model: string;
+    /** Null: this type is not supported. */
+    driver: string | null;
+    /** In any shop, when it was found. */
+    registered: boolean;
 };
 
 export type OrderRef = { id: string; number: number };
@@ -675,3 +696,18 @@ export type StockEntryRow = {
     reversible: boolean;
 };
 export type * from './queue';
+
+/** A registered plug on Plugs. */
+export type PlugRow = {
+    id: string;
+    mac: string;
+    ip: string | null;
+    driver: string;
+    model: string | null;
+    account_id: string;
+    machine_id: string | null;
+    enabled: boolean;
+    state: string;
+    /** The state in words; a server-side gap reads No reading (spec 009). */
+    word: string;
+};

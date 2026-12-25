@@ -65,7 +65,7 @@ async fn f011_as4_1_every_page_has_the_new_look(app: Application) {
 
     let mut wrong = Vec::new();
     for path in owner_pages(&app, &f).await {
-        tab.visit(&path).await;
+        tab.open(&path).await;
         let (word, tint) = header_of(&path);
         let found = tab
             .js("(() => { const main = document.querySelector('main');
@@ -274,7 +274,7 @@ async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: App
         }
         let mut found = std::collections::BTreeSet::new();
         for path in &pages {
-            tab.visit(path).await;
+            tab.open(path).await;
             assert_eq!(tab.js(highlight).await, colour, "{path} in {accent}");
             let here = tab.js(meanings).await;
             let here = here.as_array().expect("a list").iter();

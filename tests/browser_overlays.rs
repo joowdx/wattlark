@@ -424,7 +424,7 @@ async fn at_every_form(app: &Application, name: &str, check: impl AsyncFn(&Tab, 
     for (width, height) in SHORT {
         tab.resize(width, height).await;
         for form in &forms {
-            tab.visit(&form.path).await;
+            tab.open(&form.path).await;
             check(&tab, form, &format!("{} at {width}", form.title)).await;
         }
     }
@@ -552,10 +552,11 @@ async fn f016_as4_1_a_mistake_keeps_every_form(app: Application) {
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
     for form in &forms {
-        tab.visit(&form.path).await;
+        tab.open(&form.path).await;
         tab.open_form(&form.opener, &form.title).await;
         let needs = q(&format!("{OVERLAY} {}", form.needs));
         tab.clear(&format!("{OVERLAY} {}", form.needs)).await;
+        tab.type_keys(form.mistake).await;
         tab.click(&button(OVERLAY, form.save)).await;
         tab.must(
             format!(

@@ -116,7 +116,7 @@ async fn f004_as4_5_reconciliation_and_timeline_at_360_px(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in("/system").await;
     for path in &pages {
-        tab.visit(path).await;
+        tab.open(path).await;
         let filled = "document.querySelector('main').innerText.trim().length > 0";
         assert_eq!(tab.js(filled).await, true, "{path} is empty");
         tab.fits(path, PHONE.0).await;
@@ -127,7 +127,7 @@ async fn f004_as4_5_reconciliation_and_timeline_at_360_px(app: Application) {
         );
         tab.axe_clean(path, &axe).await;
     }
-    tab.visit(&pages[2]).await;
+    tab.open(&pages[2]).await;
     let shown = "[...document.querySelectorAll('[data-entry]')].map(e => e.dataset.entry).filter(k => k !== 'stretch')";
     assert_eq!(tab.js(shown).await, json!(["put_in", "put_in", "cycle"]));
     chrome.close().await;
@@ -146,7 +146,7 @@ async fn f004_sc006_no_foreign_loads_and_no_csp_violations(app: Application) {
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
     for path in &pages {
-        tab.visit(path).await;
+        tab.open(path).await;
         assert_eq!(
             tab.foreign_loads().await,
             json!([]),
