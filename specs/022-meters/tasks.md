@@ -38,13 +38,13 @@ both, the tests come first.
 
 ## Phase 1: Setup
 
-- [ ] T001 Check that 021 is in `master`, run every automated check of `specs/022-meters/quickstart.md` that exists
+- [X] T001 Check that 021 is in `master`, run every automated check of `specs/022-meters/quickstart.md` that exists
   already, and write down there what is red before this feature. Compare the paths of these tasks with the merged code,
   and correct `specs/022-meters/tasks.md` where a file moved
-- [ ] T002 [P] Add `("022", "022")` to `SPECS` in `src/support/parity.rs`, and SC-002, SC-003, SC-004 and SC-009 to its
+- [X] T002 [P] Add `("022", "022")` to `SPECS` in `src/support/parity.rs`, and SC-002, SC-003, SC-004 and SC-009 to its
   `OWNER_GATES` (a person, a clock or the owner's Shelly, `quickstart.md` "By hand"); and the 022 checks in
   `tests/parity.rs`, as those of 021
-- [ ] T003 The witness from before (research R2): `tests/f022_figures.rs` with `f022_sc007_…` fills a shop from fixed
+- [X] T003 The witness from before (research R2): `tests/f022_figures.rs` with `f022_sc007_…` fills a shop from fixed
   data at a fixed time: two weeks of readings, cycles, losses of every cause, a disabled plug, a replaced plug, sales,
   orders and changes. It writes all figures of all pages and of the export to `tests/fixtures/figures_before_022.json`
   when that file is missing, and compares otherwise. Ids and the words of `data-model.md` "Names" are compared through

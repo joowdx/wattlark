@@ -79,3 +79,17 @@ the air conditioner is left alone.
 with their machines and accounts, and the server reads them without a new password.
 
 **SC-002 and SC-009** need a person who has not seen the page, and a clock.
+
+## Before this feature
+
+Run on 2026-12-26 on the tip of 021 (`8b52ca7`), without any code of 022. 021 was not in `master` yet, so this branch
+stands on 021's branch, and `master` is merged into it later.
+
+- Server: 1,699 tests in 244 programs and 1 ignored; all pass, but two failed once in a run of all of them together and
+  passed in three runs alone. `f015_a_deletion_that_did_not_happen_is_found` can put two entries of one millisecond in
+  the other order; `f021_fr018_an_order_voided_after_its_release_keeps_its_name_30_days_after_the_void` found the
+  database of the test locked by another program.
+- Browser: 154 tests, all pass. Site: 608 tests, types, lint, format and both checks of the bundle pass.
+- App: lint and unit tests pass. Clippy and the format of Rust: nothing to say.
+- The figures of T003 cover the pages of the owner and the answers of the API. The program has no export, so the
+  "export" of SC-007 and SC-008 is the owner's API.
