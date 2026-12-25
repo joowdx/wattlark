@@ -1,24 +1,25 @@
-import { Camera } from 'lucide-react';
+import { Camera, LoaderCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
+import LargePhotos from '@/components/LargePhotos';
+import PhotoFile from '@/components/PhotoFile';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useFits } from '@/hooks/useFits';
 import {
-    Sheet,
-    SheetClose,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '@/components/ui/sheet';
-import { isMissing, MOST_ON_A_LINE, smallerPhoto } from '@/lib/linePhotos';
+    arrived,
+    isMissing,
+    MOST_OF_ONE,
+    sending,
+    smallerPhoto,
+} from '@/lib/linePhotos';
 import type { Photo, PictureLimit, Taken } from '@/lib/linePhotos';
+import { cn } from '@/lib/utils';
 import type { Asks } from '@/types';
 
-const KINDS = 'image/jpeg,image/png,image/webp,image/avif';
+/** The side of a small photo (`size-14`) and the room between two (`gap-2`), in pixels. */
+const SIDE = 56;
+const GAP = 8;
 
-/** The photos of one item of a line (021 US2): add, look, remove, or go on without. */
+/** The photos of one single item on one line (021 US2): add, look, replace, remove, or go on without. */
 export default function LinePhotos({
     shopId,
     id,
@@ -26,109 +27,138 @@ export default function LinePhotos({
     asks,
     taken,
     limit,
-    full,
-    error,
     onTake,
 }: {
     shopId: string;
     id: string;
-    /** The item's. */
+    /** The single item's. */
     name: string;
     asks: Asks;
     taken: Taken;
     limit: PictureLimit;
-    /** The sale has as many as it can hold. */
-    full: boolean;
-    /** What the server said when the sale was sent. */
-    error?: string;
     /** Changes what is taken now, which may be more than this shows. */
     onTake: (change: (taken: Taken) => Taken) => void;
 }) {
+    const all = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const adder = useRef<HTMLButtonElement>(null);
-    const [refused, setRefused] = useState<string>();
-    const { photos, skipped, adding } = taken;
+    /** Where the keyboard goes when the large view closes. */
+    const opener = useRef<HTMLButtonElement>(null);
+    const [large, setLarge] = useState({ at: 0, open: false });
+    const { ref: strip, fits } = useFits(SIDE, GAP);
+    const { photos, skipped, adding, said } = taken;
     const missing = isMissing(asks, taken);
-    const room = adding || (photos.length < MOST_ON_A_LINE && !full);
+    const adds = asks !== 'no' && (adding > 0 || photos.length < MOST_OF_ONE);
+    const shown = photos.slice(0, Math.max(1, adds ? fits - 1 : fits));
+    const rest = photos.length - shown.length;
+    const focusBack = () =>
+        (
+            opener.current ??
+            adder.current ??
+            all.current?.querySelector('button')
+        )?.focus();
+    const close = () => setLarge((now) => ({ ...now, open: false }));
 
-    const choose = async (file: File | undefined) => {
-        if (!file) {
-            return;
+    const choose = async (files: File[], instead?: Photo) => {
+        const room = instead ? 1 : MOST_OF_ONE - photos.length;
+        const chosen = files.slice(0, room);
+        onTake((now) =>
+            sending(now, chosen.length, files.length - chosen.length),
+        );
+
+        for (const file of chosen) {
+            const answer = await smallerPhoto(shopId, file, limit);
+            onTake((now) => arrived(now, file.name, answer, instead?.sha256));
         }
-
-        if (file.size > limit.bytes) {
-            setRefused(`${file.name}: ${limit.message}`);
-
-            return;
-        }
-
-        setRefused(undefined);
-        onTake((now) => ({ ...now, adding: true }));
-        const photo = await smallerPhoto(shopId, file);
-
-        if (typeof photo === 'string') {
-            setRefused(`${file.name}: ${photo}`);
-            onTake((now) => ({ ...now, adding: false }));
-
-            return;
-        }
-
+    };
+    const remove = (photo: Photo) => {
+        opener.current = null;
+        close();
         onTake((now) => ({
-            photos: [...now.photos, photo],
-            skipped: false,
-            adding: false,
+            ...now,
+            photos: now.photos.filter((p) => p.sha256 !== photo.sha256),
         }));
     };
+    const messages = [
+        ...said,
+        ...new Set(photos.flatMap(({ refused }) => refused ?? [])),
+    ];
 
     return (
-        <div
-            role="group"
-            aria-label={`Photos of ${name}`}
-            className="flex flex-col gap-2 pl-13.5 phone:pl-0 tablet:pl-0"
-        >
-            {missing && <p className="text-sm">This asks for a photo</p>}
-            {skipped && photos.length === 0 && asks === 'required' && (
-                <p className="text-sm text-muted-foreground">Photo skipped</p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-                {photos.map((photo, i) => (
-                    <Look
-                        key={photo.url}
-                        photo={photo}
-                        name={name}
-                        place={i + 1}
-                        onRemove={() =>
-                            onTake((now) => ({
-                                ...now,
-                                photos: now.photos.filter((p) => p !== photo),
-                            }))
-                        }
-                        onRemoved={() => adder.current?.focus()}
-                    />
-                ))}
-                {asks !== 'no' && room && (
+        <div ref={all} className="flex min-w-0 flex-1 flex-col gap-1">
+            <div
+                ref={strip}
+                className="flex min-h-14 flex-wrap items-center gap-2"
+            >
+                {shown.map((photo, i) => {
+                    const more = i === shown.length - 1 ? rest : 0;
+
+                    return (
+                        <Button
+                            // By place, so that a replaced one keeps the keyboard.
+                            key={i}
+                            type="button"
+                            variant="ghost"
+                            className={cn(
+                                'relative size-14 overflow-hidden rounded-md p-0',
+                                photo.refused && 'ring-2 ring-destructive',
+                            )}
+                            aria-label={`Look at photo ${i + 1} of ${name}${more ? `, ${more} more` : ''}`}
+                            onClick={(e) => {
+                                opener.current = e.currentTarget;
+                                setLarge({ at: i, open: true });
+                            }}
+                        >
+                            <img
+                                src={photo.url}
+                                alt=""
+                                className="size-full object-cover"
+                            />
+                            {more > 0 && (
+                                <span className="absolute inset-0 grid place-items-center bg-black/62 text-lg">
+                                    +{more}
+                                </span>
+                            )}
+                        </Button>
+                    );
+                })}
+                {adds && (
                     <Button
+                        key="add"
                         ref={adder}
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="min-h-11"
+                        className={cn(
+                            photos.length > 0
+                                ? 'size-14 rounded-md p-0'
+                                : 'px-3',
+                            missing &&
+                                'border-2 border-warning text-warning hover:border-warning',
+                        )}
                         aria-label={`Add photo of ${name}`}
-                        aria-describedby={refused ? `${id}-refused` : undefined}
+                        aria-describedby={
+                            messages.length > 0 ? `${id}-said` : undefined
+                        }
                         // Not `disabled`: it would lose the keyboard's place.
-                        aria-busy={adding || undefined}
-                        onClick={() => !adding && input.current!.click()}
+                        aria-busy={adding > 0 || undefined}
+                        onClick={() => adding === 0 && input.current!.click()}
                     >
-                        <Camera />
-                        {adding ? 'Adding…' : 'Add photo'}
+                        {adding > 0 ? (
+                            <LoaderCircle className="motion-safe:animate-spin" />
+                        ) : (
+                            <Camera />
+                        )}
+                        {photos.length === 0 &&
+                            (adding > 0 ? 'Adding…' : 'Add photo')}
                     </Button>
                 )}
-                {missing && !adding && (
+                {missing && adding === 0 && (
                     <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="min-h-11"
+                        className="-ml-1 px-1.5 text-muted-foreground"
                         aria-label={`Skip photo of ${name}`}
                         onClick={() => {
                             onTake((now) => ({ ...now, skipped: true }));
@@ -138,103 +168,48 @@ export default function LinePhotos({
                         Skip photo
                     </Button>
                 )}
+                {photos.length === 0 && (skipped || !adds) && (
+                    <span className="text-sm text-muted-foreground">
+                        {adds ? 'Photo skipped' : 'No photo'}
+                    </span>
+                )}
             </div>
-            {/* Without a name: what is sent are the smaller ones. */}
-            <Input
+            <PhotoFile
                 ref={input}
-                type="file"
-                accept={KINDS}
-                capture="environment"
-                aria-label={`Photo of ${name}`}
-                hidden
-                onChange={(e) => {
-                    void choose(e.target.files?.[0]);
-                    // So that the same file can be chosen again.
-                    e.target.value = '';
-                }}
+                label={`Photo of ${name}`}
+                multiple
+                onChoose={(files) => void choose(files)}
             />
-            {[refused, error].map(
-                (message, i) =>
-                    message && (
-                        <p
-                            key={i}
-                            id={i === 0 ? `${id}-refused` : undefined}
-                            role="alert"
-                            className="text-sm font-semibold wrap-anywhere text-destructive"
-                        >
-                            {message}
-                        </p>
-                    ),
-            )}
-        </div>
-    );
-}
-
-/** A small photo that opens large over the page, where it can be removed. */
-function Look({
-    photo,
-    name,
-    place,
-    onRemove,
-    onRemoved,
-}: {
-    photo: Photo;
-    name: string;
-    place: number;
-    onRemove: () => void;
-    /** Called once it is gone, and with it the button the keyboard would go back to. */
-    onRemoved: () => void;
-}) {
-    const removed = useRef(false);
-    const title = `Photo ${place} of ${name}`;
-
-    return (
-        <Sheet>
-            <SheetTrigger asChild>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    className="size-14 overflow-hidden rounded-md p-0"
-                    aria-label={`Look at photo ${place} of ${name}`}
+            {messages.length > 0 && (
+                <div
+                    id={`${id}-said`}
+                    role="alert"
+                    className="text-sm font-semibold wrap-anywhere text-destructive"
                 >
-                    <img
-                        src={photo.url}
-                        alt=""
-                        className="size-full object-cover"
-                    />
-                </Button>
-            </SheetTrigger>
-            <SheetContent
-                className="w-full overflow-y-auto sm:max-w-lg"
-                onCloseAutoFocus={(e) => {
-                    if (removed.current) {
-                        e.preventDefault();
-                        onRemoved();
-                    }
-                }}
-            >
-                <SheetHeader>
-                    <SheetTitle>{title}</SheetTitle>
-                    <SheetDescription>
-                        It is kept when the sale is recorded.
-                    </SheetDescription>
-                </SheetHeader>
-                <img src={photo.url} alt={title} className="w-full px-4" />
-                <SheetFooter>
-                    <SheetClose asChild>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                removed.current = true;
-                                onRemove();
-                            }}
-                        >
-                            Remove photo
-                        </Button>
-                    </SheetClose>
-                </SheetFooter>
-            </SheetContent>
-        </Sheet>
+                    {messages.map((message, i) => (
+                        <p key={i}>{message}</p>
+                    ))}
+                </div>
+            )}
+            <LargePhotos
+                name={name}
+                photos={photos}
+                at={large.at}
+                open={large.open}
+                busy={adding > 0}
+                onLook={(at) => setLarge({ at, open: true })}
+                onClose={close}
+                onClosed={focusBack}
+                onReplace={
+                    asks === 'no'
+                        ? undefined
+                        : (photo, file) => {
+                              close();
+                              void choose([file], photo);
+                          }
+                }
+                onRemove={remove}
+            />
+        </div>
     );
 }

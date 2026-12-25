@@ -9,7 +9,7 @@ use app::actions::{Made, void_requests};
 use app::models::{
     ItemKind, LineSpec, Order, Sale, SaleLine, SaleName, ServicePhoto, ServicePhotoFile, Shift,
 };
-use app::services::service_photos;
+use app::services::{photo_drafts, service_photos};
 use f014_common::*;
 use laravel::model::create;
 use laravel::storage::{self, Disk};
@@ -142,6 +142,7 @@ async fn photographed(sale: &Sale, now_ms: i64) -> ServicePhoto {
         shop_id: sale.shop_id,
         sale_id: sale.id,
         sale_line_id: line.first_or_fail().await.unwrap().id,
+        piece: 1,
         position: 1,
         sha256: app::support::sha256_hex(&picture),
         taken_ms: sale.ts_ms,
@@ -252,4 +253,22 @@ async fn f021_sc007_the_folder_of_a_shop_goes_with_its_last_photo(app: Applicati
     days_later(&f, 10).await;
     assert!(erased_ms(&disk, &second).await.is_some());
     assert_eq!(folders().await, ["another-shop"]);
+}
+
+#[laravel::test]
+async fn f021_fr018_a_photo_that_no_sale_took_goes_after_a_day(app: Application) {
+    let disk = storage::fake("service-photos").unwrap();
+    let f = floor(&app).await;
+    let shop = f.p.shop.id;
+    let sha256 = photo_drafts::keep(shop, light_photo(40, 30).into()).await;
+    let sha256 = sha256.unwrap();
+    let hours_later = async |hours: i64| {
+        f.wait(hours * 60 * MIN);
+        f.app.tick("retention").await.unwrap();
+        photo_drafts::find(shop, &sha256).await.unwrap().is_some()
+    };
+    assert!(hours_later(23).await);
+    assert!(!hours_later(2).await);
+    let files: Vec<String> = disk.all_files("").try_collect().await.unwrap();
+    assert!(files.is_empty(), "{files:?}");
 }

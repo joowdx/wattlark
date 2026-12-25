@@ -124,6 +124,7 @@ async fn store(
             unit_price_minor: sold.unit.0,
             line_total_minor: sold.total.0,
             tracked: sold.asked.tracked,
+            asks_photo: sold.asked.photo,
             no_photo: sold.taken.no_photo,
         })
         .await?;

@@ -40,7 +40,7 @@ fn contents(kit: &Kit, shelf: &Shelf) -> [Value; 3] {
         json!({
             "item_id": item.id, "item_name": item.name, "item_kind": item.kind, "quantity": 1,
             "unit_price_minor": price, "choice": choice,
-            "tracked": false, "no_photo": null, "photos": [],
+            "tracked": false, "asks_photo": "no", "no_photo": null, "photos": [],
         })
     };
     [

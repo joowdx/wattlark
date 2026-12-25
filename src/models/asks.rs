@@ -4,9 +4,12 @@ use serde::{Deserialize, Serialize};
 use crate::models::ItemKind;
 
 /// Whether an item asks for something when it is sold, from the least strict to the strictest (021).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Asks {
+    #[default]
     No,
     Optional,
     Required,

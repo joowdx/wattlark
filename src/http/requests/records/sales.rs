@@ -68,6 +68,9 @@ struct PartData {
 /// A photo taken for a line or a part. Its file comes later, on its own.
 #[laravel::input]
 struct TakenInput {
+    /// The single item; the sale knows how many there are.
+    #[validate(required, min_value(1))]
+    piece: i64,
     #[validate(required, regex(r"\A[0-9a-f]{64}\z"))]
     sha256: String,
     #[validate(required, min_value(0), max_value(86_400_000))]
@@ -148,6 +151,7 @@ fn asked(photo: Option<Asks>, name: Option<Asks>, tracked: Option<bool>) -> Aske
 fn taken(photos: Option<Vec<TakenInput>>, no_photo: Option<NoPhoto>) -> Taken {
     let photos = photos.into_iter().flatten();
     let photos = photos.map(|photo| sale_photos::NewPhoto {
+        piece: photo.piece,
         sha256: photo.sha256,
         before_ms: photo.before_ms,
     });

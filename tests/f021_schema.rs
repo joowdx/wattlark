@@ -176,18 +176,48 @@ impl Rows {
         insert("sale_names", &row, changes)
     }
 
-    /// The first photo of `sold`, whose fingerprint is all `letter`.
+    /// The first photo of the first item of `sold`, whose fingerprint is all `letter`.
     fn photo(&self, sold: Sold, letter: &str, changes: Changes) -> String {
         let row = vec![
             ("id", quoted(uuid7())),
             ("shop_id", quoted(self.shop.id)),
             ("sale_id", quoted(sold.sale)),
             ("sale_line_id", quoted(sold.line)),
+            ("piece", "1".to_owned()),
             ("position", "1".to_owned()),
             ("sha256", quoted(letter.repeat(64))),
             ("taken_ms", "4".to_owned()),
         ];
         insert("service_photos", &row, changes)
+    }
+
+    /// A photo that came to the first item of `sold` at 7, after its sale.
+    fn change(&self, order: Uuid, sold: Sold, change: &str, changes: Changes) -> String {
+        let row = vec![
+            ("id", quoted(uuid7())),
+            ("shop_id", quoted(self.shop.id)),
+            ("order_id", quoted(order)),
+            ("sale_id", quoted(sold.sale)),
+            ("sale_line_id", quoted(sold.line)),
+            ("piece", "1".to_owned()),
+            ("change", quoted(change)),
+            ("user_id", quoted(self.owner.id)),
+            ("ts_ms", "7".to_owned()),
+            ("arrived_ms", "8".to_owned()),
+            ("submit_key", quoted(laravel::str::random(32))),
+        ];
+        insert("service_photo_changes", &row, changes)
+    }
+
+    /// A line of three tracked services in an order, and a package twice with two of them in it.
+    async fn many(&self) -> (Sold, Uuid, Sold, Uuid) {
+        let three = [("quantity", "3"), ("line_total_minor", "18000"), TRACKED[0]];
+        let three = self.sold("service", &three).await;
+        let twice = [("quantity", "2"), ("line_total_minor", "12000")];
+        let twice = self.sold("package", &twice).await;
+        let part = uuid7();
+        accepted(&self.part(part, twice.line, "service", &[("quantity", "2")])).await;
+        (three, self.ordered(three.sale).await, twice, part)
     }
 
     fn file(&self, photo: Uuid, changes: Changes) -> String {
@@ -387,9 +417,7 @@ async fn f021_schema_a_photo_belongs_to_a_line_or_a_part_of_its_sale(_app: Appli
 }
 
 #[laravel::test]
-async fn f021_schema_a_line_or_a_part_has_five_different_photos_taken_before_the_sale(
-    _app: Application,
-) {
+async fn f021_schema_an_item_has_five_different_photos_taken_before_the_sale(_app: Application) {
     let r = rows().await;
     let shoes = r.sold("service", &[]).await;
     let (package, part) = r.packed("service", &[]).await;
@@ -453,4 +481,182 @@ async fn f021_schema_the_file_of_a_photo_can_only_be_marked_erased_once(_app: Ap
     refused(&set("erased_ms = 10")).await;
     refused(&set("erased_ms = NULL")).await;
     refused("DELETE FROM service_photo_files").await;
+}
+
+#[laravel::test]
+async fn f021_schema_a_sold_line_and_a_part_keep_what_was_asked(_app: Application) {
+    let r = rows().await;
+    let package = r.sold("package", &[]).await.line;
+    let kinds = ["washer", "dryer", "service", "product"];
+    for (at, kind) in (1..).zip(kinds) {
+        let cases = [
+            ("'no'", true),
+            ("'optional'", kind != "product"),
+            ("'required'", kind != "product"),
+            ("'yes'", false),
+            ("NULL", false),
+        ];
+        for (case, (asks, taken)) in cases.into_iter().enumerate() {
+            let sold = Sold {
+                sale: r.sale().await,
+                line: uuid7(),
+            };
+            let line = r.line(sold, kind, &[("asks_photo", asks)]);
+            let part_no = format!("{at}{case}");
+            let changes = [("asks_photo", asks), ("part_no", &part_no)];
+            for sql in [line, r.part(uuid7(), package, kind, &changes)] {
+                if taken {
+                    accepted(&sql).await;
+                } else {
+                    refused(&sql).await;
+                }
+            }
+        }
+    }
+    for asks in ["'optional'", "'required'"] {
+        let sold = Sold {
+            sale: r.sale().await,
+            line: uuid7(),
+        };
+        refused(&r.line(sold, "package", &[("asks_photo", asks)])).await;
+    }
+    refused("UPDATE sale_lines SET asks_photo = 'no'").await;
+}
+
+#[laravel::test]
+async fn f021_schema_a_photo_is_of_one_item_that_was_sold(_app: Application) {
+    let r = rows().await;
+    let (three, _, twice, part) = r.many().await;
+    let part = quoted(part);
+    for (sold, of, last, past) in [(three, "NULL", "3", "4"), (twice, part.as_str(), "4", "5")] {
+        let photo = |piece: &str| r.photo(sold, "a", &[("sale_part_id", of), ("piece", piece)]);
+        for wrong in ["0", past, "NULL"] {
+            refused(&photo(wrong)).await;
+        }
+        // The same picture in the same place, each time of another item.
+        accepted(&photo("1")).await;
+        accepted(&photo(last)).await;
+        refused(&photo(last)).await;
+    }
+}
+
+#[laravel::test]
+async fn f021_schema_a_photo_that_was_taken_out_leaves_its_place(_app: Application) {
+    let r = rows().await;
+    let (three, order, ..) = r.many().await;
+    let (first, second) = (uuid7(), uuid7());
+    accepted(&r.photo(three, "a", &[("id", &quoted(first))])).await;
+    let at_two = [("id", &*quoted(second)), ("position", "2")];
+    accepted(&r.photo(three, "b", &at_two)).await;
+
+    let removed = quoted(first);
+    accepted(&r.change(order, three, "removed", &[("removed_photo_id", &removed)])).await;
+    refused(&r.photo(three, "b", &[])).await;
+    accepted(&r.photo(three, "a", &[])).await;
+    refused(&r.photo(three, "c", &[])).await;
+
+    let (change, replaced) = (quoted(uuid7()), quoted(second));
+    let replaces = [("id", &*change), ("removed_photo_id", &replaced)];
+    accepted(&r.change(order, three, "replaced", &replaces)).await;
+    let brought = [
+        ("change_id", &*change),
+        ("position", "2"),
+        ("taken_ms", "7"),
+    ];
+    accepted(&r.photo(three, "b", &brought)).await;
+    // One change brings one photo.
+    let again = [("change_id", &*change), ("position", "3")];
+    refused(&r.photo(three, "d", &again)).await;
+}
+
+#[laravel::test]
+async fn f021_schema_a_photo_that_came_later_fits_its_change(_app: Application) {
+    let r = rows().await;
+    let (three, order, ..) = r.many().await;
+    let change = quoted(uuid7());
+    let of_two = [("id", &*change), ("piece", "2")];
+    accepted(&r.change(order, three, "added", &of_two)).await;
+    let photo = |piece: &str, taken: &str| {
+        let changes = [
+            ("change_id", change.as_str()),
+            ("piece", piece),
+            ("taken_ms", taken),
+        ];
+        r.photo(three, "a", &changes)
+    };
+    refused(&photo("1", "7")).await;
+    refused(&photo("2", "8")).await;
+    accepted(&photo("2", "7")).await;
+
+    let photo = quoted(uuid7());
+    accepted(&r.photo(three, "a", &[("id", &photo)])).await;
+    let change = quoted(uuid7());
+    let removes = [("id", &*change), ("removed_photo_id", &photo)];
+    accepted(&r.change(order, three, "removed", &removes)).await;
+    refused(&r.photo(three, "b", &[("change_id", &change)])).await;
+    refused(&r.photo(three, "b", &[("change_id", &quoted(uuid7()))])).await;
+}
+
+#[laravel::test]
+async fn f021_schema_a_change_takes_out_a_photo_of_its_item_once(_app: Application) {
+    let r = rows().await;
+    let (three, order, twice, part) = r.many().await;
+    let (photo, of_part) = (quoted(uuid7()), quoted(uuid7()));
+    accepted(&r.photo(three, "a", &[("id", &photo)])).await;
+    let in_package = [("id", &*of_part), ("sale_part_id", &quoted(part))];
+    accepted(&r.photo(twice, "a", &in_package)).await;
+
+    let gone = ("removed_photo_id", photo.as_str());
+    refused(&r.change(order, three, "added", &[gone])).await;
+    for change in ["replaced", "removed"] {
+        refused(&r.change(order, three, change, &[])).await;
+        refused(&r.change(order, three, change, &[gone, ("piece", "2")])).await;
+        refused(&r.change(order, three, change, &[("removed_photo_id", &of_part)])).await;
+        refused(&r.change(
+            order,
+            three,
+            change,
+            &[("removed_photo_id", &quoted(uuid7()))],
+        ))
+        .await;
+    }
+    accepted(&r.change(order, three, "removed", &[gone])).await;
+    for change in ["replaced", "removed"] {
+        refused(&r.change(order, three, change, &[gone])).await;
+    }
+}
+
+#[laravel::test]
+async fn f021_schema_a_change_is_of_an_item_of_its_order_and_stays(_app: Application) {
+    let r = rows().await;
+    let (three, order, twice, _) = r.many().await;
+    let other = r.sold("service", TRACKED).await;
+    let other = r.ordered(other.sale).await;
+    refused(&r.change(other, three, "added", &[])).await;
+    refused(&r.change(order, twice, "added", &[])).await;
+    let (other_shop, short, long) = (
+        quoted(r.other.id),
+        quoted("k".repeat(15)),
+        quoted("k".repeat(65)),
+    );
+    for wrong in [
+        ("change", "'moved'"),
+        ("piece", "4"),
+        ("piece", "0"),
+        ("shop_id", &*other_shop),
+        ("arrived_ms", "6"),
+        ("time_certain", "2"),
+        ("user_id", "NULL"),
+        ("submit_key", &*short),
+        ("submit_key", &*long),
+    ] {
+        refused(&r.change(order, three, "added", &[wrong])).await;
+    }
+    let key = quoted("k".repeat(16));
+    let once = [("submit_key", key.as_str())];
+    accepted(&r.change(order, three, "added", &once)).await;
+    refused(&r.change(order, three, "added", &once)).await;
+
+    refused("UPDATE service_photo_changes SET ts_ms = 6").await;
+    refused("DELETE FROM service_photo_changes").await;
 }

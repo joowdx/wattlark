@@ -10,19 +10,30 @@ use f021_common::f018::f014::*;
 use f021_common::f018::*;
 use f021_common::photos::light_photo;
 use f021_common::shoes::{Shoes, shoes};
-use f021_common::{asking, fingerprint, with_photos};
+use f021_common::{asking, fingerprint, with_photos, with_photos_of};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 const DAY: i64 = 24 * 60 * MINUTE;
 
-/// `line` with `photos` pictures of different sizes, taken a second apart, the last a second before
-/// the sale.
+/// `line` with `photos` pictures of different sizes of its first single item, taken a second apart, the
+/// last a second before the sale.
 fn taken(line: Value, photos: u32) -> Value {
+    taken_of(line, 1, photos)
+}
+
+/// The same for its single item number `piece`.
+fn taken_of(line: Value, piece: i64, photos: u32) -> Value {
     let files: Vec<Vec<u8>> = (0..photos).map(|n| light_photo(20 + 2 * n, 20)).collect();
     let before = (1..=i64::from(photos)).rev().map(|s| s * 1_000);
     let named: Vec<(&[u8], i64)> = files.iter().map(Vec::as_slice).zip(before).collect();
-    with_photos(line, &named)
+    with_photos_of(line, piece, &named)
+}
+
+/// `line` sold `quantity` times.
+fn times(mut line: Value, quantity: i64) -> Value {
+    line["quantity"] = json!(quantity);
+    line
 }
 
 /// `sold` with why it has no photo.
@@ -59,6 +70,12 @@ async fn photos() -> Vec<ServicePhoto> {
     ServicePhoto::of_sales([sale.id]).await.unwrap()
 }
 
+/// The single item and the place of each of `photos`.
+fn places<'a>(photos: impl IntoIterator<Item = &'a ServicePhoto>) -> Vec<(i64, i64)> {
+    let places = photos.into_iter().map(|p| (p.piece, p.position));
+    places.collect()
+}
+
 #[laravel::test]
 async fn f021_as2_1_a_required_photo_must_be_there(app: Application) {
     let f = shoes(&app).await;
@@ -80,6 +97,38 @@ async fn f021_as2_1_a_required_photo_must_be_there(app: Application) {
 
     stored(&f, &app, 2, &[taken(f.shoes("required", "no"), 1)]).await;
     assert_eq!(photos().await.len(), 1);
+}
+
+#[laravel::test]
+async fn f021_as2_1_each_single_item_needs_its_photo(app: Application) {
+    let f = shoes(&app).await;
+    let three = times(f.shoes("required", "no"), 3);
+    let without_two = taken_of(taken(three, 2), 3, 1);
+    let body = refused(&f, &app, std::slice::from_ref(&without_two)).await;
+    assert_eq!(body["code"], "photo_needed", "{body}");
+    assert_eq!(
+        body["errors"]["lines.0"],
+        json!(["Shoe cleaning 2 needs a photo."])
+    );
+    stored(&f, &app, 2, &[taken_of(without_two, 2, 1)]).await;
+    assert_eq!(places(&photos().await), [(1, 1), (1, 2), (2, 1), (3, 1)]);
+}
+
+#[laravel::test]
+async fn f021_fr007_a_photo_is_of_an_item_that_is_there(app: Application) {
+    let f = shoes(&app).await;
+    let two = taken(times(f.shoes("optional", "no"), 2), 1);
+    for piece in [0, 3] {
+        let body = refused(&f, &app, &[taken_of(two.clone(), piece, 1)]).await;
+        assert_eq!(body["code"], "invalid", "{piece}: {body}");
+    }
+    let mut nameless = two;
+    nameless["photos"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("piece");
+    let body = refused(&f, &app, &[nameless]).await;
+    assert_eq!(body["code"], "invalid", "{body}");
 }
 
 #[laravel::test]
@@ -109,7 +158,7 @@ async fn f021_as2_2_an_optional_photo_may_be_left_out(app: Application) {
 }
 
 #[laravel::test]
-async fn f021_as2_4_a_line_has_up_to_five_photos_in_their_order(app: Application) {
+async fn f021_as2_4_an_item_has_up_to_five_photos_in_their_order(app: Application) {
     let f = shoes(&app).await;
     let shoes = f.shoes("required", "no");
     let body = refused(&f, &app, &[taken(shoes.clone(), 6)]).await;
@@ -138,27 +187,38 @@ async fn f021_as2_4_a_line_has_up_to_five_photos_in_their_order(app: Application
 }
 
 #[laravel::test]
-async fn f021_as2_5_two_lines_of_one_item_have_their_own_photos(app: Application) {
+async fn f021_as2_4_each_single_item_has_five_and_a_sale_has_no_limit(app: Application) {
+    let f = shoes(&app).await;
+    let six = times(f.shoes("required", "no"), 6);
+    let full = (1..=6).fold(six, |line, piece| taken_of(line, piece, 5));
+    let one_more = with_photos_of(full.clone(), 4, &[(&light_photo(60, 60), 1_000)]);
+    let body = refused(&f, &app, &[one_more]).await;
+    assert_eq!(body["code"], "invalid", "{body}");
+    stored(&f, &app, 2, &[full]).await;
+    assert_eq!(photos().await.len(), 30);
+}
+
+#[laravel::test]
+async fn f021_as2_5_two_of_one_item_have_their_own_photos(app: Application) {
     let f = shoes(&app).await;
     let (black, white) = (light_photo(20, 20), light_photo(24, 20));
-    let of = |photos: &[(&[u8], i64)]| with_photos(f.shoes("required", "no"), photos);
-    // The same picture may be on both.
-    let two = [
-        of(&[(&black, 5_000)]),
-        of(&[(&white, 4_000), (&black, 3_000)]),
-    ];
-    stored(&f, &app, 2, &two).await;
+    let two = times(f.shoes("required", "no"), 2);
+    // The same picture may be on both, and the first one may get another after the second.
+    let two = with_photos_of(two, 1, &[(&black, 5_000)]);
+    let two = with_photos_of(two, 2, &[(&white, 4_000), (&black, 3_000)]);
+    let two = with_photos_of(two, 1, &[(&white, 2_000)]);
+    stored(&f, &app, 2, &[two]).await;
 
-    let (lines, photos) = (lines().await, photos().await);
-    let of_line = |line: &SaleLine| {
-        let mine = photos.iter().filter(|p| p.sale_line_id == line.id);
+    assert_eq!(lines().await.len(), 1);
+    let photos = photos().await;
+    let of = |piece: i64| {
+        let mine = photos.iter().filter(|p| p.piece == piece);
         mine.map(|p| p.sha256.clone()).collect::<Vec<_>>()
     };
-    assert_eq!(of_line(&lines[0]), [fingerprint(&black)]);
-    assert_eq!(
-        of_line(&lines[1]),
-        [fingerprint(&white), fingerprint(&black)]
-    );
+    assert_eq!(of(1), [fingerprint(&black), fingerprint(&white)]);
+    assert_eq!(of(2), [fingerprint(&white), fingerprint(&black)]);
+    assert_eq!(places(&photos), [(1, 1), (1, 2), (2, 1), (2, 2)]);
+    assert_history_agrees().await;
 }
 
 #[laravel::test]
@@ -183,6 +243,10 @@ async fn f021_as2_8_a_reason_is_only_for_a_required_photo_that_is_missing(app: A
         (f.shoes("optional", "no"), "camera"),
         (f.shoes("no", "no"), "space"),
         (taken(f.shoes("required", "no"), 1), "camera"),
+        (
+            taken_of(taken(times(f.shoes("required", "no"), 2), 1), 2, 1),
+            "camera",
+        ),
         // Only the owner skips, at the Counter.
         (f.shoes("required", "no"), "skipped"),
     ];
@@ -193,49 +257,49 @@ async fn f021_as2_8_a_reason_is_only_for_a_required_photo_that_is_missing(app: A
 }
 
 #[laravel::test]
-async fn f021_fr007_one_photo_is_enough_for_three_pairs(app: Application) {
+async fn f021_as2_8_the_reason_covers_what_has_no_photo(app: Application) {
     let f = shoes(&app).await;
-    let mut three = taken(f.shoes("required", "no"), 1);
-    three["quantity"] = json!(3);
-    stored(&f, &app, 2, &[three]).await;
-    assert_eq!(photos().await.len(), 1);
+    let two = taken(times(f.shoes("required", "no"), 2), 1);
+    stored(&f, &app, 2, &[without(two, "camera")]).await;
+    assert_eq!(lines().await[0].no_photo, Some(NoPhoto::Camera));
+    assert_eq!(places(&photos().await), [(1, 1)]);
 }
 
 #[laravel::test]
-async fn f021_fr007_a_package_needs_a_photo_for_each_item_that_asks(app: Application) {
+async fn f021_as2_11_items_in_a_package_are_numbered_over_all_of_its_line(app: Application) {
     let f = shoes(&app).await;
     let parts = vec![part(&f.sells.shoes, 1), part(&f.sells.ironing, 2)];
     let both = package(&f.kit, "Fresh set", 28_000, parts).await;
-    let sold = |shoes: u32, ironing: u32| {
-        let part = |item, quantity, photos| {
-            taken(
-                asking(holds(item, quantity), "required", "no", false),
-                photos,
-            )
+    // The package twice, so two to clean and four to iron.
+    let sold = |shoes: i64, ironing: i64| {
+        let part = |item, quantity, pieces| {
+            let part = asking(holds(item, quantity), "required", "no", false);
+            (1..=pieces).fold(part, |part, piece| taken_of(part, piece, 1))
         };
         let parts = [
             part(&f.sells.shoes, 1, shoes),
             part(&f.sells.ironing, 2, ironing),
         ];
-        line(&both, 1, 28_000, &parts)
+        line(&both, 2, 28_000, &parts)
     };
-    let body = refused(&f, &app, &[sold(1, 0)]).await;
+    let body = refused(&f, &app, &[sold(2, 3)]).await;
     assert_eq!(body["code"], "photo_needed", "{body}");
     assert_eq!(
         body["errors"]["lines.0.parts.1"],
-        json!(["Ironing needs a photo."])
+        json!(["Ironing 4 needs a photo."])
     );
+    let body = refused(&f, &app, &[sold(2, 5)]).await;
+    assert_eq!(body["code"], "invalid", "{body}");
 
-    stored(&f, &app, 2, &[sold(1, 2)]).await;
+    stored(&f, &app, 2, &[sold(2, 4)]).await;
     let (parts, photos) = (
         SaleLinePart::of(&lines().await).await.unwrap(),
         photos().await,
     );
-    let of_part = |part: &SaleLinePart| {
-        let mine = photos.iter().filter(|p| p.sale_part_id == Some(part.id));
-        mine.count()
-    };
-    assert_eq!(parts.iter().map(of_part).collect::<Vec<_>>(), [1, 2]);
+    let of_part =
+        |part: &SaleLinePart| places(photos.iter().filter(|p| p.sale_part_id == Some(part.id)));
+    assert_eq!(of_part(&parts[0]), [(1, 1), (2, 1)]);
+    assert_eq!(of_part(&parts[1]), [(1, 1), (2, 1), (3, 1), (4, 1)]);
     assert_history_agrees().await;
 }
 
@@ -298,6 +362,7 @@ async fn f021_as2_7_a_held_sale_says_what_it_has_of_what_was_asked(app: Applicat
         f.shoes("required", "required"),
         without(f.shoes("required", "no"), "camera"),
         f.pair("required", "no"),
+        taken(times(f.shoes("required", "no"), 2), 1),
     ];
     let sent = [f.sale(2, &lines, None)];
     assert_eq!(outcomes(&app, &sent).await, ["cannot_store"]);
@@ -319,4 +384,5 @@ async fn f021_as2_7_a_held_sale_says_what_it_has_of_what_was_asked(app: Applicat
     assert_eq!(said(&lines[2]), json!([0, "camera", false]));
     assert_eq!(said(&lines[3]), json!([0, null, false]));
     assert_eq!(said(&lines[3]["parts"][0]), json!([0, null, true]));
+    assert_eq!(said(&lines[4]), json!([1, null, true]), "one of two");
 }

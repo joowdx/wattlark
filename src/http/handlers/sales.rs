@@ -1,15 +1,14 @@
 //! `POST /shops/{shop}/sales`: the owner records a sale into the shop's open shift, or with no shift
 //! when none is open (003 AS1-2 to AS1-4, AS1-8; 011 AS1-1 to AS1-5).
 
-use laravel::http::UploadedFile;
 use laravel::inertia;
 use laravel::prelude::*;
 use serde_json::json;
 
 use crate::actions::Made;
 use crate::actions::places::Place;
-use crate::actions::sales;
-use crate::actions::service_photos::{self, LightPhoto};
+use crate::actions::sales::{self, NewSale};
+use crate::actions::service_photos;
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
 use crate::models::{Order, SaleName, Shift, Shop, User};
@@ -20,17 +19,17 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     shop: Shop,
     clock: Inject<dyn Clock>,
-    Valid(mut input): Valid<StoreSale>,
+    Valid(input): Valid<StoreSale>,
 ) -> laravel::Result<Redirect> {
     let place = Place::Shown {
         shop: shop.id,
         shift: input.shift_id,
     };
-    let files = light(input.photos.take().unwrap_or_default()).await?;
-    let new = input.sale(&files)?;
+    let new = NewSale::from(input);
+    let files = service_photos::chosen(shop.id, &new.lines).await?;
     let now_ms = clock.wall_ms();
     let sale = sales::record(&user, place, new, None, &Made::at(now_ms)).await?;
-    service_photos::keep(&sale, files.into_iter().flatten().collect(), now_ms).await?;
+    service_photos::keep(&sale, files, now_ms).await?;
     let total = Money(sale.total_minor).format(&shop.currency);
     let mut message = match sale.shift_id {
         Some(id) => {
@@ -48,13 +47,4 @@ pub async fn store(
     }
     inertia::flash("success", message)?;
     Ok(redirect!(counters::show, shop.id))
-}
-
-/// Each file as a light photo, checked again as one from a tablet (021 research R9).
-async fn light(files: Vec<UploadedFile>) -> laravel::Result<Vec<Option<LightPhoto>>> {
-    let mut light = Vec::with_capacity(files.len());
-    for file in files {
-        light.push(LightPhoto::read(file.bytes().await?.into()).await);
-    }
-    Ok(light)
 }

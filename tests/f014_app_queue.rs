@@ -29,13 +29,14 @@ async fn queue(app: &Application, token: &str) -> Value {
 
 /// A wash and a dry, neither in a package.
 fn bought(kit: &Kit) -> Value {
-    let one = |item: &CatalogueItem| {
+    let one = |line: i64, item: &CatalogueItem| {
         json!({
+            "line": line, "part": null, "asks_photo": "no",
             "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": 1, "package": null,
             "tracked": false, "photos": [], "no_photo": null,
         })
     };
-    json!([one(&kit.pos.wash), one(&kit.pos.dry)])
+    json!([one(1, &kit.pos.wash), one(2, &kit.pos.dry)])
 }
 
 async fn released(app: &Application, token: &str) -> Value {

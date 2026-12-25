@@ -15,6 +15,7 @@ pub mod old_details;
 pub mod order_replay;
 pub mod order_states;
 pub mod phone_ledger;
+pub mod photo_drafts;
 pub mod photo_retention;
 pub mod plug_driver;
 pub mod queue_checks;

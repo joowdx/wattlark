@@ -131,7 +131,7 @@ async fn f021_as4_1_a_tracked_item_in_a_package_makes_the_order(app: Application
         .unwrap()
         .iter()
         .find(|i| i["tracked"] == true);
-    assert_eq!(shoes.unwrap()["package"], "Fresh pair");
+    assert_eq!(shoes.unwrap()["package"]["name"], "Fresh pair");
 }
 
 #[laravel::test]

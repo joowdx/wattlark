@@ -15,7 +15,7 @@ use crate::support::{sha256_hex, transaction};
 /// Held to write files, and alone to remove a folder: a photo that arrives then would go with it.
 static FOLDERS: RwLock<()> = RwLock::const_new(());
 
-fn disk() -> laravel::Result<Disk> {
+pub(super) fn disk() -> laravel::Result<Disk> {
     storage::disk("service-photos")
 }
 
@@ -143,7 +143,7 @@ pub async fn small(photo: &ServicePhoto) -> laravel::Result<Option<Bytes>> {
     read(&photo.small_path()).await
 }
 
-async fn read(path: &str) -> laravel::Result<Option<Bytes>> {
+pub(super) async fn read(path: &str) -> laravel::Result<Option<Bytes>> {
     match disk()?.get(path).await {
         Ok(picture) => Ok(Some(picture)),
         Err(error) if error.is::<NotFound>() => Ok(None),

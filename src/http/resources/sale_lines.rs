@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::service_photos::PhotosBySold;
 use super::{AppPhoto, MoneyResource, ServicePhotoResource};
-use crate::models::{CatalogueItem, ItemKind, NoPhoto, Sale, SaleLine, SaleLinePart};
+use crate::models::{Asks, CatalogueItem, ItemKind, NoPhoto, Sale, SaleLine, SaleLinePart};
 use crate::support::Money;
 
 #[derive(Clone, Debug, Serialize)]
@@ -23,6 +23,8 @@ pub struct SaleLineResource {
     pub line_total: MoneyResource,
     /// Whether it was a service that the queue follows (021).
     pub tracked: bool,
+    /// As it was when it was sold (021).
+    pub asks_photo: Asks,
     /// Why it has no photo although one was required (021).
     pub no_photo: Option<NoPhoto>,
     pub photos: Vec<ServicePhotoResource>,
@@ -45,6 +47,7 @@ pub struct SalePartResource {
     /// The name of the choice it was picked in.
     pub choice: Option<String>,
     pub tracked: bool,
+    pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
     pub photos: Vec<ServicePhotoResource>,
 }
@@ -59,6 +62,7 @@ pub struct AppSalePart {
     pub unit_price_minor: i64,
     pub choice: Option<String>,
     pub tracked: bool,
+    pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
     pub photos: Vec<AppPhoto>,
 }
@@ -72,6 +76,7 @@ pub struct AppSaleLine {
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
     pub tracked: bool,
+    pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
     pub photos: Vec<AppPhoto>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -108,6 +113,7 @@ impl SaleLineResource {
                 unit_price: money(part.unit_price_minor),
                 choice: part.choice_name,
                 tracked: part.tracked,
+                asks_photo: part.asks_photo,
                 no_photo: part.no_photo,
                 photos,
             }
@@ -129,6 +135,7 @@ impl SaleLineResource {
                 unit_price: money(line.unit_price_minor),
                 line_total: money(line.line_total_minor),
                 tracked: line.tracked,
+                asks_photo: line.asks_photo,
                 no_photo: line.no_photo,
                 photos: photos.take(line.id),
                 parts,
@@ -148,6 +155,7 @@ impl From<SalePartResource> for AppSalePart {
             unit_price_minor: part.unit_price.minor,
             choice: part.choice,
             tracked: part.tracked,
+            asks_photo: part.asks_photo,
             no_photo: part.no_photo,
             photos: part.photos.into_iter().map(Into::into).collect(),
         }
@@ -164,6 +172,7 @@ impl From<SaleLineResource> for AppSaleLine {
             unit_price_minor: line.unit_price.minor,
             line_total_minor: line.line_total.minor,
             tracked: line.tracked,
+            asks_photo: line.asks_photo,
             no_photo: line.no_photo,
             photos: line.photos.into_iter().map(Into::into).collect(),
             parts: line.parts.into_iter().map(Into::into).collect(),

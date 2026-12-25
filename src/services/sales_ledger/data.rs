@@ -233,6 +233,7 @@ pub(super) fn line_data(line: &SaleLine, parts: &[SaleLinePart], photos: &[Servi
         "unit_price_minor": line.unit_price_minor,
         "line_total_minor": line.line_total_minor,
         "tracked": line.tracked,
+        "asks_photo": line.asks_photo,
         "no_photo": line.no_photo,
         "photos": photo_data(photos, line.id, None),
     });
@@ -252,6 +253,7 @@ fn part_data(part: &SaleLinePart, photos: &[ServicePhoto]) -> Value {
         "unit_price_minor": part.unit_price_minor,
         "choice_name": part.choice_name,
         "tracked": part.tracked,
+        "asks_photo": part.asks_photo,
         "no_photo": part.no_photo,
         "photos": photo_data(photos, part.sale_line_id, Some(part.id)),
     })
@@ -260,6 +262,13 @@ fn part_data(part: &SaleLinePart, photos: &[ServicePhoto]) -> Value {
 /// The photos of a line, or of a part of it: which pictures, not the pictures.
 fn photo_data(photos: &[ServicePhoto], line: Uuid, part: Option<Uuid>) -> Value {
     let of_it = |p: &&ServicePhoto| p.sale_line_id == line && p.sale_part_id == part;
-    let row = |p: &ServicePhoto| json!({ "position": p.position, "sha256": p.sha256, "taken_ms": p.taken_ms });
+    let row = |p: &ServicePhoto| {
+        json!({
+            "piece": p.piece,
+            "position": p.position,
+            "sha256": p.sha256,
+            "taken_ms": p.taken_ms,
+        })
+    };
     photos.iter().filter(of_it).map(row).collect()
 }

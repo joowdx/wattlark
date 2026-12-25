@@ -2,11 +2,12 @@
 //! examples that the app's tests read too.
 
 use app::actions::sale_asks::{Lack, Sold, lacking};
+use app::actions::sale_photos::{NewPhoto, Taken};
 use app::models::{AskedFor, Asks, CatalogueItem, ItemKind, NoPhoto};
 use laravel::model::update;
 use laravel::testing::prelude::*;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 fn start(kind: ItemKind) -> (Asks, Asks, bool) {
     let asked = AskedFor::start(kind);
@@ -65,7 +66,8 @@ struct Example {
     sold: Vec<ExampleItem>,
     name: Option<String>,
     asks_name: Asks,
-    /// The place of each item without its photo, then `name`.
+    /// The place of each item without a photo it needs, with the number of the first single one, then
+    /// `name`.
     lacks: Vec<Value>,
 }
 
@@ -73,19 +75,30 @@ struct Example {
 struct ExampleItem {
     asks_photo: Asks,
     asks_name: Asks,
-    photos: usize,
+    /// How many each single one has.
+    photos: Vec<usize>,
     no_photo: Option<NoPhoto>,
 }
 
 impl ExampleItem {
-    fn sold(&self) -> Sold {
-        Sold {
-            asked: AskedFor {
-                photo: self.asks_photo,
-                name: self.asks_name,
-                tracked: false,
-            },
-            photos: self.photos,
+    fn asked(&self) -> AskedFor {
+        AskedFor {
+            photo: self.asks_photo,
+            name: self.asks_name,
+            tracked: false,
+        }
+    }
+
+    fn taken(&self) -> Taken {
+        let of_each = (1..).zip(&self.photos);
+        let pieces = of_each.flat_map(|(piece, photos)| vec![piece; *photos]);
+        let photo = |piece| NewPhoto {
+            piece,
+            sha256: String::new(),
+            before_ms: 0,
+        };
+        Taken {
+            photos: pieces.map(photo).collect(),
             no_photo: self.no_photo,
         }
     }
@@ -95,14 +108,18 @@ impl ExampleItem {
 fn f021_fr011_the_examples_that_the_app_reads_too() {
     let examples: Examples = serde_json::from_str(include_str!("fixtures/sale_asks.json")).unwrap();
     for example in examples.sales {
-        let sold: Vec<Sold> = example.sold.iter().map(ExampleItem::sold).collect();
+        let taken: Vec<Taken> = example.sold.iter().map(ExampleItem::taken).collect();
+        let sold = example.sold.iter().zip(&taken);
+        let sold: Vec<Sold> = sold
+            .map(|(item, taken)| Sold::new(item.asked(), item.photos.len() as i64, taken))
+            .collect();
         let strictest = Asks::strictest(sold.iter().map(|s| s.asked.name));
         assert_eq!(strictest, example.asks_name, "{}", example.what);
 
         let lacks = lacking(&sold, example.name.as_deref()).into_iter();
         let lacks: Vec<Value> = lacks
             .map(|lack| match lack {
-                Lack::Photo { at } => at.into(),
+                Lack::Photo { at, piece } => json!([at, piece]),
                 Lack::Name => "name".into(),
             })
             .collect();

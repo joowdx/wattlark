@@ -33,7 +33,12 @@ pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
 pub const ACCOUNT_PASSWORD: &str = "the plugs' password";
 
 /// It has no package (018), and no service to take photos for (021).
-const NOT_SOLD: [&str; 3] = ["sale_line_parts", "service_photos", "service_photo_files"];
+const NOT_SOLD: [&str; 4] = [
+    "sale_line_parts",
+    "service_photos",
+    "service_photo_changes",
+    "service_photo_files",
+];
 
 pub async fn build() -> Files {
     let computer = Computer::new();

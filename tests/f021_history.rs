@@ -52,13 +52,14 @@ async fn entry() -> Value {
 async fn f021_fr016_the_history_says_which_photos_a_sale_has(app: Application) {
     let photos = sold(&app).await;
     let (data, at) = (entry().await, last_sale().await.ts_ms);
-    let named = |photo: &[u8], before: i64| json!([{ "position": 1, "sha256": fingerprint(photo), "taken_ms": at - before }]);
+    let named = |photo: &[u8], before: i64| json!([{ "piece": 1, "position": 1, "sha256": fingerprint(photo), "taken_ms": at - before }]);
     let lines = &data["lines"];
     assert_eq!(lines[0]["photos"], named(&photos[0], 2_000));
     assert_eq!(lines[1]["photos"], json!([]));
     assert_eq!(lines[1]["no_photo"], "camera");
     assert_eq!(lines[2]["parts"][0]["photos"], named(&photos[1], 1_000));
-    assert_eq!(data["asked"][0]["asks_photo"], "required");
+    assert_eq!(lines[2]["parts"][0]["asks_photo"], "required");
+    assert_eq!(lines[0]["asks_photo"], "required");
     assert!(!data.to_string().contains("Cruz"), "{data}");
 }
 
@@ -109,9 +110,9 @@ async fn f021_fr016_a_photo_that_was_added_or_taken_away_is_found(app: Applicati
     let first_bad_id = last_entry(last_sale().await.id).await.id;
     let id = laravel::str::uuid7();
     let added = format!(
-        "INSERT INTO service_photos (id, shop_id, sale_id, sale_line_id, sale_part_id, position,
-             sha256, taken_ms)
-         SELECT '{id}', shop_id, sale_id, sale_line_id, sale_part_id, 2, '{}', taken_ms
+        "INSERT INTO service_photos (id, shop_id, sale_id, sale_line_id, sale_part_id, piece,
+             position, sha256, taken_ms)
+         SELECT '{id}', shop_id, sale_id, sale_line_id, sale_part_id, piece, 2, '{}', taken_ms
          FROM service_photos LIMIT 1",
         "a".repeat(64)
     );

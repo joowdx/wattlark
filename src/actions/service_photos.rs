@@ -1,13 +1,17 @@
 //! The file of a photo that a sale names: from the tablet it arrives after the sale (021 FR-009, FR-016),
-//! and at the Counter it comes with it.
+//! and at the Counter it is a draft that the sale names (research R9).
+
+use std::iter::once;
 
 use laravel::storage::Bytes;
+use laravel::str::Uuid;
 
 use super::Refusal;
 use super::receipt_photos::{Delivery, no_sale, not_needed};
+use super::sales::NewLine;
 use crate::models::{Phone, Sale, ServicePhoto};
-use crate::services::service_photos;
 use crate::services::settled::{self, KEPT_MS};
+use crate::services::{photo_drafts, service_photos};
 use crate::support::pictures::photo;
 use crate::support::sha256_hex;
 
@@ -31,7 +35,33 @@ impl LightPhoto {
     }
 }
 
-/// Keeps the files that came with `sale`, each for every line it was taken for.
+/// The drafts of `shop` that `lines` name, each once. One that is gone is refused at its place.
+pub async fn chosen(shop: Uuid, lines: &[NewLine]) -> laravel::Result<Vec<LightPhoto>> {
+    let mut files: Vec<LightPhoto> = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let parts = line.parts.iter().enumerate();
+        let parts = parts.map(|(j, part)| (format!("lines.{i}.parts.{j}"), &part.taken));
+        for (field, taken) in once((format!("lines.{i}"), &line.taken)).chain(parts) {
+            for (k, photo) in taken.photos.iter().enumerate() {
+                if files.iter().all(|file| file.sha256 != photo.sha256) {
+                    files.push(draft(shop, &photo.sha256, format!("{field}.photos.{k}")).await?);
+                }
+            }
+        }
+    }
+    Ok(files)
+}
+
+/// The draft with this fingerprint, which the page names at `field`.
+async fn draft(shop: Uuid, sha256: &str, field: String) -> laravel::Result<LightPhoto> {
+    let file = match photo_drafts::find(shop, sha256).await? {
+        Some(file) => LightPhoto::read(file).await,
+        None => None,
+    };
+    file.ok_or_else(|| Refusal::lacking("photo_gone", field, "Choose this photo again."))
+}
+
+/// Keeps the files of the photos of `sale`, each for every line it was taken for.
 pub async fn keep(sale: &Sale, files: Vec<LightPhoto>, now_ms: i64) -> laravel::Result<()> {
     let photos = ServicePhoto::of_sales([sale.id]).await?;
     for file in files {

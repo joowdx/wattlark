@@ -10,6 +10,7 @@ use super::held_contents::{HeldContent, Read, SaleRef, items, name};
 use super::held_records::money;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::sale_asks::{Lack, Sold, lacking};
+use crate::actions::sale_photos::Taken;
 use crate::actions::sales::{NewLine, NewSale};
 use crate::actions::{sale_packages, sale_payments};
 use crate::models::{
@@ -52,7 +53,7 @@ impl From<Sold> for HeldPhotos {
         Self {
             photos: sold.photos,
             no_photo: sold.no_photo,
-            photo_missing: sold.lacks_photo(),
+            photo_missing: sold.lacks_photo().is_some(),
         }
     }
 }
@@ -119,7 +120,7 @@ pub(super) async fn read(
         name: name(&items, l.item_id),
         quantity: l.quantity,
         unit_price: money(l.shown_minor, shop),
-        taken: Sold::new(l.asked.unwrap_or(AskedFor::NOTHING), &l.taken).into(),
+        taken: held(l.asked, l.quantity, &l.taken).into(),
         parts: l
             .parts
             .iter()
@@ -127,7 +128,7 @@ pub(super) async fn read(
                 item_id: p.item_id,
                 item_name: name(&items, p.item_id),
                 quantity: p.quantity,
-                taken: Sold::new(p.asked.unwrap_or(AskedFor::NOTHING), &p.taken).into(),
+                taken: held(p.asked, l.quantity * p.quantity, &p.taken).into(),
             })
             .collect(),
     });
@@ -149,9 +150,13 @@ pub(super) async fn read(
 
 /// What `line` and its parts were asked for, and what they got.
 fn asking(line: &NewLine) -> impl Iterator<Item = Sold> {
-    let parts = line.parts.iter().map(|p| (p.asked, &p.taken));
-    let sold = parts.chain([(line.asked, &line.taken)]);
-    sold.map(|(asked, taken)| Sold::new(asked.unwrap_or(AskedFor::NOTHING), taken))
+    let parts = line.parts.iter();
+    let parts = parts.map(|p| held(p.asked, line.quantity * p.quantity, &p.taken));
+    parts.chain([held(line.asked, line.quantity, &line.taken)])
+}
+
+fn held(asked: Option<AskedFor>, pieces: i64, taken: &Taken) -> Sold {
+    Sold::new(asked.unwrap_or(AskedFor::NOTHING), pieces, taken)
 }
 
 /// The first package of `sale` that never had its parts before `ms`.

@@ -78,6 +78,7 @@ async fn f021_as5_1_each_photo_is_with_its_line_and_its_time(app: Application) {
         let photo = photos.iter().find(|p| p.sha256 == fingerprint(file));
         json!({
             "id": photo.unwrap().id,
+            "piece": 1,
             "taken_ms": sale.ts_ms - before_ms,
             "state": "waiting",
             "erased_ms": null,

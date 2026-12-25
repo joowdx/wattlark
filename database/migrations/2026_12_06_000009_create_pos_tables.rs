@@ -161,7 +161,11 @@ CREATE TABLE sale_lines (
     line_total_minor INTEGER NOT NULL CHECK (line_total_minor = quantity * unit_price_minor),
     tracked          INTEGER NOT NULL DEFAULT 0
                      CHECK (tracked = 0 OR (tracked = 1 AND item_kind = 'service')),
-    -- why a photo that was required is missing (021)
+    -- as sold (021)
+    asks_photo       TEXT    NOT NULL DEFAULT 'no' CHECK (asks_photo = 'no'
+                         OR (asks_photo IN ('optional', 'required')
+                             AND item_kind NOT IN ('product', 'package'))),
+    -- why an item lacks a photo that was required
     no_photo         TEXT    CHECK (no_photo IS NULL
                          OR (no_photo IN ('camera', 'space', 'skipped')
                              AND item_kind NOT IN ('product', 'package'))),
@@ -187,6 +191,8 @@ CREATE TABLE sale_line_parts (
     choice_name      TEXT    CHECK (length(trim(choice_name)) BETWEEN 1 AND 40),
     tracked          INTEGER NOT NULL DEFAULT 0
                      CHECK (tracked = 0 OR (tracked = 1 AND item_kind = 'service')),
+    asks_photo       TEXT    NOT NULL DEFAULT 'no' CHECK (asks_photo = 'no'
+                         OR (asks_photo IN ('optional', 'required') AND item_kind <> 'product')),
     no_photo         TEXT    CHECK (no_photo IS NULL
                          OR (no_photo IN ('camera', 'space', 'skipped')
                              AND item_kind <> 'product')),

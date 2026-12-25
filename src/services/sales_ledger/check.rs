@@ -183,7 +183,7 @@ fn shows(entry: &Entry, line: &SaleLine, parts: &[SaleLinePart], photo: &Service
         .find(|part| Some(part.id) == photo.sale_part_id);
     let has = |of: &Value| {
         let mut photos = of["photos"].as_array().into_iter().flatten();
-        photos.any(|p| p["position"] == photo.position)
+        photos.any(|p| p["piece"] == photo.piece && p["position"] == photo.position)
     };
     lines.any(|line| match part {
         None => photo.sale_part_id.is_none() && has(line),

@@ -37,12 +37,21 @@ pub fn fingerprint(file: &[u8]) -> String {
     app::support::sha256_hex(file)
 }
 
-/// `line`, or one part of it, sold with `photos`, each taken `before_ms` before the sale.
-pub fn with_photos(mut line: Value, photos: &[(&[u8], i64)]) -> Value {
-    let photos = photos
-        .iter()
-        .map(|(file, before_ms)| json!({ "sha256": fingerprint(file), "before_ms": before_ms }));
-    line["photos"] = photos.collect();
+/// `line`, or one part of it, whose first single item was sold with `photos`, each taken `before_ms`
+/// before the sale.
+pub fn with_photos(line: Value, photos: &[(&[u8], i64)]) -> Value {
+    with_photos_of(line, 1, photos)
+}
+
+/// `line`, or one part of it, with `photos` more, of its single item number `piece`.
+pub fn with_photos_of(mut line: Value, piece: i64, photos: &[(&[u8], i64)]) -> Value {
+    if line["photos"].is_null() {
+        line["photos"] = json!([]);
+    }
+    let rows = line["photos"].as_array_mut().unwrap();
+    rows.extend(photos.iter().map(|(file, before_ms)| {
+        json!({ "piece": piece, "sha256": fingerprint(file), "before_ms": before_ms })
+    }));
     line
 }
 

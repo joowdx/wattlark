@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::service_photos::PhotosBySold;
 use super::{AppPhoto, ServicePhotoResource};
-use crate::models::{CatalogueItem, ItemKind, NoPhoto, Sale, SoldItem};
+use crate::models::{Asks, CatalogueItem, ItemKind, NoPhoto, Sale, SoldItem};
 use crate::services::order_states::OrderState;
 
 /// One item, by the name it was sold under. Run n of a kind is the nth of that kind in the list.
@@ -42,6 +42,10 @@ pub struct SoldPackageResource {
 /// The app has its pictures from the price list.
 #[derive(Debug, Serialize)]
 pub struct AppSoldItem {
+    /// Its place in the sale, from 1.
+    pub line: i64,
+    /// Its place in the package of that line; None outside one.
+    pub part: Option<i64>,
     pub item_id: Uuid,
     pub kind: ItemKind,
     pub name: String,
@@ -51,6 +55,8 @@ pub struct AppSoldItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub package_line: Option<AppPackageLine>,
     pub tracked: bool,
+    /// As it was when it was sold.
+    pub asks_photo: Asks,
     pub photos: Vec<AppPhoto>,
     pub no_photo: Option<NoPhoto>,
 }
@@ -104,7 +110,7 @@ impl SoldItemResource {
             let package = sold.package.as_ref().map(|package| {
                 let (icon, colour) = pictures.get(package.item_id);
                 SoldPackageResource {
-                    line_no: package.line_no,
+                    line_no: sold.line_no,
                     name: package.name.clone(),
                     icon,
                     colour,
@@ -130,17 +136,20 @@ impl SoldItemResource {
 impl AppSoldItem {
     pub(super) fn list(sold: &[SoldItem], photos: &mut BoughtPhotos) -> Vec<Self> {
         let sold = sold.iter().map(|sold| Self {
+            line: sold.line_no,
+            part: sold.part_no,
             item_id: sold.item_id,
             kind: sold.kind,
             name: sold.name.clone(),
             quantity: sold.quantity,
             package: sold.package.as_ref().map(|p| p.name.clone()),
             package_line: sold.package.as_ref().map(|p| AppPackageLine {
-                line_no: p.line_no,
+                line_no: sold.line_no,
                 item_id: p.item_id,
                 quantity: p.quantity,
             }),
             tracked: sold.tracked,
+            asks_photo: sold.asks_photo,
             photos: photos.take(sold).into_iter().map(Into::into).collect(),
             no_photo: sold.no_photo,
         });

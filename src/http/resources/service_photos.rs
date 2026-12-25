@@ -15,6 +15,8 @@ pub struct ServicePhotoResource {
     /// For the app only.
     #[serde(skip)]
     pub sha256: String,
+    /// The single item that it shows, from 1.
+    pub piece: i64,
     /// As certain as the time of its sale.
     pub taken_ms: i64,
     pub state: ServicePhotoState,
@@ -33,6 +35,7 @@ impl PhotosBySold {
             by_sold.entry(sold).or_default().push(ServicePhotoResource {
                 id: photo.id,
                 sha256: photo.sha256,
+                piece: photo.piece,
                 taken_ms: photo.taken_ms,
                 state: listed.state,
                 erased_ms: listed.erased_ms,
@@ -41,7 +44,7 @@ impl PhotosBySold {
         Ok(Self(by_sold))
     }
 
-    /// Those of a line or part, in the order taken.
+    /// Those of a line or part, by single item and in the order taken.
     pub(super) fn take(&mut self, sold: Uuid) -> Vec<ServicePhotoResource> {
         self.0.remove(&sold).unwrap_or_default()
     }

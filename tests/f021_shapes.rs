@@ -4,7 +4,7 @@
 mod f021_common;
 
 use app::actions::phones;
-use app::models::{IDLE_LIMIT_MS, Phone, PhoneSession, ServicePhoto};
+use app::models::{Asks, IDLE_LIMIT_MS, Phone, PhoneSession, ServicePhoto};
 use app::services::{QueueNews, service_photos};
 use app::support::now_ms;
 use f021_common::f018::f014::f010::f003::last_sale;
@@ -64,23 +64,23 @@ async fn f021_as4_5_the_queue_says_what_is_tracked_and_its_photos(app: Applicati
     let picture = light_photo(40, 30);
     let (f, photo) = tracked(&app, &picture).await;
     let token = &f.ana.token;
-    let shown =
-        |state: &str| json!([{ "id": photo.id, "sha256": fingerprint(&picture), "state": state }]);
+    let shown = |state: &str| json!([{ "id": photo.id, "piece": 1, "sha256": fingerprint(&picture), "state": state }]);
     let queue = read(&app, "/queue", token).await;
+    let package = json!({ "line_no": 2, "item_id": f.sells.package.id, "quantity": 1 });
     assert_eq!(
         queue["orders"][0]["items"],
         json!([{
-            "kind": "service", "name": "Shoe cleaning", "quantity": 1, "package": null,
-            "tracked": true, "icon": "stars", "colour": 12, "photos": shown("waiting"),
-            "no_photo": null,
+            "line": 1, "part": null, "item_id": f.sells.shoes.id, "kind": "service",
+            "name": "Shoe cleaning", "quantity": 1, "package": null, "tracked": true,
+            "asks_photo": "required", "photos": shown("waiting"), "no_photo": null,
         }, {
-            "kind": "service", "name": "Shoe cleaning", "quantity": 1, "package": "Fresh pair",
-            "tracked": false, "icon": "stars", "colour": 12, "photos": [],
-            "no_photo": null,
+            "line": 2, "part": 1, "item_id": f.sells.shoes.id, "kind": "service",
+            "name": "Shoe cleaning", "quantity": 1, "package": "Fresh pair", "package_line": package,
+            "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
         }, {
-            "kind": "service", "name": "Detergent", "quantity": 1, "package": "Fresh pair",
-            "tracked": false, "icon": "stars", "colour": 12, "photos": [],
-            "no_photo": null,
+            "line": 2, "part": 2, "item_id": f.kit.pos.detergent.id, "kind": "service",
+            "name": "Detergent", "quantity": 1, "package": "Fresh pair", "package_line": package,
+            "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
         }])
     );
 
@@ -256,17 +256,35 @@ async fn f021_as4_5_a_sale_says_what_is_tracked_and_its_photos(app: Application)
     let sale = &shift["sales"][0];
     let [cleaning, package] = [&sale["lines"][0], &sale["lines"][1]];
     assert_eq!(cleaning["tracked"], true);
+    assert_eq!(cleaning["asks_photo"], "required");
     assert_eq!(cleaning["no_photo"], Value::Null);
     let shown = json!([{
-        "id": photo.id, "sha256": fingerprint(&picture), "state": "waiting",
+        "id": photo.id, "piece": 1, "sha256": fingerprint(&picture), "state": "waiting",
     }]);
     assert_eq!(cleaning["photos"], shown);
     for line in [package, &package["parts"][0], &package["parts"][1]] {
         assert_eq!(line["tracked"], false);
+        assert_eq!(line["asks_photo"], "no");
         assert_eq!(line["photos"], json!([]));
     }
     assert_eq!(sale["order"]["number"], 1);
     assert_eq!(sale.get("name"), None);
+}
+
+#[laravel::test]
+async fn f021_fr003_an_item_keeps_what_it_asked_for_when_it_was_sold(app: Application) {
+    let (f, _) = tracked(&app, &light_photo(40, 30)).await;
+    let mut shoes = f.sells.shoes.clone();
+    update!(shoes {
+        asks_photo: Asks::Optional
+    })
+    .await
+    .unwrap();
+
+    let queue = read(&app, "/queue", &f.ana.token).await;
+    assert_eq!(queue["orders"][0]["items"][0]["asks_photo"], "required");
+    let shift = read(&app, "/shifts/current", &f.ana.token).await;
+    assert_eq!(shift["sales"][0]["lines"][0]["asks_photo"], "required");
 }
 
 #[laravel::test]
