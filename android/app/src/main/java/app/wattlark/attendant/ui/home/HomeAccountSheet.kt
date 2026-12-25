@@ -10,12 +10,13 @@ import app.wattlark.attendant.R
 import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.ui.components.AccountSheet
+import app.wattlark.attendant.ui.components.ShopPicture
 import app.wattlark.attendant.ui.theme.Highlight
 import kotlinx.coroutines.launch
 
 /** The account sheet with this phone's name, shop, stored highlight and lock. */
 @Composable
-fun HomeAccountSheet(container: AppContainer, onSignOut: () -> Unit, onDismiss: () -> Unit) {
+fun HomeAccountSheet(container: AppContainer, icon: ShopPicture?, onSignOut: () -> Unit, onDismiss: () -> Unit) {
     val session by container.session.state.collectAsStateWithLifecycle()
     val phone by container.deviceStore.phone.collectAsStateWithLifecycle(null)
     val highlight by container.displayStore.highlight.collectAsStateWithLifecycle(Highlight.Green)
@@ -23,6 +24,7 @@ fun HomeAccountSheet(container: AppContainer, onSignOut: () -> Unit, onDismiss: 
     AccountSheet(
         name = (session as? SessionState.Active)?.user?.name.orEmpty(),
         place = phone?.let { stringResource(R.string.signin_phone, it.name, it.shop.name) }.orEmpty(),
+        icon = icon,
         highlight = highlight,
         onHighlight = { scope.launch { container.displayStore.choose(it) } },
         onLock = {

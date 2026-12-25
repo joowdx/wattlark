@@ -51,6 +51,7 @@ pub async fn update(
         time_zone: input.time_zone.present().cloned(),
         gap_threshold_s: input.gap_threshold_s.present().copied(),
         currency: input.currency.present().cloned(),
+        ..ShopChanges::default()
     };
     let shop = shops::update(user.id, shop, changes, &recorder).await?;
     Ok(Json(shop.into()))

@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.ui.components.SaleSheet
 import app.wattlark.attendant.ui.components.SaleSheetActions
 import app.wattlark.attendant.ui.components.SaleSheetModel
+import app.wattlark.attendant.ui.components.ShopPicture
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.pay.PayActions
@@ -21,12 +22,12 @@ import app.wattlark.attendant.ui.pay.TakePhoto
 
 /** The sale in full screen, in place of the tabs; once a method is chosen, what the customer pays by. */
 @Composable
-fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, snackbar: SnackbarHostState, camera: TakePhoto) {
+fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, icon: ShopPicture?, snackbar: SnackbarHostState, camera: TakePhoto) {
     val method = state.payment.method
     if (method == null) {
         SaleSheet(state.sheetModel(shop), viewModel.sheetActions(), snackbar)
     } else {
-        PayScreen(state.payModel(method, shop), viewModel.payActions(), camera)
+        PayScreen(state.payModel(method, shop, icon), viewModel.payActions(), camera)
     }
 }
 
@@ -66,8 +67,9 @@ private fun SaleScreenState.sheetModel(shop: Shop) = SaleSheetModel(
 )
 
 @Composable
-private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop) = PayModel(
+private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop, icon: ShopPicture?) = PayModel(
     shopName = shop.name,
+    icon = icon,
     method = method,
     code = code,
     amount = formatMoney(totalMinor, shop.currency),

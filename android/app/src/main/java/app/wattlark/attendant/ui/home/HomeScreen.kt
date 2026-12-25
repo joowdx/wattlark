@@ -48,6 +48,7 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.Skeleton
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.components.StatusBanner
+import app.wattlark.attendant.ui.components.rememberShopPicture
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.offline.WithOfflineBar
@@ -121,6 +122,8 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
     val stock by stockViewModel.state.collectAsStateWithLifecycle()
     val queueViewModel = viewModel { QueueViewModel(container) }
     val queue by queueViewModel.state.collectAsStateWithLifecycle()
+    val keptIcon by container.shopIcons.icon.collectAsStateWithLifecycle(null)
+    val icon = rememberShopPicture(keptIcon)
     val snackbar = remember { SnackbarHostState() }
     val grid = rememberLazyGridState()
     val products = rememberLazyListState()
@@ -155,7 +158,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
         label = "over the tabs",
     ) { over ->
         when (over) {
-            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, snackbar, camera) }
+            Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, icon, snackbar, camera) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
             is Over.Payment -> WithOfflineBar {
                 TakePaymentScreen(
@@ -164,6 +167,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
                     queue,
                     queueViewModel,
                     shop,
+                    icon,
                     onOpenShift = {
                         picked = Tab.Shift
                         queueViewModel.close()
@@ -207,6 +211,7 @@ private fun Home(container: AppContainer, shown: ShownShift?, state: ShiftScreen
     if (accountOpen) {
         HomeAccountSheet(
             container,
+            icon,
             onSignOut = {
                 accountOpen = false
                 shiftViewModel.show(ShiftSheet.SignOut)

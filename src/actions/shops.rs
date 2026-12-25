@@ -3,6 +3,7 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::Refusal;
+use super::shop_icons::{self, IconChange};
 use crate::models::{AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Plug, Sale, Shop};
 use crate::services::recorder::Recorder;
 use crate::support::transaction;
@@ -22,6 +23,7 @@ pub struct ShopChanges {
     pub gap_threshold_s: Option<i64>,
     /// Locked once the shop has a sale, so past amounts keep their meaning (003 research R3).
     pub currency: Option<String>,
+    pub icon: IconChange,
 }
 
 pub async fn create(actor: Uuid, new: NewShop, now_ms: i64) -> laravel::Result<Shop> {
@@ -59,6 +61,7 @@ pub async fn update(
         time_zone,
         gap_threshold_s,
         currency,
+        icon,
     } = changes;
     let currency = currency.filter(|c| *c != shop.currency);
     let shop = transaction::write(async || {
@@ -75,12 +78,15 @@ pub async fn update(
             currency: currency.clone().unwrap_or_else(|| shop.currency.clone()),
         })
         .await?;
+        let said = shop_icons::apply(shop.id, &icon).await?;
         let mut data = Map::new();
         for (key, value) in [
             ("name", name.as_ref().map(|v| json!(v))),
             ("time_zone", time_zone.as_ref().map(|v| json!(v))),
             ("gap_threshold_s", gap_threshold_s.map(|v| json!(v))),
             ("currency", currency.as_ref().map(|v| json!(v))),
+            ("icon", said.icon.map(|v| json!(v))),
+            ("icon_background", said.background.map(|v| json!(v))),
         ] {
             if let Some(v) = value {
                 data.insert(key.into(), v);
@@ -99,7 +105,8 @@ pub async fn update(
             .await?
             .expect("updated in this transaction"))
     })
-    .await?;
+    .await
+    .map_err(|error| shop_icons::or_disk_full(&icon, error))?;
     if gap_threshold_s.is_some() {
         for plug in Plug::query()
             .filter(Plug::shop_id.eq(shop.id))

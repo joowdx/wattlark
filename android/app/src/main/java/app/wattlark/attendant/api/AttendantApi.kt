@@ -39,6 +39,10 @@ interface AttendantApi {
     @GET("catalogue")
     suspend fun catalogue(): Response<Catalogue>
 
+    /** A WebP; only the [version] of the shop's present icon is there. */
+    @GET("shop-icon/{version}")
+    suspend fun shopIcon(@Path("version") version: String): Response<ResponseBody>
+
     @GET("payment-methods")
     suspend fun paymentMethods(): Response<PaymentMethods>
 

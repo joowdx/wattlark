@@ -87,6 +87,14 @@ abstract class ScreenTest(enrolled: Boolean = true) {
         tap(button("Open shift"))
     }
 
+    /** One Detergent of ₱ 15.00 on Sell, up to what the customer pays by. */
+    protected fun payBy(method: String) {
+        find(spoken("Detergent"))
+        tap(spoken("Detergent"))
+        tap(button("Pay"))
+        tap(button(method))
+    }
+
     protected fun tab(name: String) =
         hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 

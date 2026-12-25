@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.SignInRequest
 import app.wattlark.attendant.device.EnrolledPhone
 import app.wattlark.attendant.lock.Tried
+import app.wattlark.attendant.records.KeptIcon
 import app.wattlark.attendant.session.Gate
 import app.wattlark.attendant.session.SessionState
 import kotlin.time.Duration.Companion.seconds
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,13 +53,18 @@ data class SignInState(
     val clearsSaleOf: String? = null,
 )
 
+/** Where this tablet stands, and the shop's icon, if it has one. */
+class SignInPlace(val phone: EnrolledPhone, val icon: KeptIcon?)
+
 /** [attendant] is the username of the one whose password opens the lock; without it anyone may sign in. */
 class SignInViewModel(private val container: AppContainer, private val attendant: String? = null) : ViewModel() {
     private val _state = MutableStateFlow(SignInState(username = attendant.orEmpty()))
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
-    val phone: StateFlow<EnrolledPhone?> =
-        container.deviceStore.phone.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** The name and the icon come at once, so that nothing moves when the picture is read. */
+    val place: StateFlow<SignInPlace?> =
+        combine(container.deviceStore.phone, container.shopIcons.icon) { phone, icon -> phone?.let { SignInPlace(it, icon) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val stillKept: StateFlow<Int> =
         container.stillKept.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)

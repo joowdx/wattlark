@@ -8,8 +8,14 @@ use std::process::Command;
 use f003_common::*;
 use laravel::testing::prelude::*;
 
-/// Web paths an attendant may still reach: the guest pages and signing out.
-const OPEN_TO_ALL: [&str; 3] = ["/login", "/logout", "/setup"];
+/// Web paths an attendant may still reach: the guest pages, signing out and the icon that stands
+/// beside sign-in (020).
+const OPEN_TO_ALL: [&str; 4] = [
+    "/login",
+    "/logout",
+    "/setup",
+    "/shops/{shop}/icon/{version}",
+];
 
 /// `(method, uri)` of every route `route:list` reports.
 fn routes() -> Vec<(String, String)> {

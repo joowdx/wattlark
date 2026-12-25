@@ -15,7 +15,8 @@ COPY public public
 RUN npm run build && npm run check:offline
 
 FROM rust:${RUST_VERSION}-alpine${ALPINE_VERSION} AS chef
-RUN apk add --no-cache musl-dev && cargo install cargo-chef --locked
+# nasm: the AVIF reader has assembly for x86-64.
+RUN apk add --no-cache musl-dev nasm && cargo install cargo-chef --locked
 WORKDIR /src
 # .cargo/config.toml points build-dir at the host's cargo home; keep it in the image.
 ENV CARGO_BUILD_BUILD_DIR=/src/target

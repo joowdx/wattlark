@@ -25,6 +25,7 @@ import app.wattlark.attendant.ui.components.BigFigure
 import app.wattlark.attendant.ui.components.PaymentChoice
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.ShopPicture
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.topInset
@@ -42,6 +43,7 @@ fun TakePaymentScreen(
     state: QueueScreenState,
     viewModel: QueueViewModel,
     shop: Shop,
+    icon: ShopPicture?,
     onOpenShift: () -> Unit,
     camera: TakePhoto,
 ) {
@@ -79,6 +81,7 @@ fun TakePaymentScreen(
         PayScreen(
             PayModel(
                 shopName = shop.name,
+                icon = icon,
                 method = method,
                 code = payment.code(owed),
                 amount = amount,

@@ -3,6 +3,8 @@ import { LockIcon } from 'lucide-react';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
+import IconField, { useIconDraft } from '@/components/IconField';
+import type { IconLimit } from '@/components/IconField';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
@@ -52,21 +54,24 @@ function FixedCurrency({ code }: { code: string }) {
 }
 
 /**
- * The shop's name, time zone, gap threshold and currency; a refused value shows beside its field
- * (005 AS3-6). The currency locks at the shop's first sale (003 research R3).
+ * The shop's icon (020 US1), name, time zone, gap threshold and currency; a refused value shows
+ * beside its field (005 AS3-6). The currency locks at the shop's first sale (003 research R3).
  */
 export default function ShopsSettings({
     time_zones,
     old,
     currency_locked,
+    icon_limit,
 }: {
     time_zones: string[];
     old: Old;
     currency_locked: boolean;
+    icon_limit: IconLimit;
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
+    const icon = useIconDraft(shop.icon);
     // A saved change gives new values: a fresh form shows them.
-    const key = `${shop.name}|${shop.time_zone}|${shop.gap_threshold_s}|${shop.currency}`;
+    const key = `${shop.name}|${shop.time_zone}|${shop.gap_threshold_s}|${shop.currency}|${shop.icon?.url}|${shop.icon?.background}`;
 
     return (
         <>
@@ -79,15 +84,27 @@ export default function ShopsSettings({
                 key={key}
                 {...shops.update.form(shop.id)}
                 options={{ preserveScroll: true }}
+                transform={(data) => ({ ...data, ...icon.fields })}
+                onSuccess={icon.reset}
                 disableWhileProcessing
                 className={cn(
                     PANEL,
                     'grid grid-cols-1 gap-5 min-[821px]:grid-cols-2',
                 )}
             >
-                {({ errors, processing }) => (
+                {({ errors, processing, setError, clearErrors }) => (
                     <>
                         <FormError errors={errors} className="col-span-full" />
+                        <IconField
+                            draft={icon}
+                            limit={icon_limit}
+                            error={errors.icon}
+                            onError={(message) =>
+                                message
+                                    ? setError('icon', message)
+                                    : clearErrors('icon')
+                            }
+                        />
                         <Field
                             id="settings-name"
                             name="name"

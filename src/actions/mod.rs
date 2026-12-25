@@ -47,6 +47,7 @@ pub mod setup;
 pub mod shift_closings;
 pub mod shifts;
 pub mod shop_events;
+pub mod shop_icons;
 pub mod shops;
 pub mod stock;
 pub mod storage_warnings;

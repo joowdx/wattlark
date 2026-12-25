@@ -43,13 +43,17 @@ rcgen = { version = "0.14.12", default-features = false, features = ["ring", "pe
 qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 rqrr = "0.11"
+avif-decode = "3"
+avif-parse = "2"
+moxcms = "0.8"
+resvg = { version = "0.47", default-features = false, features = ["raster-images"] }
+webp = { version = "0.3", default-features = false }
 hyper = { version = "1", features = ["server", "client", "http1"] }
 http-body-util = "0.1"
 hyper-util = { version = "0.1", features = ["tokio", "server", "client-legacy", "http1"] }
 
 [dev-dependencies]
 chromiumoxide = "0.9"
-resvg = { version = "0.47", default-features = false }
 tempfile = "3"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
@@ -100,6 +104,31 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.tiny-skia-path]
+opt-level = 3
+
+# An owner's logo may be a photo of 50 megapixels.
+[profile.dev.package.rav1d]
+opt-level = 3
+
+[profile.dev.package.avif-decode]
+opt-level = 3
+
+[profile.dev.package.yuv]
+opt-level = 3
+
+[profile.dev.package.moxcms]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3
+
+[profile.dev.package.libwebp-sys]
+opt-level = 3
+
+[profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.usvg]
 opt-level = 3
 
 # Line tables keep panic locations while making builds faster (skeleton default).

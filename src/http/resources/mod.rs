@@ -39,6 +39,7 @@ mod reconciliations;
 mod sale_payments;
 mod sales;
 mod shifts;
+mod shop_icons;
 mod shop_statuses;
 mod shops;
 mod sold_loads;
@@ -96,6 +97,7 @@ pub use reconciliations::{
 pub use sale_payments::SalePaymentResource;
 pub use sales::{OrderRef, SaleResource, VoidInfo};
 pub use shifts::ShiftSummary;
+pub use shop_icons::{AppShopIcon, ShopIconResource, SignInShop};
 pub use shop_statuses::{ShopStatusResource, StatusState};
 pub use shops::ShopResource;
 pub use sold_loads::SoldLoads;

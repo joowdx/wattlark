@@ -54,6 +54,7 @@ const shop = {
     id: '1',
     name: 'Main St',
     time_zone: 'Europe/London',
+    icon: null,
     gap_threshold_s: 10,
 };
 

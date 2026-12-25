@@ -35,6 +35,7 @@ import app.wattlark.attendant.ui.theme.Highlight
 fun AccountSheet(
     name: String,
     place: String,
+    icon: ShopPicture?,
     highlight: Highlight,
     onHighlight: (Highlight) -> Unit,
     onLock: () -> Unit,
@@ -44,7 +45,7 @@ fun AccountSheet(
 ) {
     AppSheet(onDismiss) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            SheetHead(name, place)
+            SheetHead(name, place, picture = icon?.let { { _ -> ShopMark(it) } })
             Text(
                 stringResource(R.string.account_highlight),
                 style = MaterialTheme.typography.titleSmall,

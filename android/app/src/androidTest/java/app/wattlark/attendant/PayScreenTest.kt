@@ -194,13 +194,6 @@ class PayScreenTest : ScreenTest() {
         see(button("Record")).assertIsEnabled()
     }
 
-    private fun payBy(method: String) {
-        find(spoken("Detergent"))
-        tap(spoken("Detergent"))
-        tap(button("Pay"))
-        tap(button(method))
-    }
-
     private fun numbered(numbers: List<String>) = numbers.mapIndexed { i, number ->
         """{"id":"m$i","version_id":"m$i-1","name":"Way $i","asks_reference":false,"number":"$number"}"""
     }.joinToString(",", """{"revision":2,"methods":[""", "]}")

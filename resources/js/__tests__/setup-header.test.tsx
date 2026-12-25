@@ -74,6 +74,7 @@ const shop = () => (
         time_zones={['Asia/Manila']}
         old={{ name: 'Not saved', currency: 'USD' }}
         currency_locked
+        icon_limit={{ bytes: 10, message: 'Too large.' }}
     />
 );
 

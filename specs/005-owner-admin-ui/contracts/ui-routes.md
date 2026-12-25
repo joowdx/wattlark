@@ -18,7 +18,9 @@ Served on the API's port (8720) at the root. `/api/*` is unchanged
 - **Pages**: `Content-Type: text/html; charset=utf-8`, `Cache-Control: no-store`, plus
   `Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self';
   connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'` and
-  `X-Content-Type-Options: nosniff`.
+  `X-Content-Type-Options: nosniff`. *Changed by [020](../../020-shop-icon/contracts/routes.md): the picture
+  of a shop's icon, `GET /shops/{shop}/icon/{version}`, needs no session, is kept by the browser and has a
+  stricter content policy of its own.*
 
 ## Routes
 

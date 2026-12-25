@@ -46,6 +46,7 @@ pub mod shift_closings;
 pub mod shift_reconciliations;
 pub mod shifts;
 pub mod shop_events;
+pub mod shop_icons;
 pub mod shop_live_feeds;
 pub mod shop_statuses;
 pub mod shops;

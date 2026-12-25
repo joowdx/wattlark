@@ -86,6 +86,9 @@ fn details(data: &Map<String, Value>, currency: &str) -> String {
     shown
         .into_iter()
         .filter_map(|(k, v)| {
+            if let Some(said) = v.as_str().and_then(|v| labels::shop_icon(k, v)) {
+                return Some(said.to_owned());
+            }
             Some(format!(
                 "{}: {}",
                 labels::audit_field(k),

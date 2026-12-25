@@ -23,6 +23,8 @@ is `DATABASE_URL` (`data/wattlark.db`); the master key that seals plug passwords
 directory (`WATTLARK_LOCK`). The attendant app talks to the TLS front on `WATTLARK_TLS_PORT`
 (`8721`); its self-signed certificate is made on first start and pinned by each enrolled phone. A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
 
+Building on an x86-64 computer needs `nasm`, for the reader of AVIF pictures.
+
 ## Docker
 
 The image is `joowdx/wattlark` on Docker Hub and `ghcr.io/joowdx/wattlark` on GitHub (linux/amd64).
@@ -45,7 +47,9 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 
 1. On the server machine, open `http://127.0.0.1:8720/` and create the owner. Setup works only
    from the server machine and only once.
-2. Add a shop, then its machines (washer or dryer) under Setup → Machines.
+2. Add a shop, then its machines (washer or dryer) under Setup → Machines. Setup → Shop takes the
+   shop's own icon: an SVG, or a PNG, JPEG, WebP or AVIF, which the server makes small. It stands beside
+   the shop's name on every page, on the sign-in page, on the payment card and in the app.
 3. Under Setup → Plugs, add the TP-Link account: its login and password. The password is typed in,
    stored encrypted and never shown again.
 4. On the same page, "Scan the network" finds the plugs, or one plug by its IP address when it sits

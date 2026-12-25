@@ -7,22 +7,26 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.IconBackground
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.PinnedTls
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.ShopIcon
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.lock.KeystorePinKey
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.Answer
+import app.wattlark.attendant.records.KeptIcon
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
 import java.io.File
 import java.net.InetAddress
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -117,6 +121,16 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         keep(Answer.Released, released)
     }
 
+    /** The icon that the tablet last got, and that comes with the price list. */
+    fun hasIcon(background: IconBackground, picture: ByteArray) {
+        val icon = ShopIcon("v1", background)
+        hasIconInPriceList(icon)
+        keep(Answer.Icon, KeptIcon(icon.version, background, Base64.getEncoder().encodeToString(picture)))
+    }
+
+    fun hasIconInPriceList(icon: ShopIcon) =
+        answer("GET catalogue", """${CATALOGUE.dropLast(1)},"shop_icon":${ApiJson.encodeToString(icon)}}""")
+
     private fun <T : Any> keep(answer: Answer<T>, value: T) = runBlocking { container.cache.keep(answer, ApiResult.Ok(value, through = 0)) }
 
     /** The answer to every [call], such as "GET catalogue", until it is set again. */
@@ -124,8 +138,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answers[call] = json(body, code)
     }
 
-    fun answerPicture(call: String, jpeg: ByteArray) {
-        answers[call] = answer().addHeader("Content-Type", "image/jpeg").body(Buffer().write(jpeg)).build()
+    fun answerPicture(call: String, picture: ByteArray, type: String = "image/jpeg") {
+        answers[call] = answer().addHeader("Content-Type", type).body(Buffer().write(picture)).build()
     }
 
     private fun answer(code: Int = 200) = MockResponse.Builder().code(code).addHeader(API_VERSION_HEADER, "1")

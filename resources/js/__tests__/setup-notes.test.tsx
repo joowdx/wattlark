@@ -139,6 +139,7 @@ describe('what the headers used to explain', () => {
                 time_zones={['Asia/Manila']}
                 old={{}}
                 currency_locked
+                icon_limit={{ bytes: 10, message: 'Too large.' }}
             />,
         );
         const save = screen.getByRole('button', { name: 'Save the settings' });

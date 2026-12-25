@@ -103,8 +103,25 @@ data class CatalogueItem(
 @Serializable
 data class Machine(val id: String, val name: String, val kind: MachineKind)
 
+/** What stands behind the shop's icon. */
 @Serializable
-data class Catalogue(val items: List<CatalogueItem>, val machines: List<Machine>)
+enum class IconBackground {
+    @SerialName("white") White,
+    @SerialName("black") Black,
+    @SerialName("transparent") Transparent,
+}
+
+/** The icon that the shop has now; the picture of [version] is a call of its own. */
+@Serializable
+data class ShopIcon(val version: String, val background: IconBackground)
+
+@Serializable
+data class Catalogue(
+    val items: List<CatalogueItem>,
+    val machines: List<Machine>,
+    /** Null without an icon, and from a server that knows of none. */
+    @SerialName("shop_icon") val shopIcon: ShopIcon? = null,
+)
 
 @Serializable
 data class MachineRunning(val id: String, val running: Boolean)
