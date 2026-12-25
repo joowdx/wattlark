@@ -1,71 +1,64 @@
 import type { ComponentProps, ReactNode } from 'react';
-import AppLogoIcon from '@/components/AppLogoIcon';
 
-type Shape = (props: ComponentProps<'svg'>) => ReactNode;
+type SvgProps = ComponentProps<'svg'>;
 
-/** One colour, 64 units a side: the eye and the gaps are holes, so any ground shows through. */
-const drawn = (shape: ReactNode): Shape =>
-    function Drawn(props) {
-        return (
-            <svg
-                viewBox="0 0 64 64"
-                fill="currentColor"
-                fillRule="evenodd"
-                aria-hidden="true"
-                {...props}
-            >
-                {shape}
-            </svg>
-        );
-    };
+const WING = 'M25.53 22.52 18.99 41.2h10.9L24.71 56H2Z';
+const BODY =
+    'M28 19a13 13 0 0 1 24.6-6L63 19.5 54 24v8a24 24 0 0 1-22.51 23.95L38.91 34.8H28Z';
+/** Runs a little under the wing and the body, so no ground shows at the seams. */
+const BOLT =
+    'M28 19 29 20V33.8H40.3L32.6 55.8 24.71 56H23.9L28.5 42.2H17.6L24.4 24.2 25.53 22.52Z';
 
-export const Today: Shape = (props) => (
-    <AppLogoIcon className={props.className} />
-);
+/** The Split lark. Without a colour of its own the bolt is a gap, and the ground shows through. */
+export function Lark({ bolt, ...props }: SvgProps & { bolt?: string }) {
+    return (
+        <svg
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+            {...props}
+        >
+            {bolt && <path d={BOLT} fill={bolt} />}
+            <path d={WING} />
+            <path d={BODY} />
+        </svg>
+    );
+}
 
-export const MARKS = {
-    bolt: {
-        name: 'Bolt lark',
-        why: 'Today’s bolt, grown into a bird on the wing: watt and lark in one shape.',
-        Shape: drawn(
-            <path d="M6 37 39.72 8.48A10.5 10.5 0 0 1 55.2 10.63L62.5 15 56.9 17.96A10.5 10.5 0 0 1 52.87 24.85L43.5 32H56L4 60 21.5 37ZM48.5 12.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z" />,
-        ),
+export type Colour = {
+    name: string;
+    why: ReactNode;
+    ground: string;
+    bird: string;
+    bolt?: string;
+};
+
+export const COLOURS = {
+    lit: {
+        name: 'Green, white bolt',
+        why: 'The site’s green with the bolt lit up, so it is the first thing you see even in a browser tab.',
+        ground: '#4ade80',
+        bird: '#04210f',
+        bolt: '#ffffff',
     },
-    split: {
-        name: 'Split lark',
-        why: 'A sitting lark. The gap between its wing and its breast is the bolt.',
-        Shape: drawn(
-            <>
-                <path d="M28 19a13 13 0 0 1 24.6-6L63 19.5 54 24v8a24 24 0 0 1-22.51 23.95L38.91 34.8H28Z" />
-                <path d="M25.53 22.52 18.99 41.2h10.9L24.71 56H2Z" />
-            </>,
-        ),
+    green: {
+        name: 'Green',
+        why: 'Two colours only. Calm, but the bolt goes quiet when small.',
+        ground: '#4ade80',
+        bird: '#04210f',
     },
-    plug: {
-        name: 'Plug lark',
-        why: 'A lark that stands on the two pins of a plug, which is where Wattlark listens.',
-        Shape: drawn(
-            <path d="M31 4a17 17 0 0 1 16.7 13.8L60 22.5l-12 5V35a6 6 0 0 1-6 6v19.5h-7.5V41H28v19.5h-7.5V41a12 12 0 0 1-11-8.5L4 17l10 3.5A17 17 0 0 1 31 4Zm7 11.8a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8ZM24.25 51.5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8Zm14 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8Z" />,
-        ),
+    night: {
+        name: 'Night',
+        why: 'A green bird on dark green. Quiet beside a shop’s own icon; faint on a dark browser tab.',
+        ground: '#0a3a20',
+        bird: '#4ade80',
     },
-    letter: {
-        name: 'W lark',
-        why: 'The W of the name, with its last stroke looking up.',
-        Shape: drawn(
-            <>
-                <path
-                    d="M7.5 25 18 52 29.5 29 41 52 49 26"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="10.5"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                />
-                <path d="M48 6a12 12 0 0 1 11.3 8L64 18l-4.7 3.5A12 12 0 1 1 48 6Zm3 7.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />
-            </>,
-        ),
+    yellow: {
+        name: 'Yellow',
+        why: 'The app’s icon colour today. On the site, this yellow also marks a warning.',
+        ground: '#ffc247',
+        bird: '#1a1200',
     },
-} satisfies Record<string, { name: string; why: string; Shape: Shape }>;
+} satisfies Record<string, Colour>;
 
-export type MarkKey = keyof typeof MARKS;
-export type { Shape };
+export type ColourKey = keyof typeof COLOURS;

@@ -9,31 +9,30 @@ import {
     Tag,
     X,
 } from 'lucide-react';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
-import { MARKS, Today } from './marks';
-import type { MarkKey, Shape } from './marks';
+import { COLOURS, Lark } from './marks';
+import type { Colour, ColourKey } from './marks';
 
-const GREEN = 'bg-primary text-primary-foreground';
-
-/** The mark on its ground, as the site draws it. */
+/** The mark on its own ground, whatever highlight the owner picked for the site. */
 function Tile({
-    Shape,
+    colour,
     className,
     size = 'size-[64%]',
 }: {
-    Shape: Shape;
+    colour: Colour;
     className: string;
     size?: string;
 }) {
     return (
         <span
-            className={cn('grid shrink-0 place-items-center', GREEN, className)}
+            className={cn('grid shrink-0 place-items-center', className)}
+            style={{ background: colour.ground, color: colour.bird }}
         >
-            <Shape className={size} />
+            <Lark bolt={colour.bolt} className={size} />
         </span>
     );
 }
@@ -66,11 +65,11 @@ const NAV = [
     [Server, 'System'],
 ] as const;
 
-function SidePanel({ Shape }: { Shape: Shape }) {
+function SidePanel({ colour }: { colour: Colour }) {
     return (
         <div className="flex w-full max-w-65 flex-col rounded-[10px] bg-card">
             <p className="flex items-center gap-3 p-4 pb-3 text-[1.0625rem] font-bold tracking-[-.02em]">
-                <Tile Shape={Shape} className="size-9 rounded-lg" />
+                <Tile colour={colour} className="size-9 rounded-lg" />
                 Fresh Bubbles
             </p>
             {NAV.map(([Icon, name]) => (
@@ -80,17 +79,22 @@ function SidePanel({ Shape }: { Shape: Shape }) {
                 >
                     <Icon className="size-5" aria-hidden />
                     {name}
+                    {name === 'Queue' && (
+                        <span className="ml-auto min-w-5.5 rounded-full bg-primary px-1.5 text-center text-sm font-bold text-primary-foreground">
+                            3
+                        </span>
+                    )}
                 </p>
             ))}
             <p className="mt-6 flex items-center gap-2 px-4.5 py-3 text-sm font-semibold text-muted-foreground">
-                <Tile Shape={Shape} className="size-6 rounded-full" />
+                <Tile colour={colour} className="size-6 rounded-full" />
                 Wattlark
             </p>
         </div>
     );
 }
 
-function BrowserTab({ Shape, light }: { Shape: Shape; light?: boolean }) {
+function BrowserTab({ colour, light }: { colour: Colour; light?: boolean }) {
     return (
         <div
             className={cn(
@@ -107,7 +111,7 @@ function BrowserTab({ Shape, light }: { Shape: Shape; light?: boolean }) {
                 )}
             >
                 <Tile
-                    Shape={Shape}
+                    colour={colour}
                     className="size-4 rounded-[4px]"
                     size="size-[82%]"
                 />
@@ -126,7 +130,7 @@ function BrowserTab({ Shape, light }: { Shape: Shape; light?: boolean }) {
 }
 
 /** The home screen cuts the app's icon to a shape of its own, and can recolour it. */
-function HomeScreen({ Shape }: { Shape: Shape }) {
+function HomeScreen({ colour }: { colour: Colour }) {
     const app = 'size-13 rounded-full';
 
     return (
@@ -142,12 +146,12 @@ function HomeScreen({ Shape }: { Shape: Shape }) {
                 </p>
             ))}
             <p className="flex flex-col items-center gap-1.5">
-                <Tile Shape={Shape} className={app} size="size-[58%]" />
+                <Tile colour={colour} className={app} size="size-[58%]" />
                 Wattlark
             </p>
             <p className="col-start-3 flex flex-col items-center gap-1.5">
                 <Tile
-                    Shape={Shape}
+                    colour={colour}
                     className="size-13 rounded-[18px]"
                     size="size-[62%]"
                 />
@@ -160,7 +164,7 @@ function HomeScreen({ Shape }: { Shape: Shape }) {
                         'grid place-items-center bg-[#c9ddf5] text-[#17324d]',
                     )}
                 >
-                    <Shape className="size-[58%]" />
+                    <Lark className="size-[58%]" />
                 </span>
                 Themed
             </p>
@@ -168,96 +172,70 @@ function HomeScreen({ Shape }: { Shape: Shape }) {
     );
 }
 
+const HIGHLIGHTS = { green: 'Green', amber: 'Amber' };
+
 function Page() {
-    const [picked, setPicked] = useState<MarkKey>('bolt');
-    const { Shape, name } = MARKS[picked];
+    const [picked, setPicked] = useState<ColourKey>('lit');
+    const [highlight, setHighlight] = useState('green');
+    const colour: Colour = COLOURS[picked];
+
+    useEffect(() => {
+        document.documentElement.dataset.accent = highlight;
+    }, [highlight]);
 
     return (
         <main className="mx-auto flex max-w-300 flex-col gap-12 px-6 py-10 phone:gap-9 phone:px-4 phone:py-6">
-            <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-                <div className="max-w-140">
-                    <h1 className="text-4xl font-bold tracking-[-.04em] text-balance">
-                        Wattlark’s new icon
-                    </h1>
-                    <p className="mt-3 text-muted-foreground">
-                        Four birds, because a lark is in the name. Press one to
-                        see it where Wattlark is used.
-                    </p>
-                </div>
-                <Place title="Today: three places, three answers">
-                    <div className="flex items-center gap-5 text-sm">
-                        <span className="flex items-center gap-2">
-                            <Tile
-                                Shape={Today}
-                                className="size-9 rounded-lg"
-                                size="size-5"
-                            />
-                            Site
-                        </span>
-                        <span className="flex items-center gap-2">
-                            <span className="grid size-9 place-items-center rounded-full border border-border bg-[#121212] text-[#ffc247]">
-                                <svg
-                                    viewBox="30 24 46 60"
-                                    className="size-6"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M58,30L40,58h12l-4,20 18,-28H54z" />
-                                </svg>
-                            </span>
-                            App
-                        </span>
-                        <span className="flex items-center gap-2">
-                            <span className="size-9 rounded-lg border border-dashed border-field-border" />
-                            Browser tab: none
-                        </span>
-                    </div>
-                </Place>
+            <header className="max-w-140">
+                <h1 className="text-4xl font-bold tracking-[-.04em] text-balance">
+                    The Split lark’s colour
+                </h1>
+                <p className="mt-3 text-muted-foreground">
+                    Press a colour to see it where Wattlark is used.
+                </p>
             </header>
 
             <ToggleGroup
                 type="single"
                 spacing={3}
-                aria-label="Icon"
+                aria-label="Colour"
                 value={picked}
-                onValueChange={(key) => key && setPicked(key as MarkKey)}
+                onValueChange={(key) => key && setPicked(key as ColourKey)}
                 className="grid w-full grid-cols-4 items-stretch gap-4 phone:grid-cols-1 tablet:grid-cols-2"
             >
-                {(Object.keys(MARKS) as MarkKey[]).map((key) => {
-                    const mark = MARKS[key];
+                {(Object.keys(COLOURS) as ColourKey[]).map((key) => {
+                    const each: Colour = COLOURS[key];
 
                     return (
                         <ToggleGroupItem
                             key={key}
                             value={key}
-                            className="flex h-auto w-full shrink flex-col items-start justify-start gap-4 rounded-xl bg-card p-5 text-left font-normal whitespace-normal hover:bg-secondary hover:text-foreground data-[state=on]:bg-secondary data-[state=on]:text-foreground data-[state=on]:ring-2 data-[state=on]:ring-primary [&_svg:not([class*='size-'])]:size-auto"
+                            className="flex h-auto w-full shrink flex-col items-start justify-start gap-4 rounded-xl bg-card p-5 text-left font-normal whitespace-normal hover:bg-secondary hover:text-foreground data-[state=on]:bg-secondary data-[state=on]:text-foreground data-[state=on]:ring-2 data-[state=on]:ring-foreground [&_svg:not([class*='size-'])]:size-auto"
                         >
                             <Tile
-                                Shape={mark.Shape}
+                                colour={each}
                                 className="aspect-square w-full max-w-60 rounded-[22%]"
                             />
                             <span className="flex h-9 items-center gap-3">
                                 <Tile
-                                    Shape={mark.Shape}
+                                    colour={each}
                                     className="size-9 rounded-lg"
                                 />
                                 <Tile
-                                    Shape={mark.Shape}
+                                    colour={each}
                                     className="size-6 rounded-full"
                                 />
                                 <Tile
-                                    Shape={mark.Shape}
+                                    colour={each}
                                     className="size-4 rounded-[4px]"
                                     size="size-[82%]"
                                 />
-                                <mark.Shape className="size-6 text-primary" />
                             </span>
                             <span>
                                 <span className="block text-lg font-bold">
-                                    {mark.name}
+                                    {each.name}
                                 </span>
                                 <span className="mt-1 block text-sm text-muted-foreground">
-                                    {mark.why}
+                                    {each.why}
                                 </span>
                             </span>
                         </ToggleGroupItem>
@@ -266,34 +244,61 @@ function Page() {
             </ToggleGroup>
 
             <section
-                aria-label={`${name} in place`}
+                aria-label={`${colour.name} in place`}
                 className="grid grid-cols-[auto_1fr_auto] gap-x-12 gap-y-10 phone:grid-cols-1 tablet:grid-cols-2"
             >
-                <Place title="Side panel: beside the shop with no icon, and at the foot">
-                    <SidePanel Shape={Shape} />
+                <Place title="Side panel, with the owner’s highlight">
+                    <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        aria-label="Highlight"
+                        value={highlight}
+                        onValueChange={(key) => key && setHighlight(key)}
+                    >
+                        {Object.entries(HIGHLIGHTS).map(([key, name]) => (
+                            <ToggleGroupItem
+                                key={key}
+                                value={key}
+                                className="px-4 data-[state=on]:bg-foreground data-[state=on]:text-background"
+                            >
+                                {name}
+                            </ToggleGroupItem>
+                        ))}
+                    </ToggleGroup>
+                    <SidePanel colour={colour} />
                 </Place>
                 <div className="flex flex-col gap-10">
                     <Place title="Browser tab, dark and light">
                         <div className="flex flex-col gap-3">
-                            <BrowserTab Shape={Shape} />
-                            <BrowserTab Shape={Shape} light />
+                            <BrowserTab colour={colour} />
+                            <BrowserTab colour={colour} light />
                         </div>
                     </Place>
-                    <Place title="One colour, on white and on black">
+                    <Place title="On white and on black">
                         <div className="flex gap-3">
-                            <span className="flex flex-1 items-center justify-center gap-3 rounded-xl bg-white py-6 text-2xl font-bold tracking-[-.04em] text-black">
-                                <Shape className="size-11" />
-                                Wattlark
-                            </span>
-                            <span className="flex flex-1 items-center justify-center gap-3 rounded-xl border border-border bg-black py-6 text-2xl font-bold tracking-[-.04em]">
-                                <Shape className="size-11 text-primary" />
-                                Wattlark
-                            </span>
+                            {[
+                                'bg-white text-black',
+                                'border border-border bg-black',
+                            ].map((ground) => (
+                                <span
+                                    key={ground}
+                                    className={cn(
+                                        'flex flex-1 items-center justify-center gap-3 rounded-xl py-6 text-2xl font-bold tracking-[-.04em]',
+                                        ground,
+                                    )}
+                                >
+                                    <Tile
+                                        colour={colour}
+                                        className="size-11 rounded-[22%]"
+                                    />
+                                    Wattlark
+                                </span>
+                            ))}
                         </div>
                     </Place>
                 </div>
                 <Place title="Attendant app, on the device’s home screen">
-                    <HomeScreen Shape={Shape} />
+                    <HomeScreen colour={colour} />
                 </Place>
             </section>
         </main>
