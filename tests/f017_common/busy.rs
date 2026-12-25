@@ -7,9 +7,9 @@ use app::actions::payment_methods::{self, MethodChanges, NewMethod};
 use app::actions::sales::NewLine;
 use app::actions::{enrolments, payment_undos, phones, void_decisions};
 use app::models::{
-    Account, ApplianceProfile, Assignment, CatalogueItem, Event, EventKind, ItemKind, Machine,
-    MachineKind, Outcome, PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord, PhoneStretch,
-    Plug, Shift, Shop, User, VoidRequest,
+    Account, ApplianceProfile, CatalogueItem, Event, EventKind, Fitting, ItemKind, Machine,
+    MachineKind, Meter, Outcome, PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord,
+    PhoneStretch, Shift, Shop, User, VoidRequest,
 };
 use app::services::{Secret, SecretBox};
 use app::support::{Money, now_ms};
@@ -30,7 +30,7 @@ use super::{Computer, Files, count, files, photos, run};
 
 /// The token of a tablet that the owner removed while records waited on it.
 pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
-pub const ACCOUNT_PASSWORD: &str = "the plugs' password";
+pub const ACCOUNT_PASSWORD: &str = "the meters' password";
 
 /// It has no package (018), and no service to take photos for (021).
 const NOT_SOLD: [&str; 3] = ["sale_line_parts", "service_photos", "service_photo_files"];
@@ -120,8 +120,8 @@ async fn other_shop(owner: &User, shop: &Shop) {
         .unwrap();
 }
 
-/// Washer 1 on its second plug, Dryer 1 on one the owner disabled twice, Dryer 2 on an old profile,
-/// and a plug that is on no machine.
+/// Washer 1 on its second meter, Dryer 1 on one the owner disabled twice, Dryer 2 on an old profile,
+/// and a meter that is on no machine.
 async fn machines(kit: &Kit, now: i64) {
     let shop = &kit.pos.shop;
     let account = Account::factory().recycle(shop).create().await.unwrap();
@@ -159,16 +159,16 @@ async fn machines(kit: &Kit, now: i64) {
         (Some(&dryer2), hour_ago, None, &[]),
         (None, 0, None, &twice[1..]),
     ] {
-        let plug = Plug::factory().recycle(shop).recycle(&account);
+        let meter = Meter::factory().recycle(shop).recycle(&account);
         let enabled = disabled.is_empty();
-        let plug = plug.state(move |p, _| p.enabled(enabled));
-        let plug = plug.create().await.unwrap();
+        let meter = meter.state(move |p, _| p.enabled(enabled));
+        let meter = meter.create().await.unwrap();
         for at in disabled {
             create!(Event {
                 shop_id: shop.id,
-                device_id: Some(plug.id),
+                meter_id: Some(meter.id),
                 machine_id: machine.map(|m| m.id),
-                kind: EventKind::DeviceDisabled,
+                kind: EventKind::MeterDisabled,
                 started_ms: *at,
                 ended_ms: Some(*at),
                 detail: "disabled by the owner".to_owned(),
@@ -178,10 +178,10 @@ async fn machines(kit: &Kit, now: i64) {
             .unwrap();
         }
         if let Some(machine) = machine {
-            create!(Assignment {
+            create!(Fitting {
                 shop_id: shop.id,
                 machine_id: machine.id,
-                device_id: plug.id,
+                device_id: meter.id,
                 from_ms,
                 to_ms,
             })
@@ -334,27 +334,27 @@ async fn devices(app: &Application, kit: &Kit, ana: &Signed) {
         .unwrap();
 }
 
-/// What the server writes down while plugs are read and pages are open.
+/// What the server writes down while meters are read and pages are open.
 fn machines_ran(at: i64) -> String {
     let minute = at - at % MINUTE;
     let (start, end) = (at - 30 * MINUTE, at - MINUTE);
     format!(
         "CREATE TEMP TABLE ran AS
-           SELECT m.id AS machine, m.shop_id AS shop, m.profile_id AS profile, f.device_id AS plug
+           SELECT m.id AS machine, m.shop_id AS shop, m.profile_id AS profile, f.device_id AS meter
            FROM machines m JOIN machine_devices f ON f.machine_id = m.id AND f.to_ms IS NULL
            WHERE m.name = 'Washer 1';
-         INSERT INTO readings SELECT plug, {at}, shop, machine, 300, 230, 1.4, 1 FROM ran;
+         INSERT INTO readings SELECT meter, {at}, shop, machine, 300, 230, 1.4, 1 FROM ran;
          INSERT INTO readings_minute
-           SELECT plug, {minute}, shop, machine, 30, 300, 290, 310, 230, 1.4, 5, 0 FROM ran;
-         INSERT INTO events (id, shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
-           SELECT 'a-gap', shop, plug, machine, 'gap', 'plug_unreachable', {start}, {end} FROM ran;
+           SELECT meter, {minute}, shop, machine, 30, 300, 290, 310, 230, 1.4, 5, 0 FROM ran;
+         INSERT INTO events (id, shop_id, meter_id, machine_id, kind, cause, started_ms, ended_ms)
+           SELECT 'a-gap', shop, meter, machine, 'gap', 'meter_unreachable', {start}, {end} FROM ran;
          INSERT INTO cycles (id, shop_id, machine_id, device_id, profile_id, started_ms, ended_ms,
                              status, spans_gap, profile_not_validated, energy_wh, peak_w, created_ms)
-           SELECT 'a-cycle', shop, machine, plug, profile, {start}, {end}, 'complete', 1, 0, 100,
+           SELECT 'a-cycle', shop, machine, meter, profile, {start}, {end}, 'complete', 1, 0, 100,
                   300, {start} FROM ran;
          INSERT INTO cycle_gaps VALUES ('a-cycle', 'a-gap');
          INSERT INTO unrecognised_activity
-           SELECT 'a-bump', shop, machine, plug, profile, {start}, {end}, 1, 20, {start} FROM ran;
+           SELECT 'a-bump', shop, machine, meter, profile, {start}, {end}, 1, 20, {start} FROM ran;
          INSERT INTO server_runs VALUES ('01a2aa56-0000-7000-8000-000000000001', {start}, {end}, '1');
          INSERT INTO sessions VALUES ('a-session', NULL, NULL, NULL, '', {at});
          INSERT INTO cache VALUES ('a-key', '1', {at});

@@ -14,7 +14,7 @@ use calls::{call, contact, contact_of, look, now};
 use common::on_file::{self, PROGRAM};
 use common::tablet::f013::f010::{PASSWORD, PHONE_TOKEN};
 use common::tablet::f013::{self as f013_common, SECOND_TOKEN, Signed, key, opening, sign_in};
-use common::{Computer, LOST_TOKEN, busy_shop, count, texts};
+use common::{Computer, LOST_TOKEN, busy_shop, count, older_shop, shop_before_022, texts};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -103,6 +103,17 @@ async fn f017_as3_1_every_tablet_goes_on_as_the_device_it_was() {
     let (_, standing) = contact_of(&after, LOST_TOKEN).await;
     assert_eq!(standing["revoked"], true, "{standing}");
     after.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_1_the_tablets_of_a_shop_of_before_022_go_on() {
+    for shop in [older_shop().await, shop_before_022().await] {
+        rebuild(&shop);
+        let after = shop.start(0).await;
+        let (status, standing) = contact_of(&after, PHONE_TOKEN).await;
+        assert_eq!((status, &standing["revoked"]), (200, &json!(false)));
+        after.stop().await;
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -270,9 +281,9 @@ async fn f017_as3_3_the_shift_from_before_is_gone_and_a_new_one_sells() {
     after.stop().await;
 }
 
-/// Nobody can count on a machine whose plug the owner disabled (004 FR-013).
+/// Nobody can count on a machine whose meter the owner disabled (004 FR-013).
 #[tokio::test(flavor = "multi_thread")]
-async fn f017_as3_2_a_machine_whose_plug_was_disabled_is_still_not_metered() {
+async fn f017_as3_2_a_machine_whose_meter_was_disabled_is_still_not_metered() {
     let shop = busy_shop().await;
     let ana = ana_at(&shop).await;
     rebuild(&shop);

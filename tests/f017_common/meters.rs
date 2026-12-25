@@ -1,43 +1,41 @@
-//! Machines that really run: one with a cycle but no plug that records says nothing (009).
+//! Machines that really run: one with a cycle but no meter that records says nothing (009).
 #![allow(dead_code)]
 
-use app::models::{
-    Assignment, Cycle, CycleClosing, GapCause, Machine, Plug, Reading, Shop, Witness,
-};
-use app::services::{LiveFeed, PlugLive, PollState};
+use app::models::{Cycle, CycleClosing, Fitting, GapCause, Machine, Meter, Reading, Shop, Witness};
+use app::services::{LiveFeed, MeterLive, PollState};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const HOUR: i64 = 3_600_000;
 
-pub struct Plugged {
+pub struct Metered {
     pub machine: Machine,
-    pub plug: Plug,
+    pub meter: Meter,
 }
 
-/// `machine` gets a plug that has recorded for an hour.
-pub async fn plugged(app: &Application, shop: &Shop, machine: &Machine, now_ms: i64) -> Plugged {
-    let plug = Plug::factory().recycle(shop).create().await.unwrap();
-    create!(Assignment {
+/// `machine` gets a meter that has recorded for an hour.
+pub async fn metered(app: &Application, shop: &Shop, machine: &Machine, now_ms: i64) -> Metered {
+    let meter = Meter::factory().recycle(shop).create().await.unwrap();
+    create!(Fitting {
         shop_id: machine.shop_id,
         machine_id: machine.id,
-        device_id: plug.id,
+        device_id: meter.id,
         from_ms: now_ms - 2 * HOUR,
     })
     .await
     .unwrap();
-    let plugged = Plugged {
+    let metered = Metered {
         machine: machine.clone(),
-        plug,
+        meter,
     };
-    plugged
+    metered
         .is(app, PollState::Recording, None, now_ms - HOUR)
         .await;
-    plugged
+    metered
 }
 
-impl Plugged {
-    /// What the plug's poller says since `since_ms`.
+impl Metered {
+    /// What the meter's poller says since `since_ms`.
     pub async fn is(
         &self,
         app: &Application,
@@ -45,16 +43,16 @@ impl Plugged {
         gap_cause: Option<GapCause>,
         since_ms: i64,
     ) {
-        let live = PlugLive {
+        let live = MeterLive {
             shop: self.machine.shop_id,
-            account: Some(self.plug.account_id),
+            account: Some(self.meter.account_id),
             machine: Some(self.machine.id),
             state,
             gap_cause,
             since_ms,
             ip: None,
             last_reading: Some(Reading {
-                device_id: self.plug.id,
+                device_id: self.meter.id,
                 ts_ms: since_ms,
                 shop_id: self.machine.shop_id,
                 machine_id: Some(self.machine.id),
@@ -68,12 +66,12 @@ impl Plugged {
         };
         let changed = live.clone();
         let feed = app.resolve::<LiveFeed>().await;
-        feed.update(self.plug.id, || live, |l| *l = changed);
+        feed.update(self.meter.id, || live, |l| *l = changed);
     }
 
-    /// Its plug cannot be reached any more, so nobody knows whether it runs.
+    /// Its meter cannot be reached any more, so nobody knows whether it runs.
     pub async fn goes_offline(&self, app: &Application, at_ms: i64) {
-        let cause = Some(GapCause::PlugUnreachable);
+        let cause = Some(GapCause::MeterUnreachable);
         self.is(app, PollState::Gap, cause, at_ms).await;
     }
 
@@ -82,7 +80,7 @@ impl Plugged {
         let witness = Witness {
             shop_id: self.machine.shop_id,
             machine_id: self.machine.id,
-            device_id: self.plug.id,
+            device_id: self.meter.id,
             profile_id: self.machine.profile_id,
             profile_validated: true,
         };

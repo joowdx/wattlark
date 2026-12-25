@@ -12,9 +12,9 @@ use serde_json::{Map, Value, json};
 use super::carried::{CARRIED, LEFT_OUT};
 use crate::actions::item_asks;
 use crate::models::{
-    Account, Assignment, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine,
-    NewAuditEntry, PartSet, PaymentCode, PaymentMethodVersion, Phone, Plug, Shop, StockEntry,
-    StockType, User,
+    Account, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Fitting, Machine, Meter,
+    NewAuditEntry, PartSet, PaymentCode, PaymentMethodVersion, Phone, Shop, StockEntry, StockType,
+    User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 
@@ -39,7 +39,7 @@ pub async fn write(
         .await?;
     }
     users(owner).await?;
-    plugs_and_machines(owner).await?;
+    meters_and_machines(owner).await?;
     for phone in Phone::query().order_by(Phone::id).get().await? {
         let data = json!({ "name": phone.name, "revoked": phone.revoked_ms.is_some() });
         carried(
@@ -131,7 +131,7 @@ async fn disabled_ms(user: Uuid) -> laravel::Result<Option<i64>> {
     Ok(last.scalar::<Option<i64>>().await?.flatten())
 }
 
-async fn plugs_and_machines(owner: Uuid) -> laravel::Result<()> {
+async fn meters_and_machines(owner: Uuid) -> laravel::Result<()> {
     for account in Account::query().order_by(Account::id).get().await? {
         let data = json!({
             "vendor": account.vendor,
@@ -147,13 +147,13 @@ async fn plugs_and_machines(owner: Uuid) -> laravel::Result<()> {
         )
         .await?;
     }
-    for plug in Plug::query().order_by(Plug::id).get().await? {
-        let data = json!({ "model": plug.model, "enabled": plug.enabled });
+    for meter in Meter::query().order_by(Meter::id).get().await? {
+        let data = json!({ "model": meter.model, "enabled": meter.enabled });
         carried(
             owner,
-            Some(plug.shop_id),
-            AuditEntity::Device,
-            plug.id,
+            Some(meter.shop_id),
+            AuditEntity::Meter,
+            meter.id,
             data,
         )
         .await?;
@@ -174,7 +174,7 @@ async fn plugs_and_machines(owner: Uuid) -> laravel::Result<()> {
         )
         .await?;
     }
-    for on in Assignment::query().order_by(Assignment::id).get().await? {
+    for on in Fitting::query().order_by(Fitting::id).get().await? {
         let data = json!({ "machine_id": on.machine_id, "device_id": on.device_id });
         carried(
             owner,

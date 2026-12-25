@@ -6,9 +6,10 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use laravel::db;
+use laravel::db::sqlx::AssertSqlSafe;
 use laravel::str::Uuid;
 
-use super::carried;
+use super::{carried, old_names};
 use crate::models::{AuditEntry, ChainStatus};
 use crate::services::stock_figures;
 use crate::support::{data_file, shop_time};
@@ -41,7 +42,7 @@ pub struct Owner {
 pub struct Kept {
     pub accounts: i64,
     pub machines: i64,
-    pub plugs: i64,
+    pub meters: i64,
     pub items: i64,
     pub payment_methods: i64,
 }
@@ -162,14 +163,19 @@ async fn owners() -> laravel::Result<Vec<Owner>> {
 }
 
 async fn kept() -> laravel::Result<Kept> {
-    let kept = db::query!(
+    let meters = match old_names::are_in("main").await? {
+        true => "devices",
+        false => "meters",
+    };
+    let kept = format!(
         "SELECT (SELECT count(*) FROM users) AS accounts,
                 (SELECT count(*) FROM machines) AS machines,
-                (SELECT count(*) FROM devices) AS plugs,
+                (SELECT count(*) FROM {meters}) AS meters,
                 (SELECT count(*) FROM catalogue_items) AS items,
                 (SELECT count(*) FROM payment_method_versions
                  WHERE superseded_ms IS NULL) AS payment_methods"
     );
+    let kept = db::default_connection()?.query(AssertSqlSafe(kept));
     only(kept.select_as().await?)
 }
 

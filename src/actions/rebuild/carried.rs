@@ -58,7 +58,7 @@ pub const CARRIED: &[Carried] = &[
     ),
     all("machines"),
     all("vendor_accounts"),
-    all("devices"),
+    all("meters"),
     Carried {
         set: &[("from_ms", NOW)],
         ..some("machine_devices", "o.to_ms IS NULL")
@@ -111,11 +111,11 @@ pub const CARRIED: &[Carried] = &[
         )],
         ..all("order_numbers")
     },
-    // Since when a disabled plug is: sold against counted knows it only from there (004 FR-013).
+    // Since when a disabled meter is: sold against counted knows it only from there (004 FR-013).
     some(
         "events",
-        "o.id = (SELECT e.id FROM old.events e JOIN old.devices d ON d.id = e.device_id
-                 WHERE d.id = o.device_id AND NOT d.enabled AND e.kind = 'device_disabled'
+        "o.id = (SELECT e.id FROM old.events e JOIN old.meters m ON m.id = e.meter_id
+                 WHERE m.id = o.meter_id AND NOT m.enabled AND e.kind = 'meter_disabled'
                  ORDER BY e.started_ms DESC, e.id DESC LIMIT 1)",
     ),
     // Written new: the stock on hand as one opening entry for each counted product.
@@ -159,6 +159,9 @@ pub const LEFT_OUT: &[&str] = &[
 /// Tables that only older data has, left out too.
 const GONE: &[&str] = &["order_names"];
 
+/// Tables that have another name in older data, and are carried over (`old_names`).
+const RENAMED: &[&str] = &["devices"];
+
 /// The database's own.
 pub const OWN: &[&str] = &["migrations", "sqlite_sequence"];
 
@@ -168,6 +171,7 @@ pub fn unlisted(tables: &[String]) -> Vec<&str> {
         CARRIED.iter().any(|c| c.table == table)
             || LEFT_OUT.contains(&table)
             || GONE.contains(&table)
+            || RENAMED.contains(&table)
             || OWN.contains(&table)
     };
     let tables = tables.iter().map(String::as_str);

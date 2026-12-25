@@ -1,14 +1,16 @@
 //! 017 US3: a rebuild knows what to do with every table (data-model.md "Carried over", "Left out").
 
-#[path = "f017_common/on_file.rs"]
-mod on_file;
+#[path = "f017_common/rebuild.rs"]
+mod common;
 
 use std::collections::BTreeMap;
 
 use app::actions::rebuild::carried::{CARRIED, LEFT_OUT, OWN, unlisted};
 use laravel::db;
 
-use on_file::Computer;
+use common::on_file::PROGRAM;
+use common::tablet::f013 as f013_common;
+use common::{Computer, busy_shop, number, older_shop, run, shop_before_022, texts};
 
 #[laravel::test]
 async fn f017_as3_2_every_table_is_carried_over_or_left_out() {
@@ -38,4 +40,75 @@ async fn f017_as3_2_every_table_is_carried_over_or_left_out() {
 fn f017_as3_2_a_table_nobody_listed_is_named() {
     let tables = ["shops", "sales", "migrations", "packages"].map(String::from);
     assert_eq!(unlisted(&tables), ["packages"]);
+}
+
+/// Of 018 and 021: a package of two washes, and a service with a photo that is followed.
+const ADDED: &str =
+    "INSERT INTO catalogue_items (id, shop_id, name, kind, icon, colour, created_ms,
+        asks_photo, asks_name, tracked)
+    SELECT '01a2aa56-0000-7000-8000-000000000021', shop_id, 'Ironing', 'service', 'Footprints', 3,
+           1, 'required', 'optional', 1 FROM catalogue_items WHERE name = 'Wash';
+    INSERT INTO catalogue_items (id, shop_id, name, kind, icon, colour, created_ms)
+    SELECT '01a2aa56-0000-7000-8000-000000000022', shop_id, 'Two washes', 'package', 'package', 3,
+           1 FROM catalogue_items WHERE name = 'Wash';
+    INSERT INTO package_parts (id, shop_id, package_id, from_ms, part_no, quantity, set_by)
+    SELECT '01a2aa56-0000-7000-8000-000000000023', shop_id,
+           '01a2aa56-0000-7000-8000-000000000022', 1, 1, 2,
+           (SELECT id FROM users WHERE username = 'owner')
+    FROM catalogue_items WHERE name = 'Wash';
+    INSERT INTO package_part_items (id, shop_id, part_id, item_id, usual)
+    SELECT '01a2aa56-0000-7000-8000-000000000024', shop_id,
+           '01a2aa56-0000-7000-8000-000000000023', id, 1
+    FROM catalogue_items WHERE name = 'Wash';";
+
+fn rebuild(shop: &Computer) {
+    let out = shop
+        .command(PROGRAM)
+        .args(["wattlark:rebuild", "--yes"])
+        .output();
+    let out = out.unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{said}");
+}
+
+/// All that is in `table`, but the times that the rebuild wrote itself.
+async fn rows(shop: &Computer, table: &str) -> Vec<String> {
+    let columns = format!(
+        "SELECT group_concat(CASE WHEN type = 'BLOB' THEN 'hex(' || name || ')' ELSE name END)
+         FROM pragma_table_info('{table}') WHERE '{table}.' || name NOT IN
+             ('machine_devices.from_ms', 'appliance_profiles.created_ms')"
+    );
+    let columns = &texts(&shop.database(), &columns).await[0];
+    let rows = format!("SELECT json_array({columns}) FROM {table} ORDER BY 1");
+    texts(&shop.database(), &rows).await
+}
+
+async fn has_what_a_shop_of_today_has(older: Computer, today: Computer, tables: &[&str]) {
+    let old = "SELECT count(*) FROM devices WHERE model IS NULL AND driver = 'fake.plug'";
+    assert!(number(&older.database(), old).await > 0);
+    rebuild(&older);
+    rebuild(&today);
+    for table in tables {
+        let expected = rows(&today, table).await;
+        assert!(!expected.is_empty() || *table == "shop_icons", "{table}");
+        assert_eq!(rows(&older, table).await, expected, "{table}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_2_the_plugs_of_before_017_are_meters() {
+    let tables = ["meters", "machine_devices", "vendor_accounts", "events"];
+    has_what_a_shop_of_today_has(older_shop().await, busy_shop().await, &tables).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_2_a_shop_of_before_022_keeps_everything() {
+    let (older, today) = (shop_before_022().await, busy_shop().await);
+    for shop in [&older, &today] {
+        run(&shop.database(), ADDED).await;
+    }
+    let tables = CARRIED.iter().map(|c| c.table);
+    // Written at the rebuild, with ids of its own.
+    let tables: Vec<_> = tables.filter(|t| *t != "stock_entries").collect();
+    has_what_a_shop_of_today_has(older, today, &tables).await;
 }
