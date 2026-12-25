@@ -356,3 +356,71 @@ async fn f017_as1_9_moved_away_and_back_the_next_start_is_its_own(app: Applicati
     }
     assert_eq!(w.did(&order, 1).await, (Some(65), false));
 }
+
+/// The run of the first wash was over, and the washer had started again, when the second was marked.
+#[laravel::test]
+async fn f017_as1_4_already_in_it_is_the_run_that_was_going_then(app: Application) {
+    let w = Washer2::at_minute_0(&app).await;
+    w.runs(1).await;
+    w.until(22);
+    let ana = w.f.sell(2, 0, None).await;
+    w.marked(22, &ana, said(w.wash(), "in_it")).await;
+    w.until(30);
+    w.ran(1, 28).await;
+    w.runs(30).await;
+    let second = said(put_in(wash(2), &w.f.washer2), "in_it");
+    w.marked(31, &ana, second).await;
+    let ben = w.put_in(32, w.both_are_in_it()).await;
+    for (order, no) in [(&ana, 2), (&ben, 1)] {
+        assert_eq!(w.did(order, no).await, (None, false), "wash {no}");
+    }
+    w.until(70);
+    w.ran(30, 70).await;
+    for (order, no) in [(&ana, 2), (&ben, 1)] {
+        assert_eq!(w.did(order, no).await, (Some(70), false), "wash {no}");
+    }
+}
+
+/// So it is also when the first wash was moved there, or moved away and back, after that run.
+#[laravel::test]
+async fn f017_as1_4_also_when_the_first_was_moved_there_before(app: Application) {
+    let w = Washer2::at_minute_0(&app).await;
+    let other = put_in(wash(1), &w.f.p.washer);
+    let ana = w.put_in(0, other).await;
+    let ben = w.put_in(1, w.wash()).await;
+    w.runs(2).await;
+    w.until(30);
+    w.ran(2, 28).await;
+    let beside = |machine| answered(moved(wash(1), machine), "together");
+    w.marked(33, &ben, beside(&w.f.p.washer)).await;
+    w.marked(35, &ben, moved(wash(1), &w.f.washer2)).await;
+    w.marked(36, &ana, beside(&w.f.washer2)).await;
+    w.runs(37).await;
+    let cara = w.put_in(40, w.both_are_in_it()).await;
+    assert_eq!(w.did(&cara, 1).await, (None, false));
+    w.until(75);
+    w.ran(37, 75).await;
+    assert_eq!(w.did(&cara, 1).await, (Some(75), false));
+}
+
+/// The one that went in just before was marked on a tablet that was offline, and came in late.
+#[laravel::test]
+async fn f017_as1_6_a_second_wash_stays_so_after_the_other_order_left(app: Application) {
+    let w = Washer2::at_minute_0(&app).await;
+    w.runs(-20).await;
+    let ana = w.put_in_unasked(0, 2).await;
+    let second = said(put_in(wash(2), &w.f.washer2), "in_it");
+    w.marked(8, &ana, second).await;
+    w.f.wait(w.at(5) - w.f.now());
+    let ben = w.unasked(5, 1, answered(w.wash(), "together")).await;
+    w.until(10);
+    w.ran(-20, 2).await;
+    w.runs(12).await;
+    w.until(52);
+    w.ran(12, 50).await;
+    assert_eq!(w.did(&ana, 2).await, (Some(50), false));
+
+    w.until(53);
+    w.f.marked(&ben, &[step("packed"), step("released")]).await;
+    assert_eq!(w.did(&ana, 2).await, (Some(50), false));
+}

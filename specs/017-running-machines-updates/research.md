@@ -80,8 +80,10 @@ this time as `old_run_until_ms`. Until then both clients show only the machine's
   ("Both are in it"), and `in_it` for a second wash of the order whose first wash is in the machine.
 - With such an `in_it` the clothes have the cycles as those that were in the machine had them then: of these the ones
   that went in last, or were last said to be still in it, when that was up to `abandon_quiet_ms` earlier. So a run
-  that had ended before those went in, and that nobody was asked about, is not theirs either. Nothing that comes of
-  those later changes it: not a move, not a later `still in it`, and not that they left the machine or the queue.
+  that had ended before those went in, and that nobody was asked about, is not theirs either. When the machine had
+  started again by then, the runs before that start are not theirs: they went in with the one that was going (AS1-4).
+  Nothing that comes of those later changes it: not a move, not a later `still in it`, and not that they left the
+  machine or the queue.
 - Answers of the same moment count in the order in which they arrived.
 - An answer taken back counts for nobody. An undo that did nothing, because another step came between, takes none
   back.

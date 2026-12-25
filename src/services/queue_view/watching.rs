@@ -145,14 +145,15 @@ impl Watched<'_> {
         }
     }
 
-    /// The first cycle that had not ended yet is the work on this run; another one is not. One that
-    /// was going when its machine was said to have stopped has to go on for longer than a stopped
-    /// machine looks like running.
+    /// The first cycle that had not ended yet is the work on this run; another one is not. "Already
+    /// in it" is about the last one that had started by then. One that was going when its machine was
+    /// said to have stopped has to go on for longer than a stopped machine looks like running.
     fn work(&self, cycles: &[Cycle], said: &[Said]) -> Work {
         let here = cycles.iter().filter(|c| c.machine_id == self.stay.machine);
         let cycles: Vec<&Cycle> = here.collect();
         let stopped = self.stopped(&cycles, said);
-        let joined = started_last(&cycles, self.went_in_ms).filter(|_| self.in_it());
+        let already_in = self.stay.running == Some(Running::InIt);
+        let joined = started_last(&cycles, self.stay.ms).filter(|_| already_in);
         let own = cycles.iter().filter(|c| {
             joined.is_none_or(|joined| c.started_ms >= joined.started_ms)
                 && !ended_by(c, self.since_ms())

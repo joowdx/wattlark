@@ -133,10 +133,10 @@ pub async fn that_said(
                           AND e.ts_ms >= {from_ms}
                           AND (e.running IS NOT NULL OR EXISTS (
                               SELECT 1 FROM queue_entries t
-                              WHERE t.shop_id = e.shop_id
+                              WHERE t.shop_id = e.shop_id AND t.step IN ('put_in', 'move')
                                 AND (e.machine_id IS NULL OR t.machine_id = e.machine_id)
                                 AND t.ts_ms BETWEEN e.ts_ms AND e.ts_ms + {quiet_ms}
-                                AND t.others = 'together' AND t.running = 'in_it')))"
+                                AND t.running = 'in_it')))"
     )
     .select_as()
     .await?;
