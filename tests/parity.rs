@@ -1,6 +1,6 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019 and 020 has a test named after it (Kotlin ones
-//! too), or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019, 020 and 021 has a test named after it (Kotlin
+//! ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the
 //! check of this very file does not read them as tests.
 
 use std::fs;
@@ -128,6 +128,12 @@ fn parity_every_019_acceptance_id_has_a_test_or_is_an_owner_gate() {
 fn parity_every_020_acceptance_id_has_a_test_or_is_an_owner_gate() {
     assert_eq!(ids_of(&real(), "020", true, untested), Vec::<String>::new());
     assert_eq!(ids_of(&real(), "020", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_every_021_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "021", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "021", false, missing), Vec::<String>::new());
 }
 
 #[test]
@@ -316,7 +322,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 17] = [
+const SPECS: [(&str, &str); 18] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -334,6 +340,7 @@ const SPECS: [(&str, &str); 17] = [
     ("017-running", "# Fixture spec 017\n"),
     ("019-setup", "# Fixture spec 019\n"),
     ("020-icon", "# Fixture spec 020\n"),
+    ("021-photos", "# Fixture spec 021\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {

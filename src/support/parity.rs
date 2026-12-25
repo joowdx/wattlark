@@ -1,6 +1,6 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019 and 020 against the test
-//! functions named after it, in Rust, vitest and the Android app's Kotlin.
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019, 020 and 021 against the
+//! test functions named after it, in Rust, vitest and the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 pub use test_names::{js_test_names, kotlin_test_names, test_names};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 17] = [
+pub const SPECS: [(&str, &str); 18] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -36,11 +36,12 @@ pub const SPECS: [(&str, &str); 17] = [
     ("017", "017"),
     ("019", "019"),
     ("020", "020"),
+    ("021", "021"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 34] = [
+pub const OWNER_GATES: [(&str, &str); 40] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -75,6 +76,12 @@ pub const OWNER_GATES: [(&str, &str); 34] = [
     ("020/SC-001", "walk-through: the owner timed putting their logo on the site (quickstart, the owner's checks)"),
     ("020/SC-003", "walk-through: the owner compares 20 kept icons with their originals (quickstart, the owner's checks)"),
     ("020/SC-008", "walk-through: a person says whose software and whose shop it is (quickstart, the owner's checks)"),
+    ("021/SC-001", "walk-through: the owner timed setting what a new service asks for (quickstart, by hand)"),
+    ("021/SC-002", "walk-through: an attendant timed selling a service with a photo and a name (quickstart, by hand)"),
+    ("021/SC-005", "walk-through: an attendant timed finding a pair among 10 by its photo (quickstart, by hand)"),
+    ("021/SC-008", "measured on the shop's tablet: 20 real photos of shoes, their size and what can be seen (quickstart, by hand)"),
+    ("021/SC-009", "measured on the shop's tablet: a list of 50 orders with photos (quickstart, by hand)"),
+    ("021/SC-010", "walk-through: an attendant timed finding an order released today (quickstart, by hand)"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

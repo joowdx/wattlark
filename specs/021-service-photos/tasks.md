@@ -47,7 +47,7 @@ asked. US5 comes before US4 because photos must not be kept without an end.
   and write down there what is red before this feature. Compare the paths of these tasks with the merged code, and
   correct `specs/021-service-photos/tasks.md` where a file moved. If `android/app/build.gradle.kts` has no build type
   with the id `app.wattlark.attendant.check`, add it, as the one that device tests use
-- [ ] T002 [P] Add `("021", "021")` to `SPECS` in `src/support/parity.rs`, and SC-001, SC-002, SC-005, SC-008, SC-009
+- [X] T002 [P] Add `("021", "021")` to `SPECS` in `src/support/parity.rs`, and SC-001, SC-002, SC-005, SC-008, SC-009
   and SC-010 to its `OWNER_GATES` (timed or judged by a person, `quickstart.md` "By hand"); and the 021 checks in
   `tests/parity.rs`, as those of 020
 - [ ] T003 [P] Make `tests/f021_common/mod.rs` on top of `tests/f018_common/mod.rs`: a shop with a Wash, a Dry, a
@@ -104,16 +104,16 @@ asked. US5 comes before US4 because photos must not be kept without an end.
   the machines: `src/services/order_states.rs`, `src/services/queue_ledger.rs`, `src/http/resources/orders.rs`,
   `src/http/resources/app_orders.rs`, `src/actions/queue_steps/`, `$APP/queue/ShownQueue.kt`, `$APP/ui/queue/`.
   `tests/f014_replay.rs` and `$UNIT/queue/OrderReplayTest.kt` give the same results as before. Needs T007
-- [ ] T009 [P] Move the checking and decoding of `src/support/shop_picture/` (first bytes, 10 MB, 50 megapixels, one at
+- [X] T009 [P] Move the checking and decoding of `src/support/shop_picture/` (first bytes, 10 MB, 50 megapixels, one at
   a time, AVIF) to `src/support/pictures/`, used by `src/support/shop_picture/mod.rs`; all `tests/f020_*.rs` stay as
   they are and green
-- [ ] T010 Tests in `tests/f021_pictures.rs`, `f021_as2_9_…` among them: a large picture has 1600 pixels at most and 300
+- [X] T010 Tests in `tests/f021_pictures.rs`, `f021_as2_9_…` among them: a large picture has 1600 pixels at most and 300
   KB at most, is never made larger, is upright, and has nothing of the place and the device name in it; the small one
   has 192 pixels and 20 KB at most; a noisy picture too; JPEG, PNG, WebP and AVIF are taken, SVG is refused with its
   words. Then `src/support/pictures/photo.rs` (research R7, R8, R9). Needs T003, T009
-- [ ] T011 [P] The folder and the disk `service-photos`, not public, in `src/config/wattlark.rs` and
+- [X] T011 [P] The folder and the disk `service-photos`, not public, in `src/config/wattlark.rs` and
   `src/config/filesystems.rs`, as those of the receipts
-- [ ] T012 [P] Move the viewfinder, the shutter and the turning upright of `$APP/ui/pay/ReceiptCamera.kt` to
+- [X] T012 [P] Move the viewfinder, the shutter and the turning upright of `$APP/ui/pay/ReceiptCamera.kt` to
   `$APP/ui/camera/`, with `ReceiptCamera.kt` as one use of it; `$DEVICE/ReceiptCameraTest.kt` stays green
 - [ ] T013 The rebuild of 017, with tests in `tests/f021_rebuild.rs`, per `data-model.md` "When a shop starts over":
   - the three settings are carried with their item, also "Don't ask" for the name of a wash

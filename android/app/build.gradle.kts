@@ -28,7 +28,14 @@ android {
         release {
             isMinifyEnabled = false
         }
+        // For tests on a device and for trying the app: it stands beside the shop's own app and has data of its own.
+        create("check") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".check"
+            matchingFallbacks += "debug"
+        }
     }
+    testBuildType = "check"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -85,6 +92,8 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    "checkImplementation"(libs.androidx.compose.ui.tooling)
+    "checkImplementation"(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
