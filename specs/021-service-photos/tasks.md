@@ -448,7 +448,7 @@ items](mockups/items.html), research R21 to R26. T078 to T080 above come after t
 
 **Purpose**: the last changes of 018, and the tables. No screen changes.
 
-- [ ] T081 Merge `master` into `021-service-photos` (research R26). Both sides changed how sold items are shown: keep
+- [X] T081 Merge `master` into `021-service-photos` (research R26). Both sides changed how sold items are shown: keep
   018's look of a package and its counts, with 021's photos in it. Conflicts are expected in `$APP/api/Orders.kt`,
   `$APP/queue/SoldItems.kt`, `$APP/records/Entry.kt`, `$APP/records/ShownFigures.kt`, `$APP/sale/Packages.kt`,
   `$APP/ui/queue/OrderSheet.kt`, `$APP/ui/queue/QueueScreenState.kt`, `$APP/ui/queue/QueueViewModel.kt`,
@@ -457,12 +457,12 @@ items](mockups/items.html), research R21 to R26. T078 to T080 above come after t
   `src/http/resources/{app_orders,orders,sale_lines,sold_items}.rs`, `src/models/sale/sold_items.rs` and the tests of
   these. Run every automated check of `specs/021-service-photos/quickstart.md`, and correct the paths below in
   `specs/021-service-photos/tasks.md` where a file moved
-- [ ] T082 [P] Tests in `tests/f021_schema.rs`: a `piece` past the quantity is refused, for a line and for a part; the
+- [X] T082 [P] Tests in `tests/f021_schema.rs`: a `piece` past the quantity is refused, for a line and for a part; the
   same place or picture twice among the photos of one item that stand is refused, and is free again after a change took
   the first one out; a sixth is refused; a change is refused when its photo is of another item, already gone, or missing
   for `replaced`; neither table can be changed or emptied; `asks_photo` of a line and of a part takes only its three
   values, and only `no` for a product and for a package line. Needs T081
-- [ ] T083 The tables in `database/migrations/2026_12_26_000015_create_service_photo_tables.rs` and
+- [X] T083 The tables in `database/migrations/2026_12_26_000015_create_service_photo_tables.rs` and
   `src/models/service_photo.rs`, and `asks_photo` as sold in
   `database/migrations/2026_12_06_000009_create_pos_tables.rs` and `src/models/sale.rs`, per `data-model.md`
   `sale_lines.asks_photo`, `sale_line_parts.asks_photo`, `service_photos.piece`, `service_photos.position`,
@@ -487,14 +487,14 @@ second and undo it. Do the same at the Counter. The server keeps each photo with
 
 ### Server
 
-- [ ] T084 [P] [US2] Tests first. Cases with single items in `tests/fixtures/sale_asks.json` (read by Rust and Kotlin):
+- [X] T084 [P] [US2] Tests first. Cases with single items in `tests/fixtures/sale_asks.json` (read by Rust and Kotlin):
   one of three lacks its photo, a package twice with two in it, optional and skipped. In `tests/f021_records.rs`:
   `f021_as2_1_…` each item needs one, and the answer names line, part and piece; `f021_as2_4_…` 5 on each item, and more
   than 20 in a sale; `f021_as2_5_…` one line with two items keeps their photos apart; `f021_as2_11_…` those in a package
   are numbered over all packages; a `piece` that is not there is refused. In `tests/f021_shapes.rs`: the answers say
   `line`, `part`, `asks_photo` and `piece`, and `asks_photo` stays as sold after the setting changed. Rewrite the tests
   there that say "two lines of one item". Needs T083
-- [ ] T085 [US2] The single item in the record of a sale: `src/http/requests/records/sales.rs`,
+- [X] T085 [US2] The single item in the record of a sale: `src/http/requests/records/sales.rs`,
   `src/actions/sale_asks.rs`, `src/actions/sale_photos.rs` and the history entry of the sale, per `data-model.md`
   `service_photos.piece`, `sale_lines.asks_photo`, `sale_line_parts.asks_photo`, `sale_lines.no_photo` and
   `sale_line_parts.no_photo`, with `asks_photo` in the check of the history; the new fields of
@@ -503,48 +503,48 @@ second and undo it. Do the same at the Counter. The server keeps each photo with
 
 ### Tablet
 
-- [ ] T086 [P] [US2] Unit tests first, in `$UNIT/sale/AsksTest.kt` (the cases of T084),
+- [X] T086 [P] [US2] Unit tests first, in `$UNIT/sale/AsksTest.kt` (the cases of T084),
   `$UNIT/photos/DraftPhotosTest.kt`
   and `$UNIT/sale/SalePhotosTest.kt`: `f021_as2_1_…` Confirm names the item and its number, and leads to it;
   `f021_as2_4_…` 5 on an item and none too many in a sale; `f021_as2_5_…` a tap on the item and + do the same: one line,
   one more, and the camera for it; `f021_as2_10_…` × on the second closes the gap, the photos stay with theirs, Undo
   brings it back, and − takes the last; `f021_as2_11_…` a package asks for one after the other, and a second package
   goes on counting. Replace the tests "each tap makes a new line" and "twenty photos of a sale". Needs T085
-- [ ] T087 [US2] The number of the item in what is kept and sent: `$APP/sale/Asks.kt`, `$APP/photos/DraftPhotos.kt`,
+- [X] T087 [US2] The number of the item in what is kept and sent: `$APP/sale/Asks.kt`, `$APP/photos/DraftPhotos.kt`,
   `$APP/records/Entry.kt`, `$APP/records/ShopDb.kt` (version 8 is not in the shop, so its table changes in place),
   `$APP/queue/SoldItems.kt` and `$APP/api/Orders.kt`. Needs T086
-- [ ] T088 [US2] One line for the same item in `$APP/ui/sale/SaleViewModel.kt` and `$APP/ui/sale/SalePhotos.kt`: +, −, ×
+- [X] T088 [US2] One line for the same item in `$APP/ui/sale/SaleViewModel.kt` and `$APP/ui/sale/SalePhotos.kt`: +, −, ×
   with Undo, and the camera for each new item; no limit for a sale in `$APP/ui/sale/SaleScreenState.kt`. Items that ask
   for nothing take the taps of today (SC-003). Needs T087
-- [ ] T089 [US2] The numbered rows in a new `$APP/ui/components/ItemPhotos.kt`, as in `contracts/app-ui.md` "The
+- [X] T089 [US2] The numbered rows in a new `$APP/ui/components/ItemPhotos.kt`, as in `contracts/app-ui.md` "The
   numbered items" and screen 1 of `specs/021-service-photos/mockups/items.html`: `f021_as2_12_…` in
   `$DEVICE/ServicePhotoTest.kt` first, for "+2" and the large view with the others of that item; then in
   `$APP/ui/components/SaleLine.kt` and `$APP/ui/components/SaleSheet.kt`, the titles and Next of
   `$APP/ui/camera/ServicePhotoCamera.kt`, and the words in `$WORDS`. Needs T088
-- [ ] T090 [US2] Device tests in `$DEVICE/ServicePhotoTest.kt` and `$DEVICE/AccessibilityTest.kt`: three items by one
+- [X] T090 [US2] Device tests in `$DEVICE/ServicePhotoTest.kt` and `$DEVICE/AccessibilityTest.kt`: three items by one
   tap and + twice up to the record; a package; × and Undo; 48 dp, large text and the texts for TalkBack; on the tablet,
   in the check build. Needs T089
 
 ### The owner's Counter
 
-- [ ] T091 [P] [US2] Tests first in `tests/f021_counter_photos.rs`: a smaller picture is kept as a draft and its
+- [X] T091 [P] [US2] Tests first in `tests/f021_counter_photos.rs`: a smaller picture is kept as a draft and its
   fingerprint is in `ETag`; `f021_as2_13_…` a sale that names drafts for three items and a package has each photo with
   its item, more than 20 too; `skip_photo` with one item without; a draft that is gone or of another shop gives
   `photo_gone` on its item and saves nothing; a fingerprint that is none is refused; a sale sent twice keeps its photos
   once. In `tests/f021_retention.rs`: drafts older than 24 hours go, younger ones stay. In `tests/f021_rebuild.rs`: the
   drafts are not copied. Needs T085
-- [ ] T092 [US2] Drafts in a new `src/services/photo_drafts.rs` (keep, take, remove old ones; `data-model.md`
+- [X] T092 [US2] Drafts in a new `src/services/photo_drafts.rs` (keep, take, remove old ones; `data-model.md`
   "Keeping"), used by `src/http/handlers/smaller_photos.rs`, `src/actions/service_photos.rs` and
   `src/services/photo_retention.rs`; the fingerprints with their piece in `src/http/requests/sales.rs`, a plain form
   without files (research R9). Needs T091
-- [ ] T093 [P] [US2] Vitest first in `resources/js/__tests__/counter-photos.test.tsx`: `f021 AS2-13` numbered rows with
+- [X] T093 [P] [US2] Vitest first in `resources/js/__tests__/counter-photos.test.tsx`: `f021 AS2-13` numbered rows with
   Add photo and Skip photo on each, also in a package; `f021 AS2-10` × and Undo; `f021 AS2-12` "+2"; `f021 AS2-1` what
   Confirm waits for; several files at once, up to 5; "Choose this photo again."; no limit for a sale
-- [ ] T094 [US2] `resources/js/components/ItemPhotos.tsx`, the numbered rows for every page, and in it
+- [X] T094 [US2] `resources/js/components/ItemPhotos.tsx`, the numbered rows for every page, and in it
   `resources/js/components/LinePhotos.tsx`; `resources/js/components/SaleLineFields.tsx`,
   `resources/js/components/SaleForm.tsx` and `resources/js/lib/linePhotos.ts`, as screen 5 of
   `specs/021-service-photos/mockups/items.html`. Shadcn components only. Needs T092, T093
-- [ ] T095 [US2] The browser test of the Counter in `tests/browser_counter.rs`: three items with photos from files, one
+- [X] T095 [US2] The browser test of the Counter in `tests/browser_counter.rs`: three items with photos from files, one
   skipped, the sale recorded; axe finds nothing, at 360 pixels too. Needs T094
 
 **Checkpoint**: quickstart "US2, photos" and "The Counter" work with single items. The Queue and the owner's pages still
