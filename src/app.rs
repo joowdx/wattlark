@@ -29,6 +29,7 @@ use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
+use crate::support::shelly::{ShellyDriver, ShellyFinder};
 use crate::support::tls_front::{TlsFront, identity_dir};
 use crate::support::tplink::{self, TplinkDriver, TplinkFinder};
 
@@ -51,7 +52,9 @@ pub fn configure() -> ApplicationBuilder {
                     .with_driver(driver.clone())
                     .with_scanner(Arc::new(LanScanner::new(driver)))
                     .with_meters(tapo)
-                    .with_finder(Arc::new(TplinkFinder::default())))
+                    .with_finder(Arc::new(TplinkFinder::default()))
+                    .with_meters(Arc::new(ShellyDriver))
+                    .with_finder(Arc::new(ShellyFinder::default())))
             });
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);

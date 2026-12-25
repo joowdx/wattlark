@@ -39,7 +39,13 @@ fn concrete_drivers_are_built_only_in_the_container() {
             continue;
         }
         let text = fs::read_to_string(&file).unwrap();
-        for concrete in ["TplinkDriver", "FakeDriver", "LanScanner", "FakeScanner"] {
+        for concrete in [
+            "TplinkDriver",
+            "ShellyDriver",
+            "FakeDriver",
+            "LanScanner",
+            "FakeScanner",
+        ] {
             assert!(
                 !text.contains(concrete),
                 "{} names {concrete}; inject the contract",
