@@ -37,8 +37,8 @@ pub fn attendant_body(error: &Error) -> (StatusCode, Value) {
     let unprocessable = StatusCode::UNPROCESSABLE_ENTITY;
     if let Some(refusal) = error.downcast_ref::<Refusal>() {
         let mut body = json!({ "code": refusal.code, "message": refusal.message });
-        if let Some(field) = refusal.field {
-            body["errors"] = json!({ field: [refusal.message] });
+        if let Some(field) = &refusal.field {
+            body["errors"] = json!({ field.as_ref(): [refusal.message] });
         }
         let status = if refusal.code == "invalid" {
             unprocessable
@@ -91,8 +91,8 @@ pub fn is_api(request: &Request) -> bool {
 fn body(error: &Error) -> (StatusCode, Value) {
     if let Some(refusal) = error.downcast_ref::<Refusal>() {
         let mut body = json!({ "error": refusal.code, "message": refusal.message });
-        if let Some(field) = refusal.field {
-            body["fields"] = json!({ field: refusal.message });
+        if let Some(field) = &refusal.field {
+            body["fields"] = json!({ field.as_ref(): refusal.message });
         }
         return (error.status(), body);
     }

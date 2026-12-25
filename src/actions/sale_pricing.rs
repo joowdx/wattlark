@@ -5,6 +5,7 @@
 use laravel::validation::InvalidInput;
 
 use super::sale_packages::{self, Misfit, PricedPart};
+use super::sale_photos::Taken;
 use super::sales::NewLine;
 use super::{Made, Refusal, item_asks};
 use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop};
@@ -20,6 +21,7 @@ pub struct Priced {
     pub parts: Vec<PricedPart>,
     /// What it asked for itself; a package leaves that to its parts.
     pub asked: AskedFor,
+    pub taken: Taken,
 }
 
 /// Checks every line against the price list and the machines, collecting one error per line.
@@ -46,6 +48,11 @@ pub async fn price_lines(
         }
         let asked = line.asked.unwrap_or_else(|| item.asked_for());
         if let Some((field, message)) = item_asks::misfit(asked, item.kind) {
+            errors.add(format!("lines.{i}.{field}"), message);
+            continue;
+        }
+        let taken = line.taken.for_asked(asked);
+        if let Some((field, message)) = taken.misfit(asked, &item.name) {
             errors.add(format!("lines.{i}.{field}"), message);
             continue;
         }
@@ -108,6 +115,7 @@ pub async fn price_lines(
             item,
             parts,
             asked,
+            taken,
         });
     }
     if errors.is_empty() {

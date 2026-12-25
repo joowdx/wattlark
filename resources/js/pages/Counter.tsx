@@ -6,6 +6,7 @@ import SalesHeader from '@/components/SalesHeader';
 import SalesPicture from '@/components/SalesPicture';
 import SectionHeading from '@/components/SectionHeading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import type { PictureLimit } from '@/lib/linePhotos';
 import { salesLayout } from '@/lib/sales';
 import { intoShift, otherShifts } from '@/lib/till';
 import type { CounterItem, Sale, SharedProps, Till } from '@/types';
@@ -15,6 +16,7 @@ type Props = Till & {
     sales: Sale[];
     /** The customers' names of the orders in the queue. */
     order_names: string[];
+    photo_limit: PictureLimit;
     submit_key: string;
     recording_stopped: boolean;
 };
@@ -29,6 +31,7 @@ export default function Counter({
     methods,
     sales,
     order_names,
+    photo_limit,
     submit_key,
     recording_stopped,
 }: Props) {
@@ -63,6 +66,7 @@ export default function Counter({
                 items={items}
                 methods={methods}
                 names={order_names}
+                photoLimit={photo_limit}
                 submitKey={submit_key}
                 stopped={recording_stopped}
             />

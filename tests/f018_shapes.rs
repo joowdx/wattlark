@@ -38,7 +38,7 @@ fn contents(kit: &Kit, shelf: &Shelf) -> Value {
     let part = |item: &CatalogueItem, choice: Option<&str>| {
         json!({
             "item_id": item.id, "item_name": item.name, "item_kind": item.kind, "quantity": 1,
-            "choice": choice,
+            "choice": choice, "no_photo": null,
         })
     };
     json!([
@@ -82,6 +82,7 @@ async fn f018_the_tablet_gets_packages_first_with_what_is_in_them(app: Applicati
     let expected = json!({
         "id": full.id, "name": "Full", "kind": "package", "price_minor": 18_000,
         "parts": on_the_list(&kit, &shelf),
+        "asks_photo": "no", "asks_name": "no", "tracked": false,
     });
     assert_eq!(first, expected);
     let others = &list["items"].as_array().unwrap()[2..];
@@ -132,6 +133,10 @@ async fn f018_as5_6_a_sale_has_what_was_in_its_packages(app: Application) {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia();
-    page.equals("sales.0.lines.0.parts", contents(&kit, &shelf))
+    let mut parts = contents(&kit, &shelf);
+    for part in parts.as_array_mut().unwrap() {
+        part["photos"] = json!([]);
+    }
+    page.equals("sales.0.lines.0.parts", parts)
         .equals("sales.0.lines.1.parts", json!([]));
 }

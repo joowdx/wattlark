@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use laravel::model::create;
 use laravel::str::Uuid;
 
+use super::sale_photos::Taken;
 use super::{Made, item_asks};
 use crate::models::{
     AskedFor, CatalogueItem, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine, SaleLinePart,
@@ -19,6 +20,7 @@ pub struct NewLinePart {
     pub quantity: i64,
     /// What the seller was asked for with it; None at the Counter: what its item asks for now.
     pub asked: Option<AskedFor>,
+    pub taken: Taken,
 }
 
 /// A part that passed the check, ready to store.
@@ -29,6 +31,7 @@ pub struct PricedPart {
     pub unit_price_minor: i64,
     pub choice: Option<String>,
     pub asked: AskedFor,
+    pub taken: Taken,
 }
 
 /// Why the parts of a line cannot be sold.
@@ -101,8 +104,13 @@ pub async fn check(
         if let Some((_, message)) = item_asks::misfit(asked, item.kind) {
             return invalid(message.to_owned());
         }
+        let taken = sold.taken.for_asked(asked);
+        if let Some((_, message)) = taken.misfit(asked, &item.name) {
+            return invalid(message);
+        }
         priced.push(PricedPart {
             asked,
+            taken,
             choice: set.as_ref().and_then(|set| set.parts[no].part.name.clone()),
             quantity: sold.quantity,
             unit_price_minor,
@@ -130,7 +138,7 @@ async fn items_of(
 }
 
 /// Keeps `parts` with the line of their package.
-pub async fn save(line: &SaleLine, parts: Vec<PricedPart>) -> laravel::Result<Vec<SaleLinePart>> {
+pub async fn save(line: &SaleLine, parts: &[PricedPart]) -> laravel::Result<Vec<SaleLinePart>> {
     let mut saved = Vec::with_capacity(parts.len());
     for (no, part) in (1..).zip(parts) {
         saved.push(
@@ -139,12 +147,13 @@ pub async fn save(line: &SaleLine, parts: Vec<PricedPart>) -> laravel::Result<Ve
                 sale_line_id: line.id,
                 part_no: no,
                 item_id: part.item.id,
-                item_name: part.item.name,
+                item_name: part.item.name.clone(),
                 item_kind: part.item.kind,
                 quantity: part.quantity,
                 unit_price_minor: part.unit_price_minor,
-                choice_name: part.choice,
+                choice_name: part.choice.clone(),
                 tracked: part.asked.tracked,
+                no_photo: part.taken.no_photo,
             })
             .await?,
         );

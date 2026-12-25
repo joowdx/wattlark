@@ -8,6 +8,7 @@ mod kind;
 pub mod photo;
 mod raster;
 
+use serde::Serialize;
 use tokio::sync::Semaphore;
 use tokio::task::spawn_blocking;
 
@@ -17,6 +18,22 @@ pub(super) use raster::{dimensions, pixels_of, within_limit};
 
 /// The largest file taken, whatever its kind.
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
+
+/// The largest file, and the words for a larger one: for a page that says so before it is sent.
+#[derive(Serialize)]
+pub struct Limit {
+    bytes: usize,
+    message: String,
+}
+
+impl Default for Limit {
+    fn default() -> Self {
+        Self {
+            bytes: MAX_BYTES,
+            message: PictureRefusal::TooHeavy.to_string(),
+        }
+    }
+}
 
 /// Why a file is not taken, in the words that stand beside the field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]

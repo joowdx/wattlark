@@ -147,6 +147,15 @@ export function dayText(ms: number, tz: string): string {
     }).format(ms);
 }
 
+/** `24 January` in the zone. */
+export function longDayText(ms: number, tz: string): string {
+    return new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: tz,
+    }).format(ms);
+}
+
 /** `45 s`, `12 min 5 s`, `3 h 20 min`, `2 d 4 h`. */
 export function durationText(ms: number): string {
     const s = Math.floor(Math.max(0, ms) / 1000);

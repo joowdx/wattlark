@@ -116,7 +116,7 @@ impl SaleResource {
     ) -> laravel::Result<Vec<Self>> {
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let shifts = with_missing(shifts, &sales).await?;
-        let mut lines = SaleLineResource::of_sales(&ids, currency).await?;
+        let mut lines = SaleLineResource::of_sales(&sales, currency).await?;
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut later = LaterSale::of(&sales, viewer, currency).await?;
         let mut orders = OrderRef::of_sales(&ids).await?;

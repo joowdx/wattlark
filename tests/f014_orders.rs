@@ -151,9 +151,11 @@ async fn f014_as1_5_products_and_services_make_no_order(app: Application) {
     let mut numbered = plain.clone();
     numbered["order_number"] = json!(1);
     refused(&app, &token, "sale", numbered, "invalid").await;
+    // Its name is kept (021 research R12), and it still makes no order.
     let response = named(&app, &token, plain, json!("Mrs. Reyes")).await;
-    assert_eq!(only(&response, "refused")["code"], "invalid");
-    assert_eq!(f003::count("sales").await, 1);
+    only(&response, "stored");
+    assert_eq!(f003::count("sales").await, 2);
+    assert_eq!(f003::count("orders").await, 0);
 }
 
 #[laravel::test]

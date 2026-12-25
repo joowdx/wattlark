@@ -28,6 +28,12 @@ pub struct AskedFor {
 }
 
 impl AskedFor {
+    pub const NOTHING: Self = Self {
+        photo: Asks::No,
+        name: Asks::No,
+        tracked: false,
+    };
+
     /// What a new item of `kind` starts with (FR-002).
     pub fn start(kind: ItemKind) -> Self {
         let name = match kind.machine() {

@@ -156,6 +156,7 @@ function sale(methods: CounterMethod[] = [debit, gcash]) {
             currency="PHP"
             methods={methods}
             names={['Ana', 'Mrs. Reyes']}
+            photoLimit={{ bytes: 10, message: 'Too large.' }}
             submitKey="k1"
         />,
     );
@@ -406,6 +407,7 @@ describe('SaleForm', () => {
                 currency="PHP"
                 methods={[]}
                 names={[]}
+                photoLimit={{ bytes: 10, message: 'Too large.' }}
                 submitKey="k1"
             />,
         );
@@ -446,6 +448,7 @@ function counter(
             methods={more.methods ?? [gcash]}
             sales={more.sales ?? []}
             order_names={[]}
+            photo_limit={{ bytes: 10, message: 'Too large.' }}
             submit_key={submit_key}
             recording_stopped={more.recording_stopped ?? false}
         />

@@ -69,6 +69,7 @@ pub async fn sell(
                 shown_minor: line.shown_minor,
                 parts: Vec::new(),
                 asked: None,
+                taken: Default::default(),
             })
             .collect(),
         order_number: None,

@@ -42,7 +42,7 @@ Queue" or "no longer tracked in the Queue".
 
 | Route | Does |
 |---|---|
-| `POST /shops/{shop}/smaller-photos` | takes one file `photo`, answers `200 image/jpeg` with the smaller one; keeps nothing |
+| `POST /shops/{shop}/photos` | takes one file `photo`, answers `200 image/jpeg` with the smaller one; keeps nothing |
 | `POST` of the sale, now multipart | `photos[]`, with `lines[].photos` or `lines[].parts[].photos` as places in it; `skip_photo` on a line or part |
 
 | Refused file | Words |
@@ -84,6 +84,6 @@ As [the app's](app-ui.md#the-queue), on the page of today:
 
 | Route | Who |
 |---|---|
-| `GET /service-photos/{photo}` and `/small` | the owner of the shop. All others `404`, an attendant's web session too: attendants see them in the app, at [its own address](attendant-api.md) |
+| `GET /photos/{photo}` and `/small` | the owner of the shop. All others `404`, an attendant's web session too: attendants see them in the app, at [its own address](attendant-api.md) |
 
 Sent with `Cache-Control: no-store`. The fingerprint is checked when the sale is opened, and not for lists.

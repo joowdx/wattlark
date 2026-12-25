@@ -4,7 +4,7 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Choice from '@/components/Choice';
 import IconField, { useIconDraft } from '@/components/IconField';
-import type { IconLimit } from '@/components/IconField';
+import type { PictureLimit } from '@/lib/linePhotos';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
@@ -66,7 +66,7 @@ export default function ShopsSettings({
     time_zones: string[];
     old: Old;
     currency_locked: boolean;
-    icon_limit: IconLimit;
+    icon_limit: PictureLimit;
 }) {
     const shop = usePage<SharedProps>().props.currentShop!;
     const icon = useIconDraft(shop.icon);

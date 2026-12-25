@@ -9,7 +9,7 @@ use laravel::prelude::*;
 use crate::http::resources::{CounterItem, SaleResource, Till};
 use crate::models::{Sale, SaleName, Shift, Shop, User};
 use crate::services::{AuditGate, Clock, order_states, shift_places};
-use crate::support::shop_time;
+use crate::support::{pictures, shop_time};
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,
@@ -29,6 +29,7 @@ pub async fn show(
             methods,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             order_names => names_in_queue(&shop).await?,
+            photo_limit => pictures::Limit::default(),
             submit_key => laravel::str::random(32),
             recording_stopped => !audit.ok(),
         },

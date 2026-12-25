@@ -4,6 +4,7 @@ import type {
     Account,
     Attendant,
     CatalogueItem,
+    Labels,
     Machine,
     PaymentMethodRow,
     PhoneRow,
@@ -103,6 +104,7 @@ export function inShop(name = 'Main', currency = 'PHP') {
             machine_kinds: { washer: 'Washer', dryer: 'Dryer' },
             cycles: {},
             statuses: {},
+            photos: {} as Labels['photos'],
         },
     };
 }

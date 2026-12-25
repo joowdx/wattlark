@@ -116,6 +116,8 @@ export type Labels = {
     cycles: Record<string, string>;
     /** A machine's one status (spec 009). */
     statuses: Record<string, string>;
+    /** What became of a photo taken for a service (021). */
+    photos: Record<ServicePhotoState, string>;
 };
 
 export type SharedProps = {
@@ -446,6 +448,10 @@ export type SaleLine = {
     quantity: number;
     unit_price: Money;
     line_total: Money;
+    /** Why it has no photo although one was required (021). */
+    no_photo: NoPhoto | null;
+    /** In the order taken. */
+    photos: ServicePhoto[];
     /** What was in one package; empty for any other item. */
     parts: SalePart[];
 };
@@ -458,7 +464,26 @@ export type SalePart = {
     quantity: number;
     /** The name of the choice it was picked in. */
     choice: string | null;
+    no_photo: NoPhoto | null;
+    /** In the order taken. */
+    photos: ServicePhoto[];
 };
+
+/** What became of a photo taken for a service, as in src/services/service_photos.rs. */
+export type ServicePhotoState =
+    'waiting' | 'never' | 'here' | 'changed' | 'missing' | 'erased';
+
+/** A photo of what the customer left (021). It is never replaced. */
+export type ServicePhoto = {
+    id: string;
+    /** As certain as the time of its sale. */
+    taken_ms: number;
+    state: ServicePhotoState;
+    erased_ms: number | null;
+};
+
+/** Why a sold item has no photo although it asked for one, as in src/models/asks.rs. */
+export type NoPhoto = 'camera' | 'space' | 'skipped';
 
 export type VoidInfo = {
     id: string;

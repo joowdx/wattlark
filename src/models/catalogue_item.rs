@@ -197,7 +197,8 @@ impl CatalogueItemFactory {
         })
     }
 
-    /// Makes the item one of `kind`, with the kind's plain picture and a product's unit.
+    /// Makes the item one of `kind`, with the kind's plain picture, what a new one asks for, and a
+    /// product's unit.
     pub fn of(self, kind: ItemKind) -> Self {
         let icon = item_picture::plain_icon(kind);
         let colour = match kind {
@@ -206,8 +207,12 @@ impl CatalogueItemFactory {
             ItemKind::Package => Some(7),
             ItemKind::Washer | ItemKind::Dryer => None,
         };
+        let asked = AskedFor::start(kind);
         self.state(move |item, _| {
             item.kind(kind)
+                .asks_photo(asked.photo)
+                .asks_name(asked.name)
+                .tracked(asked.tracked)
                 .unit(kind.stocked().then_some("piece"))
                 .icon(icon)
                 .colour(colour)

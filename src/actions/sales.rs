@@ -3,20 +3,20 @@
 //! shift; the owner sells into whichever is open, or into none (011 research R1).
 
 use laravel::db;
-use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use super::places::{Entering, Place};
-use super::sale_asks::{self, Lack};
+use super::sale_asks;
 use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment};
-use super::sale_pricing::{Priced, price_lines};
+use super::sale_photos::{self, Taken};
+use super::sale_pricing::price_lines;
 use super::{Made, Refusal, order_names, orders};
 use crate::models::{
-    AskedFor, AuditAction, AuditEntity, AuditEntry, HeldReason, NewAuditEntry, Payment, Sale,
-    SaleLine, Shop, SoldItem, StockEntry, StockType, User,
+    AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop,
+    SoldItem, StockEntry, StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -41,6 +41,7 @@ pub struct NewLine {
     pub parts: Vec<NewLinePart>,
     /// What the seller was asked for with it; None at the Counter: what the item asks for now.
     pub asked: Option<AskedFor>,
+    pub taken: Taken,
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -84,7 +85,7 @@ async fn store(
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
     let name = order_names::checked(new.name.clone())?;
-    check_name(&priced, name.as_deref(), made)?;
+    sale_asks::check(&priced, name.as_deref(), made)?;
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()
@@ -109,27 +110,29 @@ async fn store(
         phone_id: phone,
     })
     .await?;
-    let asked = sale_asks::tell(&priced);
     let mut lines = Vec::with_capacity(priced.len());
-    let mut parts = Vec::new();
-    for (no, priced) in (1..).zip(priced) {
+    let (mut parts, mut photos) = (Vec::new(), Vec::new());
+    for (no, sold) in (1..).zip(&priced) {
         let line = create!(SaleLine {
             shop_id: shop.id,
             sale_id: sale.id,
             line_no: no,
-            item_id: priced.item.id,
-            item_name: priced.item.name,
-            item_kind: priced.item.kind,
-            quantity: priced.quantity,
-            unit_price_minor: priced.unit.0,
-            line_total_minor: priced.total.0,
-            tracked: priced.asked.tracked,
+            item_id: sold.item.id,
+            item_name: sold.item.name.clone(),
+            item_kind: sold.item.kind,
+            quantity: sold.quantity,
+            unit_price_minor: sold.unit.0,
+            line_total_minor: sold.total.0,
+            tracked: sold.asked.tracked,
+            no_photo: sold.taken.no_photo,
         })
         .await?;
-        parts.extend(sale_packages::save(&line, priced.parts).await?);
+        let in_it = sale_packages::save(&line, &sold.parts).await?;
+        photos.extend(sale_photos::save(&line, &in_it, sold, sale.ts_ms).await?);
+        parts.extend(in_it);
         lines.push(line);
     }
-    let mut data = sales_ledger::sale_data(&sale, &lines, &parts);
+    let mut data = sales_ledger::sale_data(&sale, &lines, &parts, &photos);
     let sold = SoldItem::by_sale(lines, parts).remove(&sale.id);
     let sold = sold.unwrap_or_default();
     if sale.payment == Payment::Later && !SoldItem::any_run(&sold) {
@@ -137,7 +140,7 @@ async fn store(
         return Err(Refusal::invalid("payment", message));
     }
     let stock = stock_of(&sale, &sold).await?;
-    data["asked"] = asked;
+    data["asked"] = sale_asks::tell(&priced);
     data["stock"] = stock_ledger::many(&stock);
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
@@ -154,17 +157,6 @@ async fn store(
     }
     orders::make(&sale, &sold, new.order_number, name.is_some(), made).await?;
     Ok(sale)
-}
-
-/// The owner may accept a sale that a tablet made without the name it asked for.
-fn check_name(lines: &[Priced], name: Option<&str>, made: &Made) -> laravel::Result<()> {
-    let lacks = sale_asks::lacking(&sale_asks::sold(lines), name);
-    if !lacks.contains(&Lack::Name) || made.accepted_despite(HeldReason::CannotStore) {
-        return Ok(());
-    }
-    let message = "Type the name on the bag.";
-    let status = StatusCode::UNPROCESSABLE_ENTITY;
-    Err(Refusal::error(status, "name_needed", Some("name"), message))
 }
 
 /// One `sold` entry for each product sold (010 AS3-1); stock may go below zero (AS3-3).

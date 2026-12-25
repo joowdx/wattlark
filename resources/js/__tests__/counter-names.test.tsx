@@ -102,6 +102,7 @@ const show = () =>
             currency="PHP"
             methods={[]}
             names={['Ana']}
+            photoLimit={{ bytes: 10, message: 'Too large.' }}
             submitKey="k1"
         />,
     );

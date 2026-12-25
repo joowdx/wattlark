@@ -41,6 +41,7 @@ mod reconciliations;
 mod sale_lines;
 mod sale_payments;
 mod sales;
+mod service_photos;
 mod shifts;
 mod shop_icons;
 mod shop_statuses;
@@ -99,9 +100,10 @@ pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
     TogetherResource,
 };
-pub use sale_lines::{AppSaleLine, SaleLineResource, SalePartResource};
+pub use sale_lines::{AppSaleLine, AppSalePart, SaleLineResource, SalePartResource};
 pub use sale_payments::SalePaymentResource;
 pub use sales::{OrderRef, SaleResource, VoidInfo};
+pub use service_photos::ServicePhotoResource;
 pub use shifts::ShiftSummary;
 pub use shop_icons::{AppShopIcon, ShopIconResource, SignInShop};
 pub use shop_statuses::{ShopStatusResource, StatusState};

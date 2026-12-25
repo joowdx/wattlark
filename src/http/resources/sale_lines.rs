@@ -5,8 +5,9 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, SaleLine, SaleLinePart};
+use super::service_photos::PhotosBySold;
+use super::{MoneyResource, ServicePhotoResource};
+use crate::models::{CatalogueItem, ItemKind, NoPhoto, Sale, SaleLine, SaleLinePart};
 use crate::support::Money;
 
 #[derive(Clone, Debug, Serialize)]
@@ -20,6 +21,9 @@ pub struct SaleLineResource {
     pub quantity: i64,
     pub unit_price: MoneyResource,
     pub line_total: MoneyResource,
+    /// Why it has no photo although one was required (021).
+    pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<ServicePhotoResource>,
     /// What was in one package; empty for any other item.
     pub parts: Vec<SalePartResource>,
 }
@@ -33,6 +37,19 @@ pub struct SalePartResource {
     pub quantity: i64,
     /// The name of the choice it was picked in.
     pub choice: Option<String>,
+    pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<ServicePhotoResource>,
+}
+
+/// A [`SalePartResource`] for the app.
+#[derive(Debug, Serialize)]
+pub struct AppSalePart {
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    pub quantity: i64,
+    pub choice: Option<String>,
+    pub no_photo: Option<NoPhoto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -43,28 +60,35 @@ pub struct AppSaleLine {
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
+    pub no_photo: Option<NoPhoto>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub parts: Vec<SalePartResource>,
+    pub parts: Vec<AppSalePart>,
 }
 
 impl SaleLineResource {
     /// The lines of each of `sales`, in their order.
     pub(super) async fn of_sales(
-        sales: &[Uuid],
+        sales: &[Sale],
         currency: &str,
     ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
         let lines = SaleLine::query()
-            .filter(SaleLine::sale_id.is_in(sales.iter().copied()))
+            .filter(SaleLine::sale_id.is_in(sales.iter().map(|s| s.id)))
             .order_by(SaleLine::line_no)
             .get()
             .await?;
         let mut parts = SaleLinePart::by_line(SaleLinePart::of(&lines).await?);
+        let mut photos = PhotosBySold::of(sales).await?;
         let pictures = CatalogueItem::pictures(lines.iter().map(|l| l.item_id)).await?;
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
         let mut of_sale: HashMap<Uuid, Vec<Self>> = HashMap::new();
         for line in lines {
             let (icon, colour) = pictures.get(&line.item_id).cloned().unzip();
-            let parts = parts.remove(&line.id).unwrap_or_default();
+            let parts = parts.remove(&line.id).unwrap_or_default().into_iter();
+            let parts = parts.map(|part| {
+                let photos = photos.take(part.id);
+                SalePartResource::new(part, photos)
+            });
+            let parts = parts.collect();
             of_sale.entry(line.sale_id).or_default().push(Self {
                 item_id: line.item_id,
                 icon,
@@ -74,21 +98,38 @@ impl SaleLineResource {
                 quantity: line.quantity,
                 unit_price: money(line.unit_price_minor),
                 line_total: money(line.line_total_minor),
-                parts: parts.into_iter().map(Into::into).collect(),
+                no_photo: line.no_photo,
+                photos: photos.take(line.id),
+                parts,
             });
         }
         Ok(of_sale)
     }
 }
 
-impl From<SaleLinePart> for SalePartResource {
-    fn from(part: SaleLinePart) -> Self {
+impl SalePartResource {
+    fn new(part: SaleLinePart, photos: Vec<ServicePhotoResource>) -> Self {
         Self {
             item_id: part.item_id,
             item_name: part.item_name,
             item_kind: part.item_kind,
             quantity: part.quantity,
             choice: part.choice_name,
+            no_photo: part.no_photo,
+            photos,
+        }
+    }
+}
+
+impl From<SalePartResource> for AppSalePart {
+    fn from(part: SalePartResource) -> Self {
+        Self {
+            item_id: part.item_id,
+            item_name: part.item_name,
+            item_kind: part.item_kind,
+            quantity: part.quantity,
+            choice: part.choice,
+            no_photo: part.no_photo,
         }
     }
 }
@@ -102,7 +143,8 @@ impl From<SaleLineResource> for AppSaleLine {
             quantity: line.quantity,
             unit_price_minor: line.unit_price.minor,
             line_total_minor: line.line_total.minor,
-            parts: line.parts,
+            no_photo: line.no_photo,
+            parts: line.parts.into_iter().map(Into::into).collect(),
         }
     }
 }

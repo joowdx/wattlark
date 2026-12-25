@@ -40,6 +40,7 @@ pub mod receipt_photos;
 pub mod reconciliations;
 pub mod released_orders;
 pub mod sales;
+pub mod service_photos;
 pub mod sessions;
 pub mod setup;
 pub mod shift_closings;
@@ -50,6 +51,8 @@ pub mod shop_icons;
 pub mod shop_live_feeds;
 pub mod shop_statuses;
 pub mod shops;
+pub mod small_photos;
+pub mod smaller_photos;
 pub mod stock;
 pub mod stock_entries;
 pub mod stock_entry_reversals;
@@ -57,3 +60,14 @@ pub mod system;
 pub mod unpaid_orders;
 pub mod void_decisions;
 pub mod void_requests;
+
+use laravel::http::{IntoResponse, Response};
+use laravel::storage::Bytes;
+
+/// A photo, never kept by the browser: it shows what customers own and what they paid.
+fn jpeg(picture: Bytes) -> Response {
+    picture
+        .with_header("content-type", "image/jpeg")
+        .with_header("cache-control", "no-store")
+        .into_response()
+}

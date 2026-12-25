@@ -33,6 +33,8 @@ pub enum HeldContent {
         /// The number and the name on the bag of a wash or a dry.
         order_number: Option<i64>,
         name: Option<String>,
+        /// One was required, and the tablet sent none (021).
+        name_missing: bool,
         total: MoneyResource,
         lines: Vec<HeldSaleLine>,
     },

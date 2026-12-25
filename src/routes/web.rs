@@ -9,10 +9,10 @@ use crate::http::handlers::{
     method_sales, no_shift_sales, order_names, order_steps, orders, payment_code_readings,
     payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
     payment_undo_requests, phone_enrolments, phones, plug_enablements, plug_scans, plugs, queues,
-    receipt_photos, reconciliations, released_orders, sales, sessions, setup, shift_closings,
-    shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds, shop_statuses, shops,
-    stock, stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions,
-    void_requests,
+    receipt_photos, reconciliations, released_orders, sales, service_photos, sessions, setup,
+    shift_closings, shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds,
+    shop_statuses, shops, small_photos, smaller_photos, stock, stock_entries,
+    stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, audit_ok, enabled_only, loopback_only, owner_only, setup_done,
@@ -43,6 +43,9 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.get("/", home::show);
             route.post("/logout", sessions::destroy);
+            // The policy answers an attendant as if there were no such photo.
+            route.get("/photos/{service_photo}", service_photos::show);
+            route.get("/photos/{service_photo}/small", small_photos::show);
 
             // The owner's (003 research R12); attendants use the app instead (010 FR-023).
             route.middleware(owner_only).group(|route| {
@@ -92,6 +95,7 @@ pub fn routes(route: &mut Router) {
                 route.post("/shops/{shop}/scan", plug_scans::store);
                 route.post("/plugs/{plug}/enable", plug_enablements::store);
                 route.post("/plugs/{plug}/disable", plug_enablements::destroy);
+                route.post("/shops/{shop}/photos", smaller_photos::store);
                 route.get("/system", system::show);
                 route.post("/system/verify", audit_verifications::store);
 

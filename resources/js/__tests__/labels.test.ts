@@ -13,6 +13,7 @@ const labels: Labels = {
     machine_kinds: {},
     cycles: {},
     statuses: { no_reading: 'No reading', running: 'Running' },
+    photos: {} as Labels['photos'],
 };
 
 describe('labels', () => {

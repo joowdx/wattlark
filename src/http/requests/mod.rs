@@ -18,6 +18,7 @@ pub mod receipt_photos;
 pub mod reconciliations;
 pub mod records;
 pub mod sales;
+pub mod service_photos;
 pub mod sessions;
 pub mod setup;
 pub mod shifts;

@@ -156,6 +156,7 @@ const form = (...packages: CounterItem[]) => (
         currency="PHP"
         methods={[]}
         names={[]}
+        photoLimit={{ bytes: 10, message: 'Too large.' }}
         submitKey="k1"
     />
 );
@@ -316,6 +317,9 @@ describe('packages at the Counter', () => {
     });
 });
 
+/** Of a held line that asked for no photo. */
+const NOTHING = { photos: 0, no_photo: null, photo_missing: false };
+
 const part = (
     item_name: string,
     item_kind: SalePart['item_kind'],
@@ -326,6 +330,8 @@ const part = (
     item_kind,
     quantity: 1,
     choice,
+    no_photo: null,
+    photos: [],
 });
 const IN_FULL = [
     part('Wash', 'washer'),
@@ -345,6 +351,8 @@ const line = (
     quantity: 1,
     unit_price: money(minor),
     line_total: money(minor),
+    no_photo: null,
+    photos: [],
     parts,
 });
 const SALE: Sale = {
@@ -410,6 +418,7 @@ describe('what was in the packages of a sale', () => {
                 sale_id: null,
                 order_number: null,
                 name: null,
+                name_missing: false,
                 method: null,
                 reference: null,
                 ref_source: null,
@@ -424,7 +433,8 @@ describe('what was in the packages of a sale', () => {
                         name: 'Full',
                         quantity: 1,
                         unit_price: money(18_000),
-                        parts: IN_FULL,
+                        ...NOTHING,
+                        parts: IN_FULL.map((p) => ({ ...p, ...NOTHING })),
                     },
                 ],
             },

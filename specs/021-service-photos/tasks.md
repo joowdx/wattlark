@@ -214,28 +214,28 @@ photo belongs to that line of the sale.
 
 ### Server
 
-- [ ] T032 [P] [US2] Tests in `tests/f021_records.rs`: `f021_as2_1_…` a required photo without one and without a reason
+- [X] T032 [P] [US2] Tests in `tests/f021_records.rs`: `f021_as2_1_…` a required photo without one and without a reason
   is `422 photo_needed` with the line or part in `field`, and held when it waited; `f021_as2_4_…` up to 5, a sixth and
   the same one twice are `422`; `f021_as2_5_…` two lines of the same item, each with its own; `f021_as2_8_…` `camera`
   and `space` are kept with the line; one photo is enough for a quantity of 3; a package needs one for each item that
   asks; photos where none were asked are `422 invalid`; `before_ms` gives the time and its bounds are refused; sending
   the record twice makes no second photo
-- [ ] T033 [P] [US2] Tests in `tests/f021_sending.rs`, over `POST /service-photos`: each answer of
+- [X] T033 [P] [US2] Tests in `tests/f021_sending.rs`, over `POST /service-photos`: each answer of
   `contracts/attendant-api.md`; `f021_as2_7_…` a photo that comes days after its sale; the same picture on two lines is
   sent once; from a tablet that was removed and with nobody signed in; the fingerprint, the size and the pixels are
   checked; the small one is made; nothing is left on the disk when saving fails
-- [ ] T034 [US2] `src/models/service_photo.rs`: the photo, its file and the policy, per `data-model.md`
+- [X] T034 [US2] `src/models/service_photo.rs`: the photo, its file and the policy, per `data-model.md`
   `service_photos.position`, `service_photos.sha256`, `service_photos.taken_ms`, `service_photo_files.bytes`,
   `service_photo_files.small_bytes`, `service_photo_files.arrived_ms`. Needs T004
-- [ ] T035 [US2] The photos of a record: `photos` and `no_photo` in `src/http/requests/records/sales.rs`, the check in
+- [X] T035 [US2] The photos of a record: `photos` and `no_photo` in `src/http/requests/records/sales.rs`, the check in
   `src/actions/sale_asks.rs`, `photo_needed` in `src/actions/refusal.rs`, the rows saved with the lines by
   `src/actions/sale_photos.rs`, called from `src/actions/sales.rs`, per `data-model.md` `sale_lines.no_photo`,
   `sale_line_parts.no_photo`, `service_photos.sale_line_id`, `service_photos.sale_part_id`. The sale's history entry has
   the fingerprints and times. Needs T024, T032, T034
-- [ ] T036 [US2] The check of the history compares `tracked`, `no_photo` and `service_photos` with the sale's entry:
+- [X] T036 [US2] The check of the history compares `tracked`, `no_photo` and `service_photos` with the sale's entry:
   tests in `tests/f021_history.rs` for one changed, one missing and one added, and that no name and no picture is in an
   entry; then `src/services/sales_ledger/data.rs` and `entries.rs`. Needs T035
-- [ ] T037 [US2] A file arrives: `src/services/service_photos.rs` keeps both sizes on the disk,
+- [X] T037 [US2] A file arrives: `src/services/service_photos.rs` keeps both sizes on the disk,
   `src/actions/service_photos.rs` checks and saves, `src/http/handlers/api/attendant/service_photos.rs` and
   `src/routes/api.rs` take it as `receipt_photos` does. Needs T010, T011, T033, T035
 
@@ -271,28 +271,28 @@ photo belongs to that line of the sale.
 
 ### Counter
 
-- [ ] T046 [P] [US2] Tests in `tests/f021_counter_photos.rs`: `POST /shops/{shop}/smaller-photos` gives the smaller
+- [X] T046 [P] [US2] Tests in `tests/f021_counter_photos.rs`: `POST /shops/{shop}/photos` gives the smaller
   picture and keeps nothing; each refused file of `contracts/owner-web.md` with its words; a sale with photos keeps the
   files at once, checked again; a required one is needed or skipped, kept as `skipped`; 20 in a sale and 5 on a line;
   photos on an item that asks for none are refused with their words; an attendant and another shop are refused. Write
   first the one that posts two lines and a package part with places in `photos[]`: it shows that the framework reads
   such a form (research R9)
-- [ ] T047 [US2] `src/http/handlers/smaller_photos.rs` with its route in `src/routes/web.rs`; `photos[]` and
+- [X] T047 [US2] `src/http/handlers/smaller_photos.rs` with its route in `src/routes/web.rs`; `photos[]` and
   `skip_photo` in `src/http/requests/sales.rs`, the files as one list at the top of the form; the files kept after the
   sale is saved, by `src/actions/service_photos.rs`. Needs T025, T037, T046
-- [ ] T048 [P] [US2] Vitest in `resources/js/__tests__/counter-photos.test.tsx`: add, look, remove, skip, refused with
+- [X] T048 [P] [US2] Vitest in `resources/js/__tests__/counter-photos.test.tsx`: add, look, remove, skip, refused with
   the rest of the sale unchanged, Add another, and the places in `photos[]` after a line was removed; the preview has a
   `data:` address
-- [ ] T049 [US2] `resources/js/components/LinePhotos.tsx` in `SaleLineFields.tsx` and `SaleForm.tsx` of
+- [X] T049 [US2] `resources/js/components/LinePhotos.tsx` in `SaleLineFields.tsx` and `SaleForm.tsx` of
   `resources/js/components/`. The preview is read as `data:`, as in `IconField.tsx`: the content policy has no `blob:`.
   Needs T028, T047, T048
-- [ ] T050 [US2] The owner sees a line without its required photo: a test in `tests/f021_counter_photos.rs` and
+- [X] T050 [US2] The owner sees a line without its required photo: a test in `tests/f021_counter_photos.rs` and
   `resources/js/__tests__/sale-marks.test.tsx`; then `src/http/resources/sales.rs`, `src/http/resources/sale_lines.rs`
   and `resources/js/components/SaleMarks.tsx` for the list of sales, with the three signs of `contracts/owner-web.md`
   "An order and a sale". The same for a record that waits for the owner, with its photos and a name that is missing:
   `src/http/resources/held_contents.rs` (256 lines now) and `resources/js/components/HeldRecordCard.tsx`, with
   `resources/js/__tests__/held-photos.test.tsx`. Needs T035
-- [ ] T051 [US2] A browser test of `resources/js/pages/Counter.tsx` in `tests/browser_counter.rs`: a sale with a photo
+- [X] T051 [US2] A browser test of `resources/js/pages/Counter.tsx` in `tests/browser_counter.rs`: a sale with a photo
   from a file, an SVG refused, axe finds nothing, at 360 pixels too. Needs T049, T050
 
 **Checkpoint**: quickstart "US2, photos" steps 1 to 3, 5 and 6 and "The Counter" work on the tablet. Of step 4 the
@@ -306,29 +306,29 @@ to the shop only with Phase 6, which ends the keeping.
 **Independent test**: record a sale with two photos and open it as the owner: both are there with their time. After the
 time to keep them, neither can be found.
 
-- [ ] T052 [P] [US5] Tests in `tests/f021_showing.rs`: `f021_as5_1_…` each photo with its line and time, which is not
+- [X] T052 [P] [US5] Tests in `tests/f021_showing.rs`: `f021_as5_1_…` each photo with its line and time, which is not
   certain when that of the sale is not; `f021_as5_2_…` no route changes or removes one, and a file with one byte changed
   says so; `f021_as5_3_…` a photo still on the tablet, and Never when that tablet was removed, which becomes Here when
   it arrives after all; Missing; the two addresses with `no-store`; another shop, an attendant's session and nobody
   signed in get `404` or the sign-in page
-- [ ] T053 [P] [US5] Tests in `tests/f021_retention.rs`: `f021_as5_4_…` and `f021_sc007_…` both files are gone after 30
+- [X] T053 [P] [US5] Tests in `tests/f021_retention.rs`: `f021_as5_4_…` and `f021_sc007_…` both files are gone after 30
   days, the rows stay and the sale says how many it had; from the void; from the sale without an order; not while an
   order is unpaid or not collected; a file that cannot be removed is tried the next day; the folder of a shop with no
   files left is gone, and that of another shop stays; a photo that comes after its time is `410`
-- [ ] T054 [US5] The state of a photo as a pure function, and reading a file with its check, in
+- [X] T054 [US5] The state of a photo as a pure function, and reading a file with its check, in
   `src/services/service_photos.rs` (`data-model.md` "State of a photo"). Needs T037, T052
-- [ ] T055 [US5] Erase in `src/services/photo_retention.rs` with `src/services/settled.rs`, per `data-model.md`
+- [X] T055 [US5] Erase in `src/services/photo_retention.rs` with `src/services/settled.rs`, per `data-model.md`
   `service_photo_files.erased_ms`, and remove the folder of a shop with no files left; the daily run in `src/app.rs`
   says how many. Needs T026, T053, T054
-- [ ] T056 [US5] `src/http/handlers/service_photos.rs` with both routes in `src/routes/web.rs`, behind the policy; the
+- [X] T056 [US5] `src/http/handlers/service_photos.rs` with both routes in `src/routes/web.rs`, behind the policy; the
   photos of an opened sale and order in `src/http/resources/sale_lines.rs` and `src/http/resources/order_pages.rs`; the
   words of the states in `src/http/resources/labels/mod.rs`. Needs T054
-- [ ] T057 [P] [US5] Vitest in `resources/js/__tests__/service-photos.test.tsx`: `f021 AS5-1` small, large and the time,
+- [X] T057 [P] [US5] Vitest in `resources/js/__tests__/service-photos.test.tsx`: `f021 AS5-1` small, large and the time,
   with "Time not certain" when the sale has it; `f021 AS5-3` the words of each state; "2 photos, erased on 24 January";
   no button to replace or remove
-- [ ] T058 [US5] `resources/js/components/ServicePhotos.tsx`, in the opened sale of
+- [X] T058 [US5] `resources/js/components/ServicePhotos.tsx`, in the opened sale of
   `resources/js/components/SaleList.tsx` and in `resources/js/pages/Queue/Order.tsx`. Needs T056, T057
-- [ ] T059 [US5] A browser test in `tests/browser_service_photos.rs`: open a sale, make a photo large and close it with
+- [X] T059 [US5] A browser test in `tests/browser_service_photos.rs`: open a sale, make a photo large and close it with
   the keyboard, axe finds nothing, at 360 pixels too. Needs T058
 
 **Checkpoint**: quickstart "US5, looking back" and the whole of "US2, photos" step 4 work.

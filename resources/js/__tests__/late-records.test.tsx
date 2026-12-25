@@ -86,6 +86,9 @@ const peso = (minor: number): Money => ({
 const text = (el: Element = document.body) =>
     (el.textContent ?? '').replaceAll(/\s+/g, ' ');
 
+/** Of a line that asked for no photo. */
+const NOTHING = { photos: 0, no_photo: null, photo_missing: false };
+
 const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
     id: 'rec-1',
     kind: 'sale',
@@ -110,18 +113,21 @@ const held = (more: Partial<HeldRecordRow> = {}): HeldRecordRow => ({
         old_details: false,
         deleted_method: false,
         total: peso(9_000),
+        name_missing: false,
         lines: [
             {
                 name: 'Wash',
                 quantity: 1,
                 unit_price: peso(6_000),
                 parts: [],
+                ...NOTHING,
             },
             {
                 name: 'Soap',
                 quantity: 2,
                 unit_price: peso(1_500),
                 parts: [],
+                ...NOTHING,
             },
         ],
     },

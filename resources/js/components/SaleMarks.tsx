@@ -1,7 +1,8 @@
 import ReceiptPhoto from '@/components/ReceiptPhoto';
 import { Badge } from '@/components/ui/badge';
+import { NO_PHOTO } from '@/lib/labels';
 import { receiptPhotos } from '@/lib/routes';
-import type { SalePayment } from '@/types';
+import type { NoPhoto, SalePayment } from '@/types';
 
 /**
  * What the owner should know about a sale's payment and its receipt (015 AS7-2, AS8-4, AS8-5, AS8-8,
@@ -51,4 +52,21 @@ export default function SaleMarks({
             )}
         </div>
     );
+}
+
+type WithoutPhoto = { no_photo: NoPhoto | null };
+
+/** Why a line, or something in its package, has no photo although one was required (021). */
+export function LineMarks({
+    line,
+}: {
+    line: WithoutPhoto & { parts: WithoutPhoto[] };
+}) {
+    const reasons = [line, ...line.parts].flatMap((l) => l.no_photo ?? []);
+
+    return [...new Set(reasons)].map((reason) => (
+        <Badge key={reason} variant="outline" className="ml-2">
+            {NO_PHOTO[reason]}
+        </Badge>
+    ));
 }

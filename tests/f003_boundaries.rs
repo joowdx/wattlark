@@ -17,6 +17,9 @@ const OPEN_TO_ALL: [&str; 4] = [
     "/shops/{shop}/icon/{version}",
 ];
 
+/// They answer an attendant as if there were no such photo: `f021_fr017_only_the_owner_opens_a_photo_…`.
+const AS_NOT_FOUND: &str = "/photos/";
+
 /// `(method, uri)` of every route `route:list` reports.
 fn routes() -> Vec<(String, String)> {
     let out = Command::new(env!("CARGO_BIN_EXE_wattlark"))
@@ -126,8 +129,12 @@ async fn f003_sc004_every_owner_route_refuses_an_attendant(app: Application) {
             .collect::<Vec<_>>()
             .join("/");
         let status = send(&app, &method, &path, &p.ana).await;
+        let refused = match uri.starts_with(AS_NOT_FOUND) {
+            true => 404,
+            false => 403,
+        };
         assert_eq!(
-            status, 403,
+            status, refused,
             "{method} {uri} answered {status} to an attendant"
         );
         checked += 1;

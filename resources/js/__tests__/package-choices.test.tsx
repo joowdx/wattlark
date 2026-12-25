@@ -412,6 +412,7 @@ describe('a choice at the Counter', () => {
             currency="PHP"
             methods={[]}
             names={[]}
+            photoLimit={{ bytes: 10, message: 'Too large.' }}
             submitKey="k1"
         />
     );

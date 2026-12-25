@@ -164,6 +164,7 @@ impl Shoppe {
                 shown_minor: 1_500,
                 parts: Vec::new(),
                 asked: None,
+                taken: Default::default(),
             }],
             order_number: None,
             name: None,

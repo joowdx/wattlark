@@ -4,8 +4,9 @@ use super::NamedInput;
 use crate::actions::phone_records::Work;
 use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
+use crate::actions::sale_photos::{self, Taken};
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::{AskedFor, Asks, Payment, RefSource};
+use crate::models::{AskedFor, Asks, NoPhoto, Payment, RefSource};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -44,6 +45,9 @@ struct LineData {
     asks_photo: Option<Asks>,
     asks_name: Option<Asks>,
     tracked: Option<bool>,
+    photos: Option<Vec<TakenInput>>,
+    #[validate(one_of("camera", "space"))]
+    no_photo: Option<NoPhoto>,
 }
 
 /// One part of a package, with the pick for a choice.
@@ -56,6 +60,18 @@ struct PartData {
     asks_photo: Option<Asks>,
     asks_name: Option<Asks>,
     tracked: Option<bool>,
+    photos: Option<Vec<TakenInput>>,
+    #[validate(one_of("camera", "space"))]
+    no_photo: Option<NoPhoto>,
+}
+
+/// A photo taken for a line or a part. Its file comes later, on its own.
+#[laravel::input]
+struct TakenInput {
+    #[validate(required, regex(r"\A[0-9a-f]{64}\z"))]
+    sha256: String,
+    #[validate(required, min_value(0), max_value(86_400_000))]
+    before_ms: i64,
 }
 
 #[laravel::input]
@@ -104,6 +120,7 @@ impl From<LineData> for NewLine {
             shown_minor: line.shown_minor,
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
             asked: Some(asked(line.asks_photo, line.asks_name, line.tracked)),
+            taken: taken(line.photos, line.no_photo),
         }
     }
 }
@@ -114,6 +131,7 @@ impl From<PartData> for NewLinePart {
             item_id: part.item_id,
             quantity: part.quantity,
             asked: Some(asked(part.asks_photo, part.asks_name, part.tracked)),
+            taken: taken(part.photos, part.no_photo),
         }
     }
 }
@@ -124,6 +142,18 @@ fn asked(photo: Option<Asks>, name: Option<Asks>, tracked: Option<bool>) -> Aske
         photo: photo.unwrap_or(Asks::No),
         name: name.unwrap_or(Asks::No),
         tracked: tracked.unwrap_or(false),
+    }
+}
+
+fn taken(photos: Option<Vec<TakenInput>>, no_photo: Option<NoPhoto>) -> Taken {
+    let photos = photos.into_iter().flatten();
+    let photos = photos.map(|photo| sale_photos::NewPhoto {
+        sha256: photo.sha256,
+        before_ms: photo.before_ms,
+    });
+    Taken {
+        photos: photos.collect(),
+        no_photo,
     }
 }
 

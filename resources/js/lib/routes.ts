@@ -228,6 +228,18 @@ export const sales = {
     store: route('post', '/shops/{shop}/sales'),
 };
 
+export const servicePhotos = {
+    show: route('get', '/photos/{service_photo}'),
+};
+
+export const smallPhotos = {
+    show: route('get', '/photos/{service_photo}/small'),
+};
+
+export const smallerPhotos = {
+    store: route('post', '/shops/{shop}/photos'),
+};
+
 export const reconciliations = {
     index: route('get', '/shops/{shop}/reconciliations'),
 };

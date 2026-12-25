@@ -5,6 +5,7 @@
 #[path = "../f018_common/mod.rs"]
 pub mod f018;
 pub mod photos;
+pub mod shoes;
 
 use app::models::{CatalogueItem, ItemKind};
 use f018::f014::Kit;

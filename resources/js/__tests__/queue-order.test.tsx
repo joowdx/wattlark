@@ -101,6 +101,7 @@ const sale = {
         {
             item_name: 'Wash',
             item_kind: 'washer',
+            photos: [],
             quantity: 1,
             line_total: money(6_000, '₱60.00'),
             parts: [],

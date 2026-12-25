@@ -4,7 +4,9 @@ import type {
     ItemKind,
     Labels,
     MethodCode,
+    NoPhoto,
     SaleState,
+    ServicePhotoState,
     WriteOffReason,
 } from '@/types';
 
@@ -53,6 +55,10 @@ export function statusText(labels: Labels, code: string): string {
 export function cycleText(labels: Labels, code: string): string {
     return labels.cycles?.[code] ?? `Other (${code})`;
 }
+
+/** What became of a photo taken for a service (021). */
+export const servicePhotoText = (labels: Labels, state: ServicePhotoState) =>
+    labels.photos[state];
 
 /** "1 plug", "6 plugs". */
 export const counted = (count: number, one: string, many = `${one}s`) =>
@@ -115,6 +121,13 @@ export const WRITE_OFF_REASONS: Record<WriteOffReason, string> = {
     expired: 'Expired',
     shop_use: 'Shop use',
     other: 'Other',
+};
+
+/** Why a sold item has no photo although one was required (021). */
+export const NO_PHOTO: Record<NoPhoto, string> = {
+    camera: 'No photo: camera did not work',
+    space: 'No photo: tablet was full',
+    skipped: 'No photo: skipped',
 };
 
 /** The owner's answer to a void request. */

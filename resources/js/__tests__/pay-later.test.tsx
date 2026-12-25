@@ -232,6 +232,7 @@ describe('a sale to be paid later', () => {
                 currency="PHP"
                 methods={[]}
                 names={[]}
+                photoLimit={{ bytes: 10, message: 'Too large.' }}
                 submitKey="k1"
             />,
         );

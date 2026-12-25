@@ -24,6 +24,7 @@ pub fn routes(route: &mut Router) {
             route.post("/sessions/resumed", attendant::resumed_sessions::store);
             route.post("/contact", attendant::contacts::store);
             route.post("/receipt-photos", attendant::receipt_photos::store);
+            route.post("/service-photos", attendant::service_photos::store);
             route.middleware(audit_ok).group(|route| {
                 route.post("/records", attendant::records::store);
             });

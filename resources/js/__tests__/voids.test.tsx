@@ -109,6 +109,8 @@ const sale: Sale = {
             quantity: 1,
             unit_price: money(6_000),
             line_total: money(6_000),
+            no_photo: null,
+            photos: [],
             parts: [],
         },
     ],

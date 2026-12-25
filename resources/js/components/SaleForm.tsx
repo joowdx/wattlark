@@ -9,6 +9,7 @@ import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import SaleLineFields from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
 import { useSaleLines } from '@/hooks/useSaleLines';
+import type { PictureLimit } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
 import type { CounterItem, CounterMethod, Flash, OrderMade } from '@/types';
@@ -28,6 +29,7 @@ export default function SaleForm({
     items,
     methods,
     names,
+    photoLimit,
     submitKey,
     stopped = false,
 }: {
@@ -39,6 +41,7 @@ export default function SaleForm({
     methods: CounterMethod[];
     /** The customers' names of the orders in the queue. */
     names: string[];
+    photoLimit: PictureLimit;
     submitKey: string;
     stopped?: boolean;
 }) {
@@ -70,7 +73,7 @@ export default function SaleForm({
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
         name: (sale.asksName !== 'no' && d.name.trim()) || null,
-        lines: sale.sent(),
+        ...sale.sent(),
     }));
 
     const submit = (e: React.FormEvent) => {
@@ -133,11 +136,22 @@ export default function SaleForm({
                                 {sale.lines.map((line, i) => (
                                     <SaleLineFields
                                         key={line.key}
+                                        shopId={shopId}
                                         line={line}
                                         items={items}
                                         amount={moneyText(line.minor, currency)}
-                                        error={(field) =>
-                                            errors[`lines.${i}.${field}`]
+                                        error={(...field) =>
+                                            errors[
+                                                ['lines', i, ...field].join('.')
+                                            ]
+                                        }
+                                        photoLimit={photoLimit}
+                                        photosFull={sale.full}
+                                        onTake={(item, to) =>
+                                            sale.take(line.key, item, to)
+                                        }
+                                        onAddAnother={() =>
+                                            line.item && sale.addLine(line.item)
                                         }
                                         onQuantity={(quantity) =>
                                             sale.change(line.key, { quantity })
@@ -201,6 +215,7 @@ export default function SaleForm({
                                 stopped ||
                                 sale.lines.length === 0 ||
                                 !sale.picked ||
+                                !sale.photographed ||
                                 !(method || payBy === CASH || payBy === LATER)
                             }
                             aria-busy={processing || undefined}

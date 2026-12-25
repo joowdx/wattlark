@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
+use serde_json::Value;
 
 use super::data::{
     line_data, method_data, method_end_data, method_total_data, part_set_data, payment_data,
@@ -12,8 +13,8 @@ use super::data::{
 use super::entries::{Slot, slot};
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
-    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, Shift, ShiftMethodTotal,
-    VoidDecision, VoidRequest,
+    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, ServicePhoto, Shift,
+    ShiftMethodTotal, VoidDecision, VoidRequest,
 };
 use crate::services::ledger::{self, Entry, broken, unrecorded};
 
@@ -135,6 +136,11 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
         lines.entry(line.sale_id).or_default().push(line);
     }
     let mut parts = SaleLinePart::by_line(SaleLinePart::query().get().await?);
+    let mut photos: HashMap<Uuid, Vec<ServicePhoto>> = HashMap::new();
+    let taken = ServicePhoto::query().order_by(ServicePhoto::position);
+    for photo in taken.get().await? {
+        photos.entry(photo.sale_line_id).or_default().push(photo);
+    }
     for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
         let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
         let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
@@ -145,7 +151,12 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
             if let Some(part) = parts.iter().find(|part| !names(&entry, &line, part)) {
                 return Ok(Err(unrecorded("sale_line_parts", part.id)));
             }
-            listed.push((line.id, line_data(&line, &parts)));
+            let photos = photos.remove(&line.id).unwrap_or_default();
+            let data = line_data(&line, &parts, &photos);
+            if let Some(photo) = photos.iter().find(|p| !shows(&entry, &line, &parts, p)) {
+                return Ok(Err(unrecorded("service_photos", photo.id)));
+            }
+            listed.push((line.id, data));
         }
         found!(entry.lists("lines", "line_no", "sale_lines", listed));
     }
@@ -161,6 +172,26 @@ fn names(entry: &Entry, line: &SaleLine, part: &SaleLinePart) -> bool {
         .filter_map(|l| l["parts"].as_array())
         .flatten();
     parts.any(|p| p["part_no"] == part.part_no)
+}
+
+/// Whether the entry of a sale has a photo in the place of `photo`, with `line` or one of its `parts`.
+fn shows(entry: &Entry, line: &SaleLine, parts: &[SaleLinePart], photo: &ServicePhoto) -> bool {
+    let lines = entry.data["lines"].as_array().into_iter().flatten();
+    let mut lines = lines.filter(|l| l["line_no"] == line.line_no);
+    let part = parts
+        .iter()
+        .find(|part| Some(part.id) == photo.sale_part_id);
+    let has = |of: &Value| {
+        let mut photos = of["photos"].as_array().into_iter().flatten();
+        photos.any(|p| p["position"] == photo.position)
+    };
+    lines.any(|line| match part {
+        None => photo.sale_part_id.is_none() && has(line),
+        Some(part) => {
+            let mut parts = line["parts"].as_array().into_iter().flatten();
+            parts.any(|p| p["part_no"] == part.part_no && has(p))
+        }
+    })
 }
 
 async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {

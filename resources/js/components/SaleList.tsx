@@ -7,7 +7,8 @@ import OwnerMark from '@/components/OwnerMark';
 import { SoldContents } from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
-import SaleMarks from '@/components/SaleMarks';
+import ServicePhotos from '@/components/ServicePhotos';
+import SaleMarks, { LineMarks } from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -108,7 +109,17 @@ export default function SaleList({
                             <li key={i}>
                                 {line.quantity} × {line.item_name},{' '}
                                 {line.line_total.text}
+                                <LineMarks line={line} />
                                 <SoldContents parts={line.parts} />
+                                {[line, ...line.parts].map((sold, j) => (
+                                    <ServicePhotos
+                                        key={j}
+                                        photos={sold.photos}
+                                        item={sold.item_name}
+                                        certain={sale.time_certain}
+                                        tz={tz}
+                                    />
+                                ))}
                             </li>
                         ))}
                     </ul>

@@ -1,0 +1,65 @@
+//! The photos taken of what a customer left, for the owner (021 US5).
+
+use std::collections::HashMap;
+
+use laravel::str::Uuid;
+use serde::Serialize;
+
+use super::SaleResource;
+use crate::models::{Sale, ServicePhoto, ServicePhotoState};
+use crate::services::service_photos;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ServicePhotoResource {
+    pub id: Uuid,
+    /// As certain as the time of its sale.
+    pub taken_ms: i64,
+    pub state: ServicePhotoState,
+    pub erased_ms: Option<i64>,
+}
+
+/// The photos of some sales, each under the line, or the part of a package, that it shows.
+pub(super) struct PhotosBySold(HashMap<Uuid, Vec<ServicePhotoResource>>);
+
+impl PhotosBySold {
+    pub(super) async fn of(sales: &[Sale]) -> laravel::Result<Self> {
+        let mut by_sold: HashMap<Uuid, Vec<ServicePhotoResource>> = HashMap::new();
+        for listed in service_photos::listed(sales).await? {
+            let photo = listed.photo;
+            let sold = photo.sale_part_id.unwrap_or(photo.sale_line_id);
+            by_sold.entry(sold).or_default().push(ServicePhotoResource {
+                id: photo.id,
+                taken_ms: photo.taken_ms,
+                state: listed.state,
+                erased_ms: listed.erased_ms,
+            });
+        }
+        Ok(Self(by_sold))
+    }
+
+    /// Those of a line or part, in the order taken.
+    pub(super) fn take(&mut self, sold: Uuid) -> Vec<ServicePhotoResource> {
+        self.0.remove(&sold).unwrap_or_default()
+    }
+}
+
+impl SaleResource {
+    /// Reads the files of its photos, so that one changed after it arrived says so (AS5-2).
+    pub(super) async fn check_photos(&mut self) -> laravel::Result<()> {
+        let photos = ServicePhoto::of_sales([self.id]).await?.into_iter();
+        let photos: HashMap<Uuid, ServicePhoto> = photos.map(|p| (p.id, p)).collect();
+        let mut shown: Vec<&mut ServicePhotoResource> = Vec::new();
+        for line in &mut self.lines {
+            shown.extend(&mut line.photos);
+            shown.extend(line.parts.iter_mut().flat_map(|part| &mut part.photos));
+        }
+        shown.retain(|photo| photo.state == ServicePhotoState::Here);
+        for shown in shown {
+            if let Some(photo) = photos.get(&shown.id) {
+                let read = service_photos::large(photo).await?;
+                shown.state = read.map_or(ServicePhotoState::Missing, |(_, state)| state);
+            }
+        }
+        Ok(())
+    }
+}

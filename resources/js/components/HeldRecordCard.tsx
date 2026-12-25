@@ -11,7 +11,7 @@ import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
+import { NO_PHOTO, WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
 import { orderText } from '@/lib/queue';
 import { plainStepText } from '@/lib/queueSteps';
 import {
@@ -24,6 +24,7 @@ import {
 import type {
     HeldContent,
     HeldOrder,
+    HeldPhotos,
     HeldRecordRow,
     RecordKind,
     SalePayment,
@@ -157,7 +158,13 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
     }
 }
 
-function Content({ content }: { content: HeldContent }) {
+function Content({
+    content,
+    decided,
+}: {
+    content: HeldContent;
+    decided: boolean;
+}) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
 
     switch (content.type) {
@@ -192,6 +199,13 @@ function Content({ content }: { content: HeldContent }) {
                                 {l.quantity} × {l.name}, {l.unit_price.text}{' '}
                                 each
                                 <SoldContents parts={l.parts} />
+                                {[l, ...l.parts].map((sold, at) => (
+                                    <PhotosTaken
+                                        key={at}
+                                        sold={sold}
+                                        decided={decided}
+                                    />
+                                ))}
                             </li>
                         ))}
                     </ul>
@@ -200,6 +214,12 @@ function Content({ content }: { content: HeldContent }) {
                             Order {content.order_number}
                             {content.name && `, ${content.name}`}
                         </p>
+                    )}
+                    {content.order_number === null && content.name && (
+                        <p>Name on the bag: {content.name}</p>
+                    )}
+                    {content.name_missing && !decided && (
+                        <p>No name, though one was required</p>
                     )}
                     <p>{howPaid(content)}</p>
                     <SaleMarks sale={content} id={content.sale_id} />
@@ -265,6 +285,24 @@ function Content({ content }: { content: HeldContent }) {
     }
 }
 
+/** What a line or a part has of the photos it asked for. */
+function PhotosTaken({
+    sold: { photos, no_photo, photo_missing },
+    decided,
+}: {
+    sold: HeldPhotos;
+    decided: boolean;
+}) {
+    const words = [
+        photos > 0 &&
+            `${photos} ${photos === 1 ? 'photo' : 'photos'}${decided ? '' : ', not sent yet'}`,
+        no_photo && NO_PHOTO[no_photo],
+        photo_missing && 'No photo, though one was required',
+    ].find(Boolean);
+
+    return words && <span className="block pl-5">{words}</span>;
+}
+
 const howPaid = ({ payment, method, reference }: SalePayment) =>
     payment === 'later'
         ? 'Pay later'
@@ -325,7 +363,9 @@ export default function HeldRecordCard({ record }: { record: HeldRecordRow }) {
             >
                 <Reason record={record} />
             </p>
-            {record.content && <Content content={record.content} />}
+            {record.content && (
+                <Content content={record.content} decided={decision !== null} />
+            )}
             {record.raw && (
                 <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted p-3 font-mono text-sm break-all whitespace-pre-wrap">
                     {record.raw}

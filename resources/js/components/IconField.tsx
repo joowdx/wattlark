@@ -4,6 +4,7 @@ import ShopMark from '@/components/ShopMark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { PictureLimit } from '@/lib/linePhotos';
 import type { ShopIcon } from '@/types';
 
 type Background = ShopIcon['background'];
@@ -15,9 +16,6 @@ const BACKGROUNDS: { value: Background; label: string }[] = [
 ];
 
 const KINDS = 'image/svg+xml,image/png,image/jpeg,image/webp,image/avif';
-
-/** The largest file the server takes, and its words for a larger one. */
-export type IconLimit = { bytes: number; message: string };
 
 type IconDraft = ReturnType<typeof useIconDraft>;
 
@@ -88,7 +86,7 @@ export default function IconField({
     onError,
 }: {
     draft: IconDraft;
-    limit: IconLimit;
+    limit: PictureLimit;
     error?: string;
     /** A file refused before it is sent; null when an earlier refusal no longer counts. */
     onError: (message: string | null) => void;

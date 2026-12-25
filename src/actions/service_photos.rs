@@ -1,0 +1,84 @@
+//! The file of a photo that a sale names: from the tablet it arrives after the sale (021 FR-009, FR-016),
+//! and at the Counter it comes with it.
+
+use laravel::storage::Bytes;
+
+use super::Refusal;
+use super::receipt_photos::{Delivery, no_sale, not_needed};
+use crate::models::{Phone, Sale, ServicePhoto};
+use crate::services::service_photos;
+use crate::services::settled::{self, KEPT_MS};
+use crate::support::pictures::photo;
+use crate::support::sha256_hex;
+
+/// A photo as light as one from a tablet, with the small one for lists.
+pub struct LightPhoto {
+    pub sha256: String,
+    large: Bytes,
+    small: Bytes,
+}
+
+impl LightPhoto {
+    /// None when `large` is not a light photo.
+    pub async fn read(large: Bytes) -> Option<Self> {
+        let small = photo::small(large.to_vec()).await?.into();
+        let sha256 = sha256_hex(&large);
+        Some(Self {
+            sha256,
+            large,
+            small,
+        })
+    }
+}
+
+/// Keeps the files that came with `sale`, each for every line it was taken for.
+pub async fn keep(sale: &Sale, files: Vec<LightPhoto>, now_ms: i64) -> laravel::Result<()> {
+    let photos = ServicePhoto::of_sales([sale.id]).await?;
+    for file in files {
+        let of_file = photos.iter().filter(|photo| photo.sha256 == file.sha256);
+        let of_file: Vec<ServicePhoto> = of_file.cloned().collect();
+        service_photos::keep(&of_file, file.large, file.small, now_ms).await?;
+    }
+    Ok(())
+}
+
+/// Stores `large` for every photo with its fingerprint in the sale that `phone` recorded under `key`.
+pub async fn store(
+    phone: &Phone,
+    key: &str,
+    large: Bytes,
+    now_ms: i64,
+) -> laravel::Result<Delivery> {
+    let Some(sale) = Sale::recorded_on(phone.id, key).await? else {
+        return Err(no_sale(phone, key).await?);
+    };
+    if is_over(&sale, now_ms).await? {
+        return Err(not_needed());
+    }
+    let sha256 = sha256_hex(&large);
+    let mut photos = ServicePhoto::of_sales([sale.id]).await?;
+    photos.retain(|photo| photo.sha256 == sha256);
+    if photos.is_empty() {
+        return Err(differs("This is not a photo the sale was recorded with."));
+    }
+    let Some(file) = LightPhoto::read(large).await else {
+        return Err(differs("This is not a photo from the app."));
+    };
+    let new = service_photos::keep(&photos, file.large, file.small, now_ms).await?;
+    Ok(if new {
+        Delivery::Stored
+    } else {
+        Delivery::Known
+    })
+}
+
+/// Whether the photos of `sale` would be erased by now.
+async fn is_over(sale: &Sale, now_ms: i64) -> laravel::Result<bool> {
+    let settled = settled::since(&[sale.id]).await?;
+    let settled_ms = settled.get(&sale.id);
+    Ok(settled_ms.is_some_and(|ms| ms + KEPT_MS <= now_ms))
+}
+
+fn differs(message: &str) -> laravel::Error {
+    Refusal::conflict("photo_differs", "photo", message)
+}

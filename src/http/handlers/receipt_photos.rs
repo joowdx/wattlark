@@ -18,9 +18,5 @@ pub async fn show(
 
 pub(super) async fn jpeg(receipt: Receipt<'_>) -> laravel::Result<Response> {
     let photo = receipt_photos::shown(&receipt, now_ms()).await?;
-    Ok(photo
-        .or_abort(404)?
-        .with_header("content-type", "image/jpeg")
-        .with_header("cache-control", "no-store")
-        .into_response())
+    Ok(super::jpeg(photo.or_abort(404)?))
 }

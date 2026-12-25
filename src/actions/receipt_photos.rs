@@ -50,7 +50,7 @@ pub async fn store(
 
 /// Why there is no sale: its record was refused or came before a rebuild, or did not arrive or is
 /// still held.
-async fn no_sale(phone: &Phone, key: &str) -> laravel::Result<laravel::Error> {
+pub(super) async fn no_sale(phone: &Phone, key: &str) -> laravel::Result<laravel::Error> {
     let record = phone_records::known(phone.id, key).await?;
     let unneeded = match record {
         Some(record) => HeldDecision::refused(record.id).await?,
@@ -64,7 +64,7 @@ async fn no_sale(phone: &Phone, key: &str) -> laravel::Result<laravel::Error> {
     })
 }
 
-fn not_needed() -> laravel::Error {
+pub(super) fn not_needed() -> laravel::Error {
     let message = "The photo of this sale is not needed.";
     Refusal::error(StatusCode::GONE, "not_needed", None, message)
 }

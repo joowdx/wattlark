@@ -6,8 +6,8 @@ import {
     within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import SaleMarks from '@/components/SaleMarks';
-import type { Money, PhotoState, SalePayment } from '@/types';
+import SaleMarks, { LineMarks } from '@/components/SaleMarks';
+import type { Money, NoPhoto, PhotoState, SalePayment } from '@/types';
 
 // What the owner sees of a sale's number and receipt (015 US8, contracts/owner-web.md "A sale").
 
@@ -120,5 +120,34 @@ describe('the marks of a sale', () => {
     it('f015 shows nothing for cash', () => {
         const { container } = show(cash);
         expect(container.childElementCount).toBe(0);
+    });
+});
+
+describe('the marks of a line', () => {
+    const line = (no_photo: NoPhoto | null, parts: (NoPhoto | null)[] = []) =>
+        render(
+            <LineMarks
+                line={{ no_photo, parts: parts.map((p) => ({ no_photo: p })) }}
+            />,
+        );
+
+    it.each([
+        ['camera', 'No photo: camera did not work'],
+        ['space', 'No photo: tablet was full'],
+        ['skipped', 'No photo: skipped'],
+    ] as const)(
+        'f021 AS2-8 say why a required photo is missing: %s',
+        (reason, words) => {
+            line(reason);
+            expect(screen.getByText(words)).toBeTruthy();
+            cleanup();
+            line(null, [null, reason]);
+            expect(screen.getByText(words)).toBeTruthy();
+        },
+    );
+
+    it('f021 AS2-3 are not there when nothing is missing', () => {
+        const { container } = line(null, [null]);
+        expect(container.innerHTML).toBe('');
     });
 });
