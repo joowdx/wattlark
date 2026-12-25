@@ -113,6 +113,14 @@ class SoldSheetTest {
     }
 
     @Test
+    fun f021_as4_6_the_name_is_said_of_a_sale_without_an_order_too() = runTest(timeout = 20.seconds) {
+        shop.hasInQueue(order("o28", 28, "Ana Cruz"))
+
+        assertEquals("Ben", soldOf(WASHED.copy(order = null, name = "Ben")).bagName)
+        assertEquals("as it is on the order now", "Ana Cruz", soldOf(WASHED.copy(name = "Ana")).bagName)
+    }
+
+    @Test
     fun f018_as4_3_each_state_of_the_sale_and_of_its_payment() = runTest(timeout = 20.seconds) {
         SaleState.entries.forEach { assertEquals(it, soldOf(WASHED.copy(state = it)).state) }
         val unpaid = WASHED.copy(payment = Payment.Later, method = null, reference = null, paid = PaidWhen.NotPaid)

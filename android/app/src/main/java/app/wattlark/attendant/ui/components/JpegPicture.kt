@@ -17,11 +17,14 @@ fun rememberPicture(jpeg: ByteArray): ImageBitmap? =
 @Composable
 fun rememberPicture(jpeg: ByteArray, atLeast: Dp): ImageBitmap? {
     val pixels = with(LocalDensity.current) { atLeast.roundToPx() }
-    return remember(jpeg, pixels) {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)
-        options.inSampleSize = (minOf(options.outWidth, options.outHeight) / pixels).coerceAtLeast(1).takeHighestOneBit()
-        options.inJustDecodeBounds = false
-        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.asImageBitmap()
-    }
+    return remember(jpeg, pixels) { pictureOf(jpeg, pixels) }
+}
+
+/** The same with [pixels], for where it is not drawn yet. */
+fun pictureOf(jpeg: ByteArray, pixels: Int): ImageBitmap? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)
+    options.inSampleSize = (minOf(options.outWidth, options.outHeight) / pixels).coerceAtLeast(1).takeHighestOneBit()
+    options.inJustDecodeBounds = false
+    return BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.asImageBitmap()
 }

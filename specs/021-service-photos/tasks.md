@@ -393,23 +393,23 @@ Services, start it, finish it and release it, and see it on top of Released.
 
 ### Tablet
 
-- [ ] T071 [P] [US4] Unit tests in `$UNIT/queue/OrderReplayTest.kt` over the new cases of T061, and in
+- [X] T071 [P] [US4] Unit tests in `$UNIT/queue/OrderReplayTest.kt` over the new cases of T061, and in
   `$UNIT/queue/ShownQueueTest.kt` and `$UNIT/queue/QueueViewModelTest.kt`: `f021_as4_1_…` to `f021_as4_4_…` offline as
   well; `f021_as4_8_…` which photos are there without a connection; `f021_as4_9_…`; `f021_as4_10_…` and `f021_as4_11_…`
   from what the tablet knows; `f021_as4_12_…`; an order released on another tablet moves; the number on the tab counts
   an order once; the search finds an order in either part and in Released, whichever is chosen, and says which part;
   what is left when an order with services is released early
-- [ ] T072 [US4] The replay and the steps in `$APP/queue/OrderReplay.kt`, `ShownQueue.kt`, `OrderEdits.kt` and
+- [X] T072 [US4] The replay and the steps in `$APP/queue/OrderReplay.kt`, `ShownQueue.kt`, `OrderEdits.kt` and
   `SoldItems.kt`, `$APP/records/Entry.kt` and `$APP/api/Orders.kt`; a sale of only tracked services takes a number and
   can be paid later in `$APP/ui/sale/SaleViewModel.kt`. Needs T042, T061, T062, T066, T071
-- [ ] T073 [US4] `$APP/photos/SmallPhotos.kt`: small ones of the orders in the lists are kept sealed and go with their
+- [X] T073 [US4] `$APP/photos/SmallPhotos.kt`: small ones of the orders in the lists are kept sealed and go with their
   order, the tablet's own are there at once, and large ones are loaded when opened (research R18). Tests in
   `$UNIT/photos/SmallPhotosTest.kt`, with `f021_sc007_…` for the tablet: connected, gone with the order; not connected,
   gone 90 days after the sale, and loaded again when the order is still there at the next connection. Needs T040, T072
-- [ ] T074 [US4] `$APP/ui/components/ServicePhotos.kt` in the opened order (`$APP/ui/queue/OrderSheet.kt`) and in the
+- [X] T074 [US4] `$APP/ui/components/ServicePhotos.kt` in the opened order (`$APP/ui/queue/OrderSheet.kt`) and in the
   sheet of a sale (`$APP/ui/shift/SoldSheet.kt`), with each state of `contracts/app-ui.md` "An order, and the sheet of a
   sale". Needs T073
-- [ ] T075 [US4] Laundry and Services, the rows with their buttons, and Released in `$APP/ui/queue/QueueScreen.kt`,
+- [X] T075 [US4] Laundry and Services, the rows with their buttons, and Released in `$APP/ui/queue/QueueScreen.kt`,
   `OrderRow.kt`, `StageName.kt` and a new `ReleasedGroup.kt`; what they show in `$APP/ui/queue/QueueScreenState.kt`,
   because `QueueViewModel.kt` is long already. The search over both parts and Released, with the part on each row found.
   The other places that say a stage: `OrderStatus.kt`, `OrderSheet.kt` and `ReleaseSheet.kt` of `$APP/ui/queue/`, as in

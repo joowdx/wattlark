@@ -32,6 +32,9 @@ data class ShownOrder(val order: Order, val now: OrderNow, val machines: List<Lo
     /** What the machine that it is in does; null when nobody knows. */
     fun loadOf(run: RunNow): Load? = machines.find { it.run == run.run }
 
+    /** The step that released it; its reason is there when it was early or offline. */
+    val release: OrderEntry? get() = (now.laundry ?: now.services)?.undoesNext?.takeIf { it.step == QueueStep.Released }
+
     fun which(entry: OrderEntry) = if (entry.key in unsent) Which(key = entry.key) else Which(id = entry.id)
 
     /** By how its number starts, or by any part of its name, as on the web. */

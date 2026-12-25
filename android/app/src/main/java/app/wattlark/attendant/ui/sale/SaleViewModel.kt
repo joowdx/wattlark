@@ -8,8 +8,10 @@ import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
+import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ReadReceipt
 import app.wattlark.attendant.photos.ReceiptPhoto
+import app.wattlark.attendant.queue.soldItems
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
@@ -158,7 +160,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun payCash() = pay { cash() }
 
-    /** Only an order can be paid later: its clothes stay until then (014 AS8-2). */
+    /** Only an order can be paid later: what was brought stays until then (014 AS8-2, 021 AS4-7). */
     fun payLater() = pay { if (_state.value.makesOrder) later() else this }
 
     /** A line removed before stays out: the customer may already scan the total. The name is typed before that. */
@@ -244,7 +246,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 
-    private fun Entry.SaleMade.newOrder() = number?.let { NewOrder(it, name, totalMinor.takeIf { paid == Paid.Later }) }
+    private fun Entry.SaleMade.newOrder() = number?.let {
+        NewOrder(it, name, totalMinor.takeIf { paid == Paid.Later }, laundry = soldItems.any { sold -> sold.kind.machine != null })
+    }
 
     private fun SaleScreenState.with(item: CatalogueItem): SaleScreenState {
         val one = catalogue?.lineOf(item)?.copy(id = lines.maxOfOrNull { it.id }?.inc() ?: 0) ?: return this

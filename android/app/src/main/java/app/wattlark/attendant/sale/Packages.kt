@@ -43,7 +43,7 @@ data class DraftLine(
     val key: String get() = if (askingItems.any { it.asksPhoto }) "$id $itemAndPicks" else itemAndPicks
     internal val itemAndPicks: String get() = (listOf(item.id) + parts.filter { it.choice != null }.map { it.pickedId.orEmpty() }).joinToString(" ")
     val totalMinor: Long get() = item.priceMinor * quantity
-    val makesOrder: Boolean get() = item.kind.machine != null || parts.any { it.item?.kind?.machine != null }
+    val makesOrder: Boolean get() = item.makesOrder || parts.any { it.item?.makesOrder == true }
 
     /** The first choice whose product is gone. */
     val missingPick: String? get() = parts.firstOrNull { it.item == null }?.name
@@ -93,6 +93,9 @@ data class DraftLine(
     private fun List<DraftPart>.bySlot(): Map<Any?, DraftPart> =
         groupBy { it.slot }.mapValues { (_, same) -> same.first().copy(quantity = same.sumOf { it.quantity }) }
 }
+
+/** Washes, dries and tracked services are followed in the queue until they are fetched. */
+private val CatalogueItem.makesOrder get() = kind.machine != null || tracked
 
 /** What the owner changed in a package while it was in the sale. */
 sealed interface PackageChange {
@@ -153,8 +156,22 @@ fun DraftLine.sold(nowMs: Long) = Entry.SaleMade.Line(
     asksName = item.asksName,
     photos = photos.sold(nowMs),
     noPhoto = photos.noPhoto,
+    icon = item.icon,
+    colour = item.colour,
 )
 
 private fun DraftPart.sold(nowMs: Long) = item?.let {
-    Entry.SaleMade.Part(Ref(it.id, it.name), it.kind, quantity, choice, it.tracked, it.asksPhoto, it.asksName, photos.sold(nowMs), photos.noPhoto)
+    Entry.SaleMade.Part(
+        item = Ref(it.id, it.name),
+        kind = it.kind,
+        quantity = quantity,
+        choice = choice,
+        tracked = it.tracked,
+        asksPhoto = it.asksPhoto,
+        asksName = it.asksName,
+        photos = photos.sold(nowMs),
+        noPhoto = photos.noPhoto,
+        icon = it.icon,
+        colour = it.colour,
+    )
 }

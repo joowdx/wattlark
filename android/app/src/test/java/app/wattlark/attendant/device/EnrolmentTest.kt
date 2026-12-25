@@ -91,6 +91,7 @@ class EnrolmentTest {
             PhotoFiles(File(folder.root, "photos"), PlainCipher),
             records,
             PhotoFiles(File(folder.root, "service-photos"), PlainCipher),
+            PhotoFiles(File(folder.root, "small-photos"), PlainCipher),
             tablet,
             PlainPinKey(),
             appVersion = 3,

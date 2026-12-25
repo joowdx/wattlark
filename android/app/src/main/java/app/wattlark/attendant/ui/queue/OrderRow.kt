@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,47 +26,76 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
-import app.wattlark.attendant.queue.unmarked
+import app.wattlark.attendant.queue.services
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.LocalTablet
 
-/** One control: the number, the name, where the clothes are and what is still owed. */
+/**
+ * The number, the name, how it is and what is still owed, all one control. [part] is the list that it is in; one that
+ * was sought says where it is found when there are two lists ([saysWhere]). In the services its next step is a button of its own.
+ */
 @Composable
-fun OrderRow(order: ShownOrder, shop: Shop, nowMs: Long, onOpen: () -> Unit) {
-    val names = soldNames(order, order.now.unmarked)
-    val lines = statusLines(order, nowMs, shop.timeZone)
+fun OrderRow(order: ShownOrder, part: QueuePart?, shop: Shop, nowMs: Long, photos: ShownPhotos, saysWhere: Boolean, onOpen: () -> Unit, onServe: () -> Unit) {
+    val said = orderWords(order, part, shop, nowMs)
+    val where = if (saysWhere) order.parts.map { stringResource(it.label) }.joinToString(stringResource(R.string.part_and)) else null
+    val services = if (part == QueuePart.Laundry) emptyList() else order.order.services
+    val pictures = services.photosToShow.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.queue_photos, it, it) }
     val warnings = moneyLines(order, shop.currency) + listOfNotNull(stringResource(R.string.sale_state_waiting).takeIf { order.unsent.isNotEmpty() })
-    val stage = order.now.stage.takeUnless { it == Stage.Released }
-    val spoken = listOfNotNull(
-        stringResource(R.string.order_spoken, order.order.number),
-        order.order.name,
-        stage?.let { stringResource(it.label).lowercase() },
-    ) + names + lines.map { it.spoken } + warnings
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpen)
-            .semantics { contentDescription = spoken.joinToString(", ") }
-            .heightIn(min = 64.dp)
-            .padding(horizontal = ScreenMargin, vertical = 8.dp),
-    ) {
-        Text(
-            order.order.number.toString(),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.widthIn(min = 52.dp).clearAndSetSemantics {},
-        )
-        Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
-            order.order.name?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-            if (names.isNotEmpty()) TwoLines(names)
-            lines.forEach { Text(it.shown, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
-            warnings.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
+    val spoken = listOfNotNull(stringResource(R.string.order_spoken, order.order.number), order.order.name, where) + said.spoken + warnings + listOfNotNull(pictures)
+    WithService(order.takeIf { part == QueuePart.Services }, onServe) { modifier ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onOpen)
+                .semantics { contentDescription = spoken.joinToString(", ") }
+                .heightIn(min = 64.dp)
+                .padding(horizontal = ScreenMargin, vertical = 8.dp),
+        ) {
+            Text(
+                order.order.number.toString(),
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.widthIn(min = NumberWidth).clearAndSetSemantics {},
+            )
+            Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
+                order.order.name?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                where?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryOnColor) }
+                if (said.names.isNotEmpty()) TwoLines(said.names)
+                said.lines.forEach { Text(it.shown, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
+                warnings.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
+            }
+            if (services.isNotEmpty()) ServicePicture(services, photos, Modifier.clearAndSetSemantics {})
         }
     }
 }
+
+private val NumberWidth = 52.dp
+
+/** The next step of the services of [order]: at the end of [row] on a tablet, and otherwise below its text. */
+@Composable
+private fun WithService(order: ShownOrder?, onServe: () -> Unit, row: @Composable (Modifier) -> Unit) {
+    val next = order?.nextService
+    when {
+        next == null -> row(Modifier)
+        LocalTablet.current && !largeFont() -> Row(verticalAlignment = Alignment.CenterVertically) {
+            row(Modifier.weight(1f))
+            ServiceButton(order, next, onServe, Modifier.padding(end = ScreenMargin).widthIn(min = 144.dp))
+        }
+        else -> Column {
+            row(Modifier)
+            ServiceButton(order, next, onServe, Modifier.padding(start = ScreenMargin + NumberWidth + 16.dp, end = ScreenMargin, bottom = 8.dp))
+        }
+    }
+}
+
+/** An order is once in the queue; a released one may have a number that is in use again. */
+internal val ShownOrder.rowKey: Any get() = if (now.stage == Stage.Released) "released ${order.id}" else order.number
 
 /** As many of [names] as have room in two lines, and then how many more there are. */
 @Composable

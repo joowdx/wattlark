@@ -55,7 +55,7 @@ sealed interface Paid {
         val photo: PhotoNote? = null,
     ) : Paid
 
-    /** Not yet: the order is paid when the clothes are fetched. */
+    /** Not yet: the order is paid when it is fetched. */
     @Serializable
     @SerialName("later")
     data object Later : Paid
@@ -126,7 +126,7 @@ sealed interface Entry {
         val shift: Which,
         val paid: Paid,
         val lines: List<Line>,
-        /** Of its order, which a sale with a wash or a dry makes. */
+        /** Of its order, which a sale with a wash, a dry or a tracked service makes. */
         val number: Long? = null,
         /** On the bag, also without an order. */
         val name: String? = null,
@@ -145,10 +145,17 @@ sealed interface Entry {
             val photos: List<SoldPhoto> = emptyList(),
             /** Why there is none, when one is required. */
             val noPhoto: NoPhoto? = null,
+            /** The picture of its item, for the screens until the server has the sale. */
+            val icon: String? = null,
+            val colour: Int? = null,
         ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
-                get() = if (kind == ItemKind.Package) parts.map { it.copy(quantity = it.quantity * quantity) } else listOf(Part(item, kind, quantity, tracked = tracked))
+                get() = if (kind == ItemKind.Package) {
+                    parts.map { it.copy(quantity = it.quantity * quantity) }
+                } else {
+                    listOf(Part(item, kind, quantity, tracked = tracked, photos = photos, icon = icon, colour = colour))
+                }
         }
 
         /** What is in one package. */
@@ -163,6 +170,8 @@ sealed interface Entry {
             val asksName: Asks = Asks.No,
             val photos: List<SoldPhoto> = emptyList(),
             val noPhoto: NoPhoto? = null,
+            val icon: String? = null,
+            val colour: Int? = null,
         )
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }

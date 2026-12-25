@@ -1,10 +1,13 @@
 package app.wattlark.attendant.queue
 
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.records.Entry
 
@@ -14,8 +17,11 @@ import app.wattlark.attendant.records.Entry
 val Entry.SaleMade.soldItems: List<SoldItem>
     get() = lines.flatMap { line ->
         val inPackage = line.item.name.takeIf { line.kind == ItemKind.Package }
-        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage, it.tracked) }
+        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage, it.tracked, it.icon, it.colour, it.photos.shown) }
     }
+
+/** As the server gives them once it has the sale. */
+val List<SoldPhoto>.shown: List<ItemPhoto> get() = map { ItemPhoto(sha256 = it.sha256, state = PhotoState.Waiting) }
 
 /** A name for each wash, or each dry, in the order of their numbers. */
 fun List<SoldItem>.runNames(kind: MachineKind): List<String> =
@@ -46,7 +52,14 @@ val ShownOrder.nextByName: List<NamedRuns>
 data class Bought(val inPackage: String?, val items: List<SoldItem>)
 
 val List<SoldItem>.boughtTogether: List<Bought>
-    get() = groupBy { it.inPackage }.map { (inPackage, items) ->
-        val same = items.groupBy { it.kind to it.name }.values
-        Bought(inPackage, same.map { it.first().copy(quantity = it.sumOf(SoldItem::quantity)) })
-    }
+    get() = groupBy { it.inPackage }.map { (inPackage, items) -> Bought(inPackage, items.sameTogether()) }
+
+/** The services that are followed in the queue, each name once. */
+val Order.services: List<SoldItem> get() = items.filter { it.tracked }.sameTogether()
+
+/** Those that are not finished yet. */
+val ShownOrder.unfinishedServices: List<SoldItem>
+    get() = if (now.services?.stage in listOf(Stage.ToDo, Stage.InProgress)) order.services else emptyList()
+
+private fun List<SoldItem>.sameTogether(): List<SoldItem> =
+    groupBy { it.kind to it.name }.values.map { it.first().copy(quantity = it.sumOf(SoldItem::quantity), photos = it.flatMap(SoldItem::photos)) }

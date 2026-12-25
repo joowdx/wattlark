@@ -32,7 +32,7 @@ import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 
-/** After a sale with a wash or a dry: the number to write on the bag, read from an arm's length (014 AS1-2). */
+/** After a sale that makes an order: the number to write on the bag, read from an arm's length (014 AS1-2). */
 @Composable
 fun OrderNumberScreen(sale: RecordedSale, order: NewOrder, currency: String, onPutIn: () -> Unit, onLeave: () -> Unit) {
     BackHandler(onBack = onLeave)
@@ -64,8 +64,12 @@ fun OrderNumberScreen(sale: RecordedSale, order: NewOrder, currency: String, onP
             Recorded(sale, currency)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) {
-            WideButton(stringResource(R.string.order_put_in_machine), onPutIn)
-            OutlinedPill(stringResource(R.string.order_leave), onLeave, Modifier.fillMaxWidth())
+            if (order.laundry) {
+                WideButton(stringResource(R.string.order_put_in_machine), onPutIn)
+                OutlinedPill(stringResource(R.string.order_leave), onLeave, Modifier.fillMaxWidth())
+            } else {
+                WideButton(stringResource(R.string.order_leave), onLeave)
+            }
         }
     }
 }

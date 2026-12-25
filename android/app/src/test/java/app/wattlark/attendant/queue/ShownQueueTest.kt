@@ -3,18 +3,21 @@ package app.wattlark.attendant.queue
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.Load
 import app.wattlark.attendant.api.LoadState
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.OrderVoid
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Cached
@@ -282,6 +285,119 @@ class ShownQueueTest {
         assertEquals(emptyList<String>(), found("ben"))
     }
 
+    @Test
+    fun f021_as4_1_a_sale_of_only_a_tracked_service_is_an_order_to_do() = runTest {
+        away.value = true
+        made(sold(number = 30, name = "Rico", lines = listOf(shoes, ironing)))
+
+        val order = order(30)
+
+        assertEquals(Stage.ToDo to Stage.ToDo, order.now.stage to order.now.services?.stage)
+        assertNull("it has no laundry", order.now.laundry)
+        assertEquals("Rico", order.order.name)
+    }
+
+    @Test
+    fun f021_as4_2_its_steps_go_on_and_back_without_the_server() = runTest {
+        away.value = true
+        val order = Which(key = made(sold(number = 30, lines = listOf(shoes))))
+
+        made(marked(order, Mark(QueueStep.Started)))
+        assertEquals(Stage.InProgress, order(30).now.stage)
+        val finished = made(marked(order, Mark(QueueStep.Finished)))
+        assertEquals(Stage.Ready, order(30).now.stage)
+
+        made(Entry.StepUndone(order, after = null, undoes = Which(key = finished)))
+        assertEquals(Stage.InProgress, order(30).now.stage)
+        made(marked(order, Mark(QueueStep.Finished)))
+        made(marked(order, Mark(QueueStep.Released)))
+
+        assertEquals("Ana", shown.orders.first().released.first().release?.by)
+    }
+
+    @Test
+    fun f021_as4_3_a_wash_and_shoes_are_one_order_with_a_stage_for_each() = runTest {
+        away.value = true
+        val order = Which(key = made(sold(number = 30, lines = listOf(washed, shoes))))
+
+        made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
+        made(marked(order, Mark(QueueStep.Started)))
+        made(marked(order, Mark(QueueStep.Finished)))
+
+        val now = order(30).now
+        assertEquals(Stage.Washing to Stage.Ready, now.laundry?.stage to now.services?.stage)
+        assertEquals("the part with the most left to do", Stage.Washing, now.stage)
+    }
+
+    @Test
+    fun f021_as4_3_the_last_step_of_each_part_can_be_taken_back() = runTest {
+        away.value = true
+        val order = Which(key = made(sold(number = 30, lines = listOf(washed, shoes))))
+        made(marked(order, Mark(QueueStep.Started)))
+        val putIn = made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
+        val started = order(30).now.services?.undoesNext?.key!!
+        assertEquals(putIn, order(30).now.laundry?.undoesNext?.key)
+
+        made(Entry.StepUndone(order, after = null, undoes = Which(key = started)))
+
+        val now = order(30).now
+        assertEquals(Stage.Washing to Stage.ToDo, now.laundry?.stage to now.services?.stage)
+    }
+
+    @Test
+    fun f021_as4_4_an_order_is_ready_when_both_of_its_parts_are() = runTest {
+        away.value = true
+        val order = Which(key = made(sold(number = 30, lines = listOf(washed, shoes))))
+        made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
+        made(marked(order, Mark(QueueStep.Packed)))
+        assertEquals(Stage.ToDo, order(30).now.stage)
+
+        made(marked(order, Mark(QueueStep.Released, reason = "In a hurry")))
+
+        val gone = shown.orders.first().released.first()
+        assertEquals(listOf(Stage.Released, Stage.Released), listOf(gone.now.laundry?.stage, gone.now.services?.stage))
+        assertEquals("In a hurry", gone.release?.reason)
+    }
+
+    @Test
+    fun f021_as4_5_a_sale_on_this_tablet_has_its_photos_and_pictures_at_once() = runTest {
+        away.value = true
+        made(sold(number = 30, lines = listOf(shoes.copy(photos = listOf(SoldPhoto("left", 5_000), SoldPhoto("right", 3_000))))))
+
+        val item = order(30).order.items.single()
+
+        assertEquals(listOf(ItemPhoto(null, "left", PhotoState.Waiting), ItemPhoto(null, "right", PhotoState.Waiting)), item.photos)
+        assertEquals("sneaker" to 7, item.icon to item.colour)
+    }
+
+    @Test
+    fun f021_as4_12_a_release_of_only_services_is_taken_back() = runTest {
+        away.value = true
+        val order = Which(key = made(sold(number = 30, lines = listOf(shoes))))
+        listOf(QueueStep.Started, QueueStep.Finished, QueueStep.Released).forEach { made(marked(order, Mark(it))) }
+        val gone = shown.orders.first().released.first()
+
+        made(Entry.StepUndone(order, gone.after, gone.which(gone.release!!), "Wrong pair"))
+
+        assertEquals(Stage.Ready, order(30).now.stage)
+    }
+
+    @Test
+    fun f021_as4_10_an_order_released_on_another_tablet_moves() = runTest {
+        val order = Order("o9", number = 31, soldMs = 900_000, items = listOf(SoldItem(ItemKind.Service, "Shoe cleaning", 1, tracked = true)), machines = emptyList())
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(order)), through = 0))
+        assertEquals(Stage.ToDo, order(31).now.stage)
+
+        val gone = order.copy(entries = listOf(OrderEntry("e9", "k9", QueueStep.Released, tsMs = 990_000, reason = "Rain", by = "Ben")), machines = null)
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(3, emptyList()), through = 0))
+        cache.keep(Answer.Released, ApiResult.Ok(ReleasedOrders(2, listOf(released, gone)), through = 0))
+
+        val orders = shown.orders.first()
+        assertEquals(emptyList<Long>(), orders.queue.map { it.order.number })
+        assertEquals("the last released first", listOf(31L, 127L), orders.released.map { it.order.number })
+        assertEquals("Ben", orders.released.first().release?.by)
+    }
+
     private suspend fun given(through: Long) {
         cache.keep(Answer.InQueue, ApiResult.Ok(Queue(1, listOf(toWash, washing)), through))
         cache.keep(Answer.Released, ApiResult.Ok(ReleasedOrders(1, listOf(released)), through))
@@ -291,8 +407,12 @@ class ShownQueueTest {
 
     private fun marked(order: Which, mark: Mark) = Entry.OrderMarked(order, after = null, steps = listOf(mark))
 
-    private fun sold(number: Long, name: String? = null, paid: Paid = Paid.Cash) =
-        Entry.SaleMade(Which(id = "shift1"), paid, listOf(Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, 1, 6_000)), number, name)
+    private val washed = Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, 1, 6_000)
+    private val shoes = Entry.SaleMade.Line(Ref("shoes", "Shoe cleaning"), ItemKind.Service, 1, 15_000, tracked = true, icon = "sneaker", colour = 7)
+    private val ironing = Entry.SaleMade.Line(Ref("iron", "Ironing"), ItemKind.Service, 1, 5_000)
+
+    private fun sold(number: Long, name: String? = null, paid: Paid = Paid.Cash, lines: List<Entry.SaleMade.Line> = listOf(washed)) =
+        Entry.SaleMade(Which(id = "shift1"), paid, lines, number, name)
 
     private suspend fun record(entry: Entry, state: RecordState): KeptRecord {
         tablet.elapsed += 1_000

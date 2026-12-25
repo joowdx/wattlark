@@ -36,6 +36,7 @@ data class SoldSale(
     val totalMinor: Long,
     val paid: HowPaid,
     val order: OrderRef?,
+    /** As it is now, or as the sale has it when its order is not here or it made none. */
     val bagName: String?,
     /** Who sold it when that was the owner. */
     val owner: String?,
@@ -61,7 +62,7 @@ internal fun ShownShift.sold(sale: Sale, orders: ShownOrders) = SoldSale(
     totalMinor = sale.totalMinor,
     paid = sale.howPaid,
     order = sale.order,
-    bagName = sale.order?.let(orders::find)?.order?.name,
+    bagName = sale.order?.let(orders::find)?.order?.name ?: sale.name,
     owner = sale.ownerName,
 )
 

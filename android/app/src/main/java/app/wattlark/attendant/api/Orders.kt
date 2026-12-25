@@ -18,7 +18,15 @@ data class SoldItem(
     @SerialName("package") val inPackage: String? = null,
     /** A service that is followed in the queue (021). */
     val tracked: Boolean = false,
+    /** The picture of its item, as in the catalogue. */
+    val icon: String? = null,
+    val colour: Int? = null,
+    val photos: List<ItemPhoto> = emptyList(),
 )
+
+/** A photo of what was sold; without an [id] while only this tablet knows of its sale. */
+@Serializable
+data class ItemPhoto(val id: String? = null, val sha256: String, val state: PhotoState)
 
 @Serializable
 enum class QueueStep {
@@ -28,6 +36,8 @@ enum class QueueStep {
     @SerialName("still_in") StillIn,
     @SerialName("not_done") NotDone,
     @SerialName("packed") Packed,
+    @SerialName("started") Started,
+    @SerialName("finished") Finished,
     @SerialName("released") Released,
     @SerialName("named") Named,
     @SerialName("undo") Undo,

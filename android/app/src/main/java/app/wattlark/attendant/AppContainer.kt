@@ -40,6 +40,8 @@ import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.photos.ServicePhotoList
 import app.wattlark.attendant.photos.ServicePhotoRecorder
 import app.wattlark.attendant.photos.ServicePhotoStore
+import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.photos.SmallPhotos
 import app.wattlark.attendant.queue.OrderNumbers
 import app.wattlark.attendant.queue.ShownQueue
 import app.wattlark.attendant.records.Answer
@@ -94,6 +96,7 @@ class AppContainer(
     photoFiles: PhotoFiles,
     servicePhotoList: ServicePhotoList,
     servicePhotoFiles: PhotoFiles,
+    smallPhotoFiles: PhotoFiles,
     val tablet: TabletClock,
     pinKey: PinKey,
     val appVersion: Int = BuildConfig.VERSION_CODE,
@@ -110,6 +113,7 @@ class AppContainer(
             PhotoFiles(context, "photos"),
             db,
             PhotoFiles(context, "service-photos"),
+            PhotoFiles(context, "small-photos"),
             SystemTabletClock(context),
             KeystorePinKey,
         )
@@ -154,6 +158,10 @@ class AppContainer(
     val serverIsAway: Flow<Boolean> = combine(contact.state, session.state, ::isAway).distinctUntilChanged()
 
     val queue = ShownQueue(cache, records, clock, serverIsAway)
+
+    private val isConnected = combine(serverIsAway, session.state) { away, state -> !away && state is SessionState.Active }.distinctUntilChanged()
+    private val smallPhotos = SmallPhotos(smallPhotoFiles, queue.orders, isConnected, clock) { id -> call { smallSoldPhoto(id) } }
+    val shownPhotos = ShownPhotos(servicePhotos, smallPhotos, isConnected) { id -> call { soldPhoto(id) } }
 
     private val recorder = Recorder(records, tablet, clock, cache, scope, ::isAway) { request ->
         val token = deviceStore.deviceToken().orEmpty()
@@ -288,6 +296,7 @@ class AppContainer(
     suspend fun keepContact() = coroutineScope {
         launch { sender.keepSending() }
         launch { photoSender.keepSending() }
+        launch { smallPhotos.keepUpToDate() }
         launch { contact.state.collect { if (it == ServerState.Sending) sender.tryNow() } }
         launch { serverIsAway.collect { away -> if (!away) photoSender.tryNow() } }
         deviceStore.server.map { it != null }.distinctUntilChanged().collectLatest { enrolled ->
@@ -306,6 +315,7 @@ class AppContainer(
         if (deviceStore.server.first() != null) makeContact(onScreen = false)
         sender.sendWaiting()
         photoSender.sendWaiting()
+        smallPhotos.bringUpToDate()
     }
 
     /** Without those of an earlier enrolment: its server may be gone for good. */

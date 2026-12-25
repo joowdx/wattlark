@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.OrderVoid
@@ -12,6 +13,7 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
+import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.queue.Stage
@@ -48,6 +50,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     private val attendantId = container.session.active?.user?.id.orEmpty()
     private val _state = MutableStateFlow(QueueScreenState())
     val state: StateFlow<QueueScreenState> = _state.asStateFlow()
+    val photos: ShownPhotos = container.shownPhotos
     val machineStates: Flow<MachineStates> = container.machineStates()
 
     /** How long things take is said in minutes, so a look at the clock every few seconds is enough. */
@@ -61,7 +64,10 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.showing(orders) } } }
         viewModelScope.launch {
-            container.figures.prices.collect { prices -> _state.update { it.copy(machines = prices?.value?.machines.orEmpty()) } }
+            container.figures.prices.collect { prices ->
+                val (items, machines) = prices?.value?.let { it.items to it.machines } ?: (emptyList<CatalogueItem>() to emptyList())
+                _state.update { it.copy(machines = machines, tracksServices = items.any(CatalogueItem::tracked)) }
+            }
         }
         viewModelScope.launch { container.figures.openShift(attendantId).collect { shift -> _state.update { it.copy(shift = shift) } } }
         viewModelScope.launch { container.paymentMethods.methods.collect { methods -> _state.update { it.offering(methods) } } }
@@ -85,6 +91,10 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     fun close() = _state.update { it.copy(sheet = null, problem = null) }
 
     fun search(text: String) = _state.update { it.copy(search = text) }
+
+    fun choose(part: QueuePart) = _state.update { it.copy(chosen = part) }
+
+    fun showEarlier() = _state.update { it.copy(earlier = true) }
 
     /** Right after the sale, from the screen with the number. */
     fun putInMachine(number: Long) {
@@ -136,10 +146,19 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     fun wasNotDone(asked: Run, reason: String) = answer(asked) { run -> Mark(QueueStep.NotDone, run, reason = reason) }
 
-    /** At once when nothing is left to do; otherwise the reason is asked for. */
-    fun release() = ofOpen { order ->
-        if (order.now.stage == Stage.Ready) release(order, Mark(QueueStep.Released)) else show(QueueSheet.Release(order.which))
+    /** The next step of its services, also from its row. */
+    fun serve(order: ShownOrder) = when (order.nextService) {
+        ServiceAction.Start -> send(order, listOf(Mark(QueueStep.Started)))
+        ServiceAction.Done -> send(order, listOf(Mark(QueueStep.Finished)))
+        ServiceAction.Release, ServiceAction.ReleaseNow -> release(order)
+        null -> Unit
     }
+
+    fun release() = ofOpen(::release)
+
+    /** At once when nothing is left to do; otherwise the reason is asked for. */
+    private fun release(order: ShownOrder) =
+        if (order.now.stage == Stage.Ready) release(order, Mark(QueueStep.Released)) else show(QueueSheet.Release(order.which))
 
     fun releaseEarly(reason: String) = ofOpen { release(it, Mark(QueueStep.Released, reason = reason)) }
 
@@ -181,11 +200,11 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     fun requestVoid(reason: String) = ofOpen { order -> record(order, Entry.VoidAsked(order.whichSale, reason, order.which), done = null) }
 
-    fun putBack(reason: String) = ofOpen { order -> order.undo(reason)?.let { record(order, it, done = null) } }
+    fun putBack(reason: String) = ofOpen { order -> order.undo(order.mainPart, reason)?.let { record(order, it, done = null) } }
 
     fun rename(name: String) = ofOpen { order -> record(order, Entry.OrderNamed(order.which, name.trim()), done = null) }
 
-    fun undoLast() = ofOpen { order -> order.undo()?.let { record(order, it, done = null) } }
+    fun undoLast(part: QueuePart) = ofOpen { order -> order.undo(part)?.let { record(order, it, done = null) } }
 
     fun undo(done: StepDone) {
         val undo = done.undo ?: return
@@ -254,7 +273,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun QueueScreenState.stepped(order: ShownOrder, done: StepDone?) =
-        copy(sheet = null, done = done?.copy(undo = find(order.which)?.undo()))
+        copy(sheet = null, done = done?.copy(undo = find(order.which)?.let { it.undo(it.partOf(done.step)) }))
 
     /** Another tablet may have taken the money while the payment is on screen here, or the owner voided the order. */
     private fun QueueScreenState.showing(orders: ShownOrders): QueueScreenState {
@@ -305,11 +324,15 @@ private fun JsonObject.already() =
     QueueProblem.AlreadyReleased(getValue("ts_ms").jsonPrimitive.long, get("by")?.jsonPrimitive?.contentOrNull)
 
 /**
- * Takes back everything that was recorded with the last step; null when there is nothing to take back.
+ * Takes back everything that was recorded with the last step of [part]; null when there is nothing to take back.
  * A release needs a [reason], also right after it.
  */
-private fun ShownOrder.undo(reason: String? = BY_MISTAKE.takeIf { now.stage == Stage.Released }): Entry.StepUndone? =
-    now.laundry?.undoesNext?.let { Entry.StepUndone(which, after, which(it), reason) }
+private fun ShownOrder.undo(part: QueuePart, reason: String? = BY_MISTAKE.takeIf { now.stage == Stage.Released }): Entry.StepUndone? =
+    now.of(part)?.undoesNext?.let { Entry.StepUndone(which, after, which(it), reason) }
+
+/** The one that [step] did something to; a release is of all that it has. */
+private fun ShownOrder.partOf(step: QueueStep): QueuePart =
+    if (step == QueueStep.Started || step == QueueStep.Finished) QueuePart.Services else mainPart
 
 private const val BY_MISTAKE = "Tapped by mistake"
 

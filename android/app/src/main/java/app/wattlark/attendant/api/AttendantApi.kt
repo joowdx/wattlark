@@ -43,6 +43,13 @@ interface AttendantApi {
     @GET("shop-icon/{version}")
     suspend fun shopIcon(@Path("version") version: String): Response<ResponseBody>
 
+    /** Of what was sold (021); 404 when the server does not have it, or no longer. */
+    @GET("service-photos/{photo}")
+    suspend fun soldPhoto(@Path("photo") id: String): Response<ResponseBody>
+
+    @GET("service-photos/{photo}/small")
+    suspend fun smallSoldPhoto(@Path("photo") id: String): Response<ResponseBody>
+
     @GET("payment-methods")
     suspend fun paymentMethods(): Response<PaymentMethods>
 

@@ -10,21 +10,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.OrderEntry
-import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.queue.RunState
 import app.wattlark.attendant.queue.ShownOrder
+import app.wattlark.attendant.queue.Stage
+import app.wattlark.attendant.queue.unfinishedServices
 import app.wattlark.attendant.queue.unmarked
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.quantityOf
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** An order that goes back before it is ready: says what is not done and asks why (014 AS3-3). */
+/** An order that goes back before it is ready: says what is not done and asks why (014 AS3-3, 021 FR-019). */
 @Composable
 fun ReleaseSheet(order: ShownOrder, busy: Boolean, problem: String?, onRelease: (String) -> Unit, onBack: () -> Unit) {
-    val open = order.now.unmarked
     ConfirmSheet(
-        title = if (open.isEmpty()) stringResource(R.string.release_not_packed) else stringResource(R.string.release_open, soldNames(order, open).joinToString()),
+        title = listOfNotNull(openLaundry(order), openServices(order)).joinToString(" "),
         confirmLabel = stringResource(R.string.release_anyway),
         cancelLabel = stringResource(R.string.order_back),
         reasonLabel = stringResource(R.string.release_why),
@@ -34,6 +34,19 @@ fun ReleaseSheet(order: ShownOrder, busy: Boolean, problem: String?, onRelease: 
         onDismiss = onBack,
     )
 }
+
+/** Null when it is packed, or none was sold. */
+@Composable
+private fun openLaundry(order: ShownOrder): String? {
+    if ((order.now.laundry?.stage ?: Stage.Ready) >= Stage.Ready) return null
+    val open = order.now.unmarked
+    return if (open.isEmpty()) stringResource(R.string.release_not_packed) else stringResource(R.string.release_open, soldNames(order, open).joinToString())
+}
+
+/** "Not finished yet: Shoe cleaning." */
+@Composable
+fun openServices(order: ShownOrder): String? =
+    order.unfinishedServices.map { quantityOf(it.quantity, it.name) }.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.release_not_finished, it.joinToString()) }
 
 /** A released order that is in the shop after all (014 AS3-5). */
 @Composable
@@ -69,6 +82,3 @@ fun releasedText(ms: Long, by: String?, nowMs: Long, timeZone: String): String {
     val at = releasedAt(ms, nowMs, timeZone)
     return by?.let { stringResource(R.string.released_by, at, it) } ?: stringResource(R.string.released_at, at)
 }
-
-/** The step that released it; its [OrderEntry.reason] is there when it was early or offline. */
-private val ShownOrder.release: OrderEntry? get() = now.laundry?.undoesNext?.takeIf { it.step == QueueStep.Released }

@@ -19,6 +19,7 @@ import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.api.UnpaidOrder
+import app.wattlark.attendant.queue.shown
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -200,6 +201,7 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     state = SaleState.Recorded,
     recordedBy = made.attendant.name,
     order = number?.let { OrderRef(made.key, it) },
+    name = name,
     paid = if (paid == Paid.Later) PaidWhen.NotPaid else PaidWhen.AtOnce,
     lines = lines.map { it.shown() },
 )
@@ -211,7 +213,10 @@ private fun Entry.SaleMade.Line.shown() = SaleLine(
     quantity = quantity,
     unitPriceMinor = priceMinor,
     lineTotalMinor = quantity * priceMinor,
-    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.choice) },
+    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.choice, it.tracked, it.photos.shown, it.noPhoto) },
+    tracked = tracked,
+    photos = photos.shown,
+    noPhoto = noPhoto,
 )
 
 /** Under the id that its order has in [shift], which the server may have given after the payment was made. */

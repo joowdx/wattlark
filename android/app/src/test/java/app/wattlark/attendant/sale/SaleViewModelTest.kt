@@ -194,6 +194,29 @@ class SaleViewModelTest {
     }
 
     @Test
+    fun f021_as4_1_f021_as4_7_a_sale_of_only_a_tracked_service_takes_a_number_and_can_be_paid_later() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        server.close()
+        sale.tap("shoes")
+        sale.photos.back()
+        sale.nameChanged("Rico")
+
+        sale.payLater()
+        sale.confirm()
+        val recorded = sale.state.mapNotNull { it.recorded }.first()
+
+        assertEquals("and nothing of it goes in a machine", NewOrder(27, "Rico", owedMinor = 25_000, laundry = false), recorded.order)
+    }
+
+    @Test
+    fun f021_as4_6_a_service_that_is_not_tracked_makes_no_order() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.tap("ironing")
+
+        assertFalse(sale.state.value.makesOrder)
+    }
+
+    @Test
     fun f014_as8_2_without_a_wash_or_dry_nothing_is_paid_later() = runTest(timeout = 20.seconds) {
         val sale = drafted()
         sale.payLater()
@@ -370,11 +393,11 @@ class SaleViewModelTest {
 
         sale.nameChanged(" Ana ")
         sale.confirm()
-        assertNull("it makes no order", sale.state.mapNotNull { it.recorded }.first().order)
+        assertEquals("Ana", sale.state.mapNotNull { it.recorded }.first().order?.name)
 
         val kept = shop.records.records.first().single()
         val made = kept.entry() as Entry.SaleMade
-        assertEquals(null to "Ana", made.number to made.name)
+        assertEquals(27L to "Ana", made.number to made.name)
         assertEquals("Ana", kept.request(MadeTime(1, certain = true)).name)
     }
 

@@ -113,7 +113,7 @@ private sealed interface Over {
 
     data object Count : Over
 
-    /** Right after a sale with a wash or a dry. */
+    /** Right after a sale that makes an order. */
     data class Number(val sale: RecordedSale, val order: NewOrder) : Over
 
     /** Takes what an order of the queue owes, also with no shift, to say that one is needed. */

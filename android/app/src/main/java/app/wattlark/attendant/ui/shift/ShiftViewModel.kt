@@ -14,6 +14,7 @@ import app.wattlark.attendant.api.ShiftClosing
 import app.wattlark.attendant.api.ShiftSummary
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.api.UnpaidOrder
+import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
@@ -112,6 +113,7 @@ data class ShiftScreenState(
 class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(ShiftScreenState())
     val state: StateFlow<ShiftScreenState> = _state.asStateFlow()
+    val photos: ShownPhotos = container.shownPhotos
 
     private val attendantId = container.session.active?.user?.id.orEmpty()
 

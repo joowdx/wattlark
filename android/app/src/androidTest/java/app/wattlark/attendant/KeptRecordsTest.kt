@@ -280,6 +280,7 @@ class KeptRecordsTest : ScreenTest() {
                     PhotoFiles(File(context.cacheDir, "$name-photos"), KeystoreTokenCipher),
                     db,
                     PhotoFiles(File(context.cacheDir, "$name-service-photos"), KeystoreTokenCipher),
+                    PhotoFiles(File(context.cacheDir, "$name-small-photos"), KeystoreTokenCipher),
                     SystemTabletClock(context),
                     KeystorePinKey,
                     scope = scope,

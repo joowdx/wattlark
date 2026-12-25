@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -277,6 +278,37 @@ class AccessibilityTest : ScreenTest() {
         check()
         type("Number or name", "99")
         see("No order found.")
+        check()
+    }
+
+    @Test
+    fun f021_as4_3_the_two_lists_an_order_with_both_and_the_released_ones() {
+        val now = System.currentTimeMillis()
+        shop.answerPicture("GET service-photos/p1/small", receiptPicture())
+        shop.answerPicture("GET service-photos/p1", receiptPicture())
+        shop.hasReleased(ServiceQueueTest.released(now))
+        queue(ServiceQueueTest.shoes(now), ServiceQueueTest.washAndShoes(now))
+        see(spoken("Laundry, 2"))
+        check()
+        tap(spoken("Services, 2"))
+        find(hasContentDescription("Start, order 41"))
+        check()
+        find(button("Show earlier"))
+        tap(button("Show earlier"))
+        check()
+        find(spoken("Order 42"))
+        tap(spoken("Order 42"))
+        see("Services: to do")
+        check()
+        tap(sheetButton("Release now"))
+        see("Not finished yet: Shoe cleaning.")
+        check()
+        goBackFrom(field("Why is it released now?"))
+        goBackFrom(isDialog())
+        find(spoken("Order 41"))
+        tap(spoken("Order 41"))
+        tap(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
+        see(hasContentDescription("Close the photo"))
         check()
     }
 

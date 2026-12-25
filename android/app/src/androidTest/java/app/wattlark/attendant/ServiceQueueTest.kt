@@ -1,0 +1,203 @@
+package app.wattlark.attendant
+
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemPhoto
+import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.PhotoState
+import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.ui.home.HomeScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Services on their way through the shop, on the Queue tab (021 US4). */
+@RunWith(AndroidJUnit4::class)
+class ServiceQueueTest : ScreenTest() {
+    private val now = System.currentTimeMillis()
+
+    @Test
+    fun f021_as4_1_a_sold_service_gets_a_number_and_waits_under_services_with_its_photo() {
+        shop.answer("GET catalogue", CATALOGUE)
+        show { HomeScreen(shop.container, finder = ServicePhotoTest.inPlaceOfCamera()) }
+        find(spoken("Shoe cleaning"))
+        shop.cutOff()
+        tap(spoken("Shoe cleaning"))
+        tap(button(ServicePhotoTest.TAKE))
+        tap(button("Done"))
+        tap(button("Pay"))
+        type("Name on the bag", "Dina")
+        tap(button("Confirm ₱ 250.00"))
+        see("Write 27 on the bag")
+        gone(button("Put in a machine"))
+        tap(button("Leave it waiting"))
+
+        openTab("Queue")
+        see(spoken("Laundry, 0")).assertIsSelected()
+        see("No laundry waiting.")
+        tap(spoken("Services, 1"))
+        see(spoken("Order 27, Dina, to do, Shoe cleaning, Since"))
+        see("1 photo")
+        tap(spoken("Order 27"))
+        see(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
+    }
+
+    @Test
+    fun f021_as4_2_another_tablet_starts_finishes_and_releases_it() {
+        shop.answerPicture("GET service-photos/p1/small", receiptPicture())
+        openServices(shoes(now))
+        see(spoken("To do, 1"))
+        see(spoken("Order 41, Ben, to do, Shoe cleaning, Since"))
+        sent("GET service-photos/p1/small")
+        shop.cutOff()
+
+        tap(hasContentDescription("Start, order 41"))
+        see("41 is started")
+        see(spoken("Order 41, Ben, in progress, Shoe cleaning, Started"))
+        tap(hasContentDescription("Done, order 41"))
+        see("41 is done")
+        see(spoken("Order 41, Ben, ready, Shoe cleaning, Ready since"))
+        tap(hasContentDescription("Release, order 41"))
+        see("41 is released")
+
+        see("No services waiting.")
+        see(spoken("Released today, 1"))
+        see(spoken("Order 41, Ben, Released today"))
+    }
+
+    @Test
+    fun f021_as4_2_undo_in_the_message_takes_the_step_back() {
+        openServices(shoes(now))
+        shop.cutOff()
+        tap(hasContentDescription("Start, order 41"))
+        see(hasContentDescription("Done, order 41"))
+        tap(button("Undo"))
+
+        see(hasContentDescription("Start, order 41"))
+        see(spoken("Order 41, Ben, to do"))
+    }
+
+    @Test
+    fun f021_as4_4_an_order_with_both_is_in_each_list_and_says_what_is_not_ready() {
+        openServices(washAndShoes(now))
+        shop.cutOff()
+        see(spoken("Order 42, Carla, to do, Shoe cleaning, Since"))
+        see("Laundry is not ready yet")
+        tap(hasContentDescription("Start, order 42"))
+        tap(hasContentDescription("Done, order 42"))
+        see(hasContentDescription("Release now, order 42"))
+
+        tap(spoken("Laundry, 1"))
+        see(spoken("Order 42, Carla, to wash, Wash"))
+        see("Shoe cleaning · Ready")
+        tap(spoken("Order 42"))
+        see("Laundry: to wash")
+        see("Services: ready")
+        tap(sheetButton("Release now"))
+        see("Not done yet: Wash.")
+        type("Why is it released now?", "Customer in a hurry")
+        tap(button("Release anyway"))
+        see("42 is released")
+    }
+
+    @Test
+    fun f021_as4_10_the_released_ones_are_below_and_the_earlier_ones_are_asked_for() {
+        shop.hasReleased(released(now))
+        openServices(shoes(now))
+        see("Nothing released today")
+        gone(spoken("Order 39"))
+
+        tap(button("Show earlier"))
+        find(spoken("Order 39, Ella, Released"))
+        see(", by Carla")
+        gone(button("Show earlier"))
+        tap(spoken("Order 39"))
+        see(button("Not released"))
+    }
+
+    @Test
+    fun f021_as4_9_a_shop_that_follows_no_service_has_no_choice() {
+        open(Order("o27", number = 27, name = "Ana", soldMs = now, items = washAndDry(1, 0), machines = emptyList()))
+
+        see(spoken("Order 27, Ana, to wash, Wash"))
+        gone(spoken("Services, "))
+    }
+
+    /** The list stays quick when every order has a photo: only those near the screen are asked for. */
+    @Test
+    fun f021_as4_5_fifty_orders_with_photos() {
+        val orders = (1..50).map { no -> shoes(now, number = 100L + no, photo = "p$no") }
+        orders.indices.forEach { shop.answerPicture("GET service-photos/p${it + 1}/small", receiptPicture()) }
+        openServices(*orders.toTypedArray())
+        see(spoken("To do, 50"))
+        sent("GET service-photos/p1/small")
+        assertEquals("the last one is not in sight", 0, shop.count("GET service-photos/p50/small"))
+
+        find(spoken("Order 150"))
+        sent("GET service-photos/p50/small")
+    }
+
+    @Test
+    fun f021_as4_2_on_a_narrow_screen_the_button_is_below_the_text() {
+        shop.container.clock.heard(now)
+        shop.hasInQueue(shoes(now))
+        showAt(DpSize(360.dp, 720.dp)) { HomeScreen(shop.container) }
+        openTab("Queue")
+        tap(spoken("Services, 1"))
+
+        val row = see(spoken("Order 41, ")).fetchSemanticsNode().boundsInRoot
+        val button = see(hasContentDescription("Start, order 41")).fetchSemanticsNode()
+        assertTrue("${button.boundsInRoot} is not below $row", button.boundsInRoot.top >= row.bottom - 1f)
+        assertTrue(button.touchBoundsInRoot.height >= with(density) { 48.dp.toPx() } - 1f)
+    }
+
+    private fun open(vararg orders: Order) {
+        shop.container.clock.heard(now)
+        shop.hasInQueue(*orders)
+        showHome()
+        openTab("Queue")
+    }
+
+    private fun openServices(vararg orders: Order) {
+        open(*orders)
+        tap(spoken("Services, ${orders.size}"))
+    }
+
+    companion object {
+        private const val MINUTE = 60_000L
+        private const val DAY = 24 * 60 * MINUTE
+
+        private val CATALOGUE = TestShop.CATALOGUE.replace(
+            """"kind":"service","price_minor":25000}""",
+            """"kind":"service","price_minor":25000,"asks_photo":"required","asks_name":"required","tracked":true}""",
+        )
+
+        private fun cleaning(photo: String?) = SoldItem(
+            ItemKind.Service, "Shoe cleaning", 1, tracked = true,
+            photos = listOfNotNull(photo?.let { ItemPhoto(it, sha256 = it.padEnd(64, '0'), PhotoState.Here) }),
+        )
+
+        fun shoes(now: Long, number: Long = 41, photo: String = "p1") =
+            Order("o$number", number = number, name = "Ben", soldMs = now - 10 * MINUTE, items = listOf(cleaning(photo)), machines = emptyList())
+
+        fun washAndShoes(now: Long) =
+            Order("o42", number = 42, name = "Carla", soldMs = now - 5 * MINUTE, items = washAndDry(1, 0) + cleaning(photo = null), machines = emptyList())
+
+        /** Three days ago. */
+        fun released(now: Long) = Order(
+            "o39", number = 39, name = "Ella", soldMs = now - 4 * DAY, items = listOf(cleaning(photo = null)),
+            entries = listOf(
+                OrderEntry("r1", "k1", QueueStep.Started, tsMs = now - 4 * DAY + MINUTE),
+                OrderEntry("r2", "k2", QueueStep.Finished, tsMs = now - 4 * DAY + 2 * MINUTE),
+                OrderEntry("r3", "k3", QueueStep.Released, tsMs = now - 3 * DAY, by = "Carla"),
+            ),
+        )
+    }
+}

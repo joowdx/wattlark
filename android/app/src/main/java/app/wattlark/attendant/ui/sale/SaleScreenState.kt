@@ -49,7 +49,7 @@ sealed interface SaleProblem {
     data class Refused(val message: String?) : SaleProblem
 }
 
-/** [kept] when the sale is on the tablet and still has to be sent; [order] when it had a wash or a dry. */
+/** [kept] when the sale is on the tablet and still has to be sent; [order] when it made one. */
 data class RecordedSale(
     val totalMinor: Long,
     val kept: Boolean,
@@ -59,8 +59,8 @@ data class RecordedSale(
     val servicePhotosLost: Boolean = false,
 )
 
-/** What the attendant writes on the bag; [owedMinor] when the order is to be paid later. */
-data class NewOrder(val number: Long, val name: String?, val owedMinor: Long?)
+/** What the attendant writes on the bag; [owedMinor] when the order is to be paid later. Without [laundry] nothing goes in a machine. */
+data class NewOrder(val number: Long, val name: String?, val owedMinor: Long?, val laundry: Boolean = true)
 
 data class SaleScreenState(
     val catalogue: Catalogue? = null,
@@ -100,7 +100,7 @@ data class SaleScreenState(
     /** A choice whose product is gone: another must be picked before the sale is recorded. */
     val missingPick: String? get() = lines.missingPick
 
-    /** Only washes and dries make an order (014 FR-001), also those in a package. */
+    /** Washes, dries and tracked services make an order (014 FR-001, 021 FR-013), also those in a package. */
     val makesOrder: Boolean get() = lines.any { it.makesOrder }
 
     /** Whether the bag needs a name, by the strictest of what is sold (021 FR-011). */

@@ -13,7 +13,6 @@ import app.wattlark.attendant.queue.NamedRuns
 import app.wattlark.attendant.queue.RunNow
 import app.wattlark.attendant.queue.RunState
 import app.wattlark.attendant.queue.ShownOrder
-import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.byName
 import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.ui.components.formatMoney
@@ -37,14 +36,14 @@ fun countOf(named: NamedRuns): String = quantityOf(named.runs.size.toLong(), nam
 fun soldNames(order: ShownOrder, runs: List<RunNow>): List<String> = order.order.byName(runs.map { it.run }).map { countOf(it) }
 
 /**
- * What the machines and the steps say of an order: how many are started, where each is, or how long it waits.
- * Not [withMachines] when its loads say where they are.
+ * What the machines and the steps say of the laundry of an order: how many are started, where each is, or how long
+ * it waits. Not [withMachines] when its loads say where they are.
  */
 @Composable
-fun statusLines(order: ShownOrder, nowMs: Long, timeZone: String, withMachines: Boolean = true): List<Said> {
-    if (order.now.stage == Stage.Released) return listOf(Said(stringResource(R.string.queue_released, releasedAt(order.now.sinceMs, nowMs, timeZone))))
+fun laundryLines(order: ShownOrder, nowMs: Long, withMachines: Boolean = true): List<Said> {
+    val laundry = order.now.laundry ?: return emptyList()
     val inside = order.now.runs.filter { it.state == RunState.In }
-    val waiting = nowMs - order.now.sinceMs
+    val waiting = nowMs - laundry.sinceMs
     return listOfNotNull(
         startedLine(order.now.runs, MachineKind.Washer, R.plurals.queue_washes_started),
         startedLine(order.now.runs, MachineKind.Dryer, R.plurals.queue_dries_started),

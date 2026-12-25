@@ -32,6 +32,7 @@ import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.queue.Bag
 import app.wattlark.attendant.queue.RunNow
 import app.wattlark.attendant.queue.RunState
@@ -44,8 +45,10 @@ import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.PillButton
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.SoldPhotos
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.sale.LONGEST_NAME
 import app.wattlark.attendant.ui.sale.MachineStates
@@ -94,14 +97,10 @@ private fun OrderSheet(
         Head(order, enabled, onRename = { viewModel.show(QueueSheet.Rename(order.which)) })
         problem?.let { ProblemText(it) }
         Column {
-            Text(stringResource(order.now.stage.label), style = MaterialTheme.typography.titleSmall)
-            if (!released) {
-                statusLines(order, nowMs, shop.timeZone, withMachines = order.now.bags.size == 1)
-                    .forEach { Text(it.shown, style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
-            }
+            if (released) Text(stringResource(Stage.Released.label), style = MaterialTheme.typography.titleSmall) else PartsNow(order, nowMs, shop.timeZone)
             moneyLines(order, shop.currency).forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
         }
-        BoughtItems(order.order.items)
+        BoughtItems(order.order.items, viewModel.photos)
         order.now.runs.filter { order.loadOf(it)?.again == true }
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
@@ -113,14 +112,17 @@ private fun OrderSheet(
     }
 }
 
-/** All that was sold with it, without amounts: what is owed is said above. */
+/** All that was sold with it, each with its photos and without amounts: what is owed is said above. */
 @Composable
-private fun BoughtItems(items: List<SoldItem>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun BoughtItems(items: List<SoldItem>, photos: ShownPhotos) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(stringResource(R.string.order_bought), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
     items.boughtTogether.forEach { (inPackage, things) ->
         Column {
             inPackage?.let { Text(stringResource(R.string.order_in_package, it), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
-            things.forEach { Text(stringResource(R.string.sold_quantity, it.quantity, it.name), style = MaterialTheme.typography.bodyMedium) }
+            things.forEach {
+                Text(stringResource(R.string.sold_quantity, it.quantity, it.name), style = MaterialTheme.typography.bodyMedium)
+                SoldPhotos(it.name, it.photos, photos)
+            }
         }
     }
 }
@@ -147,12 +149,14 @@ private fun Head(order: ShownOrder, enabled: Boolean, onRename: () -> Unit) = Ro
 
 @Composable
 private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, nowMs: Long, viewModel: QueueViewModel) {
-    val stage = order.now.stage
+    val isReady = order.now.stage == Stage.Ready
+    val laundry = order.now.laundry?.stage
     val bags = order.now.bags
-    val canPack = stage != Stage.Ready
-    val packIsNext = stage == Stage.Drying || stage == Stage.ToFold
+    val canPack = laundry != null && laundry != Stage.Ready
+    val packIsNext = laundry == Stage.Drying || laundry == Stage.ToFold
+    ServiceStep(order, enabled, viewModel)
     if (packIsNext) WideButton(stringResource(R.string.order_packed), viewModel::pack, enabled = enabled)
-    if (stage == Stage.Ready) WideButton(stringResource(R.string.order_released), viewModel::release, enabled = enabled)
+    if (isReady) WideButton(stringResource(if (laundry == null) R.string.order_release else R.string.order_released), viewModel::release, enabled = enabled)
     if (canPack && bags.size == 1) BagSteps(order, bags.single(), main = !packIsNext, enabled, viewModel)
     if (canPack && bags.size > 1) {
         bags.forEach { bag ->
@@ -168,9 +172,41 @@ private fun Steps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean, nowM
     }
     Pills {
         if (canPack && !packIsNext) OutlinedPill(stringResource(R.string.order_packed), viewModel::pack, enabled = enabled)
-        if (canPack) OutlinedPill(stringResource(R.string.order_release_now), viewModel::release, enabled = enabled)
-        if (order.now.laundry?.undoesNext != null) OutlinedPill(stringResource(R.string.order_undo_last), viewModel::undoLast, enabled = enabled)
+        if (!isReady) OutlinedPill(stringResource(R.string.order_release_now), viewModel::release, enabled = enabled)
+        UndoSteps(order, enabled, viewModel)
         SaleSteps(order, mayAskVoid, enabled, viewModel)
+    }
+}
+
+/** What is next about its services; releasing them is a step of the whole order. */
+@Composable
+private fun ServiceStep(order: ShownOrder, enabled: Boolean, viewModel: QueueViewModel) {
+    val next = order.nextService?.takeIf { it == ServiceAction.Start || it == ServiceAction.Done } ?: return
+    val label = stringResource(next.label)
+    val onClick = { viewModel.serve(order) }
+    if (order.now.laundry == null) {
+        WideButton(label, onClick, enabled = enabled)
+        return
+    }
+    val names = serviceNames(order).joinToString()
+    val spoken = stringResource(R.string.order_for, label, names)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(names, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        PillButton(label, onClick, Modifier.semantics { contentDescription = spoken }, enabled)
+    }
+}
+
+/** Each part has a last step of its own; which one is said only when both have. */
+@Composable
+private fun UndoSteps(order: ShownOrder, enabled: Boolean, viewModel: QueueViewModel) {
+    val parts = order.parts.filter { order.now.of(it)?.undoesNext != null }
+    parts.forEach { part ->
+        val label = when {
+            parts.size == 1 -> R.string.order_undo_last
+            part == QueuePart.Laundry -> R.string.order_undo_laundry
+            else -> R.string.order_undo_service
+        }
+        OutlinedPill(stringResource(label), { viewModel.undoLast(part) }, enabled = enabled)
     }
 }
 

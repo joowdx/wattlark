@@ -13,13 +13,16 @@ import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.queue.RunState
 import app.wattlark.attendant.queue.ShownOrder
+import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.isThe
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
 import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.ui.components.shopDay
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.UsedReference
+import java.time.LocalDate
 
 /** How an order is called on the screens. */
 data class OrderLabel(val number: Long, val name: String?)
@@ -109,12 +112,48 @@ data class QueueScreenState(
     val busy: Boolean = false,
     val problem: QueueProblem? = null,
     val done: StepDone? = null,
+    /** Whether the price list has a service that is followed here. */
+    val tracksServices: Boolean = false,
+    val chosen: QueuePart = QueuePart.Laundry,
+    /** Whether the released orders of the days before today are shown too. */
+    val earlier: Boolean = false,
 ) {
+    /** A shop without followed services, and without such an order, has only its laundry (021 AS4-9). */
+    val hasChoice: Boolean get() = tracksServices || (orders + released).any { it.now.services != null }
+
+    val part: QueuePart get() = if (hasChoice) chosen else QueuePart.Laundry
+
+    /** Whether orders are sought, which is in both parts and among the released. */
+    val seeks: Boolean get() = search.isNotBlank()
+
     /** The order that the sheet is about, as it is now. */
     val open: ShownOrder? get() = sheet?.let { find(it.of) }
 
-    /** The queue, or what is sought in it and among the released. */
-    val found: List<ShownOrder> get() = if (search.isBlank()) orders else (orders + released).filter { it.isFound(search) }
+    /** The part of the queue that is chosen, or what is sought. */
+    val found: List<ShownOrder>
+        get() = when {
+            seeks -> (orders + released).filter { it.isFound(search) }
+            hasChoice -> orders.filter { it.now.of(part) != null }.sortedWith(compareBy({ stageOf(it) }, { it.now.of(part)?.sinceMs }))
+            else -> orders
+        }
+
+    /** [found] by the stage of the part that is chosen, and what is sought by the stage of the whole order. */
+    val groups: List<Pair<Stage, List<ShownOrder>>> get() = found.groupBy(::stageOf).toList()
+
+    /** How many orders of [part] are in the shop. */
+    fun count(part: QueuePart): Int = orders.count { it.now.of(part) != null }
+
+    /** Those of today, or of the last 30 days with the [earlier] ones, by the day in the shop; the last first. */
+    fun releasedByDay(nowMs: Long, timeZone: String): List<Pair<LocalDate, List<ShownOrder>>> {
+        val today = shopDay(nowMs, timeZone)
+        val from = if (earlier) today.minusDays(RELEASED_DAYS) else today
+        return released.filter { !hasChoice || it.now.of(part) != null }
+            .groupBy { shopDay(it.now.sinceMs, timeZone) }
+            .filterKeys { it >= from }
+            .toList()
+    }
+
+    private fun stageOf(order: ShownOrder): Stage = order.now.of(part)?.stage.takeUnless { seeks } ?: order.now.stage
 
     fun find(which: Which): ShownOrder? = (orders + released).find { it.order.isThe(which) }
 
@@ -134,6 +173,9 @@ data class QueueScreenState(
             )
     }
 }
+
+/** As long as the server gives them (014 FR-030). */
+private const val RELEASED_DAYS = 30L
 
 private fun OrderRef.isOf(order: Order) = id == order.id || id == order.key
 

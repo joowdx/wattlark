@@ -250,6 +250,10 @@ data class SaleLine(
     @SerialName("line_total_minor") val lineTotalMinor: Long,
     /** Of a package only: what is in one. */
     val parts: List<SalePart> = emptyList(),
+    val tracked: Boolean = false,
+    val photos: List<ItemPhoto> = emptyList(),
+    /** Why there is none, when one was required. */
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 @Serializable
@@ -260,6 +264,9 @@ data class SalePart(
     val quantity: Long,
     /** The name of the choice that it was picked in. */
     val choice: String? = null,
+    val tracked: Boolean = false,
+    val photos: List<ItemPhoto> = emptyList(),
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 @Serializable
@@ -282,8 +289,10 @@ data class Sale(
     @SerialName("arrived_ms") val arrivedMs: Long? = null,
     val late: Boolean = false,
     @SerialName("time_certain") val timeCertain: Boolean = true,
-    /** Only for a sale with a wash or a dry. */
+    /** Only for a sale with a wash, a dry or a tracked service. */
     val order: OrderRef? = null,
+    /** On the bag, also without an order. */
+    val name: String? = null,
     val paid: PaidWhen = PaidWhen.AtOnce,
     /** The payment that counts of an order paid later, when the sale's own shift took it. */
     val taken: LaterPayment? = null,

@@ -93,6 +93,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             PhotoFiles(File(context.cacheDir, "photos-${UUID.randomUUID()}"), PlainCipher),
             records,
             PhotoFiles(servicePhotos, PlainCipher),
+            PhotoFiles(File(context.cacheDir, "small-photos-${UUID.randomUUID()}"), PlainCipher),
             SystemTabletClock(context),
             KeystorePinKey,
             appVersion = 1,
