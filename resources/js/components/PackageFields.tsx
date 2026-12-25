@@ -259,7 +259,7 @@ function FixedPart({
                 data-invalid={errors.item || errors.quantity ? true : undefined}
                 className="w-auto gap-1.5"
             >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {item && (
                         <Picture
                             kind={item.kind}
@@ -268,7 +268,7 @@ function FixedPart({
                             size={44}
                         />
                     )}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-32 flex-1">
                         <FieldLabel htmlFor={`${id}-item`} className="sr-only">
                             {label}
                         </FieldLabel>
@@ -332,13 +332,13 @@ function ChoiceFields({
                     }
                     className="w-auto gap-1.5"
                 >
-                    <div className="flex items-end gap-2">
+                    <div className="flex flex-wrap items-end gap-2">
                         <Field
                             id={`${id}-name`}
                             label="Name of the choice"
                             placeholder="Like Detergent"
                             autoComplete="off"
-                            className="min-w-0 flex-1"
+                            className="min-w-32 flex-1"
                             value={part.name}
                             onChange={(e) => onChange({ name: e.target.value })}
                             aria-invalid={errors.name ? true : undefined}

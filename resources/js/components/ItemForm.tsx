@@ -112,7 +112,7 @@ export default function ItemForm({
                                 />
                             </Field>
                         )}
-                        <div className="flex items-start gap-5 phone:gap-3">
+                        <div className="flex flex-wrap items-start gap-5 phone:gap-3">
                             {/* As tall as Name and Price beside it (FR-006). */}
                             <div
                                 data-part="picture"
@@ -123,7 +123,7 @@ export default function ItemForm({
                             >
                                 <Picture kind={kind} {...chosen} />
                             </div>
-                            <div className="flex min-w-0 flex-1 flex-col gap-5">
+                            <div className="flex min-w-32 flex-1 flex-col gap-5">
                                 <Field
                                     id={`${id}-name`}
                                     name="name"

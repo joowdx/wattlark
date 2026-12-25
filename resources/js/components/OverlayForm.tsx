@@ -139,7 +139,7 @@ export function OverlayFooter({ children }: { children: ReactNode }) {
     const Parts = wide ? DialogFooter : SheetFooter;
 
     return (
-        <Parts className="mt-0 shrink-0 flex-row justify-start gap-3 border-t px-6 py-4 sm:justify-start phone:px-3.5 phone:*:flex-1">
+        <Parts className="mt-0 shrink-0 flex-row flex-wrap justify-start gap-3 border-t px-6 py-4 sm:justify-start phone:px-3.5 phone:*:flex-1">
             {children}
         </Parts>
     );
