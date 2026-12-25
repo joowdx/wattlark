@@ -224,8 +224,8 @@ async fn f011_as4_6_a_tablet_has_pictures_with_names(app: Application) {
     chrome.close().await;
 }
 
-/// AS5-4: in green and in amber a good result, a warning and a problem have the same three colours,
-/// and each comes with words. Amber is picked in the menu and is still there after logging out.
+/// AS5-4: in every highlight a good result, a warning and a problem have the same three colours, and
+/// each comes with words. The last one picked in the menu is still there after logging out.
 #[laravel::test(app = browser_common::create)]
 async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: Application) {
     let Some(chrome) = chrome("f011_as5_4").await else {
@@ -257,25 +257,30 @@ async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: App
                 const words = /[a-z]{2,}/i.test(e.textContent) || /[a-z]{2,}/i.test(near.textContent);
                 return `${name} ${getComputedStyle(e).color} ${words ? 'with words' : 'ALONE'}`;
             }))";
-    let highlight = "getComputedStyle(document.querySelector('.bg-primary')).backgroundColor";
     let pages = owner_pages(&app, &f).await;
     let mut seen = Vec::new();
     for (accent, colour) in [
-        ("green", "rgb(74, 222, 128)"),
-        ("amber", "rgb(255, 194, 71)"),
+        ("Green", "rgb(74, 222, 128)"),
+        ("Sky", "rgb(56, 205, 247)"),
+        ("Amber", "rgb(255, 194, 71)"),
     ] {
-        if accent == "amber" {
+        if accent != "Green" {
             tab.click(&button("body", &format!("Account: {OWNER_USERNAME}")))
                 .await;
-            let amber = "[...document.querySelectorAll('[role=menuitemradio]')].find(e => e.textContent.trim() === 'Amber')";
-            tab.click(amber).await;
-            tab.must(format!("{highlight} === {colour:?}"), "not amber at once")
-                .await;
+            let choice = format!(
+                "[...document.querySelectorAll('[role=menuitemradio]')].find(e => e.textContent.trim() === '{accent}')"
+            );
+            tab.click(&choice).await;
+            tab.must(
+                format!("{HIGHLIGHT} === {colour:?}"),
+                "the choice does not show at once",
+            )
+            .await;
         }
         let mut found = std::collections::BTreeSet::new();
         for path in &pages {
             tab.open(path).await;
-            assert_eq!(tab.js(highlight).await, colour, "{path} in {accent}");
+            assert_eq!(tab.js(HIGHLIGHT).await, colour, "{path} in {accent}");
             let here = tab.js(meanings).await;
             let here = here.as_array().expect("a list").iter();
             found.extend(here.map(|m| m.as_str().unwrap_or_default().to_owned()));
@@ -288,7 +293,8 @@ async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: App
         "warning rgb(255, 194, 71) with words",
     ];
     assert_eq!(seen[0].iter().collect::<Vec<_>>(), want, "in green");
-    assert_eq!(seen[1], seen[0], "in amber");
+    assert_eq!(seen[1], seen[0], "in sky");
+    assert_eq!(seen[2], seen[0], "in amber");
 
     tab.open(&status).await;
     tab.click(&button("body", &format!("Account: {OWNER_USERNAME}")))
@@ -298,6 +304,6 @@ async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: App
     tab.must("location.pathname === '/login'", "not logged out")
         .await;
     tab.open("/login").await;
-    assert_eq!(tab.js(highlight).await, "rgb(255, 194, 71)", "sign-in page");
+    assert_eq!(tab.js(HIGHLIGHT).await, "rgb(255, 194, 71)", "sign-in page");
     chrome.close().await;
 }

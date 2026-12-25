@@ -363,7 +363,7 @@ the page.
 
 - **FR-020**: Every Setup page, and Status, MUST work from 360 px wide up with no sideways scrolling, by
   keyboard, touch and screen reader, with text contrast of at least 4.5:1 (3:1 for large text) on every header
-  colour, in both highlight colours.
+  colour, in every highlight colour.
 - **FR-021**: No recorded data MUST change: accounts, plugs, readings and the change history stay as they are,
   and each action is written to the change history as today.
 

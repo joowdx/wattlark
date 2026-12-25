@@ -41,7 +41,7 @@ browsers on the shop network.
 typing with 10 machines running (SC-006); Status first load at most 250 KB of compressed script.
 
 **Constraints**: Offline (nothing from the internet); nonce content policy; 360 px up; 44 px targets;
-4.5:1 text in both highlights; reduced motion honoured; no `src` Rust file over 300 lines.
+4.5:1 text in every highlight; reduced motion honoured; no `src` Rust file over 300 lines.
 
 **Scale/Scope**: 26 pages including one new; up to 20 machines and about 200 items per shop.
 
@@ -58,7 +58,7 @@ typing with 10 machines running (SC-006); Status first load at most 250 KB of co
 | V. Test-first from ACs | 32 ACs, each with a test named after it, written first and seen failing (research R15). SC-009 and part of SC-006 are also checked by hand (quickstart). | Pass (planned) |
 | VI. Shop-local, multi-shop | Font and pictures are bundled. Only the viewed shop's open shift counts. | Pass |
 | VII. Laravel structure and SOLID | Lean handlers, rules in `src/actions/`, one new handler module for the no-shift day; no repository layer; files near 300 lines are split first (below). | Pass |
-| Security constraints | The cookie is limited to two known words before it is printed. No inline script, no wider content policy. Owner-only routes and the history gate stay. | Pass |
+| Security constraints | The cookie is limited to the known words before it is printed. No inline script, no wider content policy. Owner-only routes and the history gate stay. | Pass |
 
 **Post-design re-check (after Phase 1)**: unchanged, no violation. The one new column,
 `catalogue_items.colour`, is presentation and stays out of the audited data (data-model.md). The app
@@ -143,4 +143,6 @@ every commit leaves a working site.
 
 ## Complexity Tracking
 
-No violations to justify.
+| Violation | Why it happened | What is done about it |
+|---|---|---|
+| Sky, the third highlight, was built on 2026-12-25 before its tasks (T082, T083), against the constitution's workflow and test-first rule | The owner asked for it in the middle of 020's mark, and it was taken as a word to build | Its tests were seen failing without it the same day, and the owner said that it stays |

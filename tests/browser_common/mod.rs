@@ -49,6 +49,14 @@ pub const THRESHOLD_S: u64 = 5;
 pub const PHONE: (i64, i64) = (360, 800);
 pub const TABLET: (i64, i64) = (768, 1024);
 pub const DESKTOP: (i64, i64) = (1280, 800);
+/// What `bg-primary`, the highlight, is painted in on this page.
+pub const HIGHLIGHT: &str = "(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.className = 'bg-primary';
+    const { backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return backgroundColor;
+})()";
 
 /// The test app outside debug mode, where the security headers send the CSP these tests check.
 pub fn create() -> Application {

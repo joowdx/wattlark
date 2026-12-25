@@ -5,11 +5,12 @@ use laravel::view;
 pub const HIGHLIGHT_COOKIE: &str = "accent";
 
 /// Gives the root view the browser's highlight colour, so a page has it from its first byte. Anything
-/// but the two known words is green, and what the browser sent is never printed.
+/// but the known words is green, and what the browser sent is never printed.
 #[middleware]
 pub async fn share_highlight(request: Request, next: Next) -> Response {
     let accent = match request.cookie(HIGHLIGHT_COOKIE).as_deref() {
         Some("amber") => "amber",
+        Some("sky") => "sky",
         _ => "green",
     };
     view::share("accent", accent);

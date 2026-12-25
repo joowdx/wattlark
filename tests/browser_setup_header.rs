@@ -184,7 +184,7 @@ async fn f019_as1_5_each_page_has_its_colour_and_readable_words(app: Application
     let tints = [
         "#14566b", "#6b4f14", "#4b2a86", "#14604f", "#7a2447", "#38388f", "#853b1e",
     ];
-    for accent in ["green", "amber"] {
+    for accent in ["green", "amber", "sky"] {
         tab.js(format!("document.cookie = 'accent={accent}; Path=/'"))
             .await;
         for ((name, path), tint) in setup_pages(shop).into_iter().zip(tints) {

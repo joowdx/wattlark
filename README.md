@@ -66,7 +66,7 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 9. Sales → Counter records a sale you make yourself. You need no shift: while an attendant's shift is
    open the sale and its cash join that shift, otherwise Shifts and Machines show it under "No shift".
    Only you can void it.
-10. The round button at the top right signs you out and sets the highlight, green or amber. Each
+10. The round button at the top right signs you out and sets the highlight: green, amber or sky. Each
     browser keeps its own choice.
 
 From other devices on the LAN (a phone at the shop works), open `http://<server-ip>:8720/` after

@@ -105,10 +105,10 @@ Facts come from this repository, the installed laravel-rust 0.2.0 docs and the i
 
 ## R9. Highlight colour
 
-- **Decision**: A plain cookie, `accent=green|amber`, `Path=/; SameSite=Lax; Max-Age=34560000`
+- **Decision**: A plain cookie, `accent=green|amber|sky`, `Path=/; SameSite=Lax; Max-Age=34560000`
   (400 days, renewed on each visit). The account menu writes it from the browser and sets
   `document.documentElement.dataset.accent`, so the change is instant with no request. On a page load
-  a middleware reads the cookie, accepts only the two known words, and shares it with the root view,
+  a middleware reads the cookie, accepts only the known words, and shares it with the root view,
   which prints `<html data-accent="…">`. The cookie is left out of cookie encryption.
 - CSS changes only `--primary`, `--primary-foreground` and `--ring`. Warning, problem and good have
   their own tokens (FR-021).
@@ -196,7 +196,7 @@ Facts come from this repository, the installed laravel-rust 0.2.0 docs and the i
     generated cases for SC-002 and SC-003 beside `f004_generated.rs`;
   - vitest for the Counter keeping its lines after a refusal, the motion rule, the highlight and the
     tab order;
-  - browser tests: every owner page at 360, 768 and 1280 px in both highlights, axe, no sideways
+  - browser tests: every owner page at 360, 768 and 1280 px in every highlight, axe, no sideways
     scroll, light-mode device, reduced motion, no foreign loads;
   - an app unit test for the owner mark and the hidden void button.
 - SC-008 uses the table of actions in [contracts/web-ui.md](contracts/web-ui.md) as its list.

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 
-export type Highlight = 'green' | 'amber';
+export const HIGHLIGHTS = ['green', 'amber', 'sky'] as const;
+export type Highlight = (typeof HIGHLIGHTS)[number];
 
 const root = document.documentElement;
 const FOUR_HUNDRED_DAYS_S = 400 * 24 * 60 * 60;
 
 function shown(): Highlight {
-    return root.dataset.accent === 'amber' ? 'amber' : 'green';
+    return HIGHLIGHTS.find((it) => it === root.dataset.accent) ?? 'green';
 }
 
 /** Kept by this browser and read by the server on the next page load (011 contracts/routes.md). */

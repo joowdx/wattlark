@@ -84,10 +84,30 @@ describe('the highlight (011 US5)', () => {
         }
     });
 
-    it('f011 AS5-2 it starts with the colour the page came with', () => {
-        html.dataset.accent = 'amber';
+    it.each([
+        ['Amber', 'amber'],
+        ['Sky', 'sky'],
+    ])(
+        'f011 AS5-2 it starts with the colour the page came with: %s',
+        (name, accent) => {
+            html.dataset.accent = accent;
+            open();
+            const checked = screen.getByRole('menuitemradio', {
+                checked: true,
+            });
+            expect(checked.textContent).toBe(name);
+        },
+    );
+
+    it('f011 AS5-2 sky is a choice too', () => {
         open();
-        expect([chosen('Green'), chosen('Amber')]).toEqual(['false', 'true']);
+        fireEvent.click(choice('Sky'));
+
+        expect(html.dataset.accent).toBe('sky');
+        expect(chosen('Sky')).toBe('true');
+        expect(cookie).toHaveBeenLastCalledWith(
+            'accent=sky; Path=/; SameSite=Lax; Max-Age=34560000',
+        );
     });
 
     it('f011 AS5-3 a visit renews the choice, and never makes one', () => {

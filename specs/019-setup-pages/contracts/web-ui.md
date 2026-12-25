@@ -161,6 +161,6 @@ Offline" is read out once, as today.
 ## Limits
 
 - 360 px and wider, no sideways scrolling; everything to press at least 44 px high.
-- Text at least 4.5:1 on every tint (3:1 for the name), measured where the tint is strongest, in both highlight colours.
+- Text at least 4.5:1 on every tint (3:1 for the name), measured where the tint is strongest, in every highlight colour.
 - Reduced motion honoured, as in 016.
 - Nothing is loaded from outside the site. Status first load stays within 250 KB, with Fit a plug.

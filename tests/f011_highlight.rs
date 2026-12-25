@@ -46,7 +46,7 @@ async fn f011_as5_1_green_until_the_browser_chooses(app: Application) {
 #[laravel::test]
 async fn f011_as5_3_the_chosen_colour_from_the_first_byte(app: Application) {
     let (owner, status) = owner_with_a_shop().await;
-    for accent in ["amber", "green"] {
+    for accent in ["amber", "sky", "green"] {
         let cookie = format!("accent={accent}");
         for (user, path) in [
             (None, "/login"),

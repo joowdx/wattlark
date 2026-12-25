@@ -11,16 +11,17 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useInitials } from '@/hooks/use-initials';
-import { useHighlight } from '@/hooks/useHighlight';
+import { HIGHLIGHTS, useHighlight } from '@/hooks/useHighlight';
 import type { Highlight } from '@/hooks/useHighlight';
 import { ShopItems } from '@/layouts/ShopSwitcher';
 import type { ShopChoice } from '@/layouts/ShopSwitcher';
 import { logoutHref } from '@/lib/nav';
 
-const HIGHLIGHTS: { value: Highlight; label: string; dot: string }[] = [
-    { value: 'green', label: 'Green', dot: 'bg-[#4ade80]' },
-    { value: 'amber', label: 'Amber', dot: 'bg-[#ffc247]' },
-];
+const LOOKS: Record<Highlight, { label: string; dot: string }> = {
+    green: { label: 'Green', dot: 'bg-[#4ade80]' },
+    amber: { label: 'Amber', dot: 'bg-[#ffc247]' },
+    sky: { label: 'Sky', dot: 'bg-[#38cdf7]' },
+};
 
 /** The round button at the top right: who is signed in, the shops on a phone, the highlight and Log out. */
 export default function AccountMenu({
@@ -58,7 +59,7 @@ export default function AccountMenu({
                     value={highlight}
                     onValueChange={(next) => setHighlight(next as Highlight)}
                 >
-                    {HIGHLIGHTS.map(({ value, label, dot }) => (
+                    {HIGHLIGHTS.map((value) => (
                         <DropdownMenuRadioItem
                             key={value}
                             value={value}
@@ -68,9 +69,9 @@ export default function AccountMenu({
                         >
                             <span
                                 aria-hidden
-                                className={`size-4 rounded-full ${dot}`}
+                                className={`size-4 rounded-full ${LOOKS[value].dot}`}
                             />
-                            {label}
+                            {LOOKS[value].label}
                         </DropdownMenuRadioItem>
                     ))}
                 </DropdownMenuRadioGroup>

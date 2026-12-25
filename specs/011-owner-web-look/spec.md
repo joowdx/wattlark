@@ -37,7 +37,7 @@ This changes earlier rules:
 | 003 FR-004 and 010 FR-023: the owner opens a shift to use the web counter | The owner no longer opens shifts |
 | 004 FR-006: sales are attributed only by their shift | Owner sales with no shift are attributed by time |
 
-Out of scope: restyling the Android app (spec 010); a light theme; more highlight colours; uploaded
+Out of scope: restyling the Android app (spec 010); a light theme; uploaded
 photos of items or machines; new reports.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -193,10 +193,10 @@ Buttons, the current tab and running machines change at once and stay that way n
 1. **AS5-1** **Given** a browser that has not chosen, **When** the site opens, **Then** the highlight
    is green.
 2. **AS5-2** **Given** the account menu, **When** the owner picks amber, **Then** the highlight changes
-   on the page at once, with no reload.
+   on the page at once, with no reload. The same goes for sky and for green.
 3. **AS5-3** **Given** amber was picked, **When** the owner returns in the same browser, including to
    the sign-in page, **Then** it is amber from the first moment; other browsers keep their own.
-4. **AS5-4** **Given** either highlight, **When** a page shows a warning, a problem or a good result,
+4. **AS5-4** **Given** any highlight, **When** a page shows a warning, a problem or a good result,
    **Then** those keep their own colours (amber, red, green) and always come with words.
 
 ---
@@ -283,7 +283,7 @@ Buttons, the current tab and running machines change at once and stay that way n
 
 **Highlight colour**
 
-- **FR-020**: The owner MUST be able to choose green (the default) or amber from the account menu. The
+- **FR-020**: The owner MUST be able to choose green (the default), amber or sky from the account menu. The
   choice MUST apply at once and be remembered in that browser.
 - **FR-021**: Warning, problem and good-result colours MUST NOT change with the highlight and MUST
   always come with words.
@@ -292,7 +292,7 @@ Buttons, the current tab and running machines change at once and stay that way n
 
 - **FR-022**: Every page MUST work from 360 px wide up, by keyboard, touch and screen reader, with
   targets of at least 44 px, text of at least 14 px, and text contrast of at least 4.5:1 (3:1 for
-  large text) in both highlight colours.
+  large text) in every highlight colour.
 - **FR-023**: Pages MUST load nothing from the internet, as before.
 
 ### Key Entities
@@ -303,7 +303,7 @@ Buttons, the current tab and running machines change at once and stay that way n
   made in it.
 - **Owner's sales with no shift**: not stored on their own; a day's owner sales that belong to no
   shift, shown as one row.
-- **Highlight choice**: green or amber, kept in the browser; not part of the shop's records.
+- **Highlight choice**: green, amber or sky, kept in the browser; not part of the shop's records.
 
 ## Success Criteria *(mandatory)*
 
@@ -322,7 +322,7 @@ Buttons, the current tab and running machines change at once and stay that way n
 - **SC-006**: With 10 machines running, scrolling and typing on any page show no visible stutter on
   the owner's phone and computer.
 - **SC-007**: Every owner page passes an automated accessibility check with no serious finding, in
-  both highlight colours, at 360, 768 and 1280 px, with no sideways page scrolling.
+  every highlight colour, at 360, 768 and 1280 px, with no sideways page scrolling.
 - **SC-008**: Every owner action listed before this feature, except opening the owner's own shift, can
   still be done afterwards.
 - **SC-009**: The owner, shown the finished pages beside the mock-up, accepts them as the same design.

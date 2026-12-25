@@ -97,8 +97,13 @@ async fn f011_sc007_every_page_at_three_widths_in_amber(app: Application) {
     every_page_in(app, "amber").await;
 }
 
+#[laravel::test(app = browser_common::create)]
+async fn f011_sc007_every_page_at_three_widths_in_sky(app: Application) {
+    every_page_in(app, "sky").await;
+}
+
 /// 011 SC-007: on every page at each width no serious axe finding, every control is at least 44 px
-/// tall and no word is under 14 px, in either highlight.
+/// tall and no word is under 14 px, in every highlight.
 async fn every_page_in(app: Application, accent: &str) {
     let Some(chrome) = chrome(&format!("f011_sc007_{accent}")).await else {
         return;
@@ -200,6 +205,11 @@ async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths(app: Applicati
 #[laravel::test(app = browser_common::create)]
 async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths_in_amber(app: Application) {
     plugs_and_status_in(app, "amber").await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths_in_sky(app: Application) {
+    plugs_and_status_in(app, "sky").await;
 }
 
 /// 019 SC-006: every form of Plugs with each stage of the scan, Status with every kind of row, and

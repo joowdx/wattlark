@@ -17,8 +17,8 @@ file fixes the values and parts; where the two differ, the spec wins, then this 
 | `--field-border` | `#7C7C7C` | field and outline-button edges, at least 3:1 on panel and field |
 | `--foreground` | `#FFFFFF` | text |
 | `--muted-foreground` | `#B3B3B3` | secondary text on panels; on a coloured header it is `#E2E2E2`, because `#B3B3B3` falls under 4.5:1 there |
-| `--primary` / `--primary-foreground` | green `#4ADE80` / `#04210F`; amber `#FFC247` / `#1A1200` | highlight |
-| `--good` / `--warning` / `--destructive` | `#4ADE80` / `#FFC247` / `#FF8080` | same in both highlights |
+| `--primary` / `--primary-foreground` | green `#4ADE80` / `#04210F`; amber `#FFC247` / `#1A1200`; sky `#38CDF7` / `#03202B` | highlight |
+| `--good` / `--warning` / `--destructive` | `#4ADE80` / `#FFC247` / `#FF8080` | same in every highlight |
 
 Type: Inter 400, 600, 700; 16 px body, 14 px smallest; page title `clamp(36px, 6vw, 76px)`, weight 700,
 tight spacing. The focus ring (`--ring`) follows the highlight.
@@ -40,7 +40,7 @@ tight spacing. The focus ring (`--ring`) follows the highlight.
 - **Bottom bar**: left, the open shift (attendant, since when) or "No shift open"; middle, up to three
   running machines with how long, then "+2 more" to Status; right, expected cash. The shift opens its
   page.
-- **Account menu** (round button, top right): Signed in as, Highlight (Green, Amber as a radio group),
+- **Account menu** (round button, top right): Signed in as, Highlight (Green, Amber, Sky as a radio group),
   Log out.
 - Sales shows the sum of waiting voids, held records and stock alerts, as now. "Skip to content" stays first.
 - Notices, connection loss, a phone that is offline (013) and the history-failed banner sit at the top
@@ -123,6 +123,6 @@ Checked against the pages as built on 2026-12-24 (T001), before any page changed
 ## Limits checked in tests
 
 - 360, 768 and 1280 px: no sideways page scroll, targets at least 44 px, axe with no serious finding, in
-  both highlights.
+  every highlight.
 - First load of Status at most 250 KB of script, compressed. Fonts are separate, at most 120 KB.
 - No request leaves the shop server.

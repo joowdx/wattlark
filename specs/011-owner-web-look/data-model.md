@@ -81,5 +81,5 @@ window it falls in, or of the no-shift scope.
 
 ## Highlight choice (browser only)
 
-Cookie `accent`: `green` or `amber`. Anything else, or nothing, is green. Not in the database, not in
+Cookie `accent`: `green`, `amber` or `sky`. Anything else, or nothing, is green. Not in the database, not in
 the change history.

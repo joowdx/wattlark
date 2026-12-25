@@ -159,12 +159,17 @@
 }
 
 /*
- * The owner's other highlight (011 FR-020). Only what is highlighted changes: good, warning and
+ * The owner's other highlights (011 FR-020). Only what is highlighted changes: good, warning and
  * problem keep their own colours above.
  */
 :root[data-accent='amber'] {
     --primary: #ffc247;
     --primary-foreground: #1a1200;
+}
+
+:root[data-accent='sky'] {
+    --primary: #38cdf7;
+    --primary-foreground: #03202b;
 }
 
 @layer base {

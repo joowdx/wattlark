@@ -86,6 +86,6 @@ App: `Sale.byOwner` defaults to false. A row with it shows "Owner" and no void b
 
 ## Highlight cookie
 
-`accent=green|amber; Path=/; SameSite=Lax; Max-Age=34560000`, written by the page's script, read by the
+`accent=green|amber|sky; Path=/; SameSite=Lax; Max-Age=34560000`, written by the page's script, read by the
 server. Not encrypted and not `HttpOnly`. An unknown value is treated as green and never printed into
 the page.

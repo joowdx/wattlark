@@ -345,6 +345,19 @@ section.
 - [ ] T081 Show the finished pages beside `web-look.html` to the owner (SC-009, step 11) and record the
   answer and the timings for SC-001 and SC-004 in `specs/011-owner-web-look/quickstart.md`
 
+## Phase 9: User Story 5, continued - Sky, a third highlight
+
+**Goal**: sky beside green and amber (FR-020), added at the owner's word on 2026-12-25. The code was written before these tasks,
+and the owner said the same day that it stays. AS5-2 and AS5-3 were seen failing without sky on 2026-12-25.
+
+- [X] T082 [P] [US5] Sky in `tests/f011_highlight.rs` (AS5-3), `resources/js/__tests__/highlight.test.tsx` (AS5-2),
+  `tests/browser_highlight.rs` (AS5-2, AS5-3 on every page), `tests/browser_look.rs` (AS5-4) and `f011_sc007_…_in_sky` in
+  `tests/browser_a11y.rs` (contrast and sizes)
+- [X] T083 [US5] The word in `src/http/middleware/highlight.rs` and `resources/js/hooks/useHighlight.ts`, its colours in
+  `resources/css/app.css`, and its row in `resources/js/layouts/AccountMenu.tsx`. Needs T082
+
+**Checkpoint**: every page passes in all three highlights. Commit.
+
 ## Dependencies
 
 ```text
