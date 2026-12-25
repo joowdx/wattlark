@@ -64,12 +64,12 @@ fun PhotoRows(items: List<SingleItem>, photos: LinePhotos, modifier: Modifier = 
 
 /** In the order taken, with a ring around [current]; without [onOpen] they are only shown. */
 @Composable
-fun SmallPhotos(of: SingleItem, modifier: Modifier = Modifier, current: ServicePhoto? = null, onOpen: ((ServicePhoto) -> Unit)? = null) {
+fun SmallPhotos(label: String, taken: List<ServicePhoto>, modifier: Modifier = Modifier, current: ServicePhoto? = null, onOpen: ((ServicePhoto) -> Unit)? = null) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-        of.photos.taken.forEachIndexed { at, photo ->
+        taken.forEachIndexed { at, photo ->
             val ring = if (photo == current) Modifier.border(2.dp, Color.White, MaterialTheme.shapes.small) else Modifier
             val chosen = if (current == null) Modifier else Modifier.semantics { selected = photo == current }
-            PhotoPlate(spokenPhoto(at, of), SmallPhoto, ring.then(chosen), onOpen?.let { { it(photo) } }) { Taken(photo, SmallPhoto) }
+            PhotoPlate(stringResource(R.string.service_photo_spoken, at + 1, taken.size, label), SmallPhoto, ring.then(chosen), onOpen?.let { { it(photo) } }) { Taken(photo, SmallPhoto) }
         }
     }
 }
@@ -81,9 +81,6 @@ private fun Taken(photo: ServicePhoto, size: Dp) {
     }
 }
 
-@Composable
-private fun spokenPhoto(at: Int, of: SingleItem) = stringResource(R.string.service_photo_spoken, at + 1, of.photos.taken.size, of.label)
-
 /** One [photo] of [of] in place of the sale, with the others of that item below; two fingers enlarge it. */
 @Composable
 fun LargePhoto(photo: ServicePhoto, of: SingleItem, onOpen: (ServicePhoto) -> Unit, onTakeAgain: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit) {
@@ -93,7 +90,7 @@ fun LargePhoto(photo: ServicePhoto, of: SingleItem, onOpen: (ServicePhoto) -> Un
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().background(Color.Black).topInset()) {
         BackBar(of.label, stringResource(R.string.service_photo_back), onBack)
         EnlargeablePhoto(photo.jpeg, stringResource(R.string.service_photo_title, of.label), Modifier.weight(1f))
-        if (count > 1) SmallPhotos(of, Modifier.padding(horizontal = ScreenMargin).padding(top = 12.dp), current = photo, onOpen)
+        if (count > 1) SmallPhotos(of.label, of.photos.taken, Modifier.padding(horizontal = ScreenMargin).padding(top = 12.dp), current = photo, onOpen)
         Text(
             stringResource(R.string.service_photo_at, at + 1, count),
             style = MaterialTheme.typography.bodyMedium,

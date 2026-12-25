@@ -7,11 +7,21 @@ import kotlin.time.Duration.Companion.days
 /** A picture of what is sold, at most 300 KB (021 FR-006); [takenMs] on the tablet's running clock. */
 class ServicePhoto(val jpeg: ByteArray, val takenMs: Long) {
     val sha256: String by lazy { sha256Of(jpeg) }
+
+    /** How long before [nowMs] it was taken. */
+    fun beforeMs(nowMs: Long): Long = (nowMs - takenMs).coerceIn(0, LONGEST_BEFORE_MS)
+
+    private companion object {
+        val LONGEST_BEFORE_MS = 1.days.inWholeMilliseconds
+    }
 }
+
+/** Of one single item (021 FR-005). */
+const val MOST_PHOTOS = 5
 
 /** The photos of one single item of the sale on screen, in memory only until the sale is recorded. */
 data class DraftPhotos(val taken: List<ServicePhoto> = emptyList()) {
-    val areAll: Boolean get() = taken.size >= MOST
+    val areAll: Boolean get() = taken.size >= MOST_PHOTOS
 
     /** The same picture counts once, and no more than all are taken. */
     fun with(photo: ServicePhoto, inPlaceOf: ServicePhoto? = null): DraftPhotos = when {
@@ -22,11 +32,6 @@ data class DraftPhotos(val taken: List<ServicePhoto> = emptyList()) {
     }
 
     fun without(photo: ServicePhoto): DraftPhotos = DraftPhotos(taken - photo)
-
-    private companion object {
-        /** Of one single item (021 FR-005). */
-        const val MOST = 5
-    }
 }
 
 /**
@@ -57,15 +62,11 @@ data class NumberedPhotos(private val items: List<DraftPhotos> = emptyList(), va
     fun reasonFor(items: Int): NoPhoto? = noPhoto.takeIf { (1..items).any { this[it].taken.isEmpty() } }
 
     fun sold(nowMs: Long): List<SoldPhoto> = items.flatMapIndexed { at, photos ->
-        photos.taken.map { SoldPhoto(at + 1, it.sha256, beforeMs = (nowMs - it.takenMs).coerceIn(0, LONGEST_BEFORE_MS)) }
+        photos.taken.map { SoldPhoto(at + 1, it.sha256, beforeMs = it.beforeMs(nowMs)) }
     }
 
     private fun changing(piece: Int, change: DraftPhotos.() -> DraftPhotos): NumberedPhotos =
         copy(items = first(maxOf(piece, items.size)).mapIndexed { at, photos -> if (at == piece - 1) photos.change() else photos })
 
     private fun first(count: Int) = List(count) { this[it + 1] }
-
-    private companion object {
-        val LONGEST_BEFORE_MS = 1.days.inWholeMilliseconds
-    }
 }

@@ -28,6 +28,8 @@ data class SoldItem(
     val line: Int? = null,
     val part: Int? = null,
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    /** The owner has not decided yet about a change of one of its photos. */
+    @SerialName("change_waiting") val changeWaiting: Boolean = false,
 )
 
 /** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */

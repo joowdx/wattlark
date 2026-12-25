@@ -41,6 +41,10 @@ import app.wattlark.attendant.ui.theme.PillShape
 
 private val Gap = 8.dp
 
+/** Both sides of a small photo in a row. */
+@Composable
+internal fun photoSize(): Dp = if (LocalTablet.current) 72.dp else 60.dp
+
 /** The row of one single item: which one it is, and how many photos it has. */
 class ItemRow(
     /** "Helmet cleaning 2", as it is read. */
@@ -86,7 +90,7 @@ private fun Number(number: Int) {
 
 @Composable
 private fun OneLine(row: ItemRow, onOpen: (Int) -> Unit, onTake: (() -> Unit)?, photo: @Composable (at: Int, size: Dp) -> Unit) {
-    val size = if (LocalTablet.current) 72.dp else 60.dp
+    val size = photoSize()
     BoxWithConstraints {
         val places = ((maxWidth + Gap) / (size + Gap)).toInt() - if (onTake == null) 0 else 1
         val shown = row.photos.coerceAtMost(places.coerceAtLeast(1))

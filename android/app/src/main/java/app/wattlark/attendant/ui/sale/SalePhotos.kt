@@ -1,24 +1,41 @@
 package app.wattlark.attendant.ui.sale
 
+import app.wattlark.attendant.R
 import app.wattlark.attendant.photos.NumberedPhotos
 import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.photographing
+import app.wattlark.attendant.ui.camera.InCamera
+import app.wattlark.attendant.ui.camera.PhotoTaking
+import app.wattlark.attendant.ui.camera.WithoutPhoto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** The single item that the camera is open for, and those that came in the same package and are photographed after it. */
 data class Photographing(val place: PhotoPlace, val next: List<PhotoPlace> = emptyList(), val replacing: ServicePhoto? = null)
 
+/** What the camera over the sale shows. */
+val SaleScreenState.inCamera: InCamera?
+    get() = photographed?.let {
+        InCamera(
+            it.label,
+            it.photos.taken,
+            canTakePhoto,
+            R.string.service_photo_back,
+            another = photographing?.next.orEmpty().isNotEmpty(),
+            without = if (it.waitsForPhoto) WithoutPhoto.CameraDoesNotWork else WithoutPhoto.Skip,
+        )
+    }
+
 /** The photos of what is sold, in the sale on screen (021 US2). */
-class SalePhotos(private val sale: MutableStateFlow<SaleScreenState>, private val elapsedMs: () -> Long) {
+class SalePhotos(private val sale: MutableStateFlow<SaleScreenState>, private val elapsedMs: () -> Long) : PhotoTaking {
     /** One more photo there. */
     fun open(place: PhotoPlace) = camera(Photographing(place))
 
     /** [photo] stays until the new one is taken. */
     fun again(place: PhotoPlace, photo: ServicePhoto) = camera(Photographing(place, replacing = photo))
 
-    fun taken(jpeg: ByteArray) {
+    override fun taken(jpeg: ByteArray) {
         val photo = ServicePhoto(jpeg, elapsedMs())
         unlessBusy {
             val turn = photographing?.takeIf { canTakePhoto } ?: return@unlessBusy this
@@ -29,17 +46,17 @@ class SalePhotos(private val sale: MutableStateFlow<SaleScreenState>, private va
     fun remove(place: PhotoPlace, photo: ServicePhoto) = unlessBusy { changing(place) { without(place.piece, photo) } }
 
     /** Done, or Skip where a photo is not required: to the next item of the package, or back to the sale. */
-    fun goOn() = unlessBusy { if (photographed?.waitsForPhoto == true) this else afterThis() }
+    override fun goOn() = unlessBusy { if (photographed?.waitsForPhoto == true) this else afterThis() }
 
     /** The owner sees that required photos are missing for this reason, which stands for all of the same item: none of them is asked for next. */
-    fun cameraDoesNotWork() = unlessBusy {
+    override fun cameraDoesNotWork() = unlessBusy {
         val item = photographed?.takeIf { it.waitsForPhoto } ?: return@unlessBusy this
         val next = photographing?.next.orEmpty().filterNot { it.part == item.place.part }
         changing(item.place) { withoutCamera() }.copy(photographing = Photographing(item.place, next)).afterThis()
     }
 
     /** The line stays, and says what it still needs. */
-    fun back() = unlessBusy { if (photographing == null) this else withoutCamera() }
+    override fun back() = unlessBusy { if (photographing == null) this else withoutCamera() }
 
     /** A photo that is taken now would go with Undo, so that is over. */
     private fun camera(turn: Photographing) = unlessBusy { copy(photographing = turn, removed = null) }

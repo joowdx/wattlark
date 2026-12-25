@@ -40,6 +40,7 @@ private fun RecordKind.words(entry: Entry?): Int = when (this) {
     RecordKind.VoidRequest -> R.string.waiting_void_request
     RecordKind.Queue -> R.string.waiting_order_step
     RecordKind.Payment -> R.string.waiting_payment
+    RecordKind.Photos -> R.string.waiting_photo_change
     RecordKind.PaymentUndo -> R.string.waiting_undo_payment
     RecordKind.Stock -> when ((entry as? Entry.StockMoved)?.move) {
         StockEntryType.StockIn -> R.string.waiting_stock_in

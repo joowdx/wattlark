@@ -42,9 +42,10 @@ import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.R
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.records.ShownShift
-import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.ui.camera.BackCamera
+import app.wattlark.attendant.ui.camera.InCamera
 import app.wattlark.attendant.ui.camera.PhotoFinder
+import app.wattlark.attendant.ui.camera.PhotoTaking
 import app.wattlark.attendant.ui.camera.ServicePhotoCamera
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.OutlinedPill
@@ -69,6 +70,7 @@ import app.wattlark.attendant.ui.sale.SaleOverScreen
 import app.wattlark.attendant.ui.sale.SaleScreen
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import app.wattlark.attendant.ui.sale.UndoAndRecorded
+import app.wattlark.attendant.ui.sale.inCamera
 import app.wattlark.attendant.ui.shift.OpenShiftForm
 import app.wattlark.attendant.ui.shift.ShiftClosedScreen
 import app.wattlark.attendant.ui.shift.ShiftScreen
@@ -108,8 +110,8 @@ fun HomeScreen(
 private sealed interface Over {
     data object Sale : Over
 
-    /** Right after a tap on an item that asks for a photo, or from its line. */
-    data class Photo(val item: SingleItem, val canTake: Boolean, val another: Boolean) : Over
+    /** From an item of the sale, or of an opened order. */
+    data class Photo(val item: InCamera, val taking: PhotoTaking) : Over
 
     data object Count : Over
 
@@ -151,13 +153,16 @@ private fun Home(
     val motion = LocalMotionAllowed.current
     val numbered = sale.recorded?.run { order?.let { Over.Number(this, it) } }
     val payment = (queue.sheet as? QueueSheet.Payment)?.let { sheet -> queue.open?.let { Over.Payment(it, sheet) } }
-    val photo = sale.photographed?.let { Over.Photo(it, sale.canTakePhoto, another = sale.photographing?.next.orEmpty().isNotEmpty()) }
+    val orderPhotos by queueViewModel.photos.state.collectAsStateWithLifecycle()
+    val photoOfOrder = orderPhotos.inCamera?.let { Over.Photo(it, queueViewModel.photos) }
+    val photo = sale.inCamera?.let { Over.Photo(it, saleViewModel.photos) }
     UndoAndRecorded(sale, saleViewModel, shop.currency, snackbar)
 
     AnimatedContent(
         targetState = when {
             numbered != null -> numbered
             payment != null -> payment
+            photoOfOrder != null -> photoOfOrder
             shown == null -> null
             photo != null -> photo
             sale.sheetOpen -> Over.Sale
@@ -176,7 +181,7 @@ private fun Home(
     ) { over ->
         when (over) {
             Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, icon, snackbar, camera) }
-            is Over.Photo -> WithOfflineBar { ServicePhotoCamera(over.item, over.canTake, over.another, saleViewModel.photos, finder) }
+            is Over.Photo -> WithOfflineBar { ServicePhotoCamera(over.item, over.taking, finder) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
             is Over.Payment -> WithOfflineBar {
                 TakePaymentScreen(

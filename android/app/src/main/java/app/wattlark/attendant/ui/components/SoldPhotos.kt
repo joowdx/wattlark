@@ -2,16 +2,9 @@ package app.wattlark.attendant.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,23 +13,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.sale.SoldOne
 import app.wattlark.attendant.ui.theme.AppColors
-import app.wattlark.attendant.ui.theme.LocalTablet
 
 /** It never came, or was erased. */
 internal val ItemPhoto.isGone get() = state == PhotoState.Missing || state == PhotoState.Erased
@@ -59,45 +48,34 @@ private val NoPhoto.words: Int
         NoPhoto.Skipped -> R.string.service_photo_none_skipped
     }
 
-/** The photos of what was sold as [name], small, and what became of the others; a tap opens one large. */
+/** What can be done with the photos of one single item of an order while they can change. */
+class PhotoChange(val onTake: () -> Unit, val onTakeAgain: (ItemPhoto) -> Unit, val onRemove: (ItemPhoto) -> Unit)
+
+/** The row of [one]: its photos, small, and what became of those that are gone; a tap opens one large. Without [change] they are only shown. */
 @Composable
-fun SoldPhotos(name: String, photos: List<ItemPhoto>, from: ShownPhotos, noPhoto: NoPhoto? = null) {
-    if (photos.isEmpty() && noPhoto == null) return
+fun SoldPhotos(one: SoldOne, from: ShownPhotos, change: PhotoChange? = null) {
+    val (gone, standing) = one.photos.partition { it.isGone }
+    val size = photoSize()
+    val now = standing.map { rememberSmallPhoto(it, from, atLeast = size) }
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            photos.forEachIndexed { at, photo ->
-                if (!photo.isGone) SmallSoldPhoto(photo, stringResource(R.string.service_photo_spoken, at + 1, photos.size, name), from, onOpen = { open = at })
-            }
-        }
-        photos.filter { it.isGone }.map { it.whyNotShown }.distinct().forEach { PhotoWords(it) }
-        noPhoto?.let { PhotoWords(it.words) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ItemPhotos(
+            ItemRow(one.label, one.number, standing.size, lacksPhoto = change != null && one.asksPhoto == Asks.Required, one.noPhoto?.let { stringResource(it.words) }),
+            onOpen = { open = it },
+            onTake = change?.onTake?.takeUnless { one.areAll },
+            onRemove = null,
+        ) { at, _ -> SmallSoldPhoto(now[at]) }
+        val away = standing.filterIndexed { at, _ -> now[at] == PhotoNow.NotHere }
+        (gone + away).map { it.whyNotShown }.distinct().forEach { PhotoWords(it) }
     }
-    open?.let { LargeSoldPhotos(name, photos, it, from, onClose = { open = null }) }
+    open?.takeIf { it in standing.indices }?.let { LargeSoldPhotos(one, standing, it, from, change, onClose = { open = null }) }
 }
 
 @Composable
-private fun SmallSoldPhoto(photo: ItemPhoto, spoken: String, from: ShownPhotos, onOpen: () -> Unit) {
-    val size = if (LocalTablet.current) 104.dp else 72.dp
-    val now = rememberSmallPhoto(photo, from, atLeast = size)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(size)
-                .clip(MaterialTheme.shapes.small)
-                .background(AppColors.Control)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .semantics { contentDescription = spoken },
-        ) {
-            when (now) {
-                is PhotoNow.Here -> Image(now.picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                PhotoNow.NotHere -> Icon(painterResource(R.drawable.ic_camera), contentDescription = null, tint = AppColors.SecondaryText)
-                PhotoNow.NotYet -> Unit
-            }
-        }
-        if (now == PhotoNow.NotHere) PhotoWords(photo.whyNotShown)
-    }
+private fun SmallSoldPhoto(now: PhotoNow) = when (now) {
+    is PhotoNow.Here -> Image(now.picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    PhotoNow.NotHere -> Icon(painterResource(R.drawable.ic_camera), contentDescription = null, tint = AppColors.SecondaryText)
+    PhotoNow.NotYet -> Unit
 }
 
 @Composable

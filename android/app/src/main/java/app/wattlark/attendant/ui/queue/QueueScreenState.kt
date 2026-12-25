@@ -88,13 +88,14 @@ sealed interface QueueProblem {
     data class Refused(val message: String?) : QueueProblem
 }
 
-/** A step that was just recorded; [undo] takes it back. [photoLost] is about the payment that came before it. */
+/** A step that was just recorded; [undo] takes it back. [photoLost] is about the payment that came before it. [closedPhotos] is said after a start from the opened order. */
 data class StepDone(
     val number: Long,
     val step: QueueStep,
     val machine: String?,
     val undo: Entry.StepUndone? = null,
     val photoLost: Boolean = false,
+    val closedPhotos: Boolean = false,
 )
 
 /** [orders] are in the shop; [released] went back to their customers in the last 30 days. */

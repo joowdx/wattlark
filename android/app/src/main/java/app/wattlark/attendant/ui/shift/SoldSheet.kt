@@ -1,7 +1,6 @@
 package app.wattlark.attendant.ui.shift
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -28,14 +27,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.api.ItemPhoto
-import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.SaleLine
 import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.sale.PartPrice
+import app.wattlark.attendant.sale.SoldOne
+import app.wattlark.attendant.sale.ones
 import app.wattlark.attendant.sale.partPrices
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.Picture
@@ -61,11 +60,11 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, p
         SoldHead(sold, sheet.nowMs, shop)
         sold.lines?.forEach { line ->
             SoldLine(line, shop.currency, pictures)
-            PhotosUnder(line.itemName, line.photos, line.noPhoto, photos, start = 64.dp)
+            PhotosUnder(line.ones, photos, start = 64.dp)
             val prices = line.partPrices
             line.parts.forEachIndexed { i, part ->
                 SoldPart(part, line.quantity * part.quantity, prices?.get(i), shop.currency, pictures)
-                PhotosUnder(part.itemName, part.photos, part.noPhoto, photos, start = PartIndent)
+                PhotosUnder(part.ones(packages = line.quantity), photos, start = PartIndent)
             }
         }
             ?: Text(stringResource(R.string.sold_needs_connection), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin))
@@ -114,11 +113,14 @@ private fun SoldLine(line: SaleLine, currency: String, pictures: PriceListPictur
     }
 }
 
-/** Under the text of the line or the part named [name]. */
+/** A row for each of [ones], under the text of the line or the part. */
 @Composable
-private fun PhotosUnder(name: String, photos: List<ItemPhoto>, noPhoto: NoPhoto?, from: ShownPhotos, start: Dp) {
-    if (photos.isEmpty() && noPhoto == null) return
-    Box(modifier = Modifier.padding(start = ScreenMargin + if (largeFont()) 0.dp else start, end = ScreenMargin, bottom = 8.dp)) { SoldPhotos(name, photos, from, noPhoto) }
+private fun PhotosUnder(ones: List<SoldOne>, from: ShownPhotos, start: Dp) {
+    if (ones.isEmpty()) return
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(start = ScreenMargin + if (largeFont()) 0.dp else start, end = ScreenMargin, bottom = 8.dp),
+    ) { ones.forEach { SoldPhotos(it, from) } }
 }
 
 /** An item of the package above it; its amount is a share of the package's, so it is grey and not one more to add up. */

@@ -17,6 +17,7 @@ import app.wattlark.attendant.api.SalePartRequest
 import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.sale.SoldPlace
 import java.util.UUID
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -87,11 +88,15 @@ val Entry.moneyMinor: Long?
 /** The photo of its receipt, for a sale or a payment that has one. */
 val Entry.photo: PhotoNote? get() = (paid as? Paid.By)?.photo
 
-/** The photos of what was sold, on its lines and in its packages. */
+/** The photos of what was sold that come with it. */
 val Entry.servicePhotos: SoldPhotos?
-    get() = (this as? Entry.SaleMade)?.run {
-        val taken = lines.flatMap { line -> line.photos + line.parts.flatMap { it.photos } }
-        SoldPhotos(taken.map { it.sha256 }.toSet(), ofOrder = number != null).takeIf { taken.isNotEmpty() }
+    get() = when (this) {
+        is Entry.SaleMade -> {
+            val taken = lines.flatMap { line -> line.photos + line.parts.flatMap { it.photos } }
+            SoldPhotos(taken.map { it.sha256 }.toSet(), ofOrder = number != null).takeIf { taken.isNotEmpty() }
+        }
+        is Entry.PhotoChanged -> adds?.let { SoldPhotos(setOf(it.sha256), ofOrder = true) }
+        else -> null
     }
 
 /** The customer's name, which goes beside the record's data and is never kept with it on the server. */
@@ -201,6 +206,14 @@ sealed interface Entry {
     @SerialName("step_undone")
     data class StepUndone(val order: Which, val after: String?, val undoes: Which, val reason: String? = null) : Entry
 
+    /** One photo of a single item of the order: added, removed, or replaced when it says both. [removes] is a fingerprint. */
+    @Serializable
+    @SerialName("photo_changed")
+    data class PhotoChanged(val order: Which, val place: SoldPlace, val removes: String? = null, val adds: AddedPhoto? = null) : Entry {
+        @Serializable
+        data class AddedPhoto(val sha256: String, @SerialName("before_ms") val beforeMs: Long)
+    }
+
     /** The money of an order that was to be paid later, all of it. */
     @Serializable
     @SerialName("order_paid")
@@ -225,6 +238,7 @@ val Entry.kind: RecordKind
         is Entry.OrderMarked, is Entry.OrderNamed, is Entry.StepUndone -> RecordKind.Queue
         is Entry.OrderPaid -> RecordKind.Payment
         is Entry.UndoAsked -> RecordKind.PaymentUndo
+        is Entry.PhotoChanged -> RecordKind.Photos
     }
 
 /** The record's `data` as 013's contracts/device-records.md and 014's contracts/attendant-api.md have it. */
@@ -297,6 +311,14 @@ fun Entry.data(): JsonObject = buildJsonObject {
         is Entry.UndoAsked -> {
             set("payment", Which.serializer(), entry.payment)
             put("reason", entry.reason)
+        }
+        is Entry.PhotoChanged -> {
+            set("order", Which.serializer(), entry.order)
+            put("line", entry.place.line)
+            entry.place.part?.let { put("part", it) }
+            put("piece", entry.place.piece)
+            entry.removes?.let { put("removes", it) }
+            entry.adds?.let { set("adds", Entry.PhotoChanged.AddedPhoto.serializer(), it) }
         }
     }
 }
