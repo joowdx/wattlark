@@ -78,7 +78,8 @@ time: true for the tablet, but says nothing when it does not match.
 ## R5. The sale keeps its own copy
 
 **Decision**: `sale_line_parts` stores each part as sold: item, name, kind, quantity, the item's own price then, and
-the choice's name. For a sale that waited, the price is the one at the time it was made.
+the choice's name. For a sale that waited, the price is the one at the time it was made. An item that had no price
+yet, in a sale the owner accepted, gets its first one.
 
 **Rationale**: FR-015 and SC-006. Sheets, totals and the queue read the copy, never the price list.
 

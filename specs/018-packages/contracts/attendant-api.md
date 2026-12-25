@@ -19,7 +19,7 @@ Packages come first, by name. `kind` is `package`; `unit`, `on_hand`, `low` and 
 | `parts` | only on a package; the present ones, in order |
 | `parts[].name` | the choice's name; null for a fixed part |
 | `parts[].items` | ids in the same answer: one for a fixed part, two or more for a choice, by name |
-| `parts[].usual` | one of `items` |
+| `parts[].usual` | one of `items`; for a fixed part its only one |
 
 Every id is in the same answer, because an item in a package on sale cannot be retired (FR-007).
 

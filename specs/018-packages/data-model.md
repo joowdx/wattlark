@@ -1,6 +1,6 @@
 # Data Model: Packages
 
-Migrations are edited in place (not deployed). Three new tables; four changed ones. Every row has its `shop_id`, and
+Migrations are edited in place (not deployed). Three new tables; six changed ones. Every row has its `shop_id`, and
 composite foreign keys keep it in its shop, as in 003.
 
 ## New tables
@@ -29,7 +29,7 @@ The item of a fixed part, or the products of a choice. Append-only.
 | `id`, `shop_id` | text | |
 | `part_id` | text | `package_parts` |
 | `item_id` | text | never a package (trigger); UNIQUE (`part_id`, `item_id`) |
-| `usual` | integer | 0 or 1; at most one 1 for each part (partial unique index) |
+| `usual` | integer | 1 for the usual product of a choice and for the item of a fixed part, else 0; at most one 1 for each part (partial unique index) |
 
 ### sale_line_parts
 
@@ -42,7 +42,7 @@ What was in a package when it was sold. Append-only.
 | `part_no` | integer | UNIQUE (`sale_line_id`, `part_no`) |
 | `item_id`, `item_name`, `item_kind` | text | as sold; the kind is one of the four others |
 | `quantity` | integer | in one package; the line's quantity multiplies it |
-| `unit_price_minor` | integer | the item's own price at the time of the sale, above 0 |
+| `unit_price_minor` | integer | the item's own price at the time of the sale, above 0; its first price if it had none yet, which only a sale that the owner accepted can have |
 | `choice_name` | text, null | set when the item was picked |
 
 ## Changed tables
@@ -54,6 +54,7 @@ What was in a package when it was sold. Append-only.
 | `stock_entries` | `sale_part_id`, null, UNIQUE, only with type `sold`: the part of the package that the units left in |
 | `phone_records` | held reason `unknown_parts` |
 | `audit_log` | action `set_parts` on an item |
+| `orders` | trigger `orders_of_a_run`: the washer or dryer can also be in `sale_line_parts`, so a sale's parts are saved before its order |
 
 ## Rules on save
 
@@ -63,6 +64,7 @@ What was in a package when it was sold. Append-only.
 |---|---|
 | the parts add up to 2 units or more | `422`, field `parts`: `A package needs at least two things in it.` |
 | each item is of this shop, not retired, not a package | `422`, field `parts.{i}` |
+| a quantity is 1 to 99, and a choice's name 1 to 40 characters | `422`, field `parts.{i}.quantity` or `parts.{i}.name`, in the words of today's limits |
 | the same item is in one fixed part only | `422`, field `parts.{i}`: `Wash is already in it. Change how many instead.` |
 | a choice has a name, two or more different items, all products, and one of them is the usual one | `422`, field of the part |
 | parts on another kind, or a package without parts | `422`, field `parts` |
@@ -73,7 +75,7 @@ A save that leaves the parts as they are writes nothing.
 
 **A sale** (research R4)
 
-| Case | Online | Waited |
+| Case | Attended | Waited |
 |---|---|---|
 | parts equal the present set | stored | stored |
 | parts equal an earlier set, from before the sale | `price_changed` | stored |
@@ -109,7 +111,7 @@ was sold reads this list:
 
 **Shares** (research R6): a sold item outside a package has the line's amount. Those in a package split the line's
 amount in proportion to `unit_price_minor × quantity`. Each gets the whole centavos below its share; the centavos left
-go one each to the largest remainders, the first part first on a tie. If all weights are 0, units are the weights.
+go one each to the largest remainders, the first part first on a tie.
 
 **Separately**: the sum of the parts at present prices, the usual product for a choice.
 

@@ -18,7 +18,8 @@
 
 **Rules carried from the plan**:
 
-- 017 is built first. These tasks name app version 7 and 017's rebuild; if 018 goes first, see research R15.
+- 017 is built, reviewed and merged into `master` first. These tasks name app version 7 and 017's rebuild; if 018
+  goes first, see research R15.
 - Read the installed laravel-rust docs before using an API (`writing-laravel-rust-apps` skill).
 - Constitution VII: one action per use case, in one `support::transaction` with its history entry; handlers only map
   input to an action. Time only from the clock. No new trait, repository or wrapper.
@@ -38,7 +39,7 @@ The phases follow the plan's order of work: US4 and US7 come first because they 
 ## Phase 1: Setup
 
 - [ ] T001 Run every automated check of `specs/018-packages/quickstart.md` on `master` and write down what is red
-  before this feature
+  before this feature. 017 is merged into it by then
 - [ ] T002 [P] Add `("018", "018")` to `SPECS` in `src/support/parity.rs`, SC-001 and SC-007 to its `OWNER_GATES`
   (quickstart M1 and M3), and the fixture spec in `tests/parity.rs`
 - [ ] T003 [P] Make `tests/f018_common/mod.rs` on top of `tests/f014_common/mod.rs`: a shop with a Wash, a Hot wash, a
@@ -59,6 +60,7 @@ The phases follow the plan's order of work: US4 and US7 come first because they 
     `sale_lines.shop_id`; `package_parts.package_id`,
     `package_parts.from_ms`, `package_parts.part_no`, `package_parts.quantity`, `package_parts.name`,
     `package_parts.set_by`; `package_part_items.part_id`, `package_part_items.item_id`, `package_part_items.usual`;
+    the unique `sale_line_parts.id` with `sale_line_parts.shop_id`,
     `sale_line_parts.sale_line_id`, `sale_line_parts.part_no`, `sale_line_parts.item_id`,
     `sale_line_parts.item_name`, `sale_line_parts.item_kind`, `sale_line_parts.quantity`,
     `sale_line_parts.unit_price_minor`, `sale_line_parts.choice_name`
@@ -67,6 +69,8 @@ The phases follow the plan's order of work: US4 and US7 come first because they 
   - `database/migrations/2026_12_24_000011_create_phone_record_tables.rs`: `data-model.md`
     `phone_records.held_reason`
   - `database/migrations/2026_12_04_000004_create_audit_log_table.rs`: `data-model.md` `audit_log.action`
+  - `database/migrations/2026_12_24_000013_create_queue_tables.rs`: `data-model.md` `orders`, the trigger
+    `orders_of_a_run`. Tested with a sale of one package: with a wash in it an order is kept, without one it is not
 - [ ] T005 Put the new tables on 017's lists in `src/actions/rebuild/carried.rs`, as `data-model.md` "Lists of 017"
   says. Needs T004
 - [ ] T006 Tests in `tests/f018_sold_items.rs` over a new `tests/fixtures/sold_items.json`: lines alone; the order of
@@ -190,7 +194,8 @@ in it. Change what is in it and see the change.
 ### The web
 
 - [ ] T032 [P] [US1] The drawing of `specs/018-packages/mockups/package-drawing.json` in
-  `resources/pictures/items.json`; `tests/f016_pictures.rs`, `resources/js/__tests__/picture.test.tsx` and
+  `resources/pictures/items.json`, and the kind in `resources/js/components/ItemPicture.tsx`, which now takes only
+  services and products; `tests/f016_pictures.rs`, `resources/js/__tests__/picture.test.tsx` and
   `$UNIT/ui/components/PictureTest.kt` know it. Needs T027
 - [ ] T033 [P] [US1] Vitest in `resources/js/__tests__/packages.test.tsx`: `f018 AS1-1` the fields of the kind;
   `f018 AS1-2` the price follows the parts and nothing is sent before Save; `f018 AS1-3` a typed price stays and the
@@ -224,43 +229,47 @@ order with one wash and one dry is in the queue.
   which a line can differ from the set is refused and stores nothing, from the app and from the Counter
 - [ ] T039 [US2] `src/actions/sale_packages.rs`: do these parts fit a set, as a pure function, tested over cases in
   `tests/fixtures/sold_items.json`; and `price_lines` in `src/actions/sale_pricing.rs` asks it for the present set
-  (`data-model.md` "A sale", online). Needs T028, T038
+  (`data-model.md` "A sale", attended). Needs T028, T038
 - [ ] T040 [US2] `lines[].parts` in `src/http/requests/sales.rs` and `src/http/requests/records/sales.rs`; the message
   for parts in `src/http/api_errors.rs`. Needs T039
 - [ ] T041 [US2] Save the copy with each sale in `src/actions/sales.rs`, with every field of `data-model.md`
-  `sale_line_parts`, and its stock entries with `data-model.md` `stock_entries.sale_part_id`. `sales.rs` hands this to
-  `src/actions/sale_packages.rs`. Needs T040
+  `sale_line_parts`, before its order is made, and its stock entries with `data-model.md`
+  `stock_entries.sale_part_id`. `sales.rs` hands this to `src/actions/sale_packages.rs`. Needs T040
 - [ ] T042 [US2] The parts in the sale's history entry and in the check: `src/services/sales_ledger/data.rs`,
   `src/services/sales_ledger/check.rs`, `src/services/stock_ledger.rs`; tests in `tests/f018_history.rs`: a part that
-  was changed, removed or added is found. Needs T041
+  was changed, removed or added is found; and the names of the new tables' rows in `src/http/resources/system.rs`
+  (`specs/018-packages/contracts/owner-web.md` "Change history"). Needs T041
 - [ ] T043 [US2] `parts` of every line in `src/http/resources/sales.rs`, `app_sales.rs`, `later_payments.rs` and
   `held_contents.rs`, and in the words of a sale in `src/http/resources/history.rs`; packages first with their parts in
-  `src/http/resources/counters.rs` and in the catalogue of `app_sales.rs`. What is near 300 lines gets a file for lines
-  of its own. Test the shapes in `tests/f018_shapes.rs`. Needs T041
+  `src/http/resources/counters.rs` and in the catalogue of `app_sales.rs`; and the products of packages in the
+  `on_hand` that `src/http/handlers/api/attendant/records.rs` answers a sale with. What is near 300 lines gets a file
+  for lines of its own. Test the shapes in `tests/f018_shapes.rs`, `on_hand` too. Needs T041
 
 ### The web
 
 - [ ] T044 [P] [US2] Vitest in `resources/js/__tests__/counter-packages.test.tsx`: `f018 AS2-1` packages first, by
   name, with price and contents; `f018 AS2-2` one line with its contents; `f018 AS2-3` no control for a fixed part or
-  the price; `f018 AS2-10` what changed is said under the line; `f018 AS5-6` contents under a package's line in
+  the price; `f018 AS2-6` the name and Pay later are offered when the only wash is in a package, and not for a package
+  without one; `f018 AS2-10` what changed is said under the line; `f018 AS5-6` contents under a package's line in
   `SaleList`, void requests and held records
 - [ ] T045 [US2] Packages in `resources/js/components/ItemCards.tsx`, `SaleForm.tsx` and `SaleLineFields.tsx`. Lines
   are found by item and picks, in `resources/js/lib/packages.ts` (research R8). `SaleForm.tsx` is over 300 lines:
-  its lines go into a hook of their own. Needs T036, T043, T044
+  its lines go into a hook of their own, which also looks inside packages for a wash or a dry. Needs T036, T043, T044
 - [ ] T046 [US2] `PackageContents` in `resources/js/components/SaleList.tsx`, `HeldRecordCard.tsx` and
   `resources/js/pages/VoidRequests.tsx`. Needs T036, T043, T044
 
 ### The app
 
 - [ ] T047 [P] [US2] Unit tests in `$UNIT/sale/PackageSaleTest.kt`: `f018_as2_1_…` packages first, their chip only
-  when there are some; `f018_as2_2_…` one line with contents; `f018_as2_3_…` nothing to change in it; `f018_as2_10_…`
+  when there are some; `f018_as2_2_…` one line with contents; `f018_as2_3_…` nothing to change in it; `f018_as2_6_…`
+  with the only wash in a package, a name and Pay later are offered and an order number is needed; `f018_as2_10_…`
   the changes of price and parts, and what is sent after `Confirm`; `f018_sc002_…` one tap adds it. In
   `$UNIT/records/EntryTest.kt`: a sale kept by version 6 is read and sent unchanged, and one with a package has its
   parts with their names
 - [ ] T048 [US2] Kind and `parts` in `$APP/api/Dto.kt`; parts of a line in `$APP/records/Entry.kt`,
   `$APP/records/ShownFigures.kt` and what is sent; `$APP/queue/SoldItems.kt` multiplies them. Needs T043, T047
 - [ ] T049 [US2] `$APP/sale/Packages.kt`: usual picks, same picks, what changed. `$APP/ui/sale/SaleViewModel.kt`, over
-  300 lines, hands its lines to it. Needs T048
+  300 lines, hands its lines to it, and `makesOrder` and `canAdd` look inside packages. Needs T048
 - [ ] T050 [US2] `$APP/ui/components/PackageCard.kt` in the look of `MachineServiceCard.kt`, the chip in
   `KindChips.kt`, the section in `$APP/ui/sale/SaleScreen.kt`, contents and changes in `$APP/ui/components/SaleLine.kt`
   and `SaleSheet.kt`, the drawing in `$APP/ui/theme/PictureSet.kt`; the words in `$WORDS`. Needs T032, T049
@@ -312,7 +321,7 @@ item counts three of that item.
 
 - [ ] T060 [US5] Tests in `tests/f018_totals.rs`: `f018_as5_1_…` as sold; `f018_as5_2_…` a package's items, each pick
   apart; `f018_as5_3_…` by item; `f018_as5_4_…` the same total and the same part not paid; `f018_as5_5_…` ₱180 over
-  items of ₱200; centavos left over, and items that all cost 0. `f018_sc005_…` random packages, prices and unpaid
+  items of ₱200; centavos left over. `f018_sc005_…` random packages, prices and unpaid
   sales, in `tests/f018_generated.rs`
 - [ ] T061 [US5] `src/models/sale/shares.rs`, a pure function (`data-model.md` "Shares"), then both views in one pass
   in `src/models/sale/totals.rs`. Needs T041, T060
@@ -332,11 +341,12 @@ its order and the stock of the picked product are as if it had been online.
 
 - [ ] T064 [US6] Tests in `tests/f018_offline.rs`: `f018_as6_2_…` the package changed before the sale arrived;
   `f018_as6_3_…` parts or a price it never had, held with the reason, then accepted and refused by the owner; a set
-  from after the sale does not count; the price of each part is the one at the time of the sale
-- [ ] T065 [US6] The waited column of `data-model.md` "A sale" in `src/actions/sale_pricing.rs`; reason
-  `unknown_parts`, `data-model.md` `phone_records.held_reason`, in `src/models/phone_record.rs`,
-  `src/actions/phone_records/held.rs`, `src/actions/phone_records/decisions.rs` and
-  `src/http/resources/held_contents.rs`. Needs T041, T064
+  from after the sale does not count; the price of each part is the one at the time of the sale, and the item's first
+  price if an accepted sale has one that had none yet
+- [ ] T065 [US6] The waited column of `data-model.md` "A sale" in `src/actions/sale_pricing.rs`, with the first price of
+  `data-model.md` `sale_line_parts.unit_price_minor`; reason `unknown_parts`, `data-model.md`
+  `phone_records.held_reason`, in `src/models/phone_record.rs`, `src/actions/phone_records/held.rs`,
+  `src/actions/phone_records/decisions.rs` and `src/http/resources/held_contents.rs`. Needs T041, T064
 - [ ] T066 [US6] Vitest in `resources/js/__tests__/late-records.test.tsx`: the reason and that it can be accepted; then
   `resources/js/types/held.ts` and `resources/js/components/HeldRecordCard.tsx`. Needs T046, T065
 - [ ] T067 [US6] Unit tests in `$UNIT/records/ShownFiguresTest.kt` and `$UNIT/sale/PackageSaleTest.kt`:
@@ -367,7 +377,7 @@ its order and the stock of the picked product are as if it had been online.
 
 ## Dependencies
 
-- 017 before all of this, at least up to its review (017 T053).
+- 017 before all of this: built, reviewed (017 T053) and merged into `master`.
 - Phase 1, then Phase 2, then the stories.
 - **US4** and **US7** need only Phase 2. They share `$WORDS` and nothing else.
 - **US1** needs only Phase 2.

@@ -26,6 +26,9 @@ on Sell, a check on the picked one. A tap picks and closes. None on hand can be 
 
 **Same package, same picks**: the two lines become one.
 
+**A wash or a dry in a package** counts as one sold alone (AS2-6): the sale needs an order number, a name can be put
+on it, and `Pay later` is offered.
+
 **Something changed** (AS2-10): the message at the top of the sale is today's for prices, and under each changed line:
 
 | Change | Text |

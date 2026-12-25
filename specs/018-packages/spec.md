@@ -72,7 +72,7 @@ machines counts runs put in, wherever they were sold.
   items in it.
 - Q: Are some items sold only in a package? → A: No, all are sold alone too.
 - Q: How does the detergent that comes with a wash leave the stock, when its brand differs? → A: Asked as an
-  open question by the owner. Answered here with the Choice part; to be confirmed when this spec is approved.
+  open question by the owner. Answered here with the Choice part, which the owner approved with this spec.
 - Q: Can a shop have different washes, such as a power wash or a hot wash? → A: Yes, as today: each is an item of
   the kind Washing with its own price, and can be in a package. A choice holds products only, so a package with
   another wash is another package.
@@ -307,12 +307,11 @@ order before it is put in a washer.
   counts, and the stock moves by all of them.
 - A choice for two units: both are the same product. For two different ones, the owner makes two choices.
 - A shop with no active dryer sells a package with a dry: refused with the same message as a dry sold alone.
-- Every item in a package costs ₱0 on its own: the package's money is shared equally over its units.
 - A share does not come out in whole centavos: shares are rounded so that they add up to the package's price.
 - A retired package is put back while one of its items is retired: refused, naming the item.
 - The owner removes a product from a choice while a tablet has it picked in a sale not yet recorded: the app says
   so and the attendant picks another.
-- A package was sold: its kind cannot be changed any more, like any item's.
+- An item keeps the kind it was added with, as today: a package stays one, and no other item becomes one.
 - A very long package: Sell shows as much of its contents as fits and never hides the name or the price; the sale
   and the sheet of US4 list all of it.
 - An order with many different washes and dries: the list shows what fits and how many more there are; the order
@@ -329,8 +328,9 @@ order before it is put in a washer.
 
 - **FR-001**: The price list MUST offer the kind Package, beside washing, drying, service and product. A package
   MUST have a name, a price, a colour and its parts, and is retired and put back like any item.
-- **FR-002**: A part MUST be either fixed, one item with a whole quantity of at least 1; or a choice, with a
-  name, a whole quantity of at least 1, at least two different products and one of them as the usual one.
+- **FR-002**: A part MUST be either fixed, one item with a whole quantity from 1 to 99; or a choice, with a name
+  of up to 40 characters, a whole quantity from 1 to 99, at least two different products and one of them as the
+  usual one.
 - **FR-003**: A package's parts MUST add up to at least two units. Only items on the shop's own price list that
   are not retired and not packages MUST be accepted as parts.
 - **FR-004**: The form MUST fill in the price as the sum of the parts at their present prices, with the usual
@@ -351,7 +351,7 @@ order before it is put in a washer.
   show what is in each package.
 - **FR-011**: A package MUST be one line of the sale at the package's price. Its fixed parts, quantities and
   price MUST NOT be changeable at the sale, by the attendant or the owner, and the server MUST refuse a sale
-  in which they differ.
+  in which they differ. Only a sale made offline is held for the owner instead (FR-026).
 - **FR-012**: Adding a package MUST take one tap, with the usual product picked for each choice. The picked
   products MUST be shown on the line, and each MUST be changeable, before the sale is recorded, to another
   product of its choice, with units on hand beside each.
@@ -382,14 +382,6 @@ order before it is put in a washer.
 - **FR-022**: Every place on the web that lists the lines of a sale MUST list the parts of its packages under
   them.
 
-**What an order has**
-
-- **FR-029**: The queue, in the app and on the web, MUST name the washes and dries of each order as they were
-  sold, alone or in a package. An opened order MUST also list the services and products bought with it and the
-  picks, with quantities and no amounts except what is owed.
-- **FR-030**: When different washes, or different dries, of one order are waiting, the attendant MUST say which
-  one goes in the machine. When they are the same, the app MUST NOT ask.
-
 **Totals**
 
 - **FR-023**: Item totals MUST offer two views of the same days: As sold, with a row for each package that can
@@ -408,6 +400,14 @@ order before it is put in a washer.
   product, in one of the 13 colours, on the web and in the app. Its name MUST always be text beside it.
 - **FR-028**: The package form, the picks and the sheet MUST follow the look and the controls of the site and
   the app, and MUST work by touch and screen reader, and on the web by keyboard, from 360 px wide up.
+
+**What an order has**
+
+- **FR-029**: The queue, in the app and on the web, MUST name the washes and dries of each order as they were
+  sold, alone or in a package. An opened order MUST also list the services and products bought with it and the
+  picks, with quantities and no amounts except what is owed.
+- **FR-030**: When different washes, or different dries, of one order are waiting, the attendant MUST say which
+  one goes in the machine. When they are the same, the app MUST NOT ask.
 
 ### Key Entities
 
@@ -437,7 +437,8 @@ order before it is put in a washer.
   total and stock entry as it was.
 - **SC-007**: An attendant finds how many of an item were in any sale of their shift, and at what price, in
   under 5 seconds, with and without a connection.
-- **SC-008**: 0 sales are recorded with a package price or fixed part that the owner did not set.
+- **SC-008**: 0 sales are recorded with a package price or fixed part that the owner did not set, except one
+  made offline that the owner accepted.
 - **SC-009**: In 100% of test cases, someone who did not make the sale can tell from the queue which wash and
   which products an order has, before it is put in a machine, with and without a connection.
 

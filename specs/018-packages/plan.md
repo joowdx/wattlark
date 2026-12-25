@@ -24,8 +24,8 @@ queue says which wash an order has.
 
 **Primary Dependencies**: None new on any side. The site's shadcn components are already installed.
 
-**Storage**: SQLite; migrations edited in place: three new tables, one new column, four wider checks. Tablet: no
-change to its database.
+**Storage**: SQLite; migrations edited in place: three new tables, one new column, four wider checks, one
+wider trigger. Tablet: no change to its database.
 
 **Testing**: `cargo test` (HTTP, actions, generated sales, browser with axe), vitest, Gradle unit tests, instrumented
 tests on an emulator only.
@@ -105,7 +105,7 @@ specs/018-packages/
 ### Source Code (repository root)
 
 ```text
-database/migrations/                     # edited: pos, stock, phone record and audit log tables
+database/migrations/                     # edited: pos, stock, phone record, queue, audit log
 src/
 ├── models/
 │   ├── catalogue_item.rs                # edited: kind `package`, place()
@@ -121,7 +121,7 @@ src/
 │   ├── package_parts.rs                 # new: checks and saves a set
 │   ├── sale_pricing.rs                  # edited: price and parts of each line
 │   ├── sale_packages.rs                 # new: do these parts fit a set
-│   ├── sales.rs, orders.rs, stock.rs    # edited: save the copy; read the sold items
+│   ├── sales.rs, orders.rs              # edited: save the copy; read the sold items
 │   └── phone_records/                   # edited: held.rs, decisions.rs
 ├── services/
 │   ├── order_states.rs                  # edited: runs with their names
@@ -131,11 +131,13 @@ src/
 │   └── sales_ledger/                    # edited: a slot for each set; parts of lines in the check
 └── http/
     ├── api_errors.rs                    # edited: message when parts changed
-    ├── handlers/                        # edited: catalogue_items, item_sales
+    ├── handlers/                        # edited: catalogue_items, item_sales,
+    │                                    #   api/attendant/records
     ├── middleware/app_version.rs        # edited: 7
     ├── requests/                        # edited: catalogue, sales, records/sales
     └── resources/                       # edited: catalogue, counters, sales, app_sales, app_orders,
-                                         #   app_payments, later_payments, held_contents, history, labels
+                                         #   app_payments, later_payments, held_contents, history, labels,
+                                         #   orders, stock, system; new: sold_items
 resources/
 ├── pictures/items.json                  # edited: the drawing
 └── js/
@@ -146,7 +148,7 @@ resources/
     │   ├── PackageContents.tsx          # new: what is in it, wherever lines are listed
     │   ├── ItemPicture, ItemTable, ItemRows, ItemCards, RetireItem     # edited
     │   ├── SaleForm, SaleLineFields, SaleList, HeldRecordCard          # edited
-    │   └── OrderRow, OrderSheet, LoadSteps, PackedQuestions, NewOrder  # edited: names
+    │   └── OrderRow, OrderSheet, LoadSteps, PackedQuestions            # edited: names
     ├── lib/packages.ts                  # new: sum, contents in words, same picks
     ├── lib/                             # edited: labels, queue
     └── types/                           # edited: index, queue, held
@@ -182,8 +184,8 @@ tests/fixtures/sold_items.json           # new: read by the Rust and the Kotlin 
 7. **US6, offline**: sales that waited, `unknown_parts`, what changed before recording.
 8. **The whole**: generated cases, measurements, steps by hand.
 
-017 is built before 018: both change the app version, the parity list and the queue screens, and 018 adds its tables to
-017's lists. If 018 goes first, research R15 says what changes places.
+017 is built, reviewed and merged into `master` before 018: both change the app version, the parity list and the queue
+screens, and 018 adds its tables to 017's lists. If 018 goes first, research R15 says what changes places.
 
 The server that gives packages goes to the shop together with app version 7, never before it. The owner accepted the
 mock-ups on 2026-12-25.
@@ -202,7 +204,7 @@ mock-ups on 2026-12-25.
 | FR-010 | research R13; app-ui "Sell"; owner-web "Counter" |
 | FR-011 | research R4; attendant-api kind `sale` |
 | FR-012, FR-013 | research R8; app-ui "The sale before it is recorded" |
-| FR-014 | research R1 |
+| FR-014 | research R1; data-model `orders`; app-ui and owner-web, the name and Pay later |
 | FR-015 | research R5; data-model `sale_line_parts` |
 | FR-016 | research R4; app-ui "Something changed" |
 | FR-017, FR-018, FR-019 | research R7; data-model `stock_entries` |

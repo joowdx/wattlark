@@ -11,8 +11,8 @@ the colours. There is no choice of icon.
 
 | Part | Fields |
 |---|---|
-| fixed, `Add an item` | item (`Select`: washing, drying, services, products), quantity |
-| choice, `Add a choice` | name (`Like Detergent`), quantity, products (checkbox list in a popover), the usual one (`Select`) |
+| fixed, `Add an item` | item (`Select`: washing, drying, services, products), quantity (1 to 99) |
+| choice, `Add a choice` | name (`Like Detergent`, up to 40 characters), quantity (1 to 99), products (checkbox list in a popover), the usual one (`Select`) |
 
 Items already in a fixed part are not offered again. A choice's first ticked product is the usual one until another
 is chosen.
@@ -25,9 +25,9 @@ is chosen.
 | lower | `The items cost ₱140.00 separately, ₱10.00 more than the package.` and `Use ₱140.00` |
 | higher | `The items cost ₱140.00 separately, ₱10.00 less than the package.` and `Use ₱140.00` |
 
-**Sent**: `kind`, `name`, `price`, `colour`, `parts[{ name, quantity, items[], usual }]`. A fixed part has one item and
-no name. Errors are in data-model "Rules on save", each at its field. Focus goes to a part when it is added, and to
-the next one or the add button when it is removed.
+**Sent**: `kind`, `name`, `price`, `colour`, `parts[{ name, quantity, items[], usual }]`. A fixed part has one item,
+which is also its `usual`, and no name. Errors are in data-model "Rules on save", each at its field. Focus goes to a
+part when it is added, and to the next one or the add button when it is removed.
 
 ## Prices
 
@@ -44,6 +44,7 @@ there. A refused put back shows it in the page's alert, as today.
 - A line has its contents under the name: fixed parts as text, each choice as a `Select` labelled `Detergent in Full`,
   its options with units on hand: `Surf · 12 on hand`, `Tide · none on hand`.
 - Lines are found by item and picks, as in the app.
+- A wash or a dry in a package counts as one sold alone: the customer's name and Pay later are offered (AS2-6).
 - `price_changed` for parts is shown under the line with the server's text; the page has the new parts by then. A pick
   that is gone leaves its `Select` empty, `Choose detergent`, and Record off.
 - `lines[].parts` is sent as in [attendant-api.md](attendant-api.md).
@@ -82,6 +83,8 @@ An entry of a package says `Sale, in Full` where others say `Sale`.
 |---|---|
 | `set_parts` | `What is in it`, `Full`: `from 1 × Wash, 1 × Dry` `to 1 × Wash, 1 × Dry, 1 × Folding` |
 | sale | contents in brackets after the package: `1 × Full (Wash, Dry, Surf)` |
+
+If the check on System finds a row without an entry, it names it `package part` or `sale line part`.
 
 ## Page data
 
