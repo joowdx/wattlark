@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft, waiting for the owner's approval
+**Status**: Approved 2026-12-25. Wattlark's own mark is being redrawn at the owner's word: "I need you to redesign the
+wattlark icon."
 
 **Input**: User description: "be able to add shop icon (?) We keep wattlark. Wattlark branding is the app
 brand made by me. Shop be it's own Brand icon where user can upload SVG/PNG/WEBP or the newer av1 was that?
