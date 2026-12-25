@@ -2,16 +2,12 @@ package app.wattlark.attendant
 
 import android.Manifest
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.ui.enrol.EnrolScreen
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
@@ -225,7 +221,7 @@ class EnrolActionsTest : ScreenTest(enrolled = false) {
         shop.answer("POST enrolments", """{"phone_id":"p1","phone_token":"t","phone_name":"Counter 1","shop":{"id":"s1","name":"Main St"}}""", 201)
         val enrol = EnrolViewModel(shop.container)
         show {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides Recording(asked)) { EnrolScreen(enrol, reason = null) }
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides AskedOf(asked)) { EnrolScreen(enrol, reason = null) }
         }
         see("Scan the code")
         compose.waitForIdle()
@@ -249,14 +245,5 @@ class EnrolActionsTest : ScreenTest(enrolled = false) {
         tap(button("It matches"))
         sent("POST enrolments")
         assertEquals("ABCD-EFGH", shop.sent("POST enrolments")["code"]!!.jsonPrimitive.content)
-    }
-
-    /** Notes what the screen asks the phone for, and never answers. */
-    private class Recording(private val asked: MutableList<Any?>) : ActivityResultRegistryOwner {
-        override val activityResultRegistry = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                asked += input
-            }
-        }
     }
 }

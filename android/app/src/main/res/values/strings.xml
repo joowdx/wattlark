@@ -180,6 +180,18 @@
     <string name="pay_reference">Reference number</string>
     <string name="pay_reference_used">This reference is already on the %1$s sale of %2$s.</string>
     <string name="pay_record">Record %1$s</string>
+    <string name="pay_take_photo">Take photo</string>
+    <string name="pay_take_again">Take again</string>
+    <string name="pay_type_instead">Type the number instead.</string>
+    <string name="pay_photograph">Photograph the receipt on the customer\'s phone</string>
+    <string name="pay_photo_back">Back to the payment</string>
+    <string name="pay_no_photo_taken">No photo was taken. Try again.</string>
+    <string name="pay_reading">Reading…</string>
+    <string name="pay_check_number">Check the number</string>
+    <string name="pay_compare">Compare it with the customer\'s phone.</string>
+    <string name="pay_no_number">No number found.</string>
+    <string name="pay_other_amount">The receipt says %1$s. This sale is %2$s.</string>
+    <string name="pay_use_number">Use this number</string>
 
     <string name="sale_photo">Photo</string>
     <string name="photo_title">Photo of the receipt</string>

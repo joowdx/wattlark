@@ -1,23 +1,35 @@
 package app.wattlark.attendant.ui.pay
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,11 +40,14 @@ import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.ui.components.BackBar
 import app.wattlark.attendant.ui.components.FormField
+import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.WideButton
+import app.wattlark.attendant.ui.components.rememberPicture
 import app.wattlark.attendant.ui.components.topInset
+import app.wattlark.attendant.ui.sale.TakenReceipt
 import app.wattlark.attendant.ui.theme.AppColors
 
 /** The code with its white edge (015 research R9): large enough to scan from 30 cm. */
@@ -57,6 +72,9 @@ data class PayModel(
     val busy: Boolean,
     val canRecord: Boolean,
     val problem: String?,
+    val receipt: TakenReceipt?,
+    /** The receipt's amount, when it is not [amount]. */
+    val otherAmount: String?,
 )
 
 class PayActions(
@@ -64,51 +82,107 @@ class PayActions(
     val onCodeNotAccepted: () -> Unit,
     val onReference: (String) -> Unit,
     val onRecord: () -> Unit,
+    val onReceipt: (TakenReceipt) -> Unit,
+    val onPick: (String) -> Unit,
+    val onUseNumber: () -> Unit,
+    val onDropReceipt: () -> Unit,
 )
 
-/** Shown to the customer to pay by one method, then the attendant records the money (015 US2). */
+/** Shown to the customer to pay by one method, then the attendant records the money (015 US2); on the way the receipt may be photographed (US8). */
 @Composable
-fun PayScreen(model: PayModel, actions: PayActions) {
+fun PayScreen(model: PayModel, actions: PayActions, camera: TakePhoto) {
+    var photographing by rememberSaveable { mutableStateOf(false) }
+    var cameraRefused by rememberSaveable { mutableStateOf(false) }
+    var picture by remember { mutableStateOf<Bitmap?>(null) }
+    val takePhoto = {
+        cameraRefused = false
+        photographing = true
+    }
+    val leaveCamera = {
+        photographing = false
+        picture = null
+    }
+    val taken = picture
+    val receipt = model.receipt
+    Box(modifier = Modifier.fillMaxSize().keepScreenOn()) {
+        when {
+            taken != null -> ReadingScreen(
+                taken,
+                onRead = {
+                    actions.onReceipt(it)
+                    leaveCamera()
+                },
+                onBack = leaveCamera,
+            )
+            photographing -> camera(
+                { picture = it },
+                {
+                    cameraRefused = true
+                    leaveCamera()
+                },
+                leaveCamera,
+            )
+            receipt?.isCompared == false -> CheckNumberScreen(receipt, model, actions, takePhoto)
+            else -> Payment(model, actions, cameraRefused, takePhoto)
+        }
+    }
+}
+
+@Composable
+private fun Payment(model: PayModel, actions: PayActions, cameraRefused: Boolean, onTakePhoto: () -> Unit) {
     BackHandler(onBack = actions.onBack)
-    Column(modifier = Modifier.fillMaxSize().background(AppColors.SaleFoot).topInset().keepScreenOn()) {
+    Column(modifier = Modifier.fillMaxSize().background(AppColors.SaleFoot).topInset()) {
         BackBar(stringResource(R.string.pay_with, model.method.name), model.back, actions.onBack)
         BoxWithConstraints {
-            if (maxWidth > maxHeight) Beside(model, actions, maxHeight) else Below(model, actions, maxWidth)
+            val wide = maxWidth > maxHeight
+            val side = if (wide) {
+                (maxHeight * CODE_HEIGHT).coerceIn(minOf(maxHeight, SMALLEST_CODE), TABLET_CODE)
+            } else {
+                minOf(maxWidth - ScreenMargin * 2, if (maxWidth >= TABLET) TABLET_CODE else PHONE_CODE)
+            }
+            BesideOrBelow(
+                wide = wide,
+                first = { Card(model, side) },
+                rest = { Rest(model, actions, cameraRefused, onTakePhoto) },
+                foot = { WideButton(model.record, actions.onRecord, FootPadding, enabled = model.canRecord, busy = model.busy) },
+            )
         }
     }
 }
 
-/** The card on top and the rest under it; only Record stays in place. */
+internal val FootPadding = Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp)
+
+/** On a [wide] screen [first] left and the rest right, else one under the other; only [foot] stays in place. */
 @Composable
-private fun Below(model: PayModel, actions: PayActions, width: Dp) {
-    val side = minOf(width - ScreenMargin * 2, if (width >= TABLET) TABLET_CODE else PHONE_CODE)
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin)) {
-            Card(model, side)
-            Rest(model, actions)
+internal fun BesideOrBelow(wide: Boolean, first: @Composable () -> Unit, rest: @Composable () -> Unit, foot: @Composable () -> Unit) {
+    if (wide) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            Scrolling(Modifier.weight(1f)) { first() }
+            Column(modifier = Modifier.weight(1f)) {
+                Scrolling(Modifier.weight(1f)) { rest() }
+                foot()
+            }
         }
-        Record(model, actions)
+    } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Scrolling(Modifier.weight(1f)) {
+                first()
+                rest()
+            }
+            foot()
+        }
     }
 }
 
-/** On a wide screen: the card left, the rest right. */
 @Composable
-private fun Beside(model: PayModel, actions: PayActions, height: Dp) {
-    val side = (height * CODE_HEIGHT).coerceIn(minOf(height, SMALLEST_CODE), TABLET_CODE)
-    Row(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin)) { Card(model, side) }
-        Column(modifier = Modifier.weight(1f)) {
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin)) { Rest(model, actions) }
-            Record(model, actions)
-        }
-    }
-}
+private fun Scrolling(modifier: Modifier, content: @Composable () -> Unit) =
+    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin)) { content() }
 
 @Composable
 private fun Card(model: PayModel, codeSide: Dp) = PaymentCard(model.shopName, model.method, model.code, model.amount, codeSide)
 
 @Composable
-private fun Rest(model: PayModel, actions: PayActions) {
+private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, onTakePhoto: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp)) {
         (model.code as? ShownCode.Ready)?.let { code ->
             if (code.customerTypes) {
@@ -118,25 +192,38 @@ private fun Rest(model: PayModel, actions: PayActions) {
             }
         }
         if (model.method.asksReference) {
-            FormField(
-                value = model.reference,
-                onValueChange = actions.onReference,
-                label = stringResource(R.string.pay_reference),
-                enabled = !model.busy,
-                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, KeyboardType.Ascii, ImeAction.Done),
-            )
+            val picture = model.receipt?.let { rememberPicture(it.photo.jpeg) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                Box(modifier = Modifier.weight(1f)) { ReferenceField(model, actions) }
+                picture?.let {
+                    Image(it, stringResource(R.string.photo_title), Modifier.size(54.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
+                }
+            }
+            model.problem?.let { ProblemText(it) }
+            OtherAmount(model)
+            val takePhoto = stringResource(if (model.receipt == null) R.string.pay_take_photo else R.string.pay_take_again)
+            OutlinedPill(takePhoto, onTakePhoto, Modifier.align(Alignment.CenterHorizontally), enabled = !model.busy)
+            if (cameraRefused) NoticeText(stringResource(R.string.pay_type_instead))
+        } else {
+            model.problem?.let { ProblemText(it) }
         }
-        model.problem?.let { ProblemText(it) }
     }
 }
 
+/** On one line while it fits; a long number in large text goes on in the next. */
 @Composable
-private fun Record(model: PayModel, actions: PayActions) {
-    WideButton(
-        model.record,
-        actions.onRecord,
-        Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp),
-        enabled = model.canRecord,
-        busy = model.busy,
-    )
+internal fun ReferenceField(model: PayModel, actions: PayActions, textStyle: TextStyle = MaterialTheme.typography.bodyLarge) = FormField(
+    value = model.reference,
+    onValueChange = { actions.onReference(it.filterNot { char -> char == '\n' }) },
+    label = stringResource(R.string.pay_reference),
+    enabled = !model.busy,
+    singleLine = false,
+    keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, KeyboardType.Ascii, ImeAction.Done),
+    textStyle = textStyle,
+)
+
+/** The attendant decides: it may be another sale's receipt, or one for more than one sale (015 AS8-5). */
+@Composable
+internal fun OtherAmount(model: PayModel) {
+    model.otherAmount?.let { NoticeText(stringResource(R.string.pay_other_amount, it, model.amount)) }
 }

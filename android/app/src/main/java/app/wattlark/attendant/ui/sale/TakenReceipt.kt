@@ -11,6 +11,8 @@ data class TakenReceipt(
     val photo: ReceiptPhoto,
     val read: ReadReceipt,
     val picked: String? = read.numbers.singleOrNull()?.number,
+    /** The attendant held the number against the customer's screen. */
+    val isCompared: Boolean = false,
 ) {
     val note: PhotoNote get() = PhotoNote(photo.sha256, read.amountMinor)
 

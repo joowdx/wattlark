@@ -17,15 +17,16 @@ import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.pay.PayActions
 import app.wattlark.attendant.ui.pay.PayModel
 import app.wattlark.attendant.ui.pay.PayScreen
+import app.wattlark.attendant.ui.pay.TakePhoto
 
 /** The sale in full screen, in place of the tabs; once a method is chosen, what the customer pays by. */
 @Composable
-fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, snackbar: SnackbarHostState) {
+fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, snackbar: SnackbarHostState, camera: TakePhoto) {
     val method = state.payment.method
     if (method == null) {
         SaleSheet(state.sheetModel(shop), viewModel.sheetActions(), snackbar)
     } else {
-        PayScreen(state.payModel(method, shop), viewModel.payActions())
+        PayScreen(state.payModel(method, shop), viewModel.payActions(), camera)
     }
 }
 
@@ -76,6 +77,8 @@ private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop) = PayMod
     busy = busy,
     canRecord = canConfirm,
     problem = problemText(shop),
+    receipt = payment.receipt,
+    otherAmount = payment.receipt?.otherAmount(totalMinor)?.let { formatMoney(it, shop.currency) },
 )
 
 /** What is wrong with the sale; else the banner on Sell, which the sale hides. */
@@ -112,4 +115,8 @@ private fun SaleViewModel.payActions() = PayActions(
     onCodeNotAccepted = ::codeNotAccepted,
     onReference = ::referenceChanged,
     onRecord = ::confirm,
+    onReceipt = { photographed(it.photo, it.read) },
+    onPick = ::pickNumber,
+    onUseNumber = ::useNumber,
+    onDropReceipt = ::dropReceipt,
 )
