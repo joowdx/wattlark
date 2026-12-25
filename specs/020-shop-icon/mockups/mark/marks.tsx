@@ -33,31 +33,33 @@ export type Colour = {
     bolt?: string;
 };
 
+/** None is a highlight (green, amber, sky) or a colour with a meaning on the site. */
 export const COLOURS = {
-    lit: {
-        name: 'Green, white bolt',
-        why: 'The site’s green with the bolt lit up, so it is the first thing you see even in a browser tab.',
-        ground: '#4ade80',
-        bird: '#04210f',
+    violet: {
+        name: 'Violet',
+        why: 'A white bird on strong violet. Far from all three highlights, and clear even in a browser tab.',
+        ground: '#6d4aff',
+        bird: '#ffffff',
+    },
+    lilac: {
+        name: 'Lilac, white bolt',
+        why: 'Softer, with a dark bird and the bolt lit up in white.',
+        ground: '#a48bff',
+        bird: '#160b3d',
         bolt: '#ffffff',
     },
-    green: {
-        name: 'Green',
-        why: 'Two colours only. Calm, but the bolt goes quiet when small.',
-        ground: '#4ade80',
-        bird: '#04210f',
+    pink: {
+        name: 'Pink, white bolt',
+        why: 'The loudest. It leans towards the red that marks a problem on the site.',
+        ground: '#f06bd0',
+        bird: '#33082a',
+        bolt: '#ffffff',
     },
-    night: {
-        name: 'Night',
-        why: 'A green bird on dark green. Quiet beside a shop’s own icon; faint on a dark browser tab.',
-        ground: '#0a3a20',
-        bird: '#4ade80',
-    },
-    yellow: {
-        name: 'Yellow',
-        why: 'The app’s icon colour today. On the site, this yellow also marks a warning.',
-        ground: '#ffc247',
-        bird: '#1a1200',
+    white: {
+        name: 'Black and white',
+        why: 'No colour at all, so it can never clash. Plainer, and easy to take for a shop’s own icon.',
+        ground: '#ffffff',
+        bird: '#111111',
     },
 } satisfies Record<string, Colour>;
 

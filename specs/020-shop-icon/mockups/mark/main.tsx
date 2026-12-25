@@ -13,6 +13,8 @@ import { StrictMode, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { HIGHLIGHTS } from '@/hooks/useHighlight';
+import type { Highlight } from '@/hooks/useHighlight';
 import { cn } from '@/lib/utils';
 import { COLOURS, Lark } from './marks';
 import type { Colour, ColourKey } from './marks';
@@ -172,10 +174,14 @@ function HomeScreen({ colour }: { colour: Colour }) {
     );
 }
 
-const HIGHLIGHTS = { green: 'Green', amber: 'Amber' };
+const HIGHLIGHT_NAMES: Record<Highlight, string> = {
+    green: 'Green',
+    amber: 'Amber',
+    sky: 'Sky',
+};
 
 function Page() {
-    const [picked, setPicked] = useState<ColourKey>('lit');
+    const [picked, setPicked] = useState<ColourKey>('violet');
     const [highlight, setHighlight] = useState('green');
     const colour: Colour = COLOURS[picked];
 
@@ -255,13 +261,13 @@ function Page() {
                         value={highlight}
                         onValueChange={(key) => key && setHighlight(key)}
                     >
-                        {Object.entries(HIGHLIGHTS).map(([key, name]) => (
+                        {HIGHLIGHTS.map((key) => (
                             <ToggleGroupItem
                                 key={key}
                                 value={key}
                                 className="px-4 data-[state=on]:bg-foreground data-[state=on]:text-background"
                             >
-                                {name}
+                                {HIGHLIGHT_NAMES[key]}
                             </ToggleGroupItem>
                         ))}
                     </ToggleGroup>
