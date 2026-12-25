@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Approved 2026-12-25
 
 **Input**: User description: "Don't you think accounts should be under plugs? Or how do we set this up?" Then,
 with pictures of Plugs, Prices and Machines: "And no inline form like that inside PLUGS. We can utilize
