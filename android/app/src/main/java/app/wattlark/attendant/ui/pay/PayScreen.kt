@@ -206,12 +206,8 @@ private fun Card(model: PayModel, codeSide: Dp) = PaymentCard(model.shopName, mo
 @Composable
 private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, onTakePhoto: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp)) {
-        (model.code as? ShownCode.Ready)?.let { code ->
-            if (code.customerTypes) {
-                Text(stringResource(R.string.pay_customer_types, model.amount), style = MaterialTheme.typography.titleMedium)
-            } else {
-                OutlinedPill(stringResource(R.string.pay_code_refused), actions.onCodeNotAccepted, Modifier.align(Alignment.CenterHorizontally), enabled = !model.busy)
-            }
+        if ((model.code as? ShownCode.Ready)?.customerTypes == true) {
+            Text(stringResource(R.string.pay_customer_types, model.amount), style = MaterialTheme.typography.titleMedium)
         }
         if (model.method.asksReference) {
             val picture = model.receipt?.let { rememberPicture(it.photo.jpeg) }

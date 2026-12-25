@@ -52,9 +52,6 @@ class PayScreenTest : ScreenTest() {
         see(spoken("Code for ₱ 15.00, BPI, InstaPay QR, MA*** S."))
         compose.onAllNodes(hasText("The customer types", substring = true)).assertCountEquals(0)
         assertTrue("the screen stays on", WindowInspector.getGlobalWindowViews().any { it.keepsScreenOn() })
-
-        tap(button("Code not accepted"))
-        see("The customer types ₱ 15.00.")
         gone(button("Code not accepted"))
     }
 
@@ -84,7 +81,6 @@ class PayScreenTest : ScreenTest() {
         // Smaller than upright, so that the amount is in view too.
         assertPictureOf(320.dp, DpSize(1000.dp, 600.dp))
         see(hasText("₱ 15.00")).assertIsDisplayed()
-        see(button("Code not accepted")).assertIsDisplayed()
     }
 
     @Test
@@ -110,7 +106,6 @@ class PayScreenTest : ScreenTest() {
 
         type("Reference number", "7012 345 678901")
         see(field("Reference number")).performScrollTo().assertIsDisplayed()
-        see(button("Code not accepted")).performScrollTo().assertIsDisplayed()
         see(button("Record")).assertIsDisplayed().assertIsEnabled()
     }
 
