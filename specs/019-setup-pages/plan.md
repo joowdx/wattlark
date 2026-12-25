@@ -107,10 +107,10 @@ src/
         ├── status_pages.rs           # edited: each plug's account
         └── banners.rs                # edited: link to the account
 
+resources/pictures/setup.json        # new: the drawings, from the mock-up; the app draws from it too
 resources/js/
 ├── lib/
 │   ├── setup.ts                      # new: the seven pages; a page's layout from it
-│   ├── setup-pictures.json           # new: the drawings, from the mock-up
 │   ├── fixes.ts                      # new: what to do for each cause, and the button's word
 │   └── routes.ts                     # edited
 ├── components/

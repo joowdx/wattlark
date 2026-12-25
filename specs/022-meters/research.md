@@ -7,7 +7,8 @@ the owner's own meter, which was read without signing in and without changing an
 ## Findings
 
 - **"Plug" is in about 300 files**: 115 in `src`, 52 in the site, 132 tests, 5 migrations, 2 comments in the app. No
-  text of the app says it. On screen "device" already means a tablet, but in the database `devices` are plugs.
+  text of the app says it, but since `f828c8e` its sign-in reads the page pictures of `resources/pictures/`, as the
+  site. On screen "device" already means a tablet, but in the database `devices` are plugs.
 - **`Meter` is taken** in `services/plug_driver.rs` for one measurement. The real driver is called `tapo.p110m`.
 - **One plug is one of everything**: one task in the recorder, one set of readings, one open machine. Readings, cycles,
   events and the live feed all carry `device_id`.
@@ -89,6 +90,9 @@ is what this reading had. An account can only be made together with a meter, so 
 
 A new password for a meter or an account is tried too, on the first of its meters that answers. A refused one is not
 saved. When none answers, it is saved and the page says that it could not be tried.
+
+When the saved password of an account is refused while a meter is added, the form asks for the new one, and it is saved
+with the meter. An account that no meter uses is shown nowhere else, so its password could not be mended otherwise.
 
 **Rationale**: FR-011, FR-027, AS2-6. The page's word is never taken for a model or an address.
 
@@ -273,6 +277,7 @@ points here.
 ## R20. Order after 021
 
 **Decision**: Built after 021 as the owner chose. 021 adds no plug, driver or account, so only two things are done
-again: the list of tables of the rebuild and the scenario list of `tests/parity.rs`.
+again: the list of tables of the rebuild and the scenario list of `tests/parity.rs`. Its app is version 8, so that of 022
+is 9.
 
 **Rationale**: Found by searching its plan, data model and tasks.

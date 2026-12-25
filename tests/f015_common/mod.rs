@@ -96,6 +96,21 @@ pub fn read_back(svg: &str) -> String {
     texts.last().expect("a code that can be read")
 }
 
+/// The same bird as the site's own icon, black (020 US5).
+pub fn assert_has_wattlarks_mark(svg: &str) {
+    let icon = include_str!("../../public/favicon.svg");
+    let shapes: Vec<_> = icon
+        .split("d=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    assert_eq!(shapes.len(), 2);
+    for shape in shapes {
+        assert!(svg.contains(shape), "{shape} is missing");
+    }
+    assert!(svg.contains("#111111"));
+}
+
 /// The side of the pictures of [`rendered`], in pixels.
 pub const RENDERED: u32 = 640;
 

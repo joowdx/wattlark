@@ -248,9 +248,16 @@ async fn f011_as4_8_a_washer_and_a_dryer_are_at_work_beside_sign_in(app: Applica
         const machines = [...document.querySelectorAll('[data-part=pictures] :is([data-picture=washer], [data-picture=dryer])')];
         return [running.length > 0, running.every(a => machines.some(m => m.contains(a.effect.target)))];
     })()";
+    // Beside the wall in its own column, and under it in the middle.
+    let form = "(() => {
+        const form = document.querySelector('form').getBoundingClientRect();
+        const under = innerWidth <= 820;
+        return form.width <= 440 && (!under || Math.abs(form.left + form.right - document.body.clientWidth) <= 2);
+    })()";
     for size in [DESKTOP, (1920, 1080), (1000, 800), (768, 1024), (360, 740)] {
         let tab = chrome.tab(&server, size).await;
         tab.open("/login").await;
+        assert_eq!(tab.js(form).await, true, "the form at {size:?}");
         assert_eq!(tab.js(whole).await, true, "cut off at {size:?}");
         assert_eq!(tab.js(moving).await, json!([true, true]), "at {size:?}");
         let reduce = SetEmulatedMediaParams::builder()

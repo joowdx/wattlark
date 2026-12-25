@@ -9,7 +9,7 @@ data class RoundCorners(val topLeft: Boolean, val topRight: Boolean, val bottomR
 
 /**
  * The modules of a payment code in Wattlark's look (015 research R9), measured in modules from the
- * code's top left corner. The server's `payment_qr/drawing.rs` has the same. Error correction H makes
+ * code's top left corner. The server's `support/qr.rs` has the same. Error correction H makes
  * up for the modules under the mark in the middle.
  */
 class QrPattern private constructor(val size: Int, private val dark: (row: Int, col: Int) -> Boolean) {

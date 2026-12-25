@@ -119,7 +119,9 @@ class ShopIconTest : ScreenTest() {
         shop.hasIcon(IconBackground.Transparent, logo())
         showSignIn()
 
-        assertSmallMarkBeside(hasText("Main St · Counter 1"))
+        assertMarkBeside(hasText("Main St"), 64.dp)
+        see(hasText("Counter 1"))
+        assertTrue("Wattlark is at the foot", bounds(hasText("Wattlark")).top > bounds(field("Password")).bottom)
         assertTrue("the dark of the app is behind it", pixels().at(0.035f, 0.5f).luminance() < 0.5f)
         assertTrue("the picture", pixels().at(0.5f, 0.5f).isRed())
         assertSilent()
@@ -134,7 +136,7 @@ class ShopIconTest : ScreenTest() {
         openTab("Stock")
         tap(spoken("Account, Ana"))
 
-        assertSmallMarkBeside(hasText("Counter 1 · Main St"))
+        assertMarkBeside(hasText("Counter 1 · Main St"), 40.dp)
         assertEquals(Color.Black, pixels().at(0.035f, 0.5f))
         assertSilent()
         assertEquals(1, shop.count("GET shop-icon/v1"))
@@ -156,11 +158,11 @@ class ShopIconTest : ScreenTest() {
     @Test
     fun f020_as4_6_an_icon_that_cannot_be_read_changes_nothing_at_sign_in() {
         shop.hasIcon(IconBackground.Black, UNREADABLE)
-        assertSignInAsToday()
+        assertSignInWithWattlark()
     }
 
     @Test
-    fun f020_as4_6_sign_in_without_an_icon_is_as_today() = assertSignInAsToday()
+    fun f020_as4_6_sign_in_without_an_icon_has_wattlarks_mark() = assertSignInWithWattlark()
 
     @Test
     fun f020_as4_6_the_account_sheet_without_an_icon_is_as_today() {
@@ -172,11 +174,11 @@ class ShopIconTest : ScreenTest() {
         noMark()
     }
 
-    private fun assertSignInAsToday() {
+    private fun assertSignInWithWattlark() {
         showSignIn()
         see(hasText("Main St · Counter 1"))
         noMark()
-        assertSame("the name is at the edge", bounds(hasText("Sign in to start selling.")).left, bounds(hasText("Main St · Counter 1")).left)
+        assertTrue("Wattlark is at the top", bounds(hasText("Wattlark")).bottom <= bounds(hasText("Sign in to start selling.")).top)
     }
 
     private fun showSignIn() {
@@ -204,10 +206,10 @@ class ShopIconTest : ScreenTest() {
         assertSame("the code", code.height, bounds(CODE).height)
     }
 
-    private fun assertSmallMarkBeside(name: SemanticsMatcher) {
+    private fun assertMarkBeside(name: SemanticsMatcher, side: Dp) {
         mark().assertIsDisplayed()
-        assertSame("the mark", 40.dp, bounds(MARK).width)
-        assertSame("the mark", 40.dp, bounds(MARK).height)
+        assertSame("the mark", side, bounds(MARK).width)
+        assertSame("the mark", side, bounds(MARK).height)
         assertTrue("beside the name", bounds(MARK).right <= bounds(name).left)
     }
 

@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * Wattlark's mark, the Split lark: black on white whatever the highlight, and the bolt is the gap in
- * it. The same drawing is in `public/favicon.svg` and in the attendant app's `ic_launcher_foreground.xml`.
+ * it. The same drawing is in `public/favicon.svg` and in the attendant app's `ic_launcher_foreground.xml`,
+ * and `src/support/qr.rs` has it for the middle of a QR code.
  */
 export default function AppLogoIcon({
     className,

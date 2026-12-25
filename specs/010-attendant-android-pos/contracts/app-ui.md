@@ -146,8 +146,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
 - A card whose shop has no machine of that kind shows no state line.
 - The washer's water rocks 13° each way in 2.6 s and its waves slide; the dryer's heat rises in 1.35 to
   2 s. Only position and rotation change.
-- Only machines move. Pictures of the item (sheet head, sale lines, sale bar, Shift, Stock, sign-in)
-  are always still.
+- Only machines move. Pictures of the item (sheet head, sale lines, sale bar, Shift, Stock)
+  are always still. The two machines on sign-in stand for no real machine and always run (011 AS4-8).
 - The state is information only. A running machine can be chosen like any other (AS8-9). Since 014 it is chosen
   in the queue, where each row also names the order in the machine. Since 017 a running machine is asked about
   first; no answer is refused.
@@ -157,9 +157,11 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
 - **Enrol** (not in the mock-up): grey header, hero title, one step at a time. The camera view has 10 dp
   corners. The fingerprint is shown in groups of four on a sheet-coloured panel, with "It matches —
   enrol" as the wide button and "It doesn't match" as an outlined one.
-- **Sign in**: a tilted collage of item pictures fading into the background (decoration), "Sign in to
-  start selling.", shop · phone name, reason notice, Username, Password, Sign in. The collage scrolls
-  away when the keyboard opens.
+- **Sign in**: as on the website (011 AS4-8, AS4-9). The slanted wall of pictures with a washer and a dryer at
+  work (decoration), above the form up to 820 dp wide and beside it on a wider screen. Then the shop's icon and
+  name, or Wattlark's until it has one, "Sign in to start selling.", shop · device name, reason notice, Username,
+  Password, Sign in. Above the form, the wall scrolls away when the keyboard opens.
+- **Forms** (Enrol, Sign in, the lock, Open shift): at most 440 dp wide, in the middle of a wider screen.
 - **Open shift**: "Open your shift", "Count the cash in the drawer first.", the amount in large
   figures with a line under it, Open shift at the bottom, and Sign out under it (the way out while
   another attendant's shift is open).

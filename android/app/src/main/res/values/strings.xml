@@ -49,6 +49,7 @@
     <string name="enrol_problem_tablet_full">Not saved. This tablet is full. Make room, then ask the owner for a new code.</string>
     <string name="enrol_problem_untrusted">The server\'s key doesn\'t match the code. Scan the code on the owner\'s screen again.</string>
 
+    <string name="wattlark" translatable="false">Wattlark</string>
     <string name="signin_title">Sign in to start selling.</string>
     <string name="signin_phone">%1$s · %2$s</string>
     <string name="signin_username">Username</string>

@@ -203,6 +203,8 @@ the same time. Each cycle is counted for its own machine.
 - A meter with a switch for each channel is switched off on one: only that machine is Switched off.
 - A meter without a switch: Switched off is never said of it.
 - An account that no meter uses: it is offered when the next meter of that maker is added, and nowhere else.
+- The saved password of an account is refused while a meter is added: the form asks for the new one there, says which
+  other meters it counts for, and saves it with the meter.
 - A refused password is not tried again and again, because some meters lock themselves (001 FR-024).
 - The same meter is found by its name on the network and by its address: it is listed once.
 - A meter measures something that is no washer or dryer, as the owner's air conditioner: it can be added without a

@@ -20,7 +20,8 @@ and what sign-in it needs. Shelly meters work beside Tapo, and one meter can mea
 
 ## Technical Context
 
-**Language/Version**: Rust 2024 with laravel-rust 0.2.0; TypeScript 6 with React 19.3; Kotlin 2.5.0 (two comments).
+**Language/Version**: Rust 2024 with laravel-rust 0.2.0; TypeScript 6 with React 19.3; Kotlin 2.5.0 (two comments and
+the version).
 
 **Primary Dependencies**: `socket2`, which is in the build already, is named as a direct one. Nothing else is new.
 
@@ -31,7 +32,8 @@ unit tests. Recorded loads are played through a simulated Tapo and a simulated S
 
 **Target Platform**: Shop PC on the shop network. Tapo and Shelly meters on it, without the internet.
 
-**Project Type**: Web application with a mobile client. The app gets no new version.
+**Project Type**: Web application with a mobile client. App version 9 has the new picture at its sign-in and nothing
+else, and version 8 still works.
 
 **Performance Goals**: One reading a second of each meter, at least 99% of seconds stored. A scan takes 5 seconds. An
 address is answered within 5 seconds. 20 meters as in 001.
@@ -106,7 +108,8 @@ specs/022-meters/
 ```text
 database/migrations/                     # edited: shop, readings, events, rules, cycles, index
 src/
-├── app.rs                               # edited: registers tapo and shelly
+├── app.rs                               # edited: registers tapo and shelly, or simulated meters on a check server
+├── config/wattlark.rs                   # edited: WATTLARK_SIMULATED
 ├── models/
 │   ├── meter.rs                         # renamed from plug.rs; own password
 │   ├── meter_channel.rs                 # new
@@ -129,7 +132,7 @@ src/
 │   ├── lan_http.rs                      # moved from tplink/http.rs; GET and headers
 │   ├── tplink/                          # edited: driver, models; finder from lan_scanner.rs
 │   ├── shelly/                          # new: driver, digest, status, models, finder
-│   └── fake/                            # edited: channels, sign-ins, "simulated"
+│   └── fake/                            # edited: channels, sign-ins, "simulated"; new: check_meters
 └── http/
     ├── handlers/, handlers/api/         # renamed; new: meter_passwords, meter_channels
     ├── requests/, resources/            # renamed and edited; labels
@@ -144,6 +147,8 @@ resources/js/
 ├── hooks/useLiveShop.ts                 # edited: by channel
 ├── lib/                                 # edited: routes, fixes, setup, labels
 └── types/                               # edited
+resources/pictures/                      # edited: the page meters and its gauge, for the site and the app
+android/                                 # edited: two comments, version 9
 tests/
 ├── f022_*.rs, f022_common/              # new
 ├── contract_meter_driver.rs             # renamed; three drivers
@@ -164,8 +169,9 @@ README.md, PRODUCT.md, .specify/memory/constitution.md               # edited: w
 1. **Figures before**: the filled shop, its figures in a file, and the test that compares them.
 2. **The name**: tables, code, routes, tests and words. No behaviour changes. Then the rebuild learns the old names, and
    the constitution gets its words.
-3. **The base**: channels, one for each meter; the new interfaces with Tapo and the simulated meter; the recorder by
-   channel, tested with one, two and three. Nothing changes on any screen but the word.
+3. **The base**: channels, one for each meter; the new interfaces with Tapo and the simulated meter; a check server with
+   simulated meters; the recorder by channel, tested with one, two and three. Nothing changes on any screen but the
+   word.
 4. **US1, the page**: only meters, details with the account inside, new password, pictures by kind.
 5. **US2, adding**: finding without a sign-in, an address, trying the sign-in, the new form. The old ways to add go.
 6. **US3, Shelly**: the simulated Shelly, driver and finder, recorded loads. Then the owner's own, with the owner, and a

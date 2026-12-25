@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +19,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
+
+/** What one form is at most wide, its margin included, as on the website. */
+val FormWidth = 440.dp
+
+/** In the middle of a screen that is wider. */
+fun Modifier.formWidth(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = FormWidth).fillMaxWidth()
 
 /** A screen with one thing to do. */
 @Composable
@@ -37,14 +45,14 @@ fun Form(header: Color, modifier: Modifier = Modifier, foot: @Composable ColumnS
                 .verticalScroll(rememberScrollState())
                 .headerFade(header)
                 .topInset()
-                .fillMaxWidth()
+                .formWidth()
                 .padding(horizontal = ScreenMargin)
                 .padding(top = 72.dp, bottom = 16.dp),
             content = content,
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp),
+            modifier = Modifier.formWidth().padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp),
             content = foot,
         )
     }

@@ -13,7 +13,8 @@ and in light and dark. Forms open over the page, as in 019. Text is plain and sa
 | Button, always | Add meter |
 | No meter yet | "No meters yet. Add one, and it is found on the shop's network." |
 
-The picture of the tab is a gauge. Nothing on the page speaks of accounts (AS1-2, AS2-1).
+The picture of the tab is a gauge, and the sign-in of the site and of the app shows the same one. Nothing on the page
+speaks of accounts (AS1-2, AS2-1).
 
 ### A row (`#meter-{id}`)
 
@@ -107,6 +108,10 @@ Heading: maker and model. Only what it needs is asked (FR-009).
 
 With one channel also **Machine**: "No machine yet" first, then machines without a meter, then the others with their
 meter. Taking one from another meter asks, as today.
+
+When the saved password of a chosen account is refused, the form stays and also has **Password**: "The saved password of
+{login} was refused. Type the one you set in {app}." If other meters use the account, "It also counts for 5 other
+meters: Washer 1, Washer 2, …" stands below it (FR-010). So an account that no meter uses is never a dead end.
 
 Buttons: Add, Back. A refused password keeps the form as it is (AS2-6). After adding, a meter with one channel leads
 back to the list, where it says "Added".
