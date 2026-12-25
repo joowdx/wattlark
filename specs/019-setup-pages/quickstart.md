@@ -52,7 +52,7 @@ They keep their names. Each still shows its AC, at the new place.
 | `browser_actions.rs`, `browser_forms.rs`, `browser_setup.rs`, `browser_common/tab.rs` | forms of Plugs are opened first; no Accounts tab |
 | `f005_machines_accounts.rs` | a fitted plug's message names the machine |
 | `browser_look.rs` | each Setup page has its own tint |
-| `browser_common/owner_forms.rs` | an account's forms are on Plugs; the forms of Plugs join the list |
+| `browser_common/owner_forms.rs` | an account's forms are on Plugs; Scan the network and Add by hand join the list |
 | `browser_live.rs` | a machine that needs a look is in a row |
 | `f009_machine_states/us2.rs`, `services_live_status.rs`, `actions_machine_statuses.rs` | a next step is an address without a text |
 | `browser_common/status.rs`, `browser_states.rs`, `browser_a11y.rs` | a machine that needs a look is in a row; its button is the row's |

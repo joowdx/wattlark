@@ -7,8 +7,8 @@ Who may use each route stays as it is: the owner, and changes stop while the cha
 
 | Route | Change |
 |---|---|
-| `GET /shops/{shop}/accounts` | goes |
-| `GET /shops/{shop}/plugs/scan` | goes |
+| `GET /shops/{shop}/accounts` | goes: answers 405, because `POST` stays at this address |
+| `GET /shops/{shop}/plugs/scan` | goes: not found |
 | `GET /shops/{shop}/plugs` | props below |
 | `POST /shops/{shop}/scan` | redirects to Plugs and flashes `scan` |
 | `POST /shops/{shop}/plugs` | redirects to Plugs with a message; was Status at the plug |
@@ -76,8 +76,9 @@ It never carries a password, a token or an account's name.
 | the plug to fit is on another machine | today's text, which names the machine | beside Plug | same |
 | any other refusal on a field the form does not show | the server's text | in the form | was not always seen |
 
-A message above the page is behind the pop-up while it is open. So the pop-up says the same in its own first line
-([web-ui.md](web-ui.md)).
+A message above the page is behind the pop-up while it is open. So the pop-up says it in its own way
+([web-ui.md](web-ui.md)): "Password saved." above the scan form, and after each plug added the new number in the first
+line of the plugs found.
 
 ## Links
 

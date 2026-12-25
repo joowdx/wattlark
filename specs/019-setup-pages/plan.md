@@ -60,7 +60,7 @@ accounts, a page of scan results, two routes and half of what the server remembe
 | Principle | Here |
 |---|---|
 | Single responsibility | `SetupHeader` draws the top, `lib/setup.ts` says what it holds, a page gives only its own numbers. `ScanPlugs` goes from stage to stage; `FoundPlugs` lists and adds. `Problems` shows what is wrong, `lib/fixes.ts` says what to do about it, and `MachineCard` is left with running and ready machines. |
-| Open/closed | A new Setup page is a line in the table and a drawing. `OverlayForm` is extended by one optional callback; its other users do not change. A new cause is a line in `lib/fixes.ts`. |
+| Open/closed | A new Setup page is a line in the table and a drawing. `OverlayForm` is extended by one optional callback, and `leave` by what comes after it; their other users do not change. A new cause is a line in `lib/fixes.ts`. |
 | Interface segregation | The flash carries what the pop-up shows; what the page already knows is not sent twice. |
 | Dependency inversion | The scan action still knows nothing of pages; the handler turns its result into the flash. |
 | Nothing speculative | No tabs inside Plugs, no redirect for the old addresses, no new layout option in the form part, no moving of a plug between machines on Status. |
@@ -120,17 +120,21 @@ resources/js/
 │   ├── PageHeader.tsx                # edited: its text is never wider than the page
 │   ├── SectionHeading.tsx            # edited: buttons at its right
 │   ├── OverlayForm.tsx               # edited: onRefused; refusals on fields not shown; a button beside Done
+│   ├── FormOverlay.tsx               # edited: its question can lead to another stage
 │   ├── PlugAccounts.tsx              # new: the section; Add account and New password from Accounts
 │   ├── ScanPlugs.tsx                 # new, in place of ScanForm.tsx: the stages
 │   ├── FoundPlugs.tsx                # new: the plugs found
 │   ├── PlugByHand.tsx                # new: from Plugs
+│   ├── MachineSelect.tsx             # new: from Plugs, for adding by hand and for a plug found
 │   ├── PlugPicture.tsx               # new: from Plugs, so that Status does not load that page
 │   ├── Problems.tsx                  # new: the rows under Needs a look
-│   ├── SparePlugs.tsx                # new: the rows of unassigned plugs
+│   ├── UnassignedPlugs.tsx           # new: the rows of unassigned plugs
 │   ├── FitPlug.tsx                   # new: the form
 │   ├── MachineCard.tsx               # edited: loses the row look and the plug without a machine; notes as text
 │   ├── MachineStatusBadge.tsx        # edited: OfflineDetail takes its words from lib/fixes.ts
 │   └── ItemForm, MethodChanges, EnrolPhone  # edited: the explanations that move
+├── hooks/useOverlay.ts               # edited: leave takes what comes after it
+├── __tests__/                        # new: setup-header, setup-notes, plugs; changed: see quickstart.md
 ├── pages/
 │   ├── Plugs.tsx                     # edited: accounts, plugs, which form is open
 │   ├── Status.tsx                    # edited: rows, count that leads to them, which form is open
@@ -140,8 +144,9 @@ resources/js/
 
 tests/                                # new: f019_plug_accounts.rs, f019_plug_scans.rs, f019_status.rs,
                                       # browser_setup_header.rs, browser_plug_scan.rs,
-                                      # browser_status_rows.rs;
+                                      # browser_status_rows.rs, browser_common/setup_pages.rs;
                                       # changed: see quickstart.md
+README.md                             # edited: "Using the screens"
 ```
 
 **Structure Decision**: The present layout stays. What Plugs shows moves out of the page into one component for each

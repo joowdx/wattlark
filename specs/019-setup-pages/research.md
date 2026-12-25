@@ -31,7 +31,7 @@ package, table or setting is needed.
   already `/plugs#scan`. No text in the attendant app leads to either.
 - **The API** has its own `/shops/{shop}/scan` and accounts routes, which answer with JSON. They are not pages and
   are not touched.
-- **Status** draws a machine that needs a look, and a plug on no machine, with `MachineCard`, in looks that nothing else
+- **Status** draws a machine that needs a look, and an unassigned plug, with `MachineCard`, in looks that nothing else
   uses. Nothing but Status uses `MachineCard`. The words of an Offline machine (`OfflineDetail`) are also on the
   machine's own page.
 - **What to do** comes from the server as `next`, a text and an address, for Offline machines only. No plug gets its step
@@ -103,10 +103,12 @@ pop-up is open. Marking it in the browser only: wrong when the server refused it
 **Decision**: One `FormOverlay` shows the scan form, then the plugs found; or, when the password is refused, the
 password form and then the scan form again. What was typed is held by the overlay, not by the form. `OverlayForm`
 gains `onRefused(errors)`, called when the server refuses. The scan uses it to see `password_refused`.
-A refusal on a field the form does not show is said as the form's own message.
+A refusal on a field the form does not show is said as the form's own message. The question "Throw away your changes?"
+can lead to another stage as well as close: `leave` takes what comes after it, and closes when nothing is given.
 
 **Rationale**: 016 allows one form at a time and says nothing opens over a form. A stage keeps the pop-up in place
-and what was typed safe. `onRefused` is the one thing the shared part lacks; it is optional, so no other form changes.
+and what was typed safe. `onRefused` and a `leave` that goes on to a stage are what the shared part lacks; both are
+optional, so no other form changes.
 
 **Alternatives**: A second pop-up for the password: against FR-017. Reading the refusal from the page's errors: they
 belong to whichever form was sent last.
@@ -129,8 +131,8 @@ off the address without asking the server. Without an account nothing opens: the
 visit (016 FR-026).
 
 **To be proven**: that the address is already the new one when the page first draws after a visit inside the site. It was
-read in Inertia's code but not run. The browser test for AS3-8 comes first and shows it; if it does not hold, the
-page reads Inertia's `usePage().url`, which carries the same address.
+read in Inertia's code but not run. The browser test for AS3-8 is written first and shows it as soon as the page opens
+the form (T040); if it does not hold, the page reads Inertia's `usePage().url`, which carries the same address.
 
 **Alternatives**: `?scan=1`: a second kind of address for the same thing, and a server that must know of it.
 
@@ -166,10 +168,11 @@ back. Two copies could disagree.
 | ACs | Where |
 |---|---|
 | AS1-1 to AS1-5, AS1-7; SC-001 | `tests/browser_setup_header.rs`: position of the tabs on all seven pages at three widths, full and empty; contrast; what is read out |
-| AS1-2, AS1-3, AS1-6 | `resources/js/__tests__/setup-header.test.tsx` and the tests of each form |
+| AS1-2, AS1-3 | `resources/js/__tests__/setup-header.test.tsx`: picture, name and both lines of every page |
+| AS1-6 | `resources/js/__tests__/setup-notes.test.tsx`: each explanation at its new place |
 | AS2-1 to AS2-6; SC-005 | `tests/f019_plug_accounts.rs`: props, links and routes; `resources/js/__tests__/plugs.test.tsx`: rows and first step |
 | AS3-1 to AS3-9 | `tests/f019_plug_scans.rs`: flash, redirects and refusals; `tests/browser_plug_scan.rs`: the whole way in the pop-up |
-| SC-002 to SC-004, SC-006 | `tests/browser_plug_scan.rs`; `tests/browser_a11y.rs` gains the forms of Plugs, Status with every kind of row, and Fit a plug |
+| SC-002 to SC-004, SC-006 | `tests/browser_plug_scan.rs`; `tests/browser_a11y.rs` gains the forms of Plugs, Status with every kind of row, and Fit a plug; the seven pages are in its `f011_sc007_…`, which takes every page from the routes |
 | AS4-1, AS4-3, AS4-5, AS4-6, AS4-8, AS4-11; SC-008 | `resources/js/__tests__/status.test.tsx`: rows, words, buttons and addresses for each cause |
 | AS4-4, AS4-7 | `tests/f019_status.rs`: props, where the form returns, message and refusal; `tests/browser_status_rows.rs`: the form from both sides |
 | AS4-2, AS4-9, AS4-10; SC-009, SC-010 | `tests/browser_status_rows.rs`: the way to the scan; notes measured at three widths; a plug that stops and starts answering |

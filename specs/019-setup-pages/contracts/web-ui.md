@@ -59,7 +59,8 @@ One is "1 plug", "1 account", "1 item", "1 way to pay", "1 attendant", "1 device
 | an account, no plug | the rows | "No plugs yet. Scan the network to find them, or add one by its MAC address.", with the two buttons |
 
 No field on the page. The heading's buttons go under the heading when they do not fit beside it. When a form closes and
-the button that opened it is gone, the focus goes to Scan the network.
+the button that opened it is gone, the focus goes to Scan the network: on this page only that button has `data-add`,
+which is where 016 sends it.
 
 ## The forms of Plugs
 
@@ -84,8 +85,9 @@ The MAC address has the hint "Printed on the plug and shown in the Tapo app."
 
 - "The plugs refused this account's password. Save the new one, then scan again.", read out when it appears. The focus is
   on Password.
-- Save the password and Cancel. Saved, it is the scan form again, with the account and address as typed and the focus on
-  Scan the network. It does not scan by itself. Cancel closes the pop-up, as on every form.
+- Save the password and Cancel. Saved, it is the scan form again, with "Password saved." above its fields, read out, the
+  account and address as typed, and the focus on Scan the network. It does not scan by itself. Cancel closes the pop-up,
+  as on every form.
 
 **Plugs found**
 
@@ -103,6 +105,7 @@ The MAC address has the hint "Printed on the plug and shown in the Tapo app."
   shown in the router or the Tapo app."
 - **Scan again** goes back to the form with what was typed. **Done** closes. Both are always in sight.
 - Closing, or Scan again, while a machine is chosen for a plug not yet added asks "Throw away your changes?".
+  Thrown away, Scan again leads to the form; the pop-up stays open.
 
 **Opened by `#scan`**: the form is open when the page shows, if the shop has an account. `#scan` leaves the address at
 once. When it closes the focus goes to Scan the network.
@@ -148,7 +151,7 @@ Choose machine, an outline button; Add a machine, which leads to Setup › Machi
 - Machine: "Dryer 2 · no plug", then those with one by their name alone. For one of these the hint is "The plug on
   Washer 1 now comes off and is listed as unassigned."
 - Fit the plug, "Fitting…" while it is sent; Cancel. Saved, it closes, both rows are gone and the page says "Plug fitted
-  to Dryer 2." The button that opened it is gone too, so the focus goes to the page's name.
+  to Dryer 2." The button that opened it is gone too, so the focus goes to the page, as in 016.
 - Refused because the plug is on a machine meanwhile: said beside Plug, and the list has only those still unassigned.
 
 **Changes while it is open**: a machine goes to its row or its card, and its row goes with its last machine. "Dryer 1:

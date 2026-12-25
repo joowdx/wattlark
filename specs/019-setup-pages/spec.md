@@ -31,13 +31,13 @@ With this feature every Setup page has the same header: its own picture, its nam
 now and one on what it is for. The tabs stay in one place. Accounts becomes a part of Plugs, and Plugs shows
 what the shop has, with its forms opening over the page as they do everywhere else.
 
-Status has a trouble of the same kind. A machine that cannot be read and a plug on no machine are each a
-card like the running ones, mostly empty. Three machines stopped by one password say so three times, with
-the way out as a small link in each. A plug on no machine offers nothing to do. And every cycle counted with
-the general profile carries a long badge, "General profile, not checked on this machine", which runs over the
-picture and reads as if something were wrong. With this feature Status says each trouble once, with one
-button that solves it, lists the plugs on no machine with a way to put them on one, and leaves the profile
-to the pages that are about counting.
+Status has a trouble of the same kind. A machine that cannot be read and an unassigned plug, which is one on
+no machine, are each a card like the running ones, mostly empty. Three machines stopped by one password say so
+three times, with the way out as a small link in each. An unassigned plug offers nothing to do. And every
+cycle counted with the general profile carries a long badge, "General profile, not checked on this machine",
+which runs over the picture and reads as if something were wrong. With this feature Status says each trouble
+once, with one button that solves it, lists the unassigned plugs with a way to put them on a machine, and
+leaves the profile to the pages that are about counting.
 
 The mock-ups:
 
@@ -45,7 +45,7 @@ The mock-ups:
   and the seven pictures large and small beside the icons the site already has. The numbers in it are
   examples. It does not show the Plugs page below its tabs.
 - [`mockups/plugs.html`](mockups/plugs.html): the Plugs page with its pop-ups, drawn with the plan.
-- [`mockups/status.html`](mockups/status.html): Status with machines that cannot be read, plugs on no machine
+- [`mockups/status.html`](mockups/status.html): Status with machines that cannot be read, unassigned plugs
   and the form that fits a plug, beside Status as it is today.
 
 Out of scope: the sections other than Setup and Status; on Status, the cards of running and ready machines
@@ -67,6 +67,7 @@ accounts of plug makers other than those the site knows today; what a scan can f
 | The Shop page has the shop's name as its title | Its title is Shop, with the shop's name in the line under it |
 | 011 AS3-1: on Status, each machine that needs a look is a card with its cause and next step | One row for each cause, with the machines it stopped, what to do and one button |
 | A machine with no plug leads from Status to Setup › Machines | Fit a plug opens over Status |
+| After a plug is fitted, the page says "Plug assigned." | It names the machine: "Plug fitted to Dryer 2." |
 | Unassigned plugs on Status (005 AS2-4) are cards with their last minute of power, and nothing to press | A row with its power now, its addresses and Choose machine |
 | A running cycle counted with the general profile says so on its card on Status | Not on Status. Setup › Machines, the machine's cycle history and Reconciliation still say it |
 | Notes on a cycle are badges on the card | Plain text under the machine's status |
@@ -181,14 +182,14 @@ that could be done before is missing.
 
 Liza looks at Status in the morning. Two washers are Offline because their plugs refused the password. They
 stand together in one row that names the account, with the button New password. Under them Dryer 2 has no
-plug, and a new plug is on no machine. She presses Fit a plug, picks the plug, and Dryer 2 is measured from
+plug, and a new plug is unassigned. She presses Fit a plug, picks the plug, and Dryer 2 is measured from
 then on. She never left the page.
 
 **Why this priority**: Status is the page the owner opens most, and this is the part of it that asks them to
 act. It uses the links of the stories before it, and is of use without them.
 
 **Independent Test**: In a shop with two machines refused by one account, one whose plug does not answer, one
-without a plug and two plugs on no machine, open Status. There are three rows under Needs a look, each with
+without a plug and two unassigned plugs, open Status. There are three rows under Needs a look, each with
 one button that leads to the right place, and two plugs that can each be fitted to a machine without leaving
 the page.
 
@@ -202,15 +203,15 @@ the page.
    row, **Then** Plugs opens with the scan form open.
 3. **AS4-3** **Given** machines whose plugs refused an account's password, **When** the owner opens Status,
    **Then** their row names the account, and New password on it opens Plugs at that account's row.
-4. **AS4-4** **Given** a machine with no plug and a plug on no machine, **When** the owner presses Fit a plug,
+4. **AS4-4** **Given** a machine with no plug and an unassigned plug, **When** the owner presses Fit a plug,
    **Then** a form opens over Status with that machine chosen, and once saved the machine is no longer under
    Needs a look, the plug no longer under Unassigned plugs, and the page says which machine it was fitted to.
-5. **AS4-5** **Given** a machine with no plug and no plug to spare, **When** the owner presses Fit a plug,
+5. **AS4-5** **Given** a machine with no plug and no unassigned plug, **When** the owner presses Fit a plug,
    **Then** Plugs opens with the scan form open.
-6. **AS4-6** **Given** plugs on no machine, **When** the owner opens Status, **Then** each is a row with its
+6. **AS4-6** **Given** unassigned plugs, **When** the owner opens Status, **Then** each is a row with its
    model, its IP and MAC address, whether it is online, and its power, voltage and current as they change; one
    that cannot be read says why and since when instead.
-7. **AS4-7** **Given** a plug on no machine, **When** the owner presses Choose machine, **Then** the same form
+7. **AS4-7** **Given** an unassigned plug, **When** the owner presses Choose machine, **Then** the same form
    opens with that plug chosen and the machines without a plug first in the list, and choosing a machine that
    has a plug says that its plug comes off.
 8. **AS4-8** **Given** a cycle counted with the general profile, **When** the owner opens Status, **Then**
@@ -253,9 +254,9 @@ the page.
 - The shop has a plug but no machine: the plug's row offers Add a machine, which leads to Setup › Machines, in
   place of Choose machine.
 - The plug was put on another machine meanwhile: the form says on which, stays open, and offers the plugs that
-  are still on none.
+  are still unassigned.
 - The machine got a plug meanwhile: that plug comes off, as on Setup › Machines, and is listed as unassigned.
-- A plug on no machine is disabled: its row says so and since when. It can be fitted; the machine is then
+- An unassigned plug is disabled: its row says so and since when. It can be fitted; the machine is then
   Disabled, as today.
 - A cycle was running when the plug stopped answering: the machine says so, and shows no count beside it.
 
@@ -321,7 +322,8 @@ the page.
 - **FR-018**: A link that tells the owner to scan MUST open Plugs with the scan form open. This counts as
   pressing Scan the network, so 016 FR-026 still holds: no form opens on a plain visit.
 - **FR-019**: Everything the owner can do with plugs today, and every message, MUST remain: scanning the network
-  or one address, the choice of account, adding by hand, enabling and disabling.
+  or one address, the choice of account, adding by hand, enabling and disabling. One message changes its words:
+  the one after a plug is fitted names the machine, in place of "Plug assigned."
 
 **Status**
 
@@ -337,15 +339,15 @@ the page.
   | The server cannot reach the router | Check that the router is on. Reading starts again by itself. | | |
   | The server lost its network | Check the server's cable or Wi-Fi. Reading starts again by itself. | | |
   | Any other cause | Reading starts again by itself. | | |
-  | No plug | It is recorded once a plug is fitted. | Fit a plug | the form of FR-026, or Plugs with the scan form open when no plug is to spare |
+  | No plug | It is recorded once a plug is fitted. | Fit a plug | the form of FR-026, or Plugs with the scan form open when no plug is unassigned |
 
 - **FR-024**: Each machine in a row MUST have its picture, its name, which leads to its page, its status in
   words with since when, "A cycle was running" or else how many cycles it had today, and its orders. Only the
   picture of an Offline machine is dimmed (011 AS3-4).
-- **FR-025**: Each plug on no machine MUST be a row with its picture, model, IP and MAC address, its state in
+- **FR-025**: Each unassigned plug MUST be a row with its picture, model, IP and MAC address, its state in
   words, and its power, voltage and current as they change, or why and since when it cannot be read. Its button
   is Choose machine.
-- **FR-026**: Fit a plug MUST open over Status, by 016 FR-021 to FR-029. It has the plugs on no machine, each
+- **FR-026**: Fit a plug MUST open over Status, by 016 FR-021 to FR-029. It has the unassigned plugs, each
   with its power as it changes, and the shop's machines, those without a plug first. It MUST say how to tell
   plugs apart, and that a machine's present plug comes off. Moving a plug from one machine to another stays on
   Setup › Machines.
@@ -390,7 +392,7 @@ Setup › Machines.
 - **SC-007**: The owner, shown the finished pages beside the mock-ups, accepts them as the same design.
 - **SC-008**: In 100% of test cases, whatever number of machines a cause has stopped, Needs a look says that
   cause once and has at most one button for it.
-- **SC-009**: From Status, a plug on no machine is on a machine after two presses when the machine offered first
+- **SC-009**: From Status, an unassigned plug is on a machine after two presses when the machine offered first
   is the right one, and after four otherwise, without leaving the page.
 - **SC-010**: At 360, 768 and 1280 px, no text on Status covers a picture or other text, whatever notes its
   cycles have.
