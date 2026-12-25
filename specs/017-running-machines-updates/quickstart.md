@@ -62,3 +62,18 @@ On a check server with its own data, dummy plugs and an emulator.
     shift. (AS3-1 to AS3-3)
 
 The shop's own data and tablet are rebuilt and updated once at the end, on the owner's yes.
+
+## Results (2026-12-25)
+
+- M1: versions 7 to 11 over each other: 0 enrolments, 0 records lost.
+- M2: rebuild with yes, server start, web sign-in, a shift opened and a sale on the enrolled emulator: 24 s, 22 s of them
+  after the server was up.
+- By hand, all ten steps as they are written, on the emulator (Android 14) and the web, with loads that a script
+  pretends. Offline was done by stopping the check server, and "refusing" with a trigger in its database.
+  - A dryer shows as running within seconds, a washer after up to a minute: until then nobody is asked.
+  - An offline tablet asks nothing about the run, but does ask about an order that is still marked in the machine (014).
+  - A machine whose plug cannot be read stays among the free ones in the app, as "No cycle seen" (010 research R18),
+    and is "not known" on the web.
+- The shop's data, on a copy: 1 shop, 4 accounts, 1 device, 6 machines, 6 plugs, 6 items with their prices, 1 payment
+  method with its code, and the stock (Ariel 49, Detergent 23, Downy 50) are the same rows as before. Left out were 2
+  sales, 1 order and 1 shift. It took 0.9 s, the copy included.

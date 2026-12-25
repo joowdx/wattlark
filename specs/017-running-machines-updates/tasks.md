@@ -249,13 +249,13 @@ anything up.
   `src/console/rebuild.rs` against the contracts: the same words, plain, and "device", never "phone"
 - [X] T049 [P] Write `wattlark:rebuild` into `README.md`: when it is needed, how it is run, where the copy is
 - [ ] T050 Run every automated check of `specs/017-running-machines-updates/quickstart.md`, the whole suites included
-- [ ] T051 Measure M1 and M2 on an emulator and a copy of data, and write the results into
+- [X] T051 Measure M1 and M2 on an emulator and a copy of data, and write the results into
   `specs/017-running-machines-updates/quickstart.md`. Needs T050
-- [ ] T052 Do steps 1 to 10 of `specs/017-running-machines-updates/quickstart.md` by hand on a check server. Needs
+- [X] T052 Do steps 1 to 10 of `specs/017-running-machines-updates/quickstart.md` by hand on a check server. Needs
   T050
-- [ ] T053 A review of the whole change by a fresh reader against constitution II, III and VII and the contracts, and
+- [X] T053 A review of the whole change by a fresh reader against constitution II, III and VII and the contracts, and
   fix what it finds. Needs T050
-- [ ] T054 Run `wattlark:rebuild` on a copy of the shop's own data, never on the data itself, and compare the result
+- [X] T054 Run `wattlark:rebuild` on a copy of the shop's own data, never on the data itself, and compare the result
   with it. Needs T045, T053
 - [ ] T055 With the owner's yes: let the tablet send what waits, stop the server, run `wattlark:rebuild` on the shop's
   data, start the new server, install app version 6 over the old one, and put a copy of the signing key into `data/`.
