@@ -53,28 +53,41 @@ export type Flash = {
     order?: OrderMade;
     /** The step just marked on an order (014 US2). */
     step?: MarkedStep;
-    /** What the scan just made found (019 US3). */
+    /** What the scan just made found (022 US2). */
     scan?: ScanResult;
 };
 
-/** What a scan of the shop network found (019 data-model.md "Scan result"). */
-export type ScanResult = {
-    at_ms: number;
-    account_id: string;
-    /** The one address scanned; null is the whole network. */
-    target: string | null;
-    found: FoundMeter[];
-};
+/** What a scan of the shop's network, or one address of it, found (022 contracts/http.md). */
+export type ScanResult = { found: FoundMeter[] };
+
+/** What a meter needs to be read. */
+export type SignIn = 'account' | 'password' | 'none';
 
 export type FoundMeter = {
     mac: string;
     ip: string;
-    model: string;
-    /** Null: this type is not supported. */
-    driver: string | null;
-    /** In any shop, when it was found. */
-    registered: boolean;
+    /** Sent back only; never shown. */
+    driver: string;
+    maker: string;
+    /** Null: it is told only after signing in. */
+    model: string | null;
+    kind: string;
+    /** The name it has in its maker's app. */
+    name: string | null;
+    /** That app, as the maker calls it: "the … app". */
+    app: string;
+    support: 'supported' | 'not_yet' | 'unknown';
+    /** Whether this model was ever read for real. */
+    tried: boolean;
+    sign_in: SignIn;
+    /** Null: not known before the model is. */
+    channels: number | null;
+    registered:
+        null | { meter_id: string; machines: string[] } | { other_shop: true };
 };
+
+/** A model that the server can read. */
+export type SupportedMeter = { maker: string; model: string; tried: boolean };
 
 export type OrderRef = { id: string; number: number };
 
@@ -173,14 +186,8 @@ export type OfflineDevice = {
 
 // Records as the owner screens get them (src/http/resources).
 
-export type Account = {
-    id: string;
-    shop_id: string;
-    vendor: string;
-    username: string;
-    status: string;
-    password_set_ms: number | null;
-};
+/** An account that opens meters of one maker. */
+export type Account = { id: string; maker: string; username: string };
 
 /** An amount and its words in the shop's currency (spec 003). React adds amounts only for the counter's running total. */
 export type Money = { minor: number; text: string };
@@ -777,12 +784,38 @@ export type MeterRow = {
     id: string;
     mac: string;
     ip: string | null;
-    driver: string;
-    model: string | null;
-    account_id: string;
-    machine_id: string | null;
+    maker: string;
+    model: string;
+    /** How it is fitted, for its picture. */
+    kind: string;
+    /** The name it has in its maker's app. */
+    name: string | null;
+    /** That app, as the maker calls it: "the … app". */
+    app: string;
+    /** Whether it can switch what it measures. */
+    has_switch: boolean;
     enabled: boolean;
     state: string;
     /** The state in words; a server-side gap reads No reading (spec 009). */
     word: string;
+    sign_in: SignIn;
+    account_id: string | null;
+    /** When the password was set: the account's, or its own. */
+    password_set_ms: number | null;
+    /** That password is missing or was refused. */
+    password_needed: boolean;
+    /** It can have a password of its own, and has none set. */
+    open: boolean;
+    channels: MeterChannel[];
+};
+
+/** One thing that a meter measures. */
+export type MeterChannel = {
+    id: string;
+    /** From 1. */
+    number: number;
+    machine_id: string | null;
+    /** Its clamp is the wrong way round. */
+    reversed: boolean;
+    last_reading: { ts_ms: number; power_w: number } | null;
 };

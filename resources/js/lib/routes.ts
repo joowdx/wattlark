@@ -136,10 +136,6 @@ export const machineChannels = {
     update: route('put', '/machines/{machine}/channel'),
 };
 
-export const accounts = {
-    store: route('post', '/shops/{shop}/accounts'),
-};
-
 export const accountPasswords = {
     update: route('put', '/accounts/{account}/password'),
 };
@@ -276,6 +272,14 @@ export const heldDecisions = {
 export const meters = {
     index: route('get', '/shops/{shop}/meters'),
     store: route('post', '/shops/{shop}/meters'),
+};
+
+export const meterPasswords = {
+    update: route('put', '/meters/{meter}/password'),
+};
+
+export const meterChannels = {
+    update: route('put', '/meters/{meter}/channels'),
 };
 
 export const meterEnablements = {

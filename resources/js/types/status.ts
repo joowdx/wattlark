@@ -4,15 +4,26 @@ import type { LiveReading } from '@/hooks/useLiveShop';
 import type { Cycle, MachineLoad, MachineStatus } from '@/types';
 
 export type StatusReading = Required<
-    Omit<LiveReading, 'channel_id' | 'machine_id' | 'meter_id'>
+    Pick<
+        LiveReading,
+        'ts_ms' | 'power_w' | 'voltage_v' | 'current_a' | 'relay_on'
+    >
 >;
 
+/** One channel of a meter, with what is told of the whole meter. */
 export type StatusMeter = {
+    /** The meter's. */
     id: string;
-    /** What a machine is fitted with: the meter's first channel. */
-    channel_id: string | null;
+    channel_id: string;
+    /** The channel's number, from 1. */
+    channel: number;
+    /** How many the meter has. */
+    channels: number;
     mac: string;
+    maker: string;
     model: string;
+    kind: string;
+    name: string | null;
     ip: string | null;
     enabled: boolean;
     /** The account it signs in with, if any. */

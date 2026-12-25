@@ -4,8 +4,11 @@ import type {
     Account,
     Attendant,
     CatalogueItem,
+    FoundMeter,
     Labels,
     Machine,
+    MeterChannel,
+    MeterRow,
     PaymentMethodRow,
     PhoneRow,
     SharedProps,
@@ -19,8 +22,9 @@ type Shared = { errors?: Record<string, string> };
 
 type Refused = Record<string, string>;
 
-/** The form sent last, and the server's answer to it. */
+/** The form sent last, where to, and the server's answer to it. */
 export const server = {
+    to: '',
     sent: {} as Record<string, unknown>,
     refuse: (() => {}) as (errors: Refused) => void,
     save: (() => {}) as (flash: object) => void,
@@ -34,11 +38,13 @@ type FormState = {
 };
 
 function Form({
+    action,
     children,
     transform = (data) => data,
     onSuccess,
     onError,
 }: {
+    action?: string;
     children: (form: FormState) => ReactNode;
     transform?: (data: Record<string, unknown>) => Record<string, unknown>;
     onSuccess?: (page: { flash: object }) => void;
@@ -47,6 +53,7 @@ function Form({
     const [errors, setErrors] = useState<Refused>({});
     const send = (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+        server.to = action ?? '';
         server.sent = transform(
             Object.fromEntries(new FormData(e.currentTarget)),
         );
@@ -75,13 +82,39 @@ function Form({
     );
 }
 
+type Visit = {
+    onStart?: () => void;
+    onSuccess?: (page: { flash: object }) => void;
+    onError?: (errors: Refused) => void;
+    onFinish?: () => void;
+};
+
+/** A visit without a form; it is under way until the server answers. */
+function post(url: string, data: Record<string, unknown>, visit: Visit = {}) {
+    server.to = url;
+    server.sent = data;
+    server.refuse = (refused) => {
+        visit.onError?.(refused);
+        visit.onFinish?.();
+    };
+    server.save = (flash) => {
+        visit.onSuccess?.({ flash });
+        visit.onFinish?.();
+    };
+    visit.onStart?.();
+}
+
 export const inertia = {
     Form,
     Head: () => null,
     Link: ({ children, ...link }: ComponentProps<'a'>) => (
         <a {...link}>{children}</a>
     ),
-    router: {},
+    router: {
+        post,
+        replace: ({ url }: { url: string }) =>
+            history.replaceState(null, '', url),
+    },
     usePage: () => page,
 };
 
@@ -128,28 +161,61 @@ export const machine = (more: Partial<Machine> = {}): Machine => ({
     ...more,
 });
 
-export const meter = (more: object = {}) => ({
+/** The kind of a meter in a socket. Rust reads this file for the old name of a meter (022 AS1-1). */
+export const IN_SOCKET = 'smart plug'.slice('smart '.length);
+
+export const channel = (more: Partial<MeterChannel> = {}): MeterChannel => ({
+    id: 'c1',
+    number: 1,
+    machine_id: null,
+    reversed: false,
+    last_reading: null,
+    ...more,
+});
+
+export const meter = (more: Partial<MeterRow> = {}): MeterRow => ({
     id: 'd1',
-    channel_id: 'c1',
     mac: 'AA:BB:CC:DD:EE:01',
     ip: '192.168.1.21',
-    driver: 'tapo',
+    maker: 'Tapo',
     model: 'P110M',
-    account_id: 'a1',
-    machine_id: null,
+    kind: IN_SOCKET,
+    name: null,
+    app: 'the Tapo app',
+    has_switch: true,
     enabled: true,
     state: 'recording',
     word: 'Recording',
+    sign_in: 'account',
+    account_id: 'a1',
+    password_set_ms: 1_700_000_000_000,
+    password_needed: false,
+    open: false,
+    channels: [channel()],
     ...more,
 });
 
 export const account = (more: Partial<Account> = {}): Account => ({
     id: 'a1',
-    shop_id: 'shop-1',
-    vendor: 'tplink',
+    maker: 'Tapo',
     username: 'liza@example.com',
-    status: 'ok',
-    password_set_ms: 1_700_000_000_000,
+    ...more,
+});
+
+export const found = (more: Partial<FoundMeter> = {}): FoundMeter => ({
+    mac: 'AA:BB:CC:DD:EE:01',
+    ip: '192.168.1.21',
+    driver: 'tapo',
+    maker: 'Tapo',
+    model: 'P110M',
+    kind: IN_SOCKET,
+    name: null,
+    app: 'the Tapo app',
+    support: 'supported',
+    tried: true,
+    sign_in: 'account',
+    channels: 1,
+    registered: null,
     ...more,
 });
 

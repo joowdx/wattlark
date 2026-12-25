@@ -7,9 +7,9 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FitMeter from '@/components/FitMeter';
-import type { UnassignedMeter } from '@/components/UnassignedMeters';
+import type { FreeChannel } from '@/components/MetersWithoutMachine';
 import type { StatusMachine } from '@/types/status';
-import { inShop, wideWindow } from './setupPages';
+import { IN_SOCKET, inShop, wideWindow } from './setupPages';
 
 // Fit a meter, over Status (019 contracts/web-ui.md "Fit a meter").
 
@@ -26,11 +26,17 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-const spare = (n: number): UnassignedMeter => ({
+const spare = (n: number): FreeChannel => ({
     id: `d${n}`,
     channel_id: `c${n}`,
     mac: `AA:BB:CC:DD:EE:0${n}`,
-    model: 'P110M',
+    maker: 'Tapo',
+    // Each its own, so that a test can choose it.
+    model: `P11${n}M`,
+    kind: IN_SOCKET,
+    name: null,
+    channel: 1,
+    channels: 1,
     ip: null,
     state: 'recording',
     gap_cause: null,
@@ -54,10 +60,10 @@ const cancel = () =>
 
 describe('Fit a meter', () => {
     const onClose = vi.fn();
-    const form = (meters: UnassignedMeter[], machines: StatusMachine[]) => (
+    const form = (channels: FreeChannel[], machines: StatusMachine[]) => (
         <FitMeter
-            from={{ meterId: 'd2' }}
-            meters={meters}
+            from={{ channelId: 'c2' }}
+            channels={channels}
             machines={machines}
             onClose={onClose}
         />
@@ -88,7 +94,7 @@ describe('Fit a meter', () => {
         );
         rerender(form([spare(1), spare(3)], [bare(1)]));
         fireEvent.keyDown(screen.getByLabelText('Meter'), { key: 'ArrowDown' });
-        fireEvent.keyDown(screen.getByRole('option', { name: /EE:03/ }), {
+        fireEvent.keyDown(screen.getByRole('option', { name: /^Tapo P113M/ }), {
             key: 'Enter',
         });
         expect(chosen()).toEqual({ channel_id: 'c3', machine_id: 'm1' });

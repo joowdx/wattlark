@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeEventSource } from '@/__tests__/fakeEventSource';
+import { IN_SOCKET } from '@/__tests__/setupPages';
 import CycleHistory from '@/components/CycleHistory';
 import { LiveShopProvider } from '@/hooks/useLiveShop';
 import { needsLook } from '@/lib/fixes';
@@ -89,8 +90,13 @@ function meter(id: string, over: Partial<StatusMeter> = {}): StatusMeter {
     return {
         id,
         channel_id: `${id}-1`,
+        channel: 1,
+        channels: 1,
         mac: 'AA:BB:CC:DD:EE:01',
+        maker: 'Tapo',
         model: 'P110',
+        kind: IN_SOCKET,
+        name: null,
         ip: '10.0.0.9',
         enabled: true,
         account: LIZA,
@@ -151,7 +157,7 @@ const offline = machine('Dryer 1', 'dryer', {
     code: 'offline',
     since_ms: NOW - 9 * MIN,
     cause: 'meter_unreachable',
-    next: { href: '/shops/4/meters#scan' },
+    next: { href: '/shops/4/meters#add' },
 });
 const bare = machine('Dryer 2', 'dryer', { code: 'no_meter', since_ms: 0 });
 const running = machine(
@@ -181,12 +187,18 @@ const noted = {
     profile_not_validated: true,
 } as const;
 
+/** The channel an event is of, by its old name and its new one. */
+const onChannel = (meterId: string) => ({
+    device_id: `${meterId}-1`,
+    channel_id: `${meterId}-1`,
+});
+
 /** The stream says the machine has another status. */
 function change(name: string, status: MachineStatus) {
     act(() => {
         FakeEventSource.last().open();
         FakeEventSource.last().send('state', {
-            channel_id: `d-${name}-1`,
+            ...onChannel(`d-${name}`),
             machine_id: `m-${name}`,
             state: needsLook(status) ? 'gap' : 'recording',
             gap_cause: status.cause ?? null,
@@ -231,19 +243,19 @@ const FIXES: {
         status: {
             code: 'offline',
             cause,
-            next: { href: `${METERS}#scan` },
+            next: { href: `${METERS}#add` },
         },
-        advice: 'Check that it has power, then scan the network for it.',
-        button: ['Scan the network', `${METERS}#scan`] as [string, string],
+        advice: 'Check that it has power, then look for it on the network.',
+        button: ['Find meter', `${METERS}#add`] as [string, string],
     })),
     {
         status: {
             code: 'offline',
             cause: 'auth_failed',
-            next: { href: `${METERS}#account-a-liza` },
+            next: { href: `${METERS}#password-d1` },
         },
-        advice: 'Enter the new password of liza@example.com.',
-        button: ['New password', `${METERS}#account-a-liza`],
+        advice: 'The password of liza@example.com was refused.',
+        button: ['New password', `${METERS}#password-d1`],
     },
     {
         status: { code: 'no_reading', cause: 'router_unreachable' },
@@ -254,12 +266,11 @@ const FIXES: {
         advice: `Check the server's cable or Wi-Fi. ${AGAIN}`,
     },
     { status: { code: 'offline', cause: 'server_stopped' }, advice: AGAIN },
-    { status: { code: 'offline', cause: 'meter_error' }, advice: AGAIN },
     { status: { code: 'offline' }, advice: AGAIN },
     {
         status: { code: 'no_meter' },
-        advice: 'It is recorded once a meter is fitted.',
-        button: ['Fit a meter', `${METERS}#scan`],
+        advice: 'It is recorded once it has a meter.',
+        button: ['Add a meter', `${METERS}#add`],
     },
 ];
 
@@ -388,7 +399,7 @@ describe('Status', () => {
             });
             // The refused password, the other Offline ones, No reading, then No meter.
             expect(found.map((row) => names(row)[0])).toEqual(
-                [2, 0, 1, 5, 6, 7, 3, 4, 8].map((i) => `Dryer ${i}0`),
+                [2, 0, 1, 5, 6, 3, 4, 7].map((i) => `Dryer ${i}0`),
             );
             cleanup();
         }
@@ -400,7 +411,7 @@ describe('Status', () => {
                 code: 'offline',
                 since_ms: 0,
                 cause: 'auth_failed',
-                next: { href: `${METERS}#account-${account.id}` },
+                next: { href: `${METERS}#password-d-${name}` },
             });
 
             return { ...m, meter: { ...m.meter!, account } };
@@ -415,35 +426,35 @@ describe('Status', () => {
         expect(others).toEqual([]);
         expect(names(mark)).toEqual(['Washer 1', 'Washer 3']);
         expect(mark.textContent).toContain(
-            'Enter the new password of mark@example.com.',
+            'The password of mark@example.com was refused.',
         );
         expect(buttons(mark)).toEqual([
-            ['New password', `${METERS}#account-a-mark`],
+            ['New password', `${METERS}#password-d-Washer 1`],
         ]);
         expect(names(liza)).toEqual(['Washer 2']);
         expect(liza.textContent).toContain('liza@example.com');
         expect(buttons(liza)).toEqual([
-            ['New password', `${METERS}#account-a-liza`],
+            ['New password', `${METERS}#password-d-Washer 2`],
         ]);
     });
 
-    it('f019 AS4-5 leads to the scan when no unassigned meter can be fitted', () => {
+    it('f019 AS4-5 leads to Add meter when no meter is free', () => {
         open([bare]);
         expect(buttons(rows('Needs a look')[0])).toEqual([
-            ['Fit a meter', `${METERS}#scan`],
+            ['Add a meter', `${METERS}#add`],
         ]);
         cleanup();
 
         // With one, it opens the form over Status, so it leads nowhere.
         open([bare], [meter('d-spare')]);
         expect(buttons(rows('Needs a look')[0])).toEqual([
-            ['Fit a meter', null],
+            ['Add a meter', null],
         ]);
     });
 
-    it('f019 AS4-6 lists each unassigned meter with its power as it changes', () => {
+    it('f019 AS4-6 lists each meter without a machine with its power as it changes', () => {
         open([idle], [meter('d-spare', { mac: 'AA:BB:CC:DD:EE:07' })]);
-        const [row] = rows('Unassigned meters');
+        const [row] = rows('Meters without a machine');
 
         expect(row.id).toBe('meter-d-spare');
         expect(row.textContent).toContain('P110');
@@ -461,7 +472,7 @@ describe('Status', () => {
         act(() => {
             FakeEventSource.last().open();
             FakeEventSource.last().send('reading', {
-                channel_id: 'd-spare-1',
+                ...onChannel('d-spare'),
                 ts_ms: NOW,
                 power_w: 1186,
                 voltage_v: 228.1,
@@ -471,7 +482,7 @@ describe('Status', () => {
         expect(row.textContent).toContain('1,186 W · 228.1 V · 5.20 A');
     });
 
-    it('f019 AS4-6 says why an unassigned meter is not read, and since when', () => {
+    it('f019 AS4-6 says why a meter without a machine is not read, and since when', () => {
         const gap = { state: 'gap', since_ms: NOW - 9 * MIN };
         const silent = [
             meter('d-1', { ...gap, gap_cause: 'meter_unreachable' }),
@@ -483,7 +494,7 @@ describe('Status', () => {
             }),
         ];
         open([idle], silent);
-        const said = rows('Unassigned meters').map((row) => [
+        const said = rows('Meters without a machine').map((row) => [
             row.querySelector('[data-state]')?.textContent,
             row.querySelector('[data-power]')?.textContent,
         ]);
@@ -495,10 +506,10 @@ describe('Status', () => {
         ]);
     });
 
-    it('f019 AS4-6 leads to Machines from an unassigned meter in a shop without a machine', () => {
+    it('f019 AS4-6 leads to Machines from a meter without one in a shop without a machine', () => {
         open([], [meter('d-spare')]);
 
-        expect(buttons(rows('Unassigned meters')[0])).toEqual([
+        expect(buttons(rows('Meters without a machine')[0])).toEqual([
             ['Add a machine', '/shops/4/machines'],
         ]);
     });
@@ -535,7 +546,7 @@ describe('Status', () => {
         act(() => {
             FakeEventSource.last().open();
             FakeEventSource.last().send('state', {
-                channel_id: 'd-Washer 1-1',
+                ...onChannel('d-Washer 1'),
                 machine_id: 'm-Washer 1',
                 state: 'recording',
                 gap_cause: null,
@@ -569,8 +580,7 @@ describe('Status', () => {
     it('f019 AS4-10 keeps the button of a row while machines leave and join it', () => {
         const other = machine('Washer 1', 'washer', offline.status);
         open([other, offline]);
-        const scan = () =>
-            screen.getByRole('link', { name: 'Scan the network' });
+        const scan = () => screen.getByRole('link', { name: 'Find meter' });
         const button = scan();
         button.focus();
 

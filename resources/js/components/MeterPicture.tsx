@@ -1,17 +1,22 @@
-import { Plug } from 'lucide-react';
-import Picture from '@/components/Picture';
-import type { ItemKind, Machine } from '@/types';
+import { Magnet, Microchip, Plug } from 'lucide-react';
 
-/** The machine a meter is on, or a meter when it is on none. */
-export default function MeterPicture({ machine }: { machine?: Machine }) {
-    return machine ? (
-        <Picture kind={machine.kind as ItemKind} size={64} />
-    ) : (
+const NAMES: Record<string, string> = { wired: 'Wired in', clamp: 'Clamp' };
+
+/** How a meter is fitted: in a socket, unless it is one of `NAMES`. */
+export default function MeterPicture({ kind }: { kind: string }) {
+    return (
         <span
-            aria-hidden="true"
+            role="img"
+            aria-label={NAMES[kind] ?? 'Smart plug'}
             className="grid size-16 shrink-0 place-items-center rounded-md bg-accent"
         >
-            <Plug className="size-7" />
+            {kind === 'wired' ? (
+                <Microchip className="size-7" />
+            ) : kind === 'clamp' ? (
+                <Magnet className="size-7" />
+            ) : (
+                <Plug className="size-7" />
+            )}
         </span>
     );
 }

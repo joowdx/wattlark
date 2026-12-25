@@ -7,6 +7,7 @@ import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
+import { channelText } from '@/lib/meters';
 import { profileLabel } from '@/lib/profiles';
 import { canTakeMeter, setupLayout } from '@/lib/setup';
 import { cn } from '@/lib/utils';
@@ -114,16 +115,14 @@ function MachineItem({
 }) {
     const { labels } = usePage<SharedProps>().props;
     const profile = profiles.find((p) => p.id === machine.profile_id);
-    const meter = meters.find(
-        (d) => d.channel_id !== null && d.channel_id === machine.channel_id,
-    );
+    const meter = meters.find((d) => d.channel_id === machine.channel_id);
     const state = !machine.active
         ? 'Not in use'
         : !meter
           ? 'No meter'
           : !meter.enabled
             ? 'Meter disabled'
-            : 'Meter assigned';
+            : 'Has a meter';
 
     return (
         <Row
@@ -150,7 +149,7 @@ function MachineItem({
             <p className="wrap-anywhere tabular-nums">
                 {[
                     labels.machine_kinds[machine.kind] ?? machine.kind,
-                    meter?.model,
+                    meter && channelText(meter),
                     meter?.mac,
                     !meter && !machine.active && 'No meter',
                 ]

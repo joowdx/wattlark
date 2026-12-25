@@ -150,7 +150,7 @@ both, the tests come first.
   with it nothing else. Then `WATTLARK_SIMULATED` in `src/config/wattlark.rs`, off by default; the meters and their
   loads in a new `src/support/fake/check_meters.rs`; `src/app.rs`; and `wattlark-simulated` in `.claude/launch.json`
   with `data/simulated` and the ports 8770 and 8771. Needs T013
-- [ ] T015 Tests of the recorder first, on simulated meters, seen failing. Needs T013
+- [X] T015 Tests of the recorder first, on simulated meters, seen failing. Needs T013
   - `tests/f022_recorder.rs`: a meter with three channels has readings and minutes for each; an outage of the meter is
     one event without a channel; a silent channel is a gap of its own and the others go on; no channel starts a loss
     while the meter is out; a switch off is said of its channel, and never of one without a switch; a power below zero
@@ -159,11 +159,11 @@ both, the tests come first.
   - `f022_as4_2_…` there: two machines on one meter that run at the same time have their own readings and cycles.
     `f022_sc006_…` in `tests/f022_loads.rs`: recorded loads of `tests/fixtures/cycles/` on 2 and on 3 channels at the
     same time give the cycles they give alone
-- [ ] T016 The recorder by channel, on the new interface, makes T015 pass: `src/services/recorder/{poller,witness}.rs`,
+- [X] T016 The recorder by channel, on the new interface, makes T015 pass: `src/services/recorder/{poller,witness}.rs`,
   `rules.rs`, `minutes.rs`, `cycles.rs` and a new `channels.rs` with `ChannelTracker` (research R12 to R14). Stored as
   `data-model.md` `readings.power_w` says, by its size. `data-model.md` `meter_channels.reversed` is written only here.
   `tests/f001_recorder_common/` and `tests/common/mod.rs` use the new interface. Needs T015
-- [ ] T017 Signing in and finding again, tests first in `tests/f022_recorder.rs`. Needs T016
+- [X] T017 Signing in and finding again, tests first in `tests/f022_recorder.rs`. Needs T016
   - `src/services/recorder.rs` opens what a meter signs in with: its account's password, its own (`data-model.md`
     `meters.password_ct` and `meters.password_nonce`, bound to the meter's id), or none. One that cannot be opened with
     this server's key needs a new password, as an account's does today
@@ -174,7 +174,7 @@ both, the tests come first.
   - `data-model.md` `meters.open` follows what is read, with no entry in the history
   - `src/services/recorder/rediscovery.rs`: one search for each maker in a shop, no sign-in, by MAC address (research
     R10, R11), also in `tests/f001_rediscovery.rs`
-- [ ] T018 The live feed by channel, tests first in `tests/f001_live.rs`, `tests/f005_meter_states.rs` and
+- [X] T018 The live feed by channel, tests first in `tests/f001_live.rs`, `tests/f005_meter_states.rs` and
   `$T/useLiveShop.test.ts`: `src/services/live_feed.rs`, `src/http/resources/live_events.rs`,
   `resources/js/hooks/useLiveShop.ts` and `types/`, as in `contracts/http.md` "Live feed", also `relay_on` empty. The
   states of meters and machines in `src/actions/{meter_states,machine_statuses}.rs` as in `data-model.md` "States".
@@ -199,7 +199,7 @@ all six use it.
     meter's own. 422 for a meter that uses an account or needs nothing
   - `f022_as2_7_way_out_…` the way out leads to the field, for an account and for a meter's own password;
     `f022_as2_8_…` one row for one account
-- [ ] T020 [P] [US1] Tests in `$T/meters.test.tsx`: `f022 AS1-2` to `f022 AS1-5`, every row of `contracts/owner-web.md`
+- [X] T020 [P] [US1] Tests in `$T/meters.test.tsx`: `f022 AS1-2` to `f022 AS1-5`, every row of `contracts/owner-web.md`
   "Setup, tab Meters", "Details of a meter" and "New password", each kind's picture with its name read out, no channel
   for a meter with one, `#meter-{id}` and `#password-{id}`
 - [ ] T021 [P] [US1] `tests/f022_secrets.rs` with `f022_as2_9_…` and `f022_sc008_…`: an account's and a meter's own
@@ -215,7 +215,7 @@ all six use it.
   `src/http/resources/meter_pages.rs`: maker, model, kind, own name, channels, the maker's app, sign-in as in
   `data-model.md` "Of a sign-in". The maker's name in `src/http/resources/labels/mod.rs` comes from the registry. 005
   AS3-5 in `tests/f005_machines_accounts/account_screens.rs` checks that a password is tried first. Needs T022
-- [ ] T024 [US1] The page: `resources/js/pages/Meters.tsx`, `$C/{MeterRow,MeterDetails,MeterPicture,MeterPassword}.tsx`,
+- [X] T024 [US1] The page: `resources/js/pages/Meters.tsx`, `$C/{MeterRow,MeterDetails,MeterPicture,MeterPassword}.tsx`,
   the name and line in `resources/js/lib/setup.ts`, and the picture of the page, a gauge, in
   `resources/pictures/setup.json`. The app's sign-in shows that picture too, so this is app version 9: `versionCode` in
   `android/app/build.gradle.kts`. `MIN_APP_VERSION` stays, since version 8 still works. `AccountPassword.tsx` becomes
@@ -254,7 +254,7 @@ its own, and with neither.
   is saved after a refusal; each row of `data-model.md` "Rules on save" with its answer; an account of another maker or
   shop, or for a maker without accounts; moving a machine asks; the number of channels is what was read; a meter whose
   password was taken off is `open`. Adding also in `tests/f022_secrets.rs`. Needs T022
-- [ ] T029 [P] [US2] Tests in `$T/add-meter.test.tsx`: `f022 AS2-1`, `f022 AS2-3` to `f022 AS2-6`, `f022 AS2-10` to
+- [X] T029 [P] [US2] Tests in `$T/add-meter.test.tsx`: `f022 AS2-1`, `f022 AS2-3` to `f022 AS2-6`, `f022 AS2-10` to
   `f022 AS2-15`, every text of `contracts/owner-web.md` "Add meter" parts 1 and 2, with `{app}` and `{n}` as the server
   sent them, the focus, no field for a MAC address, type or maker, and the password field of a saved account, only after
   it was refused, with the meters it counts for
@@ -311,13 +311,13 @@ its own, and with neither.
 **Independent test**: A recorded wash through a simulated Shelly is counted. The owner's own agrees with its app over a
 day.
 
-- [ ] T038 [P] [US3] Answers in `tests/fixtures/shelly/`: of `GET /shelly` and `Shelly.GetStatus` for each part of
+- [X] T038 [P] [US3] Answers in `tests/fixtures/shelly/`: of `GET /shelly` and `Shelly.GetStatus` for each part of
   `contracts/meter-driver.md` "Shelly" (`switch`, `pm1`, `em1`, `em`), a plain contact, a shutter, each error, a first
   generation one; made from the maker's documentation, with made-up MAC addresses and names
-- [ ] T039 [US3] A simulated Shelly in `tests/shelly_meter/` that speaks HTTP and the digest sign-in: a new number after
+- [X] T039 [US3] A simulated Shelly in `tests/shelly_meter/` that speaks HTTP and the digest sign-in: a new number after
   a while, 401, 429 after too many tries, no password, cut off answers, and a count of every request that is not one of
   the two allowed. Needs T038
-- [ ] T040 [P] [US3] Move `src/support/tplink/http.rs` to `src/support/lan_http.rs`: also GET, headers given back, a
+- [X] T040 [P] [US3] Move `src/support/tplink/http.rs` to `src/support/lan_http.rs`: also GET, headers given back, a
   limit of 64 KB and a time limit, with tests first. The Tapo tests stay green. Needs T013
 - [ ] T041 [US3] Tests of the whole, seen failing before there is a driver. Needs T037, T039
   - `tests/f022_shelly.rs`: `f022_as3_1_…` found by scan and by address, and added; `f022_as3_2_…` a load is counted,
@@ -329,14 +329,14 @@ day.
   - `f022_sc005_…` in `tests/f022_loads.rs`: each recorded load of `tests/fixtures/cycles/` through the simulated Tapo
     and the simulated Shelly gives the same number of cycles
   - the simulated Shelly in `tests/contract_meter_driver.rs`
-- [ ] T042 [US3] The sign-in in `src/support/shelly/digest.rs`, first with the published examples of RFC 7616 as tests:
+- [X] T042 [US3] The sign-in in `src/support/shelly/digest.rs`, first with the published examples of RFC 7616 as tests:
   the count rises, one answer to a new number, the second 401 in a row is `Auth`, 429 is `Locked`. Needs T040, T041
-- [ ] T043 [US3] The answer in `src/support/shelly/status.rs`, first tested with every file of T038: parts to channels,
+- [X] T043 [US3] The answer in `src/support/shelly/status.rs`, first tested with every file of T038: parts to channels,
   power with its sign, silent ones, no channels, a switch only where the contract says so, `running_s`. Needs T041
-- [ ] T044 [US3] The driver in `src/support/shelly/{driver,models}.rs` with the models of one channel of research R15,
+- [X] T044 [US3] The driver in `src/support/shelly/{driver,models}.rs` with the models of one channel of research R15,
   registered in `src/app.rs`, through all rules of `tests/contract_meter_driver.rs`; `open` as in the contract. Needs
   T042, T043
-- [ ] T045 [US3] The finder in `src/support/shelly/finder.rs`, tests first in `tests/contract_meter_finder.rs`, which
+- [X] T045 [US3] The finder in `src/support/shelly/finder.rs`, tests first in `tests/contract_meter_finder.rs`, which
   Tapo's finder passes too: one mDNS question on each network interface, with `socket2` named in `Cargo.toml`, then
   `GET /shelly` of whoever answers; `identify`; the first generation and unknown models as unsupported. Needs T044
 - [ ] T046 [US3] All of T041 passes, and the check of T036 with a second maker: what is still missing is mended in
@@ -360,9 +360,9 @@ counted for its own machine.
   another; two machines that change places in one save; all or nothing; `f022_as4_4_…` one row that names all;
   `f022_as4_6_…` free channels with meter and power; `f022_as4_7_…`; a channel of another shop; one silent channel is
   Offline alone. Counting for each (AS4-2) is tested since T015. Needs T037
-- [ ] T049 [P] [US4] Tests in `$T/channels.test.tsx`: `f022 AS4-1`, `f022 AS4-4` to `f022 AS4-7`, all texts of
+- [X] T049 [P] [US4] Tests in `$T/channels.test.tsx`: `f022 AS4-1`, `f022 AS4-4` to `f022 AS4-7`, all texts of
   `contracts/owner-web.md` "Several channels", "Machines" and "Status", and the clamp the wrong way round
-- [ ] T050 [P] [US4] The models of 2 and 3 channels of research R15 in `src/support/shelly/models.rs`. First, in
+- [X] T050 [P] [US4] The models of 2 and 3 channels of research R15 in `src/support/shelly/models.rs`. First, in
   `tests/contract_meter_driver.rs`, a simulated Shelly with two switches, with two clamps and with three phases, from
   the files of T038, passes all rules. Needs T046
 - [ ] T051 [US4] Fitting by channel in `src/actions/machine_channels.rs`: one machine (`PUT

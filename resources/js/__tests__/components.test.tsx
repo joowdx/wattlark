@@ -115,23 +115,25 @@ describe('OfflineDetail', () => {
         code: 'offline',
         since_ms: NOW - 125_000,
         cause: 'meter_unreachable',
-        next: { href: '/shops/s1/meters#scan' },
+        next: { href: '/shops/s1/meters#add' },
     };
 
     it('says on the page of a machine why it is not read and what to do', () => {
-        const { container } = render(<OfflineDetail status={offline} />);
+        const { container } = render(
+            <OfflineDetail status={offline} machine="Dryer 1" meter={null} />,
+        );
 
         expect(container.textContent).toContain(
             'Meter not answering on the network',
         );
         expect(container.textContent).toContain(
-            'Check that it has power, then scan the network for it.',
+            'Check that it has power, then look for it on the network.',
         );
         expect(
             screen
-                .getByRole('link', { name: 'scan the network' })
+                .getByRole('link', { name: 'Find meter' })
                 .getAttribute('href'),
-        ).toBe('/shops/s1/meters#scan');
+        ).toBe('/shops/s1/meters#add');
         expect(container.textContent).not.toContain('A cycle was running');
     });
 
@@ -146,6 +148,8 @@ describe('OfflineDetail', () => {
         const { container } = render(
             <OfflineDetail
                 status={{ code: 'no_reading', since_ms: NOW, cycle }}
+                machine="Dryer 1"
+                meter={null}
             />,
         );
 

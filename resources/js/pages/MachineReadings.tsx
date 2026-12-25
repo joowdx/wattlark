@@ -62,14 +62,13 @@ export default function MachineReadings(props: {
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
     const meter = machine.meter;
-    const channel = meter?.channel_id ?? '';
     const path = machineReadings.index.url(shopId, machine.id);
 
     const initial = useMemo(
         (): Record<string, ChannelLive> =>
             meter
                 ? {
-                      [channel]: {
+                      [meter.channel_id]: {
                           state: {
                               state: meter.state,
                               gap_cause: meter.gap_cause,
@@ -79,7 +78,7 @@ export default function MachineReadings(props: {
                       },
                   }
                 : {},
-        [meter, channel, machine.status],
+        [meter, machine.status],
     );
     const live = useLiveShop(shopId, {
         serverNowMs: server_now_ms,
@@ -102,7 +101,7 @@ export default function MachineReadings(props: {
             cycles: props.cycles_in_window,
         },
         Object.keys(fields).length > 0,
-        meter ? live.channel(channel).reading : undefined,
+        meter ? live.channel(meter.channel_id).reading : undefined,
         threshold_ms,
     );
     const open = live.machine(machine.id).cycle;
@@ -120,10 +119,11 @@ export default function MachineReadings(props: {
     const state = !meter
         ? 'unassigned'
         : meter.enabled
-          ? (live.channel(channel).state?.state ?? meter.state)
+          ? (live.channel(meter.channel_id).state?.state ?? meter.state)
           : 'disabled';
     const status =
-        (meter && live.channel(channel).state?.status) || machine.status;
+        (meter && live.channel(meter.channel_id).state?.status) ||
+        machine.status;
     const { fromMs, toMs, onGesture, said } = useShownWindow(
         view.window,
         props.limits,
@@ -179,12 +179,18 @@ export default function MachineReadings(props: {
                                 <span className="phone:basis-full">
                                     <span className="phone:hidden">· </span>
                                     Meter {meter.mac}
+                                    {meter.channels > 1 &&
+                                        ` · Channel ${meter.channel}`}
                                 </span>
                             )}
                         </div>
                         {machine.load && <MachineOrders load={machine.load} />}
                         {meter && needsLook(status) && (
-                            <OfflineDetail status={status} />
+                            <OfflineDetail
+                                status={status}
+                                machine={machine.name}
+                                meter={meter}
+                            />
                         )}
                     </div>
                 </PageHeader>

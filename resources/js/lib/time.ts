@@ -156,6 +156,16 @@ export function longDayText(ms: number, tz: string): string {
     }).format(ms);
 }
 
+/** `25 Dec 2026` in the zone. */
+export function shortDateText(ms: number, tz: string): string {
+    return new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: tz,
+    }).format(ms);
+}
+
 /** `45 s`, `12 min 5 s`, `3 h 20 min`, `2 d 4 h`. */
 export function durationText(ms: number): string {
     const s = Math.floor(Math.max(0, ms) / 1000);
