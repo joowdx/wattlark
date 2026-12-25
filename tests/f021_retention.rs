@@ -7,7 +7,8 @@ mod photos;
 
 use app::actions::{Made, void_requests};
 use app::models::{
-    ItemKind, LineSpec, Order, Sale, SaleLine, SaleName, ServicePhoto, ServicePhotoFile, Shift,
+    ItemKind, LineSpec, Order, PhotoChange, Sale, SaleLine, SaleName, ServicePhoto,
+    ServicePhotoChange, ServicePhotoFile, Shift,
 };
 use app::services::{photo_drafts, service_photos};
 use f014_common::*;
@@ -231,6 +232,42 @@ async fn f021_sc007_a_file_that_cannot_be_erased_is_tried_the_next_day(app: Appl
     days_later(&f, 1).await;
     assert_eq!(erased_ms(&disk, &stuck).await, Some(f.now()));
     assert_eq!(erased_ms(&disk, &other).await, first_day);
+}
+
+/// The photo that a change took away goes with the rest, and the page still says that it was there.
+#[laravel::test]
+async fn f021_as5_4_a_replaced_photo_is_erased_with_the_others(app: Application) {
+    let disk = storage::fake("service-photos").unwrap();
+    let f = floor(&app).await;
+    let order = f.sell(1, 0, None).await;
+    let sale = f.sale(&order).await;
+    let old = photographed(&sale, f.now()).await;
+    let change = create!(ServicePhotoChange {
+        shop_id: sale.shop_id,
+        order_id: order.id,
+        sale_id: sale.id,
+        sale_line_id: old.sale_line_id,
+        piece: 1,
+        change: PhotoChange::Removed,
+        removed_photo_id: Some(old.id),
+        user_id: f.p.owner.id,
+        ts_ms: f.now(),
+        arrived_ms: f.now(),
+        time_certain: true,
+        submit_key: "a".repeat(32),
+    });
+    change.await.unwrap();
+    f.marked(&order, &[because(step("released"), "In a hurry")])
+        .await;
+    days_later(&f, 29).await;
+    assert_eq!(erased_ms(&disk, &old).await, None);
+    days_later(&f, 2).await;
+    assert_eq!(erased_ms(&disk, &old).await, Some(f.now()));
+
+    let page = f.owner_opens(&format!("/orders/{}", order.id)).await;
+    page.has_count("sale.lines.0.photos", 0)
+        .equals("sale.photo_changes.0.change", "removed")
+        .equals("sale.photo_changes.0.photo.state", "erased");
 }
 
 #[laravel::test]

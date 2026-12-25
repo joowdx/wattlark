@@ -72,15 +72,15 @@ async fn f021_as4_5_the_queue_says_what_is_tracked_and_its_photos(app: Applicati
         json!([{
             "line": 1, "part": null, "item_id": f.sells.shoes.id, "kind": "service",
             "name": "Shoe cleaning", "quantity": 1, "package": null, "tracked": true,
-            "asks_photo": "required", "photos": shown("waiting"), "no_photo": null,
+            "asks_photo": "required", "photos": shown("waiting"), "no_photo": null, "change_waiting": false,
         }, {
             "line": 2, "part": 1, "item_id": f.sells.shoes.id, "kind": "service",
             "name": "Shoe cleaning", "quantity": 1, "package": "Fresh pair", "package_line": package,
-            "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
+            "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null, "change_waiting": false,
         }, {
             "line": 2, "part": 2, "item_id": f.kit.pos.detergent.id, "kind": "service",
             "name": "Detergent", "quantity": 1, "package": "Fresh pair", "package_line": package,
-            "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
+            "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null, "change_waiting": false,
         }])
     );
 

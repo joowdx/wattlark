@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::service_photos::PhotosBySold;
+use super::service_photos::{PhotosBySold, why_none};
 use super::{AppPhoto, MoneyResource, ServicePhotoResource};
 use crate::models::{Asks, CatalogueItem, ItemKind, NoPhoto, Sale, SaleLine, SaleLinePart};
 use crate::support::Money;
@@ -101,7 +101,7 @@ impl SaleLineResource {
         let pictures = CatalogueItem::pictures(sold).await?;
         let picture = |item: Uuid| pictures.get(&item).cloned().unzip();
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
-        let part = |part: SaleLinePart, photos: Vec<ServicePhotoResource>| {
+        let part = |part: SaleLinePart, sold: i64, photos: Vec<ServicePhotoResource>| {
             let (icon, colour) = picture(part.item_id);
             SalePartResource {
                 item_id: part.item_id,
@@ -114,7 +114,7 @@ impl SaleLineResource {
                 choice: part.choice_name,
                 tracked: part.tracked,
                 asks_photo: part.asks_photo,
-                no_photo: part.no_photo,
+                no_photo: why_none(part.no_photo, &photos, sold * part.quantity),
                 photos,
             }
         };
@@ -124,7 +124,9 @@ impl SaleLineResource {
             let (icon, colour) = picture(line.item_id);
             let parts = parts.remove(&line.id).unwrap_or_default().into_iter();
             let parts = parts.map(|p| (photos.take(p.id), p));
-            let parts = parts.map(|(photos, p)| part(p, photos)).collect();
+            let parts = parts.map(|(photos, p)| part(p, line.quantity, photos));
+            let parts = parts.collect();
+            let photos = photos.take(line.id);
             of_sale.entry(line.sale_id).or_default().push(Self {
                 item_id: line.item_id,
                 icon,
@@ -136,8 +138,8 @@ impl SaleLineResource {
                 line_total: money(line.line_total_minor),
                 tracked: line.tracked,
                 asks_photo: line.asks_photo,
-                no_photo: line.no_photo,
-                photos: photos.take(line.id),
+                no_photo: why_none(line.no_photo, &photos, line.quantity),
+                photos,
                 parts,
             });
         }

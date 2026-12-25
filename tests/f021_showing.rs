@@ -10,7 +10,7 @@ use f021_common::f018::f014::f010::f003::last_sale;
 use f021_common::f018::f014::*;
 use f021_common::photos::light_photo;
 use f021_common::shoes::{Shoes, deliver, shoes, sold};
-use f021_common::{fingerprint, with_photos};
+use f021_common::{fingerprint, with_photos, with_photos_of};
 use laravel::inertia::AssertablePage;
 use laravel::storage;
 use laravel::testing::prelude::*;
@@ -60,28 +60,34 @@ async fn state(app: &Application, f: &Shoes, sale: &Sale) -> Value {
 #[laravel::test]
 async fn f021_as5_1_each_photo_is_with_its_line_and_its_time(app: Application) {
     let _disk = storage::fake("service-photos").unwrap();
-    let [left, right, pair] = [(40, 30), (30, 40), (50, 30)].map(|(w, h)| light_photo(w, h));
+    let [left, right, other, pair] =
+        [(40, 30), (30, 40), (20, 30), (50, 30)].map(|(w, h)| light_photo(w, h));
     let f = shoes(&app).await;
+    let mut two_pairs = f.shoes("required", "no");
+    two_pairs["quantity"] = json!(2);
     let two = [(left.as_slice(), 60_000), (right.as_slice(), 1_000)];
     let mut package = f.pair("optional", "no");
     package["parts"][0] = with_photos(package["parts"][0].take(), &[(&pair, 5_000)]);
     let mut sale = laundry(&f.kit, 1, 1, 1, 0);
     let lines = sale["lines"].as_array_mut().unwrap();
-    lines.extend([with_photos(f.shoes("required", "no"), &two), package]);
+    let two_pairs = with_photos(two_pairs, &two);
+    lines.extend([with_photos_of(two_pairs, 2, &[(&other, 500)]), package]);
     let mut record = f.ana.record(2, "sale", f.from + 2 * MINUTE, sale);
     record["time_certain"] = json!(false);
     assert_eq!(outcomes(&app, &[record]).await, ["stored"]);
 
     let sale = last_sale().await;
     let photos = ServicePhoto::of_sales([sale.id]).await.unwrap();
-    let shown = |file: &[u8], before_ms: i64| {
+    let shown = |file: &[u8], piece: i64, before_ms: i64| {
         let photo = photos.iter().find(|p| p.sha256 == fingerprint(file));
         json!({
             "id": photo.unwrap().id,
-            "piece": 1,
+            "piece": piece,
             "taken_ms": sale.ts_ms - before_ms,
             "state": "waiting",
             "erased_ms": null,
+            "with_change": false,
+            "sha256": fingerprint(file),
         })
     };
     let order = order_page(&app, &f, &sale).await;
@@ -93,11 +99,15 @@ async fn f021_as5_1_each_photo_is_with_its_line_and_its_time(app: Application) {
         assert_eq!(shown_sale["time_certain"], false);
         let lines = &shown_sale["lines"];
         assert_eq!(lines[0]["photos"], json!([]));
-        let of_shoes = json!([shown(&left, 60_000), shown(&right, 1_000)]);
+        let of_shoes = json!([
+            shown(&left, 1, 60_000),
+            shown(&right, 1, 1_000),
+            shown(&other, 2, 500)
+        ]);
         assert_eq!(lines[1]["photos"], of_shoes);
         assert_eq!(lines[2]["photos"], json!([]));
         let parts = &lines[2]["parts"];
-        assert_eq!(parts[0]["photos"], json!([shown(&pair, 5_000)]));
+        assert_eq!(parts[0]["photos"], json!([shown(&pair, 1, 5_000)]));
         assert_eq!(parts[1]["photos"], json!([]));
     }
 }

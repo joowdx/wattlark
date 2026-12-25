@@ -205,10 +205,7 @@ describe('a change of a photo that waits', () => {
     );
 
     it.each([
-        [
-            'photos_locked',
-            'The work had already started. Undo the start first, then accept.',
-        ],
+        ['photos_locked', 'The work had already started.'],
         ['photo_changed', 'This photo was already changed.'],
         ['photos_full', 'This item already had 5 photos.'],
         ['photo_needed', 'It was the only photo of an item that needs one.'],
@@ -216,5 +213,13 @@ describe('a change of a photo that waits', () => {
         const { container } = waits({ why });
         expect(container.textContent).toContain(words);
         expect(container.textContent).not.toContain('could not read');
+        expect(container.textContent).not.toContain('Undo the start first');
+    });
+
+    it('f021 AS5-5 says to undo a start that still stands', () => {
+        const { container } = waits({ why: 'photos_locked', undo_first: true });
+        expect(container.textContent).toContain(
+            'The work had already started. Undo the start first, then accept.',
+        );
     });
 });

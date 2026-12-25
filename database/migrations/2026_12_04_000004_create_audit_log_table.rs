@@ -10,7 +10,7 @@ CREATE TABLE audit_log (
     entity        TEXT    NOT NULL CHECK (entity IN ('shop', 'machine', 'account', 'device',
                       'assignment', 'user', 'profile', 'item', 'shift', 'sale', 'void', 'phone',
                       'stock', 'phone_record', 'payment_method', 'order', 'queue_entry',
-                      'payment', 'payment_undo')),
+                      'payment', 'payment_undo', 'service_photo')),
     entity_id     TEXT    NOT NULL,
     action        TEXT    NOT NULL CHECK (action IN ('create', 'update', 'enable', 'disable',
                       'set_password', 'assign', 'unassign', 'status_change', 'address_change',

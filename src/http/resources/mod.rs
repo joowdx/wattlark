@@ -33,6 +33,7 @@ mod order_pages;
 mod orders;
 mod payment_methods;
 mod phones;
+mod photo_changes;
 mod plug_pages;
 mod plugs;
 mod queue_checks;
@@ -91,6 +92,7 @@ pub use payment_methods::{
     PaymentMethodRow,
 };
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
+pub use photo_changes::PhotoChangeResource;
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
 pub use queue_checks::CheckRow;

@@ -22,6 +22,7 @@ pub mod machines;
 pub mod method_sales;
 pub mod no_shift_sales;
 pub mod order_names;
+pub mod order_photos;
 pub mod order_steps;
 pub mod orders;
 pub mod payment_code_readings;

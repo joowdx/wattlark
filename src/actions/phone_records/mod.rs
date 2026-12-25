@@ -18,6 +18,7 @@ use held::refused_by_rule;
 use signed::{made, named_attendant, signed_by};
 
 use super::later_payments::NewLaterPayment;
+use super::photo_changes::NewPhotoChange;
 use super::sales::NewSale;
 use super::stock::NewStock;
 use super::{Made, Refusal};
@@ -78,6 +79,10 @@ pub enum Work {
     PaymentUndo {
         payment: Reference,
         reason: String,
+    },
+    Photos {
+        order: Reference,
+        change: NewPhotoChange,
     },
 }
 

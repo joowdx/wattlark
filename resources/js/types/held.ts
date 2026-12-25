@@ -127,6 +127,8 @@ export type HeldContent =
               | 'photos_full'
               | 'photo_needed'
               | null;
+          /** The work has started, so it cannot be accepted now. */
+          undo_first?: boolean;
       };
 
 export type PhotoChange = 'added' | 'replaced' | 'removed';

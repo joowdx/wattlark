@@ -6,14 +6,13 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::SaleResource;
-use crate::models::{Sale, ServicePhoto, ServicePhotoState};
-use crate::services::service_photos;
+use crate::models::{NoPhoto, Sale, ServicePhoto, ServicePhotoState};
+use crate::services::service_photos::{self, Listed};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ServicePhotoResource {
     pub id: Uuid,
-    /// For the app only.
-    #[serde(skip)]
+    /// The fingerprint of its file.
     pub sha256: String,
     /// The single item that it shows, from 1.
     pub piece: i64,
@@ -21,6 +20,32 @@ pub struct ServicePhotoResource {
     pub taken_ms: i64,
     pub state: ServicePhotoState,
     pub erased_ms: Option<i64>,
+    /// It came with a change after the sale.
+    pub with_change: bool,
+}
+
+impl From<Listed> for ServicePhotoResource {
+    fn from(listed: Listed) -> Self {
+        let photo = listed.photo;
+        Self {
+            id: photo.id,
+            sha256: photo.sha256,
+            piece: photo.piece,
+            taken_ms: photo.taken_ms,
+            state: listed.state,
+            erased_ms: listed.erased_ms,
+            with_change: photo.change_id.is_some(),
+        }
+    }
+}
+
+/// Why photos are missing, while one of the `quantity` single items still has none.
+pub(super) fn why_none(
+    no_photo: Option<NoPhoto>,
+    photos: &[ServicePhotoResource],
+    quantity: i64,
+) -> Option<NoPhoto> {
+    no_photo.filter(|_| (1..=quantity).any(|piece| photos.iter().all(|p| p.piece != piece)))
 }
 
 /// The photos of some sales, each under the line, or the part of a package, that it shows.
@@ -30,16 +55,9 @@ impl PhotosBySold {
     pub(super) async fn of(sales: &[Sale]) -> laravel::Result<Self> {
         let mut by_sold: HashMap<Uuid, Vec<ServicePhotoResource>> = HashMap::new();
         for listed in service_photos::listed(sales).await? {
-            let photo = listed.photo;
+            let photo = &listed.photo;
             let sold = photo.sale_part_id.unwrap_or(photo.sale_line_id);
-            by_sold.entry(sold).or_default().push(ServicePhotoResource {
-                id: photo.id,
-                sha256: photo.sha256,
-                piece: photo.piece,
-                taken_ms: photo.taken_ms,
-                state: listed.state,
-                erased_ms: listed.erased_ms,
-            });
+            by_sold.entry(sold).or_default().push(listed.into());
         }
         Ok(Self(by_sold))
     }
@@ -60,6 +78,11 @@ impl SaleResource {
             shown.extend(&mut line.photos);
             shown.extend(line.parts.iter_mut().flat_map(|part| &mut part.photos));
         }
+        shown.extend(
+            self.photo_changes
+                .iter_mut()
+                .map(|change| &mut change.photo),
+        );
         shown.retain(|photo| photo.state == ServicePhotoState::Here);
         for shown in shown {
             if let Some(photo) = photos.get(&shown.id) {

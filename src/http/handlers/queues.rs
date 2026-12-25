@@ -7,6 +7,7 @@ use crate::http::resources::{CheckRow, OrderRow, QueuePage, Till};
 use crate::models::Shop;
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
+use crate::support::pictures;
 
 pub async fn show(
     shop: Shop,
@@ -30,6 +31,7 @@ pub async fn show(
         server_now_ms,
         to_check => CheckRow::many(&shop, now_ms).await?,
         till => Till::of(&shop).await?,
+        photo_limit => pictures::Limit::default(),
         // Read at the first search, or for the days before today.
         released => inertia::optional(async move || OrderRow::found(&shop, now_ms).await),
     };

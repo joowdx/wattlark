@@ -5,7 +5,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use crate::actions::{Made, Refusal};
-use crate::models::{LaterPayment, Order, Phone, QueueEntry, Sale, Shift, StockEntry, User};
+use crate::models::{
+    LaterPayment, Order, Phone, QueueEntry, Sale, ServicePhotoChange, Shift, StockEntry, User,
+};
 
 #[derive(Clone, Debug)]
 pub enum Reference {
@@ -114,7 +116,9 @@ pub(super) async fn unused_key(phone: &Phone, key: &str) -> laravel::Result<()> 
         .filter(LaterPayment::submit_key.eq(key.to_owned()))
         .exists()
         .await?;
-    if sold || entered || paid || QueueEntry::known(phone.shop_id, key).await? {
+    let changed = ServicePhotoChange::known(phone.shop_id, key).await?;
+    let marked = QueueEntry::known(phone.shop_id, key).await?;
+    if sold || entered || paid || changed.is_some() || marked {
         return Err(Refusal::conflict(
             "key_used",
             "_form",

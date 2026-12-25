@@ -8,7 +8,9 @@ use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
 use tokio::sync::RwLock;
 
-use crate::models::{Phone, Sale, ServicePhoto, ServicePhotoFile, ServicePhotoState};
+use crate::models::{
+    Phone, Sale, ServicePhoto, ServicePhotoChange, ServicePhotoFile, ServicePhotoState,
+};
 use crate::services::queue_news;
 use crate::support::{sha256_hex, transaction};
 
@@ -86,10 +88,21 @@ pub struct Listed {
     pub erased_ms: Option<i64>,
 }
 
-/// The photos of `sales`, in the order taken. The files are looked for but not read: only [`large`]
+/// The photos of `sales` that stand, in the order taken. The files are looked for but not read: only [`large`]
 /// finds one that was changed.
 pub async fn listed(sales: &[Sale]) -> laravel::Result<Vec<Listed>> {
-    let photos = ServicePhoto::of_sales(sales.iter().map(|sale| sale.id)).await?;
+    with_states(
+        ServicePhoto::standing_of(sales.iter().map(|sale| sale.id)).await?,
+        sales,
+    )
+    .await
+}
+
+/// `photos`, of `sales`, as [`listed`] gives them.
+pub async fn with_states(
+    photos: Vec<ServicePhoto>,
+    sales: &[Sale],
+) -> laravel::Result<Vec<Listed>> {
     if photos.is_empty() {
         return Ok(Vec::new());
     }
@@ -97,16 +110,24 @@ pub async fn listed(sales: &[Sale]) -> laravel::Result<Vec<Listed>> {
         .filter(ServicePhotoFile::photo_id.is_in(photos.iter().map(|photo| photo.id)));
     let files = files.get().await?.into_iter().map(|f| (f.photo_id, f));
     let files: HashMap<Uuid, ServicePhotoFile> = files.collect();
-    let revoked = Phone::revoked(sales.iter().filter_map(|sale| sale.phone_id)).await?;
-    let on_tablet = |sale: &&Sale| sale.phone_id.is_some_and(|id| !revoked.contains(&id));
-    let on_tablet: HashSet<Uuid> = sales.iter().filter(on_tablet).map(|s| s.id).collect();
+    let changes = photos.iter().filter_map(|photo| photo.change_id);
+    let changes = ServicePhotoChange::query().filter(ServicePhotoChange::id.is_in(changes));
+    let changes = changes.get().await?.into_iter().map(|c| (c.id, c.phone_id));
+    // What a photo came with, a sale or a change, and the tablet that has it.
+    let mut taken_on: HashMap<Uuid, Option<Uuid>> = changes.collect();
+    taken_on.extend(sales.iter().map(|sale| (sale.id, sale.phone_id)));
+    let revoked = Phone::revoked(taken_on.values().flatten().copied()).await?;
+    let on_tablet = |photo: &ServicePhoto| {
+        let phone = taken_on.get(&photo.change_id.unwrap_or(photo.sale_id));
+        phone.is_some_and(|id| id.is_some_and(|id| !revoked.contains(&id)))
+    };
 
     let mut listed = Vec::with_capacity(photos.len());
     for photo in photos {
         let file = files.get(&photo.id);
         let found = file.is_some() && disk()?.exists(&photo.path()).await?;
         listed.push(Listed {
-            state: state(file, found, on_tablet.contains(&photo.sale_id)),
+            state: state(file, found, on_tablet(&photo)),
             erased_ms: file.and_then(|file| file.erased_ms),
             photo,
         });
@@ -114,7 +135,7 @@ pub async fn listed(sales: &[Sale]) -> laravel::Result<Vec<Listed>> {
     Ok(listed)
 }
 
-/// `found`: the file is on the disk. `on_tablet`: the tablet of the sale can still send it.
+/// `found`: the file is on the disk. `on_tablet`: the tablet that took it can still send it.
 fn state(file: Option<&ServicePhotoFile>, found: bool, on_tablet: bool) -> ServicePhotoState {
     match file {
         None if on_tablet => ServicePhotoState::Waiting,

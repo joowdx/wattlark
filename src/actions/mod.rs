@@ -27,6 +27,7 @@ pub mod payment_undos;
 pub mod phone_records;
 pub mod phone_sessions;
 pub mod phones;
+pub mod photo_changes;
 pub mod places;
 pub mod plug_enablements;
 pub mod plug_registrations;

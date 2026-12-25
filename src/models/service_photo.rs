@@ -122,6 +122,36 @@ impl ServicePhoto {
             .get()
             .await
     }
+
+    /// The photos of `sales` that stand, in the same order.
+    pub async fn standing_of(sales: impl IntoIterator<Item = Uuid>) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::sale_id.is_in(sales))
+            .filter(Self::stands())
+            .order_by(Self::piece)
+            .order_by(Self::position)
+            .get()
+            .await
+    }
+}
+
+impl ServicePhotoChange {
+    pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::phone_id.eq(phone))
+            .filter(Self::submit_key.eq(key.to_owned()))
+            .first()
+            .await
+    }
+
+    /// The change stored under `key` in `shop`, from a tablet or the web.
+    pub async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::submit_key.eq(key.to_owned()))
+            .first()
+            .await
+    }
 }
 
 /// On the web only the owner sees the photos. In the app every attendant of the shop does.
@@ -137,11 +167,16 @@ impl ServicePhotoPolicy {
         }
     }
 
-    pub fn view_in_app(user: &User, photo: &ServicePhoto) -> Access {
-        if user.shop_id == Some(photo.shop_id) {
+    /// One that no longer stands is only for the owner.
+    pub async fn view_in_app(user: &User, photo: &ServicePhoto) -> laravel::Result<Access> {
+        let stands = ServicePhoto::query()
+            .filter(ServicePhoto::id.eq(photo.id))
+            .filter(ServicePhoto::stands());
+        let shown = user.shop_id == Some(photo.shop_id) && stands.exists().await?;
+        Ok(if shown {
             Access::allow()
         } else {
             Access::deny_as_not_found()
-        }
+        })
     }
 }

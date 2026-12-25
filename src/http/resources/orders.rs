@@ -23,7 +23,7 @@ pub(super) const FOUND_MS: i64 = 30 * 86_400_000;
 #[derive(Debug, Serialize)]
 pub struct QueuePage {
     pub orders: Vec<OrderRow>,
-    /// Those released since the shop's midnight, the last one first (021 FR-032).
+    /// Those released since the shop's midnight, the last one first (021 FR-023).
     pub released_today: Vec<OrderRow>,
     /// Whether there is a choice between laundry and services (021 AS4-9).
     pub has_services: bool,
@@ -192,7 +192,7 @@ impl OrderRow {
             last_entry: state.entries.last().map(|e| e.id),
             laundry: state.now.laundry.clone(),
             services: state.now.services.clone(),
-            items: SoldItemResource::list(&state.bought, &pictures, &mut photos),
+            items: SoldItemResource::list(state, &pictures, &mut photos),
             runs: state
                 .now
                 .runs

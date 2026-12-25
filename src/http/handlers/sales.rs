@@ -29,7 +29,7 @@ pub async fn store(
     let files = service_photos::chosen(shop.id, &new.lines).await?;
     let now_ms = clock.wall_ms();
     let sale = sales::record(&user, place, new, None, &Made::at(now_ms)).await?;
-    service_photos::keep(&sale, files, now_ms).await?;
+    service_photos::keep(sale.id, None, files, now_ms).await?;
     let total = Money(sale.total_minor).format(&shop.currency);
     let mut message = match sale.shift_id {
         Some(id) => {

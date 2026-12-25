@@ -11,10 +11,11 @@ use super::data::{
     shift_close_columns, shift_open_data, void_decision_data, void_request_data,
 };
 use super::entries::{Slot, slot};
+use super::photo_changes::photo_change_data;
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
-    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, ServicePhoto, Shift,
-    ShiftMethodTotal, VoidDecision, VoidRequest,
+    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, ServicePhoto,
+    ServicePhotoChange, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
 };
 use crate::services::ledger::{self, Entry, broken, unrecorded};
 
@@ -41,6 +42,9 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     }
     if found.is_ok() {
         found = payments(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = photo_changes(&mut ledger).await?;
     }
     Ok(match found {
         Err(status) => Some(status),
@@ -137,7 +141,8 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
     }
     let mut parts = SaleLinePart::by_line(SaleLinePart::query().get().await?);
     let mut photos: HashMap<Uuid, Vec<ServicePhoto>> = HashMap::new();
-    let taken = ServicePhoto::query().order_by(ServicePhoto::position);
+    let taken = ServicePhoto::query().filter(ServicePhoto::change_id.is_null());
+    let taken = taken.order_by(ServicePhoto::position);
     for photo in taken.get().await? {
         photos.entry(photo.sale_line_id).or_default().push(photo);
     }
@@ -230,6 +235,24 @@ async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
             payment_undo_decision_data(&d),
         );
         found!(ledger.take("payment_undo_decisions", d.id, d.shop_id, slot, &data));
+    }
+    Ok(Ok(()))
+}
+
+/// The photos changed after their sale: each change with the photo that went and the one that came.
+async fn photo_changes(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let changes = ServicePhotoChange::query().order_by(ServicePhotoChange::ts_ms);
+    let changes = changes.get().await?;
+    let sales: Vec<Uuid> = changes.iter().map(|change| change.sale_id).collect();
+    let photos = ServicePhoto::of_sales(sales).await?;
+    for c in changes {
+        let removed = photos.iter().find(|p| Some(p.id) == c.removed_photo_id);
+        let added = photos.iter().find(|p| p.change_id == Some(c.id));
+        let (slot, data) = (
+            Slot::PhotoChange(c.id),
+            photo_change_data(&c, removed, added),
+        );
+        found!(ledger.take("service_photo_changes", c.id, c.shop_id, slot, &data));
     }
     Ok(Ok(()))
 }

@@ -105,7 +105,13 @@ function SaleLink({ to, children }: { to: SaleRef; children: ReactNode }) {
 }
 
 /** Why it waits, in the words of contracts/owner-web.md. */
-function Reason({ record }: { record: HeldRecordRow }): ReactNode {
+function Reason({
+    record,
+    decided,
+}: {
+    record: HeldRecordRow;
+    decided: boolean;
+}): ReactNode {
     const who = record.attendant ?? 'Someone';
 
     switch (record.reason) {
@@ -163,8 +169,7 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
         default:
             return (
                 (record.content?.type === 'photos' &&
-                    record.content.why &&
-                    PHOTOS[record.content.why]) ||
+                    photoReason(record.content, decided)) ||
                 'The server could not read or store it'
             );
     }
@@ -172,12 +177,23 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
 
 /** Why a change of a photo waits (021). */
 const PHOTOS = {
-    photos_locked:
-        'The work had already started. Undo the start first, then accept.',
+    photos_locked: 'The work had already started.',
     photo_changed: 'This photo was already changed.',
     photos_full: 'This item already had 5 photos.',
     photo_needed: 'It was the only photo of an item that needs one.',
 };
+
+function photoReason(
+    { why, undo_first }: Extract<HeldContent, { type: 'photos' }>,
+    decided: boolean,
+) {
+    const words = [
+        why && PHOTOS[why],
+        undo_first && !decided && 'Undo the start first, then accept.',
+    ];
+
+    return words.filter(Boolean).join(' ');
+}
 
 function Content({
     content,
@@ -418,7 +434,7 @@ export default function HeldRecordCard({ record }: { record: HeldRecordRow }) {
                 data-testid="held-reason"
                 className="mt-2 text-base font-semibold text-foreground"
             >
-                <Reason record={record} />
+                <Reason record={record} decided={decision !== null} />
             </p>
             {record.content && (
                 <Content content={record.content} decided={decision !== null} />

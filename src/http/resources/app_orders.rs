@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use super::Named;
 use super::orders::FOUND_MS;
+use super::photo_changes::WaitingChanges;
 use super::sold_items::{AppSoldItem, BoughtPhotos};
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::plug_states;
@@ -137,6 +138,7 @@ impl AppOrder {
     ) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
         let mut photos = BoughtPhotos::of(&view.orders).await?;
+        let waiting = WaitingChanges::of(reader.shop.id).await?;
         let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let released = orders.clone().flat_map(|o| &o.entries);
         let released = released.filter(|e| e.step == QueueStep::Released);
@@ -160,7 +162,7 @@ impl AppOrder {
                 number: state.order.number,
                 name: names.remove(&state.sale.id),
                 sold_ms: state.sale.ts_ms,
-                items: AppSoldItem::list(&state.bought, &mut photos),
+                items: AppSoldItem::list(state, &mut photos, &waiting),
                 owed_minor: state.owed_minor,
                 void: AppVoid::of(state.void),
                 entries: state.entries.iter().map(|e| known.entry(e)).collect(),

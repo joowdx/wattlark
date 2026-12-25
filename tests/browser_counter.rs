@@ -331,14 +331,7 @@ async fn choose_photo_of(tab: &Tab, piece: usize, name: &str, mime: &str, bytes:
         "document.querySelectorAll('form[aria-label=\"New sale\"] input[type=file]')[{}]",
         piece - 1
     );
-    tab.js(format!(
-        "(() => {{ const files = new DataTransfer();
-           files.items.add(new File([new Uint8Array({})], {name:?}, {{ type: {mime:?} }}));
-           {field}.files = files.files;
-           {field}.dispatchEvent(new Event('change', {{ bubbles: true }})); }})()",
-        json!(bytes)
-    ))
-    .await;
+    tab.choose_file(&field, name, mime, bytes).await;
 }
 
 /// 021 US2: the owner sells a service that needs a photo, from a file.

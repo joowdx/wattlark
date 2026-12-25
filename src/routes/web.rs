@@ -6,13 +6,13 @@ use crate::http::handlers::{
     account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
     catalogue_items, code_trials, counters, held_decisions, held_records, home, item_sales,
     later_payments, machine_plugs, machine_readings, machine_reconciliations, machines,
-    method_sales, no_shift_sales, order_names, order_steps, orders, payment_code_readings,
-    payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
-    payment_undo_requests, phone_enrolments, phones, plug_enablements, plug_scans, plugs, queues,
-    receipt_photos, reconciliations, released_orders, sales, service_photos, sessions, setup,
-    shift_closings, shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds,
-    shop_statuses, shops, small_photos, smaller_photos, stock, stock_entries,
-    stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
+    method_sales, no_shift_sales, order_names, order_photos, order_steps, orders,
+    payment_code_readings, payment_method_codes, payment_methods, payment_photos,
+    payment_undo_decisions, payment_undo_requests, phone_enrolments, phones, plug_enablements,
+    plug_scans, plugs, queues, receipt_photos, reconciliations, released_orders, sales,
+    service_photos, sessions, setup, shift_closings, shift_reconciliations, shifts, shop_events,
+    shop_icons, shop_live_feeds, shop_statuses, shops, small_photos, smaller_photos, stock,
+    stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, audit_ok, enabled_only, loopback_only, owner_only, setup_done,
@@ -105,6 +105,7 @@ pub fn routes(route: &mut Router) {
                     route.post("/shifts/{shift}/closing", shift_closings::store);
                     route.post("/sales/{sale}/voids", void_requests::store);
                     route.post("/orders/{order}/steps", order_steps::store);
+                    route.post("/orders/{order}/photos", order_photos::store);
                     route.put("/orders/{order}/name", order_names::update);
                     route.post("/orders/{order}/payments", later_payments::store);
                     route.post(

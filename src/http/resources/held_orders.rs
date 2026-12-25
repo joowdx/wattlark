@@ -11,13 +11,16 @@ use super::held_contents::{HeldContent, Read, SaleRef};
 use super::held_records::money;
 use super::sale_payments::Details;
 use super::{MoneyResource, SalePaymentResource};
+use crate::actions::Made;
 use crate::actions::later_payments::NewLaterPayment;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, order_named};
+use crate::actions::photo_changes::{self, NewPhotoChange};
 use crate::actions::queue_steps::NewStep;
 use crate::actions::sale_payments;
+use crate::actions::sale_photos::piece_name;
 use crate::models::{
-    HeldName, HeldReason, LaterPayment, Machine, Order, Phone, PhoneRecord, QueueStep, SaleName,
-    Shop,
+    HeldName, HeldReason, LaterPayment, Machine, Order, Phone, PhoneRecord, PhotoChange, QueueStep,
+    SaleName, Shop, SoldItem,
 };
 use crate::services::order_replay::Run;
 
@@ -121,11 +124,45 @@ pub(super) async fn read_undo(
     })
 }
 
-/// None while the sale that makes it is held, or when it is unknown.
+pub(super) async fn read_photos(
+    record: &PhoneRecord,
+    named: &Reference,
+    new: &NewPhotoChange,
+) -> laravel::Result<HeldContent> {
+    let order = find(record, named).await?;
+    let items = match &order {
+        Some(order) => SoldItem::of_sale(order.sale_id).await?,
+        None => Vec::new(),
+    };
+    let item = items.iter().find(|item| new.is_of(item));
+    let (mut why, mut undo_first) = (None, false);
+    if let Some(order) = &order {
+        let now = photo_changes::refused_for(order, new, &Made::now()).await?;
+        let then = photo_changes::refused_for(order, new, &Made::of(record, None)).await?;
+        undo_first = now == Some(photo_changes::LOCKED);
+        why = then.or(now);
+    }
+    Ok(HeldContent::Photos {
+        order: known(order).await?,
+        change: new.change().unwrap_or(PhotoChange::Added),
+        item: item.map(|item| piece_name(&item.name, new.piece, item.quantity)),
+        why,
+        undo_first,
+    })
+}
+
 async fn order(record: &PhoneRecord, named: &Reference) -> laravel::Result<Option<HeldOrder>> {
+    known(find(record, named).await?).await
+}
+
+/// None while the sale that makes it is held, or when it is unknown.
+pub(super) async fn find(
+    record: &PhoneRecord,
+    named: &Reference,
+) -> laravel::Result<Option<Order>> {
     let phone = Phone::find_or_fail(record.phone_id).await?;
     match order_named(&phone, named).await {
-        Ok(order) => known(Some(order)).await,
+        Ok(order) => Ok(Some(order)),
         Err(error) if error.status() == StatusCode::NOT_FOUND => Ok(None),
         Err(error) => Err(error),
     }

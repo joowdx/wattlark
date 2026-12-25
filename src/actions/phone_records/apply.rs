@@ -51,6 +51,9 @@ pub(super) async fn apply(
         Work::PaymentUndo { payment, reason } => {
             orders::undo_payment(phone, user, &payment, &reason, made).await?;
         }
+        Work::Photos { order, change } => {
+            orders::change_photos(phone, user, &order, change, made).await?;
+        }
     }
     Ok(())
 }

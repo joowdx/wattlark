@@ -3,22 +3,23 @@
 
 mod f021_common;
 
-use app::models::ServicePhotoFile;
-use app::services::AuditGate;
+use app::models::{ServicePhoto, ServicePhotoFile, ServicePhotoState};
+use app::services::{AuditGate, service_photos};
 use f021_common::f018::f014::f010::PHONE_TOKEN;
 use f021_common::f018::f014::f010::f003::count;
 use f021_common::f018::f014::f010::f003::ledger::run;
 use f021_common::f018::f014::f013::{SECOND_TOKEN, second_tablet};
 use f021_common::f018::f014::*;
+use f021_common::f018::line;
 use f021_common::photos::{file, light_photo, noise};
-use f021_common::shoes::{deliver, shoes, sold};
-use f021_common::with_photos;
+use f021_common::shoes::{Shoes, deliver, shoes, sold};
+use f021_common::{asking, fingerprint, with_photos};
 use image::ImageFormat;
 use laravel::storage::{self, Disk};
 use laravel::stream::TryStreamExt;
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 async fn code(request: TestRequest, status: u16) -> String {
     let response = request.await;
@@ -193,4 +194,89 @@ async fn f021_fr016_nothing_is_left_on_the_disk_when_saving_fails(app: Applicati
     deliver(&app, PHONE_TOKEN, 2, &photo)
         .await
         .assert_status(201);
+}
+
+/// Order 1 of record 2, whose photo record 3 replaces by `photo`.
+async fn replaced(app: &Application, old: &[u8], photo: &[u8]) -> Shoes {
+    let f = shoes(app).await;
+    let line = line(&f.sells.shoes, 1, 25_000, &[]);
+    let line = with_photos(asking(line, "required", "no", true), &[(old, 1_000)]);
+    let mut sale = f.sale(2, &[line], None);
+    sale["data"]["order_number"] = json!(1);
+    let change = json!({
+        "order": { "key": key(2) },
+        "line": 1,
+        "piece": 1,
+        "removes": fingerprint(old),
+        "adds": { "sha256": fingerprint(photo), "before_ms": 0 },
+    });
+    let change = f.ana.record(3, "photos", f.from + 3 * MINUTE, change);
+    assert_eq!(outcomes(app, &[sale, change]).await, ["stored", "stored"]);
+    f
+}
+
+#[laravel::test]
+async fn f021_as4_13_the_file_of_a_changed_photo_comes_with_the_key_of_the_change(
+    app: Application,
+) {
+    let disk = storage::fake("service-photos").unwrap();
+    let (old, new) = (light_photo(40, 30), light_photo(30, 40));
+    replaced(&app, &old, &new).await;
+    let state = async || {
+        let page = f021_common::f018::f014::order(1).await;
+        let listed = service_photos::listed(&[page.sale]).await.unwrap();
+        listed.iter().map(|l| l.state).collect::<Vec<_>>()
+    };
+    assert_eq!(state().await, [ServicePhotoState::Waiting]);
+    let of_sale = deliver(&app, PHONE_TOKEN, 2, &new);
+    assert_eq!(code(of_sale, 409).await, "photo_differs");
+    for status in [201, 200] {
+        let sent = deliver(&app, PHONE_TOKEN, 3, &new).await;
+        sent.assert_status(status);
+    }
+    assert_eq!(state().await, [ServicePhotoState::Here]);
+    let photo = ServicePhoto::query().filter(ServicePhoto::stands());
+    let photo = photo.first_or_fail().await.unwrap();
+    disk.assert_contents(&photo.path(), &new).await;
+}
+
+#[laravel::test]
+async fn f021_as4_13_a_file_that_comes_after_its_photo_was_replaced_is_kept(app: Application) {
+    let disk = storage::fake("service-photos").unwrap();
+    let (old, new) = (light_photo(40, 30), light_photo(30, 40));
+    let f = replaced(&app, &old, &new).await;
+    for (seq, photo) in [(2, &old), (3, &new)] {
+        let sent = deliver(&app, PHONE_TOKEN, seq, photo).await;
+        sent.assert_status(201);
+    }
+    let photos = ServicePhoto::query().order_by(ServicePhoto::taken_ms);
+    let photos = photos.get().await.unwrap();
+    disk.assert_contents(&photos[0].path(), &old).await;
+    for (photo, status) in photos.iter().zip([404, 200]) {
+        for size in ["", "/small"] {
+            let path = format!("/api/attendant/v1/service-photos/{}{size}", photo.id);
+            let shown = app
+                .get(path)
+                .header("x-wattlark-app", "8")
+                .header("x-wattlark-phone", PHONE_TOKEN)
+                .token(&f.ana.token)
+                .await;
+            shown.assert_status(status);
+        }
+        let owner = app.get(format!("/photos/{}", photo.id));
+        owner.acting_as(&f.kit.pos.owner).await.assert_ok();
+    }
+}
+
+#[laravel::test]
+async fn f021_as4_13_the_photo_of_a_removed_tablet_did_not_arrive(app: Application) {
+    let _disk = storage::fake("service-photos").unwrap();
+    let (old, new) = (light_photo(40, 30), light_photo(30, 40));
+    replaced(&app, &old, &new).await;
+    run("UPDATE phones SET revoked_ms = enrolled_ms, revoked_by = enrolled_by")
+        .await
+        .unwrap();
+    let page = f021_common::f018::f014::order(1).await;
+    let listed = service_photos::listed(&[page.sale]).await.unwrap();
+    assert_eq!(listed[0].state, ServicePhotoState::Never);
 }

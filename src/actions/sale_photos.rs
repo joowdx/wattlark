@@ -10,7 +10,7 @@ use super::sale_pricing::Priced;
 use crate::models::{AskedFor, Asks, NoPhoto, SaleLine, SaleLinePart, ServicePhoto};
 
 /// The most photos of one single item.
-const MOST: usize = 5;
+pub(super) const MOST: usize = 5;
 
 /// What the seller took for one line or for one item in a package, of which there may be more than one
 /// to do: `pieces` in all.
@@ -86,7 +86,7 @@ impl Taken {
 }
 
 /// What a single item is called: by its number only where there is more than one.
-pub(super) fn piece_name(name: &str, piece: i64, pieces: i64) -> String {
+pub fn piece_name(name: &str, piece: i64, pieces: i64) -> String {
     match pieces {
         1 => name.to_owned(),
         _ => format!("{name} {piece}"),

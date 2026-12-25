@@ -157,7 +157,7 @@ async fn f021_as4_11_the_30_days_before_are_read_when_asked(app: Application) {
     assert_eq!(numbers(&asked, "released"), [4, 3, 2]);
 }
 
-/// The page looks for a number or a name in these two lists (021 FR-033).
+/// The page looks for a number or a name in these two lists (021 FR-022).
 #[laravel::test]
 async fn f021_fr033_both_parts_and_released_can_be_searched(app: Application) {
     let f = shoes(&app).await;

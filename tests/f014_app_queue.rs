@@ -33,7 +33,7 @@ fn bought(kit: &Kit) -> Value {
         json!({
             "line": line, "part": null, "asks_photo": "no",
             "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": 1, "package": null,
-            "tracked": false, "photos": [], "no_photo": null,
+            "tracked": false, "photos": [], "no_photo": null, "change_waiting": false,
         })
     };
     json!([one(1, &kit.pos.wash), one(2, &kit.pos.dry)])
