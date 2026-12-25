@@ -194,6 +194,9 @@ async fn item(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
     data["name"] = json!(item.name);
     data["kind"] = json!(item.kind);
     data["active"] = json!(item.active);
+    data["asks_photo"] = json!(item.asks_photo);
+    data["asks_name"] = json!(item.asks_name);
+    data["tracked"] = json!(item.tracked);
     if item.kind.stocked() {
         data["unit"] = json!(item.unit);
         data["low_stock"] = json!(item.low_stock);

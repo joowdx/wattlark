@@ -12,8 +12,6 @@ use crate::support::{data_file, shop_time};
 
 /// The database in a copy.
 pub const DATABASE: &str = "wattlark.db";
-/// The receipts' photos in a copy.
-pub const PHOTOS: &str = "receipt-photos";
 
 /// The folder for a copy made at `now_ms`, named by the shop's clock.
 pub fn folder(places: &Places, zone: &str, now_ms: i64) -> laravel::Result<PathBuf> {
@@ -43,10 +41,15 @@ fn copy_files(places: &Places, folder: &Path) -> laravel::Result<()> {
     for name in ["cert.pem", "key.pem"] {
         copy_file(&places.identity.join(name), &identity.join(name))?;
     }
-    if places.photos.exists() {
-        copy_folder(&places.photos, &folder.join(PHOTOS))?;
+    for photos in places.photos.iter().filter(|photos| photos.exists()) {
+        copy_folder(photos, &photos_in(folder, photos))?;
     }
     Ok(())
+}
+
+/// Where the copy in `folder` has the photos of the shop's folder `photos`.
+pub fn photos_in(folder: &Path, photos: &Path) -> PathBuf {
+    folder.join(photos.file_name().unwrap_or_default())
 }
 
 fn copy_folder(from: &Path, to: &Path) -> laravel::Result<()> {

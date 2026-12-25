@@ -110,6 +110,11 @@ pub async fn run(path: &Path, sql: &str) {
     done.unwrap_or_else(|e| panic!("{sql}: {e}"));
 }
 
+/// The name was the order's before it was the sale's (021).
+const ORDER_NAMES: &str = "INSERT INTO main.order_names (order_id, shop_id, name, ts_ms)
+    SELECT o.id, n.shop_id, n.name, n.ts_ms
+    FROM new.sale_names n JOIN new.orders o ON o.sale_id = n.sale_id;";
+
 /// Puts the rows of `computer` into the tables of before 017.
 async fn make_older(computer: &Computer) {
     let old = computer.data().join("older.db");
@@ -133,15 +138,16 @@ async fn make_older(computer: &Computer) {
         "SELECT name FROM main.sqlite_schema WHERE type = 'table' AND name <> 'sqlite_sequence'";
     let names: Vec<String> = query_scalar(names).fetch_all(&mut file).await.unwrap();
     let mut copy = String::new();
-    for table in names {
+    for table in names.iter().filter(|name| *name != "order_names") {
         let columns = "SELECT group_concat(name) FROM pragma_table_info(?, 'main')";
         let columns: String = query_scalar(columns)
-            .bind(&table)
+            .bind(table)
             .fetch_one(&mut file)
             .await
             .unwrap();
         copy += &format!("INSERT INTO main.{table} ({columns}) SELECT {columns} FROM new.{table};");
     }
+    copy += ORDER_NAMES;
     copy += "DETACH new;";
     copy += &others.concat();
     raw_sql(AssertSqlSafe(copy))

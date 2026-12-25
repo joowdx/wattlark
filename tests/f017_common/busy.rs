@@ -31,6 +31,9 @@ use super::{Computer, Files, count, files, photos, run};
 pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
 pub const ACCOUNT_PASSWORD: &str = "the plugs' password";
 
+/// It has no package (018), and no service to take photos for (021).
+const NOT_SOLD: [&str; 3] = ["sale_line_parts", "service_photos", "service_photo_files"];
+
 pub async fn build() -> Files {
     let computer = Computer::new();
     let app = computer.app();
@@ -55,9 +58,8 @@ pub async fn build() -> Files {
     computer.start(0).await.stop().await;
     for table in app::actions::rebuild::carried::LEFT_OUT {
         let rows = count(&computer.database(), table).await;
-        // The shop from before 018 has no package.
         assert!(
-            rows > 0 || *table == "sale_line_parts",
+            rows > 0 || NOT_SOLD.contains(table),
             "the shop has nothing in {table}"
         );
     }

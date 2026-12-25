@@ -1,4 +1,4 @@
-//! The new database takes the place of the live one, and the receipts' photos that were copied go.
+//! The new database takes the place of the live one, and the photos that were copied go.
 
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};

@@ -120,11 +120,16 @@ async fn carry(carried: &Carried, now_ms: i64) -> laravel::Result<()> {
     }
     let (mut into, mut from) = (Vec::new(), Vec::new());
     for column in columns(table, "main").await? {
-        let set = carried.set.iter().find(|(name, _)| *name == column.name);
-        if let Some((_, value)) = set {
-            from.push(value.replace(NOW, &now_ms.to_string()));
+        let given = |values: &[(&str, &str)]| {
+            let found = values.iter().find(|(name, _)| *name == column.name);
+            found.map(|(_, value)| value.replace(NOW, &now_ms.to_string()))
+        };
+        if let Some(value) = given(carried.set) {
+            from.push(value);
         } else if before.iter().any(|b| b.name == column.name) {
             from.push(format!("o.\"{}\"", column.name));
+        } else if let Some(value) = given(carried.missing) {
+            from.push(value);
         } else if column.must_be_given {
             return Err(laravel::Error::msg(format!(
                 "The rebuild does not know what to put in {table}.{}.",

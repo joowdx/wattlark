@@ -104,7 +104,7 @@ async fn f017_as3_4_it_shows_what_goes_and_stays_and_the_answer_is_no_at_first()
         ", 4 accounts, 3 devices, 4 machines, 5 plugs, 8 items, 3 payment methods",
         "Stock: Detergent sachet 27, Softener 7, Starch 4 (set to 0: Bleach, was -2)",
         "Left out:  7 sales, 4 orders (2 in the queue), 2 shifts (1 open), 1 record to check,",
-        "receipt photos, readings, cycles, the change history",
+        "photos of receipts and services, readings, cycles, the change history",
         "Devices:   Back tablet, last seen ",
         "Counter phone, last seen ",
         ", nothing waiting, record 15 missing",

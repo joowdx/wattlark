@@ -8,6 +8,8 @@ pub struct Carried {
     pub rows: &'static str,
     /// Columns that do not keep their value, each with what it gets.
     pub set: &'static [(&'static str, &'static str)],
+    /// Columns that older data does not have, each with what it gets instead of its default.
+    pub missing: &'static [(&'static str, &'static str)],
 }
 
 /// Stands for the time of the rebuild in [`Carried::set`].
@@ -22,6 +24,7 @@ const fn some(table: &'static str, rows: &'static str) -> Carried {
         table,
         rows,
         set: &[],
+        missing: &[],
     }
 }
 
@@ -60,7 +63,14 @@ pub const CARRIED: &[Carried] = &[
         set: &[("from_ms", NOW)],
         ..some("machine_devices", "o.to_ms IS NULL")
     },
-    all("catalogue_items"),
+    Carried {
+        // As a new item starts (021 FR-002).
+        missing: &[(
+            "asks_name",
+            "CASE WHEN o.kind IN ('washer', 'dryer') THEN 'optional' ELSE 'no' END",
+        )],
+        ..all("catalogue_items")
+    },
     some(
         "item_prices",
         "o.id = (SELECT p.id FROM old.item_prices p WHERE p.item_id = o.item_id
@@ -146,6 +156,9 @@ pub const LEFT_OUT: &[&str] = &[
     "cache_locks",
 ];
 
+/// Tables that only older data has, left out too.
+const GONE: &[&str] = &["order_names"];
+
 /// The database's own.
 pub const OWN: &[&str] = &["migrations", "sqlite_sequence"];
 
@@ -154,6 +167,7 @@ pub fn unlisted(tables: &[String]) -> Vec<&str> {
     let listed = |table: &str| {
         CARRIED.iter().any(|c| c.table == table)
             || LEFT_OUT.contains(&table)
+            || GONE.contains(&table)
             || OWN.contains(&table)
     };
     let tables = tables.iter().map(String::as_str);
