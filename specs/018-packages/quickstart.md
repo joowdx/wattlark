@@ -104,6 +104,8 @@ Never in the shop's own app or on live data.
   the expected cash went down by the whole sale.
 - Step 12: the large font and the words for TalkBack are covered by the device tests; the settings of the tablet were
   left alone. VoiceOver and TalkBack were not tried by hand.
+- The customer's name (FR-031): pass. The Shift tab says `Order 219 · Maria Cristina de los Santos-Villanueva`, also
+  after a restart without the server. On the web the same name wraps in its badge at 360 px.
 - M2: 2 taps.
 - M3: pass. With 200 sales, the shift and the sheet with its prices each stood within a second of the tap, the sheet
   also offline.

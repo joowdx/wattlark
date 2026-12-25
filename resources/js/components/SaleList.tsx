@@ -53,7 +53,7 @@ export default function SaleList({
                             {sale.order && (
                                 <Link
                                     href={orders.show.url(sale.order.id)}
-                                    className="-my-2.5 inline-flex min-h-11 items-center"
+                                    className="-my-2.5 inline-flex min-h-11 items-center py-2.5"
                                 >
                                     <Badge
                                         variant="outline"
