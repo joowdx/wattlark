@@ -665,7 +665,7 @@ item 2, and "Changed after the sale" has the old one, who and when.
 
 ## Phase 13: The Whole, Again
 
-- [ ] T115 Generated cases in `tests/f021_generated.rs` and `$UNIT/sale/SaleAsksGeneratedTest.kt`: any order of sales,
+- [X] T115 Generated cases in `tests/f021_generated.rs` and `$UNIT/sale/SaleAsksGeneratedTest.kt`: any order of sales,
   changes, starts, undos, repeats, lost answers and late arrivals gives the same photos on each item in Rust and Kotlin
   (`f021_sc011_…`), and none is lost (`f021_sc006_…`); a sale of 20 items with 5 photos each is recorded in under 1
   second, and 50 orders with such items open in under 1 second. Read every new text in `$WORDS`, `$QUEUE_WORDS`,

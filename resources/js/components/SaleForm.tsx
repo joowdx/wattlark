@@ -222,9 +222,13 @@ export default function SaleForm({
                         )}
                         <p
                             aria-live="polite"
-                            className="w-full text-sm font-semibold wrap-anywhere text-warning empty:sr-only min-[821px]:mt-3"
+                            className="w-full text-sm font-semibold wrap-anywhere empty:sr-only min-[821px]:mt-3"
                         >
-                            {sale.missing && `${sale.missing} needs a photo`}
+                            {sale.missing && (
+                                <span className="text-warning">
+                                    {`${sale.missing} needs a photo`}
+                                </span>
+                            )}
                         </p>
                         <p
                             ref={total}

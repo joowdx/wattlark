@@ -144,3 +144,30 @@ Smaller than the contract, and left: the change history names an item by its num
 of an item, where [owner-web.md](contracts/owner-web.md) writes its name.
 
 Not done: US2.7 (20 real photos), a second tablet, and all times above. They need the tablet and the owner (T080).
+
+## Results of the automated checks, 2026-12-26 (T115)
+
+| Check | Result |
+|---|---|
+| Rust: 273 programs in one run | 1,908 tests pass, 5 programs with a failure |
+| Those 5 programs, run again | Pass |
+| Website: types, lint, format, 654 tests, build, offline, bundle | Pass |
+| App: lint, 637 unit tests | Pass |
+| App: 247 device tests on the owner's tablet, with a check build | 246 pass, 1 failed; it passes in a second run |
+
+Of the five programs, two needed a change: two tests of the queue did not know the new field `change_waiting`, and the
+Counter kept an empty line in the warning colour. The other three (two with a locked database, one with a page that had
+moved) passed again with no change.
+
+## Results by hand, 2026-12-26 (T078, begun)
+
+On the owner's tablet with the check build, on a check server with new data. The tablet lay on its camera, so the
+photos are black.
+
+| Part | Result |
+|---|---|
+| Three helmets with 1, 2 and 1 photos: one entry, three numbered rows, one price | Pass |
+| The order in To do: the same rows, one photo added to 1 and one removed from 2 | Pass |
+| Start: the photos can no longer be changed, and the rows stay | Pass |
+
+Still to do by hand: a change that arrives late, the owner's pages, and the Counter.
