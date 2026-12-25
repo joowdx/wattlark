@@ -7,11 +7,11 @@ use super::credential::credential;
 use super::crypto::{base64_decode, base64_encode};
 use super::discovery;
 use super::errors::{http_error, response_error};
-use super::http;
 use super::spake2p::{self, Proof};
 use super::tpap_login::{discover, step};
 use super::{Random, system_random};
 use crate::services::{Credentials, DriverError, Handshake, Transport};
+use crate::support::lan_http;
 
 pub use super::tpap_cipher::TpapCipher;
 
@@ -200,7 +200,7 @@ impl Transport for Tpap {
         let payload = session.cipher.encrypt(body);
         let headers = [("content-type", "application/octet-stream")];
         let url = &session.url;
-        let reply = http::post(url, &headers, &payload)
+        let reply = lan_http::post(url, &headers, &payload)
             .await
             .map_err(|e| e.at(url))?;
         match reply.status {

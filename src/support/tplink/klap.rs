@@ -6,9 +6,9 @@ use async_trait::async_trait;
 
 use super::crypto::{sha1, sha256};
 use super::errors::{http_error, response_error};
-use super::http::{self, Reply};
 use super::{Random, system_random};
 use crate::services::{Credentials, DriverError, Handshake, Transport};
+use crate::support::lan_http::{self, Reply};
 
 const SESSION_COOKIE: &str = "TP_SESSIONID";
 
@@ -156,12 +156,14 @@ impl Default for Klap {
 }
 
 async fn post(url: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Reply, DriverError> {
-    http::post(url, headers, body).await.map_err(|e| e.at(url))
+    lan_http::post(url, headers, body)
+        .await
+        .map_err(|e| e.at(url))
 }
 
-fn session_cookie(set_cookies: &[String]) -> Result<String, DriverError> {
-    set_cookies
-        .iter()
+fn session_cookie(reply: &Reply) -> Result<String, DriverError> {
+    reply
+        .values("set-cookie")
         .filter_map(|h| h.split(';').next()?.split_once('='))
         .find(|(name, _)| name.trim() == SESSION_COOKIE)
         .map(|(_, value)| format!("{SESSION_COOKIE}={}", value.trim()))
@@ -195,7 +197,7 @@ impl Transport for Klap {
                 status => http_error(status, "Handshake1 failed"),
             });
         }
-        let cookie = session_cookie(&reply.set_cookies)?;
+        let cookie = session_cookie(&reply)?;
         if reply.body.len() < 16 {
             return Err(response_error(&format!(
                 "Handshake1 response of {} bytes is shorter than its 16-byte seed",

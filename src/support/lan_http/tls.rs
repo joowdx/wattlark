@@ -1,6 +1,5 @@
-//! TPAP over TLS (`tls: 1`). Meters present a self-signed certificate on the shop LAN, so the
-//! chain and name go unchecked, as the tapo crate and the PHP driver did; the handshake
-//! signatures are still verified against the presented key.
+//! TLS to meters. They present a self-signed certificate on the shop LAN, so the chain and name go
+//! unchecked; the handshake signatures are still verified against the presented key.
 
 use std::sync::{Arc, OnceLock};
 

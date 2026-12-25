@@ -2,6 +2,9 @@
 //! bench has one meter on its network and can change what it answers.
 
 mod leaks;
+#[path = "contract_meter_driver/shelly.rs"]
+mod shelly;
+mod shelly_meter;
 mod tplink_meter;
 
 use std::sync::Arc;
@@ -17,8 +20,10 @@ use app::support::fake::{
     Behaviour, FAKE_FOUR_CHANNELS, FAKE_MODEL, FAKE_NO_SIGN_IN, FAKE_OWN_PASSWORD,
     FAKE_THREE_CHANNELS, FAKE_TWO_CHANNELS, FakeLan, FakeMeter, MeterState,
 };
-
+use app::support::shelly::{ShellyDriver, ShellyFinder};
 use app::support::tplink::{self, TplinkDriver, TplinkFinder};
+use shelly::Shelly;
+use shelly_meter::{FakeShelly, Line};
 use tplink_meter::{FakeTplinkLan, Kind};
 
 const MAC: &str = "AA:BB:CC:00:00:01";
@@ -191,6 +196,10 @@ async fn benches() -> Vec<Box<dyn Bench>> {
     let mut benches = simulated();
     benches.push(Box::new(Tapo::new(Kind::Klap).await));
     benches.push(Box::new(Tapo::new(Kind::Tpap).await));
+    // One switch, a wire without a switch, two switches, two clamps and three phases.
+    for file in ["plus_1pm", "plus_pm_mini", "plus_2pm", "pro_em", "pro_3em"] {
+        benches.push(Box::new(Shelly::new(file).await));
+    }
     benches
 }
 
@@ -262,6 +271,11 @@ async fn contract_rule_3_a_password_that_is_not_needed_does_no_harm() {
     bench.meter.set(|s| s.password.clear());
     assert!(read(&bench).await.open);
     assert!(bench.connect(Credentials::None).read().await.unwrap().open);
+
+    let bench = Shelly::with("plus_1pm", None).await;
+    assert!(read(&bench).await.open);
+    assert!(bench.connect(Credentials::None).read().await.unwrap().open);
+    assert!(bench.meter.log().signed.is_empty());
 }
 
 #[tokio::test]
