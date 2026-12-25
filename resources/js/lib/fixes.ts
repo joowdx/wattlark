@@ -1,12 +1,16 @@
 import type { MachineStatus } from '@/types';
 
-/** What to do about a machine that is not read, and the word on the button that does it. */
-export type Fix = { advice: string; button?: string };
+/**
+ * What to do about a machine that is not read, the word on the button that does it, and the words of
+ * the advice that do it where there is no button.
+ */
+export type Fix = { advice: string; button?: string; link?: string };
 
 const AGAIN = 'Reading starts again by itself.';
 const SCAN: Fix = {
     advice: 'Check that it has power, then scan the network for it.',
     button: 'Scan the network',
+    link: 'scan the network',
 };
 
 /** By the cause, or by the status where there is none. */
@@ -37,6 +41,7 @@ export function fixFor(
         return {
             advice: `Enter the new password of ${login}.`,
             button: 'New password',
+            link: 'new password',
         };
     }
 

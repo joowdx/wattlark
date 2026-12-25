@@ -330,6 +330,9 @@ to the right place, and two plugs that can each be fitted to a machine without l
 - [X] T059 Washers first, then dryers, each A to Z, in every list of machines (FR-031, asked by the owner while
   looking): `Machine::listed` and `MachineKind::place` in `src/models/machine.rs`, tests in
   `tests/f019_machine_order.rs`.
+- [X] T060 A machine's page stays in place whatever its status (FR-032, asked by the owner while looking at the
+  pages): test first in `tests/browser_readings.rs`, then `resources/js/pages/MachineReadings.tsx`, `PageHeader.tsx`,
+  `MachineStatusBadge.tsx` and `ReadingStats.tsx` in `resources/js/components/`
 
 ## Dependencies
 

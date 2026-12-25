@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { wattsText } from '@/lib/power';
 import type { Row } from '@/components/ReadingsTable';
 import { ShopTime } from '@/components/ShopTime';
@@ -24,11 +25,11 @@ export default function ReadingStats({
                 label={fresh ? 'Power now' : 'Last power'}
                 value={last ? wattsText(last.power_w) : '—'}
             >
-                {last && !fresh && (
-                    <dd className="text-sm text-muted-foreground">
+                <Note>
+                    {last && !fresh && (
                         <ShopTime ms={last.ts_ms} tz={tz} showZone={false} />
-                    </dd>
-                )}
+                    )}
+                </Note>
             </StatTile>
             <StatTile
                 label="Voltage"
@@ -50,12 +51,15 @@ export default function ReadingStats({
                 label="Energy in this window"
                 value={`${energy.toFixed(energy < 10 ? 2 : 0)} Wh`}
             >
-                {peak !== null && (
-                    <dd className="text-sm text-muted-foreground">
-                        Peak {wattsText(peak)}
-                    </dd>
-                )}
+                <Note>{peak !== null && `Peak ${wattsText(peak)}`}</Note>
             </StatTile>
         </dl>
+    );
+}
+
+/** The small line under a number, which keeps its room while it has nothing to say. */
+function Note({ children }: { children: ReactNode }) {
+    return (
+        <dd className="min-h-5 text-sm text-muted-foreground">{children}</dd>
     );
 }

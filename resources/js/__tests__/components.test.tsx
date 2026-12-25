@@ -129,7 +129,7 @@ describe('OfflineDetail', () => {
         );
         expect(
             screen
-                .getByRole('link', { name: 'Scan the network' })
+                .getByRole('link', { name: 'scan the network' })
                 .getAttribute('href'),
         ).toBe('/shops/s1/plugs#scan');
         expect(container.textContent).not.toContain('A cycle was running');

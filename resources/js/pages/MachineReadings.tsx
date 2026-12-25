@@ -166,27 +166,26 @@ export default function MachineReadings(props: {
                     title={machine.name}
                     picture={<MachinePicture kind={kind} status={status} />}
                 >
-                    <MachineStatusBadge
-                        status={status}
-                        nowMs={live.now}
-                        tz={tz}
-                    />
-                    <p className="mt-1 text-sm">
-                        {device
-                            ? `Plug ${device.mac}`
-                            : 'No plug on this machine'}
-                    </p>
-                    {machine.load && (
-                        <MachineOrders
-                            load={machine.load}
-                            className="mt-1 text-sm"
-                        />
-                    )}
-                    {device && needsLook(status) && (
-                        <div className="mt-1 text-sm">
-                            <OfflineDetail status={status} />
+                    {/* The room of its fullest state, so that nothing moves from one to another. */}
+                    <div className="min-h-22 text-sm phone:min-h-0">
+                        <div className="flex min-h-6 flex-wrap items-center gap-x-1.5">
+                            <MachineStatusBadge
+                                status={status}
+                                nowMs={live.now}
+                                tz={tz}
+                            />
+                            {device && (
+                                <span className="phone:basis-full">
+                                    <span className="phone:hidden">· </span>
+                                    Plug {device.mac}
+                                </span>
+                            )}
                         </div>
-                    )}
+                        {machine.load && <MachineOrders load={machine.load} />}
+                        {device && needsLook(status) && (
+                            <OfflineDetail status={status} />
+                        )}
+                    </div>
                 </PageHeader>
             </div>
 

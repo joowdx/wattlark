@@ -27,7 +27,7 @@ export default function PageHeader({
             )}
         >
             {picture && (
-                <div className="w-50 shrink-0 *:shadow-[0_16px_56px_rgba(0,0,0,.55)] phone:w-38 tablet:w-38">
+                <div className="w-50 shrink-0 self-start *:shadow-[0_16px_56px_rgba(0,0,0,.55)] phone:w-38 tablet:w-38">
                     {picture}
                 </div>
             )}

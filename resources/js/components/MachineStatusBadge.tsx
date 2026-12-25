@@ -97,21 +97,30 @@ function Since({
  * cut, and what to do (009 FR-005), in the words of Status.
  */
 export function OfflineDetail({ status }: { status: MachineStatus }) {
-    const { advice, button } = fixFor(status);
+    const { advice, link } = fixFor(status);
+    const [before, after] = link ? advice.split(link) : [advice];
 
     return (
-        <span className="flex flex-col items-start">
-            {status.cause && <CauseText code={status.cause} />}
-            {status.cycle && <span>A cycle was running</span>}
-            <span>{advice}</span>
-            {button && status.next && (
-                <Link
-                    href={status.next.href}
-                    className="relative z-10 inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
-                >
-                    {button}
-                </Link>
-            )}
-        </span>
+        <>
+            <p>
+                {status.cause && <CauseText code={status.cause} />}
+                {status.cause && status.cycle && ' · '}
+                {status.cycle && <span>A cycle was running</span>}
+            </p>
+            <p>
+                {before}
+                {link && status.next ? (
+                    <Link
+                        href={status.next.href}
+                        className="-my-3 inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
+                    >
+                        {link}
+                    </Link>
+                ) : (
+                    link
+                )}
+                {after}
+            </p>
+        </>
     );
 }

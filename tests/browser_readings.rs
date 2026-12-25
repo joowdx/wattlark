@@ -5,6 +5,8 @@ mod browser_common;
 
 use std::time::Duration;
 
+use app::services::DriverError;
+use app::support::fake::Behaviour;
 use browser_common::*;
 use laravel::testing::prelude::*;
 
@@ -280,5 +282,65 @@ async fn f008_sc002_each_wheel_step_redraws_within_100_ms(app: Application) {
             "{size:?}: {redraws:?}"
         );
     }
+    chrome.close().await;
+}
+
+/// Where the parts of a machine's page stand: the picture, the name, the window's form and the chart.
+const PLACES: &str =
+    "['header[data-part=header] svg', 'h1', 'form[aria-label=Window]', '[data-chart]']
+    .map(part => {
+        const el = document.querySelector(part);
+        return el.getBoundingClientRect().top + el.closest('main').scrollTop;
+    })";
+
+/// The places at each width. Up to 820 px only the picture and the name count: they stand above the
+/// words, which take the lines they need there.
+async fn places(tab: &Tab) -> Vec<Vec<f64>> {
+    let mut at = Vec::new();
+    for ((width, height), parts) in [(PHONE, 2), (TABLET, 2), ((821, 1024), 4), (DESKTOP, 4)] {
+        tab.resize(width, height).await;
+        let mut tops: Vec<f64> = serde_json::from_value(tab.js(PLACES).await).unwrap();
+        tops.truncate(parts);
+        at.push(tops);
+    }
+    at
+}
+
+/// FR-032: nothing on a machine's page moves when its plug stops answering in the middle of a cycle
+/// with an order in it, nor from there to a machine with no plug.
+#[laravel::test(app = browser_common::create)]
+async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
+    let Some(chrome) = chrome("f019_fr032").await else {
+        return;
+    };
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    let bare = t.create_machine(f.shop, "Washer 9").await;
+    an_order_with_steps(f.shop, f.machine).await;
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = open_readings(&chrome, &server, &f, DESKTOP).await;
+    let shows =
+        |code: &str| format!("document.querySelector('header [data-status={code}]') !== null");
+
+    start_run(&t, f.run(), t.now()).await;
+    tab.must(shows("running"), "it does not run").await;
+    let running = places(&tab).await;
+
+    f.plug
+        .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
+    let gone = tab.wait_for(shows("offline"), GAP_WITHIN).await;
+    assert!(gone.is_some(), "it is not offline");
+    let words = tab
+        .js("document.querySelector('header[data-part=header]').textContent")
+        .await;
+    for part in ["Order", "A cycle was running", "scan the network"] {
+        assert!(words.as_str().unwrap().contains(part), "no {part}: {words}");
+    }
+    assert_eq!(places(&tab).await, running, "it moved when it went offline");
+
+    tab.open(&format!("/shops/{}/machines/{bare}/readings", f.shop))
+        .await;
+    assert_eq!(places(&tab).await, running, "no plug stands elsewhere");
     chrome.close().await;
 }

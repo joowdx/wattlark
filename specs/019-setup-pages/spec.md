@@ -365,6 +365,12 @@ the page.
   the dryers, each A to Z by name. A list that puts something else first (disagreements, free machines) keeps
   this order after it. The plugs on Setup › Plugs follow their machines, the unassigned ones last.
 
+**A machine's page**
+
+- **FR-032**: On a machine's page the picture and the name MUST stand in the same place whatever the machine's
+  status, and wider than 820 px so MUST everything below them: running, offline with its cause and advice,
+  with no plug, with orders in it or not.
+
 **Quality**
 
 - **FR-020**: Every Setup page, and Status, MUST work from 360 px wide up with no sideways scrolling, by
