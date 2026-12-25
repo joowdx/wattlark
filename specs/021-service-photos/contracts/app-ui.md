@@ -89,7 +89,7 @@ order without laundry never says "Not packed yet."
 | Waiting, on another | "Still on another tablet" |
 | Missing | "Never arrived" |
 | Erased | "Photos were erased" |
-| Recorded without a required one | "No photo: the camera did not work" or "No photo: the tablet was full" |
+| Recorded without a required one | "No photo: the camera did not work", "No photo: the tablet was full" or "No photo: skipped" |
 
 - The opened order says what is not ready. Start and Done are there too, and Not released on a released order.
 - Photos have a text for screen readers: "Photo 1 of 2, Shoe cleaning".

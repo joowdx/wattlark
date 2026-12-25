@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::ServicePhotoResource;
 use super::service_photos::PhotosBySold;
-use crate::models::{CatalogueItem, ItemKind, Sale, SoldItem};
+use crate::models::{CatalogueItem, ItemKind, NoPhoto, Sale, SoldItem};
 use crate::services::order_states::OrderState;
 
 /// One item, by the name it was sold under. Run n of a kind is the nth of that kind in the list.
@@ -25,6 +25,8 @@ pub struct SoldItemResource<P> {
     pub colour: Option<i64>,
     /// In the order taken.
     pub photos: Vec<P>,
+    /// Why it has none although one was required.
+    pub no_photo: Option<NoPhoto>,
 }
 
 /// The pictures and photos of what some orders were bought with, read with a fixed number of
@@ -61,6 +63,7 @@ impl Bought {
                 icon,
                 colour,
                 photos: photos.into_iter().map(Into::into).collect(),
+                no_photo: sold.no_photo,
             }
         };
         order.bought.iter().map(item).collect()

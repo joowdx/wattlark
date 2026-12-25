@@ -76,7 +76,7 @@ large one has a fingerprint, so only of it a change is seen.
 
 | Where | New |
 |---|---|
-| `orders[].items[]` | `tracked`, `photos`, and `icon` and `colour`, the item's picture as in the catalogue |
+| `orders[].items[]` | `tracked`, `photos`, `no_photo`, and `icon` and `colour`, the item's picture as in the catalogue |
 | `orders[].items[].photos[]` | `id`, `sha256`, `state`: `waiting`, `here`, `missing` or `erased` |
 | `orders[].entries[].step` | also `started`, `finished` |
 

@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 
 use super::shares::shares;
 use super::{SaleLine, SaleLinePart};
-use crate::models::{ItemKind, MachineKind};
+use crate::models::{ItemKind, MachineKind, NoPhoto};
 
 /// An item that left the shop's shelves or machines with a sale, alone or in a package.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,6 +25,8 @@ pub struct SoldItem {
     pub part_id: Option<Uuid>,
     /// Whether it was a service followed in the queue (021).
     pub tracked: bool,
+    /// Why it has no photo although one was required (021).
+    pub no_photo: Option<NoPhoto>,
 }
 
 impl SoldItem {
@@ -105,6 +107,7 @@ impl SoldItem {
             line_id: line.id,
             part_id: None,
             tracked: line.tracked,
+            no_photo: line.no_photo,
         }
     }
 
@@ -119,6 +122,7 @@ impl SoldItem {
             line_id: line.id,
             part_id: Some(part.id),
             tracked: part.tracked,
+            no_photo: part.no_photo,
         }
     }
 }

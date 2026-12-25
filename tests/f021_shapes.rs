@@ -72,12 +72,15 @@ async fn f021_as4_5_the_queue_says_what_is_tracked_and_its_photos(app: Applicati
         json!([{
             "kind": "service", "name": "Shoe cleaning", "quantity": 1, "package": null,
             "tracked": true, "icon": "stars", "colour": 12, "photos": shown("waiting"),
+            "no_photo": null,
         }, {
             "kind": "service", "name": "Shoe cleaning", "quantity": 1, "package": "Fresh pair",
             "tracked": false, "icon": "stars", "colour": 12, "photos": [],
+            "no_photo": null,
         }, {
             "kind": "service", "name": "Detergent", "quantity": 1, "package": "Fresh pair",
             "tracked": false, "icon": "stars", "colour": 12, "photos": [],
+            "no_photo": null,
         }])
     );
 
@@ -103,6 +106,35 @@ async fn f021_as4_5_the_queue_says_what_is_tracked_and_its_photos(app: Applicati
     assert_eq!(names, ["named", "started", "finished", "released"]);
     service_photos::erase(&photo, now_ms()).await.unwrap();
     assert_eq!(state("/released-orders").await, shown("erased"));
+}
+
+#[laravel::test]
+async fn f021_as2_8_the_queue_says_why_a_required_photo_is_missing(app: Application) {
+    let f = shoes(&app).await;
+    let without = |sold: Value, why: &str| {
+        let mut sold = asking(sold, "required", "no", true);
+        sold["no_photo"] = json!(why);
+        sold
+    };
+    let lines = [
+        without(line(&f.sells.shoes, 1, 25_000, &[]), "camera"),
+        line(
+            &f.sells.package,
+            1,
+            30_000,
+            &[
+                without(holds(&f.sells.shoes, 1), "space"),
+                holds(&f.kit.pos.detergent, 1),
+            ],
+        ),
+    ];
+    let mut sale = f.sale(2, &lines, None);
+    sale["data"]["order_number"] = json!(1);
+    assert_eq!(outcomes(&app, &[sale]).await, ["stored"]);
+    let queue = read(&app, "/queue", &f.ana.token).await;
+    let items = queue["orders"][0]["items"].as_array().unwrap();
+    let why: Vec<_> = items.iter().map(|i| i["no_photo"].clone()).collect();
+    assert_eq!(why, [json!("camera"), json!("space"), Value::Null]);
 }
 
 #[laravel::test]

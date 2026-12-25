@@ -2,6 +2,7 @@ import type {
     ItemKind,
     MachineStatus,
     Money,
+    NoPhoto,
     ServicePhoto,
     Till,
 } from './index';
@@ -53,6 +54,8 @@ export type SoldItem = {
     colour: number | null;
     /** In the order taken. */
     photos: ServicePhoto[];
+    /** Why it has none although one was required. */
+    no_photo: NoPhoto | null;
 };
 
 /** How far the laundry or the services of an order are (021 research R13). */
